@@ -206,6 +206,9 @@ import app.l2nx.highfive.geoengine.GeoEngine;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.html.HtmlActionScope;
+import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -290,11 +293,9 @@ import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.enums.HtmlActionScope;
 import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.highfive.network.holders.TradeList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractHtmlPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
@@ -357,7 +358,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.TargetUnselected;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeOtherDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeStart;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialCloseHtml;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
@@ -10052,7 +10052,7 @@ public class Player extends Playable {
                 continue;
             }
 
-            if (cachedAction.charAt(cachedAction.length() - 1) == AbstractHtmlPacket.VAR_PARAM_START_CHAR) {
+            if (cachedAction.charAt(cachedAction.length() - 1) == HtmlDialog.VAR_PARAM_START_CHAR) {
                 // The issued prefix keeps the space before the input, so "cmd 1 $" does not admit "cmd 1234"; the bare
                 // prefix is accepted only whole, as an empty input.
                 final String prefix = cachedAction.substring(0, cachedAction.length() - 1);
@@ -10110,7 +10110,7 @@ public class Player extends Playable {
     }
 
     private static boolean writeTokenMatches(String token, String value) {
-        return token.equals(String.valueOf(AbstractHtmlPacket.VAR_PARAM_START_CHAR)) || token.equals(value);
+        return token.equals(String.valueOf(HtmlDialog.VAR_PARAM_START_CHAR)) || token.equals(value);
     }
 
     public boolean validateItemManipulation(int objectId, ItemProcessType itemProcessType) {
@@ -12602,9 +12602,19 @@ public class Player extends Playable {
         sendPacket(new ExQuestItemList(this));
     }
 
+    public void showHtml(HtmlDialog dialog) {
+        WorldPartition.assertOwner();
+        clearHtmlActions(dialog.getScope());
+        if (dialog.isActionsAllowed()) {
+            HtmlUtil.buildHtmlActionCache(this, dialog.getScope(), dialog.getNpcHandle(), dialog.getHtml());
+        }
+
+        getPort().emit(dialog.shown());
+    }
+
     public void closeTutorialHtml() {
         clearHtmlActions(HtmlActionScope.TUTORIAL_HTML);
-        sendPacket(TutorialCloseHtml.STATIC_PACKET);
+        getPort().emit(TutorialClosed.INSTANCE);
     }
 
     public void stopAllTasks() {

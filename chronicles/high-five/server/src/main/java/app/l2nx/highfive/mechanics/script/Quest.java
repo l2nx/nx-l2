@@ -69,6 +69,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.handler.IHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.interfaces.IPositionable;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CastleManager;
@@ -151,8 +152,6 @@ import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcQuestHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -1043,9 +1042,9 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         if (res.endsWith(".htm") || res.endsWith(".html")) {
             showHtmlFile(player, res, npc);
         } else if (res.startsWith("<html")) {
-            final NpcHtmlMessage npcReply = new NpcHtmlMessage(npc != null ? npc.getObjectId() : 0, res);
+            final HtmlDialog npcReply = new HtmlDialog(npc != null ? npc.getObjectId() : 0, res);
             npcReply.replace("%playername%", player.getName());
-            player.sendPacket(npcReply);
+            player.showHtml(npcReply);
             player.sendPacket(ActionFailed.STATIC_PACKET);
         } else {
             player.sendMessage(res);
@@ -1907,14 +1906,14 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             }
 
             if (questwindow && (id > 0) && (id < 20000) && (id != 999)) {
-                final NpcQuestHtmlMessage npcReply = new NpcQuestHtmlMessage(npc != null ? npc.getObjectId() : 0, id);
+                final HtmlDialog npcReply = HtmlDialog.ofQuest(npc != null ? npc.getObjectId() : 0, id);
                 npcReply.setHtml(content);
                 npcReply.replace("%playername%", player.getName());
-                player.sendPacket(npcReply);
+                player.showHtml(npcReply);
             } else {
-                final NpcHtmlMessage npcReply = new NpcHtmlMessage(npc != null ? npc.getObjectId() : 0, content);
+                final HtmlDialog npcReply = new HtmlDialog(npc != null ? npc.getObjectId() : 0, content);
                 npcReply.replace("%playername%", player.getName());
-                player.sendPacket(npcReply);
+                player.showHtml(npcReply);
             }
 
             player.sendPacket(ActionFailed.STATIC_PACKET);

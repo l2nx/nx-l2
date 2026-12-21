@@ -25,7 +25,6 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.codec.Frames;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.logging.RateLimitedLog;
@@ -147,8 +146,6 @@ public abstract class ServerPacket implements LegacyPacket {
     public String toString() {
         return getClass().getSimpleName();
     }
-
-    public void runImpl(Player player) {}
 
     protected abstract void writeImpl(GameClient client, PacketWriter buffer) throws Exception;
 }

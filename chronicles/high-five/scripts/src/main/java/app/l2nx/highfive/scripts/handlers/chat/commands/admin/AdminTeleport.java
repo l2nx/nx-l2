@@ -32,9 +32,9 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AdminCharacterManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.OfflineRows;
 import java.util.NoSuchElementException;
 import java.util.StringTokenizer;
@@ -291,7 +291,7 @@ public class AdminTeleport implements IAdminCommandHandler {
             return;
         }
 
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         final String replyMSG =
                 "<html><title>Teleport Character</title><body>The character you will teleport is " + player.getName()
                         + ".<br>Co-ordinate x<edit var=\"char_cord_x\" width=110>Co-ordinate y<edit"
@@ -306,7 +306,7 @@ public class AdminTeleport implements IAdminCommandHandler {
                         + " admin_current_player\" width=40 height=15 back=\"L2UI_ct1.button_df\""
                         + " fore=\"L2UI_ct1.button_df\"></center></body></html>";
         adminReply.setHtml(replyMSG);
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private void teleportCharacter(Player activeChar, String coords) {

@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,6 +20,7 @@ import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
 import java.time.Duration;
@@ -71,6 +73,26 @@ class PetitionTest {
             WorldLoopExtension.runInPass(() -> petition().say(line));
 
             verify(chat).deliver(responder, line);
+            verify(chat).deliver(petitioner, line);
+        }
+
+        @Test
+        void say_shouldEndTheConsultation_andStillAnswerThePetitioner_whenTheResponderIsGone() {
+            final PetitionManager manager = mock(PetitionManager.class);
+            when(responder.isOnline()).thenReturn(false);
+            final ChatMessage line = line("Hello?");
+
+            try (MockedStatic<PetitionManager> petitions = mockStatic(PetitionManager.class)) {
+                petitions.when(PetitionManager::getInstance).thenReturn(manager);
+                final PetitionState actual = WorldLoopExtension.callInPass(() -> {
+                    final Petition petition = petition();
+                    petition.say(line);
+                    return petition.getState();
+                });
+
+                assertThat(actual).isEqualTo(PetitionState.RESPONDER_MISSING);
+            }
+            verify(chat, never()).deliver(responder, line);
             verify(chat).deliver(petitioner, line);
         }
 

@@ -26,8 +26,8 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -122,9 +122,9 @@ public class AdminInstanceZone implements IAdminCommandHandler {
 
         html.append("</table></html>");
 
-        final NpcHtmlMessage ms = new NpcHtmlMessage();
+        final HtmlDialog ms = new HtmlDialog();
         ms.setHtml(html.toString());
 
-        activeChar.sendPacket(ms);
+        activeChar.showHtml(ms);
     }
 }

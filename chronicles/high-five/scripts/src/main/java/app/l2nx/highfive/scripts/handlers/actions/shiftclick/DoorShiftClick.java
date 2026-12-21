@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.handler.IActionShiftHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 
 public class DoorShiftClick implements IActionShiftHandler {
@@ -38,7 +38,7 @@ public class DoorShiftClick implements IActionShiftHandler {
             final Door door = target.asDoor();
             player.sendPacket(new StaticObjectInfo(door, player.isGM()));
 
-            final NpcHtmlMessage html = new NpcHtmlMessage();
+            final HtmlDialog html = new HtmlDialog();
             html.setFile(player, "data/html/admin/doorinfo.htm");
             html.replace("%class%", target.getClass().getSimpleName());
             html.replace("%hp%", String.valueOf((int) door.getCurrentHp()));
@@ -54,7 +54,7 @@ public class DoorShiftClick implements IActionShiftHandler {
             html.replace(
                     "%unlock%",
                     door.isOpenableBySkill() ? "<font color=00FF00>YES<font>" : "<font color=FF0000>NO</font>");
-            player.sendPacket(html);
+            player.showHtml(html);
         }
 
         return true;

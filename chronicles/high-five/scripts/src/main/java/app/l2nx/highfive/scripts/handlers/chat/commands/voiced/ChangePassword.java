@@ -26,8 +26,8 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.login.LoginService;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -96,7 +96,7 @@ public class ChangePassword implements IVoicedCommandHandler {
                         "<html><body><br><br><center><font color=LEVEL>404:</font> File Not Found</center></body></html>";
             }
 
-            activeChar.sendPacket(new NpcHtmlMessage(html));
+            activeChar.showHtml(new HtmlDialog(html));
             return true;
         }
 

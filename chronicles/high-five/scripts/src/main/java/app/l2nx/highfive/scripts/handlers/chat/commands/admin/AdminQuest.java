@@ -25,13 +25,13 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import java.util.Set;
 import java.util.StringTokenizer;
@@ -135,12 +135,12 @@ public class AdminQuest implements IAdminCommandHandler {
                     }
                 }
 
-                final NpcHtmlMessage msg = new NpcHtmlMessage(0, 1);
+                final HtmlDialog msg = HtmlDialog.ofItem(1);
                 msg.setFile(activeChar, "data/html/admin/npc-quests.htm");
                 msg.replace("%quests%", sb.toString());
                 msg.replace("%objid%", creature.getObjectId());
                 msg.replace("%questName%", "");
-                activeChar.sendPacket(msg);
+                activeChar.showHtml(msg);
             }
         } else if (command.startsWith("admin_quest_info ")) {
             final String questName = command.substring("admin_quest_info ".length());
@@ -249,7 +249,7 @@ public class AdminQuest implements IAdminCommandHandler {
                 sb.append(timers);
             }
 
-            final NpcHtmlMessage msg = new NpcHtmlMessage(0, 1);
+            final HtmlDialog msg = HtmlDialog.ofItem(1);
             msg.setFile(activeChar, "data/html/admin/npc-quests.htm");
             msg.replace("%quests%", sb.toString());
             msg.replace(
@@ -260,7 +260,7 @@ public class AdminQuest implements IAdminCommandHandler {
                             + quest.getName() + "\">" + quest.getName()
                             + "</a></td> <td width=\"50\" align=\"right\"><a action=\"bypass -h admin_script_unload "
                             + quest.getName() + "\">Unload</a></td></tr></table>");
-            activeChar.sendPacket(msg);
+            activeChar.showHtml(msg);
         }
 
         return true;

@@ -76,6 +76,7 @@ import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FakePlayerChatManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -84,7 +85,6 @@ import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import java.io.File;
 import java.util.Arrays;
@@ -567,7 +567,7 @@ public class AdminReload implements IAdminCommandHandler {
         String content = HtmCache.getInstance().getHtm(activeChar, "data/html/admin/reload.htm");
         final String buttons = generateReloadButtons(page);
         content = content.replace("%buttons%", buttons);
-        activeChar.sendPacket(new NpcHtmlMessage(0, 1, content));
+        activeChar.showHtml(HtmlDialog.ofItem(1, content));
     }
 
     private String generateReloadButtons(int page) {

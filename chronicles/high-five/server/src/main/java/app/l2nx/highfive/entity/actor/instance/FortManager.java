@@ -34,13 +34,13 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.teleporter.TeleportHolder;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Fort.FortFunction;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.enums.WarehouseListType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList;
@@ -74,10 +74,10 @@ public class FortManager extends Merchant {
         return true;
     }
 
-    private void sendHtmlMessage(Player player, NpcHtmlMessage html) {
+    private void sendHtmlMessage(Player player, HtmlDialog html) {
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcId%", String.valueOf(getId()));
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     @Override
@@ -102,34 +102,34 @@ public class FortManager extends Merchant {
 
             if (actualCommand.equalsIgnoreCase("expel")) {
                 if (player.hasAccess(ClanAccess.CASTLE_BANISH)) {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-expel.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("banish_foreigner")) {
                 if (player.hasAccess(ClanAccess.CASTLE_BANISH)) {
                     getFort().banishForeigners();
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-expeled.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("receive_report")) {
                 if (getFort().getFortState() < 2) {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-report.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
                     if (FeatureConfig.FS_MAX_OWN_TIME > 0) {
@@ -144,9 +144,9 @@ public class FortManager extends Merchant {
                         html.replace("%min%", String.valueOf(minutes));
                     }
 
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-castlereport.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
                     int hour;
@@ -168,7 +168,7 @@ public class FortManager extends Merchant {
                     html.replace("%castle%", getFort().getContractedCastle().getName());
                     html.replace("%hr2%", String.valueOf(hour));
                     html.replace("%min2%", String.valueOf(minutes));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("operate_door")) {
@@ -180,33 +180,33 @@ public class FortManager extends Merchant {
                         }
 
                         if (open) {
-                            final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                            final HtmlDialog html = new HtmlDialog(getObjectId());
                             html.setFile(player, "data/html/fortress/foreman-opened.htm");
                             html.replace("%objectId%", String.valueOf(getObjectId()));
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         } else {
-                            final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                            final HtmlDialog html = new HtmlDialog(getObjectId());
                             html.setFile(player, "data/html/fortress/foreman-closed.htm");
                             html.replace("%objectId%", String.valueOf(getObjectId()));
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         }
                     } else {
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(
                                 player, "data/html/fortress/" + getTemplate().getId() + "-d.htm");
                         html.replace("%objectId%", String.valueOf(getObjectId()));
                         html.replace("%npcname%", getName());
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     }
                 } else {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("manage_vault")) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 if (player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
                     if (val.equalsIgnoreCase("deposit")) {
                         showVaultWindowDeposit(player);
@@ -215,10 +215,10 @@ public class FortManager extends Merchant {
                             final String htmFile = "data/html/mods/WhSortedC.htm";
                             final String htmContent = HtmCache.getInstance().getHtm(player, htmFile);
                             if (htmContent != null) {
-                                final NpcHtmlMessage npcHtmlMessage = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog npcHtmlMessage = new HtmlDialog(getObjectId());
                                 npcHtmlMessage.setHtml(htmContent);
                                 npcHtmlMessage.replace("%objectId%", String.valueOf(getObjectId()));
-                                player.sendPacket(npcHtmlMessage);
+                                player.showHtml(npcHtmlMessage);
                             } else {
                                 log.warn("Missing htm: {} !", htmFile);
                             }
@@ -250,7 +250,7 @@ public class FortManager extends Merchant {
                 return;
             } else if (actualCommand.equalsIgnoreCase("functions")) {
                 if (val.equalsIgnoreCase("tele")) {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     final FortFunction func = getFort().getFunction(Fort.FUNC_TELEPORT);
                     if (func == null) {
                         html.setFile(player, "data/html/fortress/foreman-nac.htm");
@@ -266,7 +266,7 @@ public class FortManager extends Merchant {
                         }
                     }
                 } else if (val.equalsIgnoreCase("support")) {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     if (getFort().getFunction(Fort.FUNC_SUPPORT) == null) {
                         html.setFile(player, "data/html/fortress/foreman-nac.htm");
                     } else {
@@ -283,7 +283,7 @@ public class FortManager extends Merchant {
                 } else if (val.equalsIgnoreCase("back")) {
                     showChatWindow(player);
                 } else {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-functions.htm");
                     if (getFort().getFunction(Fort.FUNC_RESTORE_EXP) != null) {
                         html.replace(
@@ -329,26 +329,26 @@ public class FortManager extends Merchant {
 
                             val = st.nextToken();
                             if (val.equalsIgnoreCase("hp_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/fortress/functions-cancel.htm");
                                 html.replace("%apply%", "recovery hp 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("mp_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/fortress/functions-cancel.htm");
                                 html.replace("%apply%", "recovery mp 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("exp_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/fortress/functions-cancel.htm");
                                 html.replace("%apply%", "recovery exp 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("edit_hp")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/fortress/functions-apply.htm");
                                 html.replace("%name%", "(HP Recovery Device)");
                                 final int percent = Integer.parseInt(val);
@@ -378,7 +378,7 @@ public class FortManager extends Merchant {
                                 return;
                             } else if (val.equalsIgnoreCase("edit_mp")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/fortress/functions-apply.htm");
                                 html.replace("%name%", "(MP Recovery)");
                                 final int percent = Integer.parseInt(val);
@@ -408,7 +408,7 @@ public class FortManager extends Merchant {
                                 return;
                             } else if (val.equalsIgnoreCase("edit_exp")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/fortress/functions-apply.htm");
                                 html.replace("%name%", "(EXP Recovery Device)");
                                 final int percent = Integer.parseInt(val);
@@ -440,7 +440,7 @@ public class FortManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/fortress/functions-apply_confirmed.htm");
                                     if ((getFort().getFunction(Fort.FUNC_RESTORE_HP) != null)
                                             && (getFort()
@@ -489,7 +489,7 @@ public class FortManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/fortress/functions-apply_confirmed.htm");
                                     if ((getFort().getFunction(Fort.FUNC_RESTORE_MP) != null)
                                             && (getFort()
@@ -538,7 +538,7 @@ public class FortManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/fortress/functions-apply_confirmed.htm");
                                     if ((getFort().getFunction(Fort.FUNC_RESTORE_EXP) != null)
                                             && (getFort()
@@ -586,7 +586,7 @@ public class FortManager extends Merchant {
                             }
                         }
 
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, "data/html/fortress/edit_recovery.htm");
                         final String hp =
                                 "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_hp 300\">300%</a>][<a action=\"bypass -h npc_%objectId%_manage recovery edit_hp 400\">400%</a>]";
@@ -688,20 +688,20 @@ public class FortManager extends Merchant {
 
                             val = st.nextToken();
                             if (val.equalsIgnoreCase("tele_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/fortress/functions-cancel.htm");
                                 html.replace("%apply%", "other tele 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("support_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/fortress/functions-cancel.htm");
                                 html.replace("%apply%", "other support 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("edit_support")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/fortress/functions-apply.htm");
                                 html.replace("%name%", "Insignia (Supplementary Magic)");
                                 final int stage = Integer.parseInt(val);
@@ -728,7 +728,7 @@ public class FortManager extends Merchant {
                                 return;
                             } else if (val.equalsIgnoreCase("edit_tele")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/fortress/functions-apply.htm");
                                 html.replace("%name%", "Mirror (Teleportation Device)");
                                 final int stage = Integer.parseInt(val);
@@ -760,7 +760,7 @@ public class FortManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/fortress/functions-apply_confirmed.htm");
                                     if ((getFort().getFunction(Fort.FUNC_TELEPORT) != null)
                                             && (getFort()
@@ -809,7 +809,7 @@ public class FortManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/fortress/functions-apply_confirmed.htm");
                                     if ((getFort().getFunction(Fort.FUNC_SUPPORT) != null)
                                             && (getFort()
@@ -857,7 +857,7 @@ public class FortManager extends Merchant {
                             }
                         }
 
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, "data/html/fortress/edit_other.htm");
                         final String tele =
                                 "[<a action=\"bypass -h npc_%objectId%_manage other edit_tele 1\">Level 1</a>][<a action=\"bypass -h npc_%objectId%_manage other edit_tele 2\">Level 2</a>]";
@@ -927,12 +927,12 @@ public class FortManager extends Merchant {
                     } else if (val.equalsIgnoreCase("back")) {
                         showChatWindow(player);
                     } else {
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, "data/html/fortress/manage.htm");
                         sendHtmlMessage(player, html);
                     }
                 } else {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
                     sendHtmlMessage(player, html);
                 }
@@ -955,7 +955,7 @@ public class FortManager extends Merchant {
                             return;
                         }
 
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         int skillLevel = 0;
                         if (st.countTokens() >= 1) {
                             skillLevel = Integer.parseInt(st.nextToken());
@@ -990,7 +990,7 @@ public class FortManager extends Merchant {
                     return;
                 }
 
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(
                         player,
                         "data/html/fortress/support"
@@ -1037,11 +1037,11 @@ public class FortManager extends Merchant {
             }
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcname%", getName());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     protected int validateCondition(Player player) {
@@ -1074,7 +1074,7 @@ public class FortManager extends Merchant {
                 player.sendPacket(new WareHouseWithdrawalList(player, WareHouseWithdrawalList.CLAN));
             }
         } else {
-            final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+            final HtmlDialog html = new HtmlDialog(getObjectId());
             html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
             sendHtmlMessage(player, html);
         }

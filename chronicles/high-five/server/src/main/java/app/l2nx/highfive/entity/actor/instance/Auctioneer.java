@@ -35,9 +35,9 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.time.Instant;
@@ -74,10 +74,10 @@ public class Auctioneer extends Npc {
             return;
         } else if (condition == COND_BUSY_BECAUSE_OF_SIEGE) {
             final String filename = "data/html/auction/auction-busy.htm";
-            final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+            final HtmlDialog html = new HtmlDialog(getObjectId());
             html.setFile(player, filename);
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.sendPacket(html);
+            player.showHtml(html);
             return;
         } else if (condition == COND_REGULAR) {
             final StringTokenizer st = new StringTokenizer(command, " ");
@@ -117,7 +117,7 @@ public class Auctioneer extends Npc {
                         pendingAuctions.put(a.getId(), a);
 
                         final String filename = "data/html/auction/AgitSale3.htm";
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, filename);
                         html.replace("%x%", val);
                         html.replace(
@@ -134,7 +134,7 @@ public class Auctioneer extends Npc {
                                         .getDesc());
                         html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_sale2");
                         html.replace("%objectId%", String.valueOf((getObjectId())));
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     } catch (Exception e) {
                         player.sendMessage("Invalid bid!");
                     }
@@ -163,7 +163,7 @@ public class Auctioneer extends Npc {
                     final ClanHallAuction a =
                             ClanHallAuctionManager.getInstance().getAuction(auctionId);
 
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, filename);
                     if (a != null) {
                         html.replace("%AGIT_NAME%", a.getItemName());
@@ -208,7 +208,7 @@ public class Auctioneer extends Npc {
                         log.warn("Auctioneer Auction null for AuctionId : {}", auctionId);
                     }
 
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } catch (Exception e) {
                     player.sendMessage("Invalid auction!");
                 }
@@ -268,14 +268,14 @@ public class Auctioneer extends Npc {
                                 .getStartingBid();
                     }
 
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, filename);
                     html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_bidding " + val);
                     html.replace(
                             "%PLEDGE_ADENA%", String.valueOf(clan.getWarehouse().getAdena()));
                     html.replace("%AGIT_AUCTION_MINBID%", String.valueOf(minimumBid));
                     html.replace("npc_%objectId%_bid", "npc_" + getObjectId() + "_bid " + val);
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } catch (Exception e) {
                     player.sendMessage("Invalid auction!");
                 }
@@ -352,11 +352,11 @@ public class Auctioneer extends Npc {
                 items.append("</table>");
                 final String filename = "data/html/auction/AgitAuctionList.htm";
 
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, filename);
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_start");
                 html.replace("%itemsField%", items.toString());
-                player.sendPacket(html);
+                player.showHtml(html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("bidlist")) {
                 int auctionId = 0;
@@ -386,18 +386,18 @@ public class Auctioneer extends Npc {
 
                 final String filename = "data/html/auction/AgitBidderList.htm";
 
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, filename);
                 html.replace("%AGIT_LIST%", biders);
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_selectedItems");
                 html.replace("%x%", val);
                 html.replace("%objectId%", String.valueOf(getObjectId()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("selectedItems")) {
                 if ((clan != null) && (clan.getHideoutId() == 0) && (clan.getAuctionBiddedAt() > 0)) {
                     final String filename = "data/html/auction/AgitBidInfo.htm";
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, filename);
                     final ClanHallAuction a =
                             ClanHallAuctionManager.getInstance().getAuction(clan.getAuctionBiddedAt());
@@ -445,12 +445,12 @@ public class Auctioneer extends Npc {
                         log.warn("Auctioneer Auction null for AuctionBiddedAt : {}", clan.getAuctionBiddedAt());
                     }
 
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 } else if ((clan != null)
                         && (ClanHallAuctionManager.getInstance().getAuction(clan.getHideoutId()) != null)) {
                     final String filename = "data/html/auction/AgitSaleInfo.htm";
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, filename);
                     final ClanHallAuction a =
                             ClanHallAuctionManager.getInstance().getAuction(clan.getHideoutId());
@@ -497,12 +497,12 @@ public class Auctioneer extends Npc {
                         log.warn("Auctioneer Auction null for getHideoutId : {}", clan.getHideoutId());
                     }
 
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 } else if ((clan != null) && (clan.getHideoutId() != 0)) {
                     final int itemId = clan.getHideoutId();
                     final String filename = "data/html/auction/AgitInfo.htm";
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, filename);
                     if (ClanHallTable.getInstance().getAuctionableHallById(itemId) != null) {
                         html.replace(
@@ -534,7 +534,7 @@ public class Auctioneer extends Npc {
                         log.warn("Clan Hall ID NULL : {} Can be caused by concurent write in ClanHallManager", itemId);
                     }
 
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 } else if ((clan != null) && (clan.getHideoutId() == 0)) {
                     player.sendPacket(SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
@@ -549,13 +549,13 @@ public class Auctioneer extends Npc {
                         .getBidder(player.getClanId())
                         .getBid();
                 final String filename = "data/html/auction/AgitBidCancel.htm";
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, filename);
                 html.replace("%AGIT_BID%", String.valueOf(bid));
                 html.replace("%AGIT_BID_REMAIN%", String.valueOf((long) (bid * 0.9)));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_selectedItems");
                 html.replace("%objectId%", String.valueOf(getObjectId()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("doCancelBid")) {
                 if (ClanHallAuctionManager.getInstance().getAuction(clan.getAuctionBiddedAt()) != null) {
@@ -568,15 +568,15 @@ public class Auctioneer extends Npc {
             } else if (actualCommand.equalsIgnoreCase("cancelAuction")) {
                 if (!player.hasAccess(ClanAccess.HALL_AUCTION)) {
                     final String filename = "data/html/auction/not_authorized.htm";
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, filename);
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 }
 
                 final String filename = "data/html/auction/AgitSaleCancel.htm";
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, filename);
                 html.replace(
                         "%AGIT_DEPOSIT%",
@@ -585,7 +585,7 @@ public class Auctioneer extends Npc {
                                 .getLease()));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_selectedItems");
                 html.replace("%objectId%", String.valueOf(getObjectId()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("doCancelAuction")) {
                 if (ClanHallAuctionManager.getInstance().getAuction(clan.getHideoutId()) != null) {
@@ -597,7 +597,7 @@ public class Auctioneer extends Npc {
                 return;
             } else if (actualCommand.equalsIgnoreCase("sale2")) {
                 final String filename = "data/html/auction/AgitSale2.htm";
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, filename);
                 html.replace(
                         "%AGIT_LAST_PRICE%",
@@ -606,20 +606,20 @@ public class Auctioneer extends Npc {
                                 .getLease()));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_sale");
                 html.replace("%objectId%", String.valueOf(getObjectId()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("sale")) {
                 if (!player.hasAccess(ClanAccess.HALL_AUCTION)) {
                     final String filename = "data/html/auction/not_authorized.htm";
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, filename);
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 }
 
                 final String filename = "data/html/auction/AgitSale1.htm";
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, filename);
                 html.replace(
                         "%AGIT_DEPOSIT%",
@@ -631,21 +631,21 @@ public class Auctioneer extends Npc {
                         String.valueOf(clan.getWarehouse().getAdena()));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_selectedItems");
                 html.replace("%objectId%", String.valueOf(getObjectId()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("rebid")) {
                 if (!player.hasAccess(ClanAccess.HALL_AUCTION)) {
                     final String filename = "data/html/auction/not_authorized.htm";
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, filename);
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 }
 
                 try {
                     final String filename = "data/html/auction/AgitBid2.htm";
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, filename);
                     final ClanHallAuction a =
                             ClanHallAuctionManager.getInstance().getAuction(clan.getAuctionBiddedAt());
@@ -665,18 +665,18 @@ public class Auctioneer extends Npc {
                         log.warn("Auctioneer Auction null for AuctionBiddedAt : {}", clan.getAuctionBiddedAt());
                     }
 
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } catch (Exception e) {
                     player.sendMessage("Invalid auction!");
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("location")) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, "data/html/auction/location.htm");
                 html.replace("%location%", MapRegionData.getInstance().getClosestTownName(player));
                 html.replace("%LOCATION%", getPictureName(player));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_start");
-                player.sendPacket(html);
+                player.showHtml(html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("start")) {
                 showChatWindow(player);
@@ -699,12 +699,12 @@ public class Auctioneer extends Npc {
             filename = "data/html/auction/auction.htm";
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcId%", String.valueOf(getId()));
         html.replace("%npcname%", getName());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private int validateCondition() {

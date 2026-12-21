@@ -29,9 +29,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.List;
 import java.util.StringTokenizer;
 
@@ -100,7 +100,7 @@ public class AdminFightCalculator implements IAdminCommandHandler {
             npc2 = NpcData.getInstance().getTemplate(mid2);
         }
 
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         final String replyMSG;
         if ((npc1 != null) && (npc2 != null)) {
             replyMSG =
@@ -138,7 +138,7 @@ public class AdminFightCalculator implements IAdminCommandHandler {
         }
 
         adminReply.setHtml(replyMSG);
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private void handleShow(String params, Player activeChar) {
@@ -270,7 +270,7 @@ public class AdminFightCalculator implements IAdminCommandHandler {
         final int hp1 = (int) ((Formulas.calcHpRegen(npc1) * 100000) / Formulas.getRegeneratePeriod(npc1));
         final double maxHp2 = npc2.getMaxHp();
         final int hp2 = (int) ((Formulas.calcHpRegen(npc2) * 100000) / Formulas.getRegeneratePeriod(npc2));
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         final StringBuilder replyMSG = new StringBuilder(1000);
         replyMSG.append("<html><title>Selected mobs to fight</title><body><table>");
         if (trimmedParams.isEmpty()) {
@@ -314,7 +314,7 @@ public class AdminFightCalculator implements IAdminCommandHandler {
 
         replyMSG.append("</center></body></html>");
         adminReply.setHtml(replyMSG.toString());
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
 
         if (!trimmedParams.isEmpty()) {
             npc1.asMonster().deleteMe();

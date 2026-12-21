@@ -21,7 +21,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.util.LocationUtil;
 import lombok.extern.slf4j.Slf4j;
 
@@ -67,8 +67,8 @@ public class RequestLinkHtml extends ClientPacket {
         }
 
         final String filename = "data/html/" + link;
-        final NpcHtmlMessage msg = new NpcHtmlMessage(htmlObjectId);
+        final HtmlDialog msg = new HtmlDialog(htmlObjectId);
         msg.setFile(player, filename);
-        player.sendPacket(msg);
+        player.showHtml(msg);
     }
 }

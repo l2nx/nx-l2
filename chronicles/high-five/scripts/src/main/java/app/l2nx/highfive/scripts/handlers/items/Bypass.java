@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 
 /**
  * @author JIV
@@ -40,14 +40,14 @@ public class Bypass implements IItemHandler {
         final int itemId = item.getId();
         final String filename = "data/html/item/" + itemId + ".htm";
         final String content = HtmCache.getInstance().getHtm(player, filename);
-        final NpcHtmlMessage html = new NpcHtmlMessage(0, item.getId());
+        final HtmlDialog html = HtmlDialog.ofItem(item.getId());
         if (content == null) {
             html.setHtml("<html><body>My Text is missing:<br>" + filename + "</body></html>");
-            player.sendPacket(html);
+            player.showHtml(html);
         } else {
             html.setHtml(content);
             html.replace("%itemId%", String.valueOf(item.getObjectId()));
-            player.sendPacket(html);
+            player.showHtml(html);
         }
 
         return true;

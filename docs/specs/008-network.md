@@ -256,7 +256,7 @@ flowchart LR
   in an HTML dialog, a bypass and a chat command are commands of the slice that owns them. What the login server
   sends is a command too (§10).
 - **View events are facts a client must learn,** records in the `view/` package of their slices: `Spawned`,
-  `Despawned`, `CreatureMoved`, `StatusChanged`, `MessageShown`, `HtmlDialogOpened`. An event carries handles and
+  `Despawned`, `CreatureMoved`, `StatusChanged`, `MessageShown`, `HtmlDialogShown`. An event carries handles and
   domain values; a mapper reads what else it needs from the slice's read-only views, on the thread that emits the event.
 - **No wire values in ports:** commands and events carry domain enums and value types. Object references are wire
   handles ([persistence.md §2](003-engine-core/persistence.md#2-wire-handles)), which are protocol-independent.
@@ -293,7 +293,7 @@ flowchart LR
   The view event carries the id, the adapter maps it to its packet, the answering command carries it back, and the
   timeout is a deadline of the owner.
 - **Game state is built by game code, never as a side effect of sending.** The actions an HTML dialog allows are
-  recorded by the slice before it emits `HtmlDialogOpened`; the mapper only serializes. Mappers have no side
+  recorded by the slice before it emits `HtmlDialogShown`; the mapper only serializes. Mappers have no side
   effects, with one exception: a mapper may record the session-local wire ids it issues (the `p267` mail numbers,
   [spec 010 D13](010-mail/spec.md#1-decisions)) in a table of the connection, which the decoders read back. Such a
   table holds only ids the client was shown, never game state, and ends with the connection.
@@ -378,6 +378,13 @@ conditional fields and nested loops and has no Java writer.
   `libs/codec`: the protocol builds the key from its key packet and sets it. Each has both directions where both
   sides need them.
 - **Golden tests** per codec (bytes to record and back) live in the protocol module and serve both sides.
+- **A server record the protocol module lacks** is written in the server first, in `network/protocol/p267/wire`, in
+  the module's own form (name, `write`, `read`, golden test), because the module moves to `nx-gs-adapter`
+  ([#259](https://github.com/l2nx/nx-l2/issues/259)), which releases it in batches, and a slice does not wait for one. The package depends on the codec and the protocol modules only (ArchUnit) and its golden bytes are captured from the
+  legacy packet before that is deleted, on the same input. The records move to the module as they are
+  ([nx-gs-adapter#93](https://github.com/l2nx/nx-gs-adapter/issues/93)); the package and its `WirePacket` interface go
+  once it is empty.
+  - **Rejected: writing the bytes in the mapper.** Every layout would be written a second time for the module.
 - **Names follow the client protocol, not the chronicle.** A chronicle is content; a client protocol is the wire of
   one client family, and clients of other families (Essence, Grand Crusade) are to play the same chronicle through
   their own adapters. A login protocol is `protocols/login/<revision>`, named by the revision the login server sends
@@ -522,11 +529,13 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
 - **Outbound:** a legacy packet goes through `ClientPort.legacy(packet)` into the same ordered outbound queue (§6)
   and serializes itself. From E8, a legacy packet that names an object is held until the replication phase has
   spawned that object for the session, and dropped if the session does not see it.
-- **Send-time side effects of legacy packets** (a packet's `runImpl` on the receiving player: chat snooping, the
-  quest item list after the item list) move into handlers or systems when their slice moves, at the latest.
-- **Scripts** send packets directly (`NpcSay`, `SystemMessage`, `NpcHtmlMessage` and others in about 460 files);
-  they move to domain calls on the facades (`say`, `showHtml`, `message`) with their slice in E10, and
-  `sendPacket` leaves the facades at the end of E10.
+- **Sending has no side effects.** What Mobius ran on the receiving player when a packet went out is done by the
+  sender: `Player.showHtml` records the actions a dialog allows and then opens it, `Player.sendItemListNow` sends the
+  quest items after the item list. A GM who snoops a player sees what players write to them, petition and GM chat included,
+  not NPC lines and announcements: those say nothing about the player.
+- **Scripts** send packets directly (`NpcSay`, `SystemMessage` and others); dialogs go through `showHtml`, the rest
+  moves to domain calls on the facades (`say`, `message`) with its slice in E10, and `sendPacket` leaves the facades
+  at the end of E10.
 - **The gate:** legacy routes are inbound legacy opcodes in the `p267` table (a pinned count) and references to
   server packet classes outside `network/protocol/p267/`, scripts included (a `FreezingArchRule` whose store
   lists them, §13). Both may only fall; a migrated slice may not reference server packets. A test fails if the production

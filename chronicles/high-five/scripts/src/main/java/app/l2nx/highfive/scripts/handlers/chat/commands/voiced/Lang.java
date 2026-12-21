@@ -28,9 +28,9 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.NpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.StringTokenizer;
 import java.util.concurrent.TimeUnit;
@@ -44,7 +44,7 @@ public class Lang implements IVoicedCommandHandler {
             return false;
         }
 
-        final NpcHtmlMessage msg = new NpcHtmlMessage();
+        final HtmlDialog msg = new HtmlDialog();
         if (params == null) {
             final StringBuilder html = new StringBuilder(100);
             for (String lang : MultilingualSupportConfig.MULTILANG_ALLOWED) {
@@ -54,7 +54,7 @@ public class Lang implements IVoicedCommandHandler {
 
             msg.setFile(activeChar, "data/html/mods/Lang/LanguageSelect.htm");
             msg.replace("%list%", html.toString());
-            activeChar.sendPacket(msg);
+            activeChar.showHtml(msg);
             return true;
         }
 
@@ -63,7 +63,7 @@ public class Lang implements IVoicedCommandHandler {
             final String lang = st.nextToken().trim();
             if (activeChar.setLang(lang)) {
                 msg.setFile(activeChar, "data/html/mods/Lang/Ok.htm");
-                activeChar.sendPacket(msg);
+                activeChar.showHtml(msg);
                 for (WorldObject obj : World.getVisibleObjects()) {
                     if (obj.isNpc() && NpcNameLocalisationData.getInstance().hasLocalisation(obj.getId())) {
                         activeChar.sendPacket(new DeleteObject(obj));
@@ -82,7 +82,7 @@ public class Lang implements IVoicedCommandHandler {
             }
 
             msg.setFile(activeChar, "data/html/mods/Lang/Error.htm");
-            activeChar.sendPacket(msg);
+            activeChar.showHtml(msg);
             return true;
         }
 

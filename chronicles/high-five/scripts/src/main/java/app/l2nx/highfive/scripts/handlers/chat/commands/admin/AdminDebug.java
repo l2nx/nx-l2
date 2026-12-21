@@ -29,8 +29,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geoengine.pathfinding.GeoLocation;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import java.awt.Color;
@@ -146,7 +146,7 @@ public class AdminDebug implements IAdminCommandHandler {
     }
 
     private void showMenu(Player player) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         String content = HtmCache.getInstance().getHtm(player, "data/html/admin/debug.htm");
 
         if (DevelopmentConfig.DEBUG_CLIENT_PACKETS) {
@@ -182,7 +182,7 @@ public class AdminDebug implements IAdminCommandHandler {
         }
 
         html.setHtml(content);
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private static void setPacketDebugging(Player player, boolean enabled) {

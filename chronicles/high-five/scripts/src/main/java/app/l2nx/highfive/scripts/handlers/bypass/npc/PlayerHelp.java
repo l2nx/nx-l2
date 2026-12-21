@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.handlers.bypass.npc;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -47,16 +47,16 @@ public class PlayerHelp implements IBypassHandler {
 
             final StringTokenizer st = new StringTokenizer(path);
             final String[] cmd = st.nextToken().split("#");
-            final NpcHtmlMessage html;
+            final HtmlDialog html;
             if (cmd.length > 1) {
                 final int itemId = Integer.parseInt(cmd[1]);
-                html = new NpcHtmlMessage(0, itemId);
+                html = HtmlDialog.ofItem(itemId);
             } else {
-                html = new NpcHtmlMessage();
+                html = new HtmlDialog();
             }
 
             html.setFile(player, "data/html/help/" + cmd[0]);
-            player.sendPacket(html);
+            player.showHtml(html);
         } catch (Exception e) {
             log.warn("Bypass failed", e);
         }

@@ -30,8 +30,8 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.ClanHall;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Arrays;
 import java.util.StringTokenizer;
@@ -84,14 +84,14 @@ public class ClanHallDoorman extends Doorman {
                 }
             }
 
-            final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+            final HtmlDialog html = new HtmlDialog(getObjectId());
             if (ok) {
                 html.setFile(player, "data/html/clanHallDoorman/evolve-ok.htm");
             } else {
                 html.setFile(player, "data/html/clanHallDoorman/evolve-no.htm");
             }
 
-            player.sendPacket(html);
+            player.showHtml(html);
             return;
         }
 
@@ -103,7 +103,7 @@ public class ClanHallDoorman extends Doorman {
         WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         if (getClanHall() != null) {
             final Clan owner = ClanTable.getInstance().getClan(getClanHall().getOwnerId());
             if (isOwnerClan(player)) {
@@ -129,25 +129,25 @@ public class ClanHallDoorman extends Doorman {
         }
 
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     @Override
     protected void openDoors(Player player, String command) {
         getClanHall().openCloseDoors(true);
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, "data/html/clanHallDoorman/doorman-opened.htm");
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     @Override
     protected void closeDoors(Player player, String command) {
         getClanHall().openCloseDoors(false);
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, "data/html/clanHallDoorman/doorman-closed.htm");
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private ClanHall getClanHall() {

@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AdminCharacterManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -34,7 +35,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestMark;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -133,7 +133,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                         + target.getName()
                         + "</center></td><td width=45><button value=\"Back\" action=\"bypass admin_admin6\" width=45"
                         + " height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr></table>");
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         final int id = target.getObjectId();
         replyMSG.append(
                 "Quest Menu for <font color=\"LEVEL\">" + target.getName() + "</font> (ID:" + id + ")<br><center>");
@@ -154,7 +154,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
                 + " fore=\"L2UI_ct1.button_df\"></td></tr>");
         replyMSG.append("</table></center></body></html>");
         adminReply.setHtml(replyMSG.toString());
-        actor.sendPacket(adminReply);
+        actor.showHtml(adminReply);
     }
 
     private void showQuestMenu(Player target, Player actor, String[] val) {
@@ -162,7 +162,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
             final AdminCharacterManager characters = AdminCharacterManager.getInstance();
             final int id = target.getObjectId();
             final StringBuilder replyMSG = new StringBuilder("<html><body>");
-            final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+            final HtmlDialog adminReply = new HtmlDialog();
 
             switch (val[0]) {
                 case "full": {
@@ -321,7 +321,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
             }
 
             adminReply.setHtml(replyMSG.toString());
-            actor.sendPacket(adminReply);
+            actor.showHtml(adminReply);
         } catch (Exception e) {
             actor.sendMessage("There was an error.");
             log.warn("{}", e.getMessage());

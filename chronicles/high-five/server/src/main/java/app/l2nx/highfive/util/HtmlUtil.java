@@ -24,9 +24,8 @@ package app.l2nx.highfive.util;
 
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.enums.HtmlActionScope;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractHtmlPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlActionScope;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -330,7 +329,7 @@ public class HtmlUtil {
                 bypass = html.substring(bypassStartEnd, bypassEnd).trim();
             }
 
-            final int firstParameterStart = bypass.indexOf(AbstractHtmlPacket.VAR_PARAM_START_CHAR);
+            final int firstParameterStart = bypass.indexOf(HtmlDialog.VAR_PARAM_START_CHAR);
             if (firstParameterStart != -1) {
                 bypass = bypass.substring(0, firstParameterStart + 1);
             }
@@ -386,7 +385,7 @@ public class HtmlUtil {
     /**
      * Caches the board write forms of the page. The client sends a form's tokens with every token that names an input
      * of the page replaced by the player's text, so an input token is cached as
-     * {@link AbstractHtmlPacket#VAR_PARAM_START_CHAR} and every other token as it is.
+     * {@link HtmlDialog#VAR_PARAM_START_CHAR} and every other token as it is.
      */
     private static void buildHtmlWriteCache(Player player, String html) {
         final Set<String> inputs = new HashSet<>();
@@ -399,9 +398,8 @@ public class HtmlUtil {
         while (write.find()) {
             final String action = BOARD_WRITE_PREFIX
                     + Arrays.stream(write.group(1).trim().split("\\s+"))
-                            .map(token -> inputs.contains(token)
-                                    ? String.valueOf(AbstractHtmlPacket.VAR_PARAM_START_CHAR)
-                                    : token)
+                            .map(token ->
+                                    inputs.contains(token) ? String.valueOf(HtmlDialog.VAR_PARAM_START_CHAR) : token)
                             .collect(Collectors.joining(" "));
 
             if (DevelopmentConfig.HTML_ACTION_CACHE_DEBUG) {
@@ -441,15 +439,15 @@ public class HtmlUtil {
     }
 
     /**
-     * Sends an NpcHtmlMessage to the specified player.<br>
+     * Sends an HtmlDialog to the specified player.<br>
      * The HtmlActionCache is built with an NPC origin of 0, meaning that the HTML links are not bound to a specific NPC.
      * @param player the player to whom the HTML content is sent
      * @param html the HTML content to send
      */
     public static void sendHtml(Player player, String html) {
-        final NpcHtmlMessage message = new NpcHtmlMessage();
+        final HtmlDialog message = new HtmlDialog();
         message.setHtml(html);
-        player.sendPacket(message);
+        player.showHtml(message);
     }
 
     /**

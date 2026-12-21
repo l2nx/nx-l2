@@ -31,8 +31,8 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.StringTokenizer;
 
 /**
@@ -105,7 +105,7 @@ public class AdminZone implements IAdminCommandHandler {
 
     private void showHtml(Player activeChar) {
         final String htmContent = HtmCache.getInstance().getHtm(activeChar, "data/html/admin/zone.htm");
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setHtml(htmContent);
         adminReply.replace(
                 "%PEACE%", (activeChar.isInsideZone(ZoneId.PEACE) ? "<font color=\"LEVEL\">YES</font>" : "NO"));
@@ -161,7 +161,7 @@ public class AdminZone implements IAdminCommandHandler {
         }
 
         adminReply.replace("%ZLIST%", zones.toString());
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private void getGeoRegionXY(Player activeChar) {

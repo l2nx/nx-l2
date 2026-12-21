@@ -31,12 +31,12 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.status.FolkStatus;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collection;
@@ -109,13 +109,13 @@ public class Folk extends Npc {
         }
 
         if (((Folk) npc).getClassesToTeach().isEmpty()) {
-            final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+            final HtmlDialog html = new HtmlDialog(npc.getObjectId());
             final String sb =
                     "<html><body>I cannot teach you. My class list is empty.<br>Ask admin to fix it. Need add my npcid and classes to skill_learn.sql.<br>NpcId:"
                             + npcId + ", Your playerClass:"
                             + player.getPlayerClass().getId() + "</body></html>";
             html.setHtml(sb);
-            player.sendPacket(html);
+            player.showHtml(html);
             return;
         }
 

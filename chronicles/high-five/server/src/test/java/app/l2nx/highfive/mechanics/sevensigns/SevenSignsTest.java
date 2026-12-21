@@ -24,6 +24,7 @@ import app.l2nx.highfive.repository.sevensigns.model.Seal;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsParticipant;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsPeriod;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
+import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -100,6 +102,34 @@ class SevenSignsTest {
     void restoreConfig() {
         idBridge.close();
         FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB = maximumContribution;
+    }
+
+    @Nested
+    class Sky {
+        @ParameterizedTest(name = "{0}, dawn {1} : dusk {2}")
+        @CsvSource({
+            "SEAL_VALIDATION, 5, 3, DAWN",
+            "SEAL_VALIDATION, 3, 5, DUSK",
+            "SEAL_VALIDATION, 4, 4, NORMAL",
+            "COMPETITION, 5, 3, NORMAL"
+        })
+        void sky_shouldShowTheWinnerWhileTheSealsAreValidated(
+                SevenSignsPeriod period, int dawn, int dusk, SevenSignsSky expected) {
+            when(statuses.findById(0))
+                    .thenReturn(Optional.of(SevenSignsStatus.builder()
+                            .id(0)
+                            .activePeriod(period)
+                            .dawnFestivalScore(dawn)
+                            .duskFestivalScore(dusk)
+                            .build()));
+
+            final SevenSignsSky actual = WorldLoopExtension.callInPass(() -> {
+                signs.restoreSevenSignsData();
+                return signs.sky();
+            });
+
+            assertThat(actual).isEqualTo(expected);
+        }
     }
 
     @Nested

@@ -17,66 +17,88 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.network.protocol.p267.serverpackets;
+package app.l2nx.highfive.html;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.enums.HtmlActionScope;
-import app.l2nx.highfive.util.HtmlUtil;
+import app.l2nx.highfive.html.view.HtmlDialogShown;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
-/**
- * @author HorridoJoho
- */
+/** Without an NPC (handle 0) the links work at any distance. */
 @Slf4j
-public abstract class AbstractHtmlPacket extends ServerPacket {
+public final class HtmlDialog {
     public static final char VAR_PARAM_START_CHAR = '$';
+    private static final int MAX_CHARS = 17_200;
 
     @Getter
-    private final int npcObjId;
+    private final HtmlActionScope scope;
 
     @Getter
-    private String html = null;
+    private final int npcHandle;
 
-    private boolean disabledValidation = false;
+    private final int itemId;
+    private final int questId;
 
-    protected AbstractHtmlPacket() {
-        npcObjId = 0;
+    @Getter
+    private String html;
+
+    @Getter
+    private boolean actionsAllowed = true;
+
+    private HtmlDialog(HtmlActionScope scope, int npcHandle, int itemId, int questId) {
+        this.scope = scope;
+        this.npcHandle = npcHandle;
+        this.itemId = itemId;
+        this.questId = questId;
     }
 
-    protected AbstractHtmlPacket(int npcObjId) {
-        if (npcObjId < 0) {
-            throw new IllegalArgumentException();
-        }
-
-        this.npcObjId = npcObjId;
+    public HtmlDialog() {
+        this(0);
     }
 
-    protected AbstractHtmlPacket(String html) {
-        npcObjId = 0;
+    public HtmlDialog(int npcHandle) {
+        this(HtmlActionScope.NPC_HTML, npcHandle, 0, 0);
+    }
+
+    public HtmlDialog(String html) {
+        this(0, html);
+    }
+
+    public HtmlDialog(int npcHandle, String html) {
+        this(npcHandle);
         setHtml(html);
     }
 
-    protected AbstractHtmlPacket(int npcObjId, String html) {
-        if (npcObjId < 0) {
-            throw new IllegalArgumentException();
-        }
-
-        this.npcObjId = npcObjId;
-        setHtml(html);
+    public static HtmlDialog ofItem(int itemId) {
+        return new HtmlDialog(HtmlActionScope.NPC_ITEM_HTML, 0, itemId, 0);
     }
 
-    public void disableValidation() {
-        disabledValidation = true;
+    public static HtmlDialog ofItem(int itemId, String html) {
+        final HtmlDialog dialog = ofItem(itemId);
+        dialog.setHtml(html);
+        return dialog;
+    }
+
+    public static HtmlDialog ofQuest(int npcHandle, int questId) {
+        return new HtmlDialog(HtmlActionScope.NPC_QUEST_HTML, npcHandle, 0, questId);
+    }
+
+    public static HtmlDialog tutorial(String html) {
+        final HtmlDialog dialog = new HtmlDialog(HtmlActionScope.TUTORIAL_HTML, 0, 0, 0);
+        dialog.setHtml(html);
+        return dialog;
+    }
+
+    /** For pages with text players wrote: a link in it does nothing. */
+    public void refuseActions() {
+        actionsAllowed = false;
     }
 
     public void setHtml(String html) {
-        if (html.length() > 17200) {
-            log.warn(
-                    "{}: Html is too long! this will crash the client!",
-                    getClass().getSimpleName());
-            this.html = html.substring(0, 17200);
+        if (html.length() > MAX_CHARS) {
+            log.warn("A dialog of {} characters is cut, the client would crash", html.length());
+            this.html = html.substring(0, MAX_CHARS);
         } else {
             if (!html.contains("<html") && !html.startsWith("..\\L2")) {
                 this.html = "<html><body>" + html + "</body></html>";
@@ -90,7 +112,7 @@ public abstract class AbstractHtmlPacket extends ServerPacket {
         final String content = HtmCache.getInstance().getHtm(player, path);
         if (content == null) {
             setHtml("<html><body>My Text is missing:<br>" + path + "</body></html>");
-            log.warn("{}: Missing html page {}", getClass().getSimpleName(), path);
+            log.warn("Missing html page {}", path);
             return false;
         }
 
@@ -124,20 +146,13 @@ public abstract class AbstractHtmlPacket extends ServerPacket {
         replace(pattern, String.valueOf(value));
     }
 
-    @Override
-    public void runImpl(Player player) {
-        if (player != null) {
-            player.clearHtmlActions(getScope());
-        }
-
-        if (disabledValidation) {
-            return;
-        }
-
-        if (player != null) {
-            HtmlUtil.buildHtmlActionCache(player, getScope(), npcObjId, html);
-        }
+    public HtmlDialogShown shown() {
+        return HtmlDialogShown.builder()
+                .scope(scope)
+                .npcHandle(npcHandle)
+                .itemId(itemId)
+                .questId(questId)
+                .html(html)
+                .build();
     }
-
-    public abstract HtmlActionScope getScope();
 }

@@ -31,10 +31,10 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.teleporter.TeleportHolder;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
@@ -87,10 +87,10 @@ public class DungeonGatekeeper extends Npc {
             }
 
             if (!canPort) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 filename += "necro_no.htm";
                 html.setFile(player, filename);
-                player.sendPacket(html);
+                player.showHtml(html);
             } else {
                 doTeleport(player, Integer.parseInt(st.nextToken()));
                 player.setIn7sDungeon(true);
@@ -120,10 +120,10 @@ public class DungeonGatekeeper extends Npc {
             }
 
             if (!canPort) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 filename += "cata_no.htm";
                 html.setFile(player, filename);
-                player.sendPacket(html);
+                player.showHtml(html);
             } else {
                 doTeleport(player, Integer.parseInt(st.nextToken()));
                 player.setIn7sDungeon(true);

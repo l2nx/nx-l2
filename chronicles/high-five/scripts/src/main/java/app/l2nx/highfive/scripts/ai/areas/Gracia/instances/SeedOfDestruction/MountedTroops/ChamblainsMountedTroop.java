@@ -33,11 +33,11 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
 import app.l2nx.highfive.util.LocationUtil;
@@ -192,9 +192,9 @@ public final class ChamblainsMountedTroop extends InstanceScript {
                 if (ClockBridge.wallMillis()
                         < (InstanceManager.getInstance().getInstanceTime(partyMember, TEMPLATE_ID)
                                 + 86400000 /* 24 hours */)) {
-                    final NpcHtmlMessage packet = new NpcHtmlMessage();
+                    final HtmlDialog packet = new HtmlDialog();
                     packet.setHtml(getHtm(player, "32527-instance-lock.html"));
-                    player.sendPacket(packet);
+                    player.showHtml(packet);
 
                     final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
                     sm.addPcName(partyMember);

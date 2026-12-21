@@ -29,10 +29,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
 import app.l2nx.highfive.entity.actor.instance.Fence;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.html.PageBuilder;
 import app.l2nx.highfive.mechanics.html.PageResult;
 import app.l2nx.highfive.mechanics.html.styles.ButtonsStyle;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.NoSuchElementException;
 import java.util.StringTokenizer;
 
@@ -187,7 +187,7 @@ public class AdminFence implements IAdminCommandHandler {
                 })
                 .build();
 
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/fences.htm");
         if (result.getPages() > 1) {
             html.replace(
@@ -197,6 +197,6 @@ public class AdminFence implements IAdminCommandHandler {
         }
 
         html.replace("%fences%", result.getBodyTemplate().toString());
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 }

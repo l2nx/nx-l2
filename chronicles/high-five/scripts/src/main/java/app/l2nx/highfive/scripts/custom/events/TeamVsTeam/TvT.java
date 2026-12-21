@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -61,7 +62,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -614,17 +614,17 @@ public class TvT extends Event {
                 break;
             }
             case "manager-cancel": {
-                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                 html.setFile(player, HTML_PATH + "manager-cancel.html");
                 html.replace("%player_numbers%", String.valueOf(PLAYER_LIST.size()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 break;
             }
             case "manager-register": {
-                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                 html.setFile(player, HTML_PATH + "manager-register.html");
                 html.replace("%player_numbers%", String.valueOf(PLAYER_LIST.size()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 break;
             }
         }

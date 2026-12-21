@@ -39,11 +39,11 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Calendar;
@@ -552,7 +552,7 @@ public class RimKamaloka extends Script {
                 return "npc_rim_gift_giver003.htm";
             }
             case "challenge": {
-                final NpcHtmlMessage htmlPacket = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog htmlPacket = new HtmlDialog(npc.getObjectId());
                 String htmltext =
                         getHtm(player, "npc_rim_maker002_" + npc.getCastle().getResidenceId() + ".htm");
                 if (!PremiumSystemConfig.PC_CAFE_ENABLED) {
@@ -560,7 +560,7 @@ public class RimKamaloka extends Script {
                 }
 
                 htmlPacket.setHtml(htmltext);
-                player.sendPacket(htmlPacket);
+                player.showHtml(htmlPacket);
                 break;
             }
             case "0":
@@ -782,9 +782,9 @@ public class RimKamaloka extends Script {
             sm.addPcName(player);
             player.sendPacket(sm);
 
-            final NpcHtmlMessage htmlPacket = new NpcHtmlMessage(npc.getObjectId());
+            final HtmlDialog htmlPacket = new HtmlDialog(npc.getObjectId());
             htmlPacket.setHtml(getHtm(player, "npc_rim_maker004.htm"));
-            player.sendPacket(htmlPacket);
+            player.showHtml(htmlPacket);
             return false;
         }
 
@@ -810,9 +810,9 @@ public class RimKamaloka extends Script {
         if (PremiumSystemConfig.PC_CAFE_ENABLED) {
             final int points = player.getPcCafePoints();
             if (points < 1000) {
-                final NpcHtmlMessage htmlPacket = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog htmlPacket = new HtmlDialog(npc.getObjectId());
                 htmlPacket.setHtml(getHtm(player, "npc_rim_maker003.htm"));
-                player.sendPacket(htmlPacket);
+                player.showHtml(htmlPacket);
                 return false;
             }
 

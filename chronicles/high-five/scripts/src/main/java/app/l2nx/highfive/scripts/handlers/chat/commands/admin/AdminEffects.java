@@ -37,11 +37,12 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SSQInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SunRise;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SunSet;
+import app.l2nx.highfive.sevensigns.SevenSignsSky;
+import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -515,9 +516,9 @@ public class AdminEffects implements IAdminCommandHandler {
         ServerPacket packet = null;
         if (type.equals("signsky")) {
             if (state.equals("dawn")) {
-                packet = new SSQInfo(2);
+                World.broadcastToAllOnlinePlayers(new SevenSignsSkyShown(SevenSignsSky.DAWN));
             } else if (state.equals("dusk")) {
-                packet = new SSQInfo(1);
+                World.broadcastToAllOnlinePlayers(new SevenSignsSkyShown(SevenSignsSky.DUSK));
             }
         } else if (type.equals("sky")) {
             if (state.equals("night")) {

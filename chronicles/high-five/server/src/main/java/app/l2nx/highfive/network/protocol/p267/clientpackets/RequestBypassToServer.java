@@ -32,6 +32,7 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -41,7 +42,6 @@ import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.StringTokenizer;
@@ -246,9 +246,9 @@ public class RequestBypassToServer extends ClientPacket {
                 sb.append("</body></html>");
 
                 // item html
-                final NpcHtmlMessage msg = new NpcHtmlMessage(0, 1, sb.toString());
-                msg.disableValidation();
-                player.sendPacket(msg);
+                final HtmlDialog msg = HtmlDialog.ofItem(1, sb.toString());
+                msg.refuseActions();
+                player.showHtml(msg);
             }
         }
 

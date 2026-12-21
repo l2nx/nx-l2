@@ -28,9 +28,9 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportType;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -121,10 +121,10 @@ public class TeleportHolder {
         sbF.append(sb.toString());
 
         // Send html message
-        final NpcHtmlMessage msg = new NpcHtmlMessage(npc.getObjectId());
+        final HtmlDialog msg = new HtmlDialog(npc.getObjectId());
         msg.setFile(player, "data/html/teleporter/teleports.htm");
         msg.replace("%locations%", sbF.toString());
-        player.sendPacket(msg);
+        player.showHtml(msg);
     }
 
     /**
@@ -167,10 +167,10 @@ public class TeleportHolder {
         if (isNormalTeleport()) {
             if (!PlayerConfig.TELEPORT_WHILE_SIEGE_IN_PROGRESS
                     && npc.getCastle().getSiege().isInProgress()) {
-                final NpcHtmlMessage msg = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog msg = new HtmlDialog(npc.getObjectId());
                 msg.setFile(player, "data/html/teleporter/castleteleporter-busy.htm");
                 msg.replace("%npcname%", npc.getName());
-                player.sendPacket(msg);
+                player.showHtml(msg);
                 return;
             } else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK && (player.getKarma() > 0)) {
                 player.sendMessage("Go away, you're not welcome here.");

@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Teleporter;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
@@ -103,12 +103,12 @@ public class Link implements IBypassHandler {
             content = null;
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(target != null ? target.getObjectId() : 0);
+        final HtmlDialog html = new HtmlDialog(target != null ? target.getObjectId() : 0);
         if (content != null) {
             html.setHtml(content.replace("%objectId%", String.valueOf(target != null ? target.getObjectId() : 0)));
         }
 
-        player.sendPacket(html);
+        player.showHtml(html);
         return true;
     }
 

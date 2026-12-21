@@ -61,7 +61,6 @@ lists what is open.
 - [#70](https://github.com/l2nx/nx-l2/issues/70) AdminPForge: forge a client packet through the player's adapter
 - [#71](https://github.com/l2nx/nx-l2/issues/71) Load scenario replaying recorded sessions
 - [#72](https://github.com/l2nx/nx-l2/issues/72) Castle siege as a load scenario
-- [#73](https://github.com/l2nx/nx-l2/issues/73) E10: move send-time side effects of legacy server packets into slice handlers
 - [#76](https://github.com/l2nx/nx-l2/issues/76) Server list shows no character count for the account
 - [#78](https://github.com/l2nx/nx-l2/issues/78) SystemMessage writes the declared parameter count even when it skips a null parameter
 - [#82](https://github.com/l2nx/nx-l2/issues/82) Aborting an alt-mode craft during its final delay still finishes it
@@ -93,7 +92,6 @@ lists what is open.
 - [#138](https://github.com/l2nx/nx-l2/issues/138) Remove tautologies and the closed-port race from the load harness tests
 - [#139](https://github.com/l2nx/nx-l2/issues/139) Start periodic systems on the post-startup grid and apply the deadline floor across both timer queues
 - [#140](https://github.com/l2nx/nx-l2/issues/140) Decide whether the frozen server-packet store may grow and pin its size
-- [#141](https://github.com/l2nx/nx-l2/issues/141) Send the character slice's legacy notices through view events or a listed facade
 - [#143](https://github.com/l2nx/nx-l2/issues/143) Exit on direct memory exhaustion too, or narrow the OutOfMemoryError promise in the spec
 - [#144](https://github.com/l2nx/nx-l2/issues/144) Share the over-enchant check between entering the world and UseItem
 - [#145](https://github.com/l2nx/nx-l2/issues/145) Keep module moves buildable and drop the Spring test starter from Spring-free libs

@@ -36,10 +36,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
@@ -492,7 +492,7 @@ public final class RebirthManager {
         final List<Integer> selectedSkills = loadValidatedSelectedSkills(player, skillDefinitionMap);
         final Set<Integer> selectedSkillSet = createSkillSet(selectedSkills);
         final int allowedSkills = Math.min(rebirthCount, RebirthConfig.REBIRTH_MAX_SELECTED_SKILLS);
-        final NpcHtmlMessage html = new NpcHtmlMessage(objectId);
+        final HtmlDialog html = new HtmlDialog(objectId);
         final StringBuilder htmlBuilder = new StringBuilder();
 
         htmlBuilder.append("<html><body><center>");
@@ -575,7 +575,7 @@ public final class RebirthManager {
         htmlBuilder.append("</center></body></html>");
 
         html.setHtml(htmlBuilder.toString());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     public void displaySkillPreviewWindow(Player player, int objectId, int skillId) {
@@ -1114,7 +1114,7 @@ public final class RebirthManager {
         final boolean limitReached = savedSkills.size() >= allowedSkills;
         final boolean hasEnoughTokens = availableTokens >= itemCost;
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(objectId);
+        final HtmlDialog html = new HtmlDialog(objectId);
         final StringBuilder htmlBuilder = new StringBuilder();
 
         htmlBuilder.append("<html><body><center>");
@@ -1177,7 +1177,7 @@ public final class RebirthManager {
         htmlBuilder.append("</center></body></html>");
 
         html.setHtml(htmlBuilder.toString());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void displayMainWindow(
@@ -1188,7 +1188,7 @@ public final class RebirthManager {
             Map<Integer, String> skillDefinitionMap) {
         final long tokenCount = getItemCount(player, RebirthConfig.REBIRTH_REWARD_ITEM_ID);
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(objectId);
+        final HtmlDialog html = new HtmlDialog(objectId);
         html.setFile(player, "data/html/default/70001_dynamic.htm");
         html.replace("%rebirth_count%", rebirthCount + "/" + RebirthConfig.REBIRTH_MAX_COUNT);
         html.replace("%rebirth_icons%", buildAcquiredSkillsHtml(player, selectedSkills, skillDefinitionMap, true));
@@ -1206,7 +1206,7 @@ public final class RebirthManager {
             html.replace("%rebirth_button%", "<font color=AAAAAA>Max Rebirth reached.</font>");
         }
 
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     // TODO: callers receive the bean through their constructor (#41).

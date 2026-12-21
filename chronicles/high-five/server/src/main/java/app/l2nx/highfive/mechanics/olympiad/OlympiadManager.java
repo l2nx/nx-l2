@@ -31,9 +31,9 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
@@ -618,10 +618,10 @@ public class OlympiadManager {
 
         final int points = Olympiad.getInstance().getNoblePoints(charId);
         if (points <= 0) {
-            final NpcHtmlMessage message = new NpcHtmlMessage(player.getLastHtmlActionOriginId());
+            final HtmlDialog message = new HtmlDialog(player.getLastHtmlActionOriginId());
             message.setFile(player, "data/html/olympiad/noble_nopoints1.htm");
             message.replace("%objectId%", String.valueOf(noble.getLastHtmlActionOriginId()));
-            player.sendPacket(message);
+            player.showHtml(message);
             return false;
         }
 
@@ -631,13 +631,13 @@ public class OlympiadManager {
                                 AntiFeedManager.OLYMPIAD_ID,
                                 noble,
                                 DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP)) {
-            final NpcHtmlMessage message = new NpcHtmlMessage(player.getLastHtmlActionOriginId());
+            final HtmlDialog message = new HtmlDialog(player.getLastHtmlActionOriginId());
             message.setFile(player, "data/html/mods/OlympiadIPRestriction.htm");
             message.replace(
                     "%max%",
                     String.valueOf(AntiFeedManager.getInstance()
                             .getLimit(player, DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP)));
-            player.sendPacket(message);
+            player.showHtml(message);
             return false;
         }
 

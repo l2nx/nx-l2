@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
@@ -35,7 +36,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExHeroList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -76,24 +76,24 @@ public class OlympiadManagerLink implements IBypassHandler {
                 final String suffix = command.substring(14);
                 ((OlympiadManager) target).showChatWindow(player, val, suffix);
             } else if (command.toLowerCase().startsWith("olympiadnoble")) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(target.getObjectId());
+                final HtmlDialog html = new HtmlDialog(target.getObjectId());
                 if (player.isCursedWeaponEquipped()) {
                     html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_cursed_weapon.htm");
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return false;
                 }
 
                 if (player.getClassIndex() != 0) {
                     html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_sub.htm");
                     html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return false;
                 }
 
                 if (!player.isNoble() || (player.getPlayerClass().level() < 3)) {
                     html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_thirdclass.htm");
                     html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return false;
                 }
 
@@ -115,11 +115,11 @@ public class OlympiadManagerLink implements IBypassHandler {
                                     "%olympiad_opponent%",
                                     String.valueOf(app.l2nx.highfive.mechanics.olympiad.OlympiadManager.getInstance()
                                             .getCountOpponents()));
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         } else {
                             html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_unregister.htm");
                             html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         }
                         break;
                     }
@@ -155,7 +155,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                         }
 
                         html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                        player.sendPacket(html);
+                        player.showHtml(html);
                         break;
                     }
                     case 3: // There are %points% Grand Olympiad points granted for this event. | TODO: cleanup (not
@@ -165,7 +165,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                         html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_points1.htm");
                         html.replace("%points%", String.valueOf(points));
                         html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                        player.sendPacket(html);
+                        player.showHtml(html);
                         break;
                     }
                     case 4: // register non classed
@@ -185,11 +185,11 @@ public class OlympiadManagerLink implements IBypassHandler {
                         if (player.getVariables().getInt(Olympiad.UNCLAIMED_OLYMPIAD_PASSES_VAR, 0) > 0) {
                             html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_settle.htm");
                             html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         } else {
                             html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_nopoints2.htm");
                             html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         }
                         break;
                     }
@@ -210,7 +210,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                         html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_points2.htm");
                         html.replace("%points%", String.valueOf(point));
                         html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                        player.sendPacket(html);
+                        player.showHtml(html);
                         break;
                     }
                     case 10: // give tokens to player
@@ -262,7 +262,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     return false;
                 }
 
-                final NpcHtmlMessage html = new NpcHtmlMessage(target.getObjectId());
+                final HtmlDialog html = new HtmlDialog(target.getObjectId());
 
                 if (buffCount > 0) {
                     final Skill skill = ALLOWED_BUFFS[index].getSkill();
@@ -290,16 +290,16 @@ public class OlympiadManagerLink implements IBypassHandler {
                                     ? Olympiad.OLYMPIAD_HTML_PATH + "olympiad_buffs.htm"
                                     : Olympiad.OLYMPIAD_HTML_PATH + "olympiad_5buffs.htm");
                     html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
                     html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "olympiad_nobuffs.htm");
                     html.replace("%objectId%", String.valueOf(target.getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     target.decayMe();
                 }
             } else if (command.toLowerCase().startsWith("olympiad")) {
                 final int val = Integer.parseInt(command.substring(9, 10));
-                final NpcHtmlMessage reply = new NpcHtmlMessage(target.getObjectId());
+                final HtmlDialog reply = new HtmlDialog(target.getObjectId());
 
                 switch (val) {
                     case 2: // show rank for a specific class
@@ -363,7 +363,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                                 }
 
                                 reply.replace("%objectId%", String.valueOf(target.getObjectId()));
-                                player.sendPacket(reply);
+                                player.showHtml(reply);
                                 break;
                             }
                             default: {
@@ -386,7 +386,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                             reply.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "hero_notreceive.htm");
                         }
 
-                        player.sendPacket(reply);
+                        player.showHtml(reply);
                         break;
                     }
                     default: {

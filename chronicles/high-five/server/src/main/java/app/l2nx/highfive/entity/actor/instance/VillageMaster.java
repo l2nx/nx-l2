@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -56,7 +57,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.EnumMap;
@@ -240,7 +240,7 @@ public class VillageMaster extends Folk {
             if (PlayerConfig.ALT_CLAN_LEADER_INSTANT_ACTIVATION) {
                 clan.setNewLeader(member);
             } else {
-                final NpcHtmlMessage msg = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog msg = new HtmlDialog(getObjectId());
                 if (clan.getNewLeaderId() == 0) {
                     clan.setNewLeaderId(member.getObjectId());
                     msg.setFile(player, "data/scripts/village_master/ClanMaster/9000-07-success.htm");
@@ -248,7 +248,7 @@ public class VillageMaster extends Folk {
                     msg.setFile(player, "data/scripts/village_master/ClanMaster/9000-07-in-progress.htm");
                 }
 
-                player.sendPacket(msg);
+                player.showHtml(msg);
             }
         } else if (actualCommand.equalsIgnoreCase("cancel_clan_leader_change")) {
             if (!player.isClanLeader()) {
@@ -257,7 +257,7 @@ public class VillageMaster extends Folk {
             }
 
             final Clan clan = player.getClan();
-            final NpcHtmlMessage msg = new NpcHtmlMessage(getObjectId());
+            final HtmlDialog msg = new HtmlDialog(getObjectId());
             if (clan.getNewLeaderId() != 0) {
                 clan.setNewLeaderId(0);
                 msg.setFile(player, "data/scripts/village_master/ClanMaster/9000-07-canceled.htm");
@@ -266,7 +266,7 @@ public class VillageMaster extends Folk {
                         "<html><body>You don't have clan leader delegation applications submitted yet!</body></html>");
             }
 
-            player.sendPacket(msg);
+            player.showHtml(msg);
         } else if (actualCommand.equalsIgnoreCase("recover_clan")) {
             recoverClan(player, player.getClanId());
         } else if (actualCommand.equalsIgnoreCase("increase_clan_level")) {
@@ -286,17 +286,17 @@ public class VillageMaster extends Folk {
                 OlympiadManager.getInstance().unRegisterNoble(player);
             }
 
-            final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+            final HtmlDialog html = new HtmlDialog(getObjectId());
 
             if (player.getTransformation() != null) {
                 html.setFile(player, "data/html/villagemaster/SubClass_NoTransformed.htm");
-                player.sendPacket(html);
+                player.showHtml(html);
                 return;
             }
 
             if (player.hasSummon()) {
                 html.setFile(player, "data/html/villagemaster/SubClass_NoSummon.htm");
-                player.sendPacket(html);
+                player.showHtml(html);
                 return;
             }
 
@@ -364,10 +364,10 @@ public class VillageMaster extends Folk {
                     } else {
                         if ((player.getRace() == Race.ELF) || (player.getRace() == Race.DARK_ELF)) {
                             html.setFile(player, "data/html/villagemaster/SubClass_Fail_Elves.htm");
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         } else if (player.getRace() == Race.KAMAEL) {
                             html.setFile(player, "data/html/villagemaster/SubClass_Fail_Kamael.htm");
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         } else {
                             // TODO: Retail message
                             player.sendMessage("There are no sub classes available at this time.");
@@ -610,7 +610,7 @@ public class VillageMaster extends Folk {
             }
 
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.sendPacket(html);
+            player.showHtml(html);
         } else {
             super.onBypassFeedback(player, command);
         }
@@ -1054,9 +1054,9 @@ public class VillageMaster extends Folk {
     public static void showPledgeSkillList(Player player) {
         WorldPartition.assertOwner();
         if (!player.isClanLeader()) {
-            final NpcHtmlMessage html = new NpcHtmlMessage();
+            final HtmlDialog html = new HtmlDialog();
             html.setFile(player, "data/html/villagemaster/NotClanLeader.htm");
-            player.sendPacket(html);
+            player.showHtml(html);
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
@@ -1088,9 +1088,9 @@ public class VillageMaster extends Folk {
 
                 player.sendPacket(sm);
             } else {
-                final NpcHtmlMessage html = new NpcHtmlMessage();
+                final HtmlDialog html = new HtmlDialog();
                 html.setFile(player, "data/html/villagemaster/NoMoreSkills.htm");
-                player.sendPacket(html);
+                player.showHtml(html);
             }
         } else {
             player.sendPacket(asl);

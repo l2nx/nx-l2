@@ -25,9 +25,9 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 
 /**
  * @author Mobius
@@ -52,7 +52,7 @@ public class AdminHwid implements IAdminCommandHandler {
             return true;
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(0, 1);
+        final HtmlDialog html = HtmlDialog.ofItem(1);
         html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/charhwinfo.htm"));
         html.replace("%name%", targetPlayer.getName());
         html.replace("%macAddress%", info.getMacAddress());
@@ -65,7 +65,7 @@ public class AdminHwid implements IAdminCommandHandler {
         html.replace("%cpuCoreCount%", info.getCpuCoreCount());
         html.replace("%vgaName%", info.getVgaName());
         html.replace("%vgaDriverVersion%", info.getVgaDriverVersion());
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
         return true;
     }
 

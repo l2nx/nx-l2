@@ -26,10 +26,10 @@ import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.WarehouseListType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList;
@@ -53,10 +53,10 @@ public class PrivateWarehouse implements IBypassHandler {
             if (command.toLowerCase().startsWith(COMMANDS[0])) // WithdrawP
             {
                 if (WarehouseSortingConfig.ENABLE_WAREHOUSESORTING_PRIVATE) {
-                    final NpcHtmlMessage msg = new NpcHtmlMessage(target.asNpc().getObjectId());
+                    final HtmlDialog msg = new HtmlDialog(target.asNpc().getObjectId());
                     msg.setFile(player, "data/html/mods/WhSortedP.htm");
                     msg.replace("%objectId%", String.valueOf(target.asNpc().getObjectId()));
-                    player.sendPacket(msg);
+                    player.showHtml(msg);
                 } else {
                     showWithdrawWindow(player, null, (byte) 0);
                 }

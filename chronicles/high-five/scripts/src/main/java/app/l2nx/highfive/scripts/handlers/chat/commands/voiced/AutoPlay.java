@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
@@ -48,7 +49,6 @@ import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
 import app.l2nx.highfive.util.HtmlUtil;
@@ -248,7 +248,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                     }
                 }
 
-                final NpcHtmlMessage html = new NpcHtmlMessage();
+                final HtmlDialog html = new HtmlDialog();
                 String content = HtmCache.getInstance().getHtm(player, "data/html/mods/AutoPlay/Main.htm");
 
                 content = content.replace(
@@ -336,11 +336,11 @@ public class AutoPlay implements IVoicedCommandHandler {
                 }
 
                 html.setHtml(content);
-                player.sendPacket(html);
+                player.showHtml(html);
                 break;
             }
             case "playskills": {
-                final NpcHtmlMessage html = new NpcHtmlMessage();
+                final HtmlDialog html = new HtmlDialog();
                 final String content = HtmCache.getInstance().getHtm(player, "data/html/mods/AutoPlay/Skills.htm");
 
                 List<Skill> skills = new ArrayList<>();
@@ -514,11 +514,11 @@ public class AutoPlay implements IVoicedCommandHandler {
                 }
 
                 html.setHtml(content.replace("%skills%", sb.toString()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 break;
             }
             case "playitems": {
-                final NpcHtmlMessage html = new NpcHtmlMessage();
+                final HtmlDialog html = new HtmlDialog();
                 final String content = HtmCache.getInstance().getHtm(player, "data/html/mods/AutoPlay/Items.htm");
 
                 List<ItemTemplate> items = new ArrayList<>();
@@ -609,11 +609,11 @@ public class AutoPlay implements IVoicedCommandHandler {
                 }
 
                 html.setHtml(content.replace("%items%", sb.toString()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 break;
             }
             case "playpotion": {
-                final NpcHtmlMessage html = new NpcHtmlMessage();
+                final HtmlDialog html = new HtmlDialog();
                 final String content = HtmCache.getInstance().getHtm(player, "data/html/mods/AutoPlay/Potion.htm");
 
                 List<ItemTemplate> items = new ArrayList<>();
@@ -703,7 +703,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                 }
 
                 html.setHtml(content.replace("%items%", sb.toString()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 break;
             }
         }

@@ -28,8 +28,8 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.util.FormatUtil;
 import java.util.Collection;
 import java.util.StringTokenizer;
@@ -176,13 +176,13 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
     }
 
     private void showMenuHtml(Player activeChar) {
-        final NpcHtmlMessage html = new NpcHtmlMessage(0, 1);
+        final HtmlDialog html = HtmlDialog.ofItem(1);
         final Player target = getTarget(activeChar);
         final int points = target.getPcCafePoints();
         html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/pccafe.htm"));
         html.replace("%points%", FormatUtil.formatAdena(points));
         html.replace("%targetName%", target.getName());
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 
     @Override

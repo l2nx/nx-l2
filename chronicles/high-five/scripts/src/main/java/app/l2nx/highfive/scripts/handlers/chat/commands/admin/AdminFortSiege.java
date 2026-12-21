@@ -26,10 +26,10 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.List;
 import java.util.StringTokenizer;
@@ -122,7 +122,7 @@ public class AdminFortSiege implements IAdminCommandHandler {
 
     private void showFortSelectPage(Player activeChar) {
         int i = 0;
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/forts.htm");
 
         final List<Fort> forts = FortManager.getInstance().getForts();
@@ -141,15 +141,15 @@ public class AdminFortSiege implements IAdminCommandHandler {
         }
 
         adminReply.replace("%forts%", cList.toString());
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private void showFortSiegePage(Player activeChar, Fort fort) {
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/fort.htm");
         adminReply.replace("%fortName%", fort.getName());
         adminReply.replace("%fortId%", String.valueOf(fort.getResidenceId()));
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     @Override

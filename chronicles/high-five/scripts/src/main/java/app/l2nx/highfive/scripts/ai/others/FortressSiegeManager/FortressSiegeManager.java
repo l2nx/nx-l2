@@ -23,12 +23,12 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 /**
@@ -86,7 +86,7 @@ public class FortressSiegeManager extends Script {
                     final Fort fortress = npc.getFort();
                     final Castle castle = npc.getCastle();
                     if (clan.getFortId() == fortress.getResidenceId()) {
-                        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                         html.setHtml(getHtm(player, "FortressSiegeManager-12.html"));
                         html.replace("%clanName%", fortress.getOwnerClan().getName());
                         return html.getHtml();
@@ -137,7 +137,7 @@ public class FortressSiegeManager extends Script {
                     final Clan clan = player.getClan();
                     final Fort fortress = npc.getFort();
                     if (clan.getFortId() == fortress.getResidenceId()) {
-                        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                         html.setHtml(getHtm(player, "FortressSiegeManager-12.html"));
                         html.replace("%clanName%", fortress.getOwnerClan().getName());
                         return html.getHtml();
@@ -171,7 +171,7 @@ public class FortressSiegeManager extends Script {
             return "FortressSiegeManager.html";
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
         html.setHtml(getHtm(player, "FortressSiegeManager-01.html"));
         html.replace("%clanName%", fortress.getOwnerClan().getName());
         html.replace("%objectId%", npc.getObjectId());

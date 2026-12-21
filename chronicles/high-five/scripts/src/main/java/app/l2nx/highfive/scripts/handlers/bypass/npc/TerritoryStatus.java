@@ -28,7 +28,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 
 public class TerritoryStatus implements IBypassHandler {
     private static final String[] COMMANDS = {"TerritoryStatus"};
@@ -40,7 +40,7 @@ public class TerritoryStatus implements IBypassHandler {
         }
 
         final Npc npc = target.asNpc();
-        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
         {
             if (npc.getCastle().getOwnerId() > 0) {
                 html.setFile(player, "data/html/territorystatus.htm");
@@ -64,7 +64,7 @@ public class TerritoryStatus implements IBypassHandler {
             }
         }
 
-        player.sendPacket(html);
+        player.showHtml(html);
         return true;
     }
 

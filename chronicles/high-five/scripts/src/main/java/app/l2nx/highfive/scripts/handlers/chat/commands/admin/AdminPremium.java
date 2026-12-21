@@ -33,9 +33,9 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PremiumManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.TimeUnit;
@@ -91,9 +91,9 @@ public class AdminPremium implements IAdminCommandHandler {
             }
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(0, 0);
+        final HtmlDialog html = new HtmlDialog();
         html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/premium_menu.htm"));
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
         return true;
     }
 

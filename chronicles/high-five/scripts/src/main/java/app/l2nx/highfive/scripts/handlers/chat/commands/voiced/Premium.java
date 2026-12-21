@@ -31,8 +31,8 @@ import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.PremiumManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 
@@ -44,7 +44,7 @@ public class Premium implements IVoicedCommandHandler {
     public boolean onCommand(String command, Player activeChar, String target) {
         if (command.startsWith("premium") && PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED) {
             final long endDate = PremiumManager.getInstance().getPremiumExpiration(activeChar);
-            final NpcHtmlMessage msg = new NpcHtmlMessage(5);
+            final HtmlDialog msg = new HtmlDialog(5);
             final StringBuilder html = new StringBuilder();
             final String entityType = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM ? "Account" : "Player";
             if (endDate == 0) {
@@ -142,7 +142,7 @@ public class Premium implements IVoicedCommandHandler {
             html.append("</table>");
             html.append("</center></body></html>");
             msg.setHtml(html.toString());
-            activeChar.sendPacket(msg);
+            activeChar.showHtml(msg);
         } else {
             return false;
         }

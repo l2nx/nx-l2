@@ -26,9 +26,9 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.login.ListingStatus;
 import app.l2nx.highfive.login.LoginService;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.util.MathUtil;
 import java.util.StringTokenizer;
 
@@ -130,14 +130,14 @@ public class AdminLogin implements IAdminCommandHandler {
     }
 
     private void showMainPage(Player activeChar) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/login.htm");
         html.replace("%server_name%", LoginService.getInstance().getServerName());
         html.replace("%status%", LoginService.getInstance().getStatus().label());
         html.replace("%clock%", getServerTypeName(ServerConfig.SERVER_LIST_TYPE));
         html.replace("%brackets%", String.valueOf(ServerConfig.SERVER_LIST_BRACKET));
         html.replace("%max_players%", String.valueOf(LoginService.getInstance().getMaxPlayers()));
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 
     private String getServerTypeName(int serverType) {

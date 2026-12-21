@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 
 public class BuyShadowItem implements IBypassHandler {
     private static final String[] COMMANDS = {"BuyShadowItem"};
@@ -37,7 +37,7 @@ public class BuyShadowItem implements IBypassHandler {
             return false;
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(target.asNpc().getObjectId());
+        final HtmlDialog html = new HtmlDialog(target.asNpc().getObjectId());
         if (player.getLevel() < 40) {
             html.setFile(player, "data/html/common/shadow_item-lowlevel.htm");
         } else if ((player.getLevel() >= 40) && (player.getLevel() < 46)) {
@@ -49,7 +49,7 @@ public class BuyShadowItem implements IBypassHandler {
         }
 
         html.replace("%objectId%", String.valueOf(target.asNpc().getObjectId()));
-        player.sendPacket(html);
+        player.showHtml(html);
 
         return true;
     }

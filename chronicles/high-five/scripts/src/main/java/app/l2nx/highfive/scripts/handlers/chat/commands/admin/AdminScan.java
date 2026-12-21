@@ -30,12 +30,12 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.html.PageBuilder;
 import app.l2nx.highfive.mechanics.html.PageResult;
 import app.l2nx.highfive.mechanics.html.formatters.BypassParserFormatter;
 import app.l2nx.highfive.mechanics.html.pagehandlers.NextPrevPageHandler;
 import app.l2nx.highfive.mechanics.html.styles.ButtonsStyle;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.util.FormatUtil;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -75,7 +75,7 @@ public class AdminScan implements IAdminCommandHandler {
     }
 
     private void sendNpcList(Player activeChar, int radius, int page, Predicate<Npc> condition) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/scan.htm");
 
         // @formatter:off
@@ -118,7 +118,7 @@ public class AdminScan implements IAdminCommandHandler {
         }
 
         html.replace("%data%", result.getBodyTemplate().toString());
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 
     private int parseInt(String command, String paramName, int defaultValue) {

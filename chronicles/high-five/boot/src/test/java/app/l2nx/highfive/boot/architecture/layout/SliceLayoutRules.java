@@ -46,6 +46,8 @@ public final class SliceLayoutRules {
             "action",
             "character",
             "chat",
+            "html",
+            "sevensigns",
             "mail",
             "item",
             "freight",

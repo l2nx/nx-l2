@@ -32,10 +32,10 @@ import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
@@ -265,9 +265,9 @@ public class Festival implements IBypassHandler {
                     }
                     strBuffer.append(
                             "<a action=\"bypass -h npc_" + npc.getObjectId() + "_Chat 0\">Go back.</a></body></html>");
-                    final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                    final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                     html.setHtml(strBuffer.toString());
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     break;
                 }
                 case 8: // Increase the Festival Challenge

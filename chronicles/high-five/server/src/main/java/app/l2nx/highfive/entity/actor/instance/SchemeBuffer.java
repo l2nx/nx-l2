@@ -34,8 +34,8 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.holders.npc.BuffSkillHolder;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.text.NumberFormat;
@@ -347,10 +347,10 @@ public class SchemeBuffer extends Npc {
     }
 
     private void showMainMenu(Player player) {
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, getHtmlPath(getId(), 0));
         html.replace("%objectId%", getObjectId());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void showGiveBuffsWindow(Player player) {
@@ -400,16 +400,16 @@ public class SchemeBuffer extends Npc {
             }
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, getHtmlPath(getId(), 1));
         html.replace("%schemes%", htmlBuilder.toString());
         html.replace("%max_schemes%", SchemeBufferConfig.BUFFER_MAX_SCHEMES);
         html.replace("%objectId%", getObjectId());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void showEditSchemeWindow(Player player, String groupType, String schemeName, int page) {
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         final List<Integer> schemeSkills = SchemeBufferTable.getInstance().getScheme(player.getObjectId(), schemeName);
 
         html.setFile(player, getHtmlPath(getId(), 2));
@@ -421,7 +421,7 @@ public class SchemeBuffer extends Npc {
         html.replace("%typesframe%", getTypesFrame(groupType, schemeName));
         html.replace("%skilllistframe%", getGroupSkillList(player, groupType, schemeName, page));
         html.replace("%objectId%", getObjectId());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void showManualWindow(Player player, String category, int pageValue, String targetType) {
@@ -599,12 +599,12 @@ public class SchemeBuffer extends Npc {
                 .append(getObjectId())
                 .append("_menu\">Back</a></center>");
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, getHtmlPath(getId(), 3));
         html.replace("%category%", category);
         html.replace("%skills%", htmlBuilder.toString());
         html.replace("%objectId%", getObjectId());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void applyAutoBuff(Player player, String targetType) {

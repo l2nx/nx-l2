@@ -23,7 +23,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IUserCommandHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 
@@ -76,9 +76,9 @@ public class ClanPenalty implements IUserCommandHandler {
 
         htmlContent.append("</tr></table><img src=\"L2UI.SquareWhite\" width=270 height=1></center></body></html>");
 
-        final NpcHtmlMessage penaltyHtml = new NpcHtmlMessage();
+        final HtmlDialog penaltyHtml = new HtmlDialog();
         penaltyHtml.setHtml(htmlContent.toString());
-        player.sendPacket(penaltyHtml);
+        player.showHtml(penaltyHtml);
 
         return true;
     }

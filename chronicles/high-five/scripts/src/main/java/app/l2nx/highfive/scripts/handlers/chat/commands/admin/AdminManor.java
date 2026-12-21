@@ -24,10 +24,10 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.util.FormatUtil;
 
 /**
@@ -39,7 +39,7 @@ public class AdminManor implements IAdminCommandHandler {
     @Override
     public boolean onCommand(String command, Player activeChar) {
         final CastleManorManager manor = CastleManorManager.getInstance();
-        final NpcHtmlMessage msg = new NpcHtmlMessage();
+        final HtmlDialog msg = new HtmlDialog();
         msg.setFile(activeChar, "data/html/admin/manor.htm");
         msg.replace("%status%", manor.getCurrentModeName());
         msg.replace("%change%", manor.getNextModeChange());
@@ -57,7 +57,7 @@ public class AdminManor implements IAdminCommandHandler {
         }
 
         msg.replace("%castleInfo%", sb.toString());
-        activeChar.sendPacket(msg);
+        activeChar.showHtml(msg);
 
         sb.setLength(0);
         return true;

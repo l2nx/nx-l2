@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
@@ -38,7 +39,6 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.Calendar;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
@@ -316,7 +316,7 @@ public class AdminSiege implements IAdminCommandHandler {
      */
     private void showCastleSelectPage(Player player) {
         int i = 0;
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(player, "data/html/admin/castles.htm");
         final StringBuilder cList = new StringBuilder(500);
         for (Castle castle : CastleManager.getInstance().getCastles()) {
@@ -382,7 +382,7 @@ public class AdminSiege implements IAdminCommandHandler {
         }
 
         adminReply.replace("%freeclanhalls%", cList.toString());
-        player.sendPacket(adminReply);
+        player.showHtml(adminReply);
     }
 
     /**
@@ -391,10 +391,10 @@ public class AdminSiege implements IAdminCommandHandler {
      * @param castleName the castle name
      */
     private void showSiegePage(Player player, String castleName) {
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(player, "data/html/admin/castle.htm");
         adminReply.replace("%castleName%", castleName);
-        player.sendPacket(adminReply);
+        player.showHtml(adminReply);
     }
 
     /**
@@ -403,7 +403,7 @@ public class AdminSiege implements IAdminCommandHandler {
      * @param castle the castle
      */
     private void showSiegeTimePage(Player player, Castle castle) {
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(player, "data/html/admin/castlesiegetime.htm");
         adminReply.replace("%castleName%", castle.getName());
         adminReply.replace("%time%", castle.getSiegeDate().getTime().toString());
@@ -433,7 +433,7 @@ public class AdminSiege implements IAdminCommandHandler {
             adminReply.replace("%sunday%", newDay.get(Calendar.MONTH) + "/" + newDay.get(Calendar.DAY_OF_MONTH));
         }
 
-        player.sendPacket(adminReply);
+        player.showHtml(adminReply);
     }
 
     /**
@@ -442,13 +442,13 @@ public class AdminSiege implements IAdminCommandHandler {
      * @param clanhall the clan hall
      */
     private void showClanHallPage(Player player, ClanHall clanhall) {
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(player, "data/html/admin/clanhall.htm");
         adminReply.replace("%clanhallName%", clanhall.getName());
         adminReply.replace("%clanhallId%", String.valueOf(clanhall.getId()));
         final Clan owner = ClanTable.getInstance().getClan(clanhall.getOwnerId());
         adminReply.replace("%clanhallOwner%", (owner == null) ? "None" : owner.getName());
-        player.sendPacket(adminReply);
+        player.showHtml(adminReply);
     }
 
     /**
@@ -457,7 +457,7 @@ public class AdminSiege implements IAdminCommandHandler {
      * @param hall the siegable hall
      */
     private void showSiegableHallPage(Player player, SiegableHall hall) {
-        final NpcHtmlMessage msg = new NpcHtmlMessage();
+        final HtmlDialog msg = new HtmlDialog();
         msg.setFile(null, "data/html/admin/siegablehall.htm");
         msg.replace("%clanhallId%", String.valueOf(hall.getId()));
         msg.replace("%clanhallName%", hall.getName());
@@ -468,7 +468,7 @@ public class AdminSiege implements IAdminCommandHandler {
             msg.replace("%clanhallOwner%", "No Owner");
         }
 
-        player.sendPacket(msg);
+        player.showHtml(msg);
     }
 
     @Override

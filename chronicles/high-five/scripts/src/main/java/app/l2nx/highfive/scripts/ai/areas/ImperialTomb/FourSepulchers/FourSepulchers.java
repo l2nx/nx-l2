@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.EffectZone;
 import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -44,7 +45,6 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
 import app.l2nx.highfive.util.LocationUtil;
@@ -331,10 +331,10 @@ public class FourSepulchers extends Script implements IXmlReader {
 
                         npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.THE_MONSTERS_HAVE_SPAWNED);
                     } else {
-                        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                         html.setFile(player, "data/scripts/ai/areas/ImperialTomb/FourSepulchers/Gatekeeper-no.html");
                         html.replace("%npcname%", npc.getName());
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     }
 
                     return null;
@@ -730,13 +730,13 @@ public class FourSepulchers extends Script implements IXmlReader {
     }
 
     private void showHtmlFile(Player player, String file, Npc npc, Player member) {
-        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
         html.setFile(player, "data/scripts/ai/areas/ImperialTomb/FourSepulchers/" + file);
         if (member != null) {
             html.replace("%member%", member.getName());
         }
 
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     @Override

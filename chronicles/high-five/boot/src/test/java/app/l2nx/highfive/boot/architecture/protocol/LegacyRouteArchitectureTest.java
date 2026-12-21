@@ -33,6 +33,9 @@ class LegacyRouteArchitectureTest {
     static final ArchRule wireRecordReferences = LegacyRouteRules.CHRONICLE.wireRecordReferences();
 
     @ArchTest
+    static final ArchRule serverSideRecords = LegacyRouteRules.CHRONICLE.serverSideRecords();
+
+    @ArchTest
     static void legacyInboundOpcodes_shouldMatchThePin(JavaClasses classes) {
         final int actual = new P267Adapter(new P267Mappers(List.of())).legacyInboundCount();
 

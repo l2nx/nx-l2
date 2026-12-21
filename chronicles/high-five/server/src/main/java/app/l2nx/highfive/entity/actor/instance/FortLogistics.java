@@ -26,8 +26,8 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.StringTokenizer;
 
@@ -55,7 +55,7 @@ public class FortLogistics extends Merchant {
 
         final StringTokenizer st = new StringTokenizer(command, " ");
         final String actualCommand = st.nextToken();
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         if (actualCommand.equalsIgnoreCase("rewards")) {
             if (isMyLord(player)) {
                 html.setFile(player, "data/html/fortress/logistics-rewards.htm");
@@ -65,7 +65,7 @@ public class FortLogistics extends Merchant {
             }
 
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.sendPacket(html);
+            player.showHtml(html);
         } else if (actualCommand.equalsIgnoreCase("blood")) {
             if (isMyLord(player)) {
                 final Clan clan = player.getClan();
@@ -84,7 +84,7 @@ public class FortLogistics extends Merchant {
             }
 
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.sendPacket(html);
+            player.showHtml(html);
         } else if (actualCommand.equalsIgnoreCase("supplylvl")) {
             if (getFort().getFortState() == 2) {
                 if (player.isClanLeader()) {
@@ -98,7 +98,7 @@ public class FortLogistics extends Merchant {
             }
 
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.sendPacket(html);
+            player.showHtml(html);
         } else if (actualCommand.equalsIgnoreCase("supply")) {
             if (isMyLord(player)) {
                 if (getFort().getSiege().isInProgress()) {
@@ -124,7 +124,7 @@ public class FortLogistics extends Merchant {
             }
 
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.sendPacket(html);
+            player.showHtml(html);
         } else {
             super.onBypassFeedback(player, command);
         }
@@ -146,7 +146,7 @@ public class FortLogistics extends Merchant {
             filename = "data/html/fortress/logistics-" + value + ".htm";
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcId%", String.valueOf(getId()));
@@ -156,7 +156,7 @@ public class FortLogistics extends Merchant {
             html.replace("%clanname%", "NPC");
         }
 
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     @Override

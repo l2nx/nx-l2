@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.teleporter.TeleportHolder;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -56,7 +57,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegis
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowManorDefaultInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedSetting;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.FormatUtil;
 import java.util.Arrays;
@@ -142,15 +142,15 @@ public class CastleChamberlain extends Script {
         addFirstTalkId(NPC);
     }
 
-    private NpcHtmlMessage getHtmlPacket(Player player, Npc npc, String htmlFile) {
-        final NpcHtmlMessage packet = new NpcHtmlMessage(npc.getObjectId());
+    private HtmlDialog getHtmlPacket(Player player, Npc npc, String htmlFile) {
+        final HtmlDialog packet = new HtmlDialog(npc.getObjectId());
         packet.setHtml(getHtm(player, htmlFile));
         return packet;
     }
 
     private String funcConfirmHtml(Player player, Npc npc, Castle castle, int func, int level) {
         if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
-            final NpcHtmlMessage html;
+            final HtmlDialog html;
             final String fstring = (func == Castle.FUNC_TELEPORT) ? "9" : "10";
             if (level == 0) {
                 html = getHtmlPacket(player, npc, "castleresetdeco.html");
@@ -169,14 +169,14 @@ public class CastleChamberlain extends Script {
                 html.replace("%AgitDecoSubmit%", func + " " + level);
             }
 
-            player.sendPacket(html);
+            player.showHtml(html);
             return null;
         }
 
         return "chamberlain-21.html";
     }
 
-    private void funcReplace(Castle castle, NpcHtmlMessage html, int func, String str) {
+    private void funcReplace(Castle castle, HtmlDialog html, int func, String str) {
         final CastleFunction function = castle.getFunction(func);
         if (function == null) {
             html.replace("%" + str + "Depth%", "<fstring>4</fstring>");
@@ -468,9 +468,9 @@ public class CastleChamberlain extends Script {
                         sb.append(" : <font color=\"00FFFF\"><fstring>" + fortStatus + "</fstring></font><br>");
                     }
 
-                    final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-28.html");
+                    final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-28.html");
                     html.replace("%list%", sb.toString());
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
                     htmltext = "chamberlain-21.html";
                 }
@@ -496,14 +496,14 @@ public class CastleChamberlain extends Script {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
                     if (st.hasMoreTokens()) {
                         final StringBuilder sb = new StringBuilder();
-                        final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-13.html");
+                        final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-13.html");
                         html.replace("%type%", st.nextToken());
                         while (st.hasMoreTokens()) {
                             sb.append(" " + st.nextToken());
                         }
 
                         html.replace("%doors%", sb.toString());
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     } else {
                         htmltext = npc.getId() + "-du.html";
                     }
@@ -516,10 +516,10 @@ public class CastleChamberlain extends Script {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
                     final int type = Integer.parseInt(st.nextToken());
                     final int level = Integer.parseInt(st.nextToken());
-                    final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-14.html");
+                    final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-14.html");
                     html.replace("%gate_price%", Integer.toString(getDoorUpgradePrice(type, level)));
                     html.replace("%event%", event.substring("upgrade_doors".length() + 1));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
                     htmltext = "chamberlain-21.html";
                 }
@@ -542,9 +542,9 @@ public class CastleChamberlain extends Script {
                         if (door != null) {
                             final int currentLevel = door.getStat().getUpgradeHpRatio();
                             if (currentLevel >= level) {
-                                final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-15.html");
+                                final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-15.html");
                                 html.replace("%doorlevel%", Integer.toString(currentLevel));
-                                player.sendPacket(html);
+                                player.showHtml(html);
                             } else if (player.getAdena() >= price) {
                                 WorldPartition.writeBehind().move(() -> {
                                     if (takeItems(player, Inventory.ADENA_ID, price)) {
@@ -567,7 +567,7 @@ public class CastleChamberlain extends Script {
             case "manage_trap": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
                     if (st.hasMoreTokens()) {
-                        final NpcHtmlMessage html;
+                        final HtmlDialog html;
                         if (castle.getName().equalsIgnoreCase("aden")) {
                             html = getHtmlPacket(player, npc, "chamberlain-17a.html");
                         } else {
@@ -575,7 +575,7 @@ public class CastleChamberlain extends Script {
                         }
 
                         html.replace("%trapIndex%", st.nextToken());
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     } else {
                         htmltext = npc.getId() + "-tu.html";
                     }
@@ -588,11 +588,11 @@ public class CastleChamberlain extends Script {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
                     final String trapIndex = st.nextToken();
                     final int level = Integer.parseInt(st.nextToken());
-                    final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-18.html");
+                    final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-18.html");
                     html.replace("%trapIndex%", trapIndex);
                     html.replace("%level%", Integer.toString(level));
                     html.replace("%dmgzone_price%", Integer.toString(getTrapUpgradePrice(level)));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
                     htmltext = "chamberlain-21.html";
                 }
@@ -608,9 +608,9 @@ public class CastleChamberlain extends Script {
                         final int price = getTrapUpgradePrice(level);
                         final int currentLevel = castle.getTrapUpgradeLevel(trapIndex);
                         if (currentLevel >= level) {
-                            final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-19.html");
+                            final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-19.html");
                             html.replace("%dmglevel%", Integer.toString(currentLevel));
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         } else if (player.getAdena() >= price) {
                             WorldPartition.writeBehind().move(() -> {
                                 if (takeItems(player, Inventory.ADENA_ID, price)) {
@@ -633,7 +633,7 @@ public class CastleChamberlain extends Script {
                         htmltext = "chamberlain-07.html";
                     } else {
                         final Clan clan = ClanTable.getInstance().getClan(castle.getOwnerId());
-                        final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-02.html");
+                        final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-02.html");
                         html.replace("%clanleadername%", clan.getLeaderName());
                         html.replace("%clanname%", clan.getName());
                         html.replace("%castlename%", String.valueOf(1001000 + castle.getResidenceId()));
@@ -656,7 +656,7 @@ public class CastleChamberlain extends Script {
                         html.replace("%ss_avarice%", getSealOwner(1));
                         html.replace("%ss_gnosis%", getSealOwner(2));
                         html.replace("%ss_strife%", getSealOwner(3));
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     }
                 } else {
                     htmltext = "chamberlain-21.html";
@@ -668,17 +668,17 @@ public class CastleChamberlain extends Script {
                     if (castle.getSiege().isInProgress()) {
                         htmltext = "chamberlain-08.html";
                     } else {
-                        final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlesettaxrate.html");
+                        final HtmlDialog html = getHtmlPacket(player, npc, "castlesettaxrate.html");
                         html.replace("%tax_rate%", Integer.toString(castle.getTaxPercent()));
                         html.replace("%next_tax_rate%", "0"); // TODO: Implement me!
                         html.replace("%tax_limit%", Integer.toString(getTaxLimit()));
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     }
                 } else if (isOwner(player, npc)) {
-                    final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-03.html");
+                    final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-03.html");
                     html.replace("%tax_rate%", Integer.toString(castle.getTaxPercent()));
                     html.replace("%next_tax_rate%", "0"); // TODO: Implement me!
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
                     htmltext = "chamberlain-21.html";
                 }
@@ -689,7 +689,7 @@ public class CastleChamberlain extends Script {
                     if (castle.getSiege().isInProgress()) {
                         htmltext = "chamberlain-08.html";
                     } else {
-                        final NpcHtmlMessage html;
+                        final HtmlDialog html;
                         final int tax = (st.hasMoreTokens()) ? Integer.parseInt(st.nextToken()) : 0;
                         final int taxLimit = getTaxLimit();
                         if (tax > taxLimit) {
@@ -701,7 +701,7 @@ public class CastleChamberlain extends Script {
                             html.replace("%next_tax_rate%", Integer.toString(tax));
                         }
 
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     }
                 } else {
                     htmltext = "chamberlain-21.html";
@@ -721,11 +721,11 @@ public class CastleChamberlain extends Script {
                         }
                     }
 
-                    final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlemanagevault.html");
+                    final HtmlDialog html = getHtmlPacket(player, npc, "castlemanagevault.html");
                     html.replace("%tax_income%", FormatUtil.formatAdena(castle.getTreasury()));
                     html.replace("%tax_income_reserved%", "0"); // TODO: Implement me!
                     html.replace("%seed_income%", FormatUtil.formatAdena(seedIncome));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
                     htmltext = "chamberlain-21.html";
                 }
@@ -761,10 +761,10 @@ public class CastleChamberlain extends Script {
                         });
                         htmltext = "chamberlain-01.html";
                     } else {
-                        final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlenotenoughbalance.html");
+                        final HtmlDialog html = getHtmlPacket(player, npc, "castlenotenoughbalance.html");
                         html.replace("%tax_income%", FormatUtil.formatAdena(castle.getTreasury()));
                         html.replace("%withdraw_amount%", FormatUtil.formatAdena(amount));
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     }
                 } else {
                     htmltext = "chamberlain-21.html";
@@ -837,11 +837,11 @@ public class CastleChamberlain extends Script {
             }
             case "recovery": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
-                    final NpcHtmlMessage html = getHtmlPacket(player, npc, "castledeco-AR01.html");
+                    final HtmlDialog html = getHtmlPacket(player, npc, "castledeco-AR01.html");
                     funcReplace(castle, html, Castle.FUNC_RESTORE_HP, "HP");
                     funcReplace(castle, html, Castle.FUNC_RESTORE_MP, "MP");
                     funcReplace(castle, html, Castle.FUNC_RESTORE_EXP, "XP");
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
                     htmltext = "chamberlain-21.html";
                 }
@@ -849,10 +849,10 @@ public class CastleChamberlain extends Script {
             }
             case "other": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
-                    final NpcHtmlMessage html = getHtmlPacket(player, npc, "castledeco-AE01.html");
+                    final HtmlDialog html = getHtmlPacket(player, npc, "castledeco-AE01.html");
                     funcReplace(castle, html, Castle.FUNC_TELEPORT, "TP");
                     funcReplace(castle, html, Castle.FUNC_SUPPORT, "BF");
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
                     htmltext = "chamberlain-21.html";
                 }
@@ -908,11 +908,11 @@ public class CastleChamberlain extends Script {
                     final CastleFunction hp = castle.getFunction(Castle.FUNC_RESTORE_HP);
                     final CastleFunction mp = castle.getFunction(Castle.FUNC_RESTORE_MP);
                     final CastleFunction xp = castle.getFunction(Castle.FUNC_RESTORE_EXP);
-                    final NpcHtmlMessage html = getHtmlPacket(player, npc, "castledecofunction.html");
+                    final HtmlDialog html = getHtmlPacket(player, npc, "castledecofunction.html");
                     html.replace("%HPDepth%", (hp == null) ? "0" : Integer.toString(hp.getLevel()));
                     html.replace("%MPDepth%", (mp == null) ? "0" : Integer.toString(mp.getLevel()));
                     html.replace("%XPDepth%", (xp == null) ? "0" : Integer.toString(xp.getLevel()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
                     htmltext = "chamberlain-21.html";
                 }
@@ -957,14 +957,14 @@ public class CastleChamberlain extends Script {
                     if (castle.getFunction(Castle.FUNC_SUPPORT) == null) {
                         htmltext = "castlefuncdisabled.html";
                     } else {
-                        final NpcHtmlMessage html = getHtmlPacket(
+                        final HtmlDialog html = getHtmlPacket(
                                 player,
                                 npc,
                                 "castlebuff-0"
                                         + castle.getFunction(Castle.FUNC_SUPPORT)
                                                 .getLevel() + ".html");
                         html.replace("%MPLeft%", Integer.toString((int) npc.getCurrentMp()));
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     }
                 } else {
                     htmltext = "chamberlain-21.html";
@@ -978,7 +978,7 @@ public class CastleChamberlain extends Script {
                     } else {
                         final int index = Integer.parseInt(st.nextToken());
                         if (BUFFS.length > index) {
-                            final NpcHtmlMessage html;
+                            final HtmlDialog html;
                             final SkillHolder holder = BUFFS[index];
                             if (holder.getSkill().getMpConsume() < npc.getCurrentMp()) {
                                 npc.setTarget(player);
@@ -989,7 +989,7 @@ public class CastleChamberlain extends Script {
                             }
 
                             html.replace("%MPLeft%", Integer.toString((int) npc.getCurrentMp()));
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         }
                     }
                 } else {
@@ -1025,9 +1025,9 @@ public class CastleChamberlain extends Script {
             }
             case "products": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_FUNCTIONS)) {
-                    final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-22.html");
+                    final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-22.html");
                     html.replace("%npcId%", Integer.toString(npc.getId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else {
                     htmltext = "chamberlain-21.html";
                 }
@@ -1048,10 +1048,10 @@ public class CastleChamberlain extends Script {
                     if (hasQuestItems(player, CROWN)) {
                         htmltext = "chamberlain-24.html";
                     } else {
-                        final NpcHtmlMessage html = getHtmlPacket(player, npc, "chamberlain-25.html");
+                        final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-25.html");
                         html.replace("%owner_name%", player.getName());
                         html.replace("%feud_name%", String.valueOf(1001000 + castle.getResidenceId()));
-                        player.sendPacket(html);
+                        player.showHtml(html);
                         giveItems(player, CROWN, 1);
                     }
                 } else {
@@ -1069,7 +1069,7 @@ public class CastleChamberlain extends Script {
                             final int ticketCount = castle.getTicketBuyCount();
                             if (ticketCount
                                     < (FeatureConfig.SSQ_DAWN_TICKET_QUANTITY / FeatureConfig.SSQ_DAWN_TICKET_BUNDLE)) {
-                                final NpcHtmlMessage html = getHtmlPacket(player, npc, "ssq_selldawnticket.html");
+                                final HtmlDialog html = getHtmlPacket(player, npc, "ssq_selldawnticket.html");
                                 html.replace(
                                         "%DawnTicketLeft%",
                                         String.valueOf(FeatureConfig.SSQ_DAWN_TICKET_QUANTITY
@@ -1080,7 +1080,7 @@ public class CastleChamberlain extends Script {
                                         "%DawnTicketPrice%",
                                         String.valueOf(FeatureConfig.SSQ_DAWN_TICKET_PRICE
                                                 * FeatureConfig.SSQ_DAWN_TICKET_BUNDLE));
-                                player.sendPacket(html);
+                                player.showHtml(html);
                             } else {
                                 htmltext = "ssq_notenoughticket.html";
                             }

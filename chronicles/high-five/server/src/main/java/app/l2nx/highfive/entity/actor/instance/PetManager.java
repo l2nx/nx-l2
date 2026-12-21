@@ -39,12 +39,12 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -79,7 +79,7 @@ public class PetManager extends Merchant {
             filename = "data/html/petmanager/restore-unsummonpet.htm";
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
         if (GeneralConfig.ALLOW_RENTPET && NpcConfig.LIST_PET_RENT_NPC.contains(getId())) {
             html.replace("_Quest", "_RentPet\">Rent Pet</a><br><a action=\"bypass -h Script");
@@ -87,7 +87,7 @@ public class PetManager extends Merchant {
 
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcname%", getName());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     @Override
@@ -138,9 +138,9 @@ public class PetManager extends Merchant {
             }
 
             if (!ok) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, "data/html/petmanager/evolve_no.htm");
-                player.sendPacket(html);
+                player.showHtml(html);
             }
         } else if (command.startsWith("restore")) {
             final String[] params = command.split(" ");
@@ -170,9 +170,9 @@ public class PetManager extends Merchant {
             }
 
             if (!ok) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, "data/html/petmanager/restore_no.htm");
-                player.sendPacket(html);
+                player.showHtml(html);
             }
         } else {
             super.onBypassFeedback(player, command);
@@ -181,14 +181,14 @@ public class PetManager extends Merchant {
 
     public void exchange(Player player, int itemIdtake, int itemIdgive) {
         WorldPartition.assertOwner();
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         if (player.destroyItemByItemId(null, itemIdtake, 1, this, true)) {
             player.addItem(ItemProcessType.NONE, itemIdgive, 1, this, true);
             html.setFile(player, "data/html/petmanager/" + getId() + ".htm");
-            player.sendPacket(html);
+            player.showHtml(html);
         } else {
             html.setFile(player, "data/html/petmanager/exchange_no.htm");
-            player.sendPacket(html);
+            player.showHtml(html);
         }
     }
 

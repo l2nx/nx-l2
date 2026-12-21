@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.html.PageBuilder;
 import app.l2nx.highfive.mechanics.html.PageResult;
@@ -39,7 +40,6 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayList;
@@ -347,7 +347,7 @@ public class AdminBuffs implements IAdminCommandHandler {
                 })
                 .build();
 
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/getbuff_skills.htm");
         if (result.getPages() > 1) {
             html.replace(
@@ -363,7 +363,7 @@ public class AdminBuffs implements IAdminCommandHandler {
         html.replace("%targetObjId%", target.getObjectId());
         html.replace("%buffs%", result.getBodyTemplate().toString());
         html.replace("%skillSize%", skills.size());
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
 
         if (GeneralConfig.GMAUDIT) {
             GMAudit.logAction(
@@ -439,7 +439,7 @@ public class AdminBuffs implements IAdminCommandHandler {
                 })
                 .build();
 
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/getbuff_effects.htm");
         if (result.getPages() > 1) {
             html.replace(
@@ -455,7 +455,7 @@ public class AdminBuffs implements IAdminCommandHandler {
         html.replace("%targetObjId%", target.getObjectId());
         html.replace("%buffs%", result.getBodyTemplate().toString());
         html.replace("%effectSize%", count);
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 
     private void removeBuff(Player activeChar, int objId, int skillId) {
@@ -535,7 +535,7 @@ public class AdminBuffs implements IAdminCommandHandler {
             html.append("</html>");
 
             // Send the packet
-            activeChar.sendPacket(new NpcHtmlMessage(html.toString()));
+            activeChar.showHtml(new HtmlDialog(html.toString()));
             if (GeneralConfig.GMAUDIT) {
                 GMAudit.logAction(
                         activeChar.getName() + " [" + activeChar.getObjectId() + "]",

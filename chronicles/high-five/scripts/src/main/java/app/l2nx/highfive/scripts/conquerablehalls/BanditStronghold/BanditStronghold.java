@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.type.ResidenceHallTeleportZone;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -52,7 +53,6 @@ import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
@@ -300,10 +300,10 @@ public class BanditStronghold extends ClanHallSiegeEngine {
         if (npc.getId() == MESSENGER) {
             if (!checkIsAttacker(player.getClan())) {
                 final Clan clan = ClanTable.getInstance().getClan(hall.getOwnerId());
-                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                 html.setFile(player, "data/scripts/conquerablehalls/BanditStronghold/35437-00.htm");
                 html.replace("%clanName%", clan == null ? "no owner" : clan.getName());
-                player.sendPacket(html);
+                player.showHtml(html);
             } else {
                 return "35437-01.htm";
             }
@@ -639,10 +639,10 @@ public class BanditStronghold extends ClanHallSiegeEngine {
     }
 
     private void sendRegistrationPageDate(Player player) {
-        final NpcHtmlMessage msg = new NpcHtmlMessage(5);
+        final HtmlDialog msg = new HtmlDialog(5);
         msg.setFile(player, "data/scripts/conquerablehalls/BanditStronghold/35437-14.htm");
         msg.replace("%nextSiege%", hall.getSiegeDate().getTime().toString());
-        player.sendPacket(msg);
+        player.showHtml(msg);
     }
 
     public String getFlagHtml(int flag) {

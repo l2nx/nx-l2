@@ -38,9 +38,9 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRiftRoom;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -163,11 +163,11 @@ public class DimensionalRiftManager {
         }
 
         if (party.getMemberCount() < GeneralConfig.RIFT_MIN_PARTY_SIZE) {
-            final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+            final HtmlDialog html = new HtmlDialog(npc.getObjectId());
             html.setFile(player, "data/html/seven_signs/rift/SmallParty.htm");
             html.replace("%npc_name%", npc.getName());
             html.replace("%count%", Integer.toString(GeneralConfig.RIFT_MIN_PARTY_SIZE));
-            player.sendPacket(html);
+            player.showHtml(html);
             return;
         }
 
@@ -215,11 +215,11 @@ public class DimensionalRiftManager {
         }
 
         if (!canPass) {
-            final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+            final HtmlDialog html = new HtmlDialog(npc.getObjectId());
             html.setFile(player, "data/html/seven_signs/rift/NoFragments.htm");
             html.replace("%npc_name%", npc.getName());
             html.replace("%count%", Integer.toString(count));
-            player.sendPacket(html);
+            player.showHtml(html);
             return;
         }
 
@@ -228,11 +228,11 @@ public class DimensionalRiftManager {
             for (Player p : members) {
                 i = p.getInventory().getItemByItemId(DIMENSIONAL_FRAGMENT_ITEM_ID);
                 if (!p.destroyItem(ItemProcessType.FEE, i, count, null, false)) {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                    final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                     html.setFile(player, "data/html/seven_signs/rift/NoFragments.htm");
                     html.replace("%npc_name%", npc.getName());
                     html.replace("%count%", Integer.toString(count));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 }
             }
@@ -275,10 +275,10 @@ public class DimensionalRiftManager {
 
     public void showHtmlFile(Player player, String file, Npc npc) {
         WorldPartition.assertOwner();
-        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
         html.setFile(player, file);
         html.replace("%npc_name%", npc.getName());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     public void handleCheat(Player player, Npc npc) {

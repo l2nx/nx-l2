@@ -29,7 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
@@ -57,11 +57,11 @@ public class RentPet implements IBypassHandler {
             st.nextToken();
 
             if (st.countTokens() < 1) {
-                final NpcHtmlMessage msg = new NpcHtmlMessage(target.asNpc().getObjectId());
+                final HtmlDialog msg = new HtmlDialog(target.asNpc().getObjectId());
                 msg.setHtml(
                         "<html><body>Pet Manager:<br>You can rent a wyvern or strider for adena.<br>My prices:<br1><table border=0><tr><td>Ride</td></tr><tr><td>Wyvern</td><td>Strider</td></tr><tr><td><a action=\"bypass -h npc_%objectId%_RentPet 1\">30 sec/1800 adena</a></td><td><a action=\"bypass -h npc_%objectId%_RentPet 11\">30 sec/900 adena</a></td></tr><tr><td><a action=\"bypass -h npc_%objectId%_RentPet 2\">1 min/7200 adena</a></td><td><a action=\"bypass -h npc_%objectId%_RentPet 12\">1 min/3600 adena</a></td></tr><tr><td><a action=\"bypass -h npc_%objectId%_RentPet 3\">10 min/720000 adena</a></td><td><a action=\"bypass -h npc_%objectId%_RentPet 13\">10 min/360000 adena</a></td></tr><tr><td><a action=\"bypass -h npc_%objectId%_RentPet 4\">30 min/6480000 adena</a></td><td><a action=\"bypass -h npc_%objectId%_RentPet 14\">30 min/3240000 adena</a></td></tr></table></body></html>");
                 msg.replace("%objectId%", String.valueOf(target.asNpc().getObjectId()));
-                player.sendPacket(msg);
+                player.showHtml(msg);
             } else {
                 tryRentPet(player, Integer.parseInt(st.nextToken()));
             }

@@ -27,7 +27,7 @@ import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import org.apache.commons.lang3.StringUtils;
@@ -80,7 +80,7 @@ public class AdminShutdown implements IAdminCommandHandler {
     }
 
     private void sendHtmlForm(Player activeChar) {
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         final int t = GameTime.minutesOfDay();
         final int h = t / 60;
         final int m = t % 60;
@@ -92,7 +92,7 @@ public class AdminShutdown implements IAdminCommandHandler {
                 String.valueOf(Runtime.getRuntime().totalMemory()
                         - Runtime.getRuntime().freeMemory()));
         adminReply.replace("%time%", TIME_FORMAT.format(time));
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private void serverShutdown(Player activeChar, int seconds, boolean restart) {

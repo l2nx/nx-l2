@@ -27,8 +27,8 @@ import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.StringTokenizer;
 
 /**
@@ -84,7 +84,7 @@ public class AdminExpSp implements IAdminCommandHandler {
             return;
         }
 
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/expsp.htm");
         adminReply.replace("%name%", player.getName());
         adminReply.replace("%level%", String.valueOf(player.getLevel()));
@@ -93,7 +93,7 @@ public class AdminExpSp implements IAdminCommandHandler {
         adminReply.replace(
                 "%class%",
                 ClassListData.getInstance().getClass(player.getPlayerClass()).className());
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private boolean adminAddExpSp(Player activeChar, String expSp) {
