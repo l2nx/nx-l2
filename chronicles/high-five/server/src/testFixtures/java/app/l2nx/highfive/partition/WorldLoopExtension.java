@@ -133,8 +133,12 @@ public final class WorldLoopExtension
         assertThat(probe.callsOnLoop()).as("JDBC calls on the loop").isZero();
     }
 
+    // The deadline budget is real time: a slow machine would spend it and put due timers off to the next pass.
     static Loop newLoop(ManualGameClock clock) {
-        return new Loop(PartitionRuntime.WORLD, clock, SEED, EngineProperties.defaults(), new SimpleMeterRegistry());
+        final EngineProperties settings = EngineProperties.defaults().toBuilder()
+                .deadlineBudget(Duration.ofDays(1))
+                .build();
+        return new Loop(PartitionRuntime.WORLD, clock, SEED, settings, new SimpleMeterRegistry());
     }
 
     @Override

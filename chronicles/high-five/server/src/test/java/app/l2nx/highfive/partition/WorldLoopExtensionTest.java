@@ -6,6 +6,7 @@ package app.l2nx.highfive.partition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -52,6 +53,34 @@ class WorldLoopExtensionTest {
 
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
             assertThat(ran).containsExactly("timer");
+        }
+
+        @Test
+        void passAfter_shouldFireEveryDueTimer_whenOneIsSlowInRealTime() {
+            final List<String> ran = new ArrayList<>();
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.loop()
+                        .schedule(
+                                () -> {
+                                    spendMoreThanTheDeadlineBudget();
+                                    ran.add("slow");
+                                },
+                                100,
+                                TimeUnit.MILLISECONDS);
+                WorldPartition.loop().schedule(() -> ran.add("next"), 100, TimeUnit.MILLISECONDS);
+            });
+
+            WorldLoopExtension.passAfter(Duration.ofMillis(100));
+
+            assertThat(ran).containsExactly("slow", "next");
+        }
+
+        private static void spendMoreThanTheDeadlineBudget() {
+            final long end = System.nanoTime()
+                    + EngineProperties.defaults().deadlineBudget().plusMillis(5).toNanos();
+            while (System.nanoTime() < end) {
+                Thread.onSpinWait();
+            }
         }
     }
 
