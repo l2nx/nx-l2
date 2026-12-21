@@ -636,8 +636,8 @@ service GsLink {
   second lane of the link, a `SerialExecutor` over the login's bounded blocking executor, in their order, and answer
   through the writer. What the lane accepted still runs after the link ends (a ban or access level the game server
   sent must not be lost with the stream), except a password change, whose answer could no longer reach the player;
-  a login server that stops lets the running task finish within the blocking executor's wait and drops the queued ones
-  with the stopping warning; a
+  a login server that stops waits, without a deadline, until every task its database lanes accepted ran (the
+  streams have ended with gRPC by then, so nothing new arrives), and only then closes the blocking executor; a
   full lane refuses with a rate-limited warning, a password change with the failure text; an `Authenticate` or `AccountsEntered` no longer waits behind a password change and its two
   hashes. On the game server `ReportCharacters` reads its counts on `BackgroundTasks` and answers from there, so a slow
   database does not hold a kick or an authentication result behind it.

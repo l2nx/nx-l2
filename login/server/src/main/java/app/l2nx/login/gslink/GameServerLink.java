@@ -41,7 +41,6 @@ import app.l2nx.login.gameserver.model.Registration;
 import app.l2nx.login.network.LoginClient;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.SessionKey;
-import app.l2nx.network.exec.BlockingTaskExecutor;
 import app.l2nx.network.exec.SerialExecutor;
 import com.google.protobuf.Timestamp;
 import io.grpc.Status;
@@ -91,6 +90,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
     private final AccountService accountService;
     private final boolean checkLoginPair;
     private final Consumer<GameServerLink> ended;
+    private final DatabaseLanes databaseLanes;
     private final SerialExecutor databaseLane;
 
     @Getter
@@ -105,10 +105,11 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             LoginController loginController,
             AccountService accountService,
             boolean checkLoginPair,
-            BlockingTaskExecutor blockingTasks,
+            DatabaseLanes databaseLanes,
             Consumer<GameServerLink> ended) {
         writer = new GsLinkStreamWriter<>(responses);
-        databaseLane = blockingTasks.newLane(DATABASE_LANE_LIMIT, task -> laneRefused("a message", STOPPING));
+        this.databaseLanes = databaseLanes;
+        databaseLane = databaseLanes.newLane(DATABASE_LANE_LIMIT, task -> laneRefused("a message", STOPPING));
         this.registry = registry;
         this.gameServerTable = gameServerTable;
         this.loginController = loginController;
@@ -497,7 +498,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
     }
 
     private boolean runOnDatabaseLane(String what, Runnable work) {
-        if (databaseLane.execute(work)) {
+        if (databaseLanes.execute(databaseLane, work)) {
             return true;
         }
         laneRefused(what, databaseLane.isClosed() ? STOPPING : "its database lane is full");

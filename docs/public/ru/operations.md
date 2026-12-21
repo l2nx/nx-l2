@@ -314,8 +314,9 @@ docker build -t l2nx/login-server login/boot
   закрытие сессий), ещё один GS-link, а event loop до `shutdown-quiet-period` плюс `shutdown-timeout`. Задайте
   контейнеру таймаут остановки заметно больше времени сохранения плюс около 65 секунд (`docker stop --time 120`,
   `stop_grace_period` в Compose); Docker по умолчанию даёт 10 секунд, этого мало. Сервер логина ждёт завершения stream
-  GS-link до 15 секунд, затем один `shutdown-timeout` на клиентов, один на блокирующие задачи и event loop как выше,
-  поэтому дайте ему не меньше 70 секунд.
+  GS-link до 15 секунд, затем один `shutdown-timeout` на клиентов, записывает в базу каждый бан и уровень доступа,
+  присланные game server до остановки, затем один `shutdown-timeout` на блокирующие задачи и event loop как выше,
+  поэтому дайте ему не меньше 90 секунд.
 
 Loopback контейнера недоступен из другого контейнера, поэтому gRPC-сервер сервера логина слушает интерфейс
 контейнера (`0.0.0.0`) и, как для любого адреса кроме loopback, требует TLS: без SSL bundle сервер не запустится.
@@ -336,7 +337,7 @@ openssl req -x509 -newkey rsa:3072 -nodes -days 825 \
 окружения:
 
 ```sh
-docker run -d --name login-server --stop-timeout 30 --restart on-failure \
+docker run -d --name login-server --stop-timeout 90 --restart on-failure \
   -e SPRING_DATASOURCE_URL='jdbc:postgresql://db-host:5432/l2nx' \
   -e SPRING_DATASOURCE_USERNAME=l2nx_login -e SPRING_DATASOURCE_PASSWORD=change-me \
   -e L2NX_GSLINK_SECRET="$L2NX_GSLINK_SECRET" \

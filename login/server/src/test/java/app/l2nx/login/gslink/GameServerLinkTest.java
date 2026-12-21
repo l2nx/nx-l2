@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -51,6 +52,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -83,6 +85,7 @@ class GameServerLinkTest {
     private final RecordingStreamObserver<LoginServerMessage> responses = new RecordingStreamObserver<>();
     private final BlockingTaskExecutor blockingTasks =
             new BlockingTaskExecutor("gslink-test", 4, Duration.ofSeconds(1), new SimpleMeterRegistry());
+    private final DatabaseLanes databaseLanes = new DatabaseLanes(blockingTasks);
     private GameServerTable table;
 
     @BeforeEach
@@ -415,6 +418,44 @@ class GameServerLinkTest {
             verify(accounts, timeout(VERIFY_MILLIS)).changeAccessLevel(ACCOUNT, -1, 1);
         }
 
+        @Test
+        void requestTempBan_shouldReachTheDatabaseBeforeTheLoginServerStops_whenItWaitsBehindARunningTask()
+                throws Exception {
+            final GameServerLink link = registered();
+            final CountDownLatch running = new CountDownLatch(1);
+            final CountDownLatch database = new CountDownLatch(1);
+            doAnswer(invocation -> {
+                        running.countDown();
+                        database.await();
+                        return null;
+                    })
+                    .when(accounts)
+                    .changeAccessLevel(ACCOUNT, -1, 1);
+            link.onNext(GameServerMessage.newBuilder()
+                    .setChangeAccessLevel(GsLinkProto.ChangeAccessLevel.newBuilder()
+                            .setAccountId(ACCOUNT.toString())
+                            .setLevel(-1))
+                    .build());
+            assertThat(running.await(VERIFY_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
+            link.onNext(tempBan("10.0.0.7", Duration.ofMinutes(30)));
+            link.onError(Status.UNAVAILABLE.asRuntimeException());
+
+            // The login server's stop order; the running task is released only once the stop waits.
+            final Thread stopping = Thread.ofPlatform().start(() -> {
+                databaseLanes.awaitIdle();
+                blockingTasks.close();
+            });
+            while ((stopping.getState() != Thread.State.WAITING)
+                    && (stopping.getState() != Thread.State.TIMED_WAITING)) {
+                Thread.onSpinWait();
+            }
+            database.countDown();
+            stopping.join(VERIFY_MILLIS);
+
+            assertThat(stopping.isAlive()).isFalse();
+            verify(accounts).tempBan(ACCOUNT, Duration.ofMinutes(30), "10.0.0.7", false, 1);
+        }
+
         @ParameterizedTest(name = "on the server: {0}")
         @ValueSource(booleans = {true, false})
         void requestTempBan_shouldPassTheBan_andWhetherTheAccountIsOnTheServer(boolean onServer) throws Exception {
@@ -697,7 +738,7 @@ class GameServerLinkTest {
 
         private GameServerLink registered(int serverId, byte[] hexId, boolean checkLoginPair) throws Exception {
             final GameServerLink link = new GameServerLink(
-                    responses, registry, table, sessions, accounts, checkLoginPair, blockingTasks, ended -> {});
+                    responses, registry, table, sessions, accounts, checkLoginPair, databaseLanes, ended -> {});
             link.onNext(register(serverId, hexId, false, "high-five"));
             assertThat(responses.next().getRegistrationResult().getServerId()).isEqualTo(serverId);
             return link;
@@ -826,7 +867,7 @@ class GameServerLinkTest {
 
     private GameServerLink link(RecordingStreamObserver<LoginServerMessage> observer, GameServerRegistry registry) {
         return new GameServerLink(
-                observer, registry, table, loginController, accounts, false, blockingTasks, ended -> {});
+                observer, registry, table, loginController, accounts, false, databaseLanes, ended -> {});
     }
 
     private GameServerLink registered() throws Exception {

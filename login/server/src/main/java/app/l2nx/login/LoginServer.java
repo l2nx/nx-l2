@@ -27,6 +27,7 @@ import app.l2nx.boot.ServerExit;
 import app.l2nx.boot.ServerExitCode;
 import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.gameserver.GameServerTable;
+import app.l2nx.login.gslink.DatabaseLanes;
 import app.l2nx.login.network.LoginChannelInitializer;
 import app.l2nx.login.network.LoginClient;
 import app.l2nx.login.network.LoginKeys;
@@ -87,8 +88,10 @@ public class LoginServer implements SmartLifecycle {
     private final NetworkMetrics networkMetrics;
     private final List<NetworkServer> clientServers = new ArrayList<>();
     /** Shared by the client lanes and the GS-link database lanes; gRPC starts after it and stops before it. */
-    @Getter
     private volatile BlockingTaskExecutor blockingTasks;
+
+    @Getter
+    private volatile DatabaseLanes databaseLanes;
 
     private ScheduledFuture<?> restartTask;
 
@@ -132,6 +135,11 @@ public class LoginServer implements SmartLifecycle {
         clientServers.forEach(NetworkServer::stopReading);
         NetworkServer.close(clientServers, LoginServer::closeForShutdown, timeout);
         clientServers.clear();
+        if (databaseLanes != null) {
+            // The GS-link streams ended with gRPC, so no new task arrives while it waits.
+            databaseLanes.awaitIdle();
+            databaseLanes = null;
+        }
         if (blockingTasks != null) {
             blockingTasks.close();
             blockingTasks = null;
@@ -179,6 +187,7 @@ public class LoginServer implements SmartLifecycle {
         final LoginProperties.Client client = properties.client();
         blockingTasks = new BlockingTaskExecutor(
                 "l2nx-login-tasks", client.maxConcurrentTasks(), networkProperties.shutdownTimeout(), meterRegistry);
+        databaseLanes = new DatabaseLanes(blockingTasks);
         final ConnectionLimiter limiter = new ConnectionLimiter(networkProperties, addressBans::isBanned);
         client.ports().stream()
                 .map(LoginProperties.ClientListener::variant)

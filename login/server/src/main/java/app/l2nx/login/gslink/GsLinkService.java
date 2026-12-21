@@ -47,7 +47,7 @@ public class GsLinkService extends GsLinkGrpc.GsLinkImplBase {
                 loginController,
                 accountService,
                 properties.showLicence(),
-                loginServer.getBlockingTasks(),
+                loginServer.getDatabaseLanes(),
                 links::remove);
         links.add(link);
         link.awaitRegistration(taskScheduler, network.handshakeTimeout());

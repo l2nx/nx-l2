@@ -96,8 +96,9 @@ services:
       load-db:
         condition: service_healthy
     # The gRPC grace period (15s), the client farewells (shutdown-timeout, 15s), the blocking tasks (shutdown-timeout,
-    # 15s) and the event loops (quiet period 2s + shutdown-timeout 15s + 1s), plus a margin.
-    stop_grace_period: 70s
+    # 15s) and the event loops (quiet period 2s + shutdown-timeout 15s + 1s), plus the GS-link database writes still
+    # queued, which the stop waits for without a deadline, and a margin.
+    stop_grace_period: 90s
     cpuset: ${L2NX_LOAD_SHARED_CPUSET:-10-11}
     cpus: 1.5
     mem_limit: 768m

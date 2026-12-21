@@ -311,8 +311,9 @@ docker build -t l2nx/login-server login/boot
   the GS-link one more, and the event loops up to `shutdown-quiet-period` plus `shutdown-timeout`. Give the container a
   stop timeout well above the save plus about 65 seconds (`docker stop --time 120`, Compose `stop_grace_period`); the
   Docker default of 10 seconds is not enough. The login server waits up to 15 seconds for the GS-link streams to end,
-  then one `shutdown-timeout` for its clients, one for its blocking tasks and the event loops as above, so give it at
-  least 70 seconds.
+  then one `shutdown-timeout` for its clients, writes to the database every ban and access level the game servers sent
+  before the stop, then one `shutdown-timeout` for its blocking tasks and the event loops as above, so give it at
+  least 90 seconds.
 
 A container has no loopback that another container can reach, so the login server's gRPC server listens on the
 container's interface (`0.0.0.0`) and, as for any address other than loopback, requires TLS: without the SSL bundle
@@ -333,7 +334,7 @@ own trust anchor). Both containers take the same `L2NX_GSLINK_SECRET`, and the S
 of [the link section](#login-and-game-server-link) as environment variables:
 
 ```sh
-docker run -d --name login-server --stop-timeout 30 --restart on-failure \
+docker run -d --name login-server --stop-timeout 90 --restart on-failure \
   -e SPRING_DATASOURCE_URL='jdbc:postgresql://db-host:5432/l2nx' \
   -e SPRING_DATASOURCE_USERNAME=l2nx_login -e SPRING_DATASOURCE_PASSWORD=change-me \
   -e L2NX_GSLINK_SECRET="$L2NX_GSLINK_SECRET" \

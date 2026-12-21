@@ -86,7 +86,7 @@ class GsLinkServiceTest {
         scheduler.initialize();
         sessions = new LoginController(mock(AccountRepository.class), table, scheduler);
         final LoginServer loginServer = mock(LoginServer.class);
-        when(loginServer.getBlockingTasks()).thenReturn(blockingTasks);
+        when(loginServer.getDatabaseLanes()).thenReturn(new DatabaseLanes(blockingTasks));
         service = new GsLinkService(
                 new GameServerRegistry(table, repository, properties),
                 table,
