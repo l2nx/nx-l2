@@ -361,11 +361,32 @@ constraints).
 
 ## 7. Spatial engine
 
-- **`engine/geo` defines an SPI for movement, pathfinding and line of sight.**
-- **The default implementation is classic L2J geodata.** Geodata files are downloaded separately, as with
-  Mobius.
+`engine/geo` (`app.l2nx.engine.geo`) answers geometry questions of the world: height, line of sight, move check,
+furthest reachable point, path. Game code asks the SPI and never a cell or a mesh.
+
+- **`GeoEngine` is the query SPI,** in world coordinates and with the instance as a required argument, so a check can
+  no longer forget the doors of an instance ([#309](https://github.com/l2nx/nx-l2/issues/309)). Arguments are plain
+  `int`s: line of sight runs on the hot path of combat and AI.
+- **Doors and fences reach it through the port `Obstacles`,** which the chronicle implements. They are live game state,
+  and an implementation of the SPI stays free of game types.
+- **Pathfinding is a capability of the engine,** not a setting callers read: an engine without geodata has none, and
+  loading no longer rewrites the configuration.
+- **The default implementation is classic L2J geodata:** `Geodata` holds the cells of the `.l2j` files,
+  `ClassicGeoEngine` answers the queries over it. Geodata files are downloaded separately, as with Mobius. Without a
+  file every direction is open and the height is the one asked for.
+- **The geodata editor of the admin commands works on `Geodata`,** not on the SPI: cells exist only in this
+  implementation.
+- **One engine per server, reached through a static bridge** by legacy code until its callers are beans
+  ([#41](https://github.com/l2nx/nx-l2/issues/41)). The bridge carries the rules that need game types: what is always
+  visible (doors, artefacts), and that objects in different instances never see each other.
 - **`nx-physics` is the second implementation.** Its model (actor, position, speed, decision) is already
-  game-agnostic. The navmesh is baked by the server operator with `navtools` from their own client.
+  game-agnostic. The navmesh is baked by the server operator with `navtools` from their own client. It covers single
+  zones and has no line of sight, so it complements classic geodata where a mesh is loaded and does not replace it.
+- **Movement is a second SPI, not part of this one.** The mover lives in `Creature` and moves to deadlines and periodic
+  systems first ([spec 003 E7](003-engine-core/spec.md#6-migration)).
+
+Rejected: one SPI for queries and movement (the callers differ, and movement keeps state per actor); cell coordinates
+in the SPI (a mesh has none); passing doors as arguments of every query (every caller would repeat the lookup).
 
 ## 8. Login and multi-protocol
 
