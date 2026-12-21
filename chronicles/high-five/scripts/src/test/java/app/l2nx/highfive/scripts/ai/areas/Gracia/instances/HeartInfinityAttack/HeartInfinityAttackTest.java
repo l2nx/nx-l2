@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -74,6 +75,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(ClockBridgeExtension.LOCK)
 class HeartInfinityAttackTest {
     private static final int EKIMUS = 29150;
+    private static final int HOUND = 29151;
     private static final int ALIVE_TUMOR = 18708;
     private static final int DEAD_TUMOR = 32535;
     private static final int SOUL_COFFIN = 18711;
@@ -94,6 +96,7 @@ class HeartInfinityAttackTest {
     private final Map<Npc, InstanceWorld> spawnedIn = new IdentityHashMap<>();
     private final Map<InstanceWorld, List<Npc>> tumors = new IdentityHashMap<>();
     private final Map<InstanceWorld, Npc> ekimus = new IdentityHashMap<>();
+    private final Map<InstanceWorld, List<Npc>> hounds = new IdentityHashMap<>();
     private final InstanceManager manager = mock(InstanceManager.class);
     private InstanceWorld world;
     private double[] ekimusBase;
@@ -218,6 +221,41 @@ class HeartInfinityAttackTest {
     }
 
     @Nested
+    class FeralHounds {
+        @Test
+        void onKill_shouldLeaveTheHoundsHelplessAndMortal_whenNoTumorLives() {
+            beginConquest(world);
+            killTumors(world, 6);
+
+            final List<List<Boolean>> actual = WorldLoopExtension.callInPass(() -> houndStates(world));
+
+            assertThat(actual).hasSize(2).containsOnly(List.of(true, true, true, false));
+        }
+
+        @Test
+        void notifyTumorRevival_shouldReleaseTheHounds_whenNoTumorLived() {
+            beginConquest(world);
+            killTumors(world, 6);
+            WorldLoopExtension.passAfter(TUMOR_REVIVAL);
+
+            final List<List<Boolean>> actual = WorldLoopExtension.callInPass(() -> houndStates(world));
+
+            assertThat(actual).hasSize(2).containsOnly(List.of(false, false, false, false));
+        }
+
+        // Movement, skills and attack disabled, invulnerable.
+        private List<List<Boolean>> houndStates(InstanceWorld target) {
+            return hounds.get(target).stream()
+                    .map(hound -> List.of(
+                            hound.isMovementDisabled(),
+                            hound.isAllSkillsDisabled(),
+                            hound.isAttackDisabled(),
+                            hound.isInvul()))
+                    .toList();
+        }
+    }
+
+    @Nested
     class Warp {
         // The first warp happens at the only dead tumor; the second after it revived, with another one dead.
         @Test
@@ -294,6 +332,9 @@ class HeartInfinityAttackTest {
             npc = new Npc(npcTemplate(EKIMUS, 1_178_416.99, 1_754.5, 12_734, 8_471));
             ekimus.put(target, npc);
             ekimusBase = stats(npc);
+        } else if (id == HOUND) {
+            npc = new Monster(npcTemplate(HOUND, 4_234.06, 8.5, 361, 264));
+            hounds.computeIfAbsent(target, key -> new ArrayList<>()).add(npc);
         } else {
             npc = npc(id, target);
             when(npc.getSpawn()).thenReturn(mock(Spawn.class));

@@ -756,8 +756,10 @@ public class HeartInfinityAttack extends Script {
                                 new RegenerationCoffinSpawn(world.getDeadTumor(), world), 20000, TimeUnit.MILLISECONDS);
                 if (world.getTumorCount() < 1) {
                     world.setHoundBlocked(true);
+                    // Out of Ekimus' control the hounds stand helpless but stay mortal.
                     for (Npc hound : world.getHounds()) {
-                        hound.setInvul(true);
+                        hound.setParalyzed(true);
+                        hound.startParalyze();
                     }
 
                     broadCastPacket(
@@ -865,10 +867,10 @@ public class HeartInfinityAttack extends Script {
     }
 
     protected void notifyTumorRevival(HIAWorld world) {
-        if ((world.getTumorCount() == 1) && world.isHoundBlocked()) {
+        if (world.isHoundBlocked()) {
             world.setHoundBlocked(false);
             for (Npc hound : world.getHounds()) {
-                hound.setInvul(false);
+                hound.setParalyzed(false);
             }
 
             broadCastPacket(
