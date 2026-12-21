@@ -7,6 +7,7 @@ package app.l2nx.highfive.integration.world;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.database.JdbcTimes;
@@ -18,6 +19,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.data.BotReportsAggregate;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -46,6 +48,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
 /** The bot reports: what memory holds after a change is what the database holds after a save. */
@@ -74,6 +77,7 @@ class BotReportsAggregateWriteTest extends RepositoryTest {
     private long delay;
     private boolean sameClan;
     private BotReportTable table;
+    private MockedStatic<SkillData> skills;
 
     @BeforeEach
     void storeReports() {
@@ -94,11 +98,14 @@ class BotReportsAggregateWriteTest extends RepositoryTest {
         JDBC.sql("DELETE FROM bot_reports").update();
         insertReport(botId, firstId);
         insertReport(botId, secondId);
+        skills = mockStatic(SkillData.class);
+        skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
         load();
     }
 
     @AfterEach
     void restoreConfig() {
+        skills.close();
         GeneralConfig.BOTREPORT_ENABLE = enabled;
         GeneralConfig.BOTREPORT_RESETPOINT_HOUR = resetHour;
         GeneralConfig.BOTREPORT_REPORT_DELAY = delay;

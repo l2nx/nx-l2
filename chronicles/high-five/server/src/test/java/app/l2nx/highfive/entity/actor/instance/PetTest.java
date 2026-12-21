@@ -22,6 +22,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharSummonTable;
+import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -206,7 +207,9 @@ class PetTest {
             when(data.getPetData(anyInt())).thenReturn(mock(PetData.class));
             when(data.getPetLevelData(anyInt(), anyInt())).thenReturn(mock(PetLevelData.class));
             try (MockedStatic<PetDataTable> petData = mockStatic(PetDataTable.class);
-                    MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+                    MockedStatic<Geo> geo = mockStatic(Geo.class);
+                    MockedStatic<EnchantItemOptionsData> enchantOptions = mockStatic(EnchantItemOptionsData.class)) {
+                enchantOptions.when(EnchantItemOptionsData::getInstance).thenReturn(mock(EnchantItemOptionsData.class));
                 petData.when(PetDataTable::getInstance).thenReturn(data);
                 geo.when(() -> Geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                         .thenReturn(new Location(0, 0, 0));

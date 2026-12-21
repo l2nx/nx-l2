@@ -29,6 +29,7 @@ import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -124,6 +125,7 @@ class WorldMailItemsTest {
     private MockedStatic<World> world;
     private MockedStatic<ItemData> itemData;
     private MockedStatic<EnchantItemOptionsData> enchantOptions;
+    private MockedStatic<OptionData> options;
     private long maxAdena;
 
     @BeforeEach
@@ -155,6 +157,8 @@ class WorldMailItemsTest {
         itemData.when(ItemData::getInstance).thenReturn(data);
         enchantOptions = mockStatic(EnchantItemOptionsData.class);
         enchantOptions.when(EnchantItemOptionsData::getInstance).thenReturn(mock(EnchantItemOptionsData.class));
+        options = mockStatic(OptionData.class);
+        options.when(OptionData::getInstance).thenReturn(mock(OptionData.class));
         maxAdena = PlayerConfig.MAX_ADENA;
         PlayerConfig.MAX_ADENA = 1_000_000;
     }
@@ -165,6 +169,7 @@ class WorldMailItemsTest {
         world.close();
         itemData.close();
         enchantOptions.close();
+        options.close();
         PlayerConfig.MAX_ADENA = maxAdena;
     }
 
