@@ -172,7 +172,6 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -780,8 +779,6 @@ public class Player extends Playable {
 
     private boolean tradeRefusal = false;
 
-    private boolean exchangeRefusal = false;
-
     private Party party;
 
     private PartyDistributionType partyDistributionType;
@@ -1009,11 +1006,6 @@ public class Player extends Playable {
         return accountId;
     }
 
-    public long getDeleteTimer() {
-        WorldPartition.assertOwner();
-        return deleteTimer;
-    }
-
     public void setDeleteTimer(long deleteTimer) {
         WorldPartition.assertOwner();
         this.deleteTimer = deleteTimer;
@@ -1113,11 +1105,6 @@ public class Player extends Playable {
     public PlayerAppearance getAppearance() {
         WorldPartition.assertOwner();
         return appearance;
-    }
-
-    public long getExpBeforeDeath() {
-        WorldPartition.assertOwner();
-        return expBeforeDeath;
     }
 
     public void setExpBeforeDeath(long expBeforeDeath) {
@@ -1503,11 +1490,6 @@ public class Player extends Playable {
         this.multiSell = multiSell;
     }
 
-    public int getNewbie() {
-        WorldPartition.assertOwner();
-        return newbie;
-    }
-
     public void setNewbie(int newbie) {
         WorldPartition.assertOwner();
         this.newbie = newbie;
@@ -1597,11 +1579,6 @@ public class Player extends Playable {
     public int getHennaStatCON() {
         WorldPartition.assertOwner();
         return hennaStatCON;
-    }
-
-    public Decoy getDecoy() {
-        WorldPartition.assertOwner();
-        return decoy;
     }
 
     public void setDecoy(Decoy decoy) {
@@ -1747,11 +1724,6 @@ public class Player extends Playable {
         this.pledgeType = pledgeType;
     }
 
-    public int getLvlJoinedAcademy() {
-        WorldPartition.assertOwner();
-        return lvlJoinedAcademy;
-    }
-
     public void setLvlJoinedAcademy(int lvlJoinedAcademy) {
         WorldPartition.assertOwner();
         this.lvlJoinedAcademy = lvlJoinedAcademy;
@@ -1805,11 +1777,6 @@ public class Player extends Playable {
     public void setTradeRefusal(boolean tradeRefusal) {
         WorldPartition.assertOwner();
         this.tradeRefusal = tradeRefusal;
-    }
-
-    public void setExchangeRefusal(boolean exchangeRefusal) {
-        WorldPartition.assertOwner();
-        this.exchangeRefusal = exchangeRefusal;
     }
 
     public Party getParty() {
@@ -1881,11 +1848,6 @@ public class Player extends Playable {
     public int getExpertiseWeaponPenalty() {
         WorldPartition.assertOwner();
         return expertiseWeaponPenalty;
-    }
-
-    public int getExpertisePenaltyBonus() {
-        WorldPartition.assertOwner();
-        return expertisePenaltyBonus;
     }
 
     public void setExpertisePenaltyBonus(int expertisePenaltyBonus) {
@@ -2003,11 +1965,6 @@ public class Player extends Playable {
         return blockList;
     }
 
-    public Item getLure() {
-        WorldPartition.assertOwner();
-        return lure;
-    }
-
     public void setLure(Item lure) {
         WorldPartition.assertOwner();
         this.lure = lure;
@@ -2021,11 +1978,6 @@ public class Player extends Playable {
     public boolean isFishing() {
         WorldPartition.assertOwner();
         return fishing;
-    }
-
-    public void setFishing(boolean fishing) {
-        WorldPartition.assertOwner();
-        this.fishing = fishing;
     }
 
     public int getFishX() {
@@ -2051,11 +2003,6 @@ public class Player extends Playable {
     public SkillUseHolder getCurrentSkill() {
         WorldPartition.assertOwner();
         return currentSkill;
-    }
-
-    public SkillUseHolder getCurrentPetSkill() {
-        WorldPartition.assertOwner();
-        return currentPetSkill;
     }
 
     public SkillUseHolder getQueuedSkill() {
@@ -2093,19 +2040,9 @@ public class Player extends Playable {
         return revivingPet;
     }
 
-    public int getClientX() {
-        WorldPartition.assertOwner();
-        return clientX;
-    }
-
     public void setClientX(int clientX) {
         WorldPartition.assertOwner();
         this.clientX = clientX;
-    }
-
-    public int getClientY() {
-        WorldPartition.assertOwner();
-        return clientY;
     }
 
     public void setClientY(int clientY) {
@@ -2121,11 +2058,6 @@ public class Player extends Playable {
     public void setClientZ(int clientZ) {
         WorldPartition.assertOwner();
         this.clientZ = clientZ;
-    }
-
-    public int getClientHeading() {
-        WorldPartition.assertOwner();
-        return clientHeading;
     }
 
     public void setClientHeading(int clientHeading) {
@@ -2216,11 +2148,6 @@ public class Player extends Playable {
     public boolean isEngageRequest() {
         WorldPartition.assertOwner();
         return engageRequest;
-    }
-
-    public int getEngageId() {
-        WorldPartition.assertOwner();
-        return engageId;
     }
 
     public boolean isMarryRequest() {
@@ -2548,11 +2475,6 @@ public class Player extends Playable {
     public PlayerTemplate getTemplate() {
         WorldPartition.assertOwner();
         return (PlayerTemplate) super.getTemplate();
-    }
-
-    public void setTemplate(PlayerClass newclass) {
-        WorldPartition.assertOwner();
-        super.setTemplate(PlayerTemplateData.getInstance().getTemplate(newclass));
     }
 
     @Override
@@ -3576,11 +3498,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         onlineTime = time;
         onlineBeginTime = ClockBridge.gameMillis();
-    }
-
-    public int getOnlineTimeMillis() {
-        WorldPartition.assertOwner();
-        return (int) (ClockBridge.gameMillis() - onlineBeginTime);
     }
 
     public void removeItemFromShortcut(int objectId) {
@@ -5099,90 +5016,6 @@ public class Player extends Playable {
         return inventory.getPaperdollItem(Inventory.PAPERDOLL_LEGS);
     }
 
-    public Armor getActiveChestArmorItem() {
-        WorldPartition.assertOwner();
-        final Item armor = getChestArmorInstance();
-        return armor == null ? null : (Armor) armor.getTemplate();
-    }
-
-    public Armor getActiveLegsArmorItem() {
-        WorldPartition.assertOwner();
-        final Item legs = getLegsArmorInstance();
-        return legs == null ? null : (Armor) legs.getTemplate();
-    }
-
-    public boolean isWearingHeavyArmor() {
-        WorldPartition.assertOwner();
-        final Item legs = getLegsArmorInstance();
-        final Item armor = getChestArmorInstance();
-        if ((armor != null)
-                && (legs != null)
-                && (legs.getItemType() == ArmorType.HEAVY)
-                && (armor.getItemType() == ArmorType.HEAVY)) {
-            return true;
-        }
-
-        if ((armor != null)
-                && (getInventory()
-                                .getPaperdollItem(Inventory.PAPERDOLL_CHEST)
-                                .getTemplate()
-                                .getBodyPart()
-                        == BodyPart.FULL_ARMOR)
-                && (armor.getItemType() == ArmorType.HEAVY)) {
-            return true;
-        }
-
-        return false;
-    }
-
-    public boolean isWearingLightArmor() {
-        WorldPartition.assertOwner();
-        final Item legs = getLegsArmorInstance();
-        final Item armor = getChestArmorInstance();
-        if ((armor != null)
-                && (legs != null)
-                && (legs.getItemType() == ArmorType.LIGHT)
-                && (armor.getItemType() == ArmorType.LIGHT)) {
-            return true;
-        }
-
-        if ((armor != null)
-                && (inventory
-                                .getPaperdollItem(Inventory.PAPERDOLL_CHEST)
-                                .getTemplate()
-                                .getBodyPart()
-                        == BodyPart.FULL_ARMOR)
-                && (armor.getItemType() == ArmorType.LIGHT)) {
-            return true;
-        }
-
-        return false;
-    }
-
-    public boolean isWearingMagicArmor() {
-        WorldPartition.assertOwner();
-        final Item legs = getLegsArmorInstance();
-        final Item armor = getChestArmorInstance();
-        if ((armor != null)
-                && (legs != null)
-                && (legs.getItemType() == ArmorType.MAGIC)
-                && (armor.getItemType() == ArmorType.MAGIC)) {
-            return true;
-        }
-
-        if ((armor != null)
-                && (inventory
-                                .getPaperdollItem(Inventory.PAPERDOLL_CHEST)
-                                .getTemplate()
-                                .getBodyPart()
-                        == BodyPart.FULL_ARMOR)
-                && (armor.getItemType() == ArmorType.MAGIC)) {
-            return true;
-        }
-
-        return false;
-    }
-
     public void setEngageRequest(boolean state, int playerid) {
         WorldPartition.assertOwner();
         engageRequest = state;
@@ -5767,11 +5600,6 @@ public class Player extends Playable {
 
         setExpBeforeDeath(getExp());
         getStat().removeExp(lostExp);
-    }
-
-    public boolean isPartyWaiting() {
-        WorldPartition.assertOwner();
-        return PartyMatchWaitingList.getInstance().contains(this);
     }
 
     public boolean isInPartyMatchRoom() {
@@ -7850,17 +7678,6 @@ public class Player extends Playable {
         return (slot < 1) || (slot > 3) ? null : hennaList[slot - 1];
     }
 
-    public boolean hasHennas() {
-        WorldPartition.assertOwner();
-        for (Henna henna : hennaList) {
-            if (henna != null) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public boolean canLogout() {
         WorldPartition.assertOwner();
         if (changingClass) {
@@ -8722,12 +8539,6 @@ public class Player extends Playable {
         }
     }
 
-    public void disableAutoShotByCrystalType(int crystalType) {
-        WorldPartition.assertOwner();
-        disableAutoShots(itemId ->
-                ItemData.getInstance().getTemplate(itemId).getCrystalType().getLevel() == crystalType);
-    }
-
     void disableAutoShots(IntPredicate filter) {
         WorldPartition.assertOwner();
         // Disabling a shot drops it from the set, so the walk runs over a copy.
@@ -8996,11 +8807,6 @@ public class Player extends Playable {
     public boolean getTradeRefusal() {
         WorldPartition.assertOwner();
         return tradeRefusal;
-    }
-
-    public boolean getExchangeRefusal() {
-        WorldPartition.assertOwner();
-        return exchangeRefusal;
     }
 
     public void setHero(boolean hero) {
@@ -9977,11 +9783,6 @@ public class Player extends Playable {
     public void removeExpAndSp(long removeExp, long removeSp) {
         WorldPartition.assertOwner();
         getStat().removeExpAndSp(removeExp, removeSp, true);
-    }
-
-    public void removeExpAndSp(long removeExp, long removeSp, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        getStat().removeExpAndSp(removeExp, removeSp, sendMessage);
     }
 
     @Override
@@ -11882,63 +11683,6 @@ public class Player extends Playable {
         return PlayerConfig.INVENTORY_MAXIMUM_QUEST_ITEMS;
     }
 
-    public boolean canAttackCreature(Creature creature) {
-        WorldPartition.assertOwner();
-        if (creature == null) {
-            return false;
-        }
-
-        if (creature.isAttackable()) {
-            return true;
-        }
-
-        if (creature.isPlayable()) {
-            if (creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE)) {
-                return true;
-            }
-
-            Player target;
-            if (creature.isSummon()) {
-                target = creature.asSummon().getOwner();
-            } else {
-                target = creature.asPlayer();
-            }
-
-            if (isInDuel() && target.isInDuel() && (target.getDuelId() == getDuelId())) {
-                return true;
-            } else if (isInParty() && target.isInParty()) {
-                if (getParty() == target.getParty()) {
-                    return false;
-                }
-
-                if (((getParty().getCommandChannel() != null)
-                                || (target.getParty().getCommandChannel() != null))
-                        && (getParty().getCommandChannel() == target.getParty().getCommandChannel())) {
-                    return false;
-                }
-            } else if ((getClan() != null) && (target.getClan() != null)) {
-                if (getClanId() == target.getClanId()) {
-                    return false;
-                }
-
-                if (((getAllyId() > 0) || (target.getAllyId() > 0)) && (getAllyId() == target.getAllyId())) {
-                    return false;
-                }
-
-                if (getClan().isAtWarWith(target.getClan().getId())
-                        && target.getClan().isAtWarWith(getClan().getId())) {
-                    return true;
-                }
-            } else if ((getClan() == null) || (target.getClan() == null)) {
-                if ((target.getPvpFlag() == 0) && (target.getKarma() == 0)) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
     public boolean isInventoryUnder90(boolean includeQuestInv) {
         WorldPartition.assertOwner();
         return (includeQuestInv ? inventory.getSize() : inventory.getNonQuestSize()) <= (getInventoryLimit() * 0.9);
@@ -12219,11 +11963,6 @@ public class Player extends Playable {
         originalCp = cp;
         originalHp = hp;
         originalMp = mp;
-    }
-
-    public boolean hasVariables() {
-        WorldPartition.assertOwner();
-        return getScript(PlayerVariables.class) != null;
     }
 
     public PlayerVariables getVariables() {
