@@ -339,7 +339,16 @@ public class BuffInfo {
             effected.startAbnormalVisualEffect(false, skill.getAbnormalVisualEffectsSpecial());
         }
 
-        effected.updateAbnormalEffect();
+        if (isVisible()) {
+            effected.updateAbnormalEffect();
+        }
+    }
+
+    // Most buffs change nothing others see, and an appearance goes to every viewer.
+    private boolean isVisible() {
+        return skill.hasAbnormalVisualEffects()
+                || skill.hasAbnormalVisualEffectsSpecial()
+                || (effected.isPlayer() && skill.hasAbnormalVisualEffectsEvent());
     }
 
     private void removeAbnormalVisualEffects(boolean broadcast) {
@@ -359,7 +368,7 @@ public class BuffInfo {
             effected.stopAbnormalVisualEffect(false, skill.getAbnormalVisualEffectsSpecial());
         }
 
-        if (broadcast) {
+        if (broadcast && isVisible()) {
             effected.updateAbnormalEffect();
         }
     }

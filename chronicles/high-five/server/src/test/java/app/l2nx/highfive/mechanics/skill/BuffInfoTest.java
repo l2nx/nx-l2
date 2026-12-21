@@ -7,6 +7,8 @@ package app.l2nx.highfive.mechanics.skill;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -15,6 +17,8 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -42,6 +46,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -111,6 +116,28 @@ class BuffInfoTest {
             });
 
             assertThat(actual).containsExactly(true, false);
+        }
+    }
+
+    @Nested
+    class Appearance {
+        @ParameterizedTest(name = "visual effect {0}")
+        @ValueSource(booleans = {true, false})
+        void buff_shouldChangeTheAppearance_onlyWithAVisualEffect(boolean visual) {
+            final Npc npc = mock(Npc.class);
+            when(npc.getEffectList()).thenReturn(mock(EffectList.class));
+            final Skill skill = mock(Skill.class);
+            when(skill.getAbnormalType()).thenReturn(AbnormalType.NONE);
+            when(skill.hasAbnormalVisualEffects()).thenReturn(visual);
+
+            WorldLoopExtension.runInPass(() -> {
+                final BuffInfo info = new BuffInfo(npc, npc, skill);
+                info.addEffect(new TypedEffect());
+                info.initializeEffects();
+                info.finishEffects(true);
+            });
+
+            verify(npc, times(visual ? 2 : 0)).updateAbnormalEffect();
         }
     }
 
