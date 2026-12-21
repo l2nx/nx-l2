@@ -15,4 +15,5 @@ Finished one-time specs are kept in [archive/](archive/).
 | 008 | network             | 2026-10-31 | [008-network.md](specs/008-network.md)                         |
 | 009 | load harness        | 2026-11-16 | [009-load-harness.md](specs/009-load-harness.md)               |
 | 010 | mail                | 2026-11-01 | [010-mail/spec.md](specs/010-mail/spec.md)                     |
+| 011 | chat                | 2026-12-21 | [011-chat.md](specs/011-chat.md)                               |
 | 012 | client input        | 2026-12-21 | [012-client-input.md](specs/012-client-input.md)               |

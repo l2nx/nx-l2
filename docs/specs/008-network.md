@@ -173,7 +173,7 @@ included, since selecting, creating and entering load and create world objects
   about 49 KB/op, per-session 15–36 KB/op), and E8 replication decides again with its own benchmark.
 - **A legacy broadcast serializes once:** a packet sent to an audience serializes for its first recipient, every
   recipient queues a share of that frame (`Frames.share`), and the broadcaster releases it after the fan-out. A packet
-  whose bytes depend on the recipient (`NpcInfo`, `NpcSay`, `ExShowScreenMessage` and `SystemMessage` with multilang
+  whose bytes depend on the recipient (`NpcInfo`, `ExShowScreenMessage` and `SystemMessage` with multilang
   on) declares itself receiver-dependent and serializes per recipient ([#205](https://github.com/l2nx/nx-l2/issues/205)).
 - **Buffer ownership:** the emitter holds one reference and releases it after the fan-out; each queued duplicate is
   released by the encoder after writing, or by the outbound drain or the close path when the channel closes, the write fails or
@@ -401,11 +401,11 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   and serializes itself. A broadcast about an object reaches only the sessions whose client view holds it.
 - **Sending has no side effects.** What Mobius ran on the receiving player when a packet went out is done by the
   sender: `Player.showHtml` records the actions a dialog allows and then opens it, `Player.sendItemListNow` sends the
-  quest items after the item list. A GM who snoops a player sees what players write to them, petition and GM chat included,
-  not NPC lines and announcements: those say nothing about the player.
-- **Scripts** send packets directly (`NpcSay`, `SystemMessage` and others); dialogs go through `showHtml`, the rest
-  moves to domain calls on the facades (`say`, `message`) with its slice in E10, and `sendPacket` leaves the facades
-  at the end of E10.
+  quest items after the item list (`Player` names `ExQuestItemList` until the `item` slice shows the inventory through
+  view events). Who hears the lines of a snooped player: [011](011-chat.md#2-snooping).
+- **Scripts** send packets directly (`SystemMessage` and others); dialogs go through `showHtml` and NPC speech through
+  `say`, the rest moves to domain calls on the facades (`message`) with its slice in E10, and `sendPacket` leaves the
+  facades at the end of E10.
 - **The gate:** legacy routes are inbound legacy opcodes in the `p267` table (a pinned count) and references to
   server packet classes outside `network/protocol/p267/`, scripts included (a `FreezingArchRule` whose store
   lists them, §13). Both may only fall; a migrated slice may not reference server packets. A test fails if the production

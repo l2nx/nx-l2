@@ -144,7 +144,7 @@ Sub-features: spawn · delete · summon · fake players · NPC editor (aCis/l2e)
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/{AdminSpawn.java,AdminSummon.java,AdminFakePlayers.java}`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/{AdminSpawn.java,AdminSummon.java}`
 - `mobius-il:dist/game/data/scripts/handlers/chat/commands/admin/AdminSpawn.java`
 
 Packets
@@ -155,7 +155,7 @@ Packets
 | High Five | `RequestBypassToServer` `23` | `NpcInfo` `0C`, `DeleteObject` `08` |
 | Essence   | `RequestBypassToServer` `23` | `NpcInfo` `0C`, `DeleteObject` `08` |
 
-Notes: `AdminFakePlayers` exists in all three Mobius trees (fake players are a Mobius custom).
+Notes: `AdminFakePlayers` is a Mobius custom, in all three Mobius trees; nx-l2 dropped it with the fake player chat.
 
 Known fixes: `l2jfrozen@d15dc240d0` (2011-05-24, crash-npe) — [CORE] Admin spawn update, exception fixed.
 

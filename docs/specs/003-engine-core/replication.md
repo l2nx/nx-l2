@@ -51,7 +51,7 @@ knows, plus the routing of events to the clients that know the object.
 | dock messages and sounds of boats                                 | players near the points of the route; movement of boats and airships goes to viewers                             |
 | what a vehicle tells its passengers                               | the passengers                                                                                                   |
 | scenes of raid bosses (Antharas, Baium, Beleth), the monster race | everyone in the zone; a client ignores an object it does not have                                                |
-| speech, `NpcSay` through `Npc.broadcastSay`, dice                 | players in the adjacent cells or in range, also when the speaker is hidden; shout and trade may go by map region |
+| speech, `NpcSpoke` through `Npc.say`, dice                 | players in the adjacent cells or in range, also when the speaker is hidden; shout and trade may go by map region |
 | zone, instance, GM and server-wide announcements                  | everyone in the zone, the instance, the GMs or online                                                            |
 
 ### 3.1 Changed state
