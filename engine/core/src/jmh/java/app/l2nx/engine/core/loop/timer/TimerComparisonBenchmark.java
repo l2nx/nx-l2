@@ -47,7 +47,7 @@ public class TimerComparisonBenchmark {
     public int scheduleAndFire(Timers state) {
         state.now++;
         state.queue.schedule(state.now, Timers.SPEC);
-        return state.queue.runDue(null, state.now, state.now, Long.MIN_VALUE, () -> false);
+        return state.queue.runDue(null, state.now, state.now, Long.MIN_VALUE, _ -> false);
     }
 
     @Benchmark
@@ -58,7 +58,7 @@ public class TimerComparisonBenchmark {
             state.queue.schedule(from + 1 + i % PASS_MILLIS, Timers.SPEC);
         }
         state.now = from + PASS_MILLIS;
-        return state.queue.runDue(null, state.now, state.now, Long.MIN_VALUE, () -> false);
+        return state.queue.runDue(null, state.now, state.now, Long.MIN_VALUE, _ -> false);
     }
 
     @Benchmark
@@ -73,7 +73,7 @@ public class TimerComparisonBenchmark {
             state.queue.cancel(entries[i]);
         }
         state.now = from + PASS_MILLIS;
-        return state.queue.runDue(null, state.now, state.now, Long.MIN_VALUE, () -> false);
+        return state.queue.runDue(null, state.now, state.now, Long.MIN_VALUE, _ -> false);
     }
 
     @State(Scope.Thread)

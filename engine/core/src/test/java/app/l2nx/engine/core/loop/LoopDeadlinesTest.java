@@ -12,14 +12,21 @@ import app.l2nx.engine.core.loop.timer.RecordingTimerHandler;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.AppenderBase;
 import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 class LoopDeadlinesTest {
     private static final Duration DEADLINE_BUDGET = EngineProperties.defaults().deadlineBudget();
@@ -120,6 +127,50 @@ class LoopDeadlinesTest {
             loop.runPass(T0 + 21);
 
             assertThat(handler.fired).containsExactly("1@" + wallDeadline);
+        }
+    }
+
+    @Nested
+    class OverBudgetLog {
+        private final Logger logger = (Logger) LoggerFactory.getLogger(Loop.class);
+        // Other test classes log through the same logger at the same time.
+        private final List<String> messages = new CopyOnWriteArrayList<>();
+        private final AppenderBase<ILoggingEvent> logs = new AppenderBase<>() {
+            @Override
+            protected void append(ILoggingEvent event) {
+                messages.add(event.getFormattedMessage());
+            }
+        };
+
+        @BeforeEach
+        void capture() {
+            logs.start();
+            logger.addAppender(logs);
+        }
+
+        @AfterEach
+        void release() {
+            logger.detachAppender(logs);
+        }
+
+        private record HeavyTask(MockClock clock, Duration cost, String text) implements Runnable {
+            @Override
+            public void run() {
+                clock.add(cost);
+            }
+        }
+
+        @Test
+        void overBudgetPass_shouldNameTheClassOfItsSlowestTaskAndNothingItHolds() {
+            final Duration budget = EngineProperties.defaults().passBudget();
+            budgeted.offer(l -> monotonic.add(budget.dividedBy(10)));
+            budgeted.execute(new HeavyTask(monotonic, budget, "what a player wrote"));
+
+            budgeted.runPass(T0);
+
+            assertThat(messages)
+                    .anySatisfy(message ->
+                            assertThat(message).endsWith("slowest task 50.00 ms: " + HeavyTask.class.getName()));
         }
     }
 

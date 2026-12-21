@@ -579,7 +579,7 @@ class SessionTest {
             final InputItem polled = session.poll();
 
             assertThat(actual).isEqualTo(expected);
-            assertThat(polled.arrivedAt()).isEqualTo(expected);
+            assertThat(polled.item()).isEqualTo(new Move(2));
             assertThat(session.hasInput())
                     .as("a move offered after the turn was ordered waits for its own")
                     .isTrue();

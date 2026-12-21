@@ -68,6 +68,11 @@ final class ConcurrentInput implements InputSource {
     @Builder(toBuilder = true)
     private record Item(int value, ConcurrentInput source, long arrivedAt) implements InputItem {
         @Override
+        public Object item() {
+            return value;
+        }
+
+        @Override
         public void execute(Loop loop) {
             source.run(value);
         }

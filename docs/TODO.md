@@ -66,7 +66,6 @@ lists what is open.
 - [#82](https://github.com/l2nx/nx-l2/issues/82) Aborting an alt-mode craft during its final delay still finishes it
 - [#84](https://github.com/l2nx/nx-l2/issues/84) Game server loses its login registration (hexid.txt) on every installDist
 - [#102](https://github.com/l2nx/nx-l2/issues/102) Close the gaps in the architecture rules: scheduled work, randomness and slice layout gates
-- [#103](https://github.com/l2nx/nx-l2/issues/103) Cut engine loop overhead and attribute heavy tasks in the meters
 - [#105](https://github.com/l2nx/nx-l2/issues/105) Update memory only after commit in clan destruction
 - [#106](https://github.com/l2nx/nx-l2/issues/106) Save a character in one transaction
 - [#107](https://github.com/l2nx/nx-l2/issues/107) Enforce the repository handle contract and issue handles only on demand
@@ -81,7 +80,6 @@ lists what is open.
 - [#117](https://github.com/l2nx/nx-l2/issues/117) Isolate and de-mock the Mobius batch tests
 - [#118](https://github.com/l2nx/nx-l2/issues/118) Bring specs and comments in line with the code
 - [#119](https://github.com/l2nx/nx-l2/issues/119) Add slice and domain-event to the glossary and settle term mismatches
-- [#123](https://github.com/l2nx/nx-l2/issues/123) Loop wakes up to 15 ms late on Windows and counts on-time timers as overdue
 - [#126](https://github.com/l2nx/nx-l2/issues/126) Default-locale case conversion breaks identifiers under a Turkish locale
 - [#133](https://github.com/l2nx/nx-l2/issues/133) Tidy the p267 adapter: dead opcode API, duplicate opcodes, chat type pins, null peer address
 - [#136](https://github.com/l2nx/nx-l2/issues/136) Tidy the login server: duplicate account lookup, static SecureRandom, hand-written test polling

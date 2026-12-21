@@ -76,7 +76,7 @@ max_over_time(l2nx_session_queue_depth_max[1m])
 ```
 
 The loop meters carry no task class, so they do not name the heavy task as `l2nx_legacy_task_seconds` did. A pass
-over budget is logged with its phase breakdown; the code behind it is found with JDK Flight Recorder
+over budget is logged with its phase breakdown and its slowest task; the code behind it is found with JDK Flight Recorder
 (`jcmd <pid> JFR.start duration=120s filename=e6.jfr`).
 
 Not measured by the loop: packet parsing (`read()`) on the Netty I/O threads, before the packet is queued, and the

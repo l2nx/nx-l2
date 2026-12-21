@@ -210,7 +210,7 @@ defaults are starting points to be tuned under load; [load testing](/core/load-t
 | Key                                | Default       | Meaning                                                                                                         |
 | ---------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
 | `l2nx.engine.pass-min`             | `5ms`         | minimum gap between passes run for input; due timers and systems never wait                                     |
-| `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown                                                    |
+| `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown and slowest task                                   |
 | `l2nx.engine.trigger-depth`        | `8`           | generations of same-pass follow-up work drained in one pass                                                     |
 | `l2nx.engine.packets-per-pass`     | `16`          | items one ready input source gives per pass                                                                     |
 | `l2nx.engine.deadline-budget`      | `25ms`        | time the timers of one pass may take together; the rest waits for the next pass                                 |

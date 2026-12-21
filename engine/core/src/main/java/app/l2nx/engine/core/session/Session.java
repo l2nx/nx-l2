@@ -303,8 +303,7 @@ public final class Session implements InputSource {
     /** A pending close has no arrival of its own and takes the present. */
     @Override
     public long nextArrival() {
-        final Input next = closed.get() ? null : pull();
-        return next == null ? metrics.now() : next.arrivedAt;
+        return closed.get() ? metrics.now() : pull().arrivedAt;
     }
 
     @Override
@@ -450,9 +449,8 @@ public final class Session implements InputSource {
     public static final class Input implements InputItem {
         private final Session session;
         private final Object item;
-        // Written by the producer before the queue's release store, read by the consumer after its poll or peek.
+        // Written by the producer before the queue's release store, read by the consumer after its poll.
         private long arrivedAt;
-        // For the latency meter: a coalesced command counts from the oldest it replaced.
         private long enqueuedAt;
 
         private Input(Session session, Object item) {
@@ -460,13 +458,9 @@ public final class Session implements InputSource {
             this.item = item;
         }
 
+        @Override
         public Object item() {
             return item;
-        }
-
-        @Override
-        public long arrivedAt() {
-            return arrivedAt;
         }
 
         @Override

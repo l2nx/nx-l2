@@ -71,6 +71,10 @@ final class ScheduledTask implements ScheduledFuture<Void>, TimerHandler {
         this.periodMillis = periodMillis;
     }
 
+    Runnable task() {
+        return task;
+    }
+
     void arm() {
         if (state != WAITING) {
             return;

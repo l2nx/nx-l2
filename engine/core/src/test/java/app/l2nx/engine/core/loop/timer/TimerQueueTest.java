@@ -25,10 +25,9 @@ class TimerQueueTest {
         return run(now, Integer.MAX_VALUE, Long.MIN_VALUE);
     }
 
-    /** {@code cap} firings stand in for the time budget of a pass. */
     private int run(long now, int cap, long lateBefore) {
         final int[] fired = new int[1];
-        return queue.runDue(null, now, now, lateBefore, () -> ++fired[0] >= cap);
+        return queue.runDue(null, now, now, lateBefore, _ -> ++fired[0] >= cap);
     }
 
     @Nested
