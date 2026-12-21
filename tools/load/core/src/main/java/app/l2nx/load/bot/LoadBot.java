@@ -293,6 +293,12 @@ public final class LoadBot implements LoadBotView {
         return failedIntents[kind.ordinal()];
     }
 
+    @Override
+    public boolean waiting(IntentKind kind) {
+        final ArrayDeque<Pending> queue = pending.get(kind);
+        return queue != null && !queue.isEmpty() && !queue.peekLast().expired;
+    }
+
     private ScheduledFuture<?> schedule(long intended, Runnable task) {
         return loop.schedule(task, Math.max(0, intended - timeline.now()), TimeUnit.NANOSECONDS);
     }
@@ -682,8 +688,8 @@ public final class LoadBot implements LoadBotView {
         if (!departing() || loggedOut || finished) {
             return;
         }
-        for (ArrayDeque<Pending> queue : pending.values()) {
-            if (!queue.isEmpty() && !queue.peekLast().expired) {
+        for (IntentKind kind : pending.keySet()) {
+            if (waiting(kind)) {
                 return;
             }
         }
@@ -710,7 +716,11 @@ public final class LoadBot implements LoadBotView {
                 visible.put(
                         seen.objectId(), stillDead ? seen.toBuilder().dead(true).build() : seen);
             }
-            case ObjectGone gone -> visible.remove(gone.objectId());
+            case ObjectGone gone -> {
+                visible.remove(gone.objectId());
+                abandonAttackOn(gone.objectId());
+                departWhenDrained();
+            }
             case ObjectMoved moved -> {
                 if (moved.objectId() == selfObjectId) {
                     position = moved.position();

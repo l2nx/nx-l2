@@ -197,7 +197,7 @@ class ReportWriterTest {
         void readSummary_shouldTakeASummaryWithoutAVersionForVersionOne() throws IOException {
             var directory = writer.write(root, summary(), Map.of(), Map.of(), Map.of());
             var file = directory.resolve(ReportWriter.SUMMARY_FILE);
-            Files.writeString(file, Files.readString(file).replaceFirst("\\s*\"reportVersion\" : 3,", ""));
+            Files.writeString(file, Files.readString(file).replaceFirst("\\s*\"reportVersion\" : \\d+,", ""));
 
             var actual = writer.readSummary(file);
 
@@ -235,7 +235,7 @@ class ReportWriterTest {
                     .contains("MoveBackwardToLocation mean 0.100 ms")
                     .containsPattern(
                             "app\\.l2nx\\.highfive\\.movement\\.command\\.MoveTo\\s+1000\\s+0\\.040\\s+1\\.200\\s+2\\.500")
-                    .contains("report version 3");
+                    .contains("report version 4");
         }
 
         @Test

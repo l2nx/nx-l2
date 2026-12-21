@@ -313,6 +313,35 @@ class GameExchangeTest {
         }
 
         @Test
+        void died_shouldReportHowFarTheLoadBotGot_whenItWasWalkingUpToTheTarget() {
+            inWorld();
+            deliver(SMyTargetSelected.builder().objectId(OTHER).build());
+            deliver(SMoveToPawn.builder()
+                    .objectId(SELF)
+                    .targetObjectId(OTHER)
+                    .distance(40)
+                    .x(START.x())
+                    .y(START.y())
+                    .z(START.z())
+                    .targetX(2_000)
+                    .targetY(2_000)
+                    .targetZ(-300)
+                    .build());
+            ticker.advance(1, TimeUnit.SECONDS);
+
+            deliver(die(OTHER));
+
+            assertThat(listener.events())
+                    .endsWith(
+                            "observed "
+                                    + ObjectMoved.builder()
+                                            .objectId(SELF)
+                                            .position(position(1_120, 2_000, -300))
+                                            .build(),
+                            "observed " + new Died(OTHER));
+        }
+
+        @Test
         void attack_shouldDropTheSecondClick_whenTheLoadBotDiesFirst() {
             inWorld();
             exchange.send(new Attack(OTHER));
