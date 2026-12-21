@@ -7,6 +7,7 @@ package app.l2nx.network.channel;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.metrics.model.DropReason;
+import app.l2nx.protocol.codec.FrameCipher;
 import io.micrometer.core.instrument.Counter;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
@@ -15,6 +16,7 @@ import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundBuffer;
+import io.netty.channel.ChannelPromise;
 import io.netty.util.AttributeKey;
 import io.netty.util.concurrent.AbstractEventExecutor;
 import io.netty.util.concurrent.EventExecutor;
@@ -46,7 +48,9 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     private final MessagePassingQueue<ByteBuf> queue = new MpscUnboundedXaddArrayQueue<>(CHUNK_SIZE);
     private final AtomicInteger role = new AtomicInteger(IDLE);
     private final AtomicBoolean terminationWatched = new AtomicBoolean();
-    private final AtomicLong queuedBytes = new AtomicLong();
+    // Queued or in the open buffer: what the channel does not count yet.
+    private final AtomicLong unsent = new AtomicLong();
+    private final OutboundBuffer buffer;
     private final NetworkMetrics metrics;
     private final long outboundLimit;
     private final long slowClientNanos;
@@ -54,13 +58,14 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     private volatile ChannelHandlerContext ctx;
     private volatile Counter handoffs;
     private volatile boolean closing;
-    // Set by close(reason): queued frames are released, not written, even by a drain scheduled before the close.
+    // Set by close(reason): unsent frames are released, not written, even by a drain scheduled before the close.
     private volatile boolean aborted;
     private volatile ByteBuf closeAfter;
     private ScheduledFuture<?> slowClientTimer;
 
-    public OutboundQueue(NetworkProperties properties, NetworkMetrics metrics) {
+    public OutboundQueue(FrameCipher cipher, NetworkProperties properties, NetworkMetrics metrics) {
         this.metrics = metrics;
+        buffer = new OutboundBuffer(cipher, metrics, unsent, properties.flushInterval());
         outboundLimit = properties.outboundLimit().toBytes();
         slowClientNanos = properties.slowClientTimeout().toNanos();
     }
@@ -72,6 +77,7 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     @Override
     public void handlerAdded(ChannelHandlerContext ctx) {
         handoffs = metrics.handoffs(ctx.executor());
+        buffer.bind(ctx);
         this.ctx = ctx;
         ctx.channel().attr(KEY).set(this);
         // Not channelInactive: a client channel that never connects closes without becoming inactive.
@@ -80,6 +86,7 @@ public final class OutboundQueue extends ChannelDuplexHandler {
 
     private void onClosed() {
         closing = true;
+        buffer.release();
         // A pending drain releases the rest itself: it sees the channel closed.
         if (role.compareAndSet(IDLE, ACTIVE)) {
             discardQueued();
@@ -127,11 +134,11 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     }
 
     public long pendingBytes() {
-        return queuedBytes.get() + channelPending(ctx.channel());
+        return unsent.get() + channelPending(ctx.channel());
     }
 
     private void enqueue(ByteBuf frame, OutboundHandoff handoff) {
-        final long pending = queuedBytes.addAndGet(frame.readableBytes()) + channelPending(ctx.channel());
+        final long pending = unsent.addAndGet(frame.readableBytes()) + channelPending(ctx.channel());
         queue.offer(frame);
         if (pending > outboundLimit) {
             close(CloseReason.OUTBOUND_LIMIT);
@@ -233,28 +240,26 @@ public final class OutboundQueue extends ChannelDuplexHandler {
             role.set(IDLE);
             return;
         }
-        int written = 0;
+        int taken = 0;
         ByteBuf frame;
-        while ((written < DRAIN_BATCH) && ((frame = queue.poll()) != null)) {
-            queuedBytes.addAndGet(-frame.readableBytes());
+        while ((taken < DRAIN_BATCH) && ((frame = queue.poll()) != null)) {
             if (aborted || !channel.isOpen()) {
-                frame.release();
-                metrics.dropped(DropReason.CLOSED);
+                drop(frame);
                 continue;
             }
-            if (frame == closeAfter) {
-                ctx.writeAndFlush(frame).addListener(ChannelFutureListener.CLOSE);
+            // Before the append: it releases the frame, and a sender may get the same pooled object for the last one.
+            final boolean last = frame == closeAfter;
+            append(frame);
+            if (last) {
+                buffer.writeLast().addListener(ChannelFutureListener.CLOSE);
                 discardQueued();
                 return;
             }
-            ctx.write(frame, ctx.voidPromise());
-            written++;
+            taken++;
         }
 
-        if (written > 0) {
-            ctx.flush();
-        }
-        if ((queuedBytes.get() + channelPending(channel)) > outboundLimit) {
+        buffer.flush();
+        if ((unsent.get() + channelPending(channel)) > outboundLimit) {
             close(CloseReason.OUTBOUND_LIMIT);
         }
         role.set(IDLE);
@@ -263,13 +268,37 @@ public final class OutboundQueue extends ChannelDuplexHandler {
         }
     }
 
+    private void append(ByteBuf frame) {
+        try {
+            buffer.append(frame);
+            // An Error too (no direct memory left): escaping the drain it would keep the consumer role for good.
+        } catch (RuntimeException | Error e) {
+            ctx.pipeline().fireExceptionCaught(e);
+        } finally {
+            frame.release();
+        }
+    }
+
     private void releaseQueued() {
         ByteBuf frame;
         while ((frame = queue.poll()) != null) {
-            queuedBytes.addAndGet(-frame.readableBytes());
-            frame.release();
-            metrics.dropped(DropReason.CLOSED);
+            drop(frame);
         }
+    }
+
+    private void drop(ByteBuf frame) {
+        unsent.addAndGet(-frame.readableBytes());
+        frame.release();
+        metrics.dropped(DropReason.CLOSED);
+    }
+
+    /** An ordinary close still sends the drained frames that wait in the open buffer for their flush slot. */
+    @Override
+    public void close(ChannelHandlerContext ctx, ChannelPromise promise) {
+        if (!aborted) {
+            buffer.flushNow();
+        }
+        ctx.close(promise);
     }
 
     @Override

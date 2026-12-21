@@ -38,10 +38,11 @@ class GameClientAdapterTest {
     void setUp() {
         channel = TestChannels.embedded();
         final NetworkMetrics metrics = Connections.metrics(channel);
-        final OutboundQueue outbound = new OutboundQueue(NetworkProperties.defaults(), metrics);
+        final GameFrameCipher cipher = GameFrameCipher.server();
+        final OutboundQueue outbound = new OutboundQueue(cipher, NetworkProperties.defaults(), metrics);
         channel.pipeline().addLast(executor, outbound);
         final GameConnection connection =
-                new GameConnection(channel, GameFrameCipher.server(), outbound, metrics, NetworkProperties.defaults());
+                new GameConnection(channel, cipher, outbound, metrics, NetworkProperties.defaults());
         connection.accept(new StubAdapter("stub", 273, 0), 273);
         port = new GameClientAdapter(connection);
     }

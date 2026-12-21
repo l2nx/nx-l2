@@ -5,8 +5,8 @@
 package app.l2nx.network.codec;
 
 import app.l2nx.network.bootstrap.L2Pipeline;
-import app.l2nx.protocol.codec.FrameCipher;
 import app.l2nx.protocol.codec.Wire;
+import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.channel.ChannelHandlerContext;
@@ -45,7 +45,8 @@ public class FrameDecodeBenchmark {
     @Setup
     public void setUp(Blackhole blackhole) {
         sink = blackhole;
-        final FrameCipher cipher = new FrameEncoderBenchmark.GameXorShape();
+        final GameFrameCipher cipher = GameFrameCipher.client();
+        cipher.setKey(new byte[16]);
         channel = new EmbeddedChannel(
                 L2Pipeline.frameDecoder(16 * 1024), new CipherDecoder(cipher), new ChannelInboundHandlerAdapter() {
                     @Override

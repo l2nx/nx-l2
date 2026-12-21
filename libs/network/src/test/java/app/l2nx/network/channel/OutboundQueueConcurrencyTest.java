@@ -7,7 +7,6 @@ package app.l2nx.network.channel;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.network.bootstrap.L2Pipeline;
-import app.l2nx.network.codec.FrameEncoder;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.protocol.codec.FrameCipher;
@@ -58,9 +57,9 @@ class OutboundQueueConcurrencyTest {
                         .childHandler(new ChannelInitializer<>() {
                             @Override
                             protected void initChannel(Channel ch) {
-                                final OutboundQueue queue =
-                                        new OutboundQueue(NetworkProperties.defaults(), NetworkMetrics.noop());
-                                ch.pipeline().addLast(new FrameEncoder(FrameCipher.NONE, NetworkMetrics.noop()), queue);
+                                final OutboundQueue queue = new OutboundQueue(
+                                        FrameCipher.NONE, NetworkProperties.defaults(), NetworkMetrics.noop());
+                                ch.pipeline().addLast(queue);
                                 serverQueue.set(queue);
                                 connected.countDown();
                             }
@@ -137,9 +136,9 @@ class OutboundQueueConcurrencyTest {
                         .childHandler(new ChannelInitializer<>() {
                             @Override
                             protected void initChannel(Channel ch) {
-                                final OutboundQueue queue =
-                                        new OutboundQueue(NetworkProperties.defaults(), NetworkMetrics.noop());
-                                ch.pipeline().addLast(new FrameEncoder(FrameCipher.NONE, NetworkMetrics.noop()), queue);
+                                final OutboundQueue queue = new OutboundQueue(
+                                        FrameCipher.NONE, NetworkProperties.defaults(), NetworkMetrics.noop());
+                                ch.pipeline().addLast(queue);
                                 serverQueue.set(queue);
                                 connected.countDown();
                             }
@@ -266,7 +265,8 @@ class OutboundQueueConcurrencyTest {
         void shutdown_shouldReleaseEveryFrame_whenTheEventLoopStopsWithFramesQueued() throws Exception {
             final EventLoopGroup group = new MultiThreadIoEventLoopGroup(1, LocalIoHandler.newFactory());
             final LocalAddress address = new LocalAddress("outbound-shutdown");
-            final OutboundQueue queue = new OutboundQueue(NetworkProperties.defaults(), NetworkMetrics.noop());
+            final OutboundQueue queue =
+                    new OutboundQueue(FrameCipher.NONE, NetworkProperties.defaults(), NetworkMetrics.noop());
             new ServerBootstrap()
                     .group(group)
                     .channel(LocalServerChannel.class)
@@ -279,7 +279,7 @@ class OutboundQueueConcurrencyTest {
                     .handler(new ChannelInitializer<Channel>() {
                         @Override
                         protected void initChannel(Channel ch) {
-                            ch.pipeline().addLast(new FrameEncoder(FrameCipher.NONE, NetworkMetrics.noop()), queue);
+                            ch.pipeline().addLast(queue);
                         }
                     })
                     .connect(address)
@@ -340,9 +340,8 @@ class OutboundQueueConcurrencyTest {
                     @Override
                     protected void initChannel(Channel ch) {
                         ch.pipeline()
-                                .addLast(
-                                        new FrameEncoder(FrameCipher.NONE, NetworkMetrics.noop()),
-                                        new OutboundQueue(NetworkProperties.defaults(), NetworkMetrics.noop()));
+                                .addLast(new OutboundQueue(
+                                        FrameCipher.NONE, NetworkProperties.defaults(), NetworkMetrics.noop()));
                     }
                 })
                 .register()

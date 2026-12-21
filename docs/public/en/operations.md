@@ -87,6 +87,7 @@ game server only. The defaults suit a public server:
 | `l2nx.network.connections-per-ip`                         | `10`             | concurrent connections from one IPv4 address or IPv6 /64                                                                                                           |
 | `l2nx.network.accept-per-ip-per-second`                   | `5`              | new connections per second from one IPv4 address or IPv6 /64                                                                                                       |
 | `l2nx.network.max-connections`                            | `10000`          | concurrent connections per server                                                                                                                   |
+| `l2nx.network.flush-interval`                             | `25ms`           | average time between two sends to one client in a crowd: longer saves CPU, shorter shows events sooner; a client that gets few packets never waits  |
 | `l2nx.network.outbound-limit`                             | `1MB`            | unsent data per connection before it is closed                                                                                                      |
 | `l2nx.network.worker-threads`                             | `0`              | event loop threads; `0` takes twice the available processors                                                                                        |
 | `l2nx.network.write-buffer-low` / `write-buffer-high`     | `32KB` / `128KB` | unsent data per connection above which the client counts as slow (`high`) and below which it recovers (`low`); see `slow-client-timeout`            |
@@ -280,7 +281,7 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"configuredLevel":"DEBU
 ```
 
 Metrics are the standard Spring Boot ones (JVM, process, system, log events, `hikaricp.*`, `tomcat.*`, `executor.*`
-for the thread pools), tagged with `application`, plus `l2nx.network.*` (connections, bytes, drops, closes by reason, `l2nx.network.outbound.handoffs`: outbound drains handed to an event loop, per loop),
+for the thread pools), tagged with `application`, plus `l2nx.network.*` (connections, bytes, drops, closes by reason, `l2nx.network.outbound.handoffs`: outbound drains handed to an event loop, per loop; `l2nx.network.outbound.flushes`: sends to a socket),
 `grpc.server.*` / `grpc.client.*` for the GS-link, `l2nx.players.online`, `l2nx.session.queue.depth` (items in a
 client's input queue after each packet it sends, one histogram across all clients for p99 and maximum) and, on the game server, the `l2nx.engine.*` loop metrics (pass time and phases, passes over
 budget, `l2nx.engine.pass.running` (seconds the running pass has taken so far, 0 between passes, so a blocked pass shows before it ends), inbox depth, timers, failures, calls from a thread that does not own the loop) and `l2nx.legacy.packet` (run time per client

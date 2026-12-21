@@ -43,7 +43,6 @@ class L2PipelineTest {
                             PipelineNames.IDLE,
                             PipelineNames.IDLE_POLICY,
                             PipelineNames.CIPHER_DECODER,
-                            PipelineNames.FRAME_ENCODER,
                             PipelineNames.OUTBOUND,
                             PipelineNames.DEADLINES);
             assertThat(actual).isSameAs(channel.pipeline().get(PipelineNames.OUTBOUND));

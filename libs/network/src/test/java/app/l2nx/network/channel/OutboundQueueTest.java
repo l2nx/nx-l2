@@ -6,7 +6,6 @@ package app.l2nx.network.channel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.network.codec.FrameEncoder;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.RecordingExecutor;
@@ -16,10 +15,12 @@ import app.l2nx.protocol.codec.Frames;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.UnpooledByteBufAllocator;
+import io.netty.buffer.UnpooledHeapByteBuf;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
@@ -102,7 +103,7 @@ class OutboundQueueTest {
         @Test
         void send_shouldCountTheDropOnItsOwnMetrics_whenTheChannelHasNoMetricsAttribute() {
             final EmbeddedChannel channel =
-                    new EmbeddedChannel(new OutboundQueue(NetworkProperties.defaults(), metrics));
+                    new EmbeddedChannel(new OutboundQueue(FrameCipher.NONE, NetworkProperties.defaults(), metrics));
             channel.close();
             final ByteBuf frame = frame(1);
 
@@ -121,7 +122,7 @@ class OutboundQueueTest {
     @Nested
     class Drain {
         @Test
-        void drain_shouldWriteAtMostOneBatchPerRun() {
+        void drain_shouldTakeAtMostOneBatchPerRun() {
             final EmbeddedChannel channel = channel(NetworkProperties.defaults());
             final OutboundQueue queue = OutboundQueue.of(channel);
             for (int i = 0; i < OutboundQueue.DRAIN_BATCH + 10; i++) {
@@ -130,8 +131,8 @@ class OutboundQueueTest {
 
             channel.runPendingTasks();
 
-            assertThat(channel.outboundMessages()).hasSize(OutboundQueue.DRAIN_BATCH + 10);
-            assertThat(flushes.count).isEqualTo(2);
+            assertThat(channel.outboundMessages()).as("one buffer per run").hasSize(2);
+            assertThat(readPayloads(channel, OutboundQueue.DRAIN_BATCH + 10)).isSorted();
             channel.finishAndReleaseAll();
         }
 
@@ -162,7 +163,8 @@ class OutboundQueueTest {
         void drain_shouldReleaseFrames_whenTheEventLoopTerminatesWithTheDrainDropped() {
             final RecordingExecutor executor = new RecordingExecutor();
             final EmbeddedChannel channel = TestChannels.embedded();
-            channel.pipeline().addLast(executor, new OutboundQueue(NetworkProperties.defaults(), metrics));
+            channel.pipeline()
+                    .addLast(executor, new OutboundQueue(FrameCipher.NONE, NetworkProperties.defaults(), metrics));
             final ByteBuf first = frame(1);
             final ByteBuf second = frame(2);
             executor.shutDown();
@@ -189,7 +191,8 @@ class OutboundQueueTest {
         void drain_shouldWatchTheTerminationOnce_whenSeveralDrainsAreAcceptedDuringShutdown() {
             final RecordingExecutor executor = new RecordingExecutor();
             final EmbeddedChannel channel = TestChannels.embedded();
-            channel.pipeline().addLast(executor, new OutboundQueue(NetworkProperties.defaults(), metrics));
+            channel.pipeline()
+                    .addLast(executor, new OutboundQueue(FrameCipher.NONE, NetworkProperties.defaults(), metrics));
             final OutboundQueue queue = OutboundQueue.of(channel);
             final ByteBuf second = frame(2);
             executor.shutDown();
@@ -201,6 +204,29 @@ class OutboundQueueTest {
 
             assertThat(executor.terminationListeners()).isEqualTo(1);
             assertThat(second.refCnt()).isZero();
+            channel.finishAndReleaseAll();
+        }
+    }
+
+    @Nested
+    class Append {
+        @Test
+        void append_shouldCloseTheConnectionAndReleaseTheQueue_whenMemoryRunsOut() {
+            final EmbeddedChannel channel = TestChannels.embedded(
+                    new OutboundQueue(new FailingCipher(), NetworkProperties.defaults(), metrics),
+                    TailExceptionHandler.INSTANCE);
+            final OutboundQueue queue = OutboundQueue.of(channel);
+            final ByteBuf first = frame(1);
+            final ByteBuf second = frame(2);
+
+            queue.send(first);
+            queue.send(second);
+            channel.runPendingTasks();
+
+            assertThat(channel.isOpen()).isFalse();
+            assertThat(first.refCnt()).isZero();
+            assertThat(second.refCnt()).isZero();
+            assertThat(queue.pendingBytes()).isZero();
             channel.finishAndReleaseAll();
         }
     }
@@ -221,6 +247,86 @@ class OutboundQueueTest {
             assertThat(channel.isOpen()).isFalse();
             assertThat(readPayloads(channel, 1)).containsExactly(7);
             assertThat(late.refCnt()).isZero();
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void sendAndClose_shouldSendEverythingAtOnce_whenTheFlushRateIsSpent() {
+            final EmbeddedChannel channel = channel(NetworkProperties.defaults());
+            final OutboundQueue queue = OutboundQueue.of(channel);
+            spendFlushRate(channel);
+            queue.send(frame(1));
+            channel.runPendingTasks();
+            assertThat(channel.outboundMessages())
+                    .as("waits for its flush slot")
+                    .isEmpty();
+
+            queue.sendAndClose(frame(2));
+            channel.runPendingTasks();
+
+            assertThat(channel.isOpen()).isFalse();
+            assertThat(readPayloads(channel, 2)).containsExactly(1, 2);
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void sendAndClose_shouldCloseOnlyOnceEverythingIsWritten_whenTheLastFrameFillsTheBuffer() {
+            final HeldWrites writes = new HeldWrites();
+            final EmbeddedChannel channel = TestChannels.embedded(
+                    writes, new OutboundQueue(FrameCipher.NONE, NetworkProperties.defaults(), metrics));
+            final int payload = OutboundBuffer.FULL;
+
+            OutboundQueue.of(channel)
+                    .sendAndClose(Frames.allocate(UnpooledByteBufAllocator.DEFAULT, payload)
+                            .writeZero(payload));
+            channel.runPendingTasks();
+
+            assertThat(channel.isOpen()).as("the socket has taken nothing yet").isTrue();
+            writes.complete();
+            channel.runPendingTasks();
+            assertThat(channel.isOpen()).isFalse();
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void sendAndClose_shouldSendTheLastFrame_whenItReusesTheObjectOfTheFrameJustSent() {
+            final EmbeddedChannel channel = channel(NetworkProperties.defaults());
+            final OutboundQueue queue = OutboundQueue.of(channel);
+            // As a pooled buffer another thread gets the moment the drain releases it.
+            final ByteBuf recycled = new UnpooledHeapByteBuf(UnpooledByteBufAllocator.DEFAULT, 6, 6) {
+                private boolean reused;
+
+                @Override
+                public boolean release() {
+                    if (reused) {
+                        return super.release();
+                    }
+                    reused = true;
+                    setIntLE(Frames.HEADER, 2);
+                    queue.sendAndClose(this);
+                    return false;
+                }
+            };
+            recycled.writeZero(Frames.HEADER).writeIntLE(1);
+
+            queue.send(recycled);
+            channel.runPendingTasks();
+
+            assertThat(readPayloads(channel, 2)).containsExactly(1, 2);
+            assertThat(channel.isOpen()).isFalse();
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void sendAndClose_shouldClose_whenTheLastFrameCannotBeSealed() {
+            final EmbeddedChannel channel = channel(NetworkProperties.defaults());
+            final ByteBuf frame = UnpooledByteBufAllocator.DEFAULT.buffer(1).writeByte(1);
+
+            OutboundQueue.of(channel).sendAndClose(frame);
+            channel.runPendingTasks();
+
+            assertThat(channel.isOpen()).isFalse();
+            assertThat(frame.refCnt()).isZero();
             channel.finishAndReleaseAll();
         }
     }
@@ -265,6 +371,35 @@ class OutboundQueueTest {
 
     @Nested
     class Close {
+        @Test
+        void close_shouldSendTheOpenBuffer_whenTheChannelClosesInOrder() {
+            final EmbeddedChannel channel = channel(NetworkProperties.defaults());
+            spendFlushRate(channel);
+            OutboundQueue.of(channel).send(frame(1));
+            channel.runPendingTasks();
+
+            channel.pipeline().close();
+
+            assertThat(readPayloads(channel, 1)).containsExactly(1);
+            assertThat(OutboundQueue.of(channel).pendingBytes()).isZero();
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void close_shouldDropTheOpenBuffer_whenTheConnectionIsAborted() {
+            final EmbeddedChannel channel = channel(NetworkProperties.defaults());
+            spendFlushRate(channel);
+            OutboundQueue.of(channel).send(frame(1));
+            channel.runPendingTasks();
+            assertThat(OutboundQueue.of(channel).pendingBytes()).isEqualTo(6);
+
+            OutboundQueue.of(channel).close(CloseReason.ERROR);
+
+            assertThat(channel.outboundMessages()).isEmpty();
+            assertThat(OutboundQueue.of(channel).pendingBytes()).isZero();
+            channel.finishAndReleaseAll();
+        }
+
         @Test
         void close_shouldReleaseQueuedFrames() {
             final EmbeddedChannel channel = channel(NetworkProperties.defaults());
@@ -447,17 +582,23 @@ class OutboundQueueTest {
 
         private EmbeddedChannel onExecutor() {
             final EmbeddedChannel channel = TestChannels.embedded(flushes);
-            channel.pipeline().addLast(executor, new OutboundQueue(NetworkProperties.defaults(), metrics));
+            channel.pipeline()
+                    .addLast(executor, new OutboundQueue(FrameCipher.NONE, NetworkProperties.defaults(), metrics));
             return channel;
         }
     }
 
+    private static void spendFlushRate(EmbeddedChannel channel) {
+        for (int i = 0; i < OutboundBuffer.FLUSH_BURST; i++) {
+            OutboundQueue.of(channel).send(frame(0));
+            channel.runPendingTasks();
+        }
+        channel.releaseOutbound();
+    }
+
     private EmbeddedChannel channel(NetworkProperties properties) {
         return TestChannels.embedded(
-                flushes,
-                new FrameEncoder(FrameCipher.NONE, metrics),
-                new OutboundQueue(properties, metrics),
-                TailExceptionHandler.INSTANCE);
+                flushes, new OutboundQueue(FrameCipher.NONE, properties, metrics), TailExceptionHandler.INSTANCE);
     }
 
     private static ByteBuf frame(int value) {
@@ -466,12 +607,46 @@ class OutboundQueueTest {
 
     private static List<Integer> readPayloads(EmbeddedChannel channel, int count) {
         final List<Integer> payloads = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
+        while (payloads.size() < count) {
             final ByteBuf written = channel.readOutbound();
-            payloads.add(written.getIntLE(written.readerIndex() + Frames.HEADER));
+            while (written.isReadable()) {
+                assertThat(written.readUnsignedShortLE()).isEqualTo(Frames.HEADER + Integer.BYTES);
+                payloads.add(written.readIntLE());
+            }
             written.release();
         }
         return payloads;
+    }
+
+    private static final class HeldWrites extends ChannelOutboundHandlerAdapter {
+        private final List<ChannelPromise> promises = new ArrayList<>();
+
+        @Override
+        public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
+            ((ByteBuf) msg).release();
+            promises.add(promise);
+        }
+
+        private void complete() {
+            promises.forEach(ChannelPromise::trySuccess);
+        }
+    }
+
+    private static final class FailingCipher implements FrameCipher {
+        @Override
+        public int encryptedLength(int payloadLength) {
+            return payloadLength;
+        }
+
+        @Override
+        public void encrypt(ByteBuf buf, int index, int payloadLength) {
+            throw new OutOfMemoryError("test");
+        }
+
+        @Override
+        public boolean decrypt(ByteBuf buf, int index, int length) {
+            return true;
+        }
     }
 
     @ChannelHandler.Sharable
