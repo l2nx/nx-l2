@@ -71,7 +71,10 @@ class RequestBypassToServerTest {
         boardHandler.when(CommunityBoardHandler::getInstance).thenReturn(boards);
         when(boards.isCommunityBoardCommand(anyString())).thenAnswer(invocation -> {
             final String command = invocation.getArgument(0);
-            return command.startsWith("_bbs") || command.startsWith("bbs") || command.startsWith("_maillist");
+            return command.startsWith("_bbs")
+                    || command.startsWith("bbs")
+                    || command.startsWith("_maillist")
+                    || command.startsWith("_friendlist");
         });
     }
 
@@ -159,8 +162,8 @@ class RequestBypassToServerTest {
                     "_bbsloc",
                     "_bbsclan",
                     "_bbsmemo",
-                    "_bbsmail",
-                    "_bbsfriends",
+                    "_maillist",
+                    "_friendlist",
                     "bbs_add_fav"
                 })
         void run_shouldReachTheBoard_whenTheClientSendsItsOwnBoardTab(String tab) {

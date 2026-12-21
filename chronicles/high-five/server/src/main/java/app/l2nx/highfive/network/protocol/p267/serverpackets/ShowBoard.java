@@ -37,8 +37,8 @@ public class ShowBoard extends ServerPacket {
             "_bbsloc", // region
             "_bbsclan", // clan
             "_bbsmemo", // memo
-            "_bbsmail", // mail
-            "_bbsfriends", // friends
+            "_maillist", // mail
+            "_friendlist", // friends
             "bbs_add_fav"); // add favorite
 
     private final String content;
