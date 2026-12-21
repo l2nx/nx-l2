@@ -79,7 +79,9 @@ Additive; without them the host needs workarounds that would be thrown away:
 2. **`ServiceProviders.register(spi, instance)`** next to `ServiceLoader`. Every provider is built by `ServiceLoader`
    through a constructor without arguments, so a Spring bean cannot be one. Every module looks providers up through this
    one class. Rejected: a static holder and a delegating class per provider, 25 of them with the catalogs.
-3. **A refused host executor answers `UNAVAILABLE`,** as its timeout does, not `INTERNAL_ERROR`.
+3. **A host executor that refuses a task** answers `UNAVAILABLE` with `error.cause = "host-shutdown"`, not
+   `INTERNAL_ERROR`. The cause matters: the platform reads `UNAVAILABLE` without one as "nothing was done" and lets the
+   player repeat the command under a new id, while a handler may have changed the game in an earlier hop.
 
 ## 4. Threads
 
@@ -99,18 +101,35 @@ second identity, `platform_id bigint NOT NULL UNIQUE`.
 
 - **One id space for all kinds,** as object ids are in the game: `ItemDbDto.ownerId` is a character or a clan without
   saying which.
-- **Allocated in process** by `PlatformIds` (`engine/core`, `identity`) from one PostgreSQL sequence, by blocks of
-  100,000 (the sequence's `INCREMENT`). The next block is fetched in the background when half is used, so the loop never
-  waits. The rest of a block is lost at a restart; an id is never reused.
+- **Allocated in process** by `PlatformIds` (`engine/core`, `identity`, any thread) from one PostgreSQL sequence, by
+  blocks of 100,000 (the sequence's `INCREMENT`). The first block is read at start; the next one in the background when
+  half is used, so the loop never waits for the database. The rest of a block is lost at a restart; an id is never
+  reused.
+- **An empty reserve is a failure, not a wait.** Half a block is 50,000 new rows: 5 minutes at the heavy load below. It
+  runs out only while the database does not answer, and then an aggregate has at most one save in flight and takes no
+  further ids. If it still happens, `PlatformIds` throws, and the write-behind takes that aggregate's changes again with
+  its next save, as after any failed diff.
 - **Given when the entity's row is first built,** not when the object is created: most drops are merged into a stack or
   vanish and never need one. Then it is kept in `IdentityRegistry` next to the UUID and the wire handle, and stored.
 - **Stable for the life of the entity.** A dropped item leaves `items` for `ground_items` and comes back as a new row,
   so `ground_items` carries the column too.
 - **Translation stays at the edge.** Game code keeps working with handles. A handler resolves a platform id of an
   entity in memory through the registry, any other by the unique index, off the loop.
+- **Unique within one server only.** The platform names an entity by the server's id and `platform_id`. A merge of two
+  servers keeps the UUIDs and gives the rows of the absorbed server new platform ids, so the platform sees them as new
+  entities of the target server. Across servers only the UUID identifies an entity.
 - **Range.** The item and mail ids of offline fishing, private store lines and command receipts are `int` in the
-  adapter, and the platform narrows ids for them. They become `long` there before the commands that carry them are
-  built. On the JSON wire nothing changes.
+  adapter, and the platform narrows ids for them. How long 2^31 ids last at 10,000 players online around the clock,
+  estimated from assumed rates of new stored rows (new stacks, splits, unstackable items, mails), not measured:
+
+  | New rows per player and hour | Ids per day | `int` lasts |
+  | ---------------------------- | ----------- | ----------- |
+  | 10                           | 2.4 million | 2.4 years   |
+  | 60                           | 14 million  | 5 months    |
+
+  So the fields become `long` in the adapter and on the platform before a server of that size opens; a test server does
+  not wait for it. On the JSON wire nothing changes. An id per created object instead of per stored row would use up
+  `int` within days.
 
 Rejected:
 
@@ -129,15 +148,26 @@ The baseline changes in place, so existing development databases are recreated
 - **Server started, stopping, online.** Online is a snapshot every 60 s, counted by a periodic system of the world loop
   in one pass over the players and published from it. Buckets: `TOTAL`, `UNIQUE` (distinct pairs of hardware id and
   address among connected players, unknown ones skipped), `OFFLINE_TRADE`, `FISHING`.
-- **Events that follow from a value operation go through an outbox,** in the same transaction ([persistence
-  §5](003-engine-core/persistence.md#5-outbox)). First candidate: the event publication registry of Spring Modulith (its
-  JDBC starter, from the BOM the build already imports). It writes a publication in the business transaction, only when
-  a listener exists, and marks it completed when the listener succeeds; the listener publishes through the adapter and
-  waits for the broker's acknowledgement. With the adapter off there is no listener and no row. To be proven in that
-  delivery: use inside the value transaction runner, order of the events of one entity, resubmission after a long
-  outage. An own table is the fallback.
+- **Events that follow from a value operation go through an outbox** ([persistence
+  §5](003-engine-core/persistence.md#5-outbox)): the table `platform_events` (UUIDv7 id, message type, JSON payload),
+  one insert in the transaction of the operation. Rows are written only while the adapter is enabled.
+- **The relay** is one background task: read up to 500 rows in id order, publish them, wait for the broker's
+  acknowledgements, delete them, repeat; after a failure it pauses and sends the same rows again. Delivery is at least
+  once, and the platform drops duplicates by the event id. Events of one aggregate stay in order, since an aggregate has
+  one write in flight and ids grow within the process. Deleting is the only cleanup.
+- **Load,** estimated at 10,000 online with 20 such operations per player and hour: 56 rows a second, 280 at a fivefold
+  peak. An outage of a day leaves about 5 million rows, a few gigabytes, and nothing is dropped; a gauge shows the age of
+  the oldest row.
 - **It needs release A2 of the adapter:** `NxEvents.publish` returns nothing and drops on overflow, so a relay cannot
   know that an event arrived. A2 adds a publish that completes on the broker's acknowledgement.
+- **Rejected: the event publication registry of Spring Modulith** (2.2.0, checked in its sources). It would join the value
+  transaction, but it is a registry of listener calls, not a queue:
+  - three statements in three commits per event instead of an insert and a share of a batched delete;
+  - the listener starts in the commit callback on a persistence thread that still holds its connection and takes a second
+    one to mark the event, while the pool has as many connections as threads;
+  - a resubmitted event is not ordered against newer ones, and a crash leaves rows that need the staleness monitor or a
+    resubmission of everything at restart;
+  - rows carry Java class names, and a row whose class was renamed is skipped.
 - Every other event (chat, login, deaths) may be lost on overflow; the queue is sized by a load run.
 
 ## 7. Sync
