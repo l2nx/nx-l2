@@ -44,7 +44,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class SummonNpc extends AbstractEffect {
-    private int despawnDelay;
+    private final int despawnDelay;
     private final int npcId;
     private final int npcCount;
     private final boolean randomOffset;
@@ -122,10 +122,10 @@ public class SummonNpc extends AbstractEffect {
                 effectPoint.setInvul(true);
                 effectPoint.setSummoner(player);
                 effectPoint.spawnMe(x, y, z);
-                despawnDelay =
+                final int lifetime =
                         NpcData.getInstance().getTemplate(npcId).getParameters().getInt("despawn_time", 20) * 1000;
-                if (despawnDelay > 0) {
-                    effectPoint.scheduleDespawn(despawnDelay);
+                if (lifetime > 0) {
+                    effectPoint.scheduleDespawn(lifetime);
                 }
                 break;
             }
