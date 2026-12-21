@@ -7,6 +7,7 @@ package app.l2nx.highfive.clock;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 import org.junit.jupiter.api.extension.AfterAllCallback;
@@ -41,6 +42,11 @@ public final class ClockBridgeExtension implements BeforeAllCallback, AfterAllCa
         } finally {
             ClockBridge.swap(previous);
         }
+    }
+
+    /** The clock bound for the class of the context, if this extension came first. */
+    public static Optional<ManualGameClock> clockOf(ExtensionContext context) {
+        return Optional.ofNullable(context.getStore(NAMESPACE).get(CLOCK, ManualGameClock.class));
     }
 
     @Override

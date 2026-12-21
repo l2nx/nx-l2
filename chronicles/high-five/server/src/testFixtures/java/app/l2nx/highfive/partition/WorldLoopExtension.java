@@ -13,6 +13,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
@@ -169,7 +170,10 @@ public final class WorldLoopExtension
             return;
         }
 
-        final ManualGameClock clock = new ManualGameClock(wallStart, zone);
+        // One clock for the loop and the bridge, as on the server.
+        final Optional<ManualGameClock> bridgeClock =
+                perTest ? Optional.empty() : ClockBridgeExtension.clockOf(context);
+        final ManualGameClock clock = bridgeClock.orElseGet(() -> new ManualGameClock(wallStart, zone));
         final World world = new World(clock, newLoop(clock));
         final Previous previous =
                 new Previous(Optional.ofNullable(current), Optional.ofNullable(WorldPartition.swap(world.loop())));

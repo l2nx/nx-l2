@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
@@ -76,7 +77,7 @@ class LotteryAggregateWriteTest extends RepositoryTest {
     private LotteryManager manager;
 
     @BeforeEach
-    void storeLotteries() {
+    void storeLotteries(ManualGameClock clock) {
         lotteryAllowed = GeneralConfig.ALLOW_LOTTERY;
         GeneralConfig.ALLOW_LOTTERY = true;
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
@@ -93,7 +94,7 @@ class LotteryAggregateWriteTest extends RepositoryTest {
             VALUES (3, '2025-12-28T19:00:00Z', 500, 400, true, 7, 0, 0, 0, 0),
                    (4, ?, 900, 900, false, NULL, NULL, NULL, NULL, NULL)\
             """)
-                .param(WorldLoopExtension.WALL_START.plus(UNTIL_THE_DRAW).atOffset(ZoneOffset.UTC))
+                .param(clock.wallClock().instant().plus(UNTIL_THE_DRAW).atOffset(ZoneOffset.UTC))
                 .update();
         manager = load();
     }
