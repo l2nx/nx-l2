@@ -176,7 +176,8 @@ class NetworkServerTest {
 
                 assertThat(socket.getInputStream().read()).isEqualTo(-1);
             }
-            assertThat(server.clients().size()).isZero();
+            // The group drops a channel on its event loop, after the peer has seen the close.
+            awaitClients(0);
         }
 
         @Test
@@ -254,7 +255,7 @@ class NetworkServerTest {
     }
 
     private void awaitClients(int count) throws InterruptedException {
-        for (int i = 0; (i < 250) && (server.clients().size() < count); i++) {
+        for (int i = 0; (i < 250) && (server.clients().size() != count); i++) {
             Thread.sleep(20);
         }
         assertThat(server.clients().size()).as("registered clients").isEqualTo(count);
