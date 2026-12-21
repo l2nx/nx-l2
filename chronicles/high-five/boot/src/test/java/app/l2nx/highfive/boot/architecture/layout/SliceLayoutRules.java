@@ -63,7 +63,7 @@ public final class SliceLayoutRules {
     static final DescribedPredicate<JavaClass> LEGACY_NETWORK_FACADES =
             JavaClass.Predicates.belongToAnyOf(GameClient.class, Disconnection.class);
 
-    private static final List<String> SUBPACKAGES =
+    public static final List<String> SUBPACKAGES =
             List.of("command", "view", "system", "model", "template", "repository");
     private static final List<String> INTERNAL = List.of("system", "model", "template", "repository");
     private static final String ENGINE_CORE = "app.l2nx.engine.core..";
