@@ -65,12 +65,17 @@ public class RequestFriendDel extends ClientPacket {
             return;
         }
 
-        final int playerId = player.getObjectId();
-        CharacterRelationsManager.getInstance()
-                .removeFriendship(player, id, friend -> friend.sendPacket(new FriendPacket(false, playerId)));
+        removeFriend(player, id);
         sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DELETED_FROM_YOUR_FRIENDS_LIST);
         sm.addString(name);
         player.sendPacket(sm);
-        player.sendPacket(new FriendPacket(false, id));
+    }
+
+    /** Ends the friendship on both sides and tells both clients; the friend board deletes through it too. */
+    public static void removeFriend(Player player, int friendHandle) {
+        final int playerId = player.getObjectId();
+        CharacterRelationsManager.getInstance()
+                .removeFriendship(player, friendHandle, friend -> friend.sendPacket(new FriendPacket(false, playerId)));
+        player.sendPacket(new FriendPacket(false, friendHandle));
     }
 }
