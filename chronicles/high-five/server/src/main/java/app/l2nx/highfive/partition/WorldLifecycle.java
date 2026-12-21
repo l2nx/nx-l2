@@ -9,12 +9,14 @@ import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.SmartLifecycle;
@@ -31,12 +33,18 @@ import org.springframework.stereotype.Component;
 class WorldLifecycle implements SmartLifecycle {
     static final int PHASE = PartitionRuntime.PHASE + 256;
 
+    // A load takes well under a minute; a longer one is stuck or starved, most likely on the database.
+    private static final Duration LOAD_WARNING = Duration.ofMinutes(2);
+    private static final Duration HANG_CHECK = Duration.ofSeconds(1);
+
     private final PartitionRuntime runtime;
     private final WorldLoader loader;
     private final WorldShutdown shutdown;
     private final OnlinePlayersGauge onlinePlayers;
     private final List<WorldSystem> systems;
     private volatile boolean running;
+    // The stop's own passes, which save and disconnect everyone, may take longer than any limit for a hung one.
+    private volatile boolean stopWorks;
     private boolean worldShutDown;
 
     @Override
@@ -47,28 +55,25 @@ class WorldLifecycle implements SmartLifecycle {
         if (!world.offerStartup(loop -> runInto(loaded, () -> load(loop)))) {
             throw new IllegalStateException("The world loop stopped before the world was loaded");
         }
-        await(loaded);
+        awaitLoad(world, loaded);
         running = true;
     }
 
     @Override
     public void stop() {
+        final Loop world = WorldPartition.loop();
         try {
             final CompletableFuture<Void> done = new CompletableFuture<>();
             try {
                 // A load still reading builds its character after the saves; the stopped input starts no new one.
-                WorldPartition.offer(() -> WorldPartition.loadedCharacters().whenNoneLoading(() -> {
-                    try {
-                        saveAllThen(() -> shutDownWorldThen(done));
-                    } catch (RuntimeException | Error e) {
-                        done.completeExceptionally(e);
-                    }
-                }));
+                WorldPartition.offer(() -> WorldPartition.loadedCharacters()
+                        .whenNoneLoading(() -> stopWork(
+                                done, () -> saveAllThen(() -> stopWork(done, () -> shutDownWorldThen(done))))));
             } catch (RejectedExecutionException e) {
                 log.warn("The world loop stopped before the server; the world shutdown ran in its shutdown hooks");
                 return;
             }
-            await(done);
+            awaitShutdown(world, done);
         } finally {
             running = false;
         }
@@ -118,14 +123,20 @@ class WorldLifecycle implements SmartLifecycle {
         }
     }
 
-    // The shutdown's own writes (offline marks) run off the loop; they commit before the stop returns.
-    private void shutDownWorldThen(CompletableFuture<Void> done) {
+    private void stopWork(CompletableFuture<Void> done, Runnable work) {
+        stopWorks = true;
         try {
-            shutDownWorld();
+            work.run();
         } catch (RuntimeException | Error e) {
             done.completeExceptionally(e);
-            return;
+        } finally {
+            stopWorks = false;
         }
+    }
+
+    // The shutdown's own writes (offline marks) run off the loop; they commit before the stop returns.
+    private void shutDownWorldThen(CompletableFuture<Void> done) {
+        shutDownWorld();
         whenNoneInFlight(WorldPartition.inFlightAggregates(), () -> done.complete(null));
     }
 
@@ -155,9 +166,46 @@ class WorldLifecycle implements SmartLifecycle {
         }
     }
 
-    private static void await(CompletableFuture<Void> done) {
+    // The watchdog does not see the startup pass, and no limit fits every world and disk: the log tells the operator
+    // where the load is.
+    private static void awaitLoad(Loop world, CompletableFuture<Void> loaded) {
+        Duration waited = Duration.ZERO;
+        while (!await(loaded, LOAD_WARNING)) {
+            waited = waited.plus(LOAD_WARNING);
+            log.warn(
+                    "The world has been loading for {} min",
+                    waited.toMinutes(),
+                    world.stack("The world loop is loading here"));
+        }
+    }
+
+    /**
+     * Commits in flight take as long as they need, but a pass that never ends would hold the stop, and with it the
+     * process, for good: once it has held the stop for the timeout of a shutdown phase, the server stops without the save.
+     */
+    private void awaitShutdown(Loop world, CompletableFuture<Void> done) {
+        Duration waited = Duration.ZERO;
+        while (!await(done, HANG_CHECK)) {
+            waited = waited.plus(HANG_CHECK);
+            final Duration limit = runtime.getStopTimeout();
+            if (!stopWorks
+                    && (waited.compareTo(limit) > 0)
+                    && (world.runningPassTime().compareTo(limit) > 0)) {
+                log.error(
+                        "The world loop has hung for {} s; the server stops without saving the world",
+                        world.runningPassTime().toSeconds(),
+                        world.stack("The world loop hangs here"));
+                return;
+            }
+        }
+    }
+
+    /** @return {@code false} once {@code timeout} passed first */
+    private static boolean await(CompletableFuture<Void> done, Duration timeout) {
         try {
-            done.join();
+            return done.thenApply(_ -> true)
+                    .completeOnTimeout(false, timeout.toMillis(), TimeUnit.MILLISECONDS)
+                    .join();
         } catch (CompletionException e) {
             switch (e.getCause()) {
                 case RuntimeException failure -> throw failure;

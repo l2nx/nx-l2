@@ -13,6 +13,7 @@ import app.l2nx.engine.core.loop.LoopGroup;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.function.LongSupplier;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationContext;
@@ -45,7 +46,10 @@ public class PartitionRuntime
     private final MeterRegistry registry;
     private final LongSupplier seeds;
     private final ServerExit serverExit;
+
+    @Getter
     private final Duration stopTimeout;
+
     private volatile LoopGroup group;
     private volatile Loop world;
     private volatile ApplicationContext context;

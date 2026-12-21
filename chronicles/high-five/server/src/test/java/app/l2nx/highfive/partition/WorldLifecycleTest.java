@@ -6,6 +6,7 @@ package app.l2nx.highfive.partition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -38,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -47,6 +49,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -65,13 +68,7 @@ class WorldLifecycleTest {
     private static final int PLAYER_ID = 0x7ffe_0001;
 
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
-    private final PartitionRuntime runtime = new PartitionRuntime(
-            EngineProperties.defaults(),
-            new SystemGameClock(Clock.systemUTC()),
-            registry,
-            () -> 42L,
-            new ServerExit(new GenericApplicationContext()),
-            STOP_TIMEOUT);
+    private final PartitionRuntime runtime = runtime(STOP_TIMEOUT);
     private final WorldLoader loader = mock(WorldLoader.class);
     private final WorldShutdown shutdown = mock(WorldShutdown.class);
     private final OnlinePlayersGauge onlinePlayers = new OnlinePlayersGauge(registry);
@@ -201,6 +198,63 @@ class WorldLifecycleTest {
 
     @Nested
     class Stop {
+        private static final Duration SHORT = Duration.ofMillis(100);
+
+        @Test
+        void stop_shouldReturnWithoutTheSave_whenAPassNeverEnds() throws Exception {
+            final PartitionRuntime impatient = runtime(SHORT);
+            impatient.start();
+            final CountDownLatch release = new CountDownLatch(1);
+            final CountDownLatch hung = new CountDownLatch(1);
+            try {
+                final WorldLifecycle world =
+                        new WorldLifecycle(impatient, loader, shutdown, onlinePlayers, List.of(system, writeBehind));
+                world.start();
+                WorldPartition.offer(() -> {
+                    hung.countDown();
+                    try {
+                        release.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+                assertThat(hung.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+                assertTimeoutPreemptively(Duration.ofSeconds(WAIT_SECONDS), (Executable) world::stop);
+
+                assertThat(world.isRunning()).isFalse();
+                verify(shutdown, never()).run();
+            } finally {
+                release.countDown();
+                impatient.stop();
+            }
+        }
+
+        @Test
+        void stop_shouldWaitForItsOwnWork_howeverLongThePassTakes() {
+            final PartitionRuntime impatient = runtime(SHORT);
+            impatient.start();
+            final AtomicBoolean saved = new AtomicBoolean();
+            doAnswer(invocation -> {
+                        Thread.sleep(2_500);
+                        saved.set(true);
+                        return null;
+                    })
+                    .when(shutdown)
+                    .run();
+            try {
+                final WorldLifecycle world =
+                        new WorldLifecycle(impatient, loader, shutdown, onlinePlayers, List.of(system, writeBehind));
+                world.start();
+
+                world.stop();
+
+                assertThat(saved).isTrue();
+            } finally {
+                impatient.stop();
+            }
+        }
+
         @Test
         void stop_shouldWaitForTheValueTransactionInFlight_withoutATimeLimit() throws Exception {
             lifecycle.start();
@@ -392,6 +446,16 @@ class WorldLifecycleTest {
             assertThat(lifecycle.isRunning()).isFalse();
             verify(shutdown).run();
         }
+    }
+
+    private PartitionRuntime runtime(Duration stopTimeout) {
+        return new PartitionRuntime(
+                EngineProperties.defaults(),
+                new SystemGameClock(Clock.systemUTC()),
+                registry,
+                () -> 42L,
+                new ServerExit(new GenericApplicationContext()),
+                stopTimeout);
     }
 
     private void onTheWorldLoop(Runnable work) throws Exception {
