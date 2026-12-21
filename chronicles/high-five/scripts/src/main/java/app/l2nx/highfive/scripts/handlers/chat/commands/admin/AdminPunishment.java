@@ -41,7 +41,6 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.GMAudit;
-import app.l2nx.highfive.util.HtmlUtil;
 import java.net.InetAddress;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -183,9 +182,9 @@ public class AdminPunishment implements IAdminCommandHandler {
                                         (target.getClient() == null)
                                                         || (target.getClient().getHardwareInfo() == null)
                                                 ? "Unknown"
-                                                : HtmlUtil.playerText(target.getClient()
+                                                : target.getClient()
                                                         .getHardwareInfo()
-                                                        .getMacAddress()));
+                                                        .getMacAddress());
                                 activeChar.showHtml(HtmlDialog.ofItem(1, content));
                             } else {
                                 log.warn("{} is missing.", PUNISHMENT_PLAYER);

@@ -62,7 +62,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDel
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.util.HtmlUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -893,8 +892,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         adminReply.replace(
                 "%hwid%",
                 (player.getClient() != null) && (player.getClient().getHardwareInfo() != null)
-                        ? HtmlUtil.playerText(
-                                player.getClient().getHardwareInfo().getMacAddress())
+                        ? player.getClient().getHardwareInfo().getMacAddress()
                         : "Unknown");
         adminReply.replace("%ai%", player.getAI().getIntention().name());
         adminReply.replace(

@@ -56,7 +56,7 @@ public class AdminHwid implements IAdminCommandHandler {
         final HtmlDialog html = HtmlDialog.ofItem(1);
         html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/charhwinfo.htm"));
         html.replace("%name%", targetPlayer.getName());
-        html.replace("%macAddress%", HtmlUtil.playerText(info.getMacAddress()));
+        html.replace("%macAddress%", info.getMacAddress());
         html.replace("%windowsPlatformId%", info.getWindowsPlatformId());
         html.replace("%windowsMajorVersion%", info.getWindowsMajorVersion());
         html.replace("%windowsMinorVersion%", info.getWindowsMinorVersion());

@@ -118,6 +118,10 @@ public class Q00409_PathOfTheElvenOracle extends Quest {
                 break;
             }
             case "replay_1": {
+                if (!qs.isMemoState(1)) {
+                    return null;
+                }
+
                 qs.setMemoState(2);
                 addAttackDesire(addSpawn(LIZARDMAN_WARRIOR, npc, true, 0, false), player);
                 addAttackDesire(addSpawn(LIZARDMAN_SCOUT, npc, true, 0, false), player);
