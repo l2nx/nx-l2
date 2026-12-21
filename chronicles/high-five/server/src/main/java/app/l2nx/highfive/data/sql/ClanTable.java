@@ -573,7 +573,7 @@ public class ClanTable {
 
         final ClanHallAuction sale = ClanHallAuctionManager.getInstance().getAuction(hall.getId());
         if (sale != null) {
-            sale.cancelAuction();
+            sale.cancelForDissolvedSeller();
         }
 
         ClanHallTable.getInstance().setFree(hall.getId());

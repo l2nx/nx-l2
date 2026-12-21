@@ -255,7 +255,7 @@ class ClanTableTest {
             WorldLoopExtension.drain(executor);
 
             final InOrder order = inOrder(sale, auctions, clanRepository);
-            order.verify(sale).cancelAuction();
+            order.verify(sale).cancelForDissolvedSeller();
             order.verify(auctions).initNPC(HALL);
             order.verify(clanRepository).deleteById(clanId);
         }

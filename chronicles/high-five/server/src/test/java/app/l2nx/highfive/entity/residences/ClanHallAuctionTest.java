@@ -21,8 +21,10 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ClanHallData;
@@ -34,6 +36,9 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -65,6 +70,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class ClanHallAuctionTest {
     private static final int HALL = 22;
+    private static final int OTHER_HALL = 23;
     private static final int BIDDER_CLAN = 7;
     private static final long STARTING_BID = 100;
     private static final long BID = 500;
@@ -242,6 +248,18 @@ class ClanHallAuctionTest {
         }
 
         @Test
+        void cancelBid_shouldWithholdTenPercent_whenTheBidderCancelsItsOwnBid() {
+            when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
+
+            WorldLoopExtension.runInPass(() -> {
+                auction.setBid(bidder, BID);
+                auction.cancelBid(BIDDER_CLAN);
+            });
+
+            verify(warehouse).addItem(ItemProcessType.REFUND, ADENA_ID, BID * 9 / 10, null, null);
+        }
+
+        @Test
         void cancelBid_shouldRefundInTheMoveThatDropsTheBid() {
             when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
             final List<Boolean> refundedInMove = new ArrayList<>();
@@ -386,19 +404,24 @@ class ClanHallAuctionTest {
     class CancelAuction {
         private static final int SELLER = 268_435_456;
         private static final int BIDDER = 268_435_457;
+        private static final int WINNER = 268_435_459;
+        private static final String HALL_NAME = "Moonstone Hall";
 
         private final ClanHallAuctionManager manager = mock(ClanHallAuctionManager.class);
         private final ClanHallTable halls = mock(ClanHallTable.class);
         private final List<ClanHallAuction> auctions = new ArrayList<>();
         private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
+        private final ClanTable clans = mock(ClanTable.class);
+        private final ClanHallData hallData = mock(ClanHallData.class);
+        private final ClientPort memberPort = mock(ClientPort.class);
+
         @BeforeEach
         void bindBridges() {
-            final ClanTable clans = mock(ClanTable.class);
             bind(ClanHallAuctionManager.class, ClanHallAuctionManager::getInstance, manager);
             bind(ClanHallTable.class, ClanHallTable::getInstance, halls);
             bind(ClanTable.class, ClanTable::getInstance, clans);
-            bind(ClanHallData.class, ClanHallData::getInstance, mock(ClanHallData.class));
+            bind(ClanHallData.class, ClanHallData::getInstance, hallData);
 
             doAnswer(invocation -> auctions.add(invocation.getArgument(0)))
                     .when(manager)
@@ -437,6 +460,64 @@ class ClanHallAuctionTest {
 
         private ClanHallAuction storedSale() {
             return storedSale(List.of());
+        }
+
+        @Test
+        void cancelForDissolvedSeller_shouldRefundEveryBidInFull_andTellTheBiddersTheAuctionEnded() {
+            final Clan bidding = mock(Clan.class);
+            final ItemContainer bidderWarehouse = mock(ItemContainer.class);
+            when(bidding.getWarehouse()).thenReturn(bidderWarehouse);
+            when(bidding.getHideoutId()).thenReturn(OTHER_HALL);
+            when(clans.getClan(BIDDER)).thenReturn(bidding);
+            final Player member = mock(Player.class);
+            when(member.getPort()).thenReturn(memberPort);
+            when(bidding.getOnlineMembers(0)).thenReturn(List.of(member));
+            when(hallData.getClanHall(HALL))
+                    .thenReturn(
+                            ClanHallTemplate.builder().id(HALL).name(HALL_NAME).build());
+
+            WorldLoopExtension.runInPass(() -> storedSale(List.of(ClanHallBid.builder()
+                            .clanId(BIDDER)
+                            .bid(BID)
+                            .timeBid(ClockBridgeExtension.WALL_START)
+                            .build()))
+                    .cancelForDissolvedSeller());
+
+            verify(bidderWarehouse).addItem(ItemProcessType.REFUND, ADENA_ID, BID, null, null);
+            verify(memberPort)
+                    .emit(MessageShown.of(MessageKey.CLAN_HALL_AUCTION_ENDED, new MessageParam.Text(HALL_NAME)));
+            verify(bidding, never()).getLeader();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("sellerSideEnds")
+        void sellerSideEnd_shouldWithholdTenPercentOfALosingBid(Consumer<ClanHallAuction> end) {
+            final Clan winning = mock(Clan.class);
+            when(clans.getClan(WINNER)).thenReturn(winning);
+            final Clan bidding = mock(Clan.class);
+            final ItemContainer bidderWarehouse = mock(ItemContainer.class);
+            when(bidding.getWarehouse()).thenReturn(bidderWarehouse);
+            when(clans.getClan(BIDDER)).thenReturn(bidding);
+
+            WorldLoopExtension.runInPass(() -> end.accept(storedSale(List.of(
+                    ClanHallBid.builder()
+                            .clanId(WINNER)
+                            .bid(BID + 100)
+                            .timeBid(ClockBridgeExtension.WALL_START)
+                            .build(),
+                    ClanHallBid.builder()
+                            .clanId(BIDDER)
+                            .bid(BID)
+                            .timeBid(ClockBridgeExtension.WALL_START)
+                            .build()))));
+
+            verify(bidderWarehouse).addItem(ItemProcessType.REFUND, ADENA_ID, BID * 9 / 10, null, null);
+        }
+
+        static Stream<Named<Consumer<ClanHallAuction>>> sellerSideEnds() {
+            return Stream.of(
+                    Named.of("the seller cancels the sale", ClanHallAuction::cancelAuction),
+                    Named.of("the sale ends with a bid", ClanHallAuction::endAuction));
         }
 
         @Test

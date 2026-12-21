@@ -46,6 +46,9 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
@@ -407,6 +410,28 @@ public class ClanHallAuction {
         bidders.clear();
     }
 
+    // The bidders did nothing wrong: every bid comes back in full.
+    private void refundCancelledBids() {
+        try (Snapshot<Bidder> walk = ScratchBuffers.snapshot(bidders.values())) {
+            for (Bidder b : walk) {
+                final Clan clan = ClanTable.getInstance().getClan(b.clanId);
+                if (clan == null) {
+                    continue;
+                }
+
+                returnItem(clan, b.bid, false);
+                final MessageShown ended =
+                        MessageShown.of(MessageKey.CLAN_HALL_AUCTION_ENDED, new MessageParam.Text(itemName));
+                for (Player member : clan.getOnlineMembers(0)) {
+                    member.getPort().emit(ended);
+                }
+                clan.setAuctionBiddedAt(0);
+            }
+        }
+
+        bidders.clear();
+    }
+
     public void deleteAuctionFromDB() {
         WorldPartition.assertOwner();
         ClanHallAuctionManager.getInstance().removeAuction(this);
@@ -486,14 +511,27 @@ public class ClanHallAuction {
 
     public void cancelAuction() {
         WorldPartition.assertOwner();
+        stopEnd();
+        WorldPartition.writeBehind().move(() -> {
+            deleteAuctionFromDB();
+            removeBids();
+        });
+    }
+
+    private void stopEnd() {
         cancelled = true;
         if (endTask != null) {
             endTask.cancel(false);
         }
+    }
 
+    /** The selling clan was dissolved: every bidder gets its bid back in full and is told the auction ended. */
+    public void cancelForDissolvedSeller() {
+        WorldPartition.assertOwner();
+        stopEnd();
         WorldPartition.writeBehind().move(() -> {
             deleteAuctionFromDB();
-            removeBids();
+            refundCancelledBids();
         });
     }
 
