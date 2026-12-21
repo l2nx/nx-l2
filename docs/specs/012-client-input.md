@@ -35,6 +35,9 @@ refuses otherwise and the open one goes on. A player who leaves the world ends t
 opened a second trade with an accomplice, which replaced the player's list by an empty one, and confirmed that. The
 victim, whose window still showed the first offer, confirmed too, and the exchange ran against the empty list.
 
+An item that is no longer what its entry shows (enchant, attributes, count, owner) fails the exchange, which then ends
+for both sides. The same check guards a private store: its owner could strip an attribute after listing the item.
+
 ### 3.2 A request is answered as what it was
 
 Party, party matching room, command channel, friend, duel and exchange requests share one slot on the asked player. The
@@ -46,10 +49,15 @@ the distance, jail, karma and refusal checks of the exchange request.
 
 ### 3.3 A store does only what it lists
 
-- A manufacture store crafts only a recipe on its list, at the listed price.
+- A manufacture store crafts only a recipe on its list, at the listed price, and only if that is the price the customer
+  saw: the craft request carries it.
 - A package sale is bought whole: the request names every entry with the listed count and price.
 
 Neither refusal punishes: the owner may have changed the store, or destroyed the recipe, after the customer opened it.
+
+**Known limit.** A purchase names an item by handle, count and price. An owner who closes the store, spoils the item and
+lists it again at the same price still sells it to a customer whose old window is open. The `trade` slice closes this by
+tying a purchase to the list that was shown.
 
 ## 4. Rejected
 
