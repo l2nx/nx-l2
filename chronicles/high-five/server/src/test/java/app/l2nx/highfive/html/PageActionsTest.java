@@ -70,6 +70,18 @@ class PageActionsTest {
         assertThat(actual).isEqualTo(REFUSED);
     }
 
+    // The lower case of the capital I with a dot is two characters.
+    @Test
+    void aPage_shouldOfferItsAction_whenANameBeforeItGrowsInLowerCase() {
+        final int actual = WorldLoopExtension.callInPass(() -> {
+            HtmlUtil.sendCBHtml(
+                    player, "<html><body>\u0130\u0130 <a action=\"bypass " + FORGED + "\">Go</a></body></html>");
+            return player.validateHtmlAction(FORGED);
+        });
+
+        assertThat(actual).isZero();
+    }
+
     @Test
     void replace_shouldPutTheTextInAsItIs_whenItHoldsReplacementSyntax() {
         final HtmlDialog dialog = new HtmlDialog("%text%");

@@ -92,15 +92,11 @@ public class Q00405_PathOfTheCleric extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
                 if (player.getPlayerClass() == PlayerClass.MAGE) {
                     if (player.getLevel() >= MIN_LEVEL) {
                         if (hasQuestItems(player, MARK_OF_FAITH)) {
                             htmltext = "30022-04.htm";
-                        } else {
+                        } else if (qs.isCreated()) {
                             qs.startQuest();
                             giveItems(player, LETTER_OF_ORDER_1ST, 1);
                             htmltext = "30022-05.htm";

@@ -86,15 +86,11 @@ public class Q00409_PathOfTheElvenOracle extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
                 if (player.getPlayerClass() == PlayerClass.ELVEN_MAGE) {
                     if (player.getLevel() >= MIN_LEVEL) {
                         if (hasQuestItems(player, LEAF_OF_ORACLE)) {
                             htmltext = "30293-04.htm";
-                        } else {
+                        } else if (qs.isCreated()) {
                             qs.startQuest();
                             qs.setMemoState(1);
                             giveItems(player, CRYSTAL_MEDALLION, 1);

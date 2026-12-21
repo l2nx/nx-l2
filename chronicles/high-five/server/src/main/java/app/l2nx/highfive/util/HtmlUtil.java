@@ -29,12 +29,12 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.Strings;
 
 /**
  * A class containing useful methods for constructing HTML
@@ -304,8 +304,8 @@ public class HtmlUtil {
     }
 
     /**
-     * Makes a text a player wrote safe to put into a page: the page's actions are read from its finished html, so a raw
-     * text could add one of its own. No tag and no quoted attribute can start in the result.
+     * Makes a text a player or their client wrote safe to put into a page: the page's actions are read from its finished
+     * html, so a raw text could add one of its own. No tag and no quoted attribute can start in the result.
      */
     public static String playerText(String text) {
         return (text == null)
@@ -320,18 +320,17 @@ public class HtmlUtil {
      * @param html the HTML content to scan for bypass actions
      */
     private static void buildHtmlBypassCache(Player player, HtmlActionScope scope, String html) {
-        final String htmlLower = html.toLowerCase(Locale.ENGLISH);
         int bypassEnd = 0;
-        int bypassStart = htmlLower.indexOf("=\"bypass ", bypassEnd);
+        int bypassStart = Strings.CI.indexOf(html, "=\"bypass ", bypassEnd);
         int bypassStartEnd;
         while (bypassStart != -1) {
             bypassStartEnd = bypassStart + 9;
-            bypassEnd = htmlLower.indexOf("\"", bypassStartEnd);
+            bypassEnd = html.indexOf('"', bypassStartEnd);
             if (bypassEnd == -1) {
                 break;
             }
 
-            final int hParamPos = htmlLower.indexOf("-h ", bypassStartEnd);
+            final int hParamPos = Strings.CI.indexOf(html, "-h ", bypassStartEnd);
             String bypass;
             if ((hParamPos != -1) && (hParamPos < bypassEnd)) {
                 bypass = html.substring(hParamPos + 3, bypassEnd).trim();
@@ -344,7 +343,7 @@ public class HtmlUtil {
                 bypass = bypass.substring(0, firstParameterStart + 1);
             }
 
-            bypassStart = htmlLower.indexOf("=\"bypass ", bypassEnd);
+            bypassStart = Strings.CI.indexOf(html, "=\"bypass ", bypassEnd);
             // An action that is all input would admit every command.
             if (bypass.isEmpty() || (bypass.charAt(0) == HtmlDialog.VAR_PARAM_START_CHAR)) {
                 log.warn("Html bypass without a command is refused");
@@ -366,19 +365,18 @@ public class HtmlUtil {
      * @param html the HTML content to scan for link actions
      */
     private static void buildHtmlLinkCache(Player player, HtmlActionScope scope, String html) {
-        final String htmlLower = html.toLowerCase(Locale.ENGLISH);
         int linkEnd = 0;
-        int linkStart = htmlLower.indexOf("=\"link ", linkEnd);
+        int linkStart = Strings.CI.indexOf(html, "=\"link ", linkEnd);
         int linkStartEnd;
         while (linkStart != -1) {
             linkStartEnd = linkStart + 7;
-            linkEnd = htmlLower.indexOf("\"", linkStartEnd);
+            linkEnd = html.indexOf('"', linkStartEnd);
             if (linkEnd == -1) {
                 break;
             }
 
             final String htmlLink = html.substring(linkStartEnd, linkEnd).trim();
-            linkStart = htmlLower.indexOf("=\"link ", linkEnd);
+            linkStart = Strings.CI.indexOf(html, "=\"link ", linkEnd);
             if (htmlLink.isEmpty()) {
                 log.warn("Html link path is empty!");
                 continue;

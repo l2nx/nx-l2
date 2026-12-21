@@ -28,6 +28,7 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
+import app.l2nx.highfive.util.HtmlUtil;
 
 /**
  * @author Mobius
@@ -55,16 +56,16 @@ public class AdminHwid implements IAdminCommandHandler {
         final HtmlDialog html = HtmlDialog.ofItem(1);
         html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/charhwinfo.htm"));
         html.replace("%name%", targetPlayer.getName());
-        html.replace("%macAddress%", info.getMacAddress());
+        html.replace("%macAddress%", HtmlUtil.playerText(info.getMacAddress()));
         html.replace("%windowsPlatformId%", info.getWindowsPlatformId());
         html.replace("%windowsMajorVersion%", info.getWindowsMajorVersion());
         html.replace("%windowsMinorVersion%", info.getWindowsMinorVersion());
         html.replace("%windowsBuildNumber%", info.getWindowsBuildNumber());
-        html.replace("%cpuName%", info.getCpuName());
+        html.replace("%cpuName%", HtmlUtil.playerText(info.getCpuName()));
         html.replace("%cpuSpeed%", info.getCpuSpeed());
         html.replace("%cpuCoreCount%", info.getCpuCoreCount());
-        html.replace("%vgaName%", info.getVgaName());
-        html.replace("%vgaDriverVersion%", info.getVgaDriverVersion());
+        html.replace("%vgaName%", HtmlUtil.playerText(info.getVgaName()));
+        html.replace("%vgaDriverVersion%", HtmlUtil.playerText(info.getVgaDriverVersion()));
         activeChar.showHtml(html);
         return true;
     }

@@ -87,15 +87,11 @@ public class Q00414_PathOfTheOrcRaider extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
                 if (player.getPlayerClass() == PlayerClass.ORC_FIGHTER) {
                     if (player.getLevel() >= MIN_LEVEL) {
                         if (hasQuestItems(player, MARK_OF_RAIDER)) {
                             htmltext = "30570-04.htm";
-                        } else {
+                        } else if (qs.isCreated()) {
                             if (!hasQuestItems(player, GOBLIN_DWELLING_MAP)) {
                                 giveItems(player, GOBLIN_DWELLING_MAP, 1);
                             }

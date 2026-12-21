@@ -97,10 +97,6 @@ public class Q00408_PathOfTheElvenWizard extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
                 if (player.getPlayerClass() != PlayerClass.ELVEN_MAGE) {
                     if (player.getPlayerClass() == PlayerClass.ELVEN_WIZARD) {
                         htmltext = "30414-02a.htm";
@@ -111,7 +107,7 @@ public class Q00408_PathOfTheElvenWizard extends Quest {
                     htmltext = "30414-04.htm";
                 } else if (hasQuestItems(player, ETERNITY_DIAMOND)) {
                     htmltext = "30414-05.htm";
-                } else {
+                } else if (qs.isCreated()) {
                     if (!hasQuestItems(player, FERTILITY_PERIDOT)) {
                         giveItems(player, FERTILITY_PERIDOT, 1);
                     }
