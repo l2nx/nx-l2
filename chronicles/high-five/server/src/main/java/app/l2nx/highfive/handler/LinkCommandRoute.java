@@ -20,110 +20,64 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.handler;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.handler.AdminCommandHandler;
-import app.l2nx.highfive.handler.BypassHandler;
-import app.l2nx.highfive.handler.CommunityBoardHandler;
-import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
-import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
-import app.l2nx.highfive.util.LocationUtil;
+import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.springframework.stereotype.Component;
 
-/**
- * @version $Revision: 1.12.4.5 $ $Date: 2005/04/11 10:06:11 $
- */
+/** Finds the meaning of a link in its text, for the action types without a handler of their own. */
 @Slf4j
-public class RequestBypassToServer extends ClientPacket {
+@Component
+class LinkCommandRoute implements UntypedLinks {
     private static final int LOGGED_COMMAND_LENGTH = 100;
 
-    private static final String[] possibleNonHtmlCommands = {
-        "_match", "_diary", "_olympiad?command", "manor_menu_select", "report"
-    };
-
-    // S
-    private String command;
+    // The hero lists, the arena switch, the manor and the captcha: windows of the client that build their command.
+    private static final List<String> BUILT_BY_CLIENT =
+            List.of("_match", "_diary", "_olympiad?command", "manor_menu_select", "report");
 
     @Override
-    protected void readImpl() {
-        command = readString();
+    public boolean isBuiltByClient(String link) {
+        return CommunityBoardHandler.TABS.contains(link)
+                || BUILT_BY_CLIENT.stream().anyMatch(link::startsWith);
     }
 
     @Override
-    protected void runImpl() {
-        final Player player = getPlayer();
-        if (player == null) {
-            return;
+    public void refused(Player player, String link) {
+        // Only the board: a player who clicks in a window that was replaced meanwhile is a common case.
+        if (CommunityBoardHandler.getInstance().isCommunityBoardCommand(link)) {
+            log.warn("{} sent a community board bypass the server did not issue: [{}]", player, printable(link));
         }
+    }
 
-        if (command.isEmpty()) {
-            log.warn("{} sent empty bypass!", player);
-            Disconnection.of(getClient(), player).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
-            return;
-        }
-
-        // Before the cache check, so a flood of forged bypasses is throttled before it is logged.
-        if (!getClient().getFloodProtectors().canUseServerBypass()) {
-            return;
-        }
-
-        // The board handlers trust their arguments, so a board command runs only as the server issued it.
-        final boolean boardCommand = CommunityBoardHandler.getInstance().isCommunityBoardCommand(command);
-        boolean requiresBypassValidation = !ShowBoard.TABS.contains(command);
-        if (requiresBypassValidation && !boardCommand) {
-            for (String possibleNonHtmlCommand : possibleNonHtmlCommands) {
-                if (command.startsWith(possibleNonHtmlCommand)) {
-                    requiresBypassValidation = false;
-                    break;
-                }
-            }
-        }
-
-        int bypassOriginId = 0;
-        if (requiresBypassValidation) {
-            bypassOriginId = player.validateHtmlAction(command);
-            if (bypassOriginId == -1) {
-                if (boardCommand) {
-                    log.warn(
-                            "{} sent a community board bypass the server did not issue: [{}]",
-                            player,
-                            // Control characters would forge log lines.
-                            StringUtils.abbreviate(command.replaceAll("\\p{Cntrl}", "?"), LOGGED_COMMAND_LENGTH));
-                }
-                return;
-            }
-
-            if ((bypassOriginId > 0)
-                    && !LocationUtil.isInsideRangeOfObjectId(player, bypassOriginId, Npc.INTERACTION_DISTANCE)) {
-                // No logging here, this could be a common case where the player has the html still open and run too far
-                // away and then clicks a html action.
-                return;
-            }
-        }
-
+    @Override
+    public void follow(Player player, Npc npc, String command) {
         try {
+            if (npc == null) {
+                // The class master opens its popup without an NPC and learns of a click in it only here.
+                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerBypass(player, command), player);
+            }
+
             if (command.startsWith("admin_")) {
                 AdminCommandHandler.getInstance().onCommand(player, command, true);
-            } else if (boardCommand) {
+            } else if (CommunityBoardHandler.getInstance().isCommunityBoardCommand(command)) {
                 CommunityBoardHandler.getInstance().handleParseCommand(command, player);
             } else if (command.equals("come_here") && player.isGM()) {
                 comeHere(player);
@@ -146,7 +100,7 @@ public class RequestBypassToServer extends ClientPacket {
                     }
                 }
 
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.getPort().emit(ActionCancelled.INSTANCE);
             } else if (command.startsWith("item_")) {
                 final int endOfId = command.indexOf('_', 5);
                 String id;
@@ -162,9 +116,9 @@ public class RequestBypassToServer extends ClientPacket {
                         item.onBypassFeedback(player, command.substring(endOfId + 1));
                     }
 
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.getPort().emit(ActionCancelled.INSTANCE);
                 } catch (NumberFormatException nfe) {
-                    log.warn("NFE for command [{}] {}", command, nfe.getMessage());
+                    log.warn("NFE for command [{}] {}", printable(command), nfe.getMessage());
                 }
             } else if (command.startsWith("_match")) {
                 final String params = command.substring(command.indexOf('?') + 1);
@@ -217,59 +171,35 @@ public class RequestBypassToServer extends ClientPacket {
             } else {
                 final IBypassHandler handler = BypassHandler.getInstance().getHandler(command);
                 if (handler != null) {
-                    if (bypassOriginId > 0) {
-                        final WorldObject bypassOrigin = World.findObject(bypassOriginId);
-                        if ((bypassOrigin != null) && bypassOrigin.isCreature()) {
-                            handler.onCommand(command, player, bypassOrigin.asCreature());
-                        } else {
-                            handler.onCommand(command, player, null);
-                        }
-                    } else {
-                        handler.onCommand(command, player, null);
-                    }
+                    handler.onCommand(command, player, npc);
                 } else {
-                    log.warn("{} sent not handled RequestBypassToServer: [{}]", getClient(), command);
+                    log.warn("{} followed a link no handler knows: [{}]", player, printable(command));
                 }
             }
         } catch (Exception e) {
-            log.warn("Exception processing bypass from {}: {} {}", player, command, e.getMessage());
-            log.warn(ExceptionUtils.getStackTrace(e));
-            if (player.isGM()) {
-                final StringBuilder sb = new StringBuilder(200);
-                sb.append("<html><body>");
-                sb.append("Bypass error: " + e + "<br1>");
-                sb.append("Bypass command: " + command + "<br1>");
-                sb.append("StackTrace:<br1>");
-                for (StackTraceElement ste : e.getStackTrace()) {
-                    sb.append(ste + "<br1>");
-                }
-                sb.append("</body></html>");
-
-                // item html
-                final HtmlDialog msg = HtmlDialog.ofItem(1, sb.toString());
-                msg.refuseActions();
-                player.showHtml(msg);
+            final boolean wrongArguments = (e instanceof NumberFormatException)
+                    || (e instanceof IndexOutOfBoundsException)
+                    || (e instanceof NoSuchElementException);
+            if (wrongArguments && isBuiltByClient(command)) {
+                // Without the exception: its message repeats the arguments as the client sent them.
+                log.warn("{} sent a command with wrong arguments: [{}]", player, printable(command));
+            } else {
+                log.warn("The link [{}] of {} failed", printable(command), player, e);
             }
-        }
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_BYPASS, player)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerBypass(player, command), player);
         }
     }
 
-    /**
-     * @param player
-     */
-    private void comeHere(Player player) {
-        final WorldObject obj = player.getTarget();
-        if (obj == null) {
-            return;
+    private static void comeHere(Player player) {
+        final WorldObject target = player.getTarget();
+        if ((target != null) && target.isNpc()) {
+            final Npc npc = target.asNpc();
+            npc.setTarget(player);
+            npc.getAI().setIntentionMoveTo(player.getLocation());
         }
+    }
 
-        if (obj instanceof Npc) {
-            final Npc temp = obj.asNpc();
-            temp.setTarget(player);
-            temp.getAI().setIntentionMoveTo(player.getLocation());
-        }
+    // Control characters would forge log lines.
+    private static String printable(String command) {
+        return StringUtils.abbreviate(command.replaceAll("\\p{Cntrl}", "?"), LOGGED_COMMAND_LENGTH);
     }
 }

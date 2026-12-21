@@ -1,30 +1,33 @@
 # 014 — Dialog actions
 
-Status: 2026-12-22, design. What a link on a dialog page does, as a value. Part of the module `html`; the rules on
+Status: 2026-12-22, delivery 1 of 3 (§7). What a link on a dialog page does, as a value. Part of the module `html`; the rules on
 what a client may click stay in [012](012-client-input.md) §3.4–3.6.
 
 ## 1. Today
 
-The datapack has 21,229 pages with 24,511 links. The server scans every page it sends, keeps the link strings of each
+The datapack has 21,228 pages with 24,503 links. The server scans every page it sends, keeps the link strings of each
 window and accepts only those. That model is right and stays. What follows it is not: the accepted string is cut again
 in `RequestBypassToServer`, `BypassHandler`, `ScriptLink`, every NPC class and every script, each with its own idea of a
-bad number, and nothing checks a link against the code. At least 7 links name an event nobody handles and 22 pages
+bad number, and nothing checks a link against the code. At least 5 links name an event nobody handles and 22 pages
 scripts name do not exist ([#357](https://github.com/l2nx/nx-l2/issues/357)).
 
-| Links | Meaning |
-| --- | --- |
-| 15,247 | open a script or run its event |
-| 1,307 + 613 + 151 | another page: of the same NPC, by path, of the help |
-| 671, 313 | a multisell list, a shop list |
-| 278 | the list of skills to learn |
-| about 3,300 | an admin command |
-| the rest, about 2,600 | about 60 commands of single NPC professions |
+| Action type | Links | Handler |
+| --- | --- | --- |
+| `ListQuests`, `TalkToScript`, `ScriptEvent` | 15,243 | delivery 3, with the script API |
+| `AdminCommand` | 3,167 | delivery 2 |
+| `OpenTalk` | 1,307 | delivery 2 |
+| `OpenPage` | 769 | `html` |
+| `OpenMultisell`, `OpenShop` | 674, 311 | delivery 2 |
+| `LearnSkills` | 252 | delivery 2 |
+| `Unparsed` | 2,780 | about 60 commands of single NPC professions, §4 |
 
 ## 2. Model
 
 ```java
 public sealed interface DialogAction {
-    /** @param event {@code null} opens the talk of the script */
+    /** The quests and scripts this NPC offers. */
+    record ListQuests() implements DialogAction {}
+    record TalkToScript(String script) implements DialogAction {}
     record ScriptEvent(String script, String event) implements DialogAction {}
     record OpenTalk(int page) implements DialogAction {}
     record OpenPage(String path) implements DialogAction {}
@@ -32,27 +35,36 @@ public sealed interface DialogAction {
     record OpenMultisell(int list, boolean keepsEnchantment) implements DialogAction {}
     record LearnSkills() implements DialogAction {}
     record AdminCommand(String line) implements DialogAction {}
-    /** Not moved yet; the number of links that end here only falls. */
+    /** A command that has no type yet; the number of links that end here only falls. */
     record Unparsed(String command) implements DialogAction {}
 }
 ```
 
-- **D1. One parser.** `DialogActions.parse(link)` turns a link into an action and never throws: what it does not know is
-  `Unparsed`. It stands on the one parser of command lines (name and arguments) that dot commands and admin commands
-  use too.
-- **D2. The window keeps `link -> offered action`.** The client's string is a key and nothing else. An offered action
-  has the action, the NPC whose page it is, and whether the link ends in typed input.
+- **D1. One parser.** `DialogLinks.parse(link)` turns a link into an action and never throws: what it does not know is
+  `Unparsed`.
+- **D2. The window keeps `link -> offered action`** (`DialogWindows`, one per player). The client's string is a key and
+  nothing else. An offered action has the action and whether the link ends in typed input; the window has the NPC
+  whose page it is. A page offers at most 500 links (the largest page of the datapack has 209); the
+  finished text of a dialog has at most 17,200 characters, a board page 48,750 in its three packets. What is beyond
+  is dropped and logged with the file of the page, or its first words when code built it.
 - **D3. Following a link is a command,** `FollowLink(link)`. Its handler checks the flood limit, looks the link up,
-  checks the range to the NPC and calls the handler of the action type with `(player, npc, action, input)`. Typed
-  input is a separate argument, never part of the action, so no action can be widened by it.
+  checks the NPC and calls the handler of the action type with `(player, npc, action, input)`. Typed input is a
+  separate argument, never part of the action, so no action can be widened by it.
+  - **The NPC is checked at the click, not when the page was shown:** it is in the world under the same handle with
+    the same template, alive, in the player's instance and within reach. A page stays open when the player teleports,
+    and a handle is given out again after its NPC is gone.
+  - **The right to an admin command is checked at the click** too: it may be gone since the page was shown.
+  - The hero lists, the arena switch, the manor window, the captcha and the tabs of the community board are commands the
+    client builds itself. No page offers them, so they pass without a lookup and check their own arguments.
 - **D4. An action is data, the module that owns the meaning runs it.** `html` knows no shop and no script: `shop`
-  registers the handler of `OpenShop`, the script API that of `ScriptEvent`. Exactly one handler per type, checked at
-  start as for commands.
-- **D5. Every link of the datapack is checked by a test** that reads all pages: a shop or multisell list exists, a page
-  exists, a script exists and handles the event. The count of `Unparsed` links is pinned and may only fall.
-  - **An event of a script in the old shape** counts as handled when its text stands in the sources of the script or its
-    parents. That is weak but finds the dead ones; with `on.dialog(...)` of the new script API it becomes exact.
-  - The pages a script names are checked the other way round.
+  registers the handler of `OpenShop`, the script API that of `ScriptEvent`. Two handlers for one type fail the start.
+  A type without a handler goes the old way by its text (`UntypedLinks`), until delivery 3 empties it.
+- **D5. Every link of the datapack is checked by a test** that reads all pages: a shop or multisell list exists, a page exists,
+  a script exists. The count of `Unparsed` links is pinned and may only fall.
+  - **Scripts the server does not have** are a pinned list of 7 names; their content is missing or needs more than a new
+    name. The other wrong names were links to scripts under an old name and lead to the right one now.
+  - **Events of scripts are not checked yet.** A script in the old shape compares strings in code, so a test could only
+    search its source. The new script API lists its events, the check comes with it.
 
 ## 3. What the framework gives, what stays own
 
@@ -71,15 +83,23 @@ public sealed interface DialogAction {
 - **A type for each of the 60 profession commands now.** They move with the NPC roles and their modules; until then
   `Unparsed` reaches the old handlers.
 
-## 5. Cost
+## 5. What changed for players and game masters
 
-One hash lookup per click instead of a walk over the window's list. Pages are scanned when sent, as today. No work grows
-with the players online.
+- An empty link does nothing; before, it disconnected the client.
+- A handler that throws is logged; before, a game master also got a page with the stack trace.
+- The listeners of `ON_PLAYER_BYPASS` hear a click only on a page of no NPC and in the tutorial. On the page of an NPC
+  the class master ran twice, once as the script and once as the listener (#347).
+- A link to a page by its path counts towards the flood limit of clicks, like every other link.
 
-## 6. Delivery
+## 6. Cost
+
+One hash lookup per open window at a click, then a walk over only the links with typed input. Pages are scanned when
+sent, as before. No work grows with the players online.
+
+## 7. Delivery
 
 1. `DialogAction`, the parser, the window map, `FollowLink`; `Unparsed` goes to the old route. The test over all pages;
-   the dead links it finds are fixed or deleted (#357).
-2. Handlers of `OpenTalk`, `OpenPage`, `OpenShop`, `OpenMultisell`, `LearnSkills`, `AdminCommand`; their branches in
-   `RequestBypassToServer` and the bypass handlers are deleted.
+   the dead links it finds are fixed or deleted (#357). The handler of `OpenPage`.
+2. Handlers of `OpenTalk`, `OpenShop`, `OpenMultisell`, `LearnSkills`, `AdminCommand`; their branches in
+   `LinkCommandRoute` and their bypass handlers are deleted.
 3. `ScriptEvent` with the script API.

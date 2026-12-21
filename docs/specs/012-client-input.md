@@ -59,8 +59,8 @@ Neither refusal punishes: the owner may have changed the store, or destroyed the
 ### 3.4 A dialog action runs only when the server offered it
 
 The server keeps the actions of every page it sends, per window, and runs a bypass or a link only when it finds it
-there (`Player.validateHtmlAction`); an action of an NPC page also needs that NPC within reach. The tutorial window is
-a window like any other: its two packets look only at the tutorial's own actions (`Player.isTutorialAction`), so an
+there (`DialogWindows.follow`); an action of an NPC page also needs that NPC within reach. The tutorial window is
+a window like any other: its two packets look only at the tutorial's own actions (`DialogWindows.follow` with the scope of the tutorial), so an
 NPC action cannot lose its range check by coming through them.
 
 Commands the client builds itself have no page: `_match`, `_diary` and `_olympiad` (they read, or need an Olympiad

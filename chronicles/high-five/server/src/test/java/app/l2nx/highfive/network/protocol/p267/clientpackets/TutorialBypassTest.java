@@ -14,7 +14,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.html.HtmlActionScope;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -27,9 +27,6 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -56,10 +53,7 @@ class TutorialBypassTest {
 
     @BeforeEach
     void playerWithTheTutorialQuest() {
-        final List<?>[] caches = new List<?>[HtmlActionScope.values().length];
-        Arrays.setAll(caches, _ -> new ArrayList<String>());
-        install("htmlActionCaches", caches);
-        install("htmlActionOriginObjectIds", new int[HtmlActionScope.values().length]);
+        install("dialogs", new DialogWindows());
         final QuestState tutorial = mock(QuestState.class);
         when(tutorial.getQuest()).thenReturn(scripts);
         doReturn(tutorial).when(player).getQuestState("Q00255_Tutorial");

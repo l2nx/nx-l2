@@ -52,8 +52,6 @@ public enum ClientPackets {
     ADD_TRADE_ITEM(0x1B, AddTradeItem::new),
     TRADE_DONE(0x1C, TradeDone::new),
     ACTION(0x1F, Action::new),
-    REQUEST_LINK_HTML(0x22, RequestLinkHtml::new),
-    REQUEST_BYPASS_TO_SERVER(0x23, RequestBypassToServer::new),
     REQUEST_BBS_WRITE(0x24, RequestBBSwrite::new),
     REQUEST_JOIN_PLEDGE(0x26, RequestJoinPledge::new),
     REQUEST_ANSWER_JOIN_PLEDGE(0x27, RequestAnswerJoinPledge::new),

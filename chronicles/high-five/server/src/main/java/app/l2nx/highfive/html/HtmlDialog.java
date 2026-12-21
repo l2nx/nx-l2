@@ -44,8 +44,9 @@ public final class HtmlDialog {
     @Getter
     private String html;
 
-    @Getter
     private boolean actionsAllowed = true;
+    /** For the log; {@code null} for a page built in code. */
+    private String file;
 
     private HtmlDialog(HtmlActionScope scope, int npcHandle, int itemId, int questId) {
         this.scope = scope;
@@ -97,19 +98,23 @@ public final class HtmlDialog {
     }
 
     public void setHtml(String html) {
-        if (html.length() > MAX_CHARS) {
-            log.warn("A dialog of {} characters is cut, the client would crash", html.length());
-            this.html = html.substring(0, MAX_CHARS);
+        if (!html.contains("<html") && !html.startsWith("..\\L2")) {
+            this.html = "<html><body>" + html + "</body></html>";
         } else {
-            if (!html.contains("<html") && !html.startsWith("..\\L2")) {
-                this.html = "<html><body>" + html + "</body></html>";
-            } else {
-                this.html = html;
-            }
+            this.html = html;
+        }
+    }
+
+    /** To call on the finished page: a longer one crashes the client. */
+    public void cutToLimit() {
+        if (html.length() > MAX_CHARS) {
+            log.warn("A page of {} characters is cut: {}", html.length(), PageLinks.named(html, file));
+            html = html.substring(0, MAX_CHARS);
         }
     }
 
     public boolean setFile(Player player, String path) {
+        file = path;
         final String content = HtmCache.getInstance().getHtm(player, path);
         if (content == null) {
             setHtml("<html><body>My Text is missing:<br>" + path + "</body></html>");
@@ -145,6 +150,10 @@ public final class HtmlDialog {
 
     public void replace(String pattern, double value) {
         replace(pattern, String.valueOf(value));
+    }
+
+    public PageLinks links() {
+        return actionsAllowed ? PageLinks.of(html, file) : PageLinks.NONE;
     }
 
     public HtmlDialogShown shown() {

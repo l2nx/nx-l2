@@ -618,9 +618,9 @@ public class OlympiadManager {
 
         final int points = Olympiad.getInstance().getNoblePoints(charId);
         if (points <= 0) {
-            final HtmlDialog message = new HtmlDialog(player.getLastHtmlActionOriginId());
+            final HtmlDialog message = new HtmlDialog(player.getDialogs().getLastNpcHandle());
             message.setFile(player, "data/html/olympiad/noble_nopoints1.htm");
-            message.replace("%objectId%", String.valueOf(noble.getLastHtmlActionOriginId()));
+            message.replace("%objectId%", String.valueOf(noble.getDialogs().getLastNpcHandle()));
             player.showHtml(message);
             return false;
         }
@@ -631,7 +631,7 @@ public class OlympiadManager {
                                 AntiFeedManager.OLYMPIAD_ID,
                                 noble,
                                 DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP)) {
-            final HtmlDialog message = new HtmlDialog(player.getLastHtmlActionOriginId());
+            final HtmlDialog message = new HtmlDialog(player.getDialogs().getLastNpcHandle());
             message.setFile(player, "data/html/mods/OlympiadIPRestriction.htm");
             message.replace(
                     "%max%",

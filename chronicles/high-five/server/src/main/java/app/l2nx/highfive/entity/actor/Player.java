@@ -208,6 +208,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlActionScope;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
@@ -404,7 +405,6 @@ import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
-import app.l2nx.highfive.util.HtmlUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -891,13 +891,7 @@ public class Player extends Playable {
     private ScheduledFuture<?> taskRentPet;
     private ScheduledFuture<?> taskWater;
 
-    /** Last Html Npcs, 0 = last html was not bound to an npc */
-    private final int[] htmlActionOriginObjectIds = new int[HtmlActionScope.values().length];
-
-    private int lastHtmlActionOriginId;
-
-    @SuppressWarnings("unchecked")
-    private final List<String>[] htmlActionCaches = new List[HtmlActionScope.values().length];
+    private final DialogWindows dialogs = new DialogWindows();
 
     private final Map<Integer, BbsFavorite> bbsFavorites = new HashMap<>();
 
@@ -969,10 +963,6 @@ public class Player extends Playable {
         setInstanceType(InstanceType.Player);
         initCharStatusUpdateValues();
         initPcStatusUpdateValues();
-
-        for (int i = 0; i < htmlActionCaches.length; ++i) {
-            htmlActionCaches[i] = new ArrayList<>();
-        }
 
         this.accountId = accountId;
         app.setOwner(this);
@@ -1990,11 +1980,6 @@ public class Player extends Playable {
     public int getFishZ() {
         WorldPartition.assertOwner();
         return fishZ;
-    }
-
-    public int getLastHtmlActionOriginId() {
-        WorldPartition.assertOwner();
-        return lastHtmlActionOriginId;
     }
 
     public SkillUseHolder getCurrentSkill() {
@@ -9820,99 +9805,6 @@ public class Player extends Playable {
         }
     }
 
-    public void addHtmlAction(HtmlActionScope scope, String action) {
-        WorldPartition.assertOwner();
-        htmlActionCaches[scope.ordinal()].add(action);
-    }
-
-    public void clearHtmlActions(HtmlActionScope scope) {
-        WorldPartition.assertOwner();
-        htmlActionCaches[scope.ordinal()].clear();
-    }
-
-    public void setHtmlActionOriginObjectId(HtmlActionScope scope, int npcObjId) {
-        WorldPartition.assertOwner();
-        if (npcObjId < 0) {
-            throw new IllegalArgumentException();
-        }
-
-        htmlActionOriginObjectIds[scope.ordinal()] = npcObjId;
-    }
-
-    private boolean validateHtmlAction(Iterable<String> actionIter, String action) {
-        for (String cachedAction : actionIter) {
-            // A write form's input mark is no bypass wildcard: a bypass never matches a write form.
-            if (HtmlUtil.boardWriteTokens(cachedAction) != null) {
-                continue;
-            }
-
-            if (cachedAction.charAt(cachedAction.length() - 1) == HtmlDialog.VAR_PARAM_START_CHAR) {
-                // The issued prefix keeps the space before the input, so "cmd 1 $" does not admit "cmd 1234"; the bare
-                // prefix is accepted only whole, as an empty input.
-                final String prefix = cachedAction.substring(0, cachedAction.length() - 1);
-                if (action.startsWith(prefix) || action.equals(prefix.trim())) {
-                    return true;
-                }
-            } else if (cachedAction.equals(action)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** Only the tutorial window: an action of an NPC dialog must not lose its range check on the tutorial's route. */
-    public boolean isTutorialAction(String action) {
-        WorldPartition.assertOwner();
-        return validateHtmlAction(htmlActionCaches[HtmlActionScope.TUTORIAL_HTML.ordinal()], action);
-    }
-
-    /** @return -1 if the action was not sent in an html packet, 0 if not bound to an NPC (no range check), else the NPC object id */
-    public int validateHtmlAction(String action) {
-        WorldPartition.assertOwner();
-        for (int i = 0; i < htmlActionCaches.length; ++i) {
-            if (validateHtmlAction(htmlActionCaches[i], action)) {
-                lastHtmlActionOriginId = htmlActionOriginObjectIds[i];
-                return lastHtmlActionOriginId;
-            }
-        }
-
-        return -1;
-    }
-
-    /**
-     * The url and the arguments of a {@code RequestBBSwrite}, against the write forms of the board page the player has
-     * open: every fixed token must match, an input token admits any text.
-     */
-    public boolean validateBoardWrite(String url, String... args) {
-        WorldPartition.assertOwner();
-        for (String cachedAction : htmlActionCaches[HtmlActionScope.COMM_BOARD_HTML.ordinal()]) {
-            final String[] tokens = HtmlUtil.boardWriteTokens(cachedAction);
-            if ((tokens != null)
-                    && (tokens.length == (args.length + 1))
-                    && writeTokenMatches(tokens[0], url)
-                    && writeArgumentsMatch(tokens, args)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static boolean writeArgumentsMatch(String[] tokens, String[] args) {
-        for (int i = 0; i < args.length; i++) {
-            if (!writeTokenMatches(tokens[i + 1], args[i])) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static boolean writeTokenMatches(String token, String value) {
-        return token.equals(String.valueOf(HtmlDialog.VAR_PARAM_START_CHAR)) || token.equals(value);
-    }
-
     public boolean validateItemManipulation(int objectId, ItemProcessType itemProcessType) {
         WorldPartition.assertOwner();
         final Item item = inventory.getItemByObjectId(objectId);
@@ -12158,19 +12050,21 @@ public class Player extends Playable {
         sendPacket(new ExQuestItemList(this));
     }
 
+    public DialogWindows getDialogs() {
+        WorldPartition.assertOwner();
+        return dialogs;
+    }
+
     public void showHtml(HtmlDialog dialog) {
         WorldPartition.assertOwner();
-        clearHtmlActions(dialog.getScope());
-        if (dialog.isActionsAllowed()) {
-            HtmlUtil.buildHtmlActionCache(this, dialog.getScope(), dialog.getNpcHandle(), dialog.getHtml());
-        }
-
+        dialog.cutToLimit();
+        dialogs.open(dialog.getScope(), dialog.getNpcHandle(), dialog.links());
         getPort().emit(dialog.shown());
     }
 
     public void closeTutorialHtml() {
         WorldPartition.assertOwner();
-        clearHtmlActions(HtmlActionScope.TUTORIAL_HTML);
+        dialogs.close(HtmlActionScope.TUTORIAL_HTML);
         getPort().emit(TutorialClosed.INSTANCE);
     }
 

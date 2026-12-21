@@ -15,6 +15,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -163,6 +164,7 @@ class PostBBSManagerTest {
     private static Player player(UUID accountId) {
         final Player player = mock(Player.class);
         when(player.getAccountId()).thenReturn(accountId);
+        when(player.getDialogs()).thenReturn(new DialogWindows());
         return player;
     }
 }

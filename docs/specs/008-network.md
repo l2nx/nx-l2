@@ -112,7 +112,7 @@ Game connection, in order:
      carry thousands of small frames), close the connection as a `flood`. While a
      connection is not reading, a read idle neither pings nor counts a miss, and the shutdown's stop of reading wins
      over a pending resume. The game protocol charges the expensive packets more after the opcode lookup (chat
-     `Say2`, `RequestBypassToServer`, trade, private store and `MultiSellChoose` 4 in all, the move request 2), on
+     `Say2`, a followed `bypass` link, trade, private store and `MultiSellChoose` 4 in all, the move request 2), on
      the same bucket; gameplay intervals stay with the datapack's flood protectors. Industry baseline: L2J's packet
      queue (burst 13, peak 80, 40 a second on average), Paper's packet limiter (about 70 a second).
 3. **Cipher decoder:** decrypts the frame in place; the frame is a retained slice of the decoder's cumulation and is

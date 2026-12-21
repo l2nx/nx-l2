@@ -30,12 +30,12 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
-import app.l2nx.highfive.html.HtmlActionScope;
+import app.l2nx.highfive.html.DialogWindows;
+import app.l2nx.highfive.html.FollowedLink;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -44,7 +44,6 @@ import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -89,12 +88,7 @@ class FriendsBoardTest {
         // The tests run in the datapack folder, the way the server reads its html.
         ServerConfig.DATAPACK_ROOT = new File(".").getCanonicalFile();
 
-        final List<?>[] caches = new List<?>[HtmlActionScope.values().length];
-        for (int i = 0; i < caches.length; i++) {
-            caches[i] = new ArrayList<String>();
-        }
-        install("htmlActionCaches", caches);
-        install("htmlActionOriginObjectIds", new int[HtmlActionScope.values().length]);
+        install("dialogs", new DialogWindows());
         install("friendList", new IntLinkedOpenHashSet());
         install("blockList", new BlockList(player));
         doReturn(OWNER).when(player).getObjectId();
@@ -134,8 +128,8 @@ class FriendsBoardTest {
         void handleParseCommand_shouldShowTheFriendsList_whenTheClientSendsItsFriendsTab() {
             addFriends(ALICE);
 
-            WorldLoopExtension.runInPass(() ->
-                    CommunityBoardHandler.getInstance().handleParseCommand(ShowBoard.TABS.get(FRIENDS_SLOT), player));
+            WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance()
+                    .handleParseCommand(CommunityBoardHandler.TABS.get(FRIENDS_SLOT), player));
 
             assertThat(page(player)).contains("Friends List", link(ALICE, "_friendlist_" + ALICE));
         }
@@ -166,9 +160,10 @@ class FriendsBoardTest {
             addFriends(ALICE);
             command(page);
 
-            final int actual = WorldLoopExtension.callInPass(() -> player.validateHtmlAction(link));
+            final FollowedLink actual =
+                    WorldLoopExtension.callInPass(() -> player.getDialogs().follow(link));
 
-            assertThat(actual).as("origin of %s", link).isZero();
+            assertThat(actual).as(link).isNotNull();
         }
     }
 
@@ -253,8 +248,8 @@ class FriendsBoardTest {
             final String actual = command("_frienddeleteallconfirm_");
 
             assertThat(actual).contains("Delete every friend from the friends list?", "bypass _frienddeleteall_\"");
-            assertThat(WorldLoopExtension.callInPass(() -> player.validateHtmlAction("_frienddeleteall_")))
-                    .isZero();
+            assertThat(WorldLoopExtension.callInPass(() -> player.getDialogs().follow("_frienddeleteall_")))
+                    .isNotNull();
             assertThat(friends()).containsExactly(ALICE, BOB);
         }
 
@@ -292,8 +287,8 @@ class FriendsBoardTest {
 
             assertThat(actual)
                     .contains("Delete every character from the ignore list?", "bypass _friendblockdeleteall_\"");
-            assertThat(WorldLoopExtension.callInPass(() -> player.validateHtmlAction("_friendblockdeleteall_")))
-                    .isZero();
+            assertThat(WorldLoopExtension.callInPass(() -> player.getDialogs().follow("_friendblockdeleteall_")))
+                    .isNotNull();
             assertThat(blocked()).containsExactly(BOB);
         }
 
@@ -331,7 +326,7 @@ class FriendsBoardTest {
             command("_friendblocklist");
 
             final boolean actual = WorldLoopExtension.callInPass(
-                    () -> player.validateBoardWrite("Block", "Player" + BOB, "_", "_", "_", "_"));
+                    () -> player.getDialogs().admitsForm("Block", "Player" + BOB, "_", "_", "_", "_"));
 
             assertThat(actual).isTrue();
         }

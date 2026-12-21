@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.HtmlActionScope;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
@@ -45,7 +46,8 @@ public class RequestTutorialPassCmdToServer extends ClientPacket {
             return;
         }
 
-        if (!getClient().getFloodProtectors().canUseServerBypass() || !player.isTutorialAction(bypass)) {
+        if (!getClient().getFloodProtectors().canUseServerBypass()
+                || (player.getDialogs().follow(HtmlActionScope.TUTORIAL_HTML, bypass) == null)) {
             return;
         }
 

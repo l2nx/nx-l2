@@ -14,7 +14,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.io.File;
 import java.io.IOException;
@@ -48,6 +48,7 @@ class MailBoardTest {
         GeneralConfig.ENABLE_COMMUNITY_BOARD = true;
         // The prefix of a player without a language of their own.
         when(player.getHtmlPrefix()).thenReturn("");
+        when(player.getDialogs()).thenReturn(new DialogWindows());
         WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance().registerHandler(board));
     }
 
@@ -65,8 +66,8 @@ class MailBoardTest {
             final String expected = WorldLoopExtension.callInPass(
                     () -> HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/mail.html"));
 
-            WorldLoopExtension.runInPass(() ->
-                    CommunityBoardHandler.getInstance().handleParseCommand(ShowBoard.TABS.get(MAIL_SLOT), player));
+            WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance()
+                    .handleParseCommand(CommunityBoardHandler.TABS.get(MAIL_SLOT), player));
 
             assertThat(expected).as("mail page in the datapack").isNotNull();
             assertThat(page(player)).isEqualTo(expected);

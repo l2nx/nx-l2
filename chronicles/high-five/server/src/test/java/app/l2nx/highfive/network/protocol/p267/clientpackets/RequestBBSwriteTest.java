@@ -15,7 +15,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
-import app.l2nx.highfive.html.HtmlActionScope;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -24,8 +24,6 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -56,12 +54,7 @@ class RequestBBSwriteTest {
 
     @BeforeEach
     void playerWithAnEmptyActionCache() {
-        final List<?>[] caches = new List<?>[HtmlActionScope.values().length];
-        for (int i = 0; i < caches.length; i++) {
-            caches[i] = new ArrayList<String>();
-        }
-        install("htmlActionCaches", caches);
-        install("htmlActionOriginObjectIds", new int[HtmlActionScope.values().length]);
+        install("dialogs", new DialogWindows());
 
         when(floodProtectors.canUseServerBypass()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);

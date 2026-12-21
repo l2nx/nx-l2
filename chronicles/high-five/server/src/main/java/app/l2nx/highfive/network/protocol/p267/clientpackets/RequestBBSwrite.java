@@ -62,7 +62,7 @@ public class RequestBBSwrite extends ClientPacket {
         }
 
         // The board handlers trust the fixed arguments of their forms, so a write runs only as the server issued it.
-        if (!player.validateBoardWrite(url, arg1, arg2, arg3, arg4, arg5)) {
+        if (!player.getDialogs().admitsForm(url, arg1, arg2, arg3, arg4, arg5)) {
             // Only the command: the arguments of a write that matches no form cannot be told from the player's text,
             // and control characters would forge log lines.
             log.warn(

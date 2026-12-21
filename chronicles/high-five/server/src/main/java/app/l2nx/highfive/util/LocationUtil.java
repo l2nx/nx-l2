@@ -24,7 +24,6 @@ package app.l2nx.highfive.util;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.interfaces.ILocational;
 import java.util.random.RandomGenerator;
@@ -169,18 +168,6 @@ public class LocationUtil {
         }
 
         return calculateDistance(obj1, obj2, includeZ, false) <= (range + combinedRadius);
-    }
-
-    /**
-     * Checks if a target object, identified by its object ID, is within a specified radius of a given object.
-     * @param obj the reference object
-     * @param targetObjId the object ID of the target
-     * @param radius the maximum allowable distance between the objects
-     * @return {@code true} if the target object is within the specified radius of the reference object, {@code false} otherwise
-     */
-    public static boolean isInsideRangeOfObjectId(WorldObject obj, int targetObjId, int radius) {
-        final WorldObject target = World.findObject(targetObjId);
-        return (target != null) && (obj.calculateDistance3D(target) <= radius);
     }
 
     /**

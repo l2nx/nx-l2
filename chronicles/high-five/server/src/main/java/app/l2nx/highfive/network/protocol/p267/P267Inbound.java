@@ -25,6 +25,7 @@ import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
@@ -44,6 +45,7 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestSaveBookMark
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBookMark;
 import app.l2nx.highfive.network.protocol.p267.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ChatDecoders;
+import app.l2nx.highfive.network.protocol.p267.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MovementDecoders;
@@ -65,6 +67,8 @@ public final class P267Inbound {
     static final int EX_PREFIX = 0xD0;
     private static final int NET_PING_ANSWER = 0xB1;
     // TODO: take the opcode and the record from l2-protocol (l2nx/nx-gs-adapter#93).
+    private static final int REQUEST_LINK_HTML = 0x22;
+    private static final int REQUEST_BYPASS = 0x23;
     private static final int REQUEST_GOTO_LOBBY = 0x36;
     private static final int BOOKMARK = 0x51;
     private static final int BOOKMARK_PACKETS = 6;
@@ -74,7 +78,6 @@ public final class P267Inbound {
     private static final int COSTLY = 3;
     private static final int MOVE = 1;
     private static final List<ClientPackets> COSTLY_PACKETS = List.of(
-            ClientPackets.REQUEST_BYPASS_TO_SERVER,
             ClientPackets.TRADE_REQUEST,
             ClientPackets.ADD_TRADE_ITEM,
             ClientPackets.TRADE_DONE,
@@ -127,6 +130,7 @@ public final class P267Inbound {
 
     private static void costs(OpcodeTable.Builder table) {
         table.extraCost(GameClientOpcode.SAY2.opcode(), COSTLY);
+        table.extraCost(REQUEST_BYPASS, COSTLY);
         table.extraCost(GameClientOpcode.MOVE_TO_LOCATION.opcode(), MOVE);
         for (ClientPackets packet : COSTLY_PACKETS) {
             table.extraCost(packet.getPacketId(), COSTLY);
@@ -155,6 +159,8 @@ public final class P267Inbound {
                 GameClientOpcode.CAN_NOT_MOVE_ANYMORE.opcode(), MoveBlocked.class, MovementDecoders::cannotMoveAnymore);
         table.command(GameClientOpcode.SAY2.opcode(), SendChat.class, ChatDecoders::say2);
         table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
+        table.command(REQUEST_LINK_HTML, FollowLink.class, HtmlDecoders::link);
+        table.command(REQUEST_BYPASS, FollowLink.class, HtmlDecoders::bypass);
         table.exCommand(REQUEST_GOTO_LOBBY, ListCharacters.class, CharacterDecoders::gotoLobby);
         mail(table);
     }

@@ -22,19 +22,13 @@
  */
 package app.l2nx.highfive.util;
 
-import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlActionScope;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.PageLinks;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.Strings;
 
 /**
  * A class containing useful methods for constructing HTML
@@ -42,14 +36,6 @@ import org.apache.commons.lang3.Strings;
  */
 @Slf4j
 public class HtmlUtil {
-    // No bypass or link of the game is named Write, so the prefix tells the write forms apart in the shared cache.
-    private static final String BOARD_WRITE_PREFIX = "Write ";
-
-    private static final Pattern WRITE_ACTION =
-            Pattern.compile("action\\s*=\\s*\"write\\s+([^\"]*)\"", Pattern.CASE_INSENSITIVE);
-    private static final Pattern INPUT_NAME =
-            Pattern.compile("\\bvar\\s*=\\s*\"?([^\"\\s>]+)", Pattern.CASE_INSENSITIVE);
-
     /**
      * Generates an HTML representation of the CP (Combat Points) gauge. The gauge visually represents the current CP value relative to its maximum, displayed as either a percentage or a fraction.
      * @param width the width of the gauge, which determines its horizontal size
@@ -314,147 +300,8 @@ public class HtmlUtil {
     }
 
     /**
-     * Caches HTML bypass actions found in the provided HTML content, allowing specific player actions to be executed when the associated bypass links are clicked.
-     * @param player the player for whom the bypass actions are being cached
-     * @param scope the HTML action scope, which defines the lifetime and context of the cached actions
-     * @param html the HTML content to scan for bypass actions
-     */
-    private static void buildHtmlBypassCache(Player player, HtmlActionScope scope, String html) {
-        int bypassEnd = 0;
-        int bypassStart = Strings.CI.indexOf(html, "=\"bypass ", bypassEnd);
-        int bypassStartEnd;
-        while (bypassStart != -1) {
-            bypassStartEnd = bypassStart + 9;
-            bypassEnd = html.indexOf('"', bypassStartEnd);
-            if (bypassEnd == -1) {
-                break;
-            }
-
-            final int hParamPos = Strings.CI.indexOf(html, "-h ", bypassStartEnd);
-            String bypass;
-            if ((hParamPos != -1) && (hParamPos < bypassEnd)) {
-                bypass = html.substring(hParamPos + 3, bypassEnd).trim();
-            } else {
-                bypass = html.substring(bypassStartEnd, bypassEnd).trim();
-            }
-
-            final int firstParameterStart = bypass.indexOf(HtmlDialog.VAR_PARAM_START_CHAR);
-            if (firstParameterStart != -1) {
-                bypass = bypass.substring(0, firstParameterStart + 1);
-            }
-
-            bypassStart = Strings.CI.indexOf(html, "=\"bypass ", bypassEnd);
-            // An action that is all input would admit every command.
-            if (bypass.isEmpty() || (bypass.charAt(0) == HtmlDialog.VAR_PARAM_START_CHAR)) {
-                log.warn("Html bypass without a command is refused");
-                continue;
-            }
-
-            if (DevelopmentConfig.HTML_ACTION_CACHE_DEBUG) {
-                log.info("Cached html bypass({}): '{}'", scope, bypass);
-            }
-
-            player.addHtmlAction(scope, bypass);
-        }
-    }
-
-    /**
-     * Caches HTML link actions found in the provided HTML content, enabling specific player actions to be executed when the associated links are clicked. This method also validates the link paths to ensure security.
-     * @param player the player for whom the link actions are being cached
-     * @param scope the HTML action scope, which defines the lifetime and context of the cached actions
-     * @param html the HTML content to scan for link actions
-     */
-    private static void buildHtmlLinkCache(Player player, HtmlActionScope scope, String html) {
-        int linkEnd = 0;
-        int linkStart = Strings.CI.indexOf(html, "=\"link ", linkEnd);
-        int linkStartEnd;
-        while (linkStart != -1) {
-            linkStartEnd = linkStart + 7;
-            linkEnd = html.indexOf('"', linkStartEnd);
-            if (linkEnd == -1) {
-                break;
-            }
-
-            final String htmlLink = html.substring(linkStartEnd, linkEnd).trim();
-            linkStart = Strings.CI.indexOf(html, "=\"link ", linkEnd);
-            if (htmlLink.isEmpty()) {
-                log.warn("Html link path is empty!");
-                continue;
-            }
-
-            if (htmlLink.contains("..")) {
-                log.warn("Html link path is invalid: {}", htmlLink);
-                continue;
-            }
-
-            if (DevelopmentConfig.HTML_ACTION_CACHE_DEBUG) {
-                log.info("Cached html link({}): '{}'", scope, htmlLink);
-            }
-
-            // Let's keep an action cache with "link " lowercase literal kept.
-            player.addHtmlAction(scope, "link " + htmlLink);
-        }
-    }
-
-    /**
-     * Caches the board write forms of the page. The client sends a form's tokens with every token that names an input
-     * of the page replaced by the player's text, so an input token is cached as
-     * {@link HtmlDialog#VAR_PARAM_START_CHAR} and every other token as it is.
-     */
-    private static void buildHtmlWriteCache(Player player, String html) {
-        final Set<String> inputs = new HashSet<>();
-        final Matcher input = INPUT_NAME.matcher(html);
-        while (input.find()) {
-            inputs.add(input.group(1));
-        }
-
-        final Matcher write = WRITE_ACTION.matcher(html);
-        while (write.find()) {
-            final String action = BOARD_WRITE_PREFIX
-                    + Arrays.stream(write.group(1).trim().split("\\s+"))
-                            .map(token ->
-                                    inputs.contains(token) ? String.valueOf(HtmlDialog.VAR_PARAM_START_CHAR) : token)
-                            .collect(Collectors.joining(" "));
-
-            if (DevelopmentConfig.HTML_ACTION_CACHE_DEBUG) {
-                log.info("Cached html write: '{}'", action);
-            }
-
-            player.addHtmlAction(HtmlActionScope.COMM_BOARD_HTML, action);
-        }
-    }
-
-    /** The board write form tokens of a cached action, {@code null} when the action is a bypass or a link. */
-    public static String[] boardWriteTokens(String cachedAction) {
-        return cachedAction.startsWith(BOARD_WRITE_PREFIX)
-                ? cachedAction.substring(BOARD_WRITE_PREFIX.length()).split(" ")
-                : null;
-    }
-
-    /**
-     * Builds the HTML action cache for the specified scope. An {@code npcObjId} of 0 indicates that the cached actions can be activated without proximity to an NPC spawned in the world.
-     * @param player the player for whom the HTML action cache is being built
-     * @param scope the scope within which the HTML action cache is valid
-     * @param npcObjId the NPC object ID associated with the cached actions, where 0 indicates no specific NPC
-     * @param html the HTML content to parse for cacheable actions
-     */
-    public static void buildHtmlActionCache(Player player, HtmlActionScope scope, int npcObjId, String html) {
-        if ((player == null) || (scope == null) || (npcObjId < 0) || (html == null)) {
-            throw new IllegalArgumentException();
-        }
-
-        if (DevelopmentConfig.HTML_ACTION_CACHE_DEBUG) {
-            log.info("Set html action npc({}): {}", scope, npcObjId);
-        }
-
-        player.setHtmlActionOriginObjectId(scope, npcObjId);
-        buildHtmlBypassCache(player, scope, html);
-        buildHtmlLinkCache(player, scope, html);
-    }
-
-    /**
      * Sends an HtmlDialog to the specified player.<br>
-     * The HtmlActionCache is built with an NPC origin of 0, meaning that the HTML links are not bound to a specific NPC.
+     * Its links belong to no NPC.
      * @param player the player to whom the HTML content is sent
      * @param html the HTML content to send
      */
@@ -466,7 +313,7 @@ public class HtmlUtil {
 
     /**
      * Sends community board HTML content to the specified player.<br>
-     * The HtmlActionCache is built with an NPC origin of 0, meaning that the HTML links are not bound to a specific NPC.
+     * Its links belong to no NPC.
      * @param player the player to whom the HTML content is sent
      * @param html the HTML content for the community board
      */
@@ -476,7 +323,7 @@ public class HtmlUtil {
 
     /**
      * Sends community board HTML content to the specified player.<br>
-     * If {@code npcObjId} is greater than -1, the HtmlActionCache is built with {@code npcObjId} as the origin.<br>
+     * If {@code npcObjId} is greater than -1, the links belong to that NPC.<br>
      * An origin of 0 indicates that cached bypasses are not bound to a specific NPC.
      * @param player the player to whom the HTML content is sent
      * @param html the HTML content for the community board
@@ -488,7 +335,7 @@ public class HtmlUtil {
 
     /**
      * Sends community board HTML content to the specified player and populates a multiedit field if {@code fillMultiEdit} is provided.<br>
-     * The HtmlActionCache is built with an NPC origin of 0, indicating that the HTML links are not bound to a specific NPC.
+     * Its links belong to no NPC.
      * @param player the player to whom the HTML content is sent
      * @param html the HTML content for the community board
      * @param fillMultiEdit the text to populate in the multiedit field; may be {@code null}
@@ -499,7 +346,7 @@ public class HtmlUtil {
 
     /**
      * Sends community board HTML content to the specified player and fills a multiedit field if {@code fillMultiEdit} is provided.<br>
-     * If {@code npcObjId} is greater than -1, the HtmlActionCache is built with {@code npcObjId} as the origin.<br>
+     * If {@code npcObjId} is greater than -1, the links belong to that NPC.<br>
      * An origin of 0 indicates that cached bypasses are not bound to a specific NPC.
      * @param player the player to whom the HTML content is sent
      * @param html the HTML content for the community board
@@ -511,11 +358,10 @@ public class HtmlUtil {
             return;
         }
 
-        player.clearHtmlActions(HtmlActionScope.COMM_BOARD_HTML);
-
         if (npcObjId > -1) {
-            buildHtmlActionCache(player, HtmlActionScope.COMM_BOARD_HTML, npcObjId, html);
-            buildHtmlWriteCache(player, html);
+            player.getDialogs().open(HtmlActionScope.COMM_BOARD_HTML, npcObjId, PageLinks.ofBoard(html));
+        } else {
+            player.getDialogs().close(HtmlActionScope.COMM_BOARD_HTML);
         }
 
         if (fillMultiEdit != null) {

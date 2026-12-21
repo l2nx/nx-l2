@@ -113,7 +113,8 @@ app.l2nx.highfive
   message     system message keys and parameters, the `MessageShown` view event
   action      the `ActionCancelled` view event
   chat        chat commands, rules and delivery, the `ChatMessage` view event
-  html        dialogs: `HtmlDialog`, filled in and opened by `Player.showHtml`, their view events
+  html        dialogs: `HtmlDialog`, filled in and opened by `Player.showHtml`, their view events; `DialogWindows`, what
+              the open pages offer, the `FollowLink` command and the action types with their handlers
   sevensigns  the sky of the Seven Signs and its view event; the rest is still in `mechanics/sevensigns`
   partition   the world partition: world load and shutdown hook, `WorldSystem` (how a slice installs its periodic
               systems into the world loop), the static bridges of legacy code to the world loop and to background tasks

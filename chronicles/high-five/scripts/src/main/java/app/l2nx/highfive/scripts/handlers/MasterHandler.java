@@ -76,7 +76,6 @@ import app.l2nx.highfive.scripts.handlers.bypass.npc.Festival;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.FindPvP;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Freight;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.ItemAuctionLink;
-import app.l2nx.highfive.scripts.handlers.bypass.npc.Link;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Loto;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Multisell;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.NpcViewMod;
@@ -432,7 +431,6 @@ public class MasterHandler {
             FindPvP.class,
             Freight.class,
             ItemAuctionLink.class,
-            Link.class,
             Loto.class,
             Multisell.class,
             NpcViewMod.class,

@@ -27,6 +27,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,6 +38,19 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public class CommunityBoardHandler implements IHandler<IParseBoardHandler, String> {
+    /**
+     * The links of the board's own buttons, in the client's slot order. The client follows them with no page open.
+     */
+    public static final List<String> TABS = List.of(
+            "_bbshome", // top
+            "_bbsgetfav", // favorite
+            "_bbsloc", // region
+            "_bbsclan", // clan
+            "_bbsmemo", // memo
+            "_maillist", // mail
+            "_friendlist", // friends
+            "bbs_add_fav"); // add favorite
+
     /** The registered handlers. */
     private final Map<String, IParseBoardHandler> datatable = new HashMap<>();
     /** The bypasses used by the players. */

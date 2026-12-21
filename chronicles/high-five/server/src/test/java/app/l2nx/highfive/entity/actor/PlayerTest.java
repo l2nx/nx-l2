@@ -42,7 +42,8 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
-import app.l2nx.highfive.html.HtmlActionScope;
+import app.l2nx.highfive.html.DialogWindows;
+import app.l2nx.highfive.html.FollowedLink;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -437,6 +438,8 @@ class PlayerTest {
         void startTrade_shouldLeaveTheOpenTradeAlone_whenThePartnerAlreadyTrades() {
             final Player victim = mock(Player.class, CALLS_REAL_METHODS);
             final Player accomplice = mock(Player.class, CALLS_REAL_METHODS);
+            doNothing().when(player).onTradeStart(any());
+            doNothing().when(accomplice).onTradeStart(any());
 
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
                 final TradeList open = new TradeList(player);
@@ -458,35 +461,35 @@ class PlayerTest {
 
         @BeforeEach
         void openWindows() {
-            final List<?>[] caches = new List[HtmlActionScope.values().length];
-            Arrays.setAll(caches, _ -> new ArrayList<String>());
-            install("htmlActionCaches", caches);
-            install("htmlActionOriginObjectIds", new int[HtmlActionScope.values().length]);
+            install("dialogs", new DialogWindows());
             doReturn(port).when(player).getPort();
         }
 
         @Test
         void showHtml_shouldAllowTheActionsOfTheDialog_beforeItOpens() {
             final HtmlDialog dialog = new HtmlDialog(7, "<a action=\"bypass -h buy 1\">Buy</a>");
-            final List<Integer> originsAtOpening = new ArrayList<>();
-            doAnswer(_ -> originsAtOpening.add(player.validateHtmlAction("buy 1")))
+            final List<FollowedLink> offeredAtOpening = new ArrayList<>();
+            doAnswer(_ -> offeredAtOpening.add(player.getDialogs().follow("buy 1")))
                     .when(port)
                     .emit(dialog.shown());
 
             WorldLoopExtension.runInPass(() -> player.showHtml(dialog));
 
-            assertThat(originsAtOpening).containsExactly(7);
+            assertThat(offeredAtOpening)
+                    .singleElement()
+                    .extracting(FollowedLink::npcHandle)
+                    .isEqualTo(7);
         }
 
         @Test
         void showHtml_shouldDropTheActionsOfTheDialogItReplaces() {
-            final int actual = WorldLoopExtension.callInPass(() -> {
+            final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
                 player.showHtml(new HtmlDialog("<a action=\"bypass -h buy 1\">Buy</a>"));
                 player.showHtml(new HtmlDialog("nothing to click"));
-                return player.validateHtmlAction("buy 1");
+                return player.getDialogs().follow("buy 1");
             });
 
-            assertThat(actual).isEqualTo(-1);
+            assertThat(actual).isNull();
         }
 
         @Test
@@ -494,35 +497,35 @@ class PlayerTest {
             final HtmlDialog dialog = new HtmlDialog("<a action=\"bypass -h buy 1\">Buy</a>");
             dialog.refuseActions();
 
-            final int actual = WorldLoopExtension.callInPass(() -> {
+            final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
                 player.showHtml(dialog);
-                return player.validateHtmlAction("buy 1");
+                return player.getDialogs().follow("buy 1");
             });
 
-            assertThat(actual).isEqualTo(-1);
+            assertThat(actual).isNull();
             verify(port).emit(dialog.shown());
         }
 
         @Test
         void showHtml_shouldSkipALinkItRefuses_andAllowTheNext() {
-            final int actual = WorldLoopExtension.callInPass(() -> {
+            final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
                 player.showHtml(new HtmlDialog(
                         "<a action=\"link \">x</a><a action=\"link ../up.htm\">x</a><a action=\"link ok.htm\">x</a>"));
-                return player.validateHtmlAction("link ok.htm");
+                return player.getDialogs().follow("link ok.htm");
             });
 
-            assertThat(actual).isZero();
+            assertThat(actual).isNotNull();
         }
 
         @Test
         void closeTutorialHtml_shouldDropItsActionsAndCloseTheWindow() {
-            final int actual = WorldLoopExtension.callInPass(() -> {
+            final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
                 player.showHtml(HtmlDialog.tutorial("<a action=\"link tutorial_close\">Close</a>"));
                 player.closeTutorialHtml();
-                return player.validateHtmlAction("link tutorial_close");
+                return player.getDialogs().follow("link tutorial_close");
             });
 
-            assertThat(actual).isEqualTo(-1);
+            assertThat(actual).isNull();
             verify(port).emit(TutorialClosed.INSTANCE);
         }
     }
