@@ -618,6 +618,7 @@ public class QuestState {
         }
 
         vars = null;
+        cond = 0;
     }
 
     /**
