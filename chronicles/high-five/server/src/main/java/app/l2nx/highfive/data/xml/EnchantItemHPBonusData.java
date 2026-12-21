@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.stats.functions.StatFunction;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,8 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class EnchantItemHPBonusData implements IXmlReader {
-    private final Map<CrystalType, List<Integer>> armorHPBonuses = new EnumMap<>(CrystalType.class);
+    private Map<CrystalType, List<Integer>> armorHPBonuses = Map.of();
+    private Map<CrystalType, List<Integer>> loadingArmorHPBonuses;
 
     private static final float FULL_ARMOR_MODIFIER = 1.5f; // TODO: Move it to config!
 
@@ -51,6 +53,7 @@ public class EnchantItemHPBonusData implements IXmlReader {
      */
     protected EnchantItemHPBonusData() {
         load();
+        attachToArmors();
     }
 
     @Override
@@ -66,38 +69,8 @@ public class EnchantItemHPBonusData implements IXmlReader {
                             }
                         }
 
-                        armorHPBonuses.put(parseEnum(d.getAttributes(), CrystalType.class, "grade"), bonuses);
-                    }
-                }
-            }
-        }
-
-        if (!armorHPBonuses.isEmpty()) {
-            final ItemData it = ItemData.getInstance();
-
-            // Armors
-            final Collection<Integer> armorIds = it.getAllArmorsId();
-            for (Integer itemId : armorIds) {
-                final ItemTemplate item = it.getTemplate(itemId);
-                if ((item != null) && (item.getCrystalType() != CrystalType.NONE)) {
-                    switch (item.getBodyPart()) {
-                        case BodyPart.CHEST:
-                        case BodyPart.FEET:
-                        case BodyPart.GLOVES:
-                        case BodyPart.HEAD:
-                        case BodyPart.LEGS:
-                        case BodyPart.BACK:
-                        case BodyPart.FULL_ARMOR:
-                        case BodyPart.UNDERWEAR:
-                        case BodyPart.L_HAND:
-                        case BodyPart.BELT: {
-                            item.attach(
-                                    new FuncTemplate(null, null, StatFunction.ENCHANTHP.getName(), -1, Stat.MAX_HP, 0));
-                            break;
-                        }
-                        default: {
-                            break;
-                        }
+                        loadingArmorHPBonuses.put(
+                                parseEnum(d.getAttributes(), CrystalType.class, "grade"), List.copyOf(bonuses));
                     }
                 }
             }
@@ -106,9 +79,43 @@ public class EnchantItemHPBonusData implements IXmlReader {
 
     @Override
     public void load() {
-        armorHPBonuses.clear();
+        loadingArmorHPBonuses = new EnumMap<>(CrystalType.class);
         parseDatapackFile("data/stats/enchantHPBonus.xml");
+        armorHPBonuses = Collections.unmodifiableMap(loadingArmorHPBonuses);
+        loadingArmorHPBonuses = null;
         log.info("Loaded {} enchant HP bonuses.", armorHPBonuses.size());
+    }
+
+    /**
+     * Call once per item load: attaching again on a bonuses-only reload would stack a second function and double the
+     * bonus.
+     */
+    void attachToArmors() {
+        final ItemData it = ItemData.getInstance();
+        final Collection<Integer> armorIds = it.getAllArmorsId();
+        for (Integer itemId : armorIds) {
+            final ItemTemplate item = it.getTemplate(itemId);
+            if ((item != null) && (item.getCrystalType() != CrystalType.NONE)) {
+                switch (item.getBodyPart()) {
+                    case BodyPart.CHEST:
+                    case BodyPart.FEET:
+                    case BodyPart.GLOVES:
+                    case BodyPart.HEAD:
+                    case BodyPart.LEGS:
+                    case BodyPart.BACK:
+                    case BodyPart.FULL_ARMOR:
+                    case BodyPart.UNDERWEAR:
+                    case BodyPart.L_HAND:
+                    case BodyPart.BELT: {
+                        item.attach(new FuncTemplate(null, null, StatFunction.ENCHANTHP.getName(), -1, Stat.MAX_HP, 0));
+                        break;
+                    }
+                    default: {
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     /**

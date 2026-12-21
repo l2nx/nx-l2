@@ -31,9 +31,10 @@ import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.repository.item.BuylistStockRepository;
 import app.l2nx.highfive.repository.item.model.BuylistStock;
+import app.l2nx.highfive.taskmanagers.BuyListTaskManager;
 import java.io.File;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
@@ -52,9 +53,11 @@ public class BuyListData implements IXmlReader {
 
     private static final Pattern XML_FILE_PATTERN = Pattern.compile("\\d+\\.xml");
 
-    private static volatile BuyListData instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static BuyListData instance;
 
-    private final Map<Integer, BuyListHolder> buyLists = new ConcurrentHashMap<>();
+    private Map<Integer, BuyListHolder> buyLists = Map.of();
+    private Map<Integer, BuyListHolder> loadingBuyLists;
 
     private final BuylistStockRepository buylistStockRepository;
 
@@ -64,19 +67,24 @@ public class BuyListData implements IXmlReader {
     }
 
     @Override
-    public synchronized void load() {
-        buyLists.clear();
+    public void load() {
+        // A reload: the old products would restock and overwrite the stock the new ones load.
+        if (!buyLists.isEmpty()) {
+            BuyListTaskManager.getInstance().clear();
+        }
+
+        loadingBuyLists = new HashMap<>();
         parseDatapackDirectory("data/buylists", false);
         if (GeneralConfig.CUSTOM_BUYLIST_LOAD) {
             parseDatapackDirectory("data/buylists/custom", false);
         }
 
-        log.info("Loaded {} buyLists.", buyLists.size());
+        log.info("Loaded {} buyLists.", loadingBuyLists.size());
 
         try {
             for (BuylistStock stock : buylistStockRepository.findAll()) {
                 final int buyListId = stock.buyListId();
-                final BuyListHolder buyList = getBuyList(buyListId);
+                final BuyListHolder buyList = loadingBuyLists.get(buyListId);
                 if (buyList == null) {
                     log.warn("BuyList found in database but not loaded from xml! BuyListId: {}", buyListId);
                     continue;
@@ -101,6 +109,9 @@ public class BuyListData implements IXmlReader {
         } catch (DataAccessException e) {
             log.warn("Failed to load buyList data from database.", e);
         }
+
+        buyLists = Map.copyOf(loadingBuyLists);
+        loadingBuyLists = null;
     }
 
     public void saveStock(BuylistStock stock) {
@@ -177,7 +188,7 @@ public class BuyListData implements IXmlReader {
                         }
                     }
 
-                    buyLists.put(buyList.getListId(), buyList);
+                    loadingBuyLists.put(buyList.getListId(), buyList);
                 }
             }
         } catch (Exception e) {

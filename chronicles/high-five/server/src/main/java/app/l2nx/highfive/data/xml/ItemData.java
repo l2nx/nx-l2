@@ -32,6 +32,7 @@ import app.l2nx.highfive.util.DocumentItem;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,9 +49,9 @@ public class ItemData {
     @Getter
     private ItemTemplate[] allItems;
 
-    private final Map<Integer, EtcItem> etcItems = new HashMap<>();
-    private final Map<Integer, Armor> armors = new HashMap<>();
-    private final Map<Integer, Weapon> weapons = new HashMap<>();
+    private Map<Integer, EtcItem> etcItems = Map.of();
+    private Map<Integer, Armor> armors = Map.of();
+    private Map<Integer, Weapon> weapons = Map.of();
     private final List<File> itemFiles = new ArrayList<>();
 
     protected ItemData() {
@@ -87,9 +88,9 @@ public class ItemData {
 
     private void load() {
         int highestId = 0;
-        armors.clear();
-        etcItems.clear();
-        weapons.clear();
+        final Map<Integer, EtcItem> loadingEtcItems = new HashMap<>();
+        final Map<Integer, Armor> loadingArmors = new HashMap<>();
+        final Map<Integer, Weapon> loadingWeapons = new HashMap<>();
 
         // In file order, so an item defined twice ends as the later file has it.
         final List<ItemTemplate> items = new ArrayList<>();
@@ -102,30 +103,36 @@ public class ItemData {
             }
 
             if (item instanceof EtcItem) {
-                etcItems.put(item.getId(), (EtcItem) item);
+                loadingEtcItems.put(item.getId(), (EtcItem) item);
             } else if (item instanceof Armor) {
-                armors.put(item.getId(), (Armor) item);
+                loadingArmors.put(item.getId(), (Armor) item);
             } else {
-                weapons.put(item.getId(), (Weapon) item);
+                loadingWeapons.put(item.getId(), (Weapon) item);
             }
         }
 
         // Log the highest item ID and create a fast lookup array based on this value.
         log.info("Highest item id used: {}", highestId);
-        allItems = new ItemTemplate[highestId + 1];
+        final ItemTemplate[] loadingAllItems = new ItemTemplate[highestId + 1];
 
         // Populate the fast lookup table with items from each category.
-        for (Armor item : armors.values()) {
-            allItems[item.getId()] = item;
+        for (Armor item : loadingArmors.values()) {
+            loadingAllItems[item.getId()] = item;
         }
 
-        for (Weapon item : weapons.values()) {
-            allItems[item.getId()] = item;
+        for (Weapon item : loadingWeapons.values()) {
+            loadingAllItems[item.getId()] = item;
         }
 
-        for (EtcItem item : etcItems.values()) {
-            allItems[item.getId()] = item;
+        for (EtcItem item : loadingEtcItems.values()) {
+            loadingAllItems[item.getId()] = item;
         }
+
+        allItems = loadingAllItems;
+        // Views, not Map.copyOf: copyOf iteration order differs per JVM run.
+        etcItems = Collections.unmodifiableMap(loadingEtcItems);
+        armors = Collections.unmodifiableMap(loadingArmors);
+        weapons = Collections.unmodifiableMap(loadingWeapons);
 
         log.info("Loaded {} etc items.", etcItems.size());
         log.info("Loaded {} armor items.", armors.size());
@@ -135,7 +142,7 @@ public class ItemData {
 
     public void reload() {
         load();
-        EnchantItemHPBonusData.getInstance().load();
+        EnchantItemHPBonusData.getInstance().attachToArmors();
     }
 
     /**

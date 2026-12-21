@@ -26,6 +26,7 @@ import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,9 +41,12 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class FishData implements IXmlReader {
-    private final Map<Integer, Fish> fishNormal = new HashMap<>();
-    private final Map<Integer, Fish> fishEasy = new HashMap<>();
-    private final Map<Integer, Fish> fishHard = new HashMap<>();
+    private Map<Integer, Fish> fishNormal = Map.of();
+    private Map<Integer, Fish> fishEasy = Map.of();
+    private Map<Integer, Fish> fishHard = Map.of();
+    private Map<Integer, Fish> loadingFishNormal;
+    private Map<Integer, Fish> loadingFishEasy;
+    private Map<Integer, Fish> loadingFishHard;
 
     /**
      * Instantiates a new fish data.
@@ -53,10 +57,16 @@ public class FishData implements IXmlReader {
 
     @Override
     public void load() {
-        fishEasy.clear();
-        fishNormal.clear();
-        fishHard.clear();
+        loadingFishEasy = new HashMap<>();
+        loadingFishNormal = new HashMap<>();
+        loadingFishHard = new HashMap<>();
         parseDatapackFile("data/stats/fishing/fishes.xml");
+        fishEasy = Collections.unmodifiableMap(loadingFishEasy);
+        fishNormal = Collections.unmodifiableMap(loadingFishNormal);
+        fishHard = Collections.unmodifiableMap(loadingFishHard);
+        loadingFishEasy = null;
+        loadingFishNormal = null;
+        loadingFishHard = null;
         log.info("Loaded {} fishes.", (fishEasy.size() + fishNormal.size() + fishHard.size()));
     }
 
@@ -84,15 +94,15 @@ public class FishData implements IXmlReader {
 
                         switch (fish.getFishGrade()) {
                             case 0: {
-                                fishEasy.put(fish.getFishId(), fish);
+                                loadingFishEasy.put(fish.getFishId(), fish);
                                 break;
                             }
                             case 1: {
-                                fishNormal.put(fish.getFishId(), fish);
+                                loadingFishNormal.put(fish.getFishId(), fish);
                                 break;
                             }
                             case 2: {
-                                fishHard.put(fish.getFishId(), fish);
+                                loadingFishHard.put(fish.getFishId(), fish);
                                 break;
                             }
                         }

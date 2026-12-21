@@ -23,9 +23,9 @@ import app.l2nx.highfive.data.holders.ArmorSet;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import java.io.File;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -38,7 +38,7 @@ import org.w3c.dom.Node;
 @Slf4j
 public class ArmorSetData implements IXmlReader {
     private ArmorSet[] armorSets;
-    private final Map<Integer, ArmorSet> armorSetMap = new ConcurrentHashMap<>();
+    private Map<Integer, ArmorSet> loadingArmorSets;
 
     /**
      * Instantiates a new armor sets data.
@@ -49,15 +49,17 @@ public class ArmorSetData implements IXmlReader {
 
     @Override
     public void load() {
+        loadingArmorSets = new HashMap<>();
         parseDatapackDirectory("data/stats/armorsets", false);
 
-        armorSets = new ArmorSet[Collections.max(armorSetMap.keySet()) + 1];
-        for (Entry<Integer, ArmorSet> armorSet : armorSetMap.entrySet()) {
-            armorSets[armorSet.getKey()] = armorSet.getValue();
+        final ArmorSet[] sets = new ArmorSet[Collections.max(loadingArmorSets.keySet()) + 1];
+        for (Entry<Integer, ArmorSet> armorSet : loadingArmorSets.entrySet()) {
+            sets[armorSet.getKey()] = armorSet.getValue();
         }
 
-        log.info("Loaded {} armor sets.", armorSetMap.size());
-        armorSetMap.clear();
+        armorSets = sets;
+        log.info("Loaded {} armor sets.", loadingArmorSets.size());
+        loadingArmorSets = null;
     }
 
     @Override
@@ -139,7 +141,7 @@ public class ArmorSetData implements IXmlReader {
                             }
                         }
 
-                        armorSetMap.put(set.getChestId(), set);
+                        loadingArmorSets.put(set.getChestId(), set);
                     }
                 }
             }

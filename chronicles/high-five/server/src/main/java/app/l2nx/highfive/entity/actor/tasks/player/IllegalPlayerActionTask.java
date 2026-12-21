@@ -24,7 +24,7 @@ package app.l2nx.highfive.entity.actor.tasks.player;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -88,7 +88,7 @@ public class IllegalPlayerActionTask implements Runnable {
         if (!actor.isGM()) {
             switch (punishment) {
                 case BROADCAST: {
-                    AdminData.getInstance().broadcastMessageToGMs(message);
+                    GmListTable.getInstance().broadcastMessageToGMs(message);
                     return;
                 }
                 case KICK: {

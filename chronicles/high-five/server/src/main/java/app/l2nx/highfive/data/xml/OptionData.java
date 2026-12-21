@@ -27,9 +27,9 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.functions.FuncTemplate;
 import java.io.File;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -41,24 +41,26 @@ import org.w3c.dom.Node;
 @Slf4j
 public class OptionData implements IXmlReader {
 
-    private static Options[] options;
-    private static Map<Integer, Options> optionMap = new ConcurrentHashMap<>();
+    private Options[] options;
+    private Map<Integer, Options> loadingOptions;
 
     protected OptionData() {
         load();
     }
 
     @Override
-    public synchronized void load() {
+    public void load() {
+        loadingOptions = new HashMap<>();
         parseDatapackDirectory("data/stats/augmentation/options", false);
 
-        options = new Options[Collections.max(optionMap.keySet()) + 1];
-        for (Entry<Integer, Options> option : optionMap.entrySet()) {
-            options[option.getKey()] = option.getValue();
+        final Options[] loaded = new Options[Collections.max(loadingOptions.keySet()) + 1];
+        for (Entry<Integer, Options> option : loadingOptions.entrySet()) {
+            loaded[option.getKey()] = option.getValue();
         }
 
-        log.info("Loaded {} options.", optionMap.size());
-        optionMap.clear();
+        options = loaded;
+        log.info("Loaded {} options.", loadingOptions.size());
+        loadingOptions = null;
     }
 
     @Override
@@ -178,7 +180,7 @@ public class OptionData implements IXmlReader {
                             }
                         }
 
-                        optionMap.put(option.getId(), option);
+                        loadingOptions.put(option.getId(), option);
                     }
                 }
             }

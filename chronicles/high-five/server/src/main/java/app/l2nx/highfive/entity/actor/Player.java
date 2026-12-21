@@ -66,6 +66,7 @@ import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
 import app.l2nx.highfive.config.custom.PvpRewardItemConfig;
 import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.holders.PetLevelData;
@@ -10315,7 +10316,7 @@ public class Player extends Playable {
 
         if (isGM()) {
             try {
-                AdminData.getInstance().deleteGm(this);
+                GmListTable.getInstance().deleteGm(this);
             } catch (Exception e) {
                 log.error("leaveWorld()", e);
             }

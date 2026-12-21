@@ -61,30 +61,33 @@ class AutoSpawnDataTest {
 
     @Nested
     class ParseDocument {
-        private static Document document(String groups) throws Exception {
-            return DocumentBuilderFactory.newInstance()
-                    .newDocumentBuilder()
-                    .parse(new InputSource(new StringReader("<list>" + groups + "</list>")));
+        private static Document document(String groups) {
+            try {
+                return DocumentBuilderFactory.newInstance()
+                        .newDocumentBuilder()
+                        .parse(new InputSource(new StringReader("<list>" + groups + "</list>")));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
         }
 
         private static String group(int npcId, int respawnDelaySeconds, int despawnDelaySeconds) {
             return "<group npcId=\"" + npcId + "\" count=\"1\" initialDelaySeconds=\"-1\" respawnDelaySeconds=\""
                     + respawnDelaySeconds + "\" despawnDelaySeconds=\"" + despawnDelaySeconds
-                    + "\" broadcastSpawn=\"false\" randomSpawn=\"false\"><location x=\"0\" y=\"0\" z=\"0\" heading=\"0\"/>"
-                    + "</group>";
+                    + "\" broadcastSpawn=\"false\" randomSpawn=\"false\"><location x=\"0\" y=\"0\" z=\"0\""
+                    + " heading=\"0\"/></group>";
         }
 
         @Test
-        void parseDocument_shouldSkipGroup_whenItDespawnsWithZeroRespawnDelay() throws Exception {
-            final AutoSpawnData data = new AutoSpawnData();
-            final int before = data.getGroups().size();
+        void parseDocument_shouldSkipGroup_whenItDespawnsWithZeroRespawnDelay() {
+            final AutoSpawnData data = new AutoSpawnData() {
+                @Override
+                public void parseDatapackFile(String path) {
+                    parseDocument(document(group(1, 0, 60) + group(2, 60, 60) + group(3, 0, 0)), new File("test.xml"));
+                }
+            };
 
-            data.parseDocument(document(group(1, 0, 60) + group(2, 60, 60) + group(3, 0, 0)), new File("test.xml"));
-
-            assertThat(data.getGroups()).hasSize(before + 2);
-            assertThat(data.getGroups().subList(before, before + 2))
-                    .extracting(AutoSpawnGroup::npcId)
-                    .containsExactly(2, 3);
+            assertThat(data.getGroups()).extracting(AutoSpawnGroup::npcId).containsExactly(2, 3);
         }
     }
 }

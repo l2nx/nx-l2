@@ -540,8 +540,8 @@ silently, fails the build, and a change that annotates or deletes a class update
 synchronizer, `volatile` field or `synchronized` method or block, outside an explicit allowlist of code that runs off
 the world loop by design. On `origin/main` at the start (`6a6cc48c5`) 254 files outside `entity/` held one: managers
 51, data tables 50, scripts 55, task managers 16, mechanics 26, handlers 12, AI 5 and the rest in network, login and
-partition code. Status: D1 to D4 delivered (the punishment manager is left for
-[#241](https://github.com/l2nx/nx-l2/issues/241)), D5 to D9 open.
+partition code. Status: D1 to D7 delivered (the punishment manager and its holder are left for
+[#241](https://github.com/l2nx/nx-l2/issues/241)), D8 and D9 open.
 
 **The allowlist** is the code §7 gives other threads: the loop itself and its bridges (`partition`: the world and
 game port lifecycles, `BackgroundTasks`; `ClockBridge`, which answers any thread), the published meter values
@@ -712,6 +712,38 @@ outside code goes over a scratch snapshot. The stored summon effects of a charac
 only repositories and calls (pet names, access levels, offline play and offline trade) has no state of its own and stays
 unannotated, as the stateless managers of D4 do.
 
+**Static data tables (D7).** Every loader under `data` publishes at the end of its load, the reload included, so a
+table read in the middle of a reload (a reload that loads another table first) sees the previous copy whole. A file
+that fails to parse is logged and skipped, as before, so its table is published without it; settings read from one
+file (secondary auth, hit condition bonuses) are reset only once their file was read, so a broken reload keeps them. Where the iteration
+order is visible (skill lists to the client, first match of a pattern, a weighted random pick, packet order) the
+loading map is published through a read-only view, since `Map.copyOf` changes its order from one JVM to the next and
+§7.2 asks for a deterministic one; elsewhere an immutable copy. A table one loader builds while another parses is
+published with that loader: the fake player names at the end of the npc load, the enchant routes with the skill load
+that collects them, the npc personal AI parameters with the spawn load, which reads them from its loading map since
+spawns spawn while they parse. An unknown class id in the skill learn data and an unknown npc in the soul crystal
+data are skipped with a warning instead of failing the load
+([#270](https://github.com/l2nx/nx-l2/issues/270)). Spawn templates, npc personal AI parameters and npc clan ids start a load from the
+published copy: live npcs keep their keys over a reload, as before. Npc templates stay the objects live npcs hold: the
+npc reload updates them in place and publishes the table whole, so a removed npc leaves it, and a template's teach
+classes are replaced, not appended. The live parts leave their static tables: the GMs in the world are `GmListTable`,
+split from `AdminData` (the GM list packets are built by their callers, since only the p267 adapter references server
+packets), the spawned fences keep `FenceData` a single writer, and `HtmCache` is a single writer too, since its lazy
+mode fills it on reads and an admin reloads single pages. Access levels are read off the loop by the mail repository
+(`isGm` of a receiver row): an immutable map behind a plain field gives that reader the previous levels at worst.
+Geodata stays unchecked static data although an admin edits cells and reloads a region on the loop: a geodata read
+sits on every movement and sight check, and a region reload builds a new region and replaces it only once it parsed.
+Reloads that changed live state are fixed with it: the enchant group reload raised the maximum enchant by one, the
+enchant HP bonus reload attached the bonus a second time, the enchant group reload dropped every enchant route and the
+skill reload kept removed ones, the macro presets and the secondary auth settings survived their removal, the generic
+clan id and the door templates were never reset, and a buy list reload left the old products restocking over the stock
+the new ones loaded. Lookups go from concurrent or plain hash maps to immutable maps and from a volatile array read
+to a plain one, with no check and no allocation added, so D7 has no JMH A/B. Reloads that respawn world objects are
+left as bugs ([#266](https://github.com/l2nx/nx-l2/issues/266) doors,
+[#267](https://github.com/l2nx/nx-l2/issues/267) static objects, [#268](https://github.com/l2nx/nx-l2/issues/268)
+spawns). Rejected: `Map.copyOf` for every table (iteration order); one `AdminData` with an unchecked live GM list
+inside a static table.
+
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:
 
@@ -723,7 +755,7 @@ a real-client run follows when the relay is free:
 | D4  | managers: territory war, block checker, anti-feed, captcha, rebirth, clan hall auctions and the rest             | [#160](https://github.com/l2nx/nx-l2/issues/160)                                                   |
 | D5  | mechanics: `Quest`, `Hero`, `Olympiad`, sieges, Seven Signs, skills and `Calculator`, `BuffFinishTask`, products | [#86](https://github.com/l2nx/nx-l2/issues/86)                                                     |
 | D6  | live tables                                                                                                      | [#227](https://github.com/l2nx/nx-l2/issues/227)                                                   |
-| D7  | static data tables, immutable after load                                                                         | -                                                                                                  |
+| D7  | static data tables, immutable after load                                                                         | [#270](https://github.com/l2nx/nx-l2/issues/270)                                                   |
 | D8  | handlers, AI, community board, utilities, scripts                                                                | -                                                                                                  |
 | D9  | allowlist pinned, store empty, PMD removed, this section and the roadmap rewritten as done                       | -                                                                                                  |
 

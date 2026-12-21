@@ -22,8 +22,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 /**
  * This class handles RequestGmLista packet triggered by /gmlist command
@@ -40,6 +42,19 @@ public class RequestGmList extends ClientPacket {
             return;
         }
 
-        AdminData.getInstance().sendListToPlayer(player);
+        final GmListTable gms = GmListTable.getInstance();
+        if (!gms.isGmOnline(player.isGM())) {
+            player.sendPacket(
+                    SystemMessageId
+                            .THERE_ARE_NO_GMS_CURRENTLY_VISIBLE_IN_THE_PUBLIC_LIST_AS_THEY_MAY_BE_PERFORMING_OTHER_FUNCTIONS_AT_THE_MOMENT);
+            return;
+        }
+
+        player.sendPacket(SystemMessageId.GM_LIST);
+        for (String name : gms.getAllGmNames(player.isGM())) {
+            final SystemMessage sm = new SystemMessage(SystemMessageId.GM_C1);
+            sm.addString(name);
+            player.sendPacket(sm);
+        }
     }
 }

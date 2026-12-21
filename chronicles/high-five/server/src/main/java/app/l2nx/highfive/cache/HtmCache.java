@@ -22,31 +22,30 @@
  */
 package app.l2nx.highfive.cache;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Layane, Mobius
  */
 @Slf4j
+@SingleWriter
 public class HtmCache {
 
-    private static final Map<String, String> HTML_CACHE =
-            GeneralConfig.HTM_CACHE ? new HashMap<>() : new ConcurrentHashMap<>();
+    private final Map<String, String> htmlCache = new HashMap<>();
 
-    @Getter
     private int loadedFiles;
 
     private long bytesBuffLen;
@@ -56,10 +55,12 @@ public class HtmCache {
     }
 
     public void reload() {
+        WorldPartition.assertOwner();
         reload(ServerConfig.DATAPACK_ROOT);
     }
 
     public void reload(File file) {
+        WorldPartition.assertOwner();
         if (GeneralConfig.HTM_CACHE) {
             log.info("Html cache start...");
             parseDir(file);
@@ -68,7 +69,7 @@ public class HtmCache {
                     String.format("%.3f", getMemoryUsage()),
                     loadedFiles);
         } else {
-            HTML_CACHE.clear();
+            htmlCache.clear();
             loadedFiles = 0;
             bytesBuffLen = 0;
             log.info("Cache[HTML]: Running lazy cache.");
@@ -76,11 +77,18 @@ public class HtmCache {
     }
 
     public void reloadPath(File file) {
+        WorldPartition.assertOwner();
         parseDir(file);
         log.info("Cache[HTML]: Reloaded specified path.");
     }
 
+    public int getLoadedFiles() {
+        WorldPartition.assertOwner();
+        return loadedFiles;
+    }
+
     public double getMemoryUsage() {
+        WorldPartition.assertOwner();
         return (float) bytesBuffLen / 1048576;
     }
 
@@ -98,6 +106,7 @@ public class HtmCache {
     }
 
     public String loadFile(File file) {
+        WorldPartition.assertOwner();
         if ((file == null) || !file.isFile()) {
             return null;
         }
@@ -128,7 +137,7 @@ public class HtmCache {
                 log.warn("HTML encoding check: File {} contains non ASCII content.", filePath);
             }
 
-            final String oldContent = HTML_CACHE.put(filePath, content);
+            final String oldContent = htmlCache.put(filePath, content);
             if (oldContent == null) {
                 bytesBuffLen += bytes;
                 loadedFiles++;
@@ -143,6 +152,7 @@ public class HtmCache {
     }
 
     public String getHtm(Player player, String path) {
+        WorldPartition.assertOwner();
         // Some page names come from client bypasses, a parent segment would leave the html folders.
         if (path.contains("..")) {
             log.warn("Refused path {} requested by {}.", path, player);
@@ -151,7 +161,7 @@ public class HtmCache {
 
         final String prefix = player != null ? player.getHtmlPrefix() : "";
         String newPath = prefix + path;
-        String content = HTML_CACHE.get(newPath);
+        String content = htmlCache.get(newPath);
         if (!GeneralConfig.HTM_CACHE && (content == null)) {
             content = loadFile(new File(ServerConfig.DATAPACK_ROOT, newPath));
             if (content == null) {
@@ -161,7 +171,7 @@ public class HtmCache {
 
         // In case localisation does not exist try the default path.
         if ((content == null) && !prefix.contentEquals("")) {
-            content = HTML_CACHE.get(path);
+            content = htmlCache.get(path);
             newPath = path;
         }
 
@@ -173,10 +183,12 @@ public class HtmCache {
     }
 
     public boolean contains(String path) {
-        return HTML_CACHE.containsKey(path);
+        WorldPartition.assertOwner();
+        return htmlCache.containsKey(path);
     }
 
     public static HtmCache getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

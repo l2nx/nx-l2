@@ -35,7 +35,8 @@ import org.w3c.dom.NamedNodeMap;
 @Slf4j
 public class ExperienceLossData implements IXmlReader {
 
-    private final double[] levelPercentLost = new double[PlayerConfig.PLAYER_MAXIMUM_LEVEL];
+    private double[] levelPercentLost;
+    private double[] loadingLevelPercentLost;
 
     protected ExperienceLossData() {
         load();
@@ -43,8 +44,11 @@ public class ExperienceLossData implements IXmlReader {
 
     @Override
     public void load() {
-        Arrays.fill(levelPercentLost, 1d);
+        loadingLevelPercentLost = new double[PlayerConfig.PLAYER_MAXIMUM_LEVEL];
+        Arrays.fill(loadingLevelPercentLost, 1d);
         parseDatapackFile("data/stats/players/experienceLoss.xml");
+        levelPercentLost = loadingLevelPercentLost;
+        loadingLevelPercentLost = null;
         log.info("Loaded {} levels.", (levelPercentLost.length - 1));
     }
 
@@ -60,7 +64,7 @@ public class ExperienceLossData implements IXmlReader {
                         return;
                     }
 
-                    levelPercentLost[level] = parseDouble(attrs, "val");
+                    loadingLevelPercentLost[level] = parseDouble(attrs, "val");
                 }));
     }
 

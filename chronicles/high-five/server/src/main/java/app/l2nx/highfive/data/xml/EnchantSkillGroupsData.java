@@ -48,8 +48,11 @@ public class EnchantSkillGroupsData implements IXmlReader {
     public static final int CHANGE_ENCHANT_BOOK = 9626;
     public static final int UNTRAIN_ENCHANT_BOOK = 9625;
 
-    private final Map<Integer, EnchantSkillGroup> enchantSkillGroups = new HashMap<>();
-    private final Map<Integer, EnchantSkillLearn> enchantSkillTrees = new HashMap<>();
+    private Map<Integer, EnchantSkillGroup> enchantSkillGroups = Map.of();
+    private Map<Integer, EnchantSkillGroup> loadingEnchantSkillGroups;
+
+    private Map<Integer, EnchantSkillLearn> enchantSkillTrees = Map.of();
+    private Map<Integer, EnchantSkillLearn> loadingEnchantSkillTrees;
 
     /**
      * Instantiates a new enchant groups table.
@@ -60,9 +63,10 @@ public class EnchantSkillGroupsData implements IXmlReader {
 
     @Override
     public void load() {
-        enchantSkillGroups.clear();
-        enchantSkillTrees.clear();
+        loadingEnchantSkillGroups = new HashMap<>();
         parseDatapackFile("data/EnchantSkillGroups.xml");
+        enchantSkillGroups = Map.copyOf(loadingEnchantSkillGroups);
+        loadingEnchantSkillGroups = null;
         int routes = 0;
         for (EnchantSkillGroup group : enchantSkillGroups.values()) {
             routes += group.getEnchantGroupDetails().size();
@@ -79,10 +83,10 @@ public class EnchantSkillGroupsData implements IXmlReader {
                     if ("group".equalsIgnoreCase(d.getNodeName())) {
                         NamedNodeMap attrs = d.getAttributes();
                         final int id = parseInteger(attrs, "id");
-                        EnchantSkillGroup group = enchantSkillGroups.get(id);
+                        EnchantSkillGroup group = loadingEnchantSkillGroups.get(id);
                         if (group == null) {
                             group = new EnchantSkillGroup(id);
-                            enchantSkillGroups.put(id, group);
+                            loadingEnchantSkillGroups.put(id, group);
                         }
 
                         for (Node b = d.getFirstChild(); b != null; b = b.getNextSibling()) {
@@ -103,6 +107,13 @@ public class EnchantSkillGroupsData implements IXmlReader {
         }
     }
 
+    public void loadRoutes(Runnable skillLoad) {
+        loadingEnchantSkillTrees = new HashMap<>();
+        skillLoad.run();
+        enchantSkillTrees = Map.copyOf(loadingEnchantSkillTrees);
+        loadingEnchantSkillTrees = null;
+    }
+
     /**
      * Adds the new route for skill.
      * @param skillId the skill id
@@ -112,10 +123,10 @@ public class EnchantSkillGroupsData implements IXmlReader {
      * @return the int
      */
     public int addNewRouteForSkill(int skillId, int maxLvL, int route, int group) {
-        EnchantSkillLearn enchantableSkill = enchantSkillTrees.get(skillId);
+        EnchantSkillLearn enchantableSkill = loadingEnchantSkillTrees.get(skillId);
         if (enchantableSkill == null) {
             enchantableSkill = new EnchantSkillLearn(skillId, maxLvL);
-            enchantSkillTrees.put(skillId, enchantableSkill);
+            loadingEnchantSkillTrees.put(skillId, enchantableSkill);
         }
 
         final EnchantSkillGroup groupData = enchantSkillGroups.get(group);

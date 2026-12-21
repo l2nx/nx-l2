@@ -10,14 +10,15 @@ import java.io.File;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
-import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.TreeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
 @Slf4j
 public class GrandBossData implements IXmlReader {
 
-    private final Map<Integer, GrandBossSpawn> bosses = new ConcurrentSkipListMap<>();
+    private Map<Integer, GrandBossSpawn> bosses = Map.of();
+    private Map<Integer, GrandBossSpawn> loadingBosses;
 
     protected GrandBossData() {
         load();
@@ -25,8 +26,10 @@ public class GrandBossData implements IXmlReader {
 
     @Override
     public void load() {
-        bosses.clear();
+        loadingBosses = new TreeMap<>();
         parseDatapackFile("data/GrandBosses.xml");
+        bosses = Collections.unmodifiableMap(loadingBosses);
+        loadingBosses = null;
         log.info("Loaded {} grand bosses.", bosses.size());
     }
 
@@ -37,12 +40,12 @@ public class GrandBossData implements IXmlReader {
                 "list",
                 listNode -> forEach(listNode, "boss", bossNode -> {
                     final GrandBossSpawn boss = GrandBossSpawn.of(new StatSet(parseAttributes(bossNode)));
-                    bosses.put(boss.npcId(), boss);
+                    loadingBosses.put(boss.npcId(), boss);
                 }));
     }
 
     public Collection<GrandBossSpawn> getBosses() {
-        return Collections.unmodifiableCollection(bosses.values());
+        return bosses.values();
     }
 
     public GrandBossSpawn getBoss(int npcId) {

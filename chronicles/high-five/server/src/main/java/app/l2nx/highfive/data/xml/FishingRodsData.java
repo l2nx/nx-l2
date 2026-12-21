@@ -38,7 +38,8 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class FishingRodsData implements IXmlReader {
-    private final Map<Integer, FishingRod> fishingRods = new HashMap<>();
+    private Map<Integer, FishingRod> fishingRods = Map.of();
+    private Map<Integer, FishingRod> loadingFishingRods;
 
     /**
      * Instantiates a new fishing rods data.
@@ -49,8 +50,10 @@ public class FishingRodsData implements IXmlReader {
 
     @Override
     public void load() {
-        fishingRods.clear();
+        loadingFishingRods = new HashMap<>();
         parseDatapackFile("data/stats/fishing/fishingRods.xml");
+        fishingRods = Map.copyOf(loadingFishingRods);
+        loadingFishingRods = null;
         log.info("Loaded {} fishing rods.", fishingRods.size());
     }
 
@@ -68,7 +71,7 @@ public class FishingRodsData implements IXmlReader {
                         }
 
                         final FishingRod fishingRod = new FishingRod(set);
-                        fishingRods.put(fishingRod.getFishingRodItemId(), fishingRod);
+                        loadingFishingRods.put(fishingRod.getFishingRodItemId(), fishingRod);
                     }
                 }
             }

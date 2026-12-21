@@ -85,6 +85,12 @@ public class BuyListTaskManager {
         products.put(product, endTime);
     }
 
+    public void clear() {
+        WorldPartition.assertOwner();
+        products.clear();
+        pendingUpdates.clear();
+    }
+
     public long getRestockDelay(Product product) {
         WorldPartition.assertOwner();
         return products.getLong(product);

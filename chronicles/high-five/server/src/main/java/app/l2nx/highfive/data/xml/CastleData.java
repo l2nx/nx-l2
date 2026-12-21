@@ -13,14 +13,15 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.TreeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
 @Slf4j
 public class CastleData implements IXmlReader {
 
-    private final Map<Integer, CastleTemplate> castles = new ConcurrentSkipListMap<>();
+    private Map<Integer, CastleTemplate> castles = Map.of();
+    private Map<Integer, CastleTemplate> loadingCastles;
 
     protected CastleData() {
         load();
@@ -28,8 +29,10 @@ public class CastleData implements IXmlReader {
 
     @Override
     public void load() {
-        castles.clear();
+        loadingCastles = new TreeMap<>();
         parseDatapackFile("data/Castles.xml");
+        castles = Collections.unmodifiableMap(loadingCastles);
+        loadingCastles = null;
         log.info("Loaded {} castles.", castles.size());
     }
 
@@ -46,12 +49,12 @@ public class CastleData implements IXmlReader {
                             guardNode -> siegeGuards.add(SiegeGuardSpawn.of(new StatSet(parseAttributes(guardNode)))));
                     final CastleTemplate castle =
                             CastleTemplate.of(new StatSet(parseAttributes(castleNode)), siegeGuards);
-                    castles.put(castle.id(), castle);
+                    loadingCastles.put(castle.id(), castle);
                 }));
     }
 
     public Collection<CastleTemplate> getCastles() {
-        return Collections.unmodifiableCollection(castles.values());
+        return castles.values();
     }
 
     public CastleTemplate getCastle(int castleId) {

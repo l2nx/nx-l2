@@ -47,7 +47,7 @@ public class Region implements IRegion {
         load(bb);
     }
 
-    public void load(ByteBuffer bb) {
+    private void load(ByteBuffer bb) {
         for (int blockOffset = 0; blockOffset < IRegion.REGION_BLOCKS; blockOffset++) {
             final int blockType = bb.get();
             switch (blockType) {

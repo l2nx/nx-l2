@@ -25,6 +25,7 @@ package app.l2nx.highfive.data.xml;
 import app.l2nx.highfive.mechanics.fishing.FishingMonster;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +39,8 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class FishingMonstersData implements IXmlReader {
-    private final Map<Integer, FishingMonster> fishingMonstersData = new HashMap<>();
+    private Map<Integer, FishingMonster> fishingMonstersData = Map.of();
+    private Map<Integer, FishingMonster> loadingFishingMonstersData;
 
     /**
      * Instantiates a new fishing monsters data.
@@ -49,8 +51,11 @@ public class FishingMonstersData implements IXmlReader {
 
     @Override
     public void load() {
-        fishingMonstersData.clear();
+        loadingFishingMonstersData = new HashMap<>();
         parseDatapackFile("data/stats/fishing/fishingMonsters.xml");
+        // A view, not Map.copyOf: the first match of getFishingMonster keeps an order independent of the JVM run.
+        fishingMonstersData = Collections.unmodifiableMap(loadingFishingMonstersData);
+        loadingFishingMonstersData = null;
         log.info("Loaded {} fishing monsters.", fishingMonstersData.size());
     }
 
@@ -68,7 +73,7 @@ public class FishingMonstersData implements IXmlReader {
                         }
 
                         final FishingMonster fishingMonster = new FishingMonster(set);
-                        fishingMonstersData.put(fishingMonster.getFishingMonsterId(), fishingMonster);
+                        loadingFishingMonstersData.put(fishingMonster.getFishingMonsterId(), fishingMonster);
                     }
                 }
             }

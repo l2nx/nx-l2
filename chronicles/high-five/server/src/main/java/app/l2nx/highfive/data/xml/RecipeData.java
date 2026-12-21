@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,8 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class RecipeData implements IXmlReader {
-    private final Map<Integer, RecipeList> recipes = new HashMap<>();
+    private Map<Integer, RecipeList> recipes = Map.of();
+    private Map<Integer, RecipeList> loadingRecipes;
 
     /**
      * Instantiates a new recipe data.
@@ -51,8 +53,11 @@ public class RecipeData implements IXmlReader {
 
     @Override
     public void load() {
-        recipes.clear();
+        loadingRecipes = new HashMap<>();
         parseDatapackFile("data/Recipes.xml");
+        // A view, not Map.copyOf: getRecipeByItemId returns the first match, so order must not vary per JVM run.
+        recipes = Collections.unmodifiableMap(loadingRecipes);
+        loadingRecipes = null;
         log.info("Loaded {} recipes.", recipes.size());
     }
 
@@ -201,7 +206,7 @@ public class RecipeData implements IXmlReader {
                             recipeList.addAltStatChange(recipeAltStatChange);
                         }
 
-                        recipes.put(id, recipeList);
+                        loadingRecipes.put(id, recipeList);
                     }
                 }
             }

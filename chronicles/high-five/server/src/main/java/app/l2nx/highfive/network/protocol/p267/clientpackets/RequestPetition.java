@@ -20,7 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -57,7 +57,7 @@ public class RequestPetition extends ClientPacket {
             return;
         }
 
-        if (!AdminData.getInstance().isGmOnline(false)) {
+        if (!GmListTable.getInstance().isGmOnline(false)) {
             player.sendPacket(
                     SystemMessageId
                             .THERE_ARE_NO_GMS_CURRENTLY_VISIBLE_IN_THE_PUBLIC_LIST_AS_THEY_MAY_BE_PERFORMING_OTHER_FUNCTIONS_AT_THE_MOMENT);

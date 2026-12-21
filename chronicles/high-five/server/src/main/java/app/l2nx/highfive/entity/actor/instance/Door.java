@@ -93,10 +93,6 @@ public class Door extends Creature {
         open = template.isOpenByDefault();
         attackableDoor = template.isAttackable();
         targetable = template.isTargetable();
-        if (getGroupName() != null) {
-            DoorData.addDoorGroup(getGroupName(), getId());
-        }
-
         if (isOpenableByTime()) {
             startTimerOpen();
         }
@@ -465,7 +461,7 @@ public class Door extends Creature {
     }
 
     private void manageGroupOpen(boolean open, String groupName) {
-        final Set<Integer> set = DoorData.getDoorsByGroup(groupName);
+        final Set<Integer> set = DoorData.getInstance().getDoorsByGroup(groupName);
         Door first = null;
         for (Integer id : set) {
             final Door door = getSiblingDoor(id);

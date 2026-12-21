@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
-import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +38,7 @@ public class AdminGm implements IAdminCommandHandler {
     @Override
     public boolean onCommand(String command, Player activeChar) {
         if (command.equals("admin_gm") && activeChar.isGM()) {
-            AdminData.getInstance().deleteGm(activeChar);
+            GmListTable.getInstance().deleteGm(activeChar);
             activeChar.setAccessLevel(0);
             activeChar.sendSysMessage("You no longer have GM status.");
             log.info("GM: {}({}) turned his GM status off", activeChar.getName(), activeChar.getObjectId());

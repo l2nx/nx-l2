@@ -24,20 +24,13 @@ package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.holders.AccessRight;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
@@ -50,11 +43,11 @@ public class AdminData implements IXmlReader {
 
     private static final AccessLevel UNDEFINED = new AccessLevel();
 
-    // Read off the loop too (a mail transaction asks whether a receiver is a GM), so a load publishes a new map whole.
-    private volatile Map<Integer, AccessLevel> accessLevels = Map.of();
+    // Read off the loop too (mail GM check): a plain field is safe because the published map is immutable.
+    private Map<Integer, AccessLevel> accessLevels = Map.of();
+    private Map<String, AccessRight> adminCommandAccessRights = Map.of();
     private Map<Integer, AccessLevel> parsedLevels;
-    private final Map<String, AccessRight> adminCommandAccessRights = new LinkedHashMap<>();
-    private final Map<Player, Boolean> gmList = new ConcurrentHashMap<>();
+    private Map<String, AccessRight> parsedCommandAccessRights;
     private int highestLevel = 0;
 
     protected AdminData() {
@@ -62,16 +55,18 @@ public class AdminData implements IXmlReader {
     }
 
     @Override
-    public synchronized void load() {
+    public void load() {
         parsedLevels = new HashMap<>();
-        adminCommandAccessRights.clear();
+        parsedCommandAccessRights = new LinkedHashMap<>();
 
         parseDatapackFile("config/AccessLevels.xml");
-        accessLevels = Map.copyOf(parsedLevels);
-        parsedLevels = null;
-        log.info("Loaded {} access levels.", accessLevels.size());
-
         parseDatapackFile("config/AdminCommands.xml");
+        highestLevel = parsedLevels.isEmpty() ? 0 : Collections.max(parsedLevels.keySet());
+        accessLevels = Map.copyOf(parsedLevels);
+        adminCommandAccessRights = Collections.unmodifiableMap(parsedCommandAccessRights);
+        parsedLevels = null;
+        parsedCommandAccessRights = null;
+        log.info("Loaded {} access levels.", accessLevels.size());
         log.info("Loaded {} access commands.", adminCommandAccessRights.size());
     }
 
@@ -84,17 +79,13 @@ public class AdminData implements IXmlReader {
                         case "access": {
                             final StatSet set = new StatSet(parseAttributes(d));
                             final AccessLevel level = new AccessLevel(set);
-                            if (level.getLevel() > highestLevel) {
-                                highestLevel = level.getLevel();
-                            }
-
                             parsedLevels.put(level.getLevel(), level);
                             break;
                         }
                         case "admin": {
                             final StatSet set = new StatSet(parseAttributes(d));
                             final AccessRight command = new AccessRight(set);
-                            adminCommandAccessRights.put(command.getCommand(), command);
+                            parsedCommandAccessRights.put(command.getCommand(), command);
                             break;
                         }
                     }
@@ -127,20 +118,18 @@ public class AdminData implements IXmlReader {
     }
 
     public boolean hasAccess(String adminCommand, AccessLevel accessLevel) {
-        AccessRight accessRight = adminCommandAccessRights.get(adminCommand);
+        final AccessRight accessRight = adminCommandAccessRights.get(adminCommand);
         if (accessRight == null) {
-            // Trying to avoid the spam for next time when the GM would try to use the same command.
             if ((accessLevel.getLevel() > 0) && (accessLevel.getLevel() == highestLevel)) {
-                accessRight = new AccessRight(adminCommand, "", true, accessLevel.getLevel());
-                adminCommandAccessRights.put(accessRight.getCommand(), accessRight);
                 log.info(
-                        "No rights defined for admin command {} auto setting accesslevel: {} !",
+                        "No rights defined for admin command {}, allowed to the master access level {}.",
                         adminCommand,
                         accessLevel.getLevel());
-            } else {
-                log.info("No rights defined for admin command {} !", adminCommand);
-                return false;
+                return true;
             }
+
+            log.info("No rights defined for admin command {} !", adminCommand);
+            return false;
         }
 
         return accessRight.hasAccess(accessLevel);
@@ -148,81 +137,7 @@ public class AdminData implements IXmlReader {
 
     public boolean requireConfirm(String command) {
         final AccessRight accessRight = adminCommandAccessRights.get(command);
-        if (accessRight == null) {
-            log.info("No rights defined for admin command {}.", command);
-            return false;
-        }
-
-        return accessRight.requireConfirm();
-    }
-
-    public Collection<Player> getAllGms(boolean includeHidden) {
-        final List<Player> result = new ArrayList<>();
-        for (Entry<Player, Boolean> entry : gmList.entrySet()) {
-            if (includeHidden || !entry.getValue()) {
-                result.add(entry.getKey());
-            }
-        }
-
-        return result;
-    }
-
-    public Collection<String> getAllGmNames(boolean includeHidden) {
-        final List<String> result = new ArrayList<>();
-        for (Entry<Player, Boolean> entry : gmList.entrySet()) {
-            if (!entry.getValue()) {
-                result.add(entry.getKey().getName());
-            } else if (includeHidden) {
-                result.add(entry.getKey().getName() + " (invis)");
-            }
-        }
-
-        return result;
-    }
-
-    public void addGm(Player player, boolean hidden) {
-        gmList.put(player, hidden);
-    }
-
-    public void deleteGm(Player player) {
-        gmList.remove(player);
-    }
-
-    public boolean isGmOnline(boolean includeHidden) {
-        for (Entry<Player, Boolean> entry : gmList.entrySet()) {
-            if (includeHidden || !entry.getValue()) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public void sendListToPlayer(Player player) {
-        if (isGmOnline(player.isGM())) {
-            player.sendPacket(SystemMessageId.GM_LIST);
-            for (String name : getAllGmNames(player.isGM())) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.GM_C1);
-                sm.addString(name);
-                player.sendPacket(sm);
-            }
-        } else {
-            player.sendPacket(
-                    SystemMessageId
-                            .THERE_ARE_NO_GMS_CURRENTLY_VISIBLE_IN_THE_PUBLIC_LIST_AS_THEY_MAY_BE_PERFORMING_OTHER_FUNCTIONS_AT_THE_MOMENT);
-        }
-    }
-
-    public void broadcastToGMs(ServerPacket packet) {
-        for (Player player : getAllGms(true)) {
-            player.sendPacket(packet);
-        }
-    }
-
-    public void broadcastMessageToGMs(String message) {
-        for (Player player : getAllGms(true)) {
-            player.sendMessage(message);
-        }
+        return (accessRight == null) || accessRight.requireConfirm();
     }
 
     public Collection<AccessRight> getAdminCommandAccessRights() {

@@ -27,6 +27,7 @@ import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +40,8 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class PrimeShopData implements IXmlReader {
-    private final Map<Integer, PrimeShopProductHolder> products = new HashMap<>();
+    private Map<Integer, PrimeShopProductHolder> products = Map.of();
+    private Map<Integer, PrimeShopProductHolder> loadingProducts;
 
     protected PrimeShopData() {
         load();
@@ -47,13 +49,16 @@ public class PrimeShopData implements IXmlReader {
 
     @Override
     public void load() {
-        products.clear();
-
         if (!GeneralConfig.ENABLE_PRIME_SHOP) {
+            products = Map.of();
             return;
         }
 
+        loadingProducts = new HashMap<>();
         parseDatapackFile("data/PrimeShop.xml");
+        // A view, not Map.copyOf: the product list packet keeps an order independent of the JVM run.
+        products = Collections.unmodifiableMap(loadingProducts);
+        loadingProducts = null;
     }
 
     @Override
@@ -78,13 +83,13 @@ public class PrimeShopData implements IXmlReader {
                                 set.getInt("points"),
                                 set.getInt("item"),
                                 set.getInt("count"));
-                        products.put(set.getInt("id"), product);
+                        loadingProducts.put(set.getInt("id"), product);
                     }
                 }
             }
         }
 
-        log.info("Loaded {} products.", products.size());
+        log.info("Loaded {} products.", loadingProducts.size());
     }
 
     public Collection<PrimeShopProductHolder> getAllItems() {

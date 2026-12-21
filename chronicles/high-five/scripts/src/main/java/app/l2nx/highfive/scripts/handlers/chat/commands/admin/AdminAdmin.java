@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
-import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
@@ -78,11 +78,11 @@ public class AdminAdmin implements IAdminCommandHandler {
         } else if (command.equals("admin_config_server")) {
             showConfigPage(activeChar);
         } else if (command.startsWith("admin_gmliston")) {
-            AdminData.getInstance().addGm(activeChar, false);
+            GmListTable.getInstance().addGm(activeChar, false);
             activeChar.sendSysMessage("Registered into GM list.");
             AdminHtml.showAdminHtml(activeChar, "gm_menu.htm");
         } else if (command.startsWith("admin_gmlistoff")) {
-            AdminData.getInstance().addGm(activeChar, true);
+            GmListTable.getInstance().addGm(activeChar, true);
             activeChar.sendSysMessage("Removed from GM list.");
             AdminHtml.showAdminHtml(activeChar, "gm_menu.htm");
         } else if (command.startsWith("admin_silence")) {

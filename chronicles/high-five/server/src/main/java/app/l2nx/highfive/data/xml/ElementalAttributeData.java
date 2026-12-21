@@ -37,7 +37,8 @@ import org.w3c.dom.Document;
  */
 @Slf4j
 public class ElementalAttributeData implements IXmlReader {
-    private static final Map<Integer, ElementalItemHolder> ELEMENTAL_ITEMS = new HashMap<>();
+    private Map<Integer, ElementalItemHolder> elementalItems = Map.of();
+    private Map<Integer, ElementalItemHolder> loadingElementalItems;
 
     protected ElementalAttributeData() {
         load();
@@ -45,9 +46,11 @@ public class ElementalAttributeData implements IXmlReader {
 
     @Override
     public void load() {
-        ELEMENTAL_ITEMS.clear();
+        loadingElementalItems = new HashMap<>();
         parseDatapackFile("data/ElementalAttributeData.xml");
-        log.info("Loaded {} elemental attribute items.", ELEMENTAL_ITEMS.size());
+        elementalItems = Map.copyOf(loadingElementalItems);
+        loadingElementalItems = null;
+        log.info("Loaded {} elemental attribute items.", elementalItems.size());
     }
 
     @Override
@@ -92,13 +95,13 @@ public class ElementalAttributeData implements IXmlReader {
                         }
                     }
 
-                    ELEMENTAL_ITEMS.put(
+                    loadingElementalItems.put(
                             id, new ElementalItemHolder(id, elementalId, set.getEnum("type", ElementalItemType.class)));
                 }));
     }
 
     public ElementalItemHolder getElementalItem(int itemId) {
-        return ELEMENTAL_ITEMS.get(itemId);
+        return elementalItems.get(itemId);
     }
 
     public static ElementalAttributeData getInstance() {

@@ -29,10 +29,11 @@ import app.l2nx.highfive.util.DocumentBase;
 import app.l2nx.highfive.util.DocumentSkill;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
@@ -42,9 +43,9 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 @Slf4j
 public class SkillData {
 
-    private final Map<Integer, Skill> skillsByHash = new ConcurrentHashMap<>();
-    private final Map<Integer, Integer> maxSkillLevels = new ConcurrentHashMap<>();
-    private final Set<Integer> enchantable = ConcurrentHashMap.newKeySet();
+    private Map<Integer, Skill> skillsByHash = Map.of();
+    private Map<Integer, Integer> maxSkillLevels = Map.of();
+    private Set<Integer> enchantable = Set.of();
     private final List<File> skillFiles = new ArrayList<>();
 
     protected SkillData() {
@@ -74,30 +75,28 @@ public class SkillData {
     }
 
     private void load() {
-        final Map<Integer, Skill> temp = new ConcurrentHashMap<>();
-        loadAllSkills(temp);
+        final Map<Integer, Skill> loadedSkills = new HashMap<>();
+        EnchantSkillGroupsData.getInstance().loadRoutes(() -> loadAllSkills(loadedSkills));
 
-        skillsByHash.clear();
-        skillsByHash.putAll(temp);
-
-        maxSkillLevels.clear();
-        enchantable.clear();
-        for (Skill skill : skillsByHash.values()) {
+        final Map<Integer, Integer> loadedMaxLevels = new HashMap<>();
+        final Set<Integer> loadedEnchantable = new HashSet<>();
+        for (Skill skill : loadedSkills.values()) {
             final int skillId = skill.getId();
             final int skillLevel = skill.getLevel();
             if (skillLevel > 99) {
-                if (!enchantable.contains(skillId)) {
-                    enchantable.add(skillId);
-                }
+                loadedEnchantable.add(skillId);
                 continue;
             }
 
             // Only non-enchanted skills.
-            final int maxLevel = getMaxLevel(skillId);
-            if (skillLevel > maxLevel) {
-                maxSkillLevels.put(skillId, skillLevel);
+            if (skillLevel > loadedMaxLevels.getOrDefault(skillId, 0)) {
+                loadedMaxLevels.put(skillId, skillLevel);
             }
         }
+
+        skillsByHash = Map.copyOf(loadedSkills);
+        maxSkillLevels = Map.copyOf(loadedMaxLevels);
+        enchantable = Set.copyOf(loadedEnchantable);
     }
 
     public List<Skill> loadSkills(File file) {

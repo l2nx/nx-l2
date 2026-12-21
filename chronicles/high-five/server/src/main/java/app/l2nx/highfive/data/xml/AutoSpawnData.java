@@ -9,16 +9,15 @@ import app.l2nx.highfive.data.holders.SpawnPoint;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
 @Slf4j
 public class AutoSpawnData implements IXmlReader {
 
-    private final List<AutoSpawnGroup> groups = new CopyOnWriteArrayList<>();
+    private List<AutoSpawnGroup> groups = List.of();
+    private List<AutoSpawnGroup> loadingGroups;
 
     protected AutoSpawnData() {
         load();
@@ -26,8 +25,10 @@ public class AutoSpawnData implements IXmlReader {
 
     @Override
     public void load() {
-        groups.clear();
+        loadingGroups = new ArrayList<>();
         parseDatapackFile("data/AutoSpawns.xml");
+        groups = List.copyOf(loadingGroups);
+        loadingGroups = null;
         log.info("Loaded {} auto spawn groups.", groups.size());
     }
 
@@ -51,12 +52,12 @@ public class AutoSpawnData implements IXmlReader {
                         return;
                     }
 
-                    groups.add(group);
+                    loadingGroups.add(group);
                 }));
     }
 
     public List<AutoSpawnGroup> getGroups() {
-        return Collections.unmodifiableList(groups);
+        return groups;
     }
 
     public static AutoSpawnData getInstance() {

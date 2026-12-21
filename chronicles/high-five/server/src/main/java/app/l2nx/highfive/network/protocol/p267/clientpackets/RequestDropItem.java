@@ -24,7 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -235,7 +235,7 @@ public class RequestDropItem extends ClientPacket {
             final String msg = "Character (" + player.getName() + ") has dropped (" + dropedItem.getCount()
                     + ")adena at (" + x + "," + y + "," + z + ")";
             log.warn(msg);
-            AdminData.getInstance().broadcastMessageToGMs(msg);
+            GmListTable.getInstance().broadcastMessageToGMs(msg);
         }
     }
 }

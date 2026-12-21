@@ -29,8 +29,9 @@ import app.l2nx.highfive.entity.cubic.conditions.RangeCondition;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
@@ -48,34 +49,32 @@ import org.w3c.dom.Node;
 @Slf4j
 public class CubicData implements IXmlReader {
 
-    private volatile Map<Integer, Map<Integer, CubicTemplate>> cubics = Collections.emptyMap();
-    private volatile Map<Integer, Map<Integer, CubicTemplate>> loadingCubics;
+    private Map<Integer, Map<Integer, CubicTemplate>> cubics = Map.of();
+    private Map<Integer, Map<Integer, CubicTemplate>> loadingCubics;
 
     protected CubicData() {
         load();
     }
 
     @Override
-    public synchronized void load() {
-        final Map<Integer, Map<Integer, CubicTemplate>> loadedCubics = new ConcurrentHashMap<>();
-        loadingCubics = loadedCubics;
-        try {
-            parseDatapackDirectory("data/stats/cubics", true);
-            int count = 0;
-            for (Map<Integer, CubicTemplate> levels : loadedCubics.values()) {
-                count += levels.size();
-            }
-
-            if (count == 0) {
-                log.warn("No cubic templates loaded. Keeping previous data.");
-                return;
-            }
-
-            cubics = loadedCubics;
-            log.info("Loaded {} cubic templates.", count);
-        } finally {
-            loadingCubics = null;
+    public void load() {
+        loadingCubics = new HashMap<>();
+        parseDatapackDirectory("data/stats/cubics", true);
+        final Map<Integer, Map<Integer, CubicTemplate>> loadedCubics = loadingCubics;
+        loadingCubics = null;
+        int count = 0;
+        for (Map<Integer, CubicTemplate> levels : loadedCubics.values()) {
+            count += levels.size();
         }
+
+        if (count == 0) {
+            log.warn("No cubic templates loaded. Keeping previous data.");
+            return;
+        }
+
+        cubics = loadedCubics.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Map.copyOf(entry.getValue())));
+        log.info("Loaded {} cubic templates.", count);
     }
 
     @Override
@@ -114,18 +113,7 @@ public class CubicData implements IXmlReader {
             }
         });
 
-        final Map<Integer, Map<Integer, CubicTemplate>> loadingCubics = this.loadingCubics;
-        if (loadingCubics == null) {
-            log.warn(
-                    "Skipping cubic template outside loading context. cubicId: {} level: {}",
-                    template.getId(),
-                    template.getLevel());
-            return;
-        }
-
-        loadingCubics
-                .computeIfAbsent(template.getId(), key -> new ConcurrentHashMap<>())
-                .put(template.getLevel(), template);
+        loadingCubics.computeIfAbsent(template.getId(), key -> new HashMap<>()).put(template.getLevel(), template);
     }
 
     private void parseConditions(Node conditionsNode, CubicTemplate template, ICubicConditionHolder holder) {

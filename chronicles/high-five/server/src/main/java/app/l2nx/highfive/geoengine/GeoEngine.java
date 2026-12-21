@@ -44,7 +44,7 @@ import java.nio.ByteOrder;
 import java.nio.channels.FileChannel.MapMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -81,14 +81,10 @@ public class GeoEngine {
     /** When the height check in pathing fails on a single cell, accept the move if any NSWE neighbour of that cell has a layer within this many game units of the source Z - the cell is then treated as a continuous-surface gap. */
     private static final int PATH_CONTINUITY_TOLERANCE = 16;
 
-    // Region Management.
-    private static final AtomicReferenceArray<IRegion> REGIONS = new AtomicReferenceArray<>(GEO_REGIONS);
+    private final IRegion[] regions = new IRegion[GEO_REGIONS];
 
     protected GeoEngine() {
-        // Initially set all regions to NullRegion.
-        for (int i = 0; i < GEO_REGIONS; i++) {
-            REGIONS.set(i, NullRegion.INSTANCE);
-        }
+        Arrays.fill(regions, NullRegion.INSTANCE);
 
         int loadedRegions = 0;
         try {
@@ -132,12 +128,10 @@ public class GeoEngine {
     private void loadRegion(Path filePath, int regionX, int regionY) throws IOException {
         final int regionOffset = (regionX * GEO_REGIONS_Y) + regionY;
         try (RandomAccessFile randomAccessFile = new RandomAccessFile(filePath.toFile(), "r")) {
-            REGIONS.set(
-                    regionOffset,
-                    new Region(randomAccessFile
-                            .getChannel()
-                            .map(MapMode.READ_ONLY, 0, randomAccessFile.length())
-                            .order(ByteOrder.LITTLE_ENDIAN)));
+            regions[regionOffset] = new Region(randomAccessFile
+                    .getChannel()
+                    .map(MapMode.READ_ONLY, 0, randomAccessFile.length())
+                    .order(ByteOrder.LITTLE_ENDIAN));
         }
     }
 
@@ -155,36 +149,16 @@ public class GeoEngine {
             return false;
         }
 
-        final int regionOffset = (regionX * GEO_REGIONS_Y) + regionY;
         try {
-            final IRegion region = REGIONS.get(regionOffset);
-            if (region instanceof Region) {
-                final ByteBuffer buffer =
-                        ByteBuffer.wrap(Files.readAllBytes(geoFilePath)).order(ByteOrder.LITTLE_ENDIAN);
-                ((Region) region).load(buffer);
-                log.info("Reloaded region {}_{} from bytes.", regionX, regionY);
-                return true;
-            }
-
-            // Not a real region? fallback load.
-            loadRegion(geoFilePath, regionX, regionY);
-            log.info("Replaced NullRegion with new region {}_{}", regionX, regionY);
+            final Region region =
+                    new Region(ByteBuffer.wrap(Files.readAllBytes(geoFilePath)).order(ByteOrder.LITTLE_ENDIAN));
+            regions[(regionX * GEO_REGIONS_Y) + regionY] = region;
+            log.info("Reloaded region {}_{}.", regionX, regionY);
             return true;
         } catch (Exception e) {
             log.warn("Failed to reload region {}_{}!", regionX, regionY, e);
             return false;
         }
-    }
-
-    /**
-     * Sets a geodata region at the specified coordinates.
-     * @param regionX The X coordinate of the region
-     * @param regionY The Y coordinate of the region
-     * @param region The geodata region to set
-     */
-    public void setRegion(int regionX, int regionY, Region region) {
-        final int regionOffset = (regionX * GEO_REGIONS_Y) + regionY;
-        REGIONS.set(regionOffset, region);
     }
 
     /**
@@ -194,7 +168,7 @@ public class GeoEngine {
      * @return the geodata region
      */
     public IRegion getRegion(int geoX, int geoY) {
-        return REGIONS.get(((geoX / IRegion.REGION_CELLS_X) * GEO_REGIONS_Y) + (geoY / IRegion.REGION_CELLS_Y));
+        return regions[((geoX / IRegion.REGION_CELLS_X) * GEO_REGIONS_Y) + (geoY / IRegion.REGION_CELLS_Y)];
     }
 
     /**

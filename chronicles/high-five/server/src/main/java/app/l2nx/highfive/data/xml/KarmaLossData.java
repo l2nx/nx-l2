@@ -35,7 +35,8 @@ import org.w3c.dom.NamedNodeMap;
 @Slf4j
 public class KarmaLossData implements IXmlReader {
 
-    private final double[] levelModifiers = new double[PlayerConfig.PLAYER_MAXIMUM_LEVEL];
+    private double[] levelModifiers;
+    private double[] loadingLevelModifiers;
 
     protected KarmaLossData() {
         load();
@@ -43,8 +44,11 @@ public class KarmaLossData implements IXmlReader {
 
     @Override
     public void load() {
-        Arrays.fill(levelModifiers, 1d);
+        loadingLevelModifiers = new double[PlayerConfig.PLAYER_MAXIMUM_LEVEL];
+        Arrays.fill(loadingLevelModifiers, 1d);
         parseDatapackFile("data/stats/players/karmaLoss.xml");
+        levelModifiers = loadingLevelModifiers;
+        loadingLevelModifiers = null;
         log.info("Loaded {} modifiers.", (levelModifiers.length - 1));
     }
 
@@ -60,7 +64,7 @@ public class KarmaLossData implements IXmlReader {
                         return;
                     }
 
-                    levelModifiers[level] = parseDouble(attrs, "val");
+                    loadingLevelModifiers[level] = parseDouble(attrs, "val");
                 }));
     }
 

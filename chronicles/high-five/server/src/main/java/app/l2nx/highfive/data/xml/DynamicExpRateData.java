@@ -52,8 +52,10 @@ public class DynamicExpRateData implements IXmlReader {
     @Override
     public void parseDocument(Document document, File file) {
         int count = 0;
-        Arrays.fill(expRates, 1f);
-        Arrays.fill(spRates, 1f);
+        final float[] newExpRates = new float[PlayerConfig.PLAYER_MAXIMUM_LEVEL + 1];
+        final float[] newSpRates = new float[PlayerConfig.PLAYER_MAXIMUM_LEVEL + 1];
+        Arrays.fill(newExpRates, 1f);
+        Arrays.fill(newSpRates, 1f);
 
         for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
             if ("list".equals(n.getNodeName())) {
@@ -64,8 +66,8 @@ public class DynamicExpRateData implements IXmlReader {
                         final float exp = parseFloat(attrs, "exp");
                         final float sp = parseFloat(attrs, "sp");
                         if ((exp != 1) || (sp != 1)) {
-                            expRates[level] = exp;
-                            spRates[level] = sp;
+                            newExpRates[level] = exp;
+                            newSpRates[level] = sp;
                             count++;
                         }
                     }
@@ -73,6 +75,8 @@ public class DynamicExpRateData implements IXmlReader {
             }
         }
 
+        expRates = newExpRates;
+        spRates = newSpRates;
         enabled = count > 0;
         if (enabled) {
             log.info("Loaded dynamic rates for {} levels.", count);

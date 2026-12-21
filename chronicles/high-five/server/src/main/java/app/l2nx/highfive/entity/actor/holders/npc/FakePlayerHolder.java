@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.entity.actor.holders.npc;
 
-import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.util.StatSet;
 import lombok.Getter;
@@ -160,14 +159,5 @@ public class FakePlayerHolder {
         privateStoreType = set.getInt("privateStoreType", 0);
         privateStoreMessage = set.getString("privateStoreMessage", "");
         talkable = set.getBoolean("fakePlayerTalkable", true);
-
-        // Populate FakePlayerData mappings.
-        final String name = set.getString("name", "");
-        FakePlayerData.getInstance().addFakePlayerId(name, set.getInt("id", 0)); // Map name to npcId.
-        final String lowercaseName = name.toLowerCase();
-        FakePlayerData.getInstance().addFakePlayerName(lowercaseName, name); // Map lowercase name to original name.
-        if (talkable) {
-            FakePlayerData.getInstance().addTalkableFakePlayerName(lowercaseName);
-        }
     }
 }

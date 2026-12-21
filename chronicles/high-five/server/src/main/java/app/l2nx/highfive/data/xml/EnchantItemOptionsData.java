@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
@@ -38,16 +39,20 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class EnchantItemOptionsData implements IXmlReader {
-    private final Map<Integer, Map<Integer, EnchantOptions>> data = new HashMap<>();
+    private Map<Integer, Map<Integer, EnchantOptions>> data = Map.of();
+    private Map<Integer, Map<Integer, EnchantOptions>> loadingData;
 
     protected EnchantItemOptionsData() {
         load();
     }
 
     @Override
-    public synchronized void load() {
-        data.clear();
+    public void load() {
+        loadingData = new HashMap<>();
         parseDatapackFile("data/EnchantItemOptions.xml");
+        data = loadingData.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Map.copyOf(entry.getValue())));
+        loadingData = null;
     }
 
     @Override
@@ -77,13 +82,9 @@ public class EnchantItemOptionsData implements IXmlReader {
                                             continue ITEM;
                                         }
 
-                                        Map<Integer, EnchantOptions> data = this.data.get(itemId);
-                                        if (data == null) {
-                                            data = new HashMap<>();
-                                            this.data.put(itemId, data);
-                                        }
-
-                                        data.putIfAbsent(op.getLevel(), op);
+                                        loadingData
+                                                .computeIfAbsent(itemId, key -> new HashMap<>())
+                                                .putIfAbsent(op.getLevel(), op);
 
                                         op.setOption(i, id);
                                     }
@@ -97,7 +98,7 @@ public class EnchantItemOptionsData implements IXmlReader {
             }
         }
 
-        log.info("Loaded {} items and {} options.", this.data.size(), counter);
+        log.info("Loaded {} items and {} options.", loadingData.size(), counter);
     }
 
     /**

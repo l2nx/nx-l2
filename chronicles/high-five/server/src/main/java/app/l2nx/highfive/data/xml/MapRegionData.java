@@ -48,6 +48,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -107,10 +108,11 @@ public class MapRegionData implements IXmlReader {
     }
 
     // Primary region storage - single HashMap for all regions.
-    private final Map<String, RegionData> regions = new HashMap<>();
+    private Map<String, RegionData> regions = Map.of();
+    private Map<String, RegionData> loadingRegions;
 
     // Spatial index for O(1) coordinate-to-region lookups.
-    private final RegionData[][] spatialGrid = new RegionData[GRID_SIZE][GRID_SIZE];
+    private RegionData[][] spatialGrid = new RegionData[GRID_SIZE][GRID_SIZE];
 
     // Cached frequently accessed regions to avoid HashMap lookups.
     private RegionData defaultRespawnRegion;
@@ -122,19 +124,12 @@ public class MapRegionData implements IXmlReader {
 
     @Override
     public void load() {
-        regions.clear();
-
-        // Clear spatial grid.
-        for (int i = 0; i < GRID_SIZE; i++) {
-            for (int j = 0; j < GRID_SIZE; j++) {
-                spatialGrid[i][j] = null;
-            }
-        }
-
+        loadingRegions = new HashMap<>();
         parseDatapackDirectory("data/mapregion", false);
 
-        // Build spatial index after loading all regions.
-        buildSpatialIndex();
+        spatialGrid = buildSpatialIndex(loadingRegions);
+        regions = Collections.unmodifiableMap(loadingRegions);
+        loadingRegions = null;
 
         // Cache frequently accessed regions.
         defaultRespawnRegion = regions.get(DEFAULT_RESPAWN);
@@ -147,18 +142,21 @@ public class MapRegionData implements IXmlReader {
      * Builds spatial grid index for O(1) coordinate lookups.<br>
      * Maps region coordinates directly to grid cells for instant access.
      */
-    private void buildSpatialIndex() {
+    private static RegionData[][] buildSpatialIndex(Map<String, RegionData> regions) {
+        final RegionData[][] grid = new RegionData[GRID_SIZE][GRID_SIZE];
         for (RegionData region : regions.values()) {
             if (region.maps != null) {
                 for (int[] map : region.maps) {
                     final int x = map[0];
                     final int y = map[1];
                     if ((x >= 0) && (x < GRID_SIZE) && (y >= 0) && (y < GRID_SIZE)) {
-                        spatialGrid[x][y] = region;
+                        grid[x][y] = region;
                     }
                 }
             }
         }
+
+        return grid;
     }
 
     @Override
@@ -233,7 +231,7 @@ public class MapRegionData implements IXmlReader {
                             }
                         }
 
-                        regions.put(name, region);
+                        loadingRegions.put(name, region);
                     }
                 }
             }

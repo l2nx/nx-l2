@@ -149,3 +149,10 @@ lists what is open.
 - [#253](https://github.com/l2nx/nx-l2/issues/253) Bot report from an IPv6 client fails in BotReportTable.hashIp
 - [#254](https://github.com/l2nx/nx-l2/issues/254) DeleteCharacterHandlerTest touches world state off the world loop
 - [#255](https://github.com/l2nx/nx-l2/issues/255) Announcement reload keeps the old auto announcement timers running
+- [#266](https://github.com/l2nx/nx-l2/issues/266) Door reload spawns a second set of doors
+- [#267](https://github.com/l2nx/nx-l2/issues/267) Static object reload spawns duplicate static objects
+- [#268](https://github.com/l2nx/nx-l2/issues/268) Spawn reload doubles the npcs of plain spawns
+- [#269](https://github.com/l2nx/nx-l2/issues/269) Spawn data never warns about an unknown npc when fake players are off
+- [#271](https://github.com/l2nx/nx-l2/issues/271) Skill check fails for a class without a skill tree
+- [#272](https://github.com/l2nx/nx-l2/issues/272) Enchant skill group reload disagrees with the route levels of loaded skills
+- [#273](https://github.com/l2nx/nx-l2/issues/273) Admin command rights default a missing description to an empty string

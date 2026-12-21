@@ -37,18 +37,24 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class EnchantItemData implements IXmlReader {
-    private final Map<Integer, EnchantScroll> scrolls = new HashMap<>();
-    private final Map<Integer, EnchantSupportItem> supports = new HashMap<>();
+    private Map<Integer, EnchantScroll> scrolls = Map.of();
+    private Map<Integer, EnchantSupportItem> supports = Map.of();
+    private Map<Integer, EnchantScroll> loadingScrolls;
+    private Map<Integer, EnchantSupportItem> loadingSupports;
 
     public EnchantItemData() {
         load();
     }
 
     @Override
-    public synchronized void load() {
-        scrolls.clear();
-        supports.clear();
+    public void load() {
+        loadingScrolls = new HashMap<>();
+        loadingSupports = new HashMap<>();
         parseDatapackFile("data/EnchantItemData.xml");
+        scrolls = Map.copyOf(loadingScrolls);
+        supports = Map.copyOf(loadingSupports);
+        loadingScrolls = null;
+        loadingSupports = null;
         log.info("Loaded {} enchant scrolls.", scrolls.size());
         log.info("Loaded {} support items.", supports.size());
     }
@@ -79,7 +85,7 @@ public class EnchantItemData implements IXmlReader {
                                 }
                             }
 
-                            scrolls.put(item.getId(), item);
+                            loadingScrolls.put(item.getId(), item);
                         } catch (NullPointerException e) {
                             log.warn("Unexistent enchant scroll: {} defined in enchant data!", set.getString("id"));
                         } catch (IllegalAccessError e) {
@@ -96,7 +102,7 @@ public class EnchantItemData implements IXmlReader {
 
                         try {
                             final EnchantSupportItem item = new EnchantSupportItem(set);
-                            supports.put(item.getId(), item);
+                            loadingSupports.put(item.getId(), item);
                         } catch (NullPointerException e) {
                             log.warn(
                                     "Unexistent enchant support item: {} defined in enchant data!",

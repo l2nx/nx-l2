@@ -25,8 +25,9 @@ package app.l2nx.highfive.data.xml;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.player.ClassInfoHolder;
 import java.io.File;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
@@ -40,7 +41,9 @@ import org.w3c.dom.NamedNodeMap;
 public class ClassListData implements IXmlReader {
 
     @Getter
-    private final Map<PlayerClass, ClassInfoHolder> classList = new ConcurrentHashMap<>();
+    private Map<PlayerClass, ClassInfoHolder> classList = Map.of();
+
+    private Map<PlayerClass, ClassInfoHolder> loadingClassList;
 
     protected ClassListData() {
         load();
@@ -48,8 +51,10 @@ public class ClassListData implements IXmlReader {
 
     @Override
     public void load() {
-        classList.clear();
+        loadingClassList = new EnumMap<>(PlayerClass.class);
         parseDatapackFile("data/stats/players/classList.xml");
+        classList = Collections.unmodifiableMap(loadingClassList);
+        loadingClassList = null;
         log.info("Loaded {} class data.", classList.size());
     }
 
@@ -65,7 +70,7 @@ public class ClassListData implements IXmlReader {
                             ? PlayerClass.getPlayerClass(parseInteger(attrs, "parentClassId"))
                             : null;
                     final String className = parseString(attrs, "name");
-                    classList.put(
+                    loadingClassList.put(
                             playerClass,
                             ClassInfoHolder.builder()
                                     .playerClass(playerClass)

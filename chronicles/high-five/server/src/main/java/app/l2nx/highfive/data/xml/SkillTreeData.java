@@ -42,13 +42,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
@@ -79,47 +79,59 @@ import org.w3c.dom.Node;
 @Slf4j
 public class SkillTreeData implements IXmlReader {
     // ClassId, Map of Skill Hash Code, SkillLearn
-    private final Map<PlayerClass, Map<Integer, SkillLearn>> classSkillTrees = new ConcurrentHashMap<>();
-    private final Map<PlayerClass, Map<Integer, SkillLearn>> completeClassSkillTree = new HashMap<>();
-    private final Map<PlayerClass, Map<Integer, SkillLearn>> transferSkillTrees = new ConcurrentHashMap<>();
+    private Map<PlayerClass, Map<Integer, SkillLearn>> classSkillTrees = Map.of();
+    private Map<PlayerClass, Map<Integer, SkillLearn>> completeClassSkillTree = Map.of();
+    private Map<PlayerClass, Map<Integer, SkillLearn>> transferSkillTrees = Map.of();
 
     // Skill Hash Code, SkillLearn
     @Getter
-    private final Map<Integer, SkillLearn> collectSkillTree = new ConcurrentHashMap<>();
+    private Map<Integer, SkillLearn> collectSkillTree = Map.of();
 
     @Getter
-    private final Map<Integer, SkillLearn> fishingSkillTree = new ConcurrentHashMap<>();
+    private Map<Integer, SkillLearn> fishingSkillTree = Map.of();
 
     @Getter
-    private final Map<Integer, SkillLearn> pledgeSkillTree = new ConcurrentHashMap<>();
+    private Map<Integer, SkillLearn> pledgeSkillTree = Map.of();
 
     @Getter
-    private final Map<Integer, SkillLearn> subClassSkillTree = new ConcurrentHashMap<>();
+    private Map<Integer, SkillLearn> subClassSkillTree = Map.of();
 
     @Getter
-    private final Map<Integer, SkillLearn> subPledgeSkillTree = new ConcurrentHashMap<>();
+    private Map<Integer, SkillLearn> subPledgeSkillTree = Map.of();
 
     @Getter
-    private final Map<Integer, SkillLearn> transformSkillTree = new ConcurrentHashMap<>();
+    private Map<Integer, SkillLearn> transformSkillTree = Map.of();
 
     @Getter
-    private final Map<Integer, SkillLearn> commonSkillTree = new ConcurrentHashMap<>();
+    private Map<Integer, SkillLearn> commonSkillTree = Map.of();
 
     // Other skill trees
-    private final Map<Integer, SkillLearn> nobleSkillTree = new ConcurrentHashMap<>();
-    private final Map<Integer, SkillLearn> heroSkillTree = new ConcurrentHashMap<>();
-    private final Map<Integer, SkillLearn> gameMasterSkillTree = new ConcurrentHashMap<>();
-    private final Map<Integer, SkillLearn> gameMasterAuraSkillTree = new ConcurrentHashMap<>();
+    private Map<Integer, SkillLearn> nobleSkillTree = Map.of();
+    private Map<Integer, SkillLearn> heroSkillTree = Map.of();
+    private Map<Integer, SkillLearn> gameMasterSkillTree = Map.of();
+    private Map<Integer, SkillLearn> gameMasterAuraSkillTree = Map.of();
 
     // Checker, sorted arrays of hash codes
     private Map<Integer, int[]> skillsByClassIdHashCodes; // Occupation skills
     private Map<Integer, int[]> skillsByRaceHashCodes; // Race-specific Transformations
     private int[] allSkillsHashCodes; // Fishing, Collection, Transformations, Common Skills.
 
-    /** Parent class Ids are read from XML and stored in this map, to allow easy customization. */
-    private final Map<PlayerClass, PlayerClass> parentClassMap = new LinkedHashMap<>();
+    private Map<PlayerClass, Map<Integer, SkillLearn>> loadingClassSkillTrees;
+    private Map<PlayerClass, Map<Integer, SkillLearn>> loadingTransferSkillTrees;
+    private Map<Integer, SkillLearn> loadingCollectSkillTree;
+    private Map<Integer, SkillLearn> loadingFishingSkillTree;
+    private Map<Integer, SkillLearn> loadingPledgeSkillTree;
+    private Map<Integer, SkillLearn> loadingSubClassSkillTree;
+    private Map<Integer, SkillLearn> loadingSubPledgeSkillTree;
+    private Map<Integer, SkillLearn> loadingTransformSkillTree;
+    private Map<Integer, SkillLearn> loadingCommonSkillTree;
+    private Map<Integer, SkillLearn> loadingNobleSkillTree;
+    private Map<Integer, SkillLearn> loadingHeroSkillTree;
+    private Map<Integer, SkillLearn> loadingGameMasterSkillTree;
+    private Map<Integer, SkillLearn> loadingGameMasterAuraSkillTree;
 
-    private boolean loading = true;
+    /** Parent class Ids are read from XML and stored in this map, to allow easy customization. */
+    private Map<PlayerClass, PlayerClass> loadingParentClassMap;
 
     /**
      * Instantiates a new skill trees data.
@@ -130,26 +142,56 @@ public class SkillTreeData implements IXmlReader {
 
     @Override
     public void load() {
-        loading = true;
-        parentClassMap.clear();
-        classSkillTrees.clear();
-        collectSkillTree.clear();
-        fishingSkillTree.clear();
-        pledgeSkillTree.clear();
-        subClassSkillTree.clear();
-        subPledgeSkillTree.clear();
-        transferSkillTrees.clear();
-        transformSkillTree.clear();
-        nobleSkillTree.clear();
-        heroSkillTree.clear();
-        gameMasterSkillTree.clear();
-        gameMasterAuraSkillTree.clear();
+        loadingParentClassMap = new EnumMap<>(PlayerClass.class);
+        loadingClassSkillTrees = new EnumMap<>(PlayerClass.class);
+        loadingTransferSkillTrees = new EnumMap<>(PlayerClass.class);
+        loadingCollectSkillTree = new HashMap<>();
+        loadingFishingSkillTree = new HashMap<>();
+        loadingPledgeSkillTree = new HashMap<>();
+        loadingSubClassSkillTree = new HashMap<>();
+        loadingSubPledgeSkillTree = new HashMap<>();
+        loadingTransformSkillTree = new HashMap<>();
+        loadingCommonSkillTree = new HashMap<>();
+        loadingNobleSkillTree = new HashMap<>();
+        loadingHeroSkillTree = new HashMap<>();
+        loadingGameMasterSkillTree = new HashMap<>();
+        loadingGameMasterAuraSkillTree = new HashMap<>();
 
         // Load files.
         parseDatapackDirectory("data/stats/players/skillTrees/", true);
 
+        // Views, not Map.copyOf: iteration order orders the skill lists and must not vary per JVM run.
+        classSkillTrees = readOnlyTrees(loadingClassSkillTrees);
+        transferSkillTrees = readOnlyTrees(loadingTransferSkillTrees);
+        collectSkillTree = Collections.unmodifiableMap(loadingCollectSkillTree);
+        fishingSkillTree = Collections.unmodifiableMap(loadingFishingSkillTree);
+        pledgeSkillTree = Collections.unmodifiableMap(loadingPledgeSkillTree);
+        subClassSkillTree = Collections.unmodifiableMap(loadingSubClassSkillTree);
+        subPledgeSkillTree = Collections.unmodifiableMap(loadingSubPledgeSkillTree);
+        transformSkillTree = Collections.unmodifiableMap(loadingTransformSkillTree);
+        commonSkillTree = Collections.unmodifiableMap(loadingCommonSkillTree);
+        nobleSkillTree = Collections.unmodifiableMap(loadingNobleSkillTree);
+        heroSkillTree = Collections.unmodifiableMap(loadingHeroSkillTree);
+        gameMasterSkillTree = Collections.unmodifiableMap(loadingGameMasterSkillTree);
+        gameMasterAuraSkillTree = Collections.unmodifiableMap(loadingGameMasterAuraSkillTree);
+        final Map<PlayerClass, PlayerClass> parentClassMap = loadingParentClassMap;
+        loadingParentClassMap = null;
+        loadingClassSkillTrees = null;
+        loadingTransferSkillTrees = null;
+        loadingCollectSkillTree = null;
+        loadingFishingSkillTree = null;
+        loadingPledgeSkillTree = null;
+        loadingSubClassSkillTree = null;
+        loadingSubPledgeSkillTree = null;
+        loadingTransformSkillTree = null;
+        loadingCommonSkillTree = null;
+        loadingNobleSkillTree = null;
+        loadingHeroSkillTree = null;
+        loadingGameMasterSkillTree = null;
+        loadingGameMasterAuraSkillTree = null;
+
         // Cache the complete class skill trees.
-        completeClassSkillTree.clear();
+        final Map<PlayerClass, Map<Integer, SkillLearn>> completeTrees = new EnumMap<>(PlayerClass.class);
         for (Entry<PlayerClass, Map<Integer, SkillLearn>> entry : classSkillTrees.entrySet()) {
             final Map<Integer, SkillLearn> skillTree = new LinkedHashMap<>();
 
@@ -172,16 +214,22 @@ public class SkillTreeData implements IXmlReader {
                 }
             }
 
-            completeClassSkillTree.put(entryPlayerClass, skillTree);
+            completeTrees.put(entryPlayerClass, skillTree);
         }
+
+        completeClassSkillTree = readOnlyTrees(completeTrees);
 
         // Generate check arrays.
         generateCheckArrays();
 
         // Logs a report with skill trees info.
         report();
+    }
 
-        loading = false;
+    private static Map<PlayerClass, Map<Integer, SkillLearn>> readOnlyTrees(
+            Map<PlayerClass, Map<Integer, SkillLearn>> trees) {
+        trees.replaceAll((playerClass, tree) -> Collections.unmodifiableMap(tree));
+        return Collections.unmodifiableMap(trees);
     }
 
     /**
@@ -213,8 +261,8 @@ public class SkillTreeData implements IXmlReader {
                             if ((cId > -1)
                                     && (cId != parentClassId)
                                     && (parentClassId > -1)
-                                    && !parentClassMap.containsKey(playerClass)) {
-                                parentClassMap.put(playerClass, PlayerClass.getPlayerClass(parentClassId));
+                                    && !loadingParentClassMap.containsKey(playerClass)) {
+                                loadingParentClassMap.put(playerClass, PlayerClass.getPlayerClass(parentClassId));
                             }
                         }
 
@@ -269,7 +317,7 @@ public class SkillTreeData implements IXmlReader {
                                         if (cId != -1) {
                                             classSkillTree.put(skillHashCode, skillLearn);
                                         } else {
-                                            commonSkillTree.put(skillHashCode, skillLearn);
+                                            loadingCommonSkillTree.put(skillHashCode, skillLearn);
                                         }
                                         break;
                                     }
@@ -278,43 +326,43 @@ public class SkillTreeData implements IXmlReader {
                                         break;
                                     }
                                     case "collectSkillTree": {
-                                        collectSkillTree.put(skillHashCode, skillLearn);
+                                        loadingCollectSkillTree.put(skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "fishingSkillTree": {
-                                        fishingSkillTree.put(skillHashCode, skillLearn);
+                                        loadingFishingSkillTree.put(skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "pledgeSkillTree": {
-                                        pledgeSkillTree.put(skillHashCode, skillLearn);
+                                        loadingPledgeSkillTree.put(skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "subClassSkillTree": {
-                                        subClassSkillTree.put(skillHashCode, skillLearn);
+                                        loadingSubClassSkillTree.put(skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "subPledgeSkillTree": {
-                                        subPledgeSkillTree.put(skillHashCode, skillLearn);
+                                        loadingSubPledgeSkillTree.put(skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "transformSkillTree": {
-                                        transformSkillTree.put(skillHashCode, skillLearn);
+                                        loadingTransformSkillTree.put(skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "nobleSkillTree": {
-                                        nobleSkillTree.put(skillHashCode, skillLearn);
+                                        loadingNobleSkillTree.put(skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "heroSkillTree": {
-                                        heroSkillTree.put(skillHashCode, skillLearn);
+                                        loadingHeroSkillTree.put(skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "gameMasterSkillTree": {
-                                        gameMasterSkillTree.put(skillHashCode, skillLearn);
+                                        loadingGameMasterSkillTree.put(skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "gameMasterAuraSkillTree": {
-                                        gameMasterAuraSkillTree.put(skillHashCode, skillLearn);
+                                        loadingGameMasterAuraSkillTree.put(skillHashCode, skillLearn);
                                         break;
                                     }
                                     default: {
@@ -325,12 +373,12 @@ public class SkillTreeData implements IXmlReader {
                         }
 
                         if (type.equals("transferSkillTree")) {
-                            transferSkillTrees.put(playerClass, trasferSkillTree);
+                            loadingTransferSkillTrees.put(playerClass, trasferSkillTree);
                         } else if (type.equals("classSkillTree") && (cId > -1)) {
-                            if (!classSkillTrees.containsKey(playerClass)) {
-                                classSkillTrees.put(playerClass, classSkillTree);
+                            if (!loadingClassSkillTrees.containsKey(playerClass)) {
+                                loadingClassSkillTrees.put(playerClass, classSkillTree);
                             } else {
-                                classSkillTrees.get(playerClass).putAll(classSkillTree);
+                                loadingClassSkillTrees.get(playerClass).putAll(classSkillTree);
                             }
                         }
                     }
@@ -1051,7 +1099,7 @@ public class SkillTreeData implements IXmlReader {
         // Class-specific skills.
         Map<Integer, SkillLearn> skillLearnMap;
         final Set<PlayerClass> playerClassSet = classSkillTrees.keySet();
-        skillsByClassIdHashCodes = new HashMap<>(playerClassSet.size());
+        final Map<Integer, int[]> byClassId = new HashMap<>(playerClassSet.size());
         for (PlayerClass playerClass : playerClassSet) {
             index = 0;
             skillLearnMap = new HashMap<>(getCompleteClassSkillTree(playerClass));
@@ -1062,12 +1110,12 @@ public class SkillTreeData implements IXmlReader {
 
             skillLearnMap.clear();
             Arrays.sort(skillHashes);
-            skillsByClassIdHashCodes.put(playerClass.getId(), skillHashes);
+            byClassId.put(playerClass.getId(), skillHashes);
         }
 
         // Race-specific skills from Fishing and Transformation skill trees.
         final List<Integer> skillHashList = new ArrayList<>();
-        skillsByRaceHashCodes = new HashMap<>(Race.values().length);
+        final Map<Integer, int[]> byRace = new HashMap<>(Race.values().length);
         for (Race race : Race.values()) {
             for (SkillLearn skillLearn : fishingSkillTree.values()) {
                 if (skillLearn.getRaces().contains(race)) {
@@ -1088,7 +1136,7 @@ public class SkillTreeData implements IXmlReader {
             }
 
             Arrays.sort(skillHashes);
-            skillsByRaceHashCodes.put(race.ordinal(), skillHashes);
+            byRace.put(race.ordinal(), skillHashes);
             skillHashList.clear();
         }
 
@@ -1115,13 +1163,16 @@ public class SkillTreeData implements IXmlReader {
             skillHashList.add(SkillData.getSkillHashCode(skillLearn.getSkillId(), skillLearn.getSkillLevel()));
         }
 
-        allSkillsHashCodes = new int[skillHashList.size()];
+        final int[] allHashes = new int[skillHashList.size()];
         int hashIndex = 0;
         for (int skillHash : skillHashList) {
-            allSkillsHashCodes[hashIndex++] = skillHash;
+            allHashes[hashIndex++] = skillHash;
         }
 
-        Arrays.sort(allSkillsHashCodes);
+        Arrays.sort(allHashes);
+        skillsByClassIdHashCodes = Map.copyOf(byClassId);
+        skillsByRaceHashCodes = Map.copyOf(byRace);
+        allSkillsHashCodes = allHashes;
     }
 
     /**
@@ -1137,11 +1188,6 @@ public class SkillTreeData implements IXmlReader {
         }
 
         if (player.isGM() && skill.isGMSkill()) {
-            return true;
-        }
-
-        // Prevent accidental skill remove during reload.
-        if (loading) {
             return true;
         }
 

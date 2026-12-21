@@ -25,7 +25,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.config.ServerConfig;
-import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -127,7 +127,7 @@ public class AdminServerInfo implements IAdminCommandHandler {
             }
             case "GM": {
                 int onlineGMcount = 0;
-                for (Player gm : AdminData.getInstance().getAllGms(true)) {
+                for (Player gm : GmListTable.getInstance().getAllGms(true)) {
                     if ((gm != null)
                             && gm.isOnline()
                             && (gm.getClient() != null)

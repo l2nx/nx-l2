@@ -226,7 +226,7 @@ public class NpcTemplate extends CreatureTemplate {
     private double collisionHeightGrown;
 
     @Getter
-    private final List<PlayerClass> teachInfo = new ArrayList<>();
+    private List<PlayerClass> teachInfo = List.of();
 
     /**
      * Constructor of Creature.
@@ -1087,7 +1087,7 @@ public class NpcTemplate extends CreatureTemplate {
         return teachInfo.contains(playerClass);
     }
 
-    public void addTeachInfo(List<PlayerClass> teachInfo) {
-        this.teachInfo.addAll(teachInfo);
+    public void setTeachInfo(List<PlayerClass> teachInfo) {
+        this.teachInfo = List.copyOf(teachInfo);
     }
 }

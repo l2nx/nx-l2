@@ -26,9 +26,11 @@ import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
@@ -39,8 +41,8 @@ import org.w3c.dom.Document;
 public class SendMessageLocalisationData implements IXmlReader {
 
     private static final String SPLIT_STRING = "XXX";
-    private static final Map<String, Map<String[], String[]>> SEND_MESSAGE_LOCALISATIONS = new ConcurrentHashMap<>();
-    private static String lang;
+    private static Map<String, Map<String[], String[]>> localisations = Map.of();
+    private Map<String[], String[]> loadingLocalisations;
 
     protected SendMessageLocalisationData() {
         load();
@@ -48,8 +50,7 @@ public class SendMessageLocalisationData implements IXmlReader {
 
     @Override
     public void load() {
-        SEND_MESSAGE_LOCALISATIONS.clear();
-
+        final Map<String, Map<String[], String[]>> loaded = new HashMap<>();
         if (MultilingualSupportConfig.MULTILANG_ENABLE) {
             for (String lang : MultilingualSupportConfig.MULTILANG_ALLOWED) {
                 final File file = new File("data/lang/" + lang + "/SendMessageLocalisation.xml");
@@ -57,17 +58,18 @@ public class SendMessageLocalisationData implements IXmlReader {
                     continue;
                 }
 
-                SEND_MESSAGE_LOCALISATIONS.put(lang, new ConcurrentHashMap<>());
-                SendMessageLocalisationData.lang = lang;
+                // The keys are arrays (identity hash), so file order keeps the first-match lookup deterministic.
+                loadingLocalisations = new LinkedHashMap<>();
                 parseDatapackFile("data/lang/" + lang + "/SendMessageLocalisation.xml");
-                final int count = SEND_MESSAGE_LOCALISATIONS.get(lang).values().size();
-                if (count == 0) {
-                    SEND_MESSAGE_LOCALISATIONS.remove(lang);
-                } else {
+                if (!loadingLocalisations.isEmpty()) {
+                    loaded.put(lang, Collections.unmodifiableMap(loadingLocalisations));
                     log.info("Loaded localisations for [{}].", lang);
                 }
             }
         }
+
+        localisations = Map.copyOf(loaded);
+        loadingLocalisations = null;
     }
 
     @Override
@@ -77,25 +79,23 @@ public class SendMessageLocalisationData implements IXmlReader {
                 "list",
                 listNode -> forEach(listNode, "localisation", localisationNode -> {
                     final StatSet set = new StatSet(parseAttributes(localisationNode));
-                    SEND_MESSAGE_LOCALISATIONS
-                            .get(lang)
-                            .put(
-                                    set.getString("message").split(SPLIT_STRING),
-                                    set.getString("translation").split(SPLIT_STRING));
+                    loadingLocalisations.put(
+                            set.getString("message").split(SPLIT_STRING),
+                            set.getString("translation").split(SPLIT_STRING));
                 }));
     }
 
     public static String getLocalisation(Player player, String message) {
         if (MultilingualSupportConfig.MULTILANG_ENABLE && (player != null)) {
-            final Map<String[], String[]> localisations = SEND_MESSAGE_LOCALISATIONS.get(player.getLang());
-            if (localisations != null) {
+            final Map<String[], String[]> langLocalisations = localisations.get(player.getLang());
+            if (langLocalisations != null) {
                 // No pretty way of doing something like this.
                 // Consider using proper SystemMessages where possible.
                 String[] searchMessage;
                 String[] replacementMessage;
                 String localisation = message;
                 boolean found;
-                for (Entry<String[], String[]> entry : localisations.entrySet()) {
+                for (Entry<String[], String[]> entry : langLocalisations.entrySet()) {
                     searchMessage = entry.getKey();
                     replacementMessage = entry.getValue();
 

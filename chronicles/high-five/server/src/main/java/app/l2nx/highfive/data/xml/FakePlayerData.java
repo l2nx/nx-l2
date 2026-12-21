@@ -23,9 +23,12 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -34,11 +37,34 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class FakePlayerData {
 
-    private final Map<String, String> fakePlayerNames = new ConcurrentHashMap<>();
-    private final Map<String, Integer> fakePlayerIds = new ConcurrentHashMap<>();
-    private final Set<String> talkableFakePlayerNames = ConcurrentHashMap.newKeySet();
+    private Map<String, String> fakePlayerNames = Map.of();
+    private Map<String, Integer> fakePlayerIds = Map.of();
+    private Set<String> talkableFakePlayerNames = Set.of();
 
     protected FakePlayerData() {}
+
+    void load(Collection<NpcTemplate> templates) {
+        final Map<String, String> loadingNames = new HashMap<>();
+        final Map<String, Integer> loadingIds = new HashMap<>();
+        final Set<String> loadingTalkableNames = new HashSet<>();
+        for (NpcTemplate template : templates) {
+            if (!template.isFakePlayer()) {
+                continue;
+            }
+
+            final String name = template.getName();
+            final String lowercaseName = name.toLowerCase();
+            loadingIds.put(name, template.getId());
+            loadingNames.put(lowercaseName, name);
+            if (template.getFakePlayerInfo().isTalkable()) {
+                loadingTalkableNames.add(lowercaseName);
+            }
+        }
+
+        fakePlayerNames = Map.copyOf(loadingNames);
+        fakePlayerIds = Map.copyOf(loadingIds);
+        talkableFakePlayerNames = Set.copyOf(loadingTalkableNames);
+    }
 
     public void report() {
         if (FakePlayersConfig.FAKE_PLAYERS_ENABLED) {
@@ -46,15 +72,6 @@ public class FakePlayerData {
         } else {
             log.info("Disabled.");
         }
-    }
-
-    /**
-     * Adds a mapping between a fake player name and its corresponding NPC ID.
-     * @param name the name of the fake player
-     * @param npcId the NPC ID to associate with the fake player
-     */
-    public void addFakePlayerId(String name, int npcId) {
-        fakePlayerIds.put(name, npcId);
     }
 
     /**
@@ -67,29 +84,12 @@ public class FakePlayerData {
     }
 
     /**
-     * Adds a mapping between a lowercase version of a fake player name and its properly formatted name.
-     * @param lowercaseName the lowercase version of the fake player name
-     * @param name the properly formatted name of the fake player
-     */
-    public void addFakePlayerName(String lowercaseName, String name) {
-        fakePlayerNames.put(lowercaseName, name);
-    }
-
-    /**
      * Retrieves the properly formatted name of a fake player, given a case-insensitive name lookup.
      * @param name the name of the fake player (case-insensitive)
      * @return the correctly formatted name of the fake player, or {@code null} if no match is found
      */
     public String getProperName(String name) {
         return fakePlayerNames.get(name.toLowerCase());
-    }
-
-    /**
-     * Adds a fake player name to the set of talkable fake player names.
-     * @param lowercaseName the lowercase version of the fake player name
-     */
-    public void addTalkableFakePlayerName(String lowercaseName) {
-        talkableFakePlayerNames.add(lowercaseName);
     }
 
     /**

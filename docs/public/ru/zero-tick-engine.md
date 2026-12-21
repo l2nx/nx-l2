@@ -214,7 +214,9 @@ concurrent-коллекций, блокировок, atomics, `volatile` и `syn
 - **Что покрыто.** Открытый мир и его регионы, каждый объект мира и creature вплоть до монстров, питомцев, дверей и
   служебных NPC, эффекты и reuse, предметы и их контейнеры, игрок с его holders, статами и переменными, party,
   command channel и поиск группы, кланы, зоны, спауны, инстансы, резиденции и их функции, аукционы clan hall и
-  предметов: 252 типа. Статические данные (шаблоны, геометрия зон) строятся один раз и только читаются, а простые
+  предметов: 252 типа. Статические данные (шаблоны, геометрия зон) строятся один раз и только читаются: каждая таблица данных публикует
+  read-only копию в конце каждой загрузки, а reload строит новую копию, поэтому читатель никогда не видит наполовину
+  загруженную таблицу. Простые
   координаты — value types, которые отдаются копиями. Часть skills и статов тоже покрыта: stat calculator — immutable
   значение (добавление или удаление функции возвращает новый), а buff finish timer, channelized state, channelizer и
   limited products buy list — single writers. Quests тоже покрыты: quest держит свои timers и зарегистрированные event
@@ -230,7 +232,9 @@ concurrent-коллекций, блокировок, atomics, `volatile` и `syn
   listener, пишет глобальную переменную или регистрирует handler, не проходит загрузку. Лодки и handlers продажи баффов
   тоже скрипты, а reload во время осады clan hall отклоняется.
   Таблицы, которые меняются, пока мир работает, тоже single writers: имена и доступ персонажей, summons и их
-  сохранённые effects, кланы, clan halls, crests, объявления, bot reports, buffer schemes, спауны и spawn groups. Их
+  сохранённые effects, кланы, clan halls, crests, объявления, bot reports, buffer schemes, спауны и spawn groups, а также живые части, которые раньше лежали в статических таблицах: GM в сети
+  (отдельная таблица, выделенная из уровней доступа), заспауненные fences и HTML cache. Geodata остаётся обычными
+  статическими данными: region — простой массив, а reload региона заменяет region, только когда он разобран. Их
   getters отдают копии, а имена buffer schemes сохраняют поиск без учёта регистра. Сохранённые effects summons
   персонажа сбрасываются, когда он выходит из памяти ([#227](https://github.com/l2nx/nx-l2/issues/227)); сохранённые
   строки возвращают их при следующей загрузке.
@@ -374,7 +378,7 @@ java -cp engine/core/build/libs/engine-core-jmh.jar app.l2nx.engine.core.loop.La
   работают в цикле мира, кроме punishment manager, чья проверка IP-бана при приёме соединения идёт вне цикла
   ([#241](https://github.com/l2nx/nx-l2/issues/241)), и фасада переменных аккаунта, который не хранит состояния.
   Олимпиада, осады, Seven Signs, dimensional rift, рыбалка, petitions, Kratei's Cube и арены coliseum — тоже single
-  writers, как и quests с их timers и event listeners. Таблицы данных, handlers и скрипты вне quests всё ещё держат
+  writers, как и quests с их timers и event listeners. Таблицы данных тоже покрыты (read-only копии, см. выше). Handlers и скрипты вне quests всё ещё держат
   свои concurrent-коллекции и идут следующим шагом ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Открытая работа:**
   - упорядочивание ввода относительно наступивших таймеров по времени прихода ([#45](https://github.com/l2nx/nx-l2/issues/45));

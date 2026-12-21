@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.enchant.EnchantRateItem;
 import app.l2nx.highfive.entity.item.enchant.EnchantScrollGroup;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import java.io.File;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.Getter;
@@ -41,8 +42,10 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class EnchantItemGroupsData implements IXmlReader {
-    private final Map<String, EnchantItemGroup> itemGroups = new HashMap<>();
-    private final Map<Integer, EnchantScrollGroup> scrollGroups = new HashMap<>();
+    private Map<String, EnchantItemGroup> itemGroups = Map.of();
+    private Map<Integer, EnchantScrollGroup> scrollGroups = Map.of();
+    private Map<String, EnchantItemGroup> loadingItemGroups;
+    private Map<Integer, EnchantScrollGroup> loadingScrollGroups;
 
     @Getter
     private int maxWeaponEnchant = 0;
@@ -58,10 +61,28 @@ public class EnchantItemGroupsData implements IXmlReader {
     }
 
     @Override
-    public synchronized void load() {
-        itemGroups.clear();
-        scrollGroups.clear();
+    public void load() {
+        loadingItemGroups = new HashMap<>();
+        loadingScrollGroups = new HashMap<>();
+        maxWeaponEnchant = 0;
+        maxArmorEnchant = 0;
+        maxAccessoryEnchant = 0;
         parseDatapackFile("data/EnchantItemGroups.xml");
+
+        // In case there is no accessories group set.
+        if (maxAccessoryEnchant == 0) {
+            maxAccessoryEnchant = maxArmorEnchant;
+        }
+
+        maxWeaponEnchant += 1;
+        maxArmorEnchant += 1;
+        maxAccessoryEnchant += 1;
+
+        // A view, not Map.copyOf: the group name is optional in the XSD, so a null key may occur.
+        itemGroups = Collections.unmodifiableMap(loadingItemGroups);
+        scrollGroups = Map.copyOf(loadingScrollGroups);
+        loadingItemGroups = null;
+        loadingScrollGroups = null;
         log.info("Loaded {} item group templates.", itemGroups.size());
         log.info("Loaded {} scroll group templates.", scrollGroups.size());
 
@@ -127,7 +148,7 @@ public class EnchantItemGroupsData implements IXmlReader {
                             }
                         }
 
-                        itemGroups.put(name, group);
+                        loadingItemGroups.put(name, group);
                     } else if ("enchantScrollGroup".equals(d.getNodeName())) {
                         final int id = parseInteger(d.getAttributes(), "id");
                         final EnchantScrollGroup group = new EnchantScrollGroup(id);
@@ -157,21 +178,11 @@ public class EnchantItemGroupsData implements IXmlReader {
                             }
                         }
 
-                        scrollGroups.put(id, group);
+                        loadingScrollGroups.put(id, group);
                     }
                 }
             }
         }
-
-        // In case there is no accessories group set.
-        if (maxAccessoryEnchant == 0) {
-            maxAccessoryEnchant = maxArmorEnchant;
-        }
-
-        // Max enchant values are set to current max enchant + 1.
-        maxWeaponEnchant += 1;
-        maxArmorEnchant += 1;
-        maxAccessoryEnchant += 1;
     }
 
     /**

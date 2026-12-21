@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.ArmorSetData;
@@ -128,59 +129,61 @@ public class AdminReload implements IAdminCommandHandler {
             switch (type.toLowerCase()) {
                 case "access": {
                     AdminData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Access.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Access.");
                     break;
                 }
                 case "buylist": {
                     BuyListData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Buylists.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Buylists.");
                     break;
                 }
                 case "category": {
                     CategoryData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Category data.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Category data.");
                     break;
                 }
                 case "classlist": {
                     ClassListData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Class List data.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Class List data.");
                     break;
                 }
                 case "config": {
                     ConfigLoader.reload();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Configs.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Configs.");
                     break;
                 }
                 case "crest": {
                     CrestTable.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Crests.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Crests.");
                     break;
                 }
                 case "cubic": {
                     CubicData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Cubic data.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Cubic data.");
                     break;
                 }
                 case "cw": {
                     CursedWeaponsManager.getInstance().reload();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Cursed Weapons.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Cursed Weapons.");
                     break;
                 }
                 case "door": {
                     DoorData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Doors.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Doors.");
                     break;
                 }
                 case "dynamicexprate": {
                     DynamicExpRateData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Dynamic Exp Rate data.");
                     break;
                 }
                 case "effect": {
                     try {
                         ScriptEngine.getInstance().executeScript(ScriptEngine.EFFECT_MASTER_HANDLER);
-                        AdminData.getInstance()
+                        GmListTable.getInstance()
                                 .broadcastMessageToGMs(activeChar.getName() + ": Reloaded effect master handler.");
                     } catch (Exception e) {
                         log.warn("Failed executing effect master handler!", e);
@@ -190,7 +193,7 @@ public class AdminReload implements IAdminCommandHandler {
                 }
                 case "elementalattribute": {
                     ElementalAttributeData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Elemental Attribute data.");
                     break;
                 }
@@ -198,65 +201,66 @@ public class AdminReload implements IAdminCommandHandler {
                     EnchantItemOptionsData.getInstance().load();
                     EnchantItemGroupsData.getInstance().load();
                     EnchantItemData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded item enchanting data.");
                     break;
                 }
                 case "enchantitemhpbonus": {
                     EnchantItemHPBonusData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Enchant Item HPBonus data.");
                     break;
                 }
                 case "enchantskillgroups": {
                     EnchantSkillGroupsData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Enchant Skill Groups data.");
                     break;
                 }
                 case "experience": {
                     ExperienceData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Experience data.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Experience data.");
                     break;
                 }
                 case "experienceloss": {
                     ExperienceLossData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Experience Loss data.");
                     break;
                 }
                 case "fakeplayerchat": {
                     FakePlayerChatManager.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Fake Player Chat data.");
                     break;
                 }
                 case "fence": {
                     FenceData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Fence data.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Fence data.");
                     break;
                 }
                 case "fish": {
                     FishData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Fish data.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Fish data.");
                     break;
                 }
                 case "fishingmonsters": {
                     FishingMonstersData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Fishing Monsters data.");
                     break;
                 }
                 case "fishingrods": {
                     FishingRodsData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Fishing Rods data.");
                     break;
                 }
                 case "handler": {
                     try {
                         ScriptEngine.getInstance().executeScript(ScriptEngine.MASTER_HANDLER);
-                        AdminData.getInstance()
+                        GmListTable.getInstance()
                                 .broadcastMessageToGMs(activeChar.getName() + ": Reloaded master handler.");
                     } catch (Exception e) {
                         log.warn("Failed executing master handler!", e);
@@ -266,12 +270,12 @@ public class AdminReload implements IAdminCommandHandler {
                 }
                 case "henna": {
                     HennaData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Henna data.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Henna data.");
                     break;
                 }
                 case "hitconditionbonus": {
                     HitConditionBonusData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Hit Condition Bonus data.");
                     break;
                 }
@@ -282,7 +286,7 @@ public class AdminReload implements IAdminCommandHandler {
                         final File file = new File(ServerConfig.DATAPACK_ROOT, "data/html/" + path);
                         if (file.exists()) {
                             HtmCache.getInstance().reload(file);
-                            AdminData.getInstance()
+                            GmListTable.getInstance()
                                     .broadcastMessageToGMs(
                                             activeChar.getName() + ": Reloaded Htm File:" + file.getName() + ".");
                         } else {
@@ -293,46 +297,49 @@ public class AdminReload implements IAdminCommandHandler {
                         activeChar.sendSysMessage(
                                 "Cache[HTML]: " + HtmCache.getInstance().getMemoryUsage() + " megabytes on "
                                         + HtmCache.getInstance().getLoadedFiles() + " files loaded");
-                        AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Htms.");
+                        GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Htms.");
                     }
                     break;
                 }
                 case "initialequipment": {
                     InitialEquipmentData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Initial Equipment data.");
                     break;
                 }
                 case "initialshortcut": {
                     InitialShortcutData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Initial Shortcut data.");
                     break;
                 }
                 case "instance": {
                     InstanceManager.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Instances data.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Instances data.");
                     break;
                 }
                 case "item": {
                     ItemData.getInstance().reload();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Items.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Items.");
                     break;
                 }
                 case "itemmall":
                 case "primeshop": {
                     PrimeShopData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded item mall data.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded item mall data.");
                     break;
                 }
                 case "karmaloss": {
                     KarmaLossData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Karma Loss data.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Karma Loss data.");
                     break;
                 }
                 case "levelupcrystal": {
                     LevelUpCrystalData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Level Up Crystal data.");
                     break;
                 }
@@ -341,43 +348,45 @@ public class AdminReload implements IAdminCommandHandler {
                     NpcStringId.loadLocalisations();
                     SendMessageLocalisationData.getInstance().load();
                     NpcNameLocalisationData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Localisation data.");
                     break;
                 }
                 case "mapregion": {
                     MapRegionData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Map Region data.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Map Region data.");
                     break;
                 }
                 case "multisell": {
                     MultisellData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Multisells.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Multisells.");
                     break;
                 }
                 case "npc": {
                     NpcData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Npcs.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Npcs.");
                     break;
                 }
                 case "options": {
                     OptionData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Options data.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Options data.");
                     break;
                 }
                 case "petdata": {
                     PetDataTable.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Pet Data data.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Pet Data data.");
                     break;
                 }
                 case "petskill": {
                     PetSkillData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Pet Skill data.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Pet Skill data.");
                     break;
                 }
                 case "playertemplate": {
                     PlayerTemplateData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Player Template data.");
                     break;
                 }
@@ -386,91 +395,94 @@ public class AdminReload implements IAdminCommandHandler {
                         final String value = st.nextToken();
                         if (!StringUtils.isNumeric(value)) {
                             ScriptManager.getInstance().reload(value);
-                            AdminData.getInstance()
+                            GmListTable.getInstance()
                                     .broadcastMessageToGMs(
                                             activeChar.getName() + ": Reloaded Quest Name:" + value + ".");
                         } else {
                             final int questId = Integer.parseInt(value);
                             ScriptManager.getInstance().reload(questId);
-                            AdminData.getInstance()
+                            GmListTable.getInstance()
                                     .broadcastMessageToGMs(
                                             activeChar.getName() + ": Reloaded Quest ID:" + questId + ".");
                         }
                     } else {
                         ScriptManager.getInstance().reloadAllScripts();
                         activeChar.sendSysMessage("All scripts have been reloaded.");
-                        AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Quests.");
+                        GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Quests.");
                     }
                     break;
                 }
                 case "recipe": {
                     RecipeData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Recipe data.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Recipe data.");
                     break;
                 }
                 case "secondaryauth": {
                     SecondaryAuthData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Secondary Auth data.");
                     break;
                 }
                 case "sets": {
                     ArmorSetData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Armor sets data.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Armor sets data.");
                     break;
                 }
                 case "siegeschedule": {
                     SiegeScheduleData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Siege Schedule data.");
                     break;
                 }
                 case "skill": {
                     SkillData.getInstance().reload();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Skills.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Skills.");
                     break;
                 }
                 case "skilllearn": {
                     SkillLearnData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Skill Learn data.");
                     break;
                 }
                 case "skilltree": {
                     SkillTreeData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Skill Tree data.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Skill Tree data.");
                     break;
                 }
                 case "spawn": {
                     SpawnData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Spawn data.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Spawn data.");
                     break;
                 }
                 case "staticobject": {
                     StaticObjectData.getInstance().load();
-                    AdminData.getInstance()
+                    GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Static Object data.");
                     break;
                 }
                 case "teleport": {
                     TeleporterData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Teleports.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Teleports.");
                     break;
                 }
                 case "transform": {
                     TransformData.getInstance().load();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded transform data.");
+                    GmListTable.getInstance()
+                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded transform data.");
                     break;
                 }
                 case "walker": {
                     WalkingManager.getInstance().load();
                     activeChar.sendSysMessage("All walkers have been reloaded");
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Walkers.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Walkers.");
                     break;
                 }
                 case "zone": {
                     ZoneManager.getInstance().reload();
-                    AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Zones.");
+                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Zones.");
                     break;
                 }
                 default: {

@@ -28,9 +28,9 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.SpawnGroupTable;
 import app.l2nx.highfive.data.SpawnTable;
-import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SpawnData;
 import app.l2nx.highfive.entity.Location;
@@ -227,7 +227,7 @@ public class AdminSpawn implements IAdminCommandHandler {
 
             // Reload.
             ScriptManager.getInstance().reloadAllScripts();
-            AdminData.getInstance().broadcastMessageToGMs("NPC unspawn completed!");
+            GmListTable.getInstance().broadcastMessageToGMs("NPC unspawn completed!");
         } else if (command.startsWith("admin_spawnday")) {
             DayNightSpawnManager.getInstance().spawnDayCreatures();
         } else if (command.startsWith("admin_spawnnight")) {
@@ -262,7 +262,7 @@ public class AdminSpawn implements IAdminCommandHandler {
             AutoSpawnHandler.getInstance().reload();
             SevenSigns.getInstance().spawnSevenSignsNPC();
             ScriptManager.getInstance().reloadAllScripts();
-            AdminData.getInstance().broadcastMessageToGMs("NPC respawn completed!");
+            GmListTable.getInstance().broadcastMessageToGMs("NPC respawn completed!");
         } else if (command.equals("admin_spawn_misc") || command.equals("admin_spawnmisc")) {
             log.info("{} is spawning GM misc room...", activeChar);
             activeChar.sendSysMessage(

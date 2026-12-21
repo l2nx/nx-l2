@@ -35,4 +35,23 @@ class AdminDataTest {
             assertThat(levels.isGm(accessLevel)).isEqualTo(expected);
         }
     }
+
+    @Nested
+    class HasAccess {
+        private static final String UNDEFINED_COMMAND = "admin_no_such_command";
+
+        @Test
+        void hasAccess_shouldAllowTheMasterLevelAndAskToConfirm_whenTheCommandHasNoRights() {
+            final boolean actual = levels.hasAccess(UNDEFINED_COMMAND, levels.getMasterAccessLevel());
+
+            assertThat(actual).isTrue();
+            assertThat(levels.requireConfirm(UNDEFINED_COMMAND)).isTrue();
+        }
+
+        @Test
+        void hasAccess_shouldRefuseALowerGmLevel_whenTheCommandHasNoRights() {
+            assertThat(levels.hasAccess(UNDEFINED_COMMAND, levels.getAccessLevel(70)))
+                    .isFalse();
+        }
+    }
 }

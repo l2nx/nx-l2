@@ -13,14 +13,15 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.TreeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
 @Slf4j
 public class TerritoryData implements IXmlReader {
 
-    private final Map<Integer, TerritoryTemplate> territories = new ConcurrentSkipListMap<>();
+    private Map<Integer, TerritoryTemplate> territories = Map.of();
+    private Map<Integer, TerritoryTemplate> loadingTerritories;
 
     protected TerritoryData() {
         load();
@@ -28,8 +29,10 @@ public class TerritoryData implements IXmlReader {
 
     @Override
     public void load() {
-        territories.clear();
+        loadingTerritories = new TreeMap<>();
         parseDatapackFile("data/Territories.xml");
+        territories = Collections.unmodifiableMap(loadingTerritories);
+        loadingTerritories = null;
         log.info("Loaded {} territories.", territories.size());
     }
 
@@ -46,12 +49,12 @@ public class TerritoryData implements IXmlReader {
                             spawnNode -> spawns.add(TerritorySpawn.of(new StatSet(parseAttributes(spawnNode)))));
                     final TerritoryTemplate territory =
                             TerritoryTemplate.of(new StatSet(parseAttributes(territoryNode)), spawns);
-                    territories.put(territory.id(), territory);
+                    loadingTerritories.put(territory.id(), territory);
                 }));
     }
 
     public Collection<TerritoryTemplate> getTerritories() {
-        return Collections.unmodifiableCollection(territories.values());
+        return territories.values();
     }
 
     public TerritoryTemplate getTerritory(int territoryId) {

@@ -22,6 +22,7 @@ package app.l2nx.highfive.data.xml;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -32,7 +33,8 @@ import java.util.Map.Entry;
  * @author GKR
  */
 public class NpcPersonalAIData {
-    private final Map<String, Map<String, Integer>> aiData = new HashMap<>();
+    private Map<String, Map<String, Integer>> aiData = Map.of();
+    private Map<String, Map<String, Integer>> loadingAiData;
 
     /**
      * Instantiates a new table.
@@ -40,11 +42,23 @@ public class NpcPersonalAIData {
     protected NpcPersonalAIData() {}
 
     /**
+     * Carries the published entries over: a spawn reload keeps the regular spawns and their names.
+     */
+    void startLoading() {
+        loadingAiData = new HashMap<>(aiData);
+    }
+
+    void publish() {
+        aiData = Collections.unmodifiableMap(loadingAiData);
+        loadingAiData = null;
+    }
+
+    /**
      * Stores data for given spawn.
      * @param spawnDat spawn to process
      * @param data Map of AI values
      */
-    public void storeData(Spawn spawnDat, Map<String, Integer> data) {
+    void storeData(Spawn spawnDat, Map<String, Integer> data) {
         if ((data != null) && !data.isEmpty()) {
             // Check for spawn name. Since spawn name is key for AI Data, generate random name, if spawn name isn't
             // specified.
@@ -52,8 +66,13 @@ public class NpcPersonalAIData {
                 spawnDat.setName(Long.toString(ClockBridge.random().nextLong()));
             }
 
-            aiData.put(spawnDat.getName(), data);
+            loadingAiData.put(spawnDat.getName(), Collections.unmodifiableMap(data));
         }
+    }
+
+    // The spawn load spawns npcs while it parses, and they read their own entries before the load publishes.
+    private Map<String, Map<String, Integer>> current() {
+        return loadingAiData != null ? loadingAiData : aiData;
     }
 
     /**
@@ -63,7 +82,7 @@ public class NpcPersonalAIData {
      * @return value of given parameter for given spawn name
      */
     public int getAIValue(String spawnName, String paramName) {
-        return hasAIValue(spawnName, paramName) ? aiData.get(spawnName).get(paramName) : -1;
+        return hasAIValue(spawnName, paramName) ? current().get(spawnName).get(paramName) : -1;
     }
 
     /**
@@ -77,7 +96,7 @@ public class NpcPersonalAIData {
             return false;
         }
 
-        final Map<String, Integer> params = aiData.get(spawnName);
+        final Map<String, Integer> params = current().get(spawnName);
         return (params != null) && params.containsKey(paramName);
     }
 
@@ -88,7 +107,7 @@ public class NpcPersonalAIData {
      * @param spawnName name of spawn
      */
     public void initializeNpcParameters(Npc npc, Spawn spawn, String spawnName) {
-        final Map<String, Integer> map = aiData.get(spawnName);
+        final Map<String, Integer> map = current().get(spawnName);
         if (map != null) {
 
             try {

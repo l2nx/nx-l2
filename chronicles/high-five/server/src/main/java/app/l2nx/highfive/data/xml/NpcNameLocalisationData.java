@@ -25,8 +25,8 @@ package app.l2nx.highfive.data.xml;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
@@ -36,8 +36,8 @@ import org.w3c.dom.Document;
 @Slf4j
 public class NpcNameLocalisationData implements IXmlReader {
 
-    private static final Map<String, Map<Integer, String[]>> NPC_NAME_LOCALISATIONS = new ConcurrentHashMap<>();
-    private static String lang;
+    private Map<String, Map<Integer, String[]>> localisations = Map.of();
+    private Map<Integer, String[]> loadingLocalisations;
 
     protected NpcNameLocalisationData() {
         load();
@@ -45,8 +45,7 @@ public class NpcNameLocalisationData implements IXmlReader {
 
     @Override
     public void load() {
-        NPC_NAME_LOCALISATIONS.clear();
-
+        final Map<String, Map<Integer, String[]>> loaded = new HashMap<>();
         if (MultilingualSupportConfig.MULTILANG_ENABLE) {
             for (String lang : MultilingualSupportConfig.MULTILANG_ALLOWED) {
                 final File file = new File("data/lang/" + lang + "/NpcNameLocalisation.xml");
@@ -54,17 +53,17 @@ public class NpcNameLocalisationData implements IXmlReader {
                     continue;
                 }
 
-                NPC_NAME_LOCALISATIONS.put(lang, new ConcurrentHashMap<>());
-                NpcNameLocalisationData.lang = lang;
+                loadingLocalisations = new HashMap<>();
                 parseDatapackFile("data/lang/" + lang + "/NpcNameLocalisation.xml");
-                final int count = NPC_NAME_LOCALISATIONS.get(lang).values().size();
-                if (count == 0) {
-                    NPC_NAME_LOCALISATIONS.remove(lang);
-                } else {
+                if (!loadingLocalisations.isEmpty()) {
+                    loaded.put(lang, Map.copyOf(loadingLocalisations));
                     log.info("Loaded localisations for [{}].", lang);
                 }
             }
         }
+
+        localisations = Map.copyOf(loaded);
+        loadingLocalisations = null;
     }
 
     @Override
@@ -74,9 +73,8 @@ public class NpcNameLocalisationData implements IXmlReader {
                 "list",
                 listNode -> forEach(listNode, "localisation", localisationNode -> {
                     final StatSet set = new StatSet(parseAttributes(localisationNode));
-                    NPC_NAME_LOCALISATIONS
-                            .get(lang)
-                            .put(set.getInt("id"), new String[] {set.getString("name"), set.getString("title")});
+                    loadingLocalisations.put(
+                            set.getInt("id"), new String[] {set.getString("name"), set.getString("title")});
                 }));
     }
 
@@ -87,9 +85,9 @@ public class NpcNameLocalisationData implements IXmlReader {
      * @return a {@code String[]} array containing the NPC's name and title, or {@code null} if the localization data does not exist for the given language and ID.
      */
     public String[] getLocalisation(String lang, int id) {
-        final Map<Integer, String[]> localisations = NPC_NAME_LOCALISATIONS.get(lang);
-        if (localisations != null) {
-            return localisations.get(id);
+        final Map<Integer, String[]> langLocalisations = localisations.get(lang);
+        if (langLocalisations != null) {
+            return langLocalisations.get(id);
         }
 
         return null;
@@ -101,7 +99,7 @@ public class NpcNameLocalisationData implements IXmlReader {
      * @return {@code true} if localization data exists for the specified NPC ID in any language, {@code false} otherwise.
      */
     public boolean hasLocalisation(int id) {
-        for (Map<Integer, String[]> data : NPC_NAME_LOCALISATIONS.values()) {
+        for (Map<Integer, String[]> data : localisations.values()) {
             if (data.containsKey(id)) {
                 return true;
             }

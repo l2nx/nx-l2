@@ -14,14 +14,15 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.TreeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
 @Slf4j
 public class FortData implements IXmlReader {
 
-    private final Map<Integer, FortTemplate> forts = new ConcurrentSkipListMap<>();
+    private Map<Integer, FortTemplate> forts = Map.of();
+    private Map<Integer, FortTemplate> loadingForts;
 
     protected FortData() {
         load();
@@ -29,8 +30,10 @@ public class FortData implements IXmlReader {
 
     @Override
     public void load() {
-        forts.clear();
+        loadingForts = new TreeMap<>();
         parseDatapackFile("data/Forts.xml");
+        forts = Collections.unmodifiableMap(loadingForts);
+        loadingForts = null;
         log.info("Loaded {} forts.", forts.size());
     }
 
@@ -52,12 +55,12 @@ public class FortData implements IXmlReader {
                             spawnNode -> spawns.add(FortSpawn.of(new StatSet(parseAttributes(spawnNode)))));
                     final FortTemplate fort =
                             FortTemplate.of(new StatSet(parseAttributes(fortNode)), siegeGuards, spawns);
-                    forts.put(fort.id(), fort);
+                    loadingForts.put(fort.id(), fort);
                 }));
     }
 
     public Collection<FortTemplate> getForts() {
-        return Collections.unmodifiableCollection(forts.values());
+        return forts.values();
     }
 
     public FortTemplate getFort(int fortId) {

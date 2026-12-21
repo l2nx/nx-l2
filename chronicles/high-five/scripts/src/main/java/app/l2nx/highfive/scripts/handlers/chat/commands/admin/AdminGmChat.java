@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -102,8 +102,9 @@ public class AdminGmChat implements IAdminCommandHandler {
             }
 
             text = command.substring(offset);
-            AdminData.getInstance()
-                    .broadcastToGMs(new CreatureSay(null, ChatType.ALLIANCE, activeChar.getName(), text));
+            GmListTable.getInstance()
+                    .getAllGms(true)
+                    .forEach(gm -> gm.sendPacket(new CreatureSay(null, ChatType.ALLIANCE, activeChar.getName(), text)));
         } catch (StringIndexOutOfBoundsException e) {
             // Who cares?
         }

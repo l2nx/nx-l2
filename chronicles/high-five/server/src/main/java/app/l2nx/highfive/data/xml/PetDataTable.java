@@ -24,8 +24,9 @@ import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -36,7 +37,8 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class PetDataTable implements IXmlReader {
-    private final Map<Integer, PetData> pets = new ConcurrentHashMap<>();
+    private Map<Integer, PetData> pets = Map.of();
+    private Map<Integer, PetData> loadingPets;
 
     protected PetDataTable() {
         load();
@@ -44,8 +46,11 @@ public class PetDataTable implements IXmlReader {
 
     @Override
     public void load() {
-        pets.clear();
+        loadingPets = new HashMap<>();
         parseDatapackDirectory("data/stats/pets", false);
+        // A view, not Map.copyOf: the first match of getPetDataByItemId keeps an order independent of the JVM run.
+        pets = Collections.unmodifiableMap(loadingPets);
+        loadingPets = null;
         log.info("Loaded {} pets.", pets.size());
     }
 
@@ -140,7 +145,7 @@ public class PetDataTable implements IXmlReader {
                     }
                 }
 
-                pets.put(npcId, data);
+                loadingPets.put(npcId, data);
             }
         }
     }

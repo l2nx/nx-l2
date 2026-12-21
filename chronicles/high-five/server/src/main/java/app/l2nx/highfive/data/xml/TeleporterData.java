@@ -26,7 +26,8 @@ import java.io.File;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map.Entry;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -37,7 +38,8 @@ import org.w3c.dom.NamedNodeMap;
 @Slf4j
 public class TeleporterData implements IXmlReader {
 
-    private final Map<Integer, Map<String, TeleportHolder>> teleporters = new ConcurrentHashMap<>();
+    private Map<Integer, Map<String, TeleportHolder>> teleporters = Map.of();
+    private Map<Integer, Map<String, TeleportHolder>> loadingTeleporters;
 
     protected TeleporterData() {
         load();
@@ -45,8 +47,11 @@ public class TeleporterData implements IXmlReader {
 
     @Override
     public void load() {
-        teleporters.clear();
+        loadingTeleporters = new HashMap<>();
         parseDatapackDirectory("data/teleporters", true);
+        teleporters = loadingTeleporters.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Entry::getKey, entry -> Map.copyOf(entry.getValue())));
+        loadingTeleporters = null;
         log.info("Loaded {} npc teleporters.", teleporters.size());
     }
 
@@ -112,7 +117,7 @@ public class TeleporterData implements IXmlReader {
      * @param teleList a map of teleport data associated with the NPC
      */
     private void registerTeleportList(int npcId, Map<String, TeleportHolder> teleList) {
-        teleporters.computeIfAbsent(npcId, k -> new ConcurrentHashMap<>()).putAll(teleList);
+        loadingTeleporters.computeIfAbsent(npcId, k -> new HashMap<>()).putAll(teleList);
     }
 
     /**

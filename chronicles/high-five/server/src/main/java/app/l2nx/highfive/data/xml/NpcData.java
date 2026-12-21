@@ -47,7 +47,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -61,30 +60,41 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class NpcData implements IXmlReader {
-    private final Map<Integer, NpcTemplate> npcs = new ConcurrentHashMap<>();
-    private final Map<String, Integer> clans = new ConcurrentHashMap<>();
+    private Map<Integer, NpcTemplate> npcs = Map.of();
+    private Map<String, Integer> clans = Map.of();
+    private int genericClanId = -1;
+    private Map<Integer, NpcTemplate> loadingNpcs;
+    private Map<String, Integer> loadingClans;
+    private Set<Integer> loadingMasterMonsterIds;
 
     @Getter
-    private static final Collection<Integer> masterMonsterIDs = ConcurrentHashMap.newKeySet();
-
-    private static Integer genericClanId = null;
+    private Collection<Integer> masterMonsterIDs = Set.of();
 
     protected NpcData() {
         load();
     }
 
     @Override
-    public synchronized void load() {
-        masterMonsterIDs.clear();
-
+    public void load() {
+        loadingNpcs = new HashMap<>();
+        loadingClans = new HashMap<>(clans);
+        loadingMasterMonsterIds = new HashSet<>();
         parseDatapackDirectory("data/stats/npcs", false);
-        log.info("Loaded {} NPCs.", npcs.size());
+        log.info("Loaded {} NPCs.", loadingNpcs.size());
         if (GeneralConfig.CUSTOM_NPC_DATA) {
-            final int npcCount = npcs.size();
+            final int npcCount = loadingNpcs.size();
             parseDatapackDirectory("data/stats/npcs/custom", true);
-            log.info("Loaded {} custom NPCs.", (npcs.size() - npcCount));
+            log.info("Loaded {} custom NPCs.", (loadingNpcs.size() - npcCount));
         }
 
+        npcs = Collections.unmodifiableMap(loadingNpcs);
+        clans = Map.copyOf(loadingClans);
+        genericClanId = clans.getOrDefault("ALL", -1);
+        masterMonsterIDs = Set.copyOf(loadingMasterMonsterIds);
+        loadingNpcs = null;
+        loadingClans = null;
+        loadingMasterMonsterIds = null;
+        FakePlayerData.getInstance().load(npcs.values());
         loadNpcsSkillLearn();
     }
 
@@ -590,13 +600,18 @@ public class NpcData implements IXmlReader {
                             continue;
                         }
 
-                        NpcTemplate template = npcs.get(npcId);
+                        NpcTemplate template = loadingNpcs.get(npcId);
+                        if (template == null) {
+                            template = npcs.get(npcId);
+                        }
+
                         if (template == null) {
                             template = new NpcTemplate(set);
-                            npcs.put(template.getId(), template);
                         } else {
                             template.set(set);
                         }
+
+                        loadingNpcs.put(template.getId(), template);
 
                         template.setParameters(
                                 parameters != null
@@ -729,7 +744,7 @@ public class NpcData implements IXmlReader {
 
                         if (!template.getParameters().getMinionList("Privates").isEmpty()
                                 && (template.getParameters().getSet().get("SummonPrivateRate") == null)) {
-                            masterMonsterIDs.add(template.getId());
+                            loadingMasterMonsterIds.add(template.getId());
                         }
                     }
                 }
@@ -743,10 +758,10 @@ public class NpcData implements IXmlReader {
      * @return the clan id for the given clan name
      */
     private int getOrCreateClanId(String clanName) {
-        Integer id = clans.get(clanName);
+        Integer id = loadingClans.get(clanName);
         if (id == null) {
-            id = clans.size();
-            clans.put(clanName, id);
+            id = loadingClans.size();
+            loadingClans.put(clanName, id);
         }
 
         return id;
@@ -763,18 +778,6 @@ public class NpcData implements IXmlReader {
     }
 
     public int getGenericClanId() {
-        if (genericClanId != null) {
-            return genericClanId;
-        }
-
-        synchronized (this) {
-            genericClanId = clans.get("ALL");
-
-            if (genericClanId == null) {
-                genericClanId = -1;
-            }
-        }
-
         return genericClanId;
     }
 
@@ -858,9 +861,7 @@ public class NpcData implements IXmlReader {
     public void loadNpcsSkillLearn() {
         npcs.values().forEach(template -> {
             final List<PlayerClass> teachInfo = SkillLearnData.getInstance().getSkillLearnData(template.getId());
-            if (teachInfo != null) {
-                template.addTeachInfo(teachInfo);
-            }
+            template.setTeachInfo(teachInfo != null ? teachInfo : List.of());
         });
     }
 

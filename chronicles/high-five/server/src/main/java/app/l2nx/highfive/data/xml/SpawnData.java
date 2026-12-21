@@ -46,12 +46,13 @@ import app.l2nx.highfive.taskmanagers.SpawnGroupTaskManager;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -63,8 +64,9 @@ import org.w3c.dom.Node;
 @Slf4j
 public class SpawnData implements IXmlReader {
 
-    private final Map<Integer, String> spawnTemplates = new ConcurrentHashMap<>();
-    private final Set<String> parsedFiles = ConcurrentHashMap.newKeySet();
+    private Map<Integer, String> spawnTemplates = Map.of(0, "None");
+    private Map<Integer, String> loadingSpawnTemplates;
+    private Set<String> parsedFiles;
     private int spawnCount = 0;
 
     protected SpawnData() {
@@ -73,11 +75,12 @@ public class SpawnData implements IXmlReader {
 
     @Override
     public void load() {
-        spawnTemplates.put(0, "None");
         if (!DevelopmentConfig.NO_SPAWNS) {
             // Reloading must not accumulate: groups respawn from scratch and pending replacements die with them.
             spawnCount = 0;
-            parsedFiles.clear();
+            parsedFiles = new HashSet<>();
+            loadingSpawnTemplates = new HashMap<>(spawnTemplates);
+            NpcPersonalAIData.getInstance().startLoading();
             SpawnTable.getInstance().removeGroupSpawns();
 
             SpawnGroupTable.getInstance().clear();
@@ -87,6 +90,9 @@ public class SpawnData implements IXmlReader {
             log.info("Initializing spawns...");
             parseDatapackDirectory("data/spawns", true);
             checkMissingFiles(new File(".", "data/spawns"));
+            spawnTemplates = Collections.unmodifiableMap(loadingSpawnTemplates);
+            loadingSpawnTemplates = null;
+            NpcPersonalAIData.getInstance().publish();
             for (SpawnGroup group : SpawnGroupTable.getInstance().getGroups()) {
                 spawnCount += group.initialSpawn();
             }
@@ -98,6 +104,7 @@ public class SpawnData implements IXmlReader {
             }
 
             log.info("{} spawn files parsed.", parsedFiles.size());
+            parsedFiles = null;
             log.info("{} spawns have been initialized!", spawnCount);
         }
     }
@@ -710,16 +717,16 @@ public class SpawnData implements IXmlReader {
      * @param fileName the datapack file the spawn was declared in
      */
     private void registerSpawn(Spawn spawnDat, String fileName) {
-        if (spawnTemplates.values().contains(fileName)) {
-            for (Entry<Integer, String> entry : spawnTemplates.entrySet()) {
+        if (loadingSpawnTemplates.values().contains(fileName)) {
+            for (Entry<Integer, String> entry : loadingSpawnTemplates.entrySet()) {
                 if (entry.getValue().equals(fileName)) {
                     spawnDat.setSpawnTemplateId(entry.getKey());
                     break;
                 }
             }
         } else {
-            final int newId = spawnTemplates.size();
-            spawnTemplates.put(newId, fileName);
+            final int newId = loadingSpawnTemplates.size();
+            loadingSpawnTemplates.put(newId, fileName);
             spawnDat.setSpawnTemplateId(newId);
         }
 

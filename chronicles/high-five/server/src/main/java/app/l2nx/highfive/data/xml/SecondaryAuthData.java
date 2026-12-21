@@ -34,30 +34,41 @@ import org.w3c.dom.Node;
 @Slf4j
 public class SecondaryAuthData implements IXmlReader {
     @Getter
-    private final Set<String> forbiddenPasswords = new HashSet<>();
+    private Set<String> forbiddenPasswords = Set.of();
+
+    private Set<String> loadingForbiddenPasswords;
+
+    private static final int DEFAULT_MAX_ATTEMPTS = 5;
+    private static final int DEFAULT_BAN_TIME = 480;
 
     @Getter
-    private boolean enabled = false;
+    private boolean enabled;
 
     @Getter
-    private int maxAttempts = 5;
+    private int maxAttempts = DEFAULT_MAX_ATTEMPTS;
 
     @Getter
-    private int banTime = 480;
+    private int banTime = DEFAULT_BAN_TIME;
 
     protected SecondaryAuthData() {
         load();
     }
 
     @Override
-    public synchronized void load() {
-        forbiddenPasswords.clear();
+    public void load() {
+        loadingForbiddenPasswords = new HashSet<>();
         parseFile(new File("config/SecondaryAuth.xml"));
+        forbiddenPasswords = Set.copyOf(loadingForbiddenPasswords);
+        loadingForbiddenPasswords = null;
         log.info("Loaded {} forbidden passwords.", forbiddenPasswords.size());
     }
 
     @Override
     public void parseDocument(Document document, File file) {
+        // Reset only once the file is parsed, so an unreadable file keeps the previous settings.
+        enabled = false;
+        maxAttempts = DEFAULT_MAX_ATTEMPTS;
+        banTime = DEFAULT_BAN_TIME;
         try {
             for (Node node = document.getFirstChild(); node != null; node = node.getNextSibling()) {
                 if ("list".equalsIgnoreCase(node.getNodeName())) {
@@ -75,7 +86,7 @@ public class SecondaryAuthData implements IXmlReader {
                                     forbiddenPasswords_node != null;
                                     forbiddenPasswords_node = forbiddenPasswords_node.getNextSibling()) {
                                 if ("password".equalsIgnoreCase(forbiddenPasswords_node.getNodeName())) {
-                                    forbiddenPasswords.add(forbiddenPasswords_node.getTextContent());
+                                    loadingForbiddenPasswords.add(forbiddenPasswords_node.getTextContent());
                                 }
                             }
                         }

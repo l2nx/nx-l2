@@ -37,15 +37,19 @@ import org.w3c.dom.Node;
 @Slf4j
 public class SiegeScheduleData implements IXmlReader {
 
-    private final Map<Integer, SiegeScheduleDate> scheduleData = new HashMap<>();
+    private Map<Integer, SiegeScheduleDate> scheduleData = Map.of();
+    private Map<Integer, SiegeScheduleDate> loadingScheduleData;
 
     protected SiegeScheduleData() {
         load();
     }
 
     @Override
-    public synchronized void load() {
+    public void load() {
+        loadingScheduleData = new HashMap<>();
         parseDatapackFile("config/SiegeSchedule.xml");
+        scheduleData = Map.copyOf(loadingScheduleData);
+        loadingScheduleData = null;
         log.info("Loaded {} siege schedulers.", scheduleData.size());
     }
 
@@ -69,7 +73,7 @@ public class SiegeScheduleData implements IXmlReader {
                                 set.set(key, val);
                             }
 
-                            scheduleData.put(set.getInt("castleId"), new SiegeScheduleDate(set));
+                            loadingScheduleData.put(set.getInt("castleId"), new SiegeScheduleDate(set));
                             break;
                         }
                     }

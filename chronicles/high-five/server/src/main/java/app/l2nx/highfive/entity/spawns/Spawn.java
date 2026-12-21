@@ -301,7 +301,7 @@ public class Spawn extends Location {
 
         currentCount++;
 
-        if (npc.isMonster() && NpcData.getMasterMonsterIDs().contains(npc.getId())) {
+        if (npc.isMonster() && NpcData.getInstance().getMasterMonsterIDs().contains(npc.getId())) {
             npc.asMonster()
                     .getMinionList()
                     .spawnMinions(npc.getTemplate().getParameters().getMinionList("Privates"));

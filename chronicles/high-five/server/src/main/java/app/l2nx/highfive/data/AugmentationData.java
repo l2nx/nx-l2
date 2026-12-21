@@ -27,13 +27,10 @@ import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.options.Options;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.AbstractRefinePacket;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -80,14 +77,12 @@ public class AugmentationData {
     private static final int ACC_NECK_SKILLS = 24;
     private static final int ACC_NECK_BLOCKSIZE = ACC_NECK_SKILLS + (4 * ACC_STAT_SUBBLOCKSIZE);
 
-    private final List<List<Integer>> blueSkills = new ArrayList<>();
-    private final List<List<Integer>> purpleSkills = new ArrayList<>();
-    private final List<List<Integer>> redSkills = new ArrayList<>();
+    private List<List<Integer>> blueSkills = new ArrayList<>();
+    private List<List<Integer>> purpleSkills = new ArrayList<>();
+    private List<List<Integer>> redSkills = new ArrayList<>();
 
-    private final List<AugmentationChance> augmentationChances = new ArrayList<>();
-    private final List<augmentationChanceAcc> augmentationChancesAcc = new ArrayList<>();
-
-    private final Map<Integer, SkillHolder> allSkills = new HashMap<>();
+    private List<AugmentationChance> augmentationChances = new ArrayList<>();
+    private List<augmentationChanceAcc> augmentationChancesAcc = new ArrayList<>();
 
     protected AugmentationData() {
         for (int i = 0; i < 10; i++) {
@@ -97,6 +92,11 @@ public class AugmentationData {
         }
 
         load();
+        blueSkills = blueSkills.stream().map(List::copyOf).toList();
+        purpleSkills = purpleSkills.stream().map(List::copyOf).toList();
+        redSkills = redSkills.stream().map(List::copyOf).toList();
+        augmentationChances = List.copyOf(augmentationChances);
+        augmentationChancesAcc = List.copyOf(augmentationChancesAcc);
         if (!PlayerConfig.RETAIL_LIKE_AUGMENTATION) {
             for (int i = 0; i < 10; i++) {
                 log.info(
@@ -242,8 +242,6 @@ public class AugmentationData {
                                 } else {
                                     redSkills.get(k).add(augmentationId);
                                 }
-
-                                allSkills.put(augmentationId, new SkillHolder(skillId, skillLevel));
                             }
                         }
                     }

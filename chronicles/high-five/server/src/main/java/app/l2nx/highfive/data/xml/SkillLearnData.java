@@ -22,6 +22,7 @@ package app.l2nx.highfive.data.xml;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,16 +36,19 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class SkillLearnData implements IXmlReader {
-    private final Map<Integer, List<PlayerClass>> skillLearn = new HashMap<>();
+    private Map<Integer, List<PlayerClass>> skillLearn = Map.of();
+    private Map<Integer, List<PlayerClass>> loadingSkillLearn;
 
     protected SkillLearnData() {
         load();
     }
 
     @Override
-    public synchronized void load() {
-        skillLearn.clear();
+    public void load() {
+        loadingSkillLearn = new HashMap<>();
         parseDatapackFile("data/SkillLearn.xml");
+        skillLearn = Map.copyOf(loadingSkillLearn);
+        loadingSkillLearn = null;
         log.info("Loaded {} skill learn data.", skillLearn.size());
     }
 
@@ -57,11 +61,18 @@ public class SkillLearnData implements IXmlReader {
                         final List<PlayerClass> classIds = new ArrayList<>();
                         for (Node c = list_node.getFirstChild(); c != null; c = c.getNextSibling()) {
                             if ("classId".equalsIgnoreCase(c.getNodeName())) {
-                                classIds.add(PlayerClass.getPlayerClass(Integer.parseInt(c.getTextContent())));
+                                final int classId = Integer.parseInt(c.getTextContent());
+                                final PlayerClass playerClass = PlayerClass.getPlayerClass(classId);
+                                if (playerClass == null) {
+                                    log.warn("Unknown class id {} in {}, skipping.", classId, file.getName());
+                                } else {
+                                    classIds.add(playerClass);
+                                }
                             }
                         }
 
-                        skillLearn.put(parseInteger(list_node.getAttributes(), "id"), classIds);
+                        loadingSkillLearn.put(
+                                parseInteger(list_node.getAttributes(), "id"), Collections.unmodifiableList(classIds));
                     }
                 }
             }

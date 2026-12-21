@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,8 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class HennaData implements IXmlReader {
-    private final Map<Integer, Henna> hennaList = new HashMap<>();
+    private Map<Integer, Henna> hennaList = Map.of();
+    private Map<Integer, Henna> loadingHennaList;
 
     /**
      * Instantiates a new henna data.
@@ -55,8 +57,10 @@ public class HennaData implements IXmlReader {
 
     @Override
     public void load() {
-        hennaList.clear();
+        loadingHennaList = new HashMap<>();
         parseDatapackFile("data/stats/hennaList.xml");
+        hennaList = Collections.unmodifiableMap(loadingHennaList);
+        loadingHennaList = null;
         log.info("Loaded {} henna data.", hennaList.size());
     }
 
@@ -121,7 +125,7 @@ public class HennaData implements IXmlReader {
 
         final Henna henna = new Henna(set);
         henna.setWearClassIds(wearClassIds);
-        hennaList.put(henna.getDyeId(), henna);
+        loadingHennaList.put(henna.getDyeId(), henna);
     }
 
     /**

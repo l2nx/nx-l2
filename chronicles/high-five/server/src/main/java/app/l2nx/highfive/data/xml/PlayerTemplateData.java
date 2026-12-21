@@ -28,10 +28,10 @@ import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -43,8 +43,9 @@ import org.w3c.dom.Node;
 @Slf4j
 public class PlayerTemplateData implements IXmlReader {
 
-    private final Map<PlayerClass, PlayerTemplate> playerTemplates = new ConcurrentHashMap<>();
-    final AtomicInteger levelUpGainCount = new AtomicInteger();
+    private Map<PlayerClass, PlayerTemplate> playerTemplates = Map.of();
+    private Map<PlayerClass, PlayerTemplate> loadingPlayerTemplates;
+    private int levelUpGainCount;
 
     protected PlayerTemplateData() {
         load();
@@ -52,12 +53,14 @@ public class PlayerTemplateData implements IXmlReader {
 
     @Override
     public void load() {
-        playerTemplates.clear();
-        levelUpGainCount.set(0);
+        loadingPlayerTemplates = new EnumMap<>(PlayerClass.class);
+        levelUpGainCount = 0;
         parseDatapackDirectory("data/stats/players/templates", true);
+        playerTemplates = Collections.unmodifiableMap(loadingPlayerTemplates);
+        loadingPlayerTemplates = null;
 
         log.info("Loaded {} player templates.", playerTemplates.size());
-        log.info("Loaded {} level up gain records.", levelUpGainCount.get());
+        log.info("Loaded {} level up gain records.", levelUpGainCount);
     }
 
     @Override
@@ -133,11 +136,11 @@ public class PlayerTemplateData implements IXmlReader {
                                         + set.getInt("baseMDefrfinger", 0)
                                         + set.getInt("baseMDefrfinger", 0)
                                         + set.getInt("baseMDefneck", 0));
-                        playerTemplates.put(
+                        loadingPlayerTemplates.put(
                                 PlayerClass.getPlayerClass(classId), new PlayerTemplate(set, creationPoints));
                     } else if ("lvlUpgainData".equalsIgnoreCase(d.getNodeName())) {
                         int level = 0;
-                        final PlayerTemplate template = playerTemplates.get(PlayerClass.getPlayerClass(classId));
+                        final PlayerTemplate template = loadingPlayerTemplates.get(PlayerClass.getPlayerClass(classId));
                         for (Node lvlNode = d.getFirstChild(); lvlNode != null; lvlNode = lvlNode.getNextSibling()) {
                             if ("level".equalsIgnoreCase(lvlNode.getNodeName())) {
                                 attributes = lvlNode.getAttributes();
@@ -155,7 +158,7 @@ public class PlayerTemplateData implements IXmlReader {
                                             || nodeName.startsWith("cp")) {
                                         template.setUpgainValue(
                                                 nodeName, level, Double.parseDouble(valNode.getTextContent()));
-                                        levelUpGainCount.incrementAndGet();
+                                        levelUpGainCount++;
                                     }
                                 }
                             }

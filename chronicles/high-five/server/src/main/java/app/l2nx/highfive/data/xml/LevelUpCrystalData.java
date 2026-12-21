@@ -27,6 +27,7 @@ import app.l2nx.highfive.data.holders.SoulCrystalDisplay;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -45,19 +46,51 @@ import org.w3c.dom.Node;
 @Slf4j
 public class LevelUpCrystalData implements IXmlReader {
 
-    private static final Map<Integer, SoulCrystal> soulCrystals = new HashMap<>();
-    private static final Map<Integer, Map<Integer, LevelingSoulCrystalInfo>> npcsSoulInfo = new HashMap<>();
-    private static List<SoulCrystalDisplay> soulCrystalInfo = new ArrayList<>();
+    private Map<Integer, SoulCrystal> soulCrystals = Map.of();
+    private Map<Integer, Map<Integer, LevelingSoulCrystalInfo>> npcsSoulInfo = Map.of();
+    private List<SoulCrystalDisplay> soulCrystalInfo = List.of();
+    private Map<Integer, SoulCrystal> loadingSoulCrystals;
+    private Map<Integer, Map<Integer, LevelingSoulCrystalInfo>> loadingNpcsSoulInfo;
 
     protected LevelUpCrystalData() {
         load();
     }
 
     @Override
-    public synchronized void load() {
-        soulCrystals.clear();
-        npcsSoulInfo.clear();
+    public void load() {
+        loadingSoulCrystals = new HashMap<>();
+        loadingNpcsSoulInfo = new HashMap<>();
         parseDatapackFile("data/LevelUpCrystalData.xml");
+
+        final List<SoulCrystalDisplay> crystalDisplayAux = new ArrayList<>();
+        for (Entry<Integer, Map<Integer, LevelingSoulCrystalInfo>> entry : loadingNpcsSoulInfo.entrySet()) {
+            NpcTemplate npc = NpcData.getInstance().getTemplate(entry.getKey());
+            if (npc == null) {
+                log.warn("Unknown npc id {} in the soul crystal data, skipping its display.", entry.getKey());
+                continue;
+            }
+
+            int npcLvl = npc.getLevel();
+            String name = npc.getName();
+            for (Entry<Integer, LevelingSoulCrystalInfo> entry1 :
+                    entry.getValue().entrySet()) {
+                int fromLevel = entry1.getKey();
+                int chance = entry1.getValue().chance();
+                AbsorbCrystalType absorb = entry1.getValue().absorbCrystalType();
+                crystalDisplayAux.add(new SoulCrystalDisplay(fromLevel, chance, absorb, npcLvl, name));
+            }
+        }
+
+        soulCrystals = Map.copyOf(loadingSoulCrystals);
+        npcsSoulInfo = Map.copyOf(loadingNpcsSoulInfo);
+        soulCrystalInfo = crystalDisplayAux.stream()
+                .sorted(Comparator.comparingInt(SoulCrystalDisplay::getFromLevel)
+                        .reversed()
+                        .thenComparing(Comparator.comparingInt(SoulCrystalDisplay::getChance))
+                        .reversed())
+                .toList();
+        loadingSoulCrystals = null;
+        loadingNpcsSoulInfo = null;
         log.info("Soul crystal data : Loaded {}", soulCrystals.size());
         log.info("Npc leveling crystal data : Loaded {}", npcsSoulInfo.size());
     }
@@ -143,7 +176,7 @@ public class LevelUpCrystalData implements IXmlReader {
                                     Integer.parseInt(attrs.getNamedItem("level").getNodeValue());
                             int leveledItemId = Integer.parseInt(
                                     attrs.getNamedItem("leveledItemId").getNodeValue());
-                            soulCrystals.put(
+                            loadingSoulCrystals.put(
                                     itemId,
                                     SoulCrystal.builder()
                                             .level(level)
@@ -228,36 +261,11 @@ public class LevelUpCrystalData implements IXmlReader {
                                 continue;
                             }
 
-                            npcsSoulInfo.put(npcId, temp);
+                            loadingNpcsSoulInfo.put(npcId, Collections.unmodifiableMap(temp));
                         }
                     }
                 }
             }
-        }
-
-        final List<SoulCrystalDisplay> crystalDisplayAux = new ArrayList<>();
-        for (Entry<Integer, Map<Integer, LevelingSoulCrystalInfo>> entry : npcsSoulInfo.entrySet()) {
-            NpcTemplate npc = NpcData.getInstance().getTemplate(entry.getKey());
-            int npcLvl = npc.getLevel();
-            String name = npc.getName();
-            for (Entry<Integer, LevelingSoulCrystalInfo> entry1 :
-                    entry.getValue().entrySet()) {
-                int fromLevel = entry1.getKey();
-                int chance = entry1.getValue().chance();
-                AbsorbCrystalType absorb = entry1.getValue().absorbCrystalType();
-                crystalDisplayAux.add(new SoulCrystalDisplay(fromLevel, chance, absorb, npcLvl, name));
-            }
-        }
-
-        soulCrystalInfo = crystalDisplayAux.stream()
-                .sorted(Comparator.comparingInt(SoulCrystalDisplay::getFromLevel)
-                        .reversed()
-                        .thenComparing(Comparator.comparingInt(SoulCrystalDisplay::getChance))
-                        .reversed())
-                .toList();
-
-        for (Entry<Integer, SoulCrystal> entry : soulCrystals.entrySet()) {
-            entry.getValue().leveledItemId();
         }
     }
 

@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutRegister;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -57,11 +58,14 @@ import org.w3c.dom.Node;
 public class InitialShortcutData implements IXmlReader {
 
     // Shortcut Data Storage.
-    private final Map<PlayerClass, List<Shortcut>> initialShortcutData = new EnumMap<>(PlayerClass.class);
-    private final List<Shortcut> initialGlobalShortcutList = new ArrayList<>();
+    private Map<PlayerClass, List<Shortcut>> initialShortcutData = Map.of();
+    private List<Shortcut> initialGlobalShortcutList = List.of();
+    private Map<PlayerClass, List<Shortcut>> loadingShortcutData;
+    private List<Shortcut> loadingGlobalShortcutList;
 
     // Macro Configuration.
-    private final Map<Integer, Macro> macroPresets = new HashMap<>();
+    private Map<Integer, Macro> macroPresets = Map.of();
+    private Map<Integer, Macro> loadingMacroPresets;
 
     protected InitialShortcutData() {
         load();
@@ -69,10 +73,17 @@ public class InitialShortcutData implements IXmlReader {
 
     @Override
     public void load() {
-        initialShortcutData.clear();
-        initialGlobalShortcutList.clear();
+        loadingShortcutData = new EnumMap<>(PlayerClass.class);
+        loadingGlobalShortcutList = new ArrayList<>();
+        loadingMacroPresets = new HashMap<>();
 
         parseDatapackFile("data/stats/players/initialShortcuts.xml");
+        initialShortcutData = Collections.unmodifiableMap(loadingShortcutData);
+        initialGlobalShortcutList = List.copyOf(loadingGlobalShortcutList);
+        macroPresets = Map.copyOf(loadingMacroPresets);
+        loadingShortcutData = null;
+        loadingGlobalShortcutList = null;
+        loadingMacroPresets = null;
 
         log.info("Loaded {} initial global shortcut data.", initialGlobalShortcutList.size());
         log.info("Loaded {} initial shortcut data.", initialShortcutData.size());
@@ -114,11 +125,11 @@ public class InitialShortcutData implements IXmlReader {
                             }
 
                             if (classIdNode != null) {
-                                initialShortcutData.put(
+                                loadingShortcutData.put(
                                         PlayerClass.getPlayerClass(Integer.parseInt(classIdNode.getNodeValue())),
-                                        shortcutList);
+                                        List.copyOf(shortcutList));
                             } else {
-                                initialGlobalShortcutList.addAll(shortcutList);
+                                loadingGlobalShortcutList.addAll(shortcutList);
                             }
                             break;
                         }
@@ -188,7 +199,7 @@ public class InitialShortcutData implements IXmlReader {
                                         }
                                     }
 
-                                    macroPresets.put(
+                                    loadingMacroPresets.put(
                                             macroId, new Macro(macroId, icon, name, description, acronym, commands));
                                 }
                             }

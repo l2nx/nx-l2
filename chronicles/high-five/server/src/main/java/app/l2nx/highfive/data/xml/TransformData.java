@@ -29,8 +29,8 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -41,16 +41,19 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class TransformData implements IXmlReader {
-    private final Map<Integer, Transform> transformData = new ConcurrentHashMap<>();
+    private Map<Integer, Transform> transformData = Map.of();
+    private Map<Integer, Transform> loadingTransformData;
 
     protected TransformData() {
         load();
     }
 
     @Override
-    public synchronized void load() {
-        transformData.clear();
+    public void load() {
+        loadingTransformData = new HashMap<>();
         parseDatapackDirectory("data/stats/transformations", false);
+        transformData = Map.copyOf(loadingTransformData);
+        loadingTransformData = null;
         log.info("Loaded {} transform templates.", transformData.size());
     }
 
@@ -185,7 +188,7 @@ public class TransformData implements IXmlReader {
                             }
                         }
 
-                        transformData.put(transform.getId(), transform);
+                        loadingTransformData.put(transform.getId(), transform);
                     }
                 }
             }

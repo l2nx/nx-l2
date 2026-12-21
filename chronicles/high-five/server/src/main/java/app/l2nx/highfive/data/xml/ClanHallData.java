@@ -10,14 +10,15 @@ import java.io.File;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
-import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.TreeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
 @Slf4j
 public class ClanHallData implements IXmlReader {
 
-    private final Map<Integer, ClanHallTemplate> clanHalls = new ConcurrentSkipListMap<>();
+    private Map<Integer, ClanHallTemplate> clanHalls = Map.of();
+    private Map<Integer, ClanHallTemplate> loadingClanHalls;
 
     protected ClanHallData() {
         load();
@@ -25,8 +26,10 @@ public class ClanHallData implements IXmlReader {
 
     @Override
     public void load() {
-        clanHalls.clear();
+        loadingClanHalls = new TreeMap<>();
         parseDatapackFile("data/ClanHalls.xml");
+        clanHalls = Collections.unmodifiableMap(loadingClanHalls);
+        loadingClanHalls = null;
         log.info("Loaded {} clan halls.", clanHalls.size());
     }
 
@@ -37,12 +40,12 @@ public class ClanHallData implements IXmlReader {
                 "list",
                 listNode -> forEach(listNode, "clanHall", hallNode -> {
                     final ClanHallTemplate clanHall = ClanHallTemplate.of(new StatSet(parseAttributes(hallNode)));
-                    clanHalls.put(clanHall.id(), clanHall);
+                    loadingClanHalls.put(clanHall.id(), clanHall);
                 }));
     }
 
     public Collection<ClanHallTemplate> getClanHalls() {
-        return Collections.unmodifiableCollection(clanHalls.values());
+        return clanHalls.values();
     }
 
     public ClanHallTemplate getClanHall(int clanHallId) {

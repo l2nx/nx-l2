@@ -22,15 +22,17 @@
  */
 package app.l2nx.highfive.data.xml;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
 import app.l2nx.highfive.entity.actor.instance.Fence;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
@@ -39,12 +41,12 @@ import org.w3c.dom.Node;
  * @author HorridoJoho, BazookaRpm
  */
 @Slf4j
+@SingleWriter
 public class FenceData implements IXmlReader {
 
     private static final int MAX_Z_DIFF = 100;
 
-    @Getter
-    private final Map<Integer, Fence> fences = new ConcurrentHashMap<>();
+    private final Map<Integer, Fence> fences = new HashMap<>();
 
     protected FenceData() {
         load();
@@ -52,21 +54,25 @@ public class FenceData implements IXmlReader {
 
     @Override
     public void load() {
-        if (!fences.isEmpty()) {
-            // Remove old fences when reloading.
-            fences.values().forEach(this::removeFence);
-        }
-
+        WorldPartition.assertOwner();
+        List.copyOf(fences.values()).forEach(Fence::deleteMe);
         parseDatapackFile("data/FenceData.xml");
         log.info("Loaded {} fences.", fences.size());
     }
 
     @Override
     public void parseDocument(Document document, File file) {
+        WorldPartition.assertOwner();
         forEach(document, "list", listNode -> forEach(listNode, "fence", this::spawnFence));
     }
 
+    public Map<Integer, Fence> getFences() {
+        WorldPartition.assertOwner();
+        return Map.copyOf(fences);
+    }
+
     public int getLoadedElementsCount() {
+        WorldPartition.assertOwner();
         return fences.size();
     }
 
@@ -85,11 +91,13 @@ public class FenceData implements IXmlReader {
     }
 
     public Fence spawnFence(int x, int y, int z, int width, int length, int height, int instanceId, FenceState state) {
+        WorldPartition.assertOwner();
         return spawnFence(x, y, z, null, width, length, height, instanceId, state);
     }
 
     public Fence spawnFence(
             int x, int y, int z, String name, int width, int length, int height, int instanceId, FenceState state) {
+        WorldPartition.assertOwner();
         final Fence fence = new Fence(x, y, name, width, length, height, state);
         if (instanceId > 0) {
             fence.setInstanceId(instanceId);
@@ -106,14 +114,17 @@ public class FenceData implements IXmlReader {
     }
 
     public void removeFence(Fence fence) {
+        WorldPartition.assertOwner();
         fences.remove(fence.getObjectId());
     }
 
     public Fence getFence(int objectId) {
+        WorldPartition.assertOwner();
         return fences.get(objectId);
     }
 
     public boolean checkIfFenceBetween(int x, int y, int z, int tx, int ty, int tz, int instanceId) {
+        WorldPartition.assertOwner();
         final WorldRegion region = World.getRegion(x, y, z);
         return (region != null) && region.anyFence(fence -> blocks(fence, x, y, z, tx, ty, tz, instanceId));
     }
@@ -210,6 +221,7 @@ public class FenceData implements IXmlReader {
     }
 
     public static FenceData getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

@@ -28,6 +28,7 @@ import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,8 @@ import org.w3c.dom.Document;
 @Slf4j
 public class InitialEquipmentData implements IXmlReader {
 
-    private final Map<PlayerClass, List<InitialEquipment>> classEquipment = new EnumMap<>(PlayerClass.class);
+    private Map<PlayerClass, List<InitialEquipment>> classEquipment = Map.of();
+    private Map<PlayerClass, List<InitialEquipment>> loadingClassEquipment;
 
     protected InitialEquipmentData() {
         load();
@@ -48,8 +50,10 @@ public class InitialEquipmentData implements IXmlReader {
 
     @Override
     public void load() {
-        classEquipment.clear();
+        loadingClassEquipment = new EnumMap<>(PlayerClass.class);
         parseDatapackFile("data/stats/players/initialEquipment.xml");
+        classEquipment = Collections.unmodifiableMap(loadingClassEquipment);
+        loadingClassEquipment = null;
         log.info("Loaded {} initial equipment data.", classEquipment.size());
     }
 
@@ -69,7 +73,7 @@ public class InitialEquipmentData implements IXmlReader {
 
                     final PlayerClass playerClass =
                             PlayerClass.getPlayerClass(Integer.parseInt((String) attributes.get("classId")));
-                    classEquipment.put(playerClass, equipment);
+                    loadingClassEquipment.put(playerClass, List.copyOf(equipment));
                 }));
     }
 

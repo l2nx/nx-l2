@@ -26,6 +26,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import java.io.File;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -48,7 +49,7 @@ public class MerchantPriceConfigTable {
 
     private static final String MPCS_FILE = "MerchantPriceConfig.xml";
 
-    private final Map<Integer, MerchantPriceConfig> mpcs = new HashMap<>();
+    private Map<Integer, MerchantPriceConfig> mpcs = Map.of();
     private MerchantPriceConfig defaultMpc;
 
     public MerchantPriceConfig getMerchantPriceConfig(Merchant npc) {
@@ -82,19 +83,22 @@ public class MerchantPriceConfigTable {
 
             defaultPriceConfigId = Integer.parseInt(dpcNode.getNodeValue());
 
+            final Map<Integer, MerchantPriceConfig> loadingMpcs = new HashMap<>();
             MerchantPriceConfig mpc;
             for (n = n.getFirstChild(); n != null; n = n.getNextSibling()) {
                 mpc = parseMerchantPriceConfig(n);
                 if (mpc != null) {
-                    mpcs.put(mpc.getId(), mpc);
+                    loadingMpcs.put(mpc.getId(), mpc);
                 }
             }
 
-            final MerchantPriceConfig defaultMpc = getMerchantPriceConfig(defaultPriceConfigId);
+            final MerchantPriceConfig defaultMpc = loadingMpcs.get(defaultPriceConfigId);
             if (defaultMpc == null) {
                 throw new IllegalStateException("'defaultPriceConfig' points to an non-loaded priceConfig");
             }
 
+            // A view, not Map.copyOf: the first zone match of a merchant keeps an order independent of the JVM run.
+            mpcs = Collections.unmodifiableMap(loadingMpcs);
             this.defaultMpc = defaultMpc;
         }
     }

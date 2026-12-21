@@ -21,6 +21,7 @@ package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.data.enums.CategoryType;
 import java.io.File;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -36,7 +37,8 @@ import org.w3c.dom.Node;
 @Slf4j
 public class CategoryData implements IXmlReader {
 
-    private final Map<CategoryType, Set<Integer>> categories = new EnumMap<>(CategoryType.class);
+    private Map<CategoryType, Set<Integer>> categories = Map.of();
+    private Map<CategoryType, Set<Integer>> loadingCategories;
 
     protected CategoryData() {
         load();
@@ -44,8 +46,10 @@ public class CategoryData implements IXmlReader {
 
     @Override
     public void load() {
-        categories.clear();
+        loadingCategories = new EnumMap<>(CategoryType.class);
         parseDatapackFile("data/CategoryData.xml");
+        categories = Collections.unmodifiableMap(loadingCategories);
+        loadingCategories = null;
         log.info("Loaded {} categories.", categories.size());
     }
 
@@ -74,7 +78,7 @@ public class CategoryData implements IXmlReader {
                             }
                         }
 
-                        categories.put(categoryType, ids);
+                        loadingCategories.put(categoryType, Set.copyOf(ids));
                     }
                 }
             }

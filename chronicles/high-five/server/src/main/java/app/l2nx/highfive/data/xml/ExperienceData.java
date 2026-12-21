@@ -79,7 +79,7 @@ public class ExperienceData implements IXmlReader {
             }
 
             // Initialize the array with size maxLevel + 1 (level 0 is unused).
-            expTable = new long[maxLevel + 1];
+            final long[] table = new long[maxLevel + 1];
 
             forEach(tableNode, "experience", experienceNode -> {
                 final NamedNodeMap attrs = experienceNode.getAttributes();
@@ -88,8 +88,9 @@ public class ExperienceData implements IXmlReader {
                     return;
                 }
 
-                expTable[level] = parseLong(attrs, "tolevel");
+                table[level] = parseLong(attrs, "tolevel");
             });
+            expTable = table;
         });
     }
 

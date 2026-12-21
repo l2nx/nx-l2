@@ -27,9 +27,11 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -40,7 +42,8 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class PetSkillData implements IXmlReader {
-    private final Map<Integer, Map<Long, SkillHolder>> skillTrees = new HashMap<>();
+    private Map<Integer, Map<Long, SkillHolder>> skillTrees = Map.of();
+    private Map<Integer, Map<Long, SkillHolder>> loadingSkillTrees;
 
     protected PetSkillData() {
         load();
@@ -48,8 +51,12 @@ public class PetSkillData implements IXmlReader {
 
     @Override
     public void load() {
-        skillTrees.clear();
+        loadingSkillTrees = new HashMap<>();
         parseDatapackFile("data/PetSkillData.xml");
+        skillTrees = loadingSkillTrees.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(
+                        Map.Entry::getKey, entry -> Collections.unmodifiableMap(entry.getValue())));
+        loadingSkillTrees = null;
         log.info("Loaded {} skills.", skillTrees.size());
     }
 
@@ -63,10 +70,10 @@ public class PetSkillData implements IXmlReader {
                         final int npcId = parseInteger(attrs, "npcId");
                         final int skillId = parseInteger(attrs, "skillId");
                         final int skillLevel = parseInteger(attrs, "skillLevel");
-                        Map<Long, SkillHolder> skillTree = skillTrees.get(npcId);
+                        Map<Long, SkillHolder> skillTree = loadingSkillTrees.get(npcId);
                         if (skillTree == null) {
                             skillTree = new HashMap<>();
-                            skillTrees.put(npcId, skillTree);
+                            loadingSkillTrees.put(npcId, skillTree);
                         }
 
                         if (SkillData.getInstance().getSkill(skillId, skillLevel == 0 ? 1 : skillLevel) != null) {

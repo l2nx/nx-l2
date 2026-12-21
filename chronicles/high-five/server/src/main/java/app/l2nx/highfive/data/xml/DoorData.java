@@ -29,6 +29,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -44,9 +45,12 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class DoorData implements IXmlReader {
-    private static final Map<String, Set<Integer>> groups = new HashMap<>();
-    private final Map<Integer, Door> doors = new HashMap<>();
-    private final Map<Integer, StatSet> templates = new HashMap<>();
+    private Map<String, Set<Integer>> groups = Map.of();
+    private Map<Integer, Door> doors = Map.of();
+    private Map<Integer, StatSet> templates = Map.of();
+    private Map<String, Set<Integer>> loadingGroups;
+    private Map<Integer, Door> loadingDoors;
+    private Map<Integer, StatSet> loadingTemplates;
 
     protected DoorData() {
         load();
@@ -54,9 +58,19 @@ public class DoorData implements IXmlReader {
 
     @Override
     public void load() {
-        doors.clear();
-        groups.clear();
+        loadingGroups = new HashMap<>();
+        loadingDoors = new HashMap<>();
+        loadingTemplates = new HashMap<>();
         parseDatapackFile("data/Doors.xml");
+        final Map<String, Set<Integer>> loadedGroups = new HashMap<>();
+        loadingGroups.forEach((name, doorIds) -> loadedGroups.put(name, Collections.unmodifiableSet(doorIds)));
+        groups = Collections.unmodifiableMap(loadedGroups);
+        doors = Collections.unmodifiableMap(loadingDoors);
+        templates = Collections.unmodifiableMap(loadingTemplates);
+        loadingGroups = null;
+        loadingDoors = null;
+        loadingTemplates = null;
+        log.info("Loaded {} doors.", doors.size());
     }
 
     @Override
@@ -75,13 +89,11 @@ public class DoorData implements IXmlReader {
                         }
 
                         makeDoor(set);
-                        templates.put(set.getInt("id"), set);
+                        loadingTemplates.put(set.getInt("id"), set);
                     }
                 }
             }
         }
-
-        log.info("Loaded {} doors.", doors.size());
     }
 
     public void insertCollisionData(StatSet set) {
@@ -116,7 +128,12 @@ public class DoorData implements IXmlReader {
         final Door door = new Door(template);
         door.setCurrentHp(door.getMaxHp());
         door.spawnMe(template.getX(), template.getY(), template.getZ());
-        doors.put(door.getId(), door);
+        loadingDoors.put(door.getId(), door);
+        if (template.getGroupName() != null) {
+            loadingGroups
+                    .computeIfAbsent(template.getGroupName(), name -> new HashSet<>())
+                    .add(door.getId());
+        }
     }
 
     public StatSet getDoorTemplate(int doorId) {
@@ -127,17 +144,7 @@ public class DoorData implements IXmlReader {
         return doors.get(doorId);
     }
 
-    public static void addDoorGroup(String groupName, int doorId) {
-        Set<Integer> set = groups.get(groupName);
-        if (set == null) {
-            set = new HashSet<>();
-            groups.put(groupName, set);
-        }
-
-        set.add(doorId);
-    }
-
-    public static Set<Integer> getDoorsByGroup(String groupName) {
+    public Set<Integer> getDoorsByGroup(String groupName) {
         return groups.get(groupName);
     }
 

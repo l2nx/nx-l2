@@ -38,9 +38,9 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MultiSellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.DOMException;
@@ -52,7 +52,8 @@ import org.w3c.dom.Node;
 public class MultisellData implements IXmlReader {
     private static final Pattern XML_FILE_PATTERN = Pattern.compile("\\d+\\.xml");
 
-    private final Map<Integer, ListContainer> entries = new ConcurrentHashMap<>();
+    private Map<Integer, ListContainer> entries = Map.of();
+    private Map<Integer, ListContainer> loadingEntries;
 
     public static final int PAGE_SIZE = 40;
 
@@ -67,11 +68,14 @@ public class MultisellData implements IXmlReader {
 
     @Override
     public void load() {
-        entries.clear();
+        loadingEntries = new HashMap<>();
         parseDatapackDirectory("data/multisell", false);
         if (GeneralConfig.CUSTOM_MULTISELL_LOAD) {
             parseDatapackDirectory("data/multisell/custom", false);
         }
+
+        entries = Map.copyOf(loadingEntries);
+        loadingEntries = null;
 
         verify();
         log.info("Loaded {} multisell lists.", entries.size());
@@ -126,7 +130,7 @@ public class MultisellData implements IXmlReader {
                 }
             }
 
-            entries.put(id, list);
+            loadingEntries.put(id, list);
         } catch (Exception e) {
             log.error("Error in file {}", file, e);
         }

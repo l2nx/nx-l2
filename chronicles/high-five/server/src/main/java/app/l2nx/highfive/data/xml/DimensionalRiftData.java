@@ -13,14 +13,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.ConcurrentSkipListMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
 @Slf4j
 public class DimensionalRiftData implements IXmlReader {
 
-    private final Map<Integer, Map<Integer, RiftRoomTemplate>> rooms = new ConcurrentSkipListMap<>();
+    private Map<Integer, Map<Integer, RiftRoomTemplate>> rooms = Map.of();
+    private Map<Integer, Map<Integer, RiftRoomTemplate>> loadingRooms;
 
     protected DimensionalRiftData() {
         load();
@@ -28,8 +28,10 @@ public class DimensionalRiftData implements IXmlReader {
 
     @Override
     public void load() {
-        rooms.clear();
+        loadingRooms = new TreeMap<>();
         parseDatapackFile("data/DimensionalRift.xml");
+        rooms = Collections.unmodifiableMap(loadingRooms);
+        loadingRooms = null;
         log.info("Loaded {} rift areas with {} rooms.", rooms.size(), getRooms().size());
     }
 
@@ -51,7 +53,7 @@ public class DimensionalRiftData implements IXmlReader {
                                 RiftRoomTemplate.of(type, new StatSet(parseAttributes(roomNode)), spawns);
                         areaRooms.put(room.id(), room);
                     });
-                    rooms.put(type, Collections.unmodifiableMap(areaRooms));
+                    loadingRooms.put(type, Collections.unmodifiableMap(areaRooms));
                 }));
     }
 

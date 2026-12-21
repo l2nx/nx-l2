@@ -215,7 +215,8 @@ fails on any new one.
   doors and service NPCs, effects and reuse, items and their containers, the player with its holders, stats and
   variables, parties, command channels and party matching, clans, zones, spawns, instances, residences and their
   functions, clan hall and item auctions: 252 types. Static data (templates, zone geometry) is built once and only
-  read, and plain locations are value types handed out as copies. The skill and stat part is covered too: a stat
+  read: every data table publishes a read-only copy at the end of each load, and a reload builds a new copy, so a reader
+  never sees a half-loaded table. Plain locations are value types handed out as copies. The skill and stat part is covered too: a stat
   calculator is an immutable value (adding or removing a function returns a new one), and the buff finish timer, the
   channelized state, the channelizer and the limited products of a buy list are single writers. Quests are covered
   too: a quest keeps its timers and registered event listeners in single-writer holders it owns, so the hundreds of
@@ -230,7 +231,9 @@ fails on any new one.
   the load. The boats and the buff-selling handlers are scripts too, and a reload is refused during a clan hall siege.
   The tables that change while the world runs are single writers as well: character names and access, summons and
   their stored effects, clans, clan halls, crests, announcements, bot reports, buffer schemes, spawns and spawn
-  groups. Their getters hand out copies, and buffer scheme names keep their case-insensitive lookup. The stored
+  groups, and the live parts that used to sit in static tables: the GMs online (their own table, split from the access
+  levels), the spawned fences and the HTML cache. Geodata stays plain static data: a region is a plain array, and a
+  region reload replaces the region only once it parsed. Their getters hand out copies, and buffer scheme names keep their case-insensitive lookup. The stored
   summon effects of a character are dropped when it leaves memory ([#227](https://github.com/l2nx/nx-l2/issues/227));
   the saved rows bring them back on the next load.
 - **What it removed.** In those classes: 119 `synchronized` methods and blocks, 155 concurrent collections, 43
@@ -370,7 +373,7 @@ replays a session.
   run on the world loop except the punishment manager, whose IP ban check runs off the loop when a connection is
   accepted ([#241](https://github.com/l2nx/nx-l2/issues/241)), and the account variables facade, which holds no state.
   The olympiad, sieges, Seven Signs, the dimensional rift, fishing, petitions, Kratei's Cube and the coliseum arenas
-  are single writers too, and so are quests with their timers and event listeners. Data tables, handlers and scripts
+  are single writers too, and so are quests with their timers and event listeners. Data tables are covered as well (read-only copies, see above). Handlers and scripts
   outside quests still keep concurrent collections of their own and are the next step ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Open work:**
   - input ordered against due timers by arrival time ([#45](https://github.com/l2nx/nx-l2/issues/45));

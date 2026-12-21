@@ -39,6 +39,7 @@ import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.ScreenWelcomeMessageConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.AnnouncementsTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -236,9 +237,9 @@ public final class PlayerWorldEntry {
 
             if (GeneralConfig.GM_STARTUP_AUTO_LIST
                     && AdminData.getInstance().hasAccess("admin_gmliston", player.getAccessLevel())) {
-                AdminData.getInstance().addGm(player, false);
+                GmListTable.getInstance().addGm(player, false);
             } else {
-                AdminData.getInstance().addGm(player, true);
+                GmListTable.getInstance().addGm(player, true);
             }
 
             if (GeneralConfig.GM_GIVE_SPECIAL_SKILLS) {

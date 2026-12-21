@@ -27,7 +27,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.petition.Petition;
 import app.l2nx.highfive.mechanics.petition.PetitionState;
@@ -326,8 +326,10 @@ public class PetitionManager {
         pendingPetitions.put(newPetitionId, newPetition);
 
         final String msgContent = petitioner.getName() + " has submitted a new petition.";
-        AdminData.getInstance()
-                .broadcastToGMs(new CreatureSay(petitioner, ChatType.HERO_VOICE, "Petition System", msgContent));
+        GmListTable.getInstance()
+                .getAllGms(true)
+                .forEach(gm ->
+                        gm.sendPacket(new CreatureSay(petitioner, ChatType.HERO_VOICE, "Petition System", msgContent)));
         return newPetitionId;
     }
 

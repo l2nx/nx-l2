@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +37,8 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class StaticObjectData implements IXmlReader {
-    private final Map<Integer, StaticObject> staticObjects = new HashMap<>();
+    private Map<Integer, StaticObject> staticObjects = Map.of();
+    private Map<Integer, StaticObject> loadingStaticObjects;
 
     protected StaticObjectData() {
         load();
@@ -44,8 +46,10 @@ public class StaticObjectData implements IXmlReader {
 
     @Override
     public void load() {
-        staticObjects.clear();
+        loadingStaticObjects = new HashMap<>();
         parseDatapackFile("data/StaticObjects.xml");
+        staticObjects = Collections.unmodifiableMap(loadingStaticObjects);
+        loadingStaticObjects = null;
         log.info("Loaded {} static object templates.", staticObjects.size());
     }
 
@@ -79,7 +83,7 @@ public class StaticObjectData implements IXmlReader {
         obj.setName(set.getString("name"));
         obj.setMap(set.getString("texture", "none"), set.getInt("map_x", 0), set.getInt("map_y", 0));
         obj.spawnMe(set.getInt("x"), set.getInt("y"), set.getInt("z"));
-        staticObjects.put(obj.getObjectId(), obj);
+        loadingStaticObjects.put(obj.getObjectId(), obj);
     }
 
     /**

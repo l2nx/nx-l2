@@ -13,7 +13,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.TreeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 
@@ -23,7 +23,8 @@ import org.w3c.dom.Document;
 @Slf4j
 public class SiegableHallData implements IXmlReader {
 
-    private final Map<Integer, SiegableHallTemplate> halls = new ConcurrentSkipListMap<>();
+    private Map<Integer, SiegableHallTemplate> halls = Map.of();
+    private Map<Integer, SiegableHallTemplate> loadingHalls;
 
     protected SiegableHallData() {
         load();
@@ -31,8 +32,10 @@ public class SiegableHallData implements IXmlReader {
 
     @Override
     public void load() {
-        halls.clear();
+        loadingHalls = new TreeMap<>();
         parseDatapackFile("data/SiegableClanHalls.xml");
+        halls = Collections.unmodifiableMap(loadingHalls);
+        loadingHalls = null;
         log.info("Loaded {} siegable clan halls.", halls.size());
     }
 
@@ -49,12 +52,12 @@ public class SiegableHallData implements IXmlReader {
                             guardNode -> siegeGuards.add(SiegeGuardSpawn.of(new StatSet(parseAttributes(guardNode)))));
                     final SiegableHallTemplate hall =
                             SiegableHallTemplate.of(new StatSet(parseAttributes(hallNode)), siegeGuards);
-                    halls.put(hall.id(), hall);
+                    loadingHalls.put(hall.id(), hall);
                 }));
     }
 
     public Collection<SiegableHallTemplate> getHalls() {
-        return Collections.unmodifiableCollection(halls.values());
+        return halls.values();
     }
 
     public SiegableHallTemplate getHall(int clanHallId) {
