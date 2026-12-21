@@ -25,6 +25,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -44,6 +45,8 @@ public class RequestPartner {
 
     protected ClientPacket requestPacket;
 
+    private ScheduledFuture<?> timeout;
+
     public RequestPartner(Player player) {
         this.player = player;
     }
@@ -59,6 +62,11 @@ public class RequestPartner {
     }
 
     protected void clear() {
+        if (timeout != null) {
+            timeout.cancel(false);
+            timeout = null;
+        }
+
         partner = null;
         requestPacket = null;
         requestor = false;
@@ -118,7 +126,7 @@ public class RequestPartner {
     private void setOnRequestTimer(boolean isRequestor) {
         requestor = isRequestor;
         answerer = !isRequestor;
-        WorldPartition.loop().schedule(this::clear, REQUEST_TIMEOUT * 1000, TimeUnit.MILLISECONDS);
+        timeout = WorldPartition.loop().schedule(this::clear, REQUEST_TIMEOUT * 1000, TimeUnit.MILLISECONDS);
     }
 
     /**
