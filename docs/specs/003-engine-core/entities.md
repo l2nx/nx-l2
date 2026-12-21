@@ -5,21 +5,329 @@ flow inside a partition, and how state shared by several partitions is owned. Pa
 
 ## 1. Entity model
 
-- **Objects stay, composed of components.** `Player`, `Npc`, `Item` and the other entity classes remain the
-  facades scripts call. Behind a facade the state is split into components owned by systems: movement, stats,
-  status (HP, MP, CP), effects, inventory, AI, and so on. The 15k-line `Player` shrinks into its components over the
-  migration; its public surface for scripts stays.
-- **Components are data, systems hold the logic.** A component is mutated only by its system, on the partition
-  thread. Cross-component logic lives in systems, not in the facade.
-- **`Player` and `Creature` only shrink.** `EntityFacadeSizeTest` in `chronicles/high-five/boot` limits their number of
-  fields and methods ([#348](https://github.com/l2nx/nx-l2/issues/348)); the limits are only ever lowered. A change
-  that takes state out may add the field and accessor of its component, as long as the count falls in total. The limit is an
-  upper bound, not an exact count: with an exact one every parallel change that shrinks a class would edit the same
-  number. It is lowered to the actual size after each merge train.
-- **Data-oriented storage only where measured.** A hot path the profiler points at (positions for visibility,
-  timers, combat stats in sieges) may move into primitive arrays or structure-of-arrays storage behind its
-  component's API (fastutil collections). Nothing is moved on speculation.
-- **No entity-component-system framework.** See [spec.md §5](spec.md#5-rejected-alternatives).
+Decision of 2026-12-21 for [#348](https://github.com/l2nx/nx-l2/issues/348), replacing "the facades stay". In short:
+**a flat set of kinds, composed of components, changed only by systems.** No class inherits game behaviour from another.
+
+### 1.1 What is wrong with the class tree
+
+`WorldObject` → `Creature` → `Playable` / `Npc` → `Attackable` → `Monster` and 82 classes in total answer five different
+questions with one mechanism, the class:
+
+| Question                      | How the tree answers                                                                    | Measured on `26b58e7c1`                                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| What is it?                   | subclass, `isX()`, `asX()`, `instanceof`                                                | 3,160 checks and casts in 655 files; `Creature` asks **its own** type 182 times                                                        |
+| What can it do?               | a subclass switches inherited behaviour off with an empty override                      | of 601 overrides 30 are empty and 77 return a constant; `Door` 11 of 27, `StaticObject` 12 of 18                                       |
+| Who does it belong to?        | `asPlayer()` returns the owner for a summon, trap, decoy, effect point and even an item | 691 calls; a decoy is a `Creature` but not a `Playable`, a trap is an `Npc`, so each rule about "a player's side" has to remember them |
+| May A attack B?               | `isAutoAttackable`, `isAggressive`, `canBeAttacked` overridden per type                 | 25, 4 and 8 classes, plus `instanceof` in `AttackableAI`                                                                               |
+| What does it offer in a talk? | an NPC class per profession, found by `Class.forName` from the `type` in the datapack   | 40 of the 64 types under `Npc` have no field of their own                                                                              |
+
+Two more costs follow from it. **Order is hidden in `super` calls:** a death runs through up to five `doDie` overrides, and
+`Creature.doDie` still has to ask `isMonster()`, `isAttackable()` and `instanceof GrandBoss`. **An item in a bag is a world object:** every
+`Item` carries a position, a region, viewers and listeners, although only an item on the ground is in the world.
+
+### 1.2 The model
+
+```mermaid
+flowchart LR
+    subgraph Kind["Kind: what it is"]
+        Player & Npc & Summon --> Creature
+        Creature & Door & StaticObject & Fence & Vehicle & GroundItem --> WorldObject
+    end
+    Creature --> Core["Core components: vitals, stats, movement, effects, skills, combat, casting, ai"]
+    Npc --> N["aggro"]
+    Door --> V["vitals, stats"]
+    Player --> F["Feature components: duel, fishing, private store, henna ..."]
+    Systems["Systems (beans of the slices)"] -->|"the only writers"| Core & N & F & V
+```
+
+- **Kind.** Eight final classes. `WorldObject` and `Creature` above them are abstract, hold only identity, place and components, and
+  have no method to override. `Player`, `Npc` and `Summon` are creatures; `Door`, `StaticObject`, `Fence`, `Vehicle` and
+  `GroundItem` are not. `Playable`, `Attackable`, `Monster` and the profession classes disappear; a trap, a decoy and an effect
+  point are NPCs with a master, a monster is an NPC with an aggro list and a drop table.
+- **`Damageable`** is the one interface across kinds: a creature or a door, which have vitals and stats. It is the target
+  type of damage.
+- **Component.** A small class with the state of one concern, keeping only its own invariants (HP stays between 0 and
+  the maximum). It knows no other component, no packet, no timer and no rule of the game.
+- **System.** A bean with the logic of one concern. It holds no state of a single entity; an index such as "creatures
+  moving now" is allowed. Only the system that owns a component changes it.
+- **Master.** `master` is the handle (§2) of the entity a summon, trap, decoy or effect point belongs to. `controller()` answers "which
+  player stands behind this": the player itself, the master, or `null`. "Is it a player" is `instanceof Player`. The two
+  meanings of today's `asPlayer()` are separated.
+- **What it is, who drives it and how it looks are three things.** None follows from another:
+  - A `Player` is a character with its saved state. Its session is optional: an offline store or a character playing by itself is
+    the same `Player` without a session, driven by its `ai`. A command from the client and a decision of the AI call the same
+    systems, and no game rule asks whether there is a session.
+  - `looks` holds the form shown: the model of an NPC template or the figure of a character (race, class, hair, items). A fake
+    player and a decoy are NPCs with the figure of a character. A mapper chooses the packet by the form, never by the kind.
+- **Hostility.** One rules class answers `mayAttack(a, b)` and `aggressiveTo(npc, target)` from data: kinds, controllers, clan,
+  siege side, zone. It reads the template flag `attackable`, which nothing reads today: `false` means that a plain click does not attack. A forced
+  attack on such an NPC stays possible as the server option says; whether an NPC takes damage follows from its role and not from its class
+  ([#353](https://github.com/l2nx/nx-l2/issues/353)). The relation belongs to a pair, so it is never state of one entity, and the shared state of an entity can be
+  serialized once for all viewers.
+- **NPC roles.** What an NPC offers in a talk is a stateless handler chosen by the template's `type`, registered as a bean.
+  `Class.forName` goes away; the datapack does not change.
+- **Place.** Instance, coordinates and region change in one step: `World.enter`, `World.move`, `World.leave`. Nothing
+  sees an object that is half in the world. How it arrives (appeared, summoned, teleported) is an argument of `enter`, not state.
+- **Visibility** changes in one place, `World.visibilityChanged(object)`, whatever the cause: a new place, invisibility, a GM
+  right, a discovered trap. A cause is never listed there; whoever changes an input of the rule calls it.
+
+### 1.3 Two groups of components
+
+|              | Core                                                          | Feature                                                     |
+| ------------ | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| Examples     | vitals, stats, movement, effects, skills, combat, casting, ai | duel, fishing, henna, private store, recipe book            |
+| Who reads it | many systems, on every hit or pass                            | its own slice                                               |
+| Where it is  | a final field of the kind: `target.vitals()`                  | a slot of the entity, found by a key only the slice can see |
+| Absent       | never: a kind has it or its type has no such method           | `null`: the player is not in a duel                         |
+
+- **`aggro` is a core component of `Npc`,** because the AI and every hit on a monster read it. Every NPC has it, a merchant too: it
+  stays empty there, and its map is created with the first hate. Whether an NPC may be attacked is a question for hostility.
+- **An NPC pays only for what differs from its template.** Skills and stat functions point to the template's shared tables until the
+  first change and are copied then; the slots and every map inside a component are created on first use. Today each monster gets
+  its own skill map, aggro map and absorber map when it spawns.
+
+- **Why slots.** With one field per feature `Player` would know about dozens of slices, every slice would depend on `Player` and `Player` on
+  every slice. A slot turns that around: `ComponentKey<Duel>` lives in the internal `model/` of the slice `duel`, so Spring Modulith keeps other slices
+  away from the state, and a new slice adds nothing to `Player`. Other slices ask the root API: `duels.isInDuel(player)`.
+- **The key hides the slot.** All access goes through `ComponentKey` (`get`, `attach`, `detach`), so the layout behind it can change after
+  a measurement without touching a slice.
+- **Scripts may attach state of their own** with a key held in a constant of the script class. A script class is loaded once with the server and a
+  reload only makes a new instance of it, so the key stays the same and no old class loader is kept. The state survives the reload; therefore
+  it is plain data and never refers to the script object.
+- **Why not slots for everything.** `target.vitals()` is checked by the compiler and cannot be `null`; a slot is neither.
+- **Why not a map in the system** (`Map<Player, Duel>`). It needs no code in `Player`, but each slice then has to clean up at
+  every way out of the world, and a forgotten one leaks a player. A component leaves memory with its entity.
+
+### 1.4 Rules checked by the build
+
+1. Kinds and components declare no overridable method; no class extends a kind (ArchUnit).
+2. A component depends on no system, repository, packet or timer.
+3. A method of a component that is not in its read-only view is called only from the slice that owns it. The build checks production code; in
+   tests the slice's own tests call everything, and a test of another slice sets the state through the root API or the test fixtures of the owner.
+4. A script's component has no field of a script type.
+5. `EntityFacadeSizeTest` limits the fields and methods of `Player` and `Creature` until they are kinds as above.
+
+### 1.5 Contact with the other parts
+
+- **Replication.** Each entity has one `Changes` object: a mask with a bit per group below, and the world's list of changed entities. A component gets it at
+  creation, and its setter sets the bit of its group; the first bit puts the entity on the list. So no caller can forget a mark, and a component knows
+  neither its entity nor replication. Replication drains the list once per pass and merges all groups of an entity into one update. Values are read only in the replication phase, since stats are final after the side effects. Each
+  component has a read-only view interface; mappers get the views of an entity and never the entity. What depends on the
+  viewer (attackable, a GM seeing the invisible) comes from hostility and visibility beside the shared state.
+  The groups are agreed with E8 and checked against protocol 557. A group never mixes what viewers see with what only the owner sees,
+  or a change of fame would send the looks of a player to a whole siege. Groups do not follow the packets of one client: a mapper
+  reads the views it needs, whichever group changed.
+
+  | Group        | Seen by | Holds                                                                                                                                                                                                                                              |
+  | ------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | place        | viewers | coordinates, heading, seat in a vehicle                                                                                                                                                                                                            |
+  | vitals       | viewers | HP, MP, CP with maximums, dead                                                                                                                                                                                                                     |
+  | speed        | viewers | speeds and multipliers, attack and cast speed, running, swimming, flying                                                                                                                                                                           |
+  | identity     | viewers | level, class, base class, race, sex, GM                                                                                                                                                                                                            |
+  | looks        | viewers | form, name and title (text or client string id), colours, hair and hair accessory, collision, transformation, mount and its NPC, agathion, cubics, abnormal visual effects, team; NPC: champion, display and colour effect, name shown, targetable |
+  | equipment    | viewers | shown items, augmentations, enchant effect, talisman slots; weapons and armour in an NPC's hands                                                                                                                                                   |
+  | standing     | viewers | karma, PvP flag, noblesse, hero, recommendations received, cursed weapon, siege and olympiad side                                                                                                                                                  |
+  | clan         | viewers | clan, leader, reputation, alliance, crests, pledge class and type                                                                                                                                                                                  |
+  | activity     | viewers | sitting, in combat, feigning death, invisible, private store, fishing and its float, party matching room                                                                                                                                           |
+  | combat stats | owner   | attack, defence, accuracy, evasion, critical, base stats, attributes                                                                                                                                                                               |
+  | progress     | owner   | exp, SP, load, limits, fame, PK and PvP kills, raid points, recommendations left, vitality, crafting, clan privileges                                                                                                                              |
+
+- **Persistence.** A slice registers a bean for its tables: it gives the rows of the component to the diff, and the rows read at load reach the slice in `loaded` and `switching` ([persistence.md §4.1](persistence.md#41-aggregates-and-parts)).
+  `CharacterParts` collects these beans instead of naming about 30 repositories and `Player` methods. Tables and the diff stay.
+- **Coming, going and changing class.** Today `restore`, `leaveWorld`, `setActiveClass`, `stopAllTimers` and `PlayerWorldEntry` know nearly every
+  feature. A slice that keeps something for a player registers one bean, `PlayerLifecycle`, and overrides what it needs:
+
+  | Call           | When                                                   | What a slice does there                                                             |
+  | -------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+  | `loaded`       | rows are read, the character is not in the world yet   | attach the component built from its rows                                            |
+  | `entered`      | the character is in the world                          | start deadlines, send its view events                                               |
+  | `leaving`      | still in the world, party and clan still reachable     | stop deadlines and keep the time left, give back what is borrowed, leave its groups |
+  | `switching`    | a class change is asked, the old class is still active | build its component for the new class from the rows of that class; change nothing   |
+  | `classChanged` | all components are switched, stats are calculated      | send view events, end what does not survive a class change                          |
+  - The character service runs the steps in a fixed order: load, `loaded`, stats, enter the world, `entered`; `leaving`, leave the world, save, forget. The save
+    follows `leaving`, so nothing a slice does there is lost.
+  - Slices do not depend on each other's order inside a step. What the client must get in a fixed order at world entry is a step of the
+    service, before `entered`.
+  - **A failure never costs saved rows.** The save compares memory with the database, so a component that is missing or half switched would delete
+    the rows of the player. Hence:
+    - `loaded` fails: the character does not enter, nothing of it is saved, the error is logged.
+    - `switching` fails: the class does not change. The service swaps the components only after every slice has built its own, and the
+      swap itself cannot fail.
+    - `leaving` fails: the error is logged and the others still run. The component stays attached, so its rows are saved in their last state.
+    - `entered` and `classChanged` fail: the error is logged and the others still run; no rows depend on them.
+
+    The first three cases each have a test in step 1.
+
+  - It is an interface and not a set of events, because owning state for a player means answering all of these questions, and they stand in one place.
+
+- **Deadlines (E7).** Combat, casting and regeneration keep one next step per creature in their system instead of a chain of
+  `schedule` calls from the entity.
+- **Death.** `DeathSystem` runs the fixed steps in one readable method and then publishes `CreatureDied`, the first domain
+  event of [wiring-layout §4](wiring-layout.md#inside-a-slice). Slices react to it: clan reputation, arena points, announcements. Rewards stay in the side-effect phase (§4).
+  Listeners never depend on each other's order. Where one step decides about another (a player who drops a cursed weapon loses no items to karma), both are
+  steps of `DeathSystem`, not listeners.
+- **Scripts** keep receiving `Player`, `Npc` and `Creature`. Actions move from the entity to the script context (§7):
+  `npc.doCast(skill)` becomes `ctx.casting().cast(npc, skill)`.
+
+### 1.6 Models compared
+
+|                       | A. Tree plus components                               | **B. Flat kinds plus components**                | C. Archetype ECS                                                             | D. Primitive arrays plus thin objects |
+| --------------------- | ----------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------- |
+| Understand            | the five questions stay mixed; order stays in `super` | one place per question; a kind lists what it has | one mechanism for everything, but "what is a door" is found only at run time | two representations of one thing      |
+| Test                  | a rule needs a whole `Player`                         | a rule needs two components                      | as B                                                                         | as B, plus index bookkeeping          |
+| Hot path              | pointer to the object, then to the state              | the same number of steps                         | fast walks over one archetype; a hit is a random lookup                      | the fastest walk                      |
+| Scripts (1,290 files) | unchanged                                             | same types, actions renamed mechanically         | 17,500 typed calls become lookups by id                                      | as today                              |
+| Verdict               | rejected: keeps the cause                             | **chosen**                                       | rejected                                                                     | kept as a tool inside B               |
+
+**The reasons against ECS, checked again.** Two of the old ones are weak. "No precedent" is not an argument, and the
+script volume alone is a cost, not a flaw. What decides is this:
+
+- **Decoupling is the real gain of ECS, and B has it.** In the talk on Overwatch (about 46 systems and 103 components on the client) the stated
+  reasons are coupling and complexity; speed is a side benefit. Its rules are taken over: state without behaviour,
+  behaviour without state, side effects deferred to one place.
+- **The speed gain has little to work on here.** ECS is fast when a system walks many entities of one shape. In the
+  measured crowd about 75% of loop time is broadcasts and about 10% simulation, and a hit or a cast goes to one random target.
+  Unity's documentation says the same of its own ECS: a query is the most efficient access, a lookup by entity is for when
+  it cannot be avoided.
+- **Java has no arrays of structures.** A column of components is an array of references, so an archetype table gives no
+  locality unless each component is split into primitive arrays by hand. That is D, and it can be done for one component where a profile asks for it.
+- **Parallel work, the other gain, B allows too.** The 10,000 target needs more than one thread, and a component with one writer is what
+  makes that safe. Four phases only read components and may run on workers: building the updates of replication, the search
+  of the AI for targets, line of sight and paths, and the write-behind diff. In such a phase nobody writes: the loop waits, workers
+  get read-only views, and their results are applied by the loop afterwards in a fixed order. A setter keeps its owner check, so
+  a write from a worker fails.
+
+**What others do.** Unreal: an actor is a container of components, and the Gameplay Ability System is one component any actor can
+own; that is B. TrinityCore: `Unit` keeps threat and combat in helper objects, and a door or a destructible
+building is a `GameObject` with its own health, not a `Unit`. The header of its `Player` alone is still 175,000 characters long: helper
+objects do not stop the growth, the rules of §1.4 do. EVE's Dogma was looked at too, but no first-hand description of its design was found, so nothing here rests on it.
+
+### 1.7 Five cases
+
+**A hit: attack, damage, death, drop.**
+
+```java
+// B: combat system                                   // C: ECS
+void hit(Creature attacker, Damageable target) {      void hit(World w, int attacker, int target) {
+    if (!hostility.mayAttack(attacker, target)) {         if (!hostility.mayAttack(w, attacker, target)) {
+        return;                                               return;
+    }                                                     }
+    double damage = formulas.physical(                    double damage = formulas.physical(
+            attacker.stats(), target.stats());                    w.get(attacker, STATS), w.get(target, STATS));
+    damageSystem.apply(attacker, target, damage);         w.get(DAMAGE_QUEUE).add(attacker, target, damage);
+}                                                     }
+
+// damage system: the one place HP goes down          // a later system drains the queue; death is a tag
+void apply(Creature attacker, Damageable target,      for (Damage d : w.get(DAMAGE_QUEUE)) {
+           double damage) {                               Vitals v = w.getOrNull(d.target(), VITALS);
+    double taken = rules.reduce(attacker, target,         if (v == null || v.isDead()) continue;
+            damage);                                      v.lose(rules.reduce(w, d));
+    target.vitals().lose(taken);                          if (v.hp() == 0) w.add(d.target(), DEAD);
+    if (target.vitals().hp() == 0) {                  }
+        deaths.die(target, attacker);                 // the drop system asks for DEAD + DROP_TABLE
+    }
+}
+```
+
+Today the same path is `Creature.onHitTimer` → `reduceCurrentHp` (9 classes) → `CreatureStatus.reduceHp` → `doDie` (21 classes) →
+`calculateRewards`. In B it is three systems read top to bottom; a test needs two entities with vitals and stats. In C the
+steps are as clear, but the order lives in the schedule of systems, and every read may miss.
+
+**A buff changes stats.** B: `effects.add(target, buff)` puts the buff into `Effects` and its functions into `Stats`; the setter
+marks the stats as changed, and the client view is built in the replication phase. Today `Creature.removeStatsOwner` also repairs the HP
+of summons and links NPCs back to a shared table, because it asks what it is. C is the same with lookups by id.
+
+**A door in a siege.** B: `Door` has `Vitals` and implements `Damageable`, so it can be hit and cannot cast, move or be
+buffed: such code does not compile. "Only siege weapons hurt a wall" is one rule of the siege slice in `rules.reduce`. Today it is a creature
+with 11 methods switched off. In C a door is an entity with vitals and no movement: as short as B, checked at run time.
+
+**A pet fights for its master.** B: `Summon` is a creature, so combat needs no special case. Experience, karma, the PvP flag and
+the drop owner ask `attacker.controller()`. Today each place calls `asPlayer()` and has to know that it may be the owner. C is the
+same, with the master in a component.
+
+**A player without a client.** B: the same `Player` with no session, its `ai` calls the same systems; view events for it go nowhere. The reverse, an NPC that looks
+like a player, is an `Npc` with another form in `looks`. Today the first is a set of flags in `Player` and the second is
+`isFakePlayer()` in 46 places of the server. C handles both as well, by leaving the session out or adding looks.
+
+Both finalists read well in all five cases. B wins on understanding, because the compiler says what a door can do, and on the
+way there: the types scripts use stay.
+
+### 1.8 Where every class goes
+
+All 82 classes of today. Role: a talk handler (§1.2). Rule: hostility or damage rules. The state of an NPC that belongs to one feature goes
+to a component of that slice.
+
+| Today                                                                                                                                                                       | Becomes                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WorldObject`, `Creature`                                                                                                                                                   | stay as abstract parents, `Creature` of three kinds                                                                                                                                      |
+| `Playable`                                                                                                                                                                  | gone: "on a player's side" is `controller() != null`                                                                                                                                     |
+| `Player`, `Npc`, `Door`, `StaticObject`, `Fence`                                                                                                                            | kinds of the same name                                                                                                                                                                   |
+| `Summon`, `Pet`, `BabyPet`, `Servitor`                                                                                                                                      | kind `Summon`. A pet has the component pet growth (level, exp, food, control item, inventory), a servitor its contract (lifetime, item upkeep); a baby pet is a pet with a supporting AI |
+| `Vehicle`, `Boat`, `AirShip`, `ControllableAirShip`                                                                                                                         | kind `Vehicle` with passengers and route; the vehicle type is data; a controllable airship adds a component with captain, fuel and owner clan                                            |
+| `Item`                                                                                                                                                                      | not a world object; on the ground a `GroundItem` holds it                                                                                                                                |
+| `Decoy`, `Trap`, `EffectPoint`                                                                                                                                              | `Npc` with a master; a decoy has the form of its master, a trap a component with charge, lifetime and who discovered it                                                                  |
+| `Attackable`, `Monster`                                                                                                                                                     | `Npc`: aggro is core, spoil, seed, absorb, over-hit and minions are components, drop comes from the template                                                                             |
+| `RaidBoss`, `GrandBoss`                                                                                                                                                     | `Npc`; status and respawn belong to the spawn record of the slice `raidboss`, curse and vitality rules read the template                                                                 |
+| `Chest`, `RiftInvader`, `FestivalMonster`, `EventMonster`, `Block`                                                                                                          | `Npc` with a component of the slice (special drop, festival bonus, event flags, block colour) and a rule                                                                                 |
+| `FeedableBeast`, `TamedBeast`                                                                                                                                               | `Npc`; a tamed beast has a master and a component with food, home and lifetime                                                                                                           |
+| `Guard`, `QuestGuard`, `FriendlyMob`                                                                                                                                        | `Npc` and a rule                                                                                                                                                                         |
+| `Defender`, `FortCommander`                                                                                                                                                 | `Npc`, a component that names its residence, a rule and the siege AI                                                                                                                     |
+| `Artefact`, `SiegeFlag`, `Tower`, `ControlTower`, `FlameTower`, `TerritoryWard`, `UCTower`                                                                                  | `Npc`, a component of the slice (siege, clan, team, trap zones) and a damage rule                                                                                                        |
+| `TerrainObject`, `FlyTerrainObject`                                                                                                                                         | `Npc`, template flags                                                                                                                                                                    |
+| `Folk`, `Trainer`, `Adventurer`, `Merchant`, `Fisherman`, `PetManager`, `Teleporter`, `Warehouse`                                                                           | `Npc` and a role; the price list of a merchant is template data                                                                                                                          |
+| `VillageMaster`, `VillageMasterDElf`, `VillageMasterDwarf`, `VillageMasterFighter`, `VillageMasterKamael`, `VillageMasterMystic`, `VillageMasterOrc`, `VillageMasterPriest` | `Npc` and one role with the race and class rule as data                                                                                                                                  |
+| `Doorman`, `CastleDoorman`, `ClanHallDoorman`, `FortDoorman`, `ClanHallManager`, `FortManager`, `FortLogistics`, `Auctioneer`, `BroadcastingTower`                          | `Npc` and a role of the slices `residence` and `siege`; pending bids of the auctioneer belong to its slice                                                                               |
+| `SignsPriest`, `DawnPriest`, `DuskPriest`, `FestivalGuide`, `DungeonGatekeeper`                                                                                             | `Npc` and a role of `sevensigns`; the festival a guide serves is data                                                                                                                    |
+| `OlympiadManager`, `RaceManager`, `KrateisCubeManager`, `KrateisMatchManager`, `UCHelper`, `UCManager`, `SchemeBuffer`                                                      | `Npc` and a role of the slice; the arena of a match manager is data                                                                                                                      |
+
+What is often taken for a kind and is not:
+
+- **Cubic:** a component of the character with its cubics; never in the world.
+- **Agathion:** a number in `looks`.
+- **Mount:** a component of the player (NPC template, level, food) that changes speed and looks; the pet leaves the world while it is ridden.
+- **Siege weapon:** a `Summon` whose template has the race siege weapon; what it may damage is a rule.
+- **Cursed weapon:** a record of the slice `cursedweapon` about one item, held by a player or lying as a `GroundItem`.
+
+### 1.9 The way there
+
+Every step lands on `main` in pieces of hours, and the server is playable after each. Steps 2 to 4 run in parallel, by slice.
+
+| #   | Step                                                                                               | Who                                 | Removes                                                                   |
+| --- | -------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------- |
+| 1   | The size limit; `ComponentKey` and the slots; the build rules of §1.4                              | l2_8                                | -                                                                         |
+| 2   | Feature components: each slice takes its state out of `Player`, with its rows and its script calls | the slice's lane, unowned ones l2_8 | most fields of `Player`                                                   |
+| 3   | `controller()` and hostility: split `asPlayer()`, collect `isAutoAttackable` and `isAggressive`    | l2_8                                | about 37 overrides                                                        |
+| 4   | NPC roles instead of profession classes                                                            | l2_8                                | 20 classes at once, the stateful ones after their slices; `Class.forName` |
+| 5   | Core components: vitals, effects, combat, casting, ai                                              | l2_1 (E7)                           | most of `Creature`                                                        |
+| 6   | Place and movement, read-only views                                                                | l2_2 (E8)                           | `sendInfo`, the separate setters                                          |
+| 7   | Damage and death as systems, `CreatureDied`                                                        | l2_8 with l2_1                      | `doDie` and `reduceCurrentHp` overrides                                   |
+| 8   | Doors, static objects and vehicles leave `Creature`; `Item` splits into item and `GroundItem`      | l2_8, item with l2_4                | empty overrides                                                           |
+| 9   | `Playable`, `Attackable`, `Monster` go; the kinds become final                                     | l2_8                                | the tree                                                                  |
+
+- **Step 2 starts with two pilots,** enchant (state only) and henna (saved rows, class change, stats). The form of a slice is fixed after them; the
+  groups with the fewest links to others follow first, class, session, item operations and death last.
+- **Order inside a step:** the component and its system come first and the old method calls the system; the callers are
+  rewritten in the next commit; the old method is deleted in the same delivery. No delegate survives a delivery.
+- **Callers are rewritten mechanically** with Refaster templates of Error Prone (Apache-2.0, on Maven Central), run by hand and never part of the
+  server build; a template is a before and an after method checked by the compiler. It leaves method references alone, of which there
+  are 20 on `Player`. OpenRewrite was the first choice, but its new versions are no longer published to Maven Central. Actions in
+  scripts are renamed once, after the shape of the script context is decided.
+- **Saves** do not change: a part moves from `Player` to its slice with the same table and row record.
+- **Items (step 8) in three deliveries:** first an item is looked up in the inventory of its owner instead of `World`, with a registry of items published in chat, the
+  one case where a player opens an item of somebody else; then `GroundItem` with drop and pickup; last `Item` stops being a world object. A
+  `GroundItem` has the wire handle of the item it holds: an item is never on the ground and in a bag at once, and the client sees one id.
+- **What this does not decide:** how stats are calculated and cached, the skill engine, AI behaviour and the script API. They have their own
+  designs and find their state in a component.
+
+Sources: [Overwatch, GDC 2017](https://gdcvault.com/play/1024001) (read in a [Chinese translation](https://juejin.cn/post/6844903635864780813)),
+[Unreal actors](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) and
+[components](https://dev.epicgames.com/documentation/en-us/unreal-engine/components-in-unreal-engine),
+[GAS documentation](https://github.com/tranek/GASDocumentation) (community),
+[Unity lookups](https://docs.unity3d.com/Packages/com.unity.entities@1.4/manual/systems-looking-up-data.html) and
+[structural changes](https://docs.unity3d.com/Packages/com.unity.entities@1.4/manual/optimize-structural-changes.html),
+[Bevy storage](https://docs.rs/bevy_ecs/latest/bevy_ecs/), TrinityCore
+[`Unit.h`](https://github.com/TrinityCore/TrinityCore/blob/master/src/server/game/Entities/Unit/Unit.h) and
+[`GameObject.h`](https://github.com/TrinityCore/TrinityCore/blob/master/src/server/game/Entities/GameObject/GameObject.h) (names only).
 
 ## 2. Handles and registries
 
