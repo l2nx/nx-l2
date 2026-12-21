@@ -164,27 +164,16 @@ public class AuctionableHall extends ClanHall {
 
             final int ownerId = getOwnerId();
             final Clan clan = ClanTable.getInstance().getClan(ownerId);
-            if (clan.getWarehouse().getAdena() >= lease) {
-                if (paidUntil != 0) {
-                    while (paidUntil <= time) {
-                        paidUntil += CH_RATE;
-                    }
-                } else {
-                    paidUntil = time + CH_RATE;
-                }
-
-                WorldPartition.writeBehind().move(() -> {
-                    clan.getWarehouse().destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, lease, null, null);
-                    paid = true;
-                    WorldPartition.writeBehind().join(getPersistentId());
-                });
+            if (WorldPartition.writeBehind().move(() -> payLease(clan, time))) {
                 scheduleFee(paidUntil - time);
             } else {
                 paid = false;
                 if (time > (paidUntil + CH_RATE)) {
                     if (ClanHallTable.getInstance().loaded()) {
-                        ClanHallAuctionManager.getInstance().initNPC(id);
-                        ClanHallTable.getInstance().setFree(id);
+                        WorldPartition.writeBehind().move(() -> {
+                            ClanHallAuctionManager.getInstance().initNPC(id);
+                            ClanHallTable.getInstance().setFree(id);
+                        });
                         clan.broadcastToOnlineMembers(
                                 new SystemMessage(
                                         SystemMessageId
@@ -208,6 +197,28 @@ public class AuctionableHall extends ClanHall {
         } catch (Exception e) {
             log.error("", e);
         }
+    }
+
+    /** One move: the paid period commits with the adena the warehouse gave for it. */
+    private boolean payLease(Clan clan, long time) {
+        // The data may set no lease; a warehouse refuses to take zero.
+        if ((lease > 0)
+                && (clan.getWarehouse().destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, lease, null, null)
+                        == null)) {
+            return false;
+        }
+
+        if (paidUntil != 0) {
+            while (paidUntil <= time) {
+                paidUntil += CH_RATE;
+            }
+        } else {
+            paidUntil = time + CH_RATE;
+        }
+
+        paid = true;
+        WorldPartition.writeBehind().join(getPersistentId());
+        return true;
     }
 
     public List<ClanHallState> stateRows() {

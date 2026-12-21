@@ -42,6 +42,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
@@ -56,8 +57,10 @@ import app.l2nx.highfive.repository.auction.model.ClanHallBid;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -69,6 +72,12 @@ public class ClanHallAuction {
     /** NPC auction length, also the extension when an auction ends without a bid. */
     public static final long AUCTION_LENGTH_MS = 7 * 24 * 3600000L;
 
+    /** The run times the client dialog offers. */
+    private static final Set<Duration> SALE_DURATIONS =
+            Set.of(Duration.ofDays(1), Duration.ofDays(3), Duration.ofDays(7));
+
+    private static final int MIN_CLAN_LEVEL = 2;
+
     private static final String NPC_SELLER_NAME = "NPC";
     private static final String NPC_SELLER_CLAN_NAME = "NPC Clan";
 
@@ -77,6 +86,9 @@ public class ClanHallAuction {
     private final UUID persistentId;
 
     private long endDate;
+
+    /** Runs from the confirmation, not from the page that asks for it; {@code null} for a stored or an NPC sale. */
+    private final Duration duration;
 
     private int highestBidderId = 0;
 
@@ -172,6 +184,7 @@ public class ClanHallAuction {
         endDate = epochMillisOrZero(auction.endDate());
         sellerClanId = auction.sellerClanId();
         startingBid = auction.startingBid();
+        duration = null;
         final ClanHallTemplate hall = ClanHallData.getInstance().getClanHall(id);
         itemName = hall == null ? null : hall.name();
         if (!bids.isEmpty()) {
@@ -181,28 +194,109 @@ public class ClanHallAuction {
         for (ClanHallBid row : bids) {
             bidders.put(row.clanId(), new Bidder(row.clanId(), row.bid(), epochMillisOrZero(row.timeBid())));
         }
-        startAutoTask();
+        scheduleEnd();
     }
 
-    public ClanHallAuction(int itemId, Clan clan, long delay, long bid, String name) {
-        id = itemId;
+    ClanHallAuction(AuctionableHall hall, Duration duration, long startingBid) {
+        id = hall.getId();
         persistentId = AggregateIds.named(ClanHallAuctionAggregate.TYPE, id);
-        endDate = ClockBridge.wallMillis() + delay;
-        itemName = name;
-        sellerClanId = clan.getId();
-        startingBid = bid;
+        this.duration = duration;
+        endDate = ClockBridge.wallMillis() + duration.toMillis();
+        itemName = hall.getName();
+        sellerClanId = hall.getOwnerId();
+        this.startingBid = startingBid;
     }
 
-    private void startAutoTask() {
-        final long currentTime = ClockBridge.wallMillis();
-        long taskDelay = 0;
-        if (endDate <= currentTime) {
-            endDate = currentTime + AUCTION_LENGTH_MS;
-        } else {
-            taskDelay = endDate - currentTime;
+    /**
+     * @return the sale of the hall the player's clan owns, not stored before {@link #confirmAuction}; {@code null} when
+     *     it is refused, which the player is told
+     */
+    public static ClanHallAuction prepare(Player player, Duration duration, long startingBid) {
+        WorldPartition.assertOwner();
+        if (!isAuthorized(player)) {
+            return null;
         }
 
-        endTask = WorldPartition.loop().schedule(new AutoEndTask(), taskDelay, TimeUnit.MILLISECONDS);
+        final AuctionableHall hall = ClanHallTable.getInstance().getClanHallByOwner(player.getClan());
+        if (hall == null) {
+            player.sendPacket(SystemMessageId.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL);
+            return null;
+        }
+
+        if (!SALE_DURATIONS.contains(duration)) {
+            player.sendMessage("Invalid auction duration!");
+            return null;
+        }
+
+        if ((startingBid <= 0) || (startingBid > PlayerConfig.MAX_ADENA)) {
+            player.sendMessage("Invalid bid!");
+            return null;
+        }
+
+        return new ClanHallAuction(hall, duration, startingBid);
+    }
+
+    // At once when the end passed while the server was down: the loop takes a negative delay as none.
+    private void scheduleEnd() {
+        endTask = WorldPartition.loop()
+                .schedule(new AutoEndTask(), endDate - ClockBridge.wallMillis(), TimeUnit.MILLISECONDS);
+    }
+
+    // A clanless player has no privilege.
+    private static boolean isAuthorized(Player player) {
+        if (player.hasAccess(ClanAccess.HALL_AUCTION)) {
+            return true;
+        }
+
+        player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION);
+        return false;
+    }
+
+    // A clan can lose its hall while the sale waits for the confirmation or runs.
+    private boolean maySell(Player player) {
+        if (!isAuthorized(player)) {
+            return false;
+        }
+
+        final int ownerId =
+                ClanHallTable.getInstance().getAuctionableHallById(id).getOwnerId();
+        if ((sellerClanId != player.getClanId()) || (sellerClanId != ownerId)) {
+            player.sendPacket(SystemMessageId.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL);
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Every condition of a bid but the amount; the player is told why it is refused. */
+    public boolean mayBid(Player player) {
+        WorldPartition.assertOwner();
+        if (!isAuthorized(player)) {
+            return false;
+        }
+
+        final Clan clan = player.getClan();
+        if (clan.getLevel() < MIN_CLAN_LEVEL) {
+            player.sendPacket(
+                    SystemMessageId
+                            .ONLY_A_CLAN_LEADER_WHOSE_CLAN_IS_OF_LEVEL_2_OR_HIGHER_IS_ALLOWED_TO_PARTICIPATE_IN_A_CLAN_HALL_AUCTION);
+            return false;
+        }
+
+        final int biddedAt = clan.getAuctionBiddedAt();
+        if ((clan.getHideoutId() > 0) || ownsAuctionableHall(clan) || ((biddedAt > 0) && (biddedAt != id))) {
+            player.sendPacket(
+                    SystemMessageId
+                            .SINCE_YOU_HAVE_ALREADY_SUBMITTED_A_BID_YOU_ARE_NOT_ALLOWED_TO_PARTICIPATE_IN_ANOTHER_AUCTION_AT_THIS_TIME);
+            return false;
+        }
+
+        return true;
+    }
+
+    // Not the clan's hideout id: siegable halls share it, and it can be 0 for an owner.
+    private static boolean ownsAuctionableHall(Clan clan) {
+        return ClanHallTable.getInstance().getClanHallByOwner(clan) != null;
     }
 
     public ClanHallAuctionRow row() {
@@ -310,21 +404,30 @@ public class ClanHallAuction {
     /** One move: the adena taken from the clan warehouse and the stored bid commit together. */
     public void setBid(Player bidder, long bid) {
         WorldPartition.assertOwner();
-        WorldPartition.writeBehind().move(() -> placeBid(bidder, bid));
-    }
-
-    private void placeBid(Player bidder, long bid) {
-        final long requiredAdena = highestBidderId == bidder.getClanId() ? bid - highestBidderMaxBid : bid;
-        if ((((highestBidderId > 0) && (bid > highestBidderMaxBid)) || ((highestBidderId == 0) && (bid >= startingBid)))
-                && takeItem(bidder, requiredAdena)) {
-            recordBid(bidder, bid);
-            bidder.getClan().setAuctionBiddedAt(id);
+        if (!mayBid(bidder)) {
             return;
         }
 
         if ((bid < startingBid) || (bid <= highestBidderMaxBid)) {
             bidder.sendPacket(SystemMessageId.YOUR_BID_PRICE_MUST_BE_HIGHER_THAN_THE_MINIMUM_PRICE_CURRENTLY_BEING_BID);
+            return;
         }
+
+        WorldPartition.writeBehind().move(() -> placeBid(bidder, bid));
+    }
+
+    // The recorded bid is what the clan has deposited, also after it was outbid: it owes the difference.
+    private void placeBid(Player bidder, long bid) {
+        final Clan clan = bidder.getClan();
+        final Bidder recorded = bidders.get(bidder.getClanId());
+        final long due = recorded == null ? bid : bid - recorded.bid;
+        if (clan.getWarehouse().destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, due, bidder, bidder) == null) {
+            bidder.sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
+            return;
+        }
+
+        recordBid(bidder, bid);
+        clan.setAuctionBiddedAt(id);
     }
 
     /** {@code penalty} withholds 10%. */
@@ -345,21 +448,16 @@ public class ClanHallAuction {
             return;
         }
 
-        final long limit = PlayerConfig.MAX_ADENA - cwh.getAdena();
-        amount = Math.min(amount, limit);
-        cwh.addItem(ItemProcessType.REFUND, ADENA_ID, amount, null, null);
-    }
-
-    private boolean takeItem(Player bidder, long quantity) {
-        if ((bidder.getClan() != null) && (bidder.getClan().getWarehouse().getAdena() >= quantity)) {
-            bidder.getClan()
-                    .getWarehouse()
-                    .destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, quantity, bidder, bidder);
-            return true;
+        final long room = PlayerConfig.MAX_ADENA - cwh.getAdena();
+        if (amount > room) {
+            log.info(
+                    "The warehouse of clan {} is full: {} adena returned by a clan hall auction are lost",
+                    clan.getName(),
+                    amount - room);
+            amount = room;
         }
 
-        bidder.sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
-        return false;
+        cwh.addItem(ItemProcessType.REFUND, ADENA_ID, amount, null, null);
     }
 
     private void recordBid(Player bidder, long bid) {
@@ -397,12 +495,7 @@ public class ClanHallAuction {
                     continue;
                 }
 
-                if (clan.getHideoutId() == 0) {
-                    returnItem(clan, b.bid, true);
-                } else if (clan.getLeader().getPlayer() != null) {
-                    clan.getLeader().getPlayer().sendMessage("Congratulation you have won ClanHall!");
-                }
-
+                returnItem(clan, b.bid, true);
                 clan.setAuctionBiddedAt(0);
             }
         }
@@ -432,8 +525,7 @@ public class ClanHallAuction {
         bidders.clear();
     }
 
-    public void deleteAuctionFromDB() {
-        WorldPartition.assertOwner();
+    private void deleteAuctionFromDB() {
         ClanHallAuctionManager.getInstance().removeAuction(this);
         WorldPartition.writeBehind().join(persistentId);
     }
@@ -450,8 +542,15 @@ public class ClanHallAuction {
 
     private void end() {
         if (ClanHallTable.getInstance().loaded()) {
+            // A clan owns one auctionable hall: a bidder that got one meanwhile loses, and the next bid wins.
+            while ((highestBidderId != 0)
+                    && ownsAuctionableHall(ClanTable.getInstance().getClan(highestBidderId))) {
+                cancelBid(highestBidderId);
+            }
+
             if ((highestBidderId == 0) && (sellerClanId == 0)) {
-                startAutoTask();
+                endDate = ClockBridge.wallMillis() + AUCTION_LENGTH_MS;
+                scheduleEnd();
                 return;
             }
 
@@ -468,6 +567,10 @@ public class ClanHallAuction {
                         seller,
                         ClanHallTable.getInstance().getAuctionableHallById(id).getLease(),
                         false);
+                // The hall table tells only the new owner; a clan that still counts as an owner may not bid.
+                if ((seller != null) && (seller.getHideoutId() == id)) {
+                    seller.setHideoutId(0);
+                }
             }
 
             deleteAuctionFromDB();
@@ -476,11 +579,26 @@ public class ClanHallAuction {
             clan.setAuctionBiddedAt(0);
             removeBids();
             ClanHallTable.getInstance().setOwner(id, clan);
+            final Player leader = clan.getLeader().getPlayer();
+            if (leader != null) {
+                leader.sendMessage("Congratulation you have won ClanHall!");
+            }
         } else {
             endTask = WorldPartition.loop().schedule(new AutoEndTask(), 3000, TimeUnit.MILLISECONDS);
         }
     }
 
+    public void cancelBid(Player player) {
+        WorldPartition.assertOwner();
+        if (!isAuthorized(player)) {
+            return;
+        }
+
+        cancelBid(player.getClanId());
+        player.sendPacket(SystemMessageId.YOU_HAVE_CANCELED_YOUR_BID);
+    }
+
+    /** Asks no privilege: a dissolved clan takes its bid back. */
     public void cancelBid(int bidder) {
         WorldPartition.assertOwner();
         final Bidder cancelledBid = bidders.get(bidder);
@@ -509,13 +627,18 @@ public class ClanHallAuction {
         }
     }
 
-    public void cancelAuction() {
+    public void cancelAuction(Player player) {
         WorldPartition.assertOwner();
+        if (!maySell(player)) {
+            return;
+        }
+
         stopEnd();
         WorldPartition.writeBehind().move(() -> {
             deleteAuctionFromDB();
             removeBids();
         });
+        player.sendMessage("Your auction has been canceled");
     }
 
     private void stopEnd() {
@@ -525,8 +648,11 @@ public class ClanHallAuction {
         }
     }
 
-    /** The selling clan was dissolved: every bidder gets its bid back in full and is told the auction ended. */
-    public void cancelForDissolvedSeller() {
+    /**
+     * For a hall freed or given away outside this sale: every bidder gets its bid back in full and is told the auction
+     * ended.
+     */
+    public void cancelWithFullRefunds() {
         WorldPartition.assertOwner();
         stopEnd();
         WorldPartition.writeBehind().move(() -> {
@@ -541,22 +667,32 @@ public class ClanHallAuction {
      */
     public void confirmAuction(Player player) {
         WorldPartition.assertOwner();
-        final ClanHallAuctionManager manager = ClanHallAuctionManager.getInstance();
-        if (manager.getAuction(id) != null) {
-            return;
-        }
-        final Clan seller = ClanTable.getInstance().getClan(sellerClanId);
-        final long deposit =
-                ClanHallTable.getInstance().getAuctionableHallById(id).getLease();
-        if ((seller == null) || (seller.getWarehouse().getAdena() < deposit)) {
-            player.sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
+        if (!maySell(player)) {
             return;
         }
 
+        final ClanHallAuctionManager manager = ClanHallAuctionManager.getInstance();
+        if (manager.getAuction(id) != null) {
+            player.sendMessage("Invalid auction");
+            return;
+        }
+
+        final long deposit =
+                ClanHallTable.getInstance().getAuctionableHallById(id).getLease();
         WorldPartition.writeBehind().move(() -> {
-            seller.getWarehouse().destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, deposit, null, null);
+            // The data may set no lease; a warehouse refuses to take zero.
+            if ((deposit > 0)
+                    && player.getClan()
+                                    .getWarehouse()
+                                    .destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, deposit, null, null)
+                            == null) {
+                player.sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
+                return;
+            }
+
+            endDate = ClockBridge.wallMillis() + duration.toMillis();
             manager.addAuction(this);
-            WorldPartition.writeBehind().join(persistentId);
+            scheduleEnd();
         });
     }
 }

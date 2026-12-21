@@ -29,6 +29,7 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.ClanHall;
+import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Calendar;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
@@ -105,18 +107,25 @@ public class AdminSiege implements IAdminCommandHandler {
                             }
 
                             clan = player.getClan();
-                            if (clan.getHideoutId() > 0) {
+                            // Siegable and auctionable halls share the hideout id, which can be 0 for an owner.
+                            if ((clan.getHideoutId() > 0)
+                                    || (ClanHallTable.getInstance().getAbstractHallByOwner(clan) != null)) {
                                 activeChar.sendSysMessage("You have already a Clan Hall!");
                                 return false;
                             }
 
                             if (!clanhall.isSiegableHall()) {
-                                ClanHallTable.getInstance().setOwner(clanhall.getId(), clan);
-                                if (ClanHallAuctionManager.getInstance().getAuction(clanhall.getId()) != null) {
-                                    ClanHallAuctionManager.getInstance()
-                                            .getAuction(clanhall.getId())
-                                            .deleteAuctionFromDB();
-                                }
+                                final int hallId = clanhall.getId();
+                                final Clan owner = clan;
+                                WorldPartition.writeBehind().move(() -> {
+                                    final ClanHallAuction sale =
+                                            ClanHallAuctionManager.getInstance().getAuction(hallId);
+                                    if (sale != null) {
+                                        sale.cancelWithFullRefunds();
+                                    }
+
+                                    ClanHallTable.getInstance().setOwner(hallId, owner);
+                                });
                             } else {
                                 clanhall.setOwner(clan);
                                 clan.setHideoutId(clanhall.getId());
@@ -126,8 +135,11 @@ public class AdminSiege implements IAdminCommandHandler {
                         case "admin_clanhalldel": {
                             if (!clanhall.isSiegableHall()) {
                                 if (!ClanHallTable.getInstance().isFree(clanhall.getId())) {
-                                    ClanHallTable.getInstance().setFree(clanhall.getId());
-                                    ClanHallAuctionManager.getInstance().initNPC(clanhall.getId());
+                                    final int hallId = clanhall.getId();
+                                    WorldPartition.writeBehind().move(() -> {
+                                        ClanHallTable.getInstance().setFree(hallId);
+                                        ClanHallAuctionManager.getInstance().initNPC(hallId);
+                                    });
                                 } else {
                                     activeChar.sendSysMessage("This Clan Hall is already free!");
                                 }

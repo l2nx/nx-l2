@@ -5,6 +5,9 @@
 package app.l2nx.highfive.integration.residence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -16,11 +19,14 @@ import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
+import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
@@ -94,6 +100,11 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
         final MockedStatic<ClanTable> clanTable = mockStatic(ClanTable.class);
         clanTable.when(ClanTable::getInstance).thenReturn(clans);
         bridges.add(clanTable);
+        final ClanHallTable hallTable = mock(ClanHallTable.class);
+        when(hallTable.loaded()).thenReturn(true);
+        final MockedStatic<ClanHallTable> hallTables = mockStatic(ClanHallTable.class);
+        hallTables.when(ClanHallTable::getInstance).thenReturn(hallTable);
+        bridges.add(hallTables);
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,
                 new DataSourceTransactionManager(DATA_SOURCE),
@@ -119,7 +130,10 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
         final int handle = registry.handleOf(clanId);
         final ItemContainer warehouse = mock(ItemContainer.class);
         when(warehouse.getAdena()).thenReturn(1_000_000L);
+        when(warehouse.destroyItemByItemId(any(), anyInt(), anyLong(), any(), any()))
+                .thenReturn(mock(Item.class));
         final Clan clan = mock(Clan.class);
+        when(clan.getLevel()).thenReturn(2);
         when(clan.getId()).thenReturn(handle);
         when(clan.getWarehouse()).thenReturn(warehouse);
         when(clan.getLeader()).thenReturn(mock(ClanMember.class));
@@ -127,6 +141,7 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
         final Player player = mock(Player.class);
         when(player.getClanId()).thenReturn(handle);
         when(player.getClan()).thenReturn(clan);
+        when(player.hasAccess(ClanAccess.HALL_AUCTION)).thenReturn(true);
         return player;
     }
 
@@ -194,13 +209,9 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
                             t -> t.inPass(m -> m.getAuction(t.hallId).cancelBid(t.first.getClanId()))),
                     Named.of(
                             "delete: the sale cancelled",
-                            t -> t.inPass(m -> m.getAuction(t.hallId).cancelAuction())),
+                            t -> t.inPass(m -> m.getAuction(t.hallId).cancelWithFullRefunds())),
                     Named.of(
-                            "update: an NPC sale replaces the cancelled one",
-                            t -> t.inPass(m -> {
-                                m.getAuction(t.hallId).cancelAuction();
-                                m.initNPC(t.hallId);
-                            })),
+                            "update: a new NPC sale replaces the running one", t -> t.inPass(m -> m.initNPC(t.hallId))),
                     Named.of("insert: the NPC sale of a free hall", t -> t.inPass(m -> m.initNPC(t.freeHallId))));
         }
 

@@ -571,13 +571,10 @@ public class ClanTable {
             return;
         }
 
-        final ClanHallAuction sale = ClanHallAuctionManager.getInstance().getAuction(hall.getId());
-        if (sale != null) {
-            sale.cancelForDissolvedSeller();
-        }
-
-        ClanHallTable.getInstance().setFree(hall.getId());
-        ClanHallAuctionManager.getInstance().initNPC(hall.getId());
+        WorldPartition.writeBehind().move(() -> {
+            ClanHallTable.getInstance().setFree(hall.getId());
+            ClanHallAuctionManager.getInstance().initNPC(hall.getId());
+        });
     }
 
     public void scheduleRemoveClan(int clanId) {

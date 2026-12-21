@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
-import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
@@ -246,16 +245,13 @@ class ClanTableTest {
         }
 
         @Test
-        void destroyClan_shouldCancelSaleAuctionBeforeClanRowIsDeleted_whenClanSellsItsHall() {
+        void destroyClan_shouldReplaceTheSaleBeforeClanRowIsDeleted_whenClanSellsItsHall() {
             hallOwnedByClan();
-            final ClanHallAuction sale = mock(ClanHallAuction.class);
-            when(auctions.getAuction(HALL)).thenReturn(sale);
 
             WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
             WorldLoopExtension.drain(executor);
 
-            final InOrder order = inOrder(sale, auctions, clanRepository);
-            order.verify(sale).cancelForDissolvedSeller();
+            final InOrder order = inOrder(auctions, clanRepository);
             order.verify(auctions).initNPC(HALL);
             order.verify(clanRepository).deleteById(clanId);
         }

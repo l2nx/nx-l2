@@ -225,6 +225,43 @@ entries included. Out of scope: a changed database, a GM.
   and the refused save then holds back the whole aggregate and, through linked moves, the characters that traded with
   it. The rule therefore sits in the operation; the constraints stay as the last line.
 
+### 3.4 Clan hall sales, festival bonus and single moves
+
+Threat model as in §3.3: any clan member, everything typed or sent.
+
+- **Who may trade with the clan's money** ([#324](https://github.com/l2nx/nx-l2/issues/324)). Every command of the
+  auctioneer that spends, returns or risks money of the clan warehouse needs the hall auction privilege, and
+  `ClanHallAuction` checks it itself with the other conditions of a bid: clan level 2, no hall of its own, no bid at
+  another sale. A dialog the player opened earlier proves nothing.
+- **A sale has a positive starting price and lasts 1, 3 or 7 days,** as the client dialog offers. A bid is at least
+  the starting price and above the highest one.
+- **A clan owes the difference to its own bid** ([#325](https://github.com/l2nx/nx-l2/issues/325)), whether it still
+  leads or was outbid, and the bid is recorded only when the warehouse paid. The stored bid is therefore always what
+  the clan has deposited.
+- **Every deposit comes back once.** The winner's bid pays the hall; each other bidder gets its bid less the 10% tax
+  the client text announces, at the end and when the seller cancels, also one that owns another hall by then. A sale
+  that ends without a buyer's fault, since its seller was dissolved, lost the hall or an admin gave the hall away,
+  refunds in full. What the clan warehouse cannot hold above the adena limit is cut and logged, since a refund cannot
+  be refused.
+- **A hall has one sale.** Whatever frees a hall ends its running sale before the NPC sale starts, at one place,
+  `ClanHallAuctionManager.initNPC`. A hall counts as paid only when the clan warehouse gave the fee; a fee of zero in
+  the data is paid, since a warehouse refuses to take zero.
+- **The end is scheduled when the sale is stored** and at each start of the server; a sale whose end passed during a
+  stop ends at the start.
+- **The festival bonus is claimed once** ([#326](https://github.com/l2nx/nx-l2/issues/326)). Paid are the parties of
+  the winning cabal, as the bonus is its prize, and nobody on a tie. A member gets the rest of the pool divided by the
+  members who have not claimed, so the shares are equal, the last claim empties the pool and the remainder of the
+  division goes to it; a share of zero is a claim too, otherwise the rest could never be paid. The ancient adena, the
+  pool and the claim (`seven_signs_festival_scores.paid_member_ids`) are one move. Rejected: a share of the full pool,
+  which needs the pool's first size stored as well.
+- **An item changes its place in one move, whoever moves it** ([#328](https://github.com/l2nx/nx-l2/issues/328)): a
+  pickup by a pet links a ground item somebody held like a pickup by its owner (a fresh monster drop has no holder and
+  no row, and a move for it would diff the whole party for nothing), and an item mall purchase takes the points, gives
+  the items and records the purchase together, retried together until it commits. What refers to an item over a
+  restart stores its UUID, never the wire handle: the certification books.
+- **From the framework:** PostgreSQL refuses a starting price or a bid that is not positive and a second bid of a clan
+  (`CHECK`, `UNIQUE`), only at the save; see §3.3.
+
 ## 4. Write-behind
 
 Everything that is not a value transfer: position, experience, HP and MP, effects, skills, quest progress, settings.
@@ -471,7 +508,7 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
   - **The secondary password** of the lobby is written off the loop while the session takes no input, so two writes
     of one account's variable never overlap, and the client gets its answer once the write is stored.
 - **Rows memory never holds are written by `BackgroundQueries`.** An append-only row (a hero diary entry, an olympiad
-  fight, petition feedback, a prime shop purchase, a transmog unlock) is a new key that nothing updates, so the order of its write
+  fight, petition feedback, a transmog unlock) is a new key that nothing updates, so the order of its write
   against other writes does not matter. Holding them in an aggregate would keep every row ever written in memory.
   Bulk set-based writes over rows no aggregate holds (the hero items of absent owners at the olympiad period's end)
   go the same way. An append-only write a later read must see holds an in-flight mark until it is stored, retries

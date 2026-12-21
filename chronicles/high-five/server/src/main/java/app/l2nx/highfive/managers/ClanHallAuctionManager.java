@@ -98,6 +98,7 @@ public class ClanHallAuctionManager {
         WorldPartition.assertOwner();
         register(auction.getId(), List.of(), List.of());
         auctions.add(auction);
+        WorldPartition.writeBehind().join(AggregateIds.named(ClanHallAuctionAggregate.TYPE, auction.getId()));
     }
 
     public void removeAuction(ClanHallAuction auction) {
@@ -128,8 +129,14 @@ public class ClanHallAuctionManager {
         return -1;
     }
 
+    /** The hall became free: a sale still running, its last owner's, ends with full refunds. */
     public void initNPC(int id) {
         WorldPartition.assertOwner();
+        final ClanHallAuction running = getAuction(id);
+        if (running != null) {
+            running.cancelWithFullRefunds();
+        }
+
         final ClanHallTemplate hall = ClanHallData.getInstance().getClanHall(id);
         if ((hall == null) || (hall.auctionStartingBid() == null)) {
             log.warn("Clan Hall auction not found for Id :{}", id);

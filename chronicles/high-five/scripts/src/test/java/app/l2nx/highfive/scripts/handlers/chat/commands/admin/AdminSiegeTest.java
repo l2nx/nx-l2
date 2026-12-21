@@ -1,0 +1,180 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.holders.ClanHallTemplate;
+import app.l2nx.highfive.data.sql.ClanHallTable;
+import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.ClanHallData;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.entity.residences.AuctionableHall;
+import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
+import app.l2nx.highfive.managers.ClanHallAuctionManager;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
+import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
+import app.l2nx.highfive.repository.auction.model.ClanHallBid;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock("PlayerConfig")
+@ResourceLock(WorldLoopExtension.LOCK)
+class AdminSiegeTest {
+    private static final int HALL = 22;
+    private static final int BIDDER = 7;
+    private static final long BID = 500;
+
+    private final ClanHallTable halls = mock(ClanHallTable.class);
+    private final ClanTable clans = mock(ClanTable.class);
+    private final ClanHallAuctionRepository repository = mock(ClanHallAuctionRepository.class);
+    private final Player admin = mock(Player.class);
+    private final Clan newOwner = mock(Clan.class);
+    private final Clan bidder = mock(Clan.class);
+    private final ItemContainer bidderWarehouse = mock(ItemContainer.class);
+    private final List<MockedStatic<?>> bridges = new ArrayList<>();
+    private long maxAdena;
+
+    @BeforeEach
+    void adminTargetsAMemberOfTheNewOwner() {
+        bind(ClanHallTable.class, ClanHallTable::getInstance, halls);
+        bind(ClanTable.class, ClanTable::getInstance, clans);
+        bind(ClanHallData.class, ClanHallData::getInstance, mock(ClanHallData.class));
+        final AuctionableHall hall = mock(AuctionableHall.class);
+        when(hall.getId()).thenReturn(HALL);
+        when(halls.getClanHallById(HALL)).thenReturn(hall);
+        when(halls.getAuctionableHallById(HALL)).thenReturn(hall);
+        when(halls.loaded()).thenReturn(true);
+        when(bidder.getWarehouse()).thenReturn(bidderWarehouse);
+        when(bidder.getLeader()).thenReturn(mock(ClanMember.class));
+        when(clans.getClan(BIDDER)).thenReturn(bidder);
+        final Player target = mock(Player.class);
+        when(target.isPlayer()).thenReturn(true);
+        when(target.asPlayer()).thenReturn(target);
+        when(target.getClan()).thenReturn(newOwner);
+        when(admin.getTarget()).thenReturn(target);
+
+        maxAdena = PlayerConfig.MAX_ADENA;
+        PlayerConfig.MAX_ADENA = 1_000_000;
+    }
+
+    @AfterEach
+    void tearDown() {
+        bridges.forEach(MockedStatic::close);
+        PlayerConfig.MAX_ADENA = maxAdena;
+    }
+
+    private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
+        final MockedStatic<T> bridge = mockStatic(type);
+        bridge.when(getInstance).thenReturn(instance);
+        bridges.add(bridge);
+    }
+
+    @Nested
+    class ClanHallDel {
+        @Test
+        void clanhalldel_shouldFreeTheHallAndStartTheNpcSale_inOneMove() {
+            when(ClanHallData.getInstance().getClanHall(HALL))
+                    .thenReturn(ClanHallTemplate.builder()
+                            .id(HALL)
+                            .auctionStartingBid(1_000L)
+                            .build());
+            final UUID hallState = UUID.randomUUID();
+            doAnswer(_ -> {
+                        WorldPartition.writeBehind().join(hallState);
+                        return null;
+                    })
+                    .when(halls)
+                    .setFree(HALL);
+
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                new ClanHallAuctionManager(repository);
+                new AdminSiege().onCommand("admin_clanhalldel " + HALL, admin);
+                return List.of(
+                        WorldPartition.writeBehind().isLinked(hallState),
+                        WorldPartition.writeBehind().isLinked(AggregateIds.named(ClanHallAuctionAggregate.TYPE, HALL)));
+            });
+
+            assertThat(actual).as("hall and sale in one move").containsExactly(true, true);
+        }
+    }
+
+    @Nested
+    class ClanHallSet {
+        @Test
+        void clanhallset_shouldRefuse_whenTheClanOwnsAHallThatIsNotItsHideout() {
+            when(halls.getAbstractHallByOwner(newOwner)).thenReturn(mock(AuctionableHall.class));
+
+            WorldLoopExtension.runInPass(() -> new AdminSiege().onCommand("admin_clanhallset " + HALL, admin));
+
+            verify(halls, never()).setOwner(anyInt(), any());
+            verify(admin).sendSysMessage("You have already a Clan Hall!");
+        }
+
+        @Test
+        void clanhallset_shouldRefundEveryBidInFullAndKeepTheNewOwner_whenTheHallWasOnSale() {
+            when(repository.findAllIds()).thenReturn(List.of(HALL));
+            when(repository.find(HALL))
+                    .thenReturn(Optional.of(ClanHallAuctionRow.builder()
+                            .clanHallId(HALL)
+                            .startingBid(100)
+                            .endDate(ClockBridgeExtension.WALL_START.plus(Duration.ofDays(1)))
+                            .build()));
+            when(repository.findBids(HALL))
+                    .thenReturn(List.of(ClanHallBid.builder()
+                            .clanId(BIDDER)
+                            .bid(BID)
+                            .timeBid(ClockBridgeExtension.WALL_START)
+                            .build()));
+            final List<Clan> owners = new ArrayList<>();
+            doAnswer(call -> owners.add(call.getArgument(1))).when(halls).setOwner(anyInt(), any());
+
+            final ClanHallAuctionManager auctions = WorldLoopExtension.callInPass(() -> {
+                final ClanHallAuctionManager manager = new ClanHallAuctionManager(repository);
+                manager.load();
+                new AdminSiege().onCommand("admin_clanhallset " + HALL, admin);
+                return manager;
+            });
+            WorldLoopExtension.passAfter(Duration.ofDays(1));
+
+            assertThat(owners).containsExactly(newOwner);
+            assertThat(WorldLoopExtension.callInPass(auctions::getAuctions)).isEmpty();
+            verify(bidderWarehouse).addItem(ItemProcessType.REFUND, Inventory.ADENA_ID, BID, null, null);
+        }
+    }
+}
