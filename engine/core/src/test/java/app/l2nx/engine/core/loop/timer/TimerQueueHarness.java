@@ -65,7 +65,7 @@ final class TimerQueueHarness {
 
     private static final class Side {
         private final TimerQueue queue = new TimerQueue((phase, source, failure) -> {
-            throw failure;
+            throw new AssertionError(failure);
         });
         private final TimerQueueModel model = new TimerQueueModel();
         private final Map<Integer, TimerEntry> entries = new HashMap<>();

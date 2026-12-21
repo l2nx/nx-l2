@@ -329,7 +329,7 @@ public final class Session implements InputSource {
             final Message input;
             try {
                 input = poll();
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | StackOverflowError | LinkageError e) {
                 failureHandler.onFailure(PassPhase.INBOX, this, e);
                 break;
             }
@@ -339,7 +339,7 @@ public final class Session implements InputSource {
             try {
                 // Pool items run without a loop; Input ignores the argument.
                 input.execute(null);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | StackOverflowError | LinkageError e) {
                 failureHandler.onFailure(PassPhase.INBOX, input, e);
             }
         }
@@ -385,7 +385,7 @@ public final class Session implements InputSource {
             } else {
                 metrics.legacyPacket((Runnable) item, enqueuedAt);
             }
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             itemFailed();
             throw e;
         }

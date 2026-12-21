@@ -160,7 +160,7 @@ public final class LoadedCharacters {
     private static void runIsolated(UUID characterId, Runnable task) {
         try {
             task.run();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Work waiting for character {} failed", characterId, e);
         }
     }

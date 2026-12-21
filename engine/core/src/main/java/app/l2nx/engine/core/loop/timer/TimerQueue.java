@@ -192,7 +192,7 @@ public final class TimerQueue {
     private boolean isCurrent(Loop loop, TimerEntry entry) {
         try {
             return entry.getSpec().handler().isCurrent(loop, entry);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             failures.onFailure(PassPhase.DEADLINES, entry, e);
             return false;
         }
@@ -202,7 +202,7 @@ public final class TimerQueue {
         firing = entry;
         try {
             entry.getSpec().handler().onTimer(loop, entry);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             failures.onFailure(PassPhase.DEADLINES, entry, e);
         } finally {
             firing = null;

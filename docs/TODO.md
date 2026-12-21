@@ -66,7 +66,6 @@ lists what is open.
 - [#82](https://github.com/l2nx/nx-l2/issues/82) Aborting an alt-mode craft during its final delay still finishes it
 - [#84](https://github.com/l2nx/nx-l2/issues/84) Game server loses its login registration (hexid.txt) on every installDist
 - [#97](https://github.com/l2nx/nx-l2/issues/97) Bound the world lifecycle waits and merge the two game server lifecycles
-- [#98](https://github.com/l2nx/nx-l2/issues/98) Decide which Errors from a loop task stop the server
 - [#102](https://github.com/l2nx/nx-l2/issues/102) Close the gaps in the architecture rules: scheduled work, randomness and slice layout gates
 - [#103](https://github.com/l2nx/nx-l2/issues/103) Cut engine loop overhead and attribute heavy tasks in the meters
 - [#105](https://github.com/l2nx/nx-l2/issues/105) Update memory only after commit in clan destruction
@@ -91,7 +90,6 @@ lists what is open.
 - [#138](https://github.com/l2nx/nx-l2/issues/138) Remove tautologies and the closed-port race from the load harness tests
 - [#140](https://github.com/l2nx/nx-l2/issues/140) Decide whether the frozen server-packet store may grow and pin its size
 - [#141](https://github.com/l2nx/nx-l2/issues/141) Send the character slice's legacy notices through view events or a listed facade
-- [#143](https://github.com/l2nx/nx-l2/issues/143) Exit on direct memory exhaustion too, or narrow the OutOfMemoryError promise in the spec
 - [#144](https://github.com/l2nx/nx-l2/issues/144) Share the over-enchant check between entering the world and UseItem
 - [#145](https://github.com/l2nx/nx-l2/issues/145) Keep module moves buildable and drop the Spring test starter from Spring-free libs
 - [#148](https://github.com/l2nx/nx-l2/issues/148) refreshId leaves the object under its old hash in aggro lists and attacker sets

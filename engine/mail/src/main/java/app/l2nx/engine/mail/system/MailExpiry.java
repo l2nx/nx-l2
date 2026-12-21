@@ -152,7 +152,7 @@ public class MailExpiry implements SmartLifecycle {
         try {
             online = owner == null ? Optional.empty() : participants.online(owner);
             warehouse = online.isEmpty() ? null : reserveWarehouse(online.get(), snapshots);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Expiry of mail {} not started", mail.id(), e);
             notExpired(mail.id(), owner);
             return;

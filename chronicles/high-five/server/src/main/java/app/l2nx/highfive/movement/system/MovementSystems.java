@@ -85,7 +85,7 @@ public final class MovementSystems {
                 creatures.remove(creature);
                 creature.getAI().notifyActionArrived();
             }
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             creatures.remove(creature);
             log.warn("Problem updating position of {}", creature, e);
         }

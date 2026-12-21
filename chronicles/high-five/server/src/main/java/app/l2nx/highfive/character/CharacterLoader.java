@@ -90,7 +90,7 @@ public class CharacterLoader {
                                             WorldPartition::offer,
                                             stored -> built(characterId, accountId, client, stored, onBuilt),
                                             failure -> failed(characterId, accountId, client, failure)))));
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             loadEnded(characterId, accountId);
             throw e;
         }
@@ -106,7 +106,7 @@ public class CharacterLoader {
         final Player player;
         try {
             player = build(stored);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Character {} could not be built from its rows", characterId, e);
             client.port().emitAndClose(ServerClosed.INSTANCE);
             client.session().release();
@@ -116,7 +116,7 @@ public class CharacterLoader {
         WorldPartition.loadedCharacters().loaded(characterId, player);
         try {
             onBuilt.accept(player);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Character {} was built but its selection failed", characterId, e);
             client.port().emitAndClose(ServerClosed.INSTANCE);
             Disconnection.of(client, player).storeAndDelete();

@@ -406,7 +406,7 @@ public final class WriteBehind {
                     unheld.add(write);
                 }
             }
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Linked save of {} not taken; tried again with its group", group.members, e);
             finishLinked(group, List.of(), AggregateWriter.Written.failed(e));
             return;
@@ -540,7 +540,7 @@ public final class WriteBehind {
                     .record(() -> aggregate.parts().stream()
                             .<RowChanges<?, ?>>map(AggregatePart::changes)
                             .toList());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Diff of {} {} failed; it is tried again on its next save", aggregate.type(), aggregate.id(), e);
             finish(aggregate, List.of(), new SaveOutcome.Failed(e), onOutcome);
             return;
@@ -570,7 +570,7 @@ public final class WriteBehind {
             current = aggregate.parts().stream()
                     .<AggregatePart.Frozen<?, ?>>map(AggregatePart::freeze)
                     .toList();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Rows of {} {} not taken; tried again on its next save", aggregate.type(), aggregate.id(), e);
             finish(aggregate, List.of(), new SaveOutcome.Failed(e), onOutcome);
             return;

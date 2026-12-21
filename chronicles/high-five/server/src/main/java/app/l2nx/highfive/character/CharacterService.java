@@ -68,7 +68,7 @@ public class CharacterService {
                         stored -> {
                             try {
                                 onListed.accept(build(stored));
-                            } catch (RuntimeException e) {
+                            } catch (RuntimeException | StackOverflowError | LinkageError e) {
                                 failed(client, accountId, e);
                             } finally {
                                 client.session().release();
@@ -110,7 +110,7 @@ public class CharacterService {
                 .isPresent();
     }
 
-    private static void failed(GameClient client, UUID accountId, RuntimeException failure) {
+    private static void failed(GameClient client, UUID accountId, Throwable failure) {
         log.error("The character list of account {} could not be built", accountId, failure);
         client.port().emitAndClose(ServerClosed.INSTANCE);
     }
