@@ -1,0 +1,37 @@
+{
+  "capacity": {
+    "title": "Capacity run: p99 pass world loop в зависимости от числа load bots в одном месте",
+    "desc": "Load bots сражаются в одном месте арены уровнями по 250, от 500 до 2 000, по 60 секунд замера на уровень. На графике p99 pass world loop в логарифмической шкале против pass budget 50 мс. Baseline 2026-11-09: 1,2, 2,3, 9,1, 46, 268, 2 337 и 3 844 мс; его capacity 1 000, потому что на 1 250 за budget вышли 0,68% pass. После изменения network hand-off 2026-11-10: 5,5 мс на 1 000, 24,4 мс на 1 250 и 304 мс на 1 500; capacity 1 250.",
+    "heading": "p99 pass по числу load bots",
+    "subheading": "crowd PvP на одной арене, 60 с замера на уровень",
+    "y_1": "1 мс",
+    "y_10": "10 мс",
+    "y_100": "100 мс",
+    "y_1000": "1 с",
+    "budget": "pass budget 50 мс",
+    "x_labels": "500|750|1 000|1 250|1 500|1 750|2 000",
+    "x_title": "load bots в одном месте",
+    "capacity": "capacity 1 250",
+    "value": "24,4 мс",
+    "legend_before": "baseline 2026-11-09: capacity 1 000",
+    "legend_after": "2026-11-10, network hand-off: capacity 1 250",
+    "note": "AMD Ryzen 5 5600X, game server на 4 ядрах"
+  },
+  "flow": {
+    "title": "Как устроен load run",
+    "desc": "Load harness работает отдельным процессом на своих ядрах CPU, сотни load bots ведёт один seed. Они говорят с серверами логина и игры по настоящему протоколу клиента: действия идут на сервер, broadcasts возвращаются. World loop игрового сервера выполняет pass в пределах pass budget и отдаёт метрики, которые Prometheus снимает каждую секунду. Harness читает их за измеряемое окно в отчёт, а gate сравнивает пять отчётов с baseline.",
+    "harness_title": "Load harness",
+    "harness_line1": "отдельный процесс, свои ядра",
+    "harness_line2": "сотни load bots, один seed",
+    "wire_line1": "настоящий протокол клиента",
+    "wire_line2": "действия туда, broadcasts обратно",
+    "server_title": "Серверы логина и игры",
+    "server_line1": "world loop: один поток",
+    "server_line2": "pass в пределах budget",
+    "pass_budget": "budget",
+    "meters": "метрики, scrape каждую секунду",
+    "prometheus": "Prometheus",
+    "report": "отчёт",
+    "gate": "gate: PASS"
+  }
+}

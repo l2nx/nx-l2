@@ -373,7 +373,8 @@ replays a session.
      Lineage 2 concentrates load: sieges.
 
   The signal is the per-phase pass time and the over-budget counter (`pass-budget`); the acceptance test is bot sieges
-  on the full stack. There are no real siege numbers yet: the world is still migrating.
+  on the full stack. There are no real siege numbers yet: the world is still migrating. The crowd PvP and login numbers of the world loop
+  are on the [load testing](/core/load-testing/) page.
 
 - **Production checks ownership only at the entry points.** The check costs 1 to 5 ns per call, and a path that
   makes thousands of them and little else paid for it: a region switch over 500 objects per region ran about twice
@@ -397,3 +398,4 @@ replays a session.
 
 - [Architecture](/core/architecture/): partitions, the entity model, replication, persistence and the migration path.
 - [Engine research](/core/engine-research/): tick models, timer wheels and queues, actors and how mature MMO servers are built.
+- [Load testing](/core/load-testing/): load bots on the real client protocol, the capacity of one spot and the gate.

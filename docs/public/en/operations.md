@@ -205,7 +205,7 @@ and the same for `login`. PostgreSQL warns about a collation version mismatch in
 ### Game loop (game server)
 
 The game server runs the world on partition loops. The `l2nx.engine.*` keys of `application.yaml` tune them; the
-defaults are starting points to be tuned under load.
+defaults are starting points to be tuned under load; [load testing](/core/load-testing/) shows how to measure them.
 
 | Key                                | Default       | Meaning                                                                                                         |
 | ---------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |

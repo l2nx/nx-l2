@@ -8,6 +8,8 @@ the L2NX platform integration built in. One repository holds every chronicle, th
 the shared libraries.
 
 Its game loop is the [Zero-Tick Engine](/core/zero-tick-engine/): the world reacts to events instead of ticking.
+[Load testing](/core/load-testing/) shows what it holds: load bots play the real client protocol, and 1,250 of them
+fight in one spot within the pass budget.
 
 It serves three purposes:
 

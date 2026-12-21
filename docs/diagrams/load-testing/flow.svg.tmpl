@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 {{height}}" width="100%" role="img" aria-labelledby="lt-title lt-desc">
+<title id="lt-title">{{s:title}}</title>
+<desc id="lt-desc">{{s:desc}}</desc>
+<style>/*STYLE*/
+.card{fill:var(--bg);stroke:var(--border)}
+.panel{fill:var(--card);stroke:var(--border)}
+.title{fill:var(--fg)}
+.muted{fill:var(--muted)}
+.warn{fill:var(--warning)}
+.label{fill:var(--faint)}
+.bot{fill:var(--accent)}
+.lane{stroke:var(--border-strong);stroke-width:2}
+.pkt.act{fill:var(--accent-high)}
+.pkt.cast{fill:var(--muted)}
+.pkt.meter{fill:var(--violet)}
+.pass{fill:var(--accent)}
+.budget{stroke:var(--warning);stroke-width:2;stroke-dasharray:6 5}
+.chip{fill:var(--surface);stroke-width:2}
+.chip.base{stroke:var(--violet)}
+.chip.accent{stroke:var(--accent)}
+.chip.ok{stroke:var(--success)}
+.chiptext{fill:var(--fg)}
+.chipglow{fill:none;stroke:var(--violet);stroke-width:6;opacity:0}
+.arrow{fill:none;stroke:var(--border-strong);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.check{fill:none;stroke:var(--success);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<defs>
+<radialGradient id="sky" cx="50%" cy="0%" r="75%"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.1"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></radialGradient>
+</defs>
+<rect class="card" x=".5" y=".5" width="639" height="{{card_h}}" rx="16"/>
+<rect x=".5" y=".5" width="639" height="{{card_h}}" rx="16" fill="url(#sky)"/>
+{{body}}
+</svg>

@@ -1,0 +1,37 @@
+{
+  "capacity": {
+    "title": "Capacity run: world loop pass p99 per number of load bots in one spot",
+    "desc": "Load bots fight in one arena spot, in levels of 250 from 500 to 2,000, with 60 seconds measured per level. The chart shows the pass p99 of the world loop on a logarithmic scale against the 50 ms pass budget. Baseline of 2026-11-09: 1.2, 2.3, 9.1, 46, 268, 2,337 and 3,844 ms; its capacity is 1,000, because at 1,250 0.68% of passes ran over the budget. After the network hand-off change of 2026-11-10: 5.5 ms at 1,000, 24.4 ms at 1,250 and 304 ms at 1,500; the capacity is 1,250.",
+    "heading": "Pass p99 per load bot count",
+    "subheading": "crowd PvP in one arena, 60 s measured per level",
+    "y_1": "1 ms",
+    "y_10": "10 ms",
+    "y_100": "100 ms",
+    "y_1000": "1 s",
+    "budget": "pass budget 50 ms",
+    "x_labels": "500|750|1,000|1,250|1,500|1,750|2,000",
+    "x_title": "load bots in one spot",
+    "capacity": "capacity 1,250",
+    "value": "24.4 ms",
+    "legend_before": "2026-11-09 baseline: capacity 1,000",
+    "legend_after": "2026-11-10, network hand-off: capacity 1,250",
+    "note": "AMD Ryzen 5 5600X, game server on 4 cores"
+  },
+  "flow": {
+    "title": "How a load run works",
+    "desc": "The load harness runs as a separate process on its own CPU cores, with hundreds of load bots driven by one seed. They speak the real client protocol to the login and game servers: actions go in, broadcasts come back. The world loop of the game server runs its passes under the pass budget and exposes its meters, which Prometheus scrapes every second. The harness reads them for the measured window into a report, and the gate compares five reports with a baseline.",
+    "harness_title": "Load harness",
+    "harness_line1": "separate process, own cores",
+    "harness_line2": "hundreds of load bots, one seed",
+    "wire_line1": "real client protocol, encrypted",
+    "wire_line2": "actions in, broadcasts back",
+    "server_title": "Login and game server",
+    "server_line1": "world loop: one thread",
+    "server_line2": "passes under the budget",
+    "pass_budget": "budget",
+    "meters": "meters, scraped every second",
+    "prometheus": "Prometheus",
+    "report": "report",
+    "gate": "gate: PASS"
+  }
+}
