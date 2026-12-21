@@ -115,6 +115,25 @@ class LoopStartupTest {
         }
 
         @Test
+        void offerStartup_shouldCountNoSkippedRuns_whenASystemWasAddedBeforeTheLoad() {
+            loop.offerStartup(l -> {
+                l.addSystem("movement", Duration.ofMillis(50), new TestSystem("movement", ran));
+                load();
+            });
+            loop.runPass(clock.gameMillis());
+
+            clock.advance(Duration.ofMillis(50));
+            loop.runPass(clock.gameMillis());
+
+            assertThat(ran).hasSize(1);
+            assertThat(registry.get("l2nx.engine.system.skipped")
+                            .tag("system", "movement")
+                            .counter()
+                            .count())
+                    .isZero();
+        }
+
+        @Test
         void offerStartup_shouldNeitherTimeNorCountOverBudget() {
             loop.offerStartup(l -> load());
 

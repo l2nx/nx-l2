@@ -809,6 +809,7 @@ public class Loop {
             try {
                 work.execute(loop);
             } finally {
+                loop.systems.restart(loop.gameNow());
                 loop.liveClock = false;
                 loop.startupPass = true;
             }

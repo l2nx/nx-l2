@@ -91,7 +91,6 @@ lists what is open.
 - [#136](https://github.com/l2nx/nx-l2/issues/136) Tidy the login server: duplicate account lookup, static SecureRandom, hand-written test polling
 - [#137](https://github.com/l2nx/nx-l2/issues/137) Report session drain failures and check server freshness in load runs
 - [#138](https://github.com/l2nx/nx-l2/issues/138) Remove tautologies and the closed-port race from the load harness tests
-- [#139](https://github.com/l2nx/nx-l2/issues/139) Start periodic systems on the post-startup grid and apply the deadline floor across both timer queues
 - [#140](https://github.com/l2nx/nx-l2/issues/140) Decide whether the frozen server-packet store may grow and pin its size
 - [#141](https://github.com/l2nx/nx-l2/issues/141) Send the character slice's legacy notices through view events or a listed facade
 - [#143](https://github.com/l2nx/nx-l2/issues/143) Exit on direct memory exhaustion too, or narrow the OutOfMemoryError promise in the spec

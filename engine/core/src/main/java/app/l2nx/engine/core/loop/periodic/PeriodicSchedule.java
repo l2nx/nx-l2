@@ -31,6 +31,11 @@ public final class PeriodicSchedule {
         slots.add(new Slot(name, system, cadenceMillis, metrics.system(name), now + cadenceMillis));
     }
 
+    /** Every system runs next one cadence after {@code now}; the time before it counts no skipped runs. */
+    public void restart(long now) {
+        slots.forEach(slot -> slot.next = now + slot.cadence);
+    }
+
     public long nextDue() {
         long next = Long.MAX_VALUE;
         for (int i = 0; i < slots.size(); i++) {
