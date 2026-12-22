@@ -38,6 +38,7 @@ import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
@@ -56,6 +57,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -447,18 +449,41 @@ public class World {
     private static final class Newcomer {
         private final WorldObject object;
         private final List<Player> viewers = new ArrayList<>();
+        // Whom the newcomer begins to see.
+        private final List<Playable> characters = new ArrayList<>();
         private boolean wakes;
 
         void meet(WorldObject wo) {
-            if (object instanceof Player player && (player.clientView().show(wo) || seesWithoutClient(player, wo))) {
-                wake(wo);
+            if (object instanceof Player player) {
+                if (wo instanceof Playable character) {
+                    if (!player.isInOfflineMode()
+                            && !player.clientView().contains(character)
+                            && player.clientView().mayShow(character)) {
+                        characters.add(character);
+                    }
+                } else if (player.clientView().show(wo) || seesWithoutClient(player, wo)) {
+                    wake(wo);
+                }
             }
             if (wo instanceof Player viewer) {
-                if (viewer.clientView().take(object)) {
+                if (hasItsTurn(viewer) && viewer.clientView().take(object)) {
                     viewers.add(viewer);
                 }
                 wakes |= seesWithoutClient(viewer, object);
             }
+        }
+
+        private boolean hasItsTurn(Player viewer) {
+            final ClientView view = viewer.clientView();
+            if (!(object instanceof Playable character)
+                    || viewer.isInOfflineMode()
+                    || view.contains(object)
+                    || view.hasRoomFor(1)
+                    || view.isClose(character)) {
+                return true;
+            }
+            view.waitForTurn();
+            return false;
         }
 
         /** Whoever has it in view already has to be shown it, however the walk ends. */
@@ -470,6 +495,21 @@ public class World {
             }
             if (wakes || !viewers.isEmpty()) {
                 wake(object);
+            }
+            if (object instanceof Player player && !characters.isEmpty()) {
+                showCharacters(player.clientView());
+            }
+        }
+
+        private void showCharacters(ClientView view) {
+            final boolean all = view.hasRoomFor(characters.size());
+            for (Playable character : characters) {
+                if (all || view.isClose(character)) {
+                    view.show(character);
+                }
+            }
+            if (!all) {
+                view.waitForTurn();
             }
         }
 
@@ -487,6 +527,35 @@ public class World {
             }
         }
     }
+
+    static boolean areNeighbours(WorldObject one, WorldObject other) {
+        return one.getWorldRegion() != null
+                && other.getWorldRegion() != null
+                && one.getWorldRegion().isSurroundingRegion(other.getWorldRegion());
+    }
+
+    /**
+     * The characters around the viewer that it should have in view and has not.
+     *
+     * @param into takes the nearest of them, the nearest last
+     */
+    static void findUnseen(Player viewer, int most, List<Playable> into) {
+        if (!viewer.isSpawned()) {
+            return;
+        }
+        final List<Unseen> unseen = new ArrayList<>();
+        forEachVisibleObject(viewer, Playable.class, character -> {
+            if (!viewer.clientView().contains(character) && viewer.clientView().mayShow(character)) {
+                unseen.add(new Unseen(character, viewer.calculateDistance3D(character)));
+            }
+        });
+        unseen.sort(Comparator.comparingDouble(Unseen::distance));
+        for (int i = Math.min(most, unseen.size()) - 1; i >= 0; i--) {
+            into.add(unseen.get(i).character());
+        }
+    }
+
+    private record Unseen(Playable character, double distance) {}
 
     private static void hide(WorldObject object, WorldObject wo) {
         if (object instanceof Player player) {
