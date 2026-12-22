@@ -35,8 +35,14 @@ public class ReportedPlaces {
     /** A lag of this long, or the reports it held back, pass as a walk. */
     private static final double LIMIT_SECONDS = 2;
 
-    /** Who stands has no walk to catch up with; a cast or a root must not save one up either. */
-    private static final double STANDING_LIMIT_SECONDS = 0.5;
+    /**
+     * Who stands has no walk to catch up with, and a cast or a root must not save one up. A client that slides along a wall
+     * the server has stopped at reports once a second.
+     */
+    private static final double STANDING_LIMIT_SECONDS = 1;
+
+    /** How far behind the server a client can be when something stops it. */
+    private static final double BEHIND_SECONDS = 1;
 
     /** Two cells: the collision of the client is not the geodata of the server. */
     private static final int TOLERANCE = 32;
@@ -147,9 +153,17 @@ public class ReportedPlaces {
     }
 
     /**
-     * The client of a player the server leads agrees with the server. What the server has walked is counted, and the way
-     * from here on is the one {@link #fallBack} knows.
+     * The server sends a player off on a straight way, of which a longer one has several. What was walked or saved up until
+     * now is settled here, so {@link #fallBack} knows this way alone.
      */
+    public static void setOff(Player player) {
+        final GeoPoint here = placeOf(player);
+        final WalkAllowance allowance = grown(player, here);
+        WalkAllowance.KEY.attach(player, spent(allowance, here, flatDistance(allowance.place(), here)));
+        player.setLastServerPosition(here.x(), here.y(), here.z());
+    }
+
+    /** The client of a player the server leads agrees with the server. What the server has walked is counted. */
     public void agree(Player player) {
         final GeoPoint here = placeOf(player);
         final WalkAllowance allowance = grown(player, here);
@@ -158,8 +172,8 @@ public class ReportedPlaces {
 
     /**
      * Stops a walking player where its client was stopped, by a tree or a corner the geodata does not know. That is behind
-     * the server, on the way it has led the player since the last report. The player is put on that way and never beside or
-     * beyond it, so no number of claims gains anybody a step.
+     * the server, on the straight way it is leading the player. The player is put on that way and never beside or beyond it,
+     * so no number of claims gains anybody a step.
      */
     public void fallBack(Player player, int x, int y) {
         final GeoPoint here = placeOf(player);
@@ -176,12 +190,15 @@ public class ReportedPlaces {
         final double part = Math.max(0, along);
         final GeoPoint onTheWay = new GeoPoint(
                 start.x() + (int) Math.round(part * alongX), start.y() + (int) Math.round(part * alongY), here.z());
-        if ((along > led) || (flatDistance(onTheWay, new GeoPoint(x, y, 0)) > TOLERANCE)) {
+        final boolean behind =
+                (along <= led) && ((led - along) <= (player.getStat().getMoveSpeed() * BEHIND_SECONDS));
+        if (!behind || (flatDistance(onTheWay, new GeoPoint(x, y, 0)) > TOLERANCE)) {
             return;
         }
 
-        final int z =
-                Geo.covers(onTheWay.x(), onTheWay.y()) ? Geo.height(onTheWay.x(), onTheWay.y(), here.z()) : here.z();
+        final int z = !floats(player) && Geo.covers(onTheWay.x(), onTheWay.y())
+                ? Geo.height(onTheWay.x(), onTheWay.y(), here.z())
+                : here.z();
         take(player, allowance, new GeoPoint(onTheWay.x(), onTheWay.y(), z), led);
         player.setSyncedXYZ(onTheWay.x(), onTheWay.y(), z);
         player.revalidateZone(false);
@@ -194,12 +211,14 @@ public class ReportedPlaces {
 
     private static void take(Player player, WalkAllowance allowance, GeoPoint place, double used) {
         WalkAllowance.KEY.attach(
-                player,
-                allowance.toBuilder()
-                        .place(place)
-                        .units(Math.max(0, allowance.units() - used))
-                        .refusals(0)
-                        .build());
+                player, spent(allowance, place, used).toBuilder().refusals(0).build());
+    }
+
+    private static WalkAllowance spent(WalkAllowance allowance, GeoPoint place, double used) {
+        return allowance.toBuilder()
+                .place(place)
+                .units(Math.max(0, allowance.units() - used))
+                .build();
     }
 
     /** Tells the client where its player is, at most once a second: more would only make it jerk. */
