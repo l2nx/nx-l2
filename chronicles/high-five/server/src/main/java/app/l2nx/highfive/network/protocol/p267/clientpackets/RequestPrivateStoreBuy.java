@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.network.holders.RequestTrade;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.trade.BuffSales;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -102,6 +103,11 @@ public class RequestPrivateStoreBuy extends ClientPacket {
 
         if (!((storePlayer.getPrivateStoreType() == PrivateStoreType.SELL)
                 || (storePlayer.getPrivateStoreType() == PrivateStoreType.PACKAGE_SELL))) {
+            return;
+        }
+
+        // The sell list may still hold the items of the store before the sale of buffs.
+        if (BuffSales.isOpen(storePlayer)) {
             return;
         }
 
