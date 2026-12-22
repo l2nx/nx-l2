@@ -521,6 +521,11 @@ public class Clan {
             return;
         }
 
+        // Back in the clan one day, they would become the leader without being named again.
+        if (newLeaderId == objectId) {
+            newLeaderId = 0;
+        }
+
         final int leadssubpledge = getLeaderSubPledge(objectId);
         if (leadssubpledge != 0) {
             getSubPledge(leadssubpledge).setLeaderId(0);
