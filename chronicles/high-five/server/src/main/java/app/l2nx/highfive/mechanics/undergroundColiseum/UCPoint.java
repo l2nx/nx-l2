@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
@@ -88,7 +89,7 @@ public class UCPoint {
             actionDoors(true);
             for (Player pl : players) {
                 if (pl != null) {
-                    pl.setUCState(Player.UC_STATE_ARENA);
+                    UndergroundColiseum.enterArena(pl);
                 }
             }
 

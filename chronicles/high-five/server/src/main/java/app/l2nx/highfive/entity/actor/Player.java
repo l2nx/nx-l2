@@ -816,13 +816,6 @@ public class Player extends Playable {
 
     private boolean onEvent = false;
 
-    private int ucKills = 0;
-    private int ucDeaths = 0;
-    private int ucState = 0;
-    public static final int UC_STATE_NONE = 0;
-    public static final int UC_STATE_POINT = 1;
-    public static final int UC_STATE_ARENA = 2;
-
     private final BlockList blockList = new BlockList(this);
 
     private Fish fish;
@@ -11113,43 +11106,6 @@ public class Player extends Playable {
     public boolean isRegisteredOnEvent() {
         WorldPartition.assertOwner();
         return registeredOnEvent || onEvent;
-    }
-
-    public int getUCKills() {
-        WorldPartition.assertOwner();
-        return ucKills;
-    }
-
-    public void addKillCountUC() {
-        WorldPartition.assertOwner();
-        ucKills++;
-    }
-
-    public int getUCDeaths() {
-        WorldPartition.assertOwner();
-        return ucDeaths;
-    }
-
-    public void addDeathCountUC() {
-        WorldPartition.assertOwner();
-        ucDeaths++;
-    }
-
-    public void cleanUCStats() {
-        WorldPartition.assertOwner();
-        ucDeaths = 0;
-        ucKills = 0;
-    }
-
-    public void setUCState(int state) {
-        WorldPartition.assertOwner();
-        setRegisteredOnEvent(state != UC_STATE_NONE);
-        ucState = state;
-    }
-
-    public int getUCState() {
-        WorldPartition.assertOwner();
-        return ucState;
     }
 
     public void setOriginalCpHpMp(double cp, double hp, double mp) {

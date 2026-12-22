@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
+import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie;
@@ -159,12 +160,12 @@ public class UCTeam {
 
         final UCTeam otherTeam = getOtherTeam();
         otherTeam.increaseKillCount();
-        player.addDeathCountUC();
-        killer.addKillCountUC();
+        UndergroundColiseum.countDeath(player);
+        UndergroundColiseum.countKill(killer);
 
         baseArena.broadcastToAll(new ExPVPMatchUserDie(baseArena));
 
-        if (player.getUCState() == Player.UC_STATE_POINT) {
+        if (UndergroundColiseum.isAtPoint(player)) {
             baseArena.leavePoint(player);
         }
 
