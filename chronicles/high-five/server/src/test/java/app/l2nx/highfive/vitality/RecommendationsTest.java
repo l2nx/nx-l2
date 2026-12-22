@@ -193,6 +193,37 @@ class RecommendationsTest {
     }
 
     @Nested
+    class StartBonus {
+        @Test
+        void startBonus_shouldLeaveTheTimeAlone_whileItIsPaused() {
+            withRow(row(35, 9, 1_800_000), () -> {
+                recommendations.entered(player);
+                Recommendations.pauseBonus(player);
+                Recommendations.startBonus(player);
+            });
+            WorldLoopExtension.passAfter(Duration.ofMinutes(10));
+
+            WorldLoopExtension.runInPass(() -> Recommendations.endPause(player));
+
+            assertThat(rowNow().bonusTimeLeftMs()).isEqualTo(1_800_000);
+        }
+
+        @Test
+        void startBonus_shouldRunTheTimeOn_onceThePauseEnds() {
+            withRow(row(35, 9, 1_800_000), () -> {
+                recommendations.entered(player);
+                Recommendations.pauseBonus(player);
+                Recommendations.endPause(player);
+                Recommendations.startBonus(player);
+            });
+
+            WorldLoopExtension.passAfter(Duration.ofMinutes(10));
+
+            assertThat(rowNow().bonusTimeLeftMs()).isEqualTo(1_200_000);
+        }
+    }
+
+    @Nested
     class PauseBonus {
         @Test
         void pauseBonus_shouldHoldTheTimeThatIsLeft_andKeepTheBonus() {

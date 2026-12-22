@@ -83,10 +83,10 @@ public class Recommendations implements PlayerLifecycle {
         return 1 + (bonusPercent(player) / 100.0);
     }
 
-    /** Lets the bonus time run on; nothing happens while it runs or when it has run out. */
+    /** Lets the bonus time run on; nothing happens while it runs, is paused or has run out. */
     public static void startBonus(Player player) {
         final Recommendation recommendation = Recommendation.KEY.get(player);
-        if (recommendation.getCountdown() != null) {
+        if ((recommendation.getCountdown() != null) || recommendation.isPaused()) {
             return;
         }
         if (recommendation.getBonusMillisLeft() > 0) {
@@ -179,10 +179,7 @@ public class Recommendations implements PlayerLifecycle {
         if (!PlayerConfig.NEVIT_ENABLED || player.isInOfflineMode()) {
             return;
         }
-        // A peace zone may have paused the bonus time already.
-        if (!Recommendation.KEY.get(player).isPaused()) {
-            startBonus(player);
-        }
+        startBonus(player);
         Recommendation.KEY
                 .get(player)
                 .setSupply(WorldPartition.loop()
