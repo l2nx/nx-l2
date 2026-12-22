@@ -3017,7 +3017,9 @@ public abstract class Creature extends WorldObject {
         }
         double dx = move.xDestination - move.xAccurate;
         double dy = move.yDestination - move.yAccurate;
-        double dz = move.zDestination - move.zAccurate;
+        // The height of a goal nobody looked for a way to is what the client says: the ground leads instead.
+        final boolean onGround = move.askingAtEveryStep && Geo.covers(xPrev, yPrev);
+        double dz = onGround ? 0 : move.zDestination - move.zAccurate;
 
         if (isPlayer() && !flying) {
             final GeoPoint ahead = Routes.ahead(this, dx, dy);
@@ -3075,13 +3077,18 @@ public abstract class Creature extends WorldObject {
         final double walked = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
         final boolean arrived = walked >= delta;
         if (arrived) {
-            super.setXYZ(move.xDestination, move.yDestination, move.zDestination);
+            super.setXYZ(
+                    move.xDestination,
+                    move.yDestination,
+                    onGround ? Geo.height(move.xDestination, move.yDestination, zPrev) : move.zDestination);
         } else {
             final double distFraction = walked / delta;
-            move.zAccurate += dz * distFraction;
-            final int newZ = (int) Math.round(move.zAccurate);
             move.xAccurate += dx * distFraction;
             move.yAccurate += dy * distFraction;
+            move.zAccurate = onGround
+                    ? Geo.height((int) move.xAccurate, (int) move.yAccurate, zPrev)
+                    : move.zAccurate + (dz * distFraction);
+            final int newZ = (int) Math.round(move.zAccurate);
 
             // Prevent attackables teleporting to another ground layer while moving.
             if (isAttackable() && !isFloating && (Math.abs(newZ - zPrev) > 300)) {
@@ -3286,8 +3293,8 @@ public abstract class Creature extends WorldObject {
                                 && !(isMonster()
                                         && !pursuit
                                         && (Math.abs(dz) > 100)
-                                        && Geo.canSee(this, target)) // Monsters can move on ledges.
-                                && !Routes.isFall(curZ, x, y, z, distance))) {
+                                        && Geo.canSee(this, target)))) // Monsters can move on ledges.
+                {
                     final Location destination = Geo.reachable(curX, curY, curZ, x, y, z, getInstanceId());
                     x = destination.getX();
                     y = destination.getY();
@@ -3346,8 +3353,7 @@ public abstract class Creature extends WorldObject {
                         && !cursorKeyMovement
                         && move.geoPath.isEmpty() //
                         && !isInVehicle
-                        && (distance < 3000)
-                        && !Routes.isFall(curZ, x, y, z, distance)) {
+                        && (distance < 3000)) {
                     final Location destination = Geo.reachable(curX, curY, curZ, x, y, z, getInstanceId());
                     x = destination.getX();
                     y = destination.getY();
@@ -3379,6 +3385,7 @@ public abstract class Creature extends WorldObject {
         // The keys may be let go while the walk goes on.
         move.askingAtEveryStep = (this instanceof Player player)
                 && !player.isInVehicle()
+                && !flying
                 && !isInWater
                 && (cursorKeyMovement || (distance >= 3000));
 

@@ -14,6 +14,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -24,8 +25,8 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.Movement;
-import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.model.WalkAllowance;
 import app.l2nx.highfive.movement.system.MovementSystems;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -43,8 +44,8 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -151,21 +152,52 @@ class PlayerWalkTest {
         return WorldLoopExtension.callInPass(player::updatePosition);
     }
 
-    @ParameterizedTest(name = "to {0}, {1} away, the ground at {2}: a fall {3}")
-    @CsvSource({"-400, 200, -400, true", "-400, 200, 0, false", "-400, 300, -400, false", "-200, 200, -200, false"})
-    void isFall_shouldBelieveTheGround_notTheGoal(int z, double away, int ground, boolean fall) {
+    /** The goal is on the floor above by the word of the client, near enough to count as reached. */
+    @Test
+    void updatePosition_shouldStayOnTheGround_whateverHeightTheKeysAreSentTo() {
         final GeoEngine geo = mock(GeoEngine.class);
-        when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(ground);
-
-        final boolean actual = WorldLoopExtension.callInPass(() -> {
+        when(geo.covers(anyInt(), anyInt())).thenReturn(true);
+        when(geo.canMove(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(true);
+        when(geo.height(anyInt(), anyInt(), anyInt())).thenAnswer(call -> call.<Integer>getArgument(2) > 200 ? 400 : 8);
+        ReflectionTestUtils.setField(player, "spawned", true);
+        doNothing().when(player).revalidateZone(anyBoolean());
+        doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
+        WorldLoopExtension.runInPass(() -> {
             Geo.bind(geo, null);
-            try {
-                return Routes.isFall(0, 0, 0, z, away);
+            player.setCursorKeyMovement(true);
+            player.moveToLocation(110, 0, 400, 0);
+        });
+
+        assertThat(finishes()).isTrue();
+
+        assertThat(((Location) ReflectionTestUtils.getField(player, "location")).getZ())
+                .isEqualTo(8);
+        WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
+    }
+
+    /** It passed for a fall, which nothing asked about, so it led through the wall at the edge as well. */
+    @Test
+    void moveToLocation_shouldAskAboutAWayDown() {
+        final GeoEngine geo = mock(GeoEngine.class);
+        when(geo.pathfinding()).thenReturn(true);
+        when(geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new GeoPoint(120, 0, 0));
+        final WorldRegion region = mock(WorldRegion.class);
+        when(region.areNeighborsActive()).thenReturn(true);
+        doReturn(region).when(player).getWorldRegion();
+
+        final int goal = WorldLoopExtension.callInPass(() -> {
+            Geo.bind(geo, null);
+            try (MockedStatic<ZoneManager> zones = mockStatic(ZoneManager.class)) {
+                zones.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
+                player.moveToLocation(300, 0, -400, 0);
+                return player.getXdestination();
             } finally {
                 Geo.bind(null, null);
             }
         });
 
-        assertThat(actual).isEqualTo(fall);
+        assertThat(goal).as("the edge, not the ground behind it").isEqualTo(120);
     }
 }
