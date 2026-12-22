@@ -10,7 +10,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
-import app.l2nx.network.channel.OutboundHandoff;
+import app.l2nx.network.channel.outbound.OutboundHandoff;
 import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.protocol.codec.Frames;
 import io.netty.buffer.ByteBuf;

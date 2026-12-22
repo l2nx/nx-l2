@@ -11,7 +11,7 @@ import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.mapper.ChatMessageMapper;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
-import app.l2nx.network.channel.OutboundQueue;
+import app.l2nx.network.channel.outbound.OutboundQueue;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.TestChannels;
