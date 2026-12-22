@@ -154,9 +154,9 @@ public class Angling implements PlayerLifecycle {
     }
 
     private static void waitForBite(Player player, EtcItem lure, Fish fish) {
-        final long deadline = ClockBridge.gameMillis() + (fish.getStartCombatTime() * 1_000L) + FIRST_CHECK_MILLIS;
-        // In milliseconds: tenths of a second of the fish times the percent of the lure.
-        final int period = fish.getGutsCheckTime() * lure.getGutsCheckMultiplier();
+        final long deadline = ClockBridge.gameMillis() + (fish.getMaxWaitSeconds() * 1_000L) + FIRST_CHECK_MILLIS;
+        // Tenths of a second times percent: milliseconds.
+        final int period = fish.getBiteCheckTenths() * lure.getBiteCheckPercent();
         CAST_LINE
                 .get(player)
                 .setBiteCheck(WorldPartition.loop()
@@ -171,7 +171,7 @@ public class Angling implements PlayerLifecycle {
         if (ClockBridge.gameMillis() >= deadline) {
             endFishing(player, false);
         } else if ((fish.getFishGroup() != FishGroup.NONE)
-                && (fish.getFishGuts() > ClockBridge.random().nextInt(100))) {
+                && (fish.getBiteChance() > ClockBridge.random().nextInt(100))) {
             stopWaiting(player);
             FishFights.start(player, fish, lure);
         }

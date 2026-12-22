@@ -122,7 +122,7 @@ public class ItemData {
 
         final List<Integer> incompleteLures = loadingEtcItems.values().stream()
                 .filter(item -> (item.getItemType() == EtcItemType.LURE)
-                        && ((item.getGutsCheckMultiplier() <= 0)
+                        && ((item.getBiteCheckPercent() <= 0)
                                 || item.getFishGroups().isEmpty()))
                 .map(EtcItem::getId)
                 .sorted()
