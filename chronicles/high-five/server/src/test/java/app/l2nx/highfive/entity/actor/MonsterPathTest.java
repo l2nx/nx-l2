@@ -5,6 +5,7 @@
 package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -12,6 +13,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,6 +27,8 @@ import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.data.xml.FenceData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -45,6 +49,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,6 +60,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -69,6 +75,7 @@ class MonsterPathTest {
             Destination.Point.builder().x(TARGET_X).y(TARGET_Y).z(0).build();
 
     private final GeoEngine geo = mock(GeoEngine.class);
+    private TestAttackable summoned;
     private final List<ViewEvent> sent = new ArrayList<>();
     private final Player viewer = mock(Player.class);
 
@@ -125,20 +132,29 @@ class MonsterPathTest {
     }
 
     private TestAttackable monster() {
-        return creature(null);
+        return creature(null, false);
     }
 
-    /** No monster: it stands for a summon of the player, or for the player. */
     private TestAttackable summon() {
+        return playable(true);
+    }
+
+    /** Stands for a player, which cannot be built here. */
+    private TestAttackable player() {
+        return playable(false);
+    }
+
+    private TestAttackable playable(boolean isSummon) {
         final Player owner = mock(Player.class);
         when(owner.getPathSearches()).thenReturn(PathSearchLimit.newBucket());
-        final TestAttackable summon = creature(owner);
+        final TestAttackable summon = creature(owner, isSummon);
         ReflectionTestUtils.setField(summon.getAI(), "intention", Intention.ATTACK);
         return summon;
     }
 
-    private TestAttackable creature(Player owner) {
+    private TestAttackable creature(Player owner, boolean isSummon) {
         final WorldRegion region = mock(WorldRegion.class);
+        when(region.hasDoors()).thenReturn(true);
         when(region.areNeighborsActive()).thenReturn(true);
         when(region.isActive()).thenReturn(true);
         final TestAttackable monster = new TestAttackable() {
@@ -155,6 +171,21 @@ class MonsterPathTest {
             @Override
             public boolean isAttackable() {
                 return owner == null;
+            }
+
+            @Override
+            public boolean isSummon() {
+                return isSummon;
+            }
+
+            @Override
+            public Summon asSummon() {
+                return isSummon ? mock(Summon.class) : null;
+            }
+
+            @Override
+            public boolean isPlayer() {
+                return (owner != null) && !isSummon;
             }
 
             @Override
@@ -471,11 +502,9 @@ class MonsterPathTest {
     @Test
     void moveToPawn_shouldLeadASummonToTheGateItAttacks_thoughTheGateIsClosed() {
         path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
-        when(geo.obstructed(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
-                .thenAnswer(call -> call.getArgument(0).equals(NEAREST.x()));
+        final Door gate = mock(Door.class);
 
-        WorldLoopExtension.runInPass(() -> {
-            final Door gate = mock(Door.class);
+        withDoors((closed, attacked) -> attacked == gate ? null : NEAREST, () -> {
             when(gate.getX()).thenReturn(TARGET_X);
             when(gate.getY()).thenReturn(TARGET_Y);
             final TestAttackable golem = summon();
@@ -489,17 +518,170 @@ class MonsterPathTest {
     }
 
     @Test
-    void moveToLocation_shouldNotAskASummonAboutDoors() {
+    void maybeMoveToPawn_shouldGiveUpTheAttackOfASummon_beforeAnotherClosedDoor() {
         path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
-        door(true);
 
-        WorldLoopExtension.runInPass(() -> {
+        withDoors((from, attacked) -> from, () -> {
+            final TestAttackable golem = summon();
+
+            ReflectionTestUtils.invokeMethod(golem.getAI(), "maybeMoveToPawn", gate(), 80);
+
+            assertThat(golem.isMoving()).isFalse();
+            assertThat(golem.getAI().getIntention()).isEqualTo(Intention.ACTIVE);
+        });
+    }
+
+    /** A golem in a siege is in the middle of a swing most of the time: its next order waits for the end of it. */
+    @Test
+    void maybeMoveToPawn_shouldKeepTheOrderAgainstTheNextGate_inTheMiddleOfASwing() {
+        path(new GeoPath(List.of(new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        final Door next = gate();
+
+        withDoors((from, attacked) -> attacked == next ? null : from, () -> {
+            final TestAttackable golem = summon();
+            ReflectionTestUtils.setField(golem.getAI(), "target", mock(Door.class));
+            ReflectionTestUtils.setField(golem, "attackEndTime", Long.MAX_VALUE);
+            // As its order does, before the swing refuses the first step.
+            assertThat(Routes.canReach(golem, next)).isTrue();
+
+            ReflectionTestUtils.invokeMethod(golem.getAI(), "maybeMoveToPawn", next, 80);
+
+            assertThat(golem.getAI().getIntention()).isEqualTo(Intention.ATTACK);
+        });
+    }
+
+    private static Door gate() {
+        final Door gate = mock(Door.class);
+        when(gate.getX()).thenReturn(TARGET_X);
+        when(gate.getY()).thenReturn(TARGET_Y);
+        return gate;
+    }
+
+    @Test
+    void moveToPawn_shouldStopASummonBeforeAnotherDoor_onTheWayToTheGateItAttacks() {
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+
+        withDoors((closed, attacked) -> NEAREST, () -> {
+            final Door gate = mock(Door.class);
+            when(gate.getX()).thenReturn(TARGET_X);
+            when(gate.getY()).thenReturn(TARGET_Y);
+            final TestAttackable golem = summon();
+            golem.getAI().moveToPawn(gate, 80);
+            place(golem, NEAREST.x(), NEAREST.y(), 0);
+
+            assertThat(golem.moveToNextRoutePoint()).isFalse();
+        });
+    }
+
+    @Test
+    void moveToLocation_shouldStopASummonBeforeAClosedDoor_andStandThere() {
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+
+        withDoors((from, attacked) -> NEAREST, () -> {
             final TestAttackable summon = summon();
             summon.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+            assertThat(summon.getXdestination()).isEqualTo(NEAREST.x());
 
-            assertThat(summon.moveToNextRoutePoint()).isTrue();
-            assertThat(summon.getXdestination()).isEqualTo(TARGET_X);
+            place(summon, NEAREST.x(), NEAREST.y(), 0);
+            assertThat(summon.moveToNextRoutePoint()).isFalse();
+            path(new GeoPath(List.of(new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+            sent.clear();
+            final TestAttackable target = target();
+            sent.clear();
+            summon.getAI().moveToPawn(target, 40);
+            assertThat(summon.isMoving()).isFalse();
         });
+
+        assertThat(sent).as("the client is not sent through the door either").isEmpty();
+    }
+
+    @Test
+    void updatePosition_shouldStopASummon_whenADoorClosesBeforeItOnTheWay() {
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+
+        withDoors((from, attacked) -> null, () -> summoned = walkingSummon());
+        WorldLoopExtension.passAfter(Duration.ofMillis(100));
+        withDoors(
+                (from, attacked) -> null,
+                () -> assertThat(summoned.updatePosition())
+                        .as("the door is open")
+                        .isFalse());
+        WorldLoopExtension.passAfter(Duration.ofMillis(100));
+
+        withDoors((from, attacked) -> from, () -> {
+            assertThat(summoned.updatePosition()).isTrue();
+            assertThat(summoned.isMoving()).isFalse();
+        });
+    }
+
+    /** The end of a way is reached in one jump over its last units, a gate that closes there included. */
+    @Test
+    void updatePosition_shouldAskAboutTheWholeStep_notOnlyABitOfIt() {
+        final List<GeoPoint> asked = new ArrayList<>();
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        withDoors((from, attacked) -> null, () -> summoned = walkingSummon());
+        place(summoned, NEAREST.x() - 10, NEAREST.y(), 0);
+        WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+
+        final DoorData doorData = mock(DoorData.class);
+        when(doorData.anyDoorBarsTheWay(any(GeoPoint.class), any(GeoPoint.class), anyInt(), any()))
+                .thenAnswer(call -> {
+                    asked.add(call.getArgument(1));
+                    return true;
+                });
+        try (MockedStatic<DoorData> data = mockStatic(DoorData.class)) {
+            data.when(DoorData::getInstance).thenReturn(doorData);
+            WorldLoopExtension.runInPass(() -> summoned.updatePosition());
+        }
+
+        assertThat(asked).extracting(GeoPoint::x, GeoPoint::y).containsExactly(tuple(NEAREST.x(), NEAREST.y()));
+    }
+
+    private TestAttackable walkingSummon() {
+        final TestAttackable walking = summon();
+        walking.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+        return walking;
+    }
+
+    /** The way around knows no doors: this look ahead is all that keeps a player from walking through a gate. */
+    @Test
+    void updatePosition_shouldStopAPlayer_whenItsPathLeadsThroughAClosedDoor() {
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
+        final TestAttackable player = WorldLoopExtension.callInPass(() -> {
+            final TestAttackable walking = player();
+            ReflectionTestUtils.setField(walking.getAI(), "intention", Intention.MOVE_TO);
+            walking.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+            return walking;
+        });
+        WorldLoopExtension.passAfter(Duration.ofMillis(100));
+
+        when(geo.obstructed(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(true);
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(player.updatePosition()).isTrue();
+            assertThat(player.isMoving()).isFalse();
+        });
+    }
+
+    /** @param doors where a closed door begins for a way from {@code closed}, {@code null} for an open way */
+    private void withDoors(BiFunction<GeoPoint, Door, GeoPoint> doors, Runnable work) {
+        final DoorData doorData = mock(DoorData.class);
+        when(doorData.checkIfDoorsBetween(
+                        anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyBoolean()))
+                .thenAnswer(call -> isClosed(
+                        doors, new GeoPoint(call.getArgument(0), call.getArgument(1), call.getArgument(2)), null));
+        when(doorData.anyDoorBarsTheWay(any(GeoPoint.class), any(GeoPoint.class), anyInt(), any()))
+                .thenAnswer(call -> isClosed(doors, call.getArgument(0), call.getArgument(3)));
+        try (MockedStatic<DoorData> data = mockStatic(DoorData.class);
+                MockedStatic<FenceData> fences = mockStatic(FenceData.class)) {
+            data.when(DoorData::getInstance).thenReturn(doorData);
+            fences.when(FenceData::getInstance).thenReturn(mock(FenceData.class));
+            WorldLoopExtension.runInPass(work);
+        }
+    }
+
+    private static boolean isClosed(BiFunction<GeoPoint, Door, GeoPoint> doors, GeoPoint from, Door attacked) {
+        return from.equals(doors.apply(from, attacked));
     }
 
     /** Within its own radius of the goal it was put there, so short clicks in a row doubled the speed of a player. */
@@ -562,7 +744,7 @@ class MonsterPathTest {
         WorldLoopExtension.runInPass(() -> {
             final TestAttackable gate = monster();
             place(gate, TARGET_X, TARGET_Y, 0);
-            final TestAttackable player = summon();
+            final TestAttackable player = player();
             sent.clear();
             player.getAI().moveToPawn(gate, 40);
         });

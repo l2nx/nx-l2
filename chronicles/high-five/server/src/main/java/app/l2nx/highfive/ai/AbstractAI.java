@@ -187,7 +187,7 @@ public abstract class AbstractAI {
             }
 
             actor.moveToLocation(pawn.getX(), pawn.getY(), pawn.getZ(), offset);
-            if (actor.isAttackable() && !actor.isMoving()) {
+            if ((actor.isAttackable() || actor.isSummon()) && !actor.isMoving()) {
                 clientMovingToPawnOffset = 0;
                 return;
             }
