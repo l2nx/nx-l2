@@ -21,6 +21,7 @@ import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -70,6 +71,14 @@ final class QuestCharacter {
         player.setTarget(null);
         player.setInstanceId(0);
         player.setXYZInvisible(X, Y, Z);
+        if (player.getPlayerClass() != playerClass) {
+            player.setBaseClass(playerClass);
+            player.setPlayerClass(playerClass.getId());
+        }
+        if (player.isNoble()) {
+            player.setNoble(false);
+        }
+        player.setPkKills(0);
         if (player.getLevel() != point.level()) {
             player.getStat().setLevel((byte) point.level());
         }
@@ -98,6 +107,21 @@ final class QuestCharacter {
             counts.merge(item.getId(), item.getCount(), Long::sum);
         }
         return counts;
+    }
+
+    /** What a quest made of the player for good, apart from the quest itself. */
+    List<String> changes() {
+        final List<String> changes = new ArrayList<>();
+        if (player.getPlayerClass() != playerClass) {
+            changes.add("becomes " + player.getPlayerClass());
+        }
+        if (player.isNoble()) {
+            changes.add("becomes noble");
+        }
+        if (player.getPkKills() != 0) {
+            changes.add("has " + player.getPkKills() + " PK kills");
+        }
+        return changes;
     }
 
     QuestPoint point(Quest quest) {

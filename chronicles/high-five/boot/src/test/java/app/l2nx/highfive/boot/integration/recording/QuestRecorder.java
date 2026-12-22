@@ -336,6 +336,7 @@ final class QuestRecorder {
         addItems(parts, items, character.items());
         addChange(parts, "exp", player.getExp() - exp);
         addChange(parts, "sp", player.getSp() - sp);
+        parts.addAll(character.changes());
         if (!place.equals(player.getLocation())) {
             parts.add("goes to " + player.getX() + " " + player.getY() + " " + player.getZ()
                     + (player.getInstanceId() == 0 ? "" : " in an instance"));
