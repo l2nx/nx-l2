@@ -22,31 +22,9 @@
  */
 package app.l2nx.highfive.scripts.ai.others;
 
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Playable;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.type.WeaponType;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
-import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
@@ -387,194 +365,21 @@ public class SiegeGuards extends Script {
                 35310, 35352, 35353, 35354, 35497, 35498, 35499, 35500, 35501, 35544, 35545, 35546
     };
     // @formatter:on
-    @SuppressWarnings("unchecked")
-    protected static final List<Npc>[] RESIDENCE_GUARD_MAP = new ArrayList[122];
 
     public SiegeGuards() {
-        addAttackId(CASTLE_GUARDS);
-        addAttackId(FORT_GUARDS);
-        addAttackId(MERCENARIES);
-        addAttackId(STATIONARY_MERCENARIES);
         addSpawnId(CASTLE_GUARDS);
         addSpawnId(FORT_GUARDS);
         addSpawnId(MERCENARIES);
         addSpawnId(STATIONARY_MERCENARIES);
-        addKillId(CASTLE_GUARDS);
-        addKillId(FORT_GUARDS);
-        addKillId(MERCENARIES);
-        addKillId(STATIONARY_MERCENARIES);
-    }
-
-    @Override
-    public void onActivate() {
-        // Start task for unknown residences.
-        startAggroCheck(0, 0);
-
-        // Start tasks for castles.
-        for (Castle castle : CastleManager.getInstance().getCastles()) {
-            final int residenceId = castle.getResidenceId();
-            startAggroCheck(residenceId, residenceId * 100);
-        }
-
-        // Start tasks for fortresses.
-        for (Fort fort : FortManager.getInstance().getForts()) {
-            final int residenceId = fort.getResidenceId();
-            startAggroCheck(residenceId, 900 + ((residenceId - 100) * 100));
-        }
-    }
-
-    private void startAggroCheck(int residenceId, long initialDelay) {
-        if (RESIDENCE_GUARD_MAP[residenceId] == null) {
-            RESIDENCE_GUARD_MAP[residenceId] = new ArrayList<>();
-        }
-
-        WorldPartition.loop()
-                .scheduleAtFixedRate(new AggroCheckTask(residenceId), initialDelay, 3000, TimeUnit.MILLISECONDS);
-    }
-
-    private class AggroCheckTask implements Runnable {
-        private final int residenceId;
-
-        public AggroCheckTask(int residenceId) {
-            this.residenceId = residenceId;
-        }
-
-        @Override
-        public void run() {
-            // Iterate a copy: the hate calls run AI code that may change the list.
-            for (Npc guard : new ArrayList<>(RESIDENCE_GUARD_MAP[residenceId])) {
-                // Should never happen.
-                if ((guard == null) || !guard.isAttackable()) {
-                    continue;
-                }
-
-                // Ignore dead guards.
-                if (guard.isDead()) {
-                    continue;
-                }
-
-                // Skip if guard is currently attacking.
-                if (guard.isInCombat()) {
-                    continue;
-                }
-
-                // Skip if guard has an active target (not dead/invis/invul and is within range).
-                final WorldObject target = guard.getTarget();
-                final Creature targetCreature = (target != null) && target.isCreature() ? target.asCreature() : null;
-                if ((targetCreature != null)
-                        && !targetCreature.isDead()
-                        && !targetCreature.isInvisible()
-                        && !targetCreature.isInvul()
-                        && (guard.calculateDistance2D(targetCreature) < guard.getAggroRange())) {
-                    continue;
-                }
-
-                // Find first valid target within aggro range and start attacking it.
-                World.forFirstVisibleObjectInRange(
-                        guard,
-                        Playable.class,
-                        guard.getAggroRange(),
-                        nearby -> {
-                            if (nearby.isDead()
-                                    || nearby.isInvisible()
-                                    || nearby.isInvul()
-                                    || !Geo.canSee(guard, nearby)) {
-                                return false;
-                            }
-                            final Player player = nearby.asPlayer();
-                            return !((player.getSiegeState() == 2)
-                                    && player.isRegisteredOnThisSiegeField(guard.getScriptValue()));
-                        },
-                        nearby -> guard.asAttackable().addDamageHate(nearby, 0, 999));
-            }
-        }
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        if ((attacker.getSiegeState() == 2) && !attacker.isRegisteredOnThisSiegeField(npc.getScriptValue())) {
-            npc.asAttackable().stopHating(attacker);
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final int residenceId = npc.getScriptValue();
-        if (residenceId == 0) {
-            RESIDENCE_GUARD_MAP[0].remove(npc);
-        }
     }
 
     @Override
     public void onSpawn(Npc npc) {
         npc.setRandomWalking(false);
-        if ((npc.getTemplate().getBaseAttackType() != WeaponType.SWORD)
-                && (npc.getTemplate().getBaseAttackType() != WeaponType.POLE)) {
+        final WeaponType attack = npc.getTemplate().getBaseAttackType();
+        if ((attack != WeaponType.SWORD) && (attack != WeaponType.POLE)) {
             npc.setImmobilized(true);
         }
-
-        final Castle castle = npc.getCastle();
-        final Fort fortress = npc.getFort();
-        final int residenceId =
-                fortress != null ? fortress.getResidenceId() : (castle != null ? castle.getResidenceId() : 0);
-        npc.setScriptValue(residenceId);
-        final List<Npc> guardList = RESIDENCE_GUARD_MAP[residenceId];
-        if ((residenceId > 0) && (guardList != null)) {
-            if (!guardList.contains(npc)) {
-                guardList.add(npc);
-            }
-        } else // Residence id not found.
-        {
-            RESIDENCE_GUARD_MAP[0].add(npc);
-        }
-    }
-
-    @RegisterEvent(EventType.ON_CASTLE_SIEGE_FINISH)
-    @RegisterType(ListenerRegisterType.GLOBAL)
-    public void onCastleSiegeFinish(OnCastleSiegeFinish event) {
-        final Castle castle = event.siege().getCastle();
-        final int residenceId = castle != null ? castle.getResidenceId() : 0;
-        final List<Npc> guardList = RESIDENCE_GUARD_MAP[residenceId];
-        if (guardList == null) {
-            return;
-        }
-
-        for (Npc guard : guardList) {
-            final Spawn spawn = guard.getSpawn();
-            if (spawn != null) {
-                spawn.stopRespawn();
-            }
-
-            if (guard.isSpawned()) {
-                guard.deleteMe();
-            }
-        }
-
-        guardList.clear();
-    }
-
-    @RegisterEvent(EventType.ON_FORT_SIEGE_FINISH)
-    @RegisterType(ListenerRegisterType.GLOBAL)
-    public void onFortSiegeFinish(OnFortSiegeFinish event) {
-        final Fort fort = event.siege().getFort();
-        final int residenceId = fort != null ? fort.getResidenceId() : 0;
-        final List<Npc> guardList = RESIDENCE_GUARD_MAP[residenceId];
-        if (guardList == null) {
-            return;
-        }
-
-        for (Npc guard : guardList) {
-            final Spawn spawn = guard.getSpawn();
-            if (spawn != null) {
-                spawn.stopRespawn();
-            }
-
-            if (guard.isSpawned()) {
-                guard.deleteMe();
-            }
-        }
-
-        guardList.clear();
     }
 
     public static void main(String[] args) {
