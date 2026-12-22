@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.load.app.integration.run;
+package app.l2nx.load.app.integration.server;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -75,7 +75,7 @@ final class ServerProcess implements AutoCloseable {
                 + String.join("\n", lines.subList(Math.max(0, lines.size() - LOG_TAIL_LINES), lines.size()));
     }
 
-    /** Forcibly: every load bot has logged out by now, and nothing the servers still hold matters to the test. */
+    /** Kills it: what the server still holds in memory is lost. */
     @Override
     public void close() throws InterruptedException {
         process.destroyForcibly();

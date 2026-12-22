@@ -1,0 +1,172 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.integration.server;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+public final class LocalServers implements AutoCloseable {
+    private static final String GSLINK_SECRET = "load-harness-integration-test-secret";
+    private static final Pattern LOGIN_READY = Pattern.compile("Started LoginApplication");
+    private static final Pattern GAME_REGISTERED = Pattern.compile("Registered on login as Server (\\d+)");
+    // Bind port 0 and read it from the log: a port probed free can be taken by an outgoing connection before the bind.
+    private static final Pattern MANAGEMENT_PORT = Pattern.compile("Tomcat started on port (\\d+)");
+    private static final Pattern LOGIN_CLIENT_PORT = Pattern.compile("login-c621 listening on \\S+:(\\d+)");
+    private static final Pattern GSLINK_PORT =
+            Pattern.compile("gRPC Server started, listening on address: .*, port: (\\d+)");
+    private static final Duration START_TIMEOUT = Duration.ofMinutes(4);
+
+    private static final HttpClient HTTP = HttpClient.newHttpClient();
+
+    private final Path loginDistribution = Path.of(System.getProperty("l2nx.load.test.login-distribution"));
+    private final Path gameDistribution = Path.of(System.getProperty("l2nx.load.test.game-distribution"));
+    private final PostgreSQLContainer container;
+    private final String database;
+    private final Path logs;
+    private ServerProcess login;
+    private ServerProcess game;
+    private int loginPort;
+    private int loginManagementPort;
+    private int gsLinkPort;
+    private int gameManagementPort;
+    private int serverId;
+
+    /** @param database one that no login server has registered a game server in */
+    public LocalServers(PostgreSQLContainer container, String database, Path logs) throws IOException {
+        this.container = container;
+        this.database = database;
+        this.logs = logs;
+        Files.deleteIfExists(gameDistribution.resolve("config").resolve("hexid.txt"));
+        configureGame("Server.ini", Map.of("GameserverPort", "0", "GameserverHostname", "127.0.0.1"));
+    }
+
+    /** Takes effect at the next start. */
+    public void configureGame(String fileName, Map<String, String> values) throws IOException {
+        final Path file = gameDistribution.resolve("config").resolve(fileName);
+        String text = Files.readString(file, StandardCharsets.ISO_8859_1);
+        for (Map.Entry<String, String> value : values.entrySet()) {
+            final Pattern line = Pattern.compile("(?m)^" + value.getKey() + " = .*$");
+            if (!line.matcher(text).find()) {
+                throw new IllegalArgumentException(fileName + " has no " + value.getKey());
+            }
+            text = line.matcher(text).replaceAll(value.getKey() + " = " + value.getValue());
+        }
+        Files.writeString(file, text, StandardCharsets.ISO_8859_1);
+    }
+
+    public void startLogin(String phase, String profiles) throws IOException, InterruptedException {
+        login = ServerProcess.start(
+                "login server",
+                loginDistribution,
+                "app.l2nx.login.boot.LoginApplication",
+                logs.resolve("login-" + phase + ".log"),
+                arguments(
+                        "login",
+                        profiles,
+                        "--l2nx.login.client.host=127.0.0.1",
+                        "--l2nx.login.client.ports[0].port=0",
+                        "--l2nx.login.client.ports[0].variant=c621",
+                        "--spring.grpc.server.port=0"));
+        login.awaitLog(LOGIN_READY, START_TIMEOUT);
+        loginPort = Integer.parseInt(login.awaitLog(LOGIN_CLIENT_PORT, START_TIMEOUT));
+        loginManagementPort = Integer.parseInt(login.awaitLog(MANAGEMENT_PORT, START_TIMEOUT));
+        gsLinkPort = Integer.parseInt(login.awaitLog(GSLINK_PORT, START_TIMEOUT));
+    }
+
+    /** The login server must be running. */
+    public void startGame(String phase, String profiles, String... options) throws IOException, InterruptedException {
+        final List<String> arguments = arguments(
+                "game", profiles, "--spring.grpc.client.channel.login.target=static://127.0.0.1:" + gsLinkPort);
+        arguments.addAll(List.of(options));
+        game = ServerProcess.start(
+                "game server",
+                gameDistribution,
+                "app.l2nx.highfive.boot.HighFiveApplication",
+                logs.resolve("game-" + phase + ".log"),
+                arguments);
+        serverId = Integer.parseInt(game.awaitLog(GAME_REGISTERED, START_TIMEOUT));
+        gameManagementPort = Integer.parseInt(game.awaitLog(MANAGEMENT_PORT, START_TIMEOUT));
+        awaitReadiness();
+    }
+
+    public void killGame() throws InterruptedException {
+        if (game != null) {
+            game.close();
+            game = null;
+        }
+    }
+
+    @Override
+    public void close() throws InterruptedException {
+        killGame();
+        if (login != null) {
+            login.close();
+            login = null;
+        }
+    }
+
+    public int loginPort() {
+        return loginPort;
+    }
+
+    public int loginManagementPort() {
+        return loginManagementPort;
+    }
+
+    public int gameManagementPort() {
+        return gameManagementPort;
+    }
+
+    public int serverId() {
+        return serverId;
+    }
+
+    /** @param name what the database calls the connections of the server */
+    private List<String> arguments(String name, String profiles, String... extra) {
+        final String url = "jdbc:postgresql://" + container.getHost() + ":" + container.getFirstMappedPort() + "/"
+                + database + "?ApplicationName=" + name;
+        final List<String> arguments = new ArrayList<>(List.of(
+                "--spring.profiles.active=" + profiles,
+                "--spring.datasource.url=" + url,
+                // The server roles of the test database cannot log in; the superuser stands in for them.
+                "--spring.datasource.username=" + container.getUsername(),
+                "--spring.datasource.password=" + container.getPassword(),
+                "--server.port=0",
+                "--l2nx.gslink.secret=" + GSLINK_SECRET));
+        arguments.addAll(List.of(extra));
+        return arguments;
+    }
+
+    private void awaitReadiness() throws IOException, InterruptedException {
+        final HttpRequest request = HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + gameManagementPort + "/actuator/health/readiness"))
+                .build();
+        final Instant deadline = Instant.now().plus(START_TIMEOUT);
+        while (Instant.now().isBefore(deadline)) {
+            try {
+                if (HTTP.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() == 200) {
+                    return;
+                }
+            } catch (IOException e) {
+            }
+            TimeUnit.MILLISECONDS.sleep(250);
+        }
+        throw new IllegalStateException("The game server was not ready in " + START_TIMEOUT);
+    }
+}

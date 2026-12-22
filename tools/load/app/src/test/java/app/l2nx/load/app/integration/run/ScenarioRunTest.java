@@ -11,6 +11,7 @@ import app.l2nx.database.PostgresDatabase;
 import app.l2nx.load.app.LoadApplication;
 import app.l2nx.load.app.LoadProperties;
 import app.l2nx.load.app.integration.database.LoadPostgres;
+import app.l2nx.load.app.integration.server.LocalServers;
 import app.l2nx.load.app.scenario.CrowdPvpLoadScenario;
 import app.l2nx.load.app.scenario.LoginStormLoadScenario;
 import app.l2nx.load.app.scenario.PveLoadScenario;
@@ -29,7 +30,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -57,7 +57,6 @@ import org.testcontainers.Testcontainers;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
@@ -70,16 +69,6 @@ import org.testcontainers.utility.DockerImageName;
 @ResourceLock("spring-boot-logging")
 class ScenarioRunTest {
     private static final String PROMETHEUS_IMAGE = "prom/prometheus:v3.13.5";
-    private static final String GSLINK_SECRET = "load-harness-integration-test-secret";
-    private static final Pattern LOGIN_READY = Pattern.compile("Started LoginApplication");
-    private static final Pattern GAME_REGISTERED = Pattern.compile("Registered on login as Server (\\d+)");
-    // Every listener binds port 0 and the test reads the bound port from the line its server logs on binding: a port
-    // number probed free and bound later can be taken in between by any outgoing connection on the machine.
-    private static final Pattern MANAGEMENT_PORT = Pattern.compile("Tomcat started on port (\\d+)");
-    private static final Pattern LOGIN_CLIENT_PORT = Pattern.compile("login-c621 listening on \\S+:(\\d+)");
-    private static final Pattern GSLINK_PORT =
-            Pattern.compile("gRPC Server started, listening on address: .*, port: (\\d+)");
-    private static final Duration START_TIMEOUT = Duration.ofMinutes(4);
     private static final Duration SCRAPE_TIMEOUT = Duration.ofSeconds(30);
     private static final int BOTS = 20;
 
@@ -87,21 +76,16 @@ class ScenarioRunTest {
 
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
-    private final Path loginDistribution = Path.of(System.getProperty("l2nx.load.test.login-distribution"));
-    private final Path gameDistribution = Path.of(System.getProperty("l2nx.load.test.game-distribution"));
     private final LoadProperties.Database database = LoadPostgres.uniqueDatabase();
-    private final List<ServerProcess> servers = new ArrayList<>();
     private GenericContainer<?> prometheus;
-    private int loginPort;
-    private int loginManagementPort;
-    private int gameManagementPort;
-    private int serverId;
+    private LocalServers servers;
 
     private Path root;
 
     @BeforeEach
     void prepareDirectory() throws IOException {
         root = Files.createTempDirectory(Files.createDirectories(Path.of("build", "scenario-run")), "run");
+        servers = new LocalServers(PostgresDatabase.container(), database.name(), root);
     }
 
     @AfterEach
@@ -112,7 +96,6 @@ class ScenarioRunTest {
     @Test
     @Timeout(value = 12, unit = TimeUnit.MINUTES)
     void run_shouldPlayEveryScenario_onASeededDatabase() throws Exception {
-        prepareGameDistribution();
         assertThat(harness("db-create")).isZero();
 
         startServers("seed", "load,load-seed");
@@ -209,19 +192,9 @@ class ScenarioRunTest {
         return reportOf(scenario);
     }
 
-    private void prepareGameDistribution() throws IOException {
-        final Path config = gameDistribution.resolve("config");
-        Files.deleteIfExists(config.resolve("hexid.txt"));
-        final Path server = config.resolve("Server.ini");
-        final String patched = Files.readString(server, StandardCharsets.ISO_8859_1)
-                .replaceAll("(?m)^GameserverPort = .*$", "GameserverPort = 0")
-                .replaceAll("(?m)^GameserverHostname = .*$", "GameserverHostname = 127.0.0.1");
-        Files.writeString(server, patched, StandardCharsets.ISO_8859_1);
-    }
-
     /** One per start of the servers: their management ports are new each time. */
     private void startPrometheus() throws IOException, InterruptedException {
-        Testcontainers.exposeHostPorts(gameManagementPort, loginManagementPort);
+        Testcontainers.exposeHostPorts(servers.gameManagementPort(), servers.loginManagementPort());
         prometheus = new GenericContainer<>(DockerImageName.parse(PROMETHEUS_IMAGE))
                 .withCopyToContainer(Transferable.of(prometheusConfig()), "/etc/prometheus/prometheus.yml")
                 .withExposedPorts(9090)
@@ -244,7 +217,7 @@ class ScenarioRunTest {
                 metrics_path: /actuator/prometheus
                 static_configs:
                   - targets: ["host.testcontainers.internal:%d"]
-            """.formatted(gameManagementPort, loginManagementPort);
+            """.formatted(servers.gameManagementPort(), servers.loginManagementPort());
     }
 
     private String prometheusUrl() {
@@ -252,70 +225,9 @@ class ScenarioRunTest {
     }
 
     private void startServers(String phase, String profiles) throws IOException, InterruptedException {
-        final ServerProcess login = ServerProcess.start(
-                "login server",
-                loginDistribution,
-                "app.l2nx.login.boot.LoginApplication",
-                root.resolve("login-" + phase + ".log"),
-                serverArguments(
-                        profiles,
-                        "l2nx_login",
-                        "--l2nx.login.client.host=127.0.0.1",
-                        "--l2nx.login.client.ports[0].port=0",
-                        "--l2nx.login.client.ports[0].variant=c621",
-                        "--spring.grpc.server.port=0"));
-        servers.add(login);
-        login.awaitLog(LOGIN_READY, START_TIMEOUT);
-        loginPort = Integer.parseInt(login.awaitLog(LOGIN_CLIENT_PORT, START_TIMEOUT));
-        loginManagementPort = Integer.parseInt(login.awaitLog(MANAGEMENT_PORT, START_TIMEOUT));
-        final int gsLinkPort = Integer.parseInt(login.awaitLog(GSLINK_PORT, START_TIMEOUT));
-        final ServerProcess game = ServerProcess.start(
-                "game server",
-                gameDistribution,
-                "app.l2nx.highfive.boot.HighFiveApplication",
-                root.resolve("game-" + phase + ".log"),
-                serverArguments(
-                        profiles,
-                        "l2nx_game",
-                        "--spring.grpc.client.channel.login.target=static://127.0.0.1:" + gsLinkPort));
-        servers.add(game);
-        serverId = Integer.parseInt(game.awaitLog(GAME_REGISTERED, START_TIMEOUT));
-        gameManagementPort = Integer.parseInt(game.awaitLog(MANAGEMENT_PORT, START_TIMEOUT));
-        awaitReadiness(gameManagementPort);
+        servers.startLogin(phase, profiles);
+        servers.startGame(phase, profiles);
         startPrometheus();
-    }
-
-    private List<String> serverArguments(String profiles, String role, String... extra) {
-        final PostgreSQLContainer container = PostgresDatabase.container();
-        final String url = "jdbc:postgresql://" + container.getHost() + ":" + container.getFirstMappedPort() + "/"
-                + database.name();
-        final List<String> arguments = new ArrayList<>(List.of(
-                "--spring.profiles.active=" + profiles,
-                "--spring.datasource.url=" + url,
-                // The roles of LoadPostgres cannot log in; the superuser stands in for them.
-                "--spring.datasource.username=" + container.getUsername(),
-                "--spring.datasource.password=" + container.getPassword(),
-                "--server.port=0",
-                "--l2nx.gslink.secret=" + GSLINK_SECRET));
-        arguments.addAll(List.of(extra));
-        return arguments;
-    }
-
-    private static void awaitReadiness(int managementPort) throws IOException, InterruptedException {
-        final HttpRequest request = HttpRequest.newBuilder(
-                        URI.create("http://127.0.0.1:" + managementPort + "/actuator/health/readiness"))
-                .build();
-        final Instant deadline = Instant.now().plus(START_TIMEOUT);
-        while (Instant.now().isBefore(deadline)) {
-            try {
-                if (HTTP.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() == 200) {
-                    return;
-                }
-            } catch (IOException e) {
-            }
-            TimeUnit.MILLISECONDS.sleep(250);
-        }
-        throw new IllegalStateException("The game server was not ready in " + START_TIMEOUT);
     }
 
     private void awaitScrapes() throws IOException, InterruptedException {
@@ -341,10 +253,7 @@ class ScenarioRunTest {
             prometheus.stop();
             prometheus = null;
         }
-        for (int index = servers.size() - 1; index >= 0; index--) {
-            servers.get(index).close();
-        }
-        servers.clear();
+        servers.close();
     }
 
     private int harness(String command, String... options) {
@@ -364,19 +273,17 @@ class ScenarioRunTest {
                 "--l2nx.load.database.name=" + database.name(),
                 "--l2nx.load.database.template=" + database.template()));
         // The database commands run with the servers down, before their ports exist; they keep the defaults.
-        if (!servers.isEmpty()) {
-            arguments.add("--l2nx.load.c621.login-host=127.0.0.1");
-            arguments.add("--l2nx.load.c621.login-port=" + loginPort);
-            arguments.add("--l2nx.load.c621.server-id=" + serverId);
-        }
         if (prometheus != null) {
+            arguments.add("--l2nx.load.c621.login-host=127.0.0.1");
+            arguments.add("--l2nx.load.c621.login-port=" + servers.loginPort());
+            arguments.add("--l2nx.load.c621.server-id=" + servers.serverId());
             arguments.add("--l2nx.load.prometheus.url=" + prometheusUrl());
             arguments.add("--l2nx.load.prometheus.targets[0].job=game");
-            arguments.add("--l2nx.load.prometheus.targets[0].metrics-url=http://127.0.0.1:" + gameManagementPort
-                    + "/actuator/prometheus");
+            arguments.add("--l2nx.load.prometheus.targets[0].metrics-url=http://127.0.0.1:"
+                    + servers.gameManagementPort() + "/actuator/prometheus");
             arguments.add("--l2nx.load.prometheus.targets[1].job=login");
-            arguments.add("--l2nx.load.prometheus.targets[1].metrics-url=http://127.0.0.1:" + loginManagementPort
-                    + "/actuator/prometheus");
+            arguments.add("--l2nx.load.prometheus.targets[1].metrics-url=http://127.0.0.1:"
+                    + servers.loginManagementPort() + "/actuator/prometheus");
         }
         arguments.addAll(options);
         return SpringApplication.exit(SpringApplication.run(LoadApplication.class, arguments.toArray(String[]::new)));
