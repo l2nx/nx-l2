@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.IActionClickHandler;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
@@ -63,7 +64,7 @@ public class NpcClick implements IActionClickHandler {
             return false;
         }
 
-        player.setLastFolkNPC(npc);
+        Talks.turnTo(player, npc);
 
         // Check if the Player already target the Npc.
         if (target != player.getTarget()) {

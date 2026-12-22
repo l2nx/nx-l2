@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
@@ -41,7 +42,7 @@ public class OlympiadObservation implements IBypassHandler {
     @Override
     public boolean onCommand(String command, Player player, Creature target) {
         try {
-            final Npc olymanager = player.getLastFolkNPC();
+            final Npc olymanager = Talks.npcOf(player);
             if (command.startsWith(COMMANDS[0])) // list
             {
                 if (!Olympiad.getInstance().inCompPeriod()) {

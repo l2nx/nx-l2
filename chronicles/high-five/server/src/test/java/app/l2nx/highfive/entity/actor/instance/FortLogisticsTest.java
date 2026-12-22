@@ -11,12 +11,15 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
@@ -41,6 +44,7 @@ class FortLogisticsTest {
     private final Player lord = mock(Player.class);
     private final Clan clan = mock(Clan.class);
     private MockedStatic<HtmCache> pages;
+    private MockedStatic<Talks> talks;
 
     @BeforeEach
     void lordFacesTheLogisticsOfficer() {
@@ -51,7 +55,8 @@ class FortLogisticsTest {
         doCallRealMethod().when(logistics).onBypassFeedback(any(), anyString());
         when(logistics.getObjectId()).thenReturn(1);
         when(logistics.isMyLord(lord)).thenReturn(true);
-        when(lord.getLastFolkNPC()).thenReturn(logistics);
+        talks = mockStatic(Talks.class);
+        talks.when(() -> Talks.npcOf(lord)).thenReturn(logistics);
         when(lord.getClan()).thenReturn(clan);
         when(clan.getBloodOathCount()).thenReturn(3);
     }
@@ -59,6 +64,7 @@ class FortLogisticsTest {
     @AfterEach
     void releasePages() {
         pages.close();
+        talks.close();
     }
 
     @Nested
@@ -81,6 +87,15 @@ class FortLogisticsTest {
             WorldLoopExtension.runInPass(() -> logistics.onBypassFeedback(lord, "blood"));
 
             assertThat(actual).containsExactly("oaths given, moving true", "count reset, moving true");
+        }
+
+        @Test
+        void onBypassFeedback_shouldGiveNothing_whenTheLordTurnedToNoNpc() {
+            talks.when(() -> Talks.npcOf(lord)).thenReturn(null);
+
+            WorldLoopExtension.runInPass(() -> logistics.onBypassFeedback(lord, "blood"));
+
+            verify(clan, never()).resetBloodOathCount();
         }
     }
 }

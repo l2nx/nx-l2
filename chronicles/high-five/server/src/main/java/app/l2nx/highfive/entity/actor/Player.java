@@ -208,6 +208,7 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
@@ -667,8 +668,6 @@ public class Player extends Playable {
     private boolean good = false;
 
     private boolean evil = false;
-
-    private Npc lastFolkNPC = null;
 
     private int lastQuestNpcObject = 0;
 
@@ -1429,16 +1428,6 @@ public class Player extends Playable {
     public boolean isEvil() {
         WorldPartition.assertOwner();
         return evil;
-    }
-
-    public Npc getLastFolkNPC() {
-        WorldPartition.assertOwner();
-        return lastFolkNPC;
-    }
-
-    public void setLastFolkNPC(Npc lastFolkNPC) {
-        WorldPartition.assertOwner();
-        this.lastFolkNPC = lastFolkNPC;
     }
 
     public int getLastQuestNpcObject() {
@@ -2426,7 +2415,7 @@ public class Player extends Playable {
             return;
         }
 
-        final Npc target = (origin != null) ? origin : lastFolkNPC;
+        final Npc target = (origin != null) ? origin : Talks.npcOf(this);
         if ((target != null) && isInsideRadius2D(target, Npc.INTERACTION_DISTANCE)) {
             quest.notifyEvent(event, target, this);
         } else if ((origin == null) && (lastQuestNpcObject > 0)) {

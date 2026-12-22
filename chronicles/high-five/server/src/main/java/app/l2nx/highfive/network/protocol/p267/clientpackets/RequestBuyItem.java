@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
@@ -249,7 +250,7 @@ public class RequestBuyItem extends ClientPacket {
             return;
         }
 
-        if ((subTotal < 0) || !player.reduceAdena(ItemProcessType.BUY, subTotal, player.getLastFolkNPC(), false)) {
+        if ((subTotal < 0) || !player.reduceAdena(ItemProcessType.BUY, subTotal, Talks.npcOf(player), false)) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;

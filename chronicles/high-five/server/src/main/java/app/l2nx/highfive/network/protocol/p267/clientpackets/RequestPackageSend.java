@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.freight.WorldFreight;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
@@ -79,7 +80,7 @@ public class RequestPackageSend extends ClientPacket {
             return;
         }
 
-        final Npc manager = player.getLastFolkNPC();
+        final Npc manager = Talks.npcOf(player);
         if (((manager == null) || !player.isInsideRadius2D(manager, Npc.INTERACTION_DISTANCE))) {
             return;
         }

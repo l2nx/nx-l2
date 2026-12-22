@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.holders.player.Couple;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.CoupleManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
@@ -109,11 +110,11 @@ public class Wedding extends Script {
                         || (partner.getAdena() < WeddingConfig.WEDDING_PRICE)) {
                     htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
                 } else if (!player.reduceAdena(
-                        ItemProcessType.FEE, WeddingConfig.WEDDING_PRICE, player.getLastFolkNPC(), true)) {
+                        ItemProcessType.FEE, WeddingConfig.WEDDING_PRICE, Talks.npcOf(player), true)) {
                     htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
                 } else if (!partner.reduceAdena(
-                        ItemProcessType.FEE, WeddingConfig.WEDDING_PRICE, player.getLastFolkNPC(), true)) {
-                    player.addAdena(ItemProcessType.REFUND, WeddingConfig.WEDDING_PRICE, player.getLastFolkNPC(), true);
+                        ItemProcessType.FEE, WeddingConfig.WEDDING_PRICE, Talks.npcOf(player), true)) {
+                    player.addAdena(ItemProcessType.REFUND, WeddingConfig.WEDDING_PRICE, Talks.npcOf(player), true);
                     htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
                 } else {
                     // Accept the wedding request.

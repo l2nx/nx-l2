@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -193,7 +194,7 @@ public class RequestRefundItem extends ClientPacket {
         }
 
         if (!MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE
-                && ((adena < 0) || !player.reduceAdena(ItemProcessType.FEE, adena, player.getLastFolkNPC(), false))) {
+                && ((adena < 0) || !player.reduceAdena(ItemProcessType.FEE, adena, Talks.npcOf(player), false))) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
@@ -207,7 +208,7 @@ public class RequestRefundItem extends ClientPacket {
                             Long.MAX_VALUE,
                             player.getInventory(),
                             player,
-                            player.getLastFolkNPC());
+                            Talks.npcOf(player));
             if (item == null) {
                 log.warn("Error refunding object for char {} (newitem == null)", player.getName());
             }

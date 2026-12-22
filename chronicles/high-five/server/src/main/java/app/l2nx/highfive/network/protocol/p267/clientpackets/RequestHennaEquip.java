@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.henna.Hennas;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -71,7 +72,7 @@ public class RequestHennaEquip extends ClientPacket {
                 && (count >= henna.getWearCount())
                 && (player.getAdena() >= henna.getWearFee())) {
             player.destroyItemByItemId(ItemProcessType.FEE, henna.getDyeItemId(), henna.getWearCount(), player, true);
-            player.reduceAdena(ItemProcessType.FEE, henna.getWearFee(), player.getLastFolkNPC(), false);
+            player.reduceAdena(ItemProcessType.FEE, henna.getWearFee(), Talks.npcOf(player), false);
             Hennas.getInstance().draw(player, henna);
             player.sendPacket(SystemMessageId.THE_SYMBOL_HAS_BEEN_ADDED);
         } else {

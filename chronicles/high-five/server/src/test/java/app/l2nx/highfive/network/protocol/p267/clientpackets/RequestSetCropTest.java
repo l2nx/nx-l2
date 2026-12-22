@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -46,6 +47,7 @@ class RequestSetCropTest {
     private final GameClient client = mock(GameClient.class);
     private final CastleManorManager manor = mock(CastleManorManager.class);
     private MockedStatic<CastleManorManager> manors;
+    private MockedStatic<Talks> talks;
     private int maxItemsInPacket;
 
     @BeforeEach
@@ -56,7 +58,8 @@ class RequestSetCropTest {
         when(player.hasAccess(ClanAccess.CASTLE_MANOR)).thenReturn(true);
         final Npc chamberlain = mock(Npc.class);
         when(chamberlain.canInteract(player)).thenReturn(true);
-        when(player.getLastFolkNPC()).thenReturn(chamberlain);
+        talks = mockStatic(Talks.class);
+        talks.when(() -> Talks.npcOf(player)).thenReturn(chamberlain);
         when(client.getPlayer()).thenReturn(player);
 
         when(manor.isModifiablePeriod()).thenReturn(true);
@@ -70,6 +73,7 @@ class RequestSetCropTest {
     @AfterEach
     void tearDown() {
         manors.close();
+        talks.close();
         PlayerConfig.MAX_ITEM_IN_PACKET = maxItemsInPacket;
     }
 
@@ -82,6 +86,16 @@ class RequestSetCropTest {
             WorldLoopExtension.runInPass(() -> send(5));
 
             verify(manor).setNextCropProcure(any(), eq(MANOR_ID));
+            verify(player).sendPacket(ActionFailed.STATIC_PACKET);
+        }
+
+        @Test
+        void run_shouldAnswerActionFailed_whenTheChamberlainIsGone() {
+            talks.when(() -> Talks.npcOf(player)).thenReturn(null);
+
+            WorldLoopExtension.runInPass(() -> send(5));
+
+            verify(manor, never()).setNextCropProcure(any(), eq(MANOR_ID));
             verify(player).sendPacket(ActionFailed.STATIC_PACKET);
         }
 

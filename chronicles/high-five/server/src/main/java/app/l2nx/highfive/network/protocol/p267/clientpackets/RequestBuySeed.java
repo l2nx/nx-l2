@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -105,7 +106,7 @@ public class RequestBuySeed extends ClientPacket {
             return;
         }
 
-        final Npc manager = player.getLastFolkNPC();
+        final Npc manager = Talks.npcOf(player);
         if (!(manager instanceof Merchant)
                 || !manager.canInteract(player)
                 || (manager.getTemplate().getParameters().getInt("manor_id", -1) != manorId)) {

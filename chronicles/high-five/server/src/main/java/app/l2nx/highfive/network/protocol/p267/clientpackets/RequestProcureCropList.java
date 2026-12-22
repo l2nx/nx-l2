@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.UniqueItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -97,7 +98,7 @@ public class RequestProcureCropList extends ClientPacket {
             return;
         }
 
-        final Npc manager = player.getLastFolkNPC();
+        final Npc manager = Talks.npcOf(player);
         if (!(manager instanceof Merchant) || !manager.canInteract(player)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;

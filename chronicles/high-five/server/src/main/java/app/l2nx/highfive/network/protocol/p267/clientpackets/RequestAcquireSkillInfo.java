@@ -24,6 +24,7 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
@@ -59,7 +60,7 @@ public class RequestAcquireSkillInfo extends ClientPacket {
             return;
         }
 
-        final Npc trainer = player.getLastFolkNPC();
+        final Npc trainer = Talks.npcOf(player);
         if ((trainer == null) || !trainer.isNpc() || (!trainer.canInteract(player) && !player.isGM())) {
             return;
         }

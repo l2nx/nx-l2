@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
@@ -117,7 +118,7 @@ public class Guard extends Attackable {
                 if (!canInteract(player)) {
                     player.getAI().setIntentionInteract(this);
                 } else {
-                    player.setLastFolkNPC(this);
+                    Talks.turnTo(player, this);
 
                     if (hasListener(EventType.ON_NPC_QUEST_START)) {
                         player.setLastQuestNpcObject(getObjectId());

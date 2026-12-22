@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.teleporter.TeleportHolder;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Fort.FortFunction;
@@ -83,7 +84,7 @@ public class FortManager extends Merchant {
     @Override
     public void onBypassFeedback(Player player, String command) {
         WorldPartition.assertOwner();
-        if (player.getLastFolkNPC().getObjectId() != getObjectId()) {
+        if (Talks.npcOf(player) != this) {
             return;
         }
 

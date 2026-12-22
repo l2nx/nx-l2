@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
@@ -93,7 +94,7 @@ public class SendWareHouseDepositList extends ClientPacket {
             return;
         }
 
-        final Npc manager = player.getLastFolkNPC();
+        final Npc manager = Talks.npcOf(player);
         if (((manager == null) || !manager.isWarehouse() || !manager.canInteract(player)) && !player.isGM()) {
             player.sendPacket(
                     SystemMessageId.YOU_FAILED_AT_SENDING_THE_PACKAGE_BECAUSE_YOU_ARE_TOO_FAR_FROM_THE_WAREHOUSE);

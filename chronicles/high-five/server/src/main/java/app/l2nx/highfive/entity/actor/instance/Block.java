@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.games.BlockCheckerManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
@@ -94,7 +95,7 @@ public class Block extends Monster {
             return;
         }
 
-        player.setLastFolkNPC(this);
+        Talks.turnTo(player, this);
 
         if (player.getTarget() != this) {
             player.setTarget(this);

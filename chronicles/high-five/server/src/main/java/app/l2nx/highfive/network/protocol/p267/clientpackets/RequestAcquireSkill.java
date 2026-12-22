@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -112,7 +113,7 @@ public class RequestAcquireSkill extends ClientPacket {
             return;
         }
 
-        final Npc trainer = player.getLastFolkNPC();
+        final Npc trainer = Talks.npcOf(player);
         if ((trainer == null) || !trainer.isNpc() || (!trainer.canInteract(player) && !player.isGM())) {
             return;
         }

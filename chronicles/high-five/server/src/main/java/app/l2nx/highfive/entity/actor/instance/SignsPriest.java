@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -52,7 +53,7 @@ public class SignsPriest extends Npc {
     @Override
     public void onBypassFeedback(Player player, String command) {
         WorldPartition.assertOwner();
-        if ((player.getLastFolkNPC() == null) || (player.getLastFolkNPC().getObjectId() != getObjectId())) {
+        if (Talks.npcOf(player) != this) {
             return;
         }
 

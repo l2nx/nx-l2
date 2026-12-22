@@ -41,6 +41,7 @@ import app.l2nx.highfive.html.ClientCommand.SelectManorMenu;
 import app.l2nx.highfive.html.ClientCommand.ShowHeroDiary;
 import app.l2nx.highfive.html.ClientCommand.ShowHeroFights;
 import app.l2nx.highfive.html.ClientCommand.WatchOlympiadArena;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -101,7 +102,7 @@ class LinkCommandRoute implements UntypedLinks {
     }
 
     private static void selectManorMenu(Player player, SelectManorMenu menu) {
-        final Npc manager = player.getLastFolkNPC();
+        final Npc manager = Talks.npcOf(player);
         if (GeneralConfig.ALLOW_MANOR
                 && (manager != null)
                 && manager.canInteract(player)

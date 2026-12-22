@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -75,7 +76,9 @@ class RequestAcquireSkillTest {
         when(client.getPlayer()).thenReturn(leader);
         when(trainer.isNpc()).thenReturn(true);
         when(trainer.canInteract(leader)).thenReturn(true);
-        when(leader.getLastFolkNPC()).thenReturn(trainer);
+        final MockedStatic<Talks> talks = mockStatic(Talks.class);
+        talks.when(() -> Talks.npcOf(leader)).thenReturn(trainer);
+        bridges.add(talks);
         when(leader.isClanLeader()).thenReturn(true);
         when(leader.getClan()).thenReturn(clan);
         when(clan.getReputationScore()).thenReturn(1_000);

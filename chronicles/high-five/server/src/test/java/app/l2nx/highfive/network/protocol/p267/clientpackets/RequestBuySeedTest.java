@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -74,7 +75,9 @@ class RequestBuySeedTest {
         when(template.getParameters()).thenReturn(new StatSet(Map.<String, Object>of("manor_id", MANOR_ID)));
         when(manager.getTemplate()).thenReturn(template);
         when(manager.canInteract(player)).thenReturn(true);
-        when(player.getLastFolkNPC()).thenReturn(manager);
+        final MockedStatic<Talks> talks = mockStatic(Talks.class);
+        talks.when(() -> Talks.npcOf(player)).thenReturn(manager);
+        bridges.add(talks);
         final PlayerInventory inventory = mock(PlayerInventory.class);
         when(inventory.validateWeight(anyLong())).thenReturn(true);
         when(inventory.validateCapacity(anyLong())).thenReturn(true);

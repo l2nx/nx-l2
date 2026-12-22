@@ -24,8 +24,10 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -84,11 +86,13 @@ public class RequestSetCrop extends ClientPacket {
             return;
         }
 
+        final Npc chamberlain = Talks.npcOf(player);
         // Check player privileges
         if ((player.getClan() == null)
                 || (player.getClan().getCastleId() != manorId)
                 || !player.hasAccess(ClanAccess.CASTLE_MANOR)
-                || !player.getLastFolkNPC().canInteract(player)) {
+                || (chamberlain == null)
+                || !chamberlain.canInteract(player)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }

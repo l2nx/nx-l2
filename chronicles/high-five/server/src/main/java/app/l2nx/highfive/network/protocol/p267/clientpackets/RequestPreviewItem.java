@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
@@ -219,7 +220,7 @@ public class RequestPreviewItem extends ClientPacket {
         }
 
         // Charge buyer and add tax to castle treasury if not owned by npc clan because a Try On is not Free.
-        if ((totalPrice < 0) || !player.reduceAdena(ItemProcessType.FEE, totalPrice, player.getLastFolkNPC(), true)) {
+        if ((totalPrice < 0) || !player.reduceAdena(ItemProcessType.FEE, totalPrice, Talks.npcOf(player), true)) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return;
         }

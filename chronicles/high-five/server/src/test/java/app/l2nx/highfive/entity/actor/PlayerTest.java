@@ -51,6 +51,7 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.FollowedLink;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.fishing.Fish;
@@ -420,6 +421,7 @@ class PlayerTest {
         void processScriptEvent_shouldRunWithTheNpcWhosePageOfferedIt_whenThePlayerTurnedToAnotherSince() {
             final Npc offered = mock(Npc.class);
             final Npc clicked = mock(Npc.class);
+            when(clicked.getObjectId()).thenReturn(268_439_010);
             final Quest script = mock(Quest.class);
             final ScriptManager scripts = mock(ScriptManager.class);
             when(scripts.getScript("Birthday")).thenReturn(script);
@@ -428,8 +430,13 @@ class PlayerTest {
             try (MockedStatic<ScriptManager> instance = mockStatic(ScriptManager.class)) {
                 instance.when(ScriptManager::getInstance).thenReturn(scripts);
                 WorldLoopExtension.runInPass(() -> {
-                    player.setLastFolkNPC(clicked);
-                    player.processScriptEvent("Birthday", "despawn_npc", offered);
+                    World.addObject(clicked);
+                    try {
+                        Talks.turnTo(player, clicked);
+                        player.processScriptEvent("Birthday", "despawn_npc", offered);
+                    } finally {
+                        World.removeObject(clicked);
+                    }
                 });
             }
 

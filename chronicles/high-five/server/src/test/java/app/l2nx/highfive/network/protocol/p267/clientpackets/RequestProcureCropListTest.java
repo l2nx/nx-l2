@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
@@ -81,7 +82,9 @@ class RequestProcureCropListTest {
         when(manager.getTemplate()).thenReturn(template);
         when(manager.getCastle()).thenReturn(castle);
         when(manager.canInteract(player)).thenReturn(true);
-        when(player.getLastFolkNPC()).thenReturn(manager);
+        final MockedStatic<Talks> talks = mockStatic(Talks.class);
+        talks.when(() -> Talks.npcOf(player)).thenReturn(manager);
+        bridges.add(talks);
         final Item crops = crops();
         when(inventory.getItemByObjectId(CROP_OBJECT_ID)).thenReturn(crops);
         when(inventory.validateWeight(anyLong())).thenReturn(true);
