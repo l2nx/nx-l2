@@ -15,13 +15,13 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.mail.MailActor;
 import app.l2nx.engine.mail.ParticipantState;
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.ExchangeTestObjects;
@@ -230,8 +230,8 @@ class WorldMailParticipantsTest {
         @CsvSource({"true", "false"})
         void refusesMailFrom_shouldAskTheBlockListOfTheReceiverInTheWorld(boolean blocked) {
             world.when(() -> World.getPlayer("Alice")).thenReturn(player);
-            try (MockedStatic<BlockList> lists = mockStatic(BlockList.class)) {
-                lists.when(() -> BlockList.isBlocked(player, registry.handleOf(senderId)))
+            try (MockedStatic<BlockLists> lists = mockStatic(BlockLists.class)) {
+                lists.when(() -> BlockLists.isBlocked(player, registry.handleOf(senderId)))
                         .thenReturn(blocked);
 
                 assertThat(participants.refusesMailFrom("Alice", senderId)).isEqualTo(blocked);

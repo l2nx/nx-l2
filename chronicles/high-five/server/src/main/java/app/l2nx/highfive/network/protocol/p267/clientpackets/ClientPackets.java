@@ -106,7 +106,6 @@ public enum ClientPackets {
     SEND_TIME_CHECK_PACKET(0xA0, null),
     REQUEST_PACKAGE_SENDABLE_ITEM_LIST(0xA7, RequestPackageSendableItemList::new),
     REQUEST_PACKAGE_SEND(0xA8, RequestPackageSend::new),
-    REQUEST_BLOCK(0xA9, RequestBlock::new),
     REQUEST_SIEGE_INFO(0xAA, RequestSiegeInfo::new),
     REQUEST_SIEGE_ATTACKER_LIST(0xAB, RequestSiegeAttackerList::new),
     REQUEST_SIEGE_DEFENDER_LIST(0xAC, RequestSiegeDefenderList::new),

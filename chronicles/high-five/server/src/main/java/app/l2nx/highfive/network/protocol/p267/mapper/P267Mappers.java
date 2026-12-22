@@ -8,6 +8,7 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.block.view.BlockedShown;
 import app.l2nx.highfive.character.view.CharacterNameChecked;
 import app.l2nx.highfive.character.view.StartingClassesShown;
 import app.l2nx.highfive.character.view.WorldEntered;
@@ -35,10 +36,12 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class P267Mappers {
-    // The High Five client does not know these, or gets them from legacy packets: key mapping, manor list, starting
+    // The High Five client does not know these, or gets them from legacy packets: the window of the blocked, key
+    // mapping, manor list, starting
     // classes.
     private static final Set<Class<? extends ViewEvent>> DROPPED = Set.of(
             Authenticated.class,
+            BlockedShown.class,
             CharacterNameChecked.class,
             StartingClassesShown.class,
             KeyMappingLoaded.class,

@@ -43,6 +43,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.ai.SummonAI;
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.StatusIconsShown;
@@ -113,7 +114,6 @@ import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.actor.holders.player.ContactList;
 import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
@@ -558,8 +558,6 @@ public class Player extends Playable {
 
     private AccessLevel accessLevel;
 
-    private boolean messageRefusal = false;
-
     private boolean silenceMode = false;
 
     private List<Integer> silenceModeExcluded;
@@ -614,8 +612,6 @@ public class Player extends Playable {
     private boolean onSoloEvent = false;
 
     private boolean onEvent = false;
-
-    private final BlockList blockList = new BlockList(this);
 
     private ScheduledFuture<?> taskRentPet;
     private ScheduledFuture<?> taskWater;
@@ -1326,11 +1322,6 @@ public class Player extends Playable {
     public void setOnEvent(boolean onEvent) {
         WorldPartition.assertOwner();
         this.onEvent = onEvent;
-    }
-
-    public BlockList getBlockList() {
-        WorldPartition.assertOwner();
-        return blockList;
     }
 
     public SkillUseHolder getCurrentSkill() {
@@ -3859,7 +3850,7 @@ public class Player extends Playable {
                 .forEach((id, name) ->
                         player.accountChars.put(IdManager.getInstance().handleOf(id), name));
         player.contactList.restore(stored.contacts());
-        player.blockList.restore(handles(stored.blocked()));
+        BlockLists.restore(player, handles(stored.blocked()));
 
         player.getInventory().restore(stored.inventory());
         player.getWarehouse().restore(stored.warehouse());
@@ -3950,7 +3941,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         final List<CharacterRelation> rows = new ArrayList<>();
         FriendLists.forEach(this, handle -> rows.add(relation(handle, RelationType.FRIEND)));
-        blockList.handles().forEach((int handle) -> rows.add(relation(handle, RelationType.BLOCK)));
+        BlockLists.forEach(this, handle -> rows.add(relation(handle, RelationType.BLOCK)));
         return rows;
     }
 
@@ -3970,7 +3961,7 @@ public class Player extends Playable {
     public void forgetCharacter(int handle, UUID deletedId) {
         WorldPartition.assertOwner();
         FriendLists.remove(this, handle);
-        blockList.forget(handle);
+        BlockLists.remove(this, handle);
         contactList.forget(deletedId);
         accountChars.remove(handle);
     }
@@ -5545,17 +5536,6 @@ public class Player extends Playable {
     public boolean inObserverMode() {
         WorldPartition.assertOwner();
         return observerMode;
-    }
-
-    public boolean getMessageRefusal() {
-        WorldPartition.assertOwner();
-        return messageRefusal;
-    }
-
-    public void setMessageRefusal(boolean mode) {
-        WorldPartition.assertOwner();
-        messageRefusal = mode;
-        getPort().emit(StatusIconsShown.of(this));
     }
 
     public boolean getDietMode() {

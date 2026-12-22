@@ -4,8 +4,8 @@
  */
 package app.l2nx.highfive.friend;
 
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 
@@ -22,7 +22,7 @@ public final class FriendRules {
             return MessageShown.of(
                     MessageKey.A_USER_CURRENTLY_PARTICIPATING_IN_THE_OLYMPIAD_CANNOT_SEND_PARTY_AND_FRIEND_INVITATIONS);
         }
-        if (BlockList.isBlocked(player, friend)) {
+        if (BlockLists.isBlocked(player, friend)) {
             return MessageShown.builder(MessageKey.YOU_HAVE_BLOCKED_C1)
                     .text(friend.getName())
                     .build();

@@ -19,12 +19,12 @@ import app.l2nx.engine.mail.MailItems;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
+import app.l2nx.highfive.block.Blocks;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.CharacterSummaries;
 import app.l2nx.highfive.character.repository.CharacterSlots;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -395,9 +395,9 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
         final Player target = login(storedCharacter());
         logout(target);
         WorldLoopExtension.runInPass(() -> {
-            BlockList.addToBlockList(player, target.getObjectId());
-            BlockList.sendListToOwner(player);
-            BlockList.removeFromBlockList(player, target.getObjectId());
+            Blocks.getInstance().block(player, target.getName());
+            Blocks.getInstance().list(player);
+            Blocks.getInstance().unblock(player, target.getObjectId());
         });
         WorldLoopExtension.settle(executor);
     }

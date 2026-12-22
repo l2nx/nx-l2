@@ -19,6 +19,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.block.Blocks;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
@@ -246,6 +247,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
                 characterInfo,
                 List.of());
         new Friendships(data.repository(CharacterRelationRepository.class), characterRows, queries);
+        new Blocks(List.of());
         new RebirthManager();
         new PremiumManager(
                 data.repository(AccountPremiumRepository.class),

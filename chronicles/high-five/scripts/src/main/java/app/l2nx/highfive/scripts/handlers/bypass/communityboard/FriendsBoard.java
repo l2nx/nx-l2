@@ -19,10 +19,11 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.communityboard;
 
+import app.l2nx.highfive.block.BlockLists;
+import app.l2nx.highfive.block.Blocks;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
@@ -92,7 +93,8 @@ public class FriendsBoard implements IWriteBoardHandler {
                     player,
                     "<br>Delete every character from the ignore list? " + CONFIRM_BUTTON.formatted(UNBLOCK_ALL));
         } else if (command.equals(UNBLOCK_ALL)) {
-            player.getBlockList().handles().forEach(blockedId -> BlockList.removeFromBlockList(player, blockedId));
+            BlockLists.of(player)
+                    .forEach((int blockedId) -> Blocks.getInstance().unblock(player, blockedId));
             showBlocked(player, null);
         }
 
@@ -103,7 +105,7 @@ public class FriendsBoard implements IWriteBoardHandler {
     @Override
     public boolean writeCommunityBoardCommand(
             Player player, String arg1, String arg2, String arg3, String arg4, String arg5) {
-        BlockList.addToBlockList(player, arg1);
+        Blocks.getInstance().block(player, arg1);
         showBlocked(player, null);
         return true;
     }
@@ -160,7 +162,7 @@ public class FriendsBoard implements IWriteBoardHandler {
         CommunityBoardHandler.getInstance().addBypass(player, "Ignore list", BLOCK_LIST);
         final CharInfoTable names = CharInfoTable.getInstance();
         final StringBuilder blocked = new StringBuilder();
-        for (int blockedId : player.getBlockList().handles()) {
+        for (int blockedId : BlockLists.of(player)) {
             final String name = names.getNameById(blockedId);
             if (name != null) {
                 blocked.append(name).append("&nbsp;&nbsp;");

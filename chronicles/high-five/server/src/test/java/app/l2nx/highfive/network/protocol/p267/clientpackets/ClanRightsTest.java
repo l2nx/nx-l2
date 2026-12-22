@@ -23,7 +23,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.entity.clan.ClanAccess;
@@ -103,7 +102,6 @@ class ClanRightsTest {
         when(target.isClanLeader()).thenReturn(true);
         when(target.isVisibleFor(member)).thenReturn(true);
         when(target.getClient()).thenReturn(mock(GameClient.class));
-        when(target.getBlockList()).thenReturn(new BlockList(target));
 
         when(clan.getId()).thenReturn(CLAN);
         when(clan.getAllyId()).thenReturn(CLAN);

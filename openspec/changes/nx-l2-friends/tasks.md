@@ -9,5 +9,6 @@
 
 ## 2. The block list
 
-- [ ] 2.1 State, commands and events of the block list and of the refusal of all messages; the packets of both protocols.
-- [ ] 2.2 One question for everybody who asks whether a player is blocked.
+- [x] 2.1 State, commands and events of the block list and of the refusal of all messages; the packets of both protocols.
+- [x] 2.2 One question for everybody who asks whether a player is blocked.
+- [ ] 2.3 Bots of both clients: block, whisper, mail, invite, refuse all, unblock.

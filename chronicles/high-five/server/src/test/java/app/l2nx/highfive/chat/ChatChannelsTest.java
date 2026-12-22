@@ -14,12 +14,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.chat.ChatChannel.Factions;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -62,7 +62,7 @@ class ChatChannelsTest {
             when(good.isGood()).thenReturn(true);
         }
         when(opponent.isEvil()).thenReturn(true);
-        WorldLoopExtension.runInPass(() -> ignoring.getBlockList().restore(List.of(SPEAKER)));
+        WorldLoopExtension.runInPass(() -> BlockLists.restore(ignoring, List.of(SPEAKER)));
     }
 
     @AfterEach
@@ -169,8 +169,6 @@ class ChatChannelsTest {
         final ClientPort port = mock(ClientPort.class);
         doCallRealMethod().when(port).emitShared(any());
         when(player.getPort()).thenReturn(port);
-        final BlockList ignored = new BlockList(player);
-        when(player.getBlockList()).thenReturn(ignored);
         return player;
     }
 }
