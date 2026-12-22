@@ -12,6 +12,8 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.AbstractPlayerGroup;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
+import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
@@ -23,14 +25,16 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * A packet that changes a clan, an alliance, a party or a command channel asks whether the player may. That it also refuses
- * is checked packet by packet in {@code ClanRightsTest} of the server module: a new packet gets a line there.
+ * A packet that changes a clan, an alliance, a party, a command channel or a matching room asks whether the player may.
+ * That it also refuses is checked packet by packet in {@code ClanRightsTest} and {@code PartyRoomRightsTest} of the server
+ * module: a new packet gets a line there. A change made through {@code Player} is not seen here.
  */
 @AnalyzeClasses(
         packages = "app.l2nx.highfive.network.protocol.p267.clientpackets",
         importOptions = ImportOption.DoNotIncludeTests.class)
 class ClanRightsArchitectureTest {
     private static final Set<Class<?>> GROUPS = Set.of(AbstractPlayerGroup.class, Party.class, CommandChannel.class);
+    private static final Set<Class<?>> ROOMS = Set.of(PartyMatchRoom.class, PartyMatchRoomList.class);
     private static final Set<Class<?>> CLANS = Set.of(Clan.class, ClanMember.class, ClanTable.class);
 
     /** Whatever is not named like a question counts as a change. */
@@ -41,11 +45,16 @@ class ClanRightsArchitectureTest {
             Set.of("hasAccess", "isClanLeader", "checkClanJoinCondition", "checkAllyJoinCondition");
     private static final Set<String> GROUP_RIGHTS = Set.of("isLeader", "getLeader");
 
-    /** The player answers an invitation or a vote, or leaves: everybody decides that for themselves. */
+    /** The last two ask for the owner themselves. */
+    private static final Set<String> ROOM_RIGHTS = Set.of("getOwner", "changeSettings", "dismissRoom");
+
+    /** The player answers an invitation or a vote, enters or leaves: everybody decides that for themselves. */
     private static final Set<String> OWN_DECISIONS = Set.of(
+            "AnswerJoinPartyRoom",
             "AnswerPartyLootModification",
             "RequestAnswerJoinParty",
             "RequestExAcceptJoinMPCC",
+            "RequestPartyMatchDetail",
             "RequestWithDrawalParty");
 
     @ArchTest
@@ -64,11 +73,14 @@ class ClanRightsArchitectureTest {
     }
 
     private static boolean changes(JavaMethodCall call) {
-        return (on(call, CLANS) || on(call, GROUPS)) && !call.getName().matches(QUESTION);
+        return (on(call, CLANS) || on(call, GROUPS) || on(call, ROOMS))
+                && !call.getName().matches(QUESTION);
     }
 
     private static boolean asksForARight(JavaMethodCall call) {
-        return RIGHTS.contains(call.getName()) || (on(call, GROUPS) && GROUP_RIGHTS.contains(call.getName()));
+        return RIGHTS.contains(call.getName())
+                || (on(call, GROUPS) && GROUP_RIGHTS.contains(call.getName()))
+                || (on(call, ROOMS) && ROOM_RIGHTS.contains(call.getName()));
     }
 
     private static boolean on(JavaMethodCall call, Set<Class<?>> owners) {

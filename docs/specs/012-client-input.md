@@ -158,10 +158,12 @@ Rejected: checking the NPC the player turned to last (`Talks`), which any click 
 
 The client shows a command only to who may use it, but any member can send its packet.
 
-- **Every packet that changes a clan, an alliance, a party or a command channel asks for the right on the server,** the same one the window of the client goes by: a war is
+- **Every packet that changes a clan, an alliance, a party, a command channel or a matching room for others asks for the right on the server,** the same one the window of the client goes by: a war is
   given up by who may declare it, the time of a siege is chosen by the leader of the clan that owns the castle, and nobody chooses it for a castle without an owner.
-- `ClanRightsArchitectureTest` refuses a packet that changes one of them and asks nothing. The packets where a player answers an invitation or leaves are listed there.
-- `ClanRightsTest` sends each packet of a clan, an alliance and a command channel as an ordinary member and expects no change. A new packet gets a line there.
+- `ClanRightsArchitectureTest` refuses a packet that changes one of them and asks nothing. The packets where a player decides only for
+  themselves, by answering an invitation, entering or leaving, are listed there.
+- `ClanRightsTest` and `PartyRoomRightsTest` (the matching rooms) send each such packet twice, without the right and with it: the first changes nothing, the second does. A new packet
+  gets a line there.
 
 ## 4. Known limit
 
