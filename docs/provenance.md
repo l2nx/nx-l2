@@ -107,9 +107,9 @@ Changes on top of the imported history, each its own commit:
    bosses, castles and halls, Dimensional Rift rooms) moved to datapack XML.
 10. **Stage 7, geo engine ([spec 001 §7](specs/001-project-design.md#7-spatial-engine)):** the MIT files of the
     chronicle's `geoengine` package are in `engine/geo` (`app.l2nx.engine.geo.classic`): `GeoEngine` as
-    `ClassicGeoEngine` and `Geodata`, `Region` as `Tile`, `PathFinding` as `PathFinder`, the block kinds, `NodeBuffer`
-    and the line iterators under their names. The GPLv3 `Cell` and `IBlock` are removed; `Direction` and `Block` are
-    written from the `.l2j` format.
+    `ClassicGeoEngine` and `Geodata`, `Region` as `Tile`, `PathFinding` as `PathFinder`, `NodeBuffer` and the
+    line iterators under their names; the block kinds are part of `Tile`. The GPLv3 `Cell` and `IBlock` are removed;
+    `Direction` is written from the `.l2j` format.
 11. **Fish groups of the lures:** the `fish_groups` weights in `data/stats/items` replace id lists in the code. Lures
     the Mobius code had odds for keep those odds; for the rest (6528, 7067–7070, 8496–8504, 8548) the weights are
     ours, their source is the item descriptions.

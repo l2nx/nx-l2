@@ -24,7 +24,7 @@ knows, plus the routing of events to the clients that know the object.
   offline would only cost the broadcasts of a town. It still wakes the monsters around it.
 - **Memory** (computed): the pair of sets grows with the square of a crowd. A linked identity set of n entries takes 16
   bytes per slot under ZGC, which has no compressed references: 1,000 players who all see each other take 62 MB, 2,000 take
-  250 MB, of a 4 GB heap. An unlinked set would halve it and lose the deterministic order
+  250 MB, of a 3 GB heap. An unlinked set would halve it and lose the deterministic order
   ([execution.md §7.2](execution.md#72-locks-removed-from-game-state-e6)); taken only if a run at 2,000 shows the heap or
   the garbage collector as the limit.
 - **Whatever changes who may see an object says so** (`World.updateVisibility`): the view does not ask again on each

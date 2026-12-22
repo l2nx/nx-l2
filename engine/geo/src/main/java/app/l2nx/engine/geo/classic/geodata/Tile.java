@@ -23,58 +23,287 @@
  */
 package app.l2nx.engine.geo.classic.geodata;
 
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_SHORT;
+
 import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
 import java.nio.ByteBuffer;
+import java.nio.ShortBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
+ * The cells of one tile file. A tile has 256 x 256 blocks of 8 x 8 cells, two thirds of them flat. They lie in one memory
+ * segment outside the heap: a full set of tiles takes close to a gigabyte that never changes, which the garbage
+ * collector would copy or mark for nothing, and which G1 would round up to whole regions.
+ *
  * @author HorridoJoho, Mobius
  */
 final class Tile {
     private static final int SIDE_BLOCKS = 256;
-    static final int SIDE_CELLS = SIDE_BLOCKS * Block.SIDE;
+    private static final int BLOCK_SIDE = 8;
+    private static final int BLOCK_CELLS = BLOCK_SIDE * BLOCK_SIDE;
+    static final int SIDE_CELLS = SIDE_BLOCKS * BLOCK_SIDE;
 
-    private final Block[] blocks = new Block[SIDE_BLOCKS * SIDE_BLOCKS];
+    // The types of blocks in a file: one height for all cells, one value a cell, or any number of layers a cell.
+    private static final int FLAT = 0;
+    private static final int COMPLEX = 1;
+    private static final int MULTILAYER = 2;
+    private static final int TYPE_BITS = 2;
+    private static final int TYPE_MASK = (1 << TYPE_BITS) - 1;
+
+    private static final int MAX_LAYERS = 125;
+    // A nearest layer this far above is another floor.
+    private static final int MAX_RISE = 1000;
+
+    private static final int BLOCKS = SIDE_BLOCKS * SIDE_BLOCKS;
+    private static final long VALUES = BLOCKS * JAVA_INT.byteSize();
+
+    // An int for each block: the type in the low bits, above them the height of a flat block, or where the block starts
+    // in the values behind these ints. A complex block has the value of each cell there; a multilayer one where the
+    // layers of each cell start behind this table, and where the last ones end, then the values of the layers. A value
+    // is a height with the open directions. Equal blocks share their values. Never written: an edit replaces the
+    // segment, which is freed once nobody reads it.
+    private MemorySegment cells;
 
     Tile(ByteBuffer file) {
-        for (int block = 0; block < blocks.length; block++) {
-            blocks[block] = Block.read(file);
+        final int[] blocks = new int[BLOCKS];
+        // Enough: a block takes at least as many bytes in the file as it has values here.
+        final ShortBuffer values = ShortBuffer.allocate(file.remaining());
+        final Map<ShortBuffer, Integer> starts = new HashMap<>();
+        for (int block = 0; block < BLOCKS; block++) {
+            final byte type = file.get();
+            if (type == FLAT) {
+                blocks[block] = (file.getShort() << TYPE_BITS) | FLAT;
+                continue;
+            }
+
+            final int start = values.position();
+            switch (type) {
+                case COMPLEX -> readComplex(file, values);
+                case MULTILAYER -> readMultilayer(file, values);
+                default -> throw new IllegalArgumentException("Unknown block type " + type);
+            }
+            final Integer equal = starts.putIfAbsent(values.slice(start, values.position() - start), start);
+            if (equal != null) {
+                values.position(start);
+            }
+            blocks[block] = ((equal == null ? start : equal) << TYPE_BITS) | type;
+        }
+        cells = allocate(values.position());
+        MemorySegment.copy(blocks, 0, cells, JAVA_INT, 0, BLOCKS);
+        MemorySegment.copy(values.array(), 0, cells, JAVA_SHORT, VALUES, values.position());
+    }
+
+    /** Only an automatic arena counts against {@code MaxDirectMemorySize}; any other would take memory without a limit. */
+    private static MemorySegment allocate(int values) {
+        return Arena.ofAuto().allocate(VALUES + (values * JAVA_SHORT.byteSize()), JAVA_INT.byteAlignment());
+    }
+
+    private static void readComplex(ByteBuffer file, ShortBuffer values) {
+        for (int cell = 0; cell < BLOCK_CELLS; cell++) {
+            values.put(file.getShort());
         }
     }
 
-    int openDirections(int geoX, int geoY, int z) {
-        return blockAt(geoX, geoY).openDirections(Block.cell(geoX, geoY), z);
+    private static void readMultilayer(ByteBuffer file, ShortBuffer values) {
+        final int start = values.position();
+        final int first = start + BLOCK_CELLS + 1;
+        values.position(first);
+        for (int cell = 0; cell < BLOCK_CELLS; cell++) {
+            values.put(start + cell, (short) (values.position() - first));
+            final byte layers = file.get();
+            if ((layers <= 0) || (layers > MAX_LAYERS)) {
+                throw new IllegalArgumentException("Invalid number of layers " + layers);
+            }
+            for (int layer = 0; layer < layers; layer++) {
+                values.put(file.getShort());
+            }
+        }
+        values.put(start + BLOCK_CELLS, (short) (values.position() - first));
     }
 
-    void setOpenDirections(int geoX, int geoY, int z, int directions) {
+    long memoryUsed() {
+        return cells.byteSize();
+    }
+
+    private int block(int index) {
+        return cells.getAtIndex(JAVA_INT, index);
+    }
+
+    private short value(int index) {
+        return cells.get(JAVA_SHORT, VALUES + (index * JAVA_SHORT.byteSize()));
+    }
+
+    int openDirections(int geoX, int geoY, int z) {
+        final int block = block(index(geoX, geoY));
+        return (block & TYPE_MASK) == FLAT ? Direction.ALL : directions(value(nearest(block, cell(geoX, geoY), z)));
+    }
+
+    /** @return {@code false} when the cell has just these directions already */
+    boolean setOpenDirections(int geoX, int geoY, int z, int directions) {
+        if (openDirections(geoX, geoY, z) == directions) {
+            return false;
+        }
+
         final int index = index(geoX, geoY);
-        blocks[index] = blocks[index].setOpenDirections(Block.cell(geoX, geoY), z, directions);
+        final int block = block(index);
+        final int cell = cell(geoX, geoY);
+        final short[] values;
+        final int edited;
+        if ((block & TYPE_MASK) == FLAT) {
+            // Becomes complex. The height is rounded down to a multiple of 8, the step a cell can hold.
+            values = new short[BLOCK_CELLS];
+            Arrays.fill(values, (short) (((block >> TYPE_BITS) << 1) | Direction.ALL));
+            edited = cell;
+        } else {
+            final int start = block >>> TYPE_BITS;
+            values = new short[(block & TYPE_MASK) == COMPLEX ? BLOCK_CELLS : firstLayer(block, BLOCK_CELLS) - start];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = value(start + i);
+            }
+            edited = nearest(block, cell, z) - start;
+        }
+        values[edited] = (short) ((values[edited] & ~Direction.ALL) | directions);
+        replace(index, Math.max(block & TYPE_MASK, COMPLEX), values);
+        return true;
+    }
+
+    /** Puts the block behind the others: the values it had may be those of other blocks too. */
+    private void replace(int index, int type, short[] values) {
+        final int start = (int) ((cells.byteSize() - VALUES) / JAVA_SHORT.byteSize());
+        final MemorySegment edited = allocate(start + values.length);
+        MemorySegment.copy(cells, 0, edited, 0, cells.byteSize());
+        MemorySegment.copy(values, 0, edited, JAVA_SHORT, cells.byteSize(), values.length);
+        edited.setAtIndex(JAVA_INT, index, (start << TYPE_BITS) | type);
+        cells = edited;
     }
 
     int nearestZ(int geoX, int geoY, int z) {
-        return blockAt(geoX, geoY).nearestZ(Block.cell(geoX, geoY), z);
+        final int block = block(index(geoX, geoY));
+        if ((block & TYPE_MASK) == FLAT) {
+            return block >> TYPE_BITS;
+        }
+
+        final int cell = cell(geoX, geoY);
+        final int nearest = height(value(nearest(block, cell, z)));
+        return ((block & TYPE_MASK) == MULTILAYER) && ((nearest - z) > MAX_RISE) ? nextLowerZ(block, cell, z) : nearest;
+    }
+
+    private int nextLowerZ(int block, int cell, int z) {
+        int lower = Integer.MIN_VALUE;
+        for (int layer = firstLayer(block, cell), end = firstLayer(block, cell + 1); layer < end; layer++) {
+            final int height = height(value(layer));
+            if ((height <= z) && (height > lower)) {
+                lower = height;
+            }
+        }
+        return lower == Integer.MIN_VALUE ? z : lower;
     }
 
     int nextHigherZ(int geoX, int geoY, int z) {
-        return blockAt(geoX, geoY).nextHigherZ(Block.cell(geoX, geoY), z);
+        final int block = block(index(geoX, geoY));
+        final int cell = cell(geoX, geoY);
+        return switch (block & TYPE_MASK) {
+            case FLAT -> Math.max(block >> TYPE_BITS, z);
+            case COMPLEX -> Math.max(height(value((block >>> TYPE_BITS) + cell)), z);
+            default -> nextHigherLayer(block, cell, z);
+        };
     }
 
+    private int nextHigherLayer(int block, int cell, int z) {
+        int higher = Integer.MAX_VALUE;
+        for (int layer = firstLayer(block, cell), end = firstLayer(block, cell + 1); layer < end; layer++) {
+            final int height = height(value(layer));
+            if ((height >= z) && (height < higher)) {
+                higher = height;
+            }
+        }
+        return higher == Integer.MAX_VALUE ? z : higher;
+    }
+
+    // The value of the cell; of two layers equally near the first one counts.
+    private int nearest(int block, int cell, int z) {
+        if ((block & TYPE_MASK) == COMPLEX) {
+            return (block >>> TYPE_BITS) + cell;
+        }
+
+        final int first = firstLayer(block, cell);
+        final int end = firstLayer(block, cell + 1);
+        int nearest = first;
+        int nearestDistance = Integer.MAX_VALUE;
+        for (int layer = first; layer < end; layer++) {
+            final int distance = Math.abs(height(value(layer)) - z);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = layer;
+            }
+        }
+        return nearest;
+    }
+
+    private int firstLayer(int block, int cell) {
+        final int start = block >>> TYPE_BITS;
+        return start + BLOCK_CELLS + 1 + value(start + cell);
+    }
+
+    /** Writes the tile as its file stands, edits included. */
     void write(Path target) throws IOException {
         try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(target))) {
-            for (Block block : blocks) {
-                block.write(out);
+            for (int index = 0; index < BLOCKS; index++) {
+                final int block = block(index);
+                final int type = block & TYPE_MASK;
+                out.write(type);
+                if (type == FLAT) {
+                    writeShort(out, block >> TYPE_BITS);
+                } else {
+                    writeCells(out, block, type == MULTILAYER);
+                }
             }
         }
     }
 
-    private Block blockAt(int geoX, int geoY) {
-        return blocks[index(geoX, geoY)];
+    private void writeCells(OutputStream out, int block, boolean multilayer) throws IOException {
+        for (int cell = 0; cell < BLOCK_CELLS; cell++) {
+            if (!multilayer) {
+                writeShort(out, value((block >>> TYPE_BITS) + cell));
+                continue;
+            }
+
+            final int first = firstLayer(block, cell);
+            final int end = firstLayer(block, cell + 1);
+            out.write(end - first);
+            for (int layer = first; layer < end; layer++) {
+                writeShort(out, value(layer));
+            }
+        }
+    }
+
+    private static void writeShort(OutputStream out, int value) throws IOException {
+        out.write(value);
+        out.write(value >> 8);
+    }
+
+    private static int height(short value) {
+        return (short) (value & ~Direction.ALL) >> 1;
+    }
+
+    private static int directions(short value) {
+        return value & Direction.ALL;
     }
 
     private static int index(int geoX, int geoY) {
-        return (((geoX / Block.SIDE) % SIDE_BLOCKS) * SIDE_BLOCKS) + ((geoY / Block.SIDE) % SIDE_BLOCKS);
+        return (((geoX / BLOCK_SIDE) % SIDE_BLOCKS) * SIDE_BLOCKS) + ((geoY / BLOCK_SIDE) % SIDE_BLOCKS);
+    }
+
+    private static int cell(int geoX, int geoY) {
+        return ((geoX % BLOCK_SIDE) * BLOCK_SIDE) + (geoY % BLOCK_SIDE);
     }
 }

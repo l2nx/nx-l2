@@ -165,6 +165,9 @@ import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.binder.BaseUnits;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -180,6 +183,7 @@ public class WorldLoader {
     private String previousSectionName;
 
     private final ServerExit serverExit;
+    private final MeterRegistry meterRegistry;
 
     public void load() {
         startTime = ClockBridge.gameMillis();
@@ -272,6 +276,11 @@ public class WorldLoader {
         printSection("Geodata");
         final Geodata geodata = Geodata.load(GeoEngineConfig.GEODATA_PATH);
         Geo.bind(new ClassicGeoEngine(geodata, new DoorsAndFences(), GeoEngineConfig.CLASSIC_GEO_SETTINGS), geodata);
+        Gauge.builder("l2nx.geodata.memory.used", geodata, Geodata::memoryUsed)
+                .description("Direct memory of the geodata tiles")
+                .baseUnit(BaseUnits.BYTES)
+                .strongReference(true)
+                .register(meterRegistry);
 
         printSection("NPCs");
         DoorData.getInstance();

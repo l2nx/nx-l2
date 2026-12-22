@@ -50,6 +50,7 @@ import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.protocol.codec.crypt.GameXorCipher;
 import com.zaxxer.hikari.HikariDataSource;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
@@ -685,8 +686,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         @Bean
         @Primary
-        WorldLoader recordingWorldLoader(ServerExit serverExit) {
-            return new WorldLoader(serverExit) {
+        WorldLoader recordingWorldLoader(ServerExit serverExit, MeterRegistry meterRegistry) {
+            return new WorldLoader(serverExit, meterRegistry) {
                 @Override
                 public void load() {
                     super.load();
