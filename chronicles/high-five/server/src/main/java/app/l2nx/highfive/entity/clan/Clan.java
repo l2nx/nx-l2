@@ -767,6 +767,15 @@ public class Clan {
         WorldPartition.writeBehind().join(persistentId);
     }
 
+    /**
+     * Saves a castle or a fort the clan takes or loses in one transaction with the clan. A clan holds one of each, and
+     * the owner column is unique: the clan can take another before the loss of the first is saved.
+     */
+    public void saveWithResidence(UUID residenceId) {
+        WorldPartition.assertOwner();
+        WorldPartition.writeBehind().link(List.of(getPersistentId(), residenceId), List.of());
+    }
+
     public UUID getPersistentId() {
         WorldPartition.assertOwner();
         return persistentId;

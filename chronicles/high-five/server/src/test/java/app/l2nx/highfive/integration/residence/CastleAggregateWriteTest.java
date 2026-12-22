@@ -5,7 +5,9 @@
 package app.l2nx.highfive.integration.residence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -24,11 +26,14 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.stat.DoorStat;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.SiegeManager;
+import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -75,6 +80,8 @@ class CastleAggregateWriteTest extends RepositoryTest {
             DATA.template(),
             mock(PlayerPersistenceManager.class));
     private final ClanTable clans = mock(ClanTable.class);
+    private final CastleData castleData = mock(CastleData.class);
+    private final Clan holder = mock(Clan.class);
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
@@ -91,10 +98,13 @@ class CastleAggregateWriteTest extends RepositoryTest {
         secondDoor = firstDoor + 1;
         final UUID ownerId = insertClan();
         final int owner = registry.handleOf(ownerId);
+        when(holder.getId()).thenReturn(owner);
+        when(holder.getPersistentId()).thenReturn(ownerId);
+        doCallRealMethod().when(holder).saveWithResidence(any());
+        when(clans.getClan(owner)).thenReturn(holder);
         when(clans.findPersistentId(anyInt())).thenReturn(Optional.empty());
         when(clans.findPersistentId(owner)).thenReturn(Optional.of(ownerId));
         bind(ClanTable.class, ClanTable::getInstance, clans);
-        final CastleData castleData = mock(CastleData.class);
         final CastleTemplate template = new CastleTemplate(castleId, "Test", List.of());
         when(castleData.getCastles()).thenReturn(List.of(template));
         when(castleData.getCastle(castleId)).thenReturn(template);
@@ -235,6 +245,39 @@ class CastleAggregateWriteTest extends RepositoryTest {
                     () -> WorldPartition.writeBehind().hasUnsavedChanges(castle.getPersistentId()));
 
             assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
+    class SetOwner {
+        /** The owner column is unique, and nobody saves the castle that was lost before the one that is taken. */
+        @Test
+        void setOwner_shouldSaveTheCastleTheClanLostBeforeWithTheOneItTakes() {
+            bind(CastleManager.class, CastleManager::getInstance, mock(CastleManager.class));
+            bind(CastleManorManager.class, CastleManorManager::getInstance, mock(CastleManorManager.class));
+            final TerritoryWarManager territories = mock(TerritoryWarManager.class);
+            when(territories.getTerritory(anyInt())).thenReturn(mock(TerritoryWarManager.Territory.class));
+            bind(TerritoryWarManager.class, TerritoryWarManager::getInstance, territories);
+            final Castle other = otherCastle();
+
+            WorldLoopExtension.runInPass(() -> castle.removeOwner(holder));
+            WorldLoopExtension.runInPass(() -> other.setOwner(holder));
+            WorldLoopExtension.runInPass(() ->
+                    WorldPartition.writeBehind().save(other.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertStoredAsMemoryHolds();
+            assertThat(stateRows.findById(CASTLE_IDS.get()).orElseThrow().ownerClanId())
+                    .isEqualTo(holder.getPersistentId());
+        }
+
+        private Castle otherCastle() {
+            final int otherId = CASTLE_IDS.incrementAndGet();
+            final CastleTemplate template = new CastleTemplate(otherId, "Other", List.of());
+            when(castleData.getCastles()).thenReturn(List.of(template));
+            when(castleData.getCastle(otherId)).thenReturn(template);
+            WorldLoopExtension.runInPass(manager::loadInstances);
+            return WorldLoopExtension.callInPass(() -> manager.getCastleById(otherId));
         }
     }
 }

@@ -5,7 +5,9 @@
 package app.l2nx.highfive.integration.residence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -29,6 +31,7 @@ import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
@@ -71,6 +74,8 @@ class FortAggregateWriteTest extends RepositoryTest {
     private final FortDoorUpgradeRepository doorUpgradeRows = DATA.repository(FortDoorUpgradeRepository.class);
     private final FortManager manager = new FortManager(stateRows, functionRows, doorUpgradeRows, DATA.template());
     private final ClanTable clans = mock(ClanTable.class);
+    private final FortData forts = mock(FortData.class);
+    private final Clan owner = mock(Clan.class);
     private final List<Door> doors = new ArrayList<>();
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
@@ -95,12 +100,11 @@ class FortAggregateWriteTest extends RepositoryTest {
         firstDoor = fortId * 10;
         secondDoor = firstDoor + 1;
         final UUID ownerId = insertClan();
-        final Clan owner = mock(Clan.class);
         when(owner.getId()).thenReturn(registry.handleOf(ownerId));
         when(owner.getPersistentId()).thenReturn(ownerId);
+        doCallRealMethod().when(owner).saveWithResidence(any());
         when(clans.getClan(registry.handleOf(ownerId))).thenReturn(owner);
         bind(ClanTable.class, ClanTable::getInstance, clans);
-        final FortData forts = mock(FortData.class);
         final FortTemplate template = new FortTemplate(fortId, FORT_NAME, 0, List.of(), List.of());
         when(forts.getForts()).thenReturn(List.of(template));
         when(forts.getFort(fortId)).thenReturn(template);
@@ -240,6 +244,31 @@ class FortAggregateWriteTest extends RepositoryTest {
                     () -> WorldPartition.writeBehind().hasUnsavedChanges(fort.getPersistentId()));
 
             assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
+    class SetOwner {
+        /** The owner column is unique, and nobody saves the fort that was lost before the one that is taken. */
+        @Test
+        void setOwner_shouldSaveTheFortTheClanLostBeforeWithTheOneItTakes() {
+            bind(FortSiegeManager.class, FortSiegeManager::getInstance, mock(FortSiegeManager.class));
+            final int otherId = FORT_IDS.incrementAndGet();
+            final FortTemplate template = new FortTemplate(otherId, FORT_NAME, 0, List.of(), List.of());
+            when(forts.getForts()).thenReturn(List.of(template));
+            when(forts.getFort(otherId)).thenReturn(template);
+            WorldLoopExtension.runInPass(manager::loadInstances);
+            final Fort other = WorldLoopExtension.callInPass(() -> manager.getFortById(otherId));
+            WorldLoopExtension.runInPass(other::activateInstance);
+
+            WorldLoopExtension.runInPass(fort::removeOwner);
+            WorldLoopExtension.runInPass(() -> other.setOwner(owner, false));
+            WorldLoopExtension.runInPass(() ->
+                    WorldPartition.writeBehind().save(other.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertStoredAsMemoryHolds();
+            assertThat(stateRows.findById(otherId).orElseThrow().ownerClanId()).isEqualTo(owner.getPersistentId());
         }
     }
 }
