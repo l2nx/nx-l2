@@ -21,6 +21,7 @@ can follow 2,500 fighters, and the client of High Five itself has a slider for h
 - **Players:** a stranger far away in a crowd stands in combat stance and does not swing, may wear the equipment of a while ago, and may jerk a little after its speed has
   changed on the way.
 - **Load, by calculation:** 54 MB/s and 2.5 cores for a crowd that keeps its places, about 90 MB/s and 2.9 cores for one that mixes.
+  Movement comes on top and stays visible to everybody: about 109 MB/s and 7 cores when everybody walks every 4 s, a guess the load run has to check.
 - **Data, API, other repositories:** none.
 
 ## Out of scope

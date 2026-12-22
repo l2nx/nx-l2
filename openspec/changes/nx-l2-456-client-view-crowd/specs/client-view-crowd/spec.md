@@ -21,6 +21,7 @@ Which objects a client knows, and how often a changed state is sent, is not deci
 | Equipment, title, visual effects, speed                                 | A far viewer learns a new appearance later                 |
 | Transformation, mount                                                   | A new shape is shown to everybody at once                  |
 | Movement, death, combat stance, PvP flag, appearing and disappearing    | A far viewer knows where a player is and whether it fights |
+| Emotes, level up, shop signs, picking up an item                        | Rare gestures and signs are shown to everybody             |
 | An event nobody has thought of                                          | An event without a rule is shown                           |
 | Who sees everything although far away                                   | the five requirements that begin with "Whole at any distance" |
 | Command channel, clan, alliance                                         | Large groups see each other like strangers                 |
@@ -31,7 +32,8 @@ Which objects a client knows, and how often a changed state is sent, is not deci
 ### Requirement: The nearest viewers see a player whole
 
 The server SHALL send every event about a shown player to its near viewers: the 400 nearest ones, by default (setting `l2nx.replication.crowd.near-viewers`). With that many viewers
-or fewer all of them are near, and this spec changes nothing. A setting above the number of players online switches the crowd rules off.
+or fewer all of them are near, and this spec changes nothing. Distances are compared in steps of 128 units: among viewers equally far by that measure any may be
+the near one. A setting above the number of players online switches the crowd rules off.
 
 #### Scenario: Not a crowd
 
@@ -55,7 +57,8 @@ The server SHALL choose the near viewers of a player again at least every 2 seco
 
 ### Requirement: A far viewer is not shown the fight of strangers
 
-The server SHALL NOT send a far viewer the hits of the shown player, the start, launch and cancel of its casts, its turning on the spot, and its selecting or leaving a target.
+The server SHALL NOT send a far viewer the hits of the shown player, the start, launch and cancel of its casts, its turning on the spot, and its selecting or leaving a target. What
+the client draws as a cast counts as one: soulshots and spiritshots, potions, the skills of a cubic, the taking of souls.
 
 #### Scenario: Strangers fight far away
 
@@ -64,7 +67,7 @@ The server SHALL NOT send a far viewer the hits of the shown player, the start, 
 
 ### Requirement: A far viewer learns a new appearance later
 
-The server SHALL send a far viewer a changed appearance (equipment, colours, title, visual effects, and the speed of running and attacking) only when it becomes a near viewer or
+The server SHALL send a far viewer a changed appearance (equipment, colours, title, visual effects, and the speed of running, attacking and casting) only when it becomes a near viewer or
 begins to see the player whole for another reason, and then at once. If the appearance is the one the viewer already has, nothing SHALL be sent.
 
 #### Scenario: New armour, seen later
@@ -88,13 +91,23 @@ The server SHALL send a transformation and its end, and mounting and dismounting
 
 ### Requirement: A far viewer knows where a player is and whether it fights
 
-The server SHALL send a far viewer at once: appearing and disappearing, invisibility included; start, stop and correction of a movement, and a teleport; the movement of a rush, a jump
-or a knock back; death, resurrection, sitting down and getting up; begin and end of the combat stance; PvP flag, karma and every other relation that says who may be attacked.
+The server SHALL send a far viewer at once: appearing and disappearing, invisibility included; start, stop and correction of a movement, the change between walking and running, and a teleport; the movement of a rush, a jump
+or a knock back; death, feigned death, resurrection, sitting down and getting up; begin and end of the combat stance; PvP flag, karma and every other relation that says who may be attacked.
 
 #### Scenario: A far fight ends
 
 - **WHEN** a player far from the viewer walks to an enemy, fights and dies
 - **THEN** the viewer sees it walk, stand in combat stance and fall
+
+### Requirement: Rare gestures and signs are shown to everybody
+
+The server SHALL send every viewer the emotes of a player, its level up, the sign of its private store or workshop, its picking up of an item, and the message that it has enchanted
+an item to a high level. They are too rare to matter for the load.
+
+#### Scenario: A shop in a full town
+
+- **WHEN** a player whom 600 clients see opens a private store
+- **THEN** all 600 see its sign
 
 ### Requirement: An event without a rule is shown
 
@@ -125,7 +138,8 @@ The server SHALL show the members of a party whole to each other.
 
 ### Requirement: Whole at any distance: the attacker
 
-The server SHALL show a player whole to a viewer whom this player has attacked, with a hit or a skill, in the last 15 seconds, the time of the combat stance.
+The server SHALL show a player whole to a viewer whom this player or its summon has attacked, with a hit or a skill, for at least 15 seconds from the last attack, the time of the
+combat stance. It ends when the near viewers are chosen the next time after that.
 
 #### Scenario: An archer far away
 
@@ -134,7 +148,8 @@ The server SHALL show a player whole to a viewer whom this player has attacked, 
 
 ### Requirement: Whole at any distance: what is aimed at the viewer
 
-The server SHALL send a far viewer each hit and cast that is aimed at it, and each cast on an area it stands in, whoever it comes from.
+The server SHALL send a far viewer each hit and cast that is aimed at it, and each cast on an area it stands in, whoever it comes from. For the start of a cast the area is
+the one around its target at that moment; the launch goes to those the skill reaches.
 
 #### Scenario: A far healer
 
@@ -170,7 +185,7 @@ The server SHALL send every event about an NPC, an epic boss included, to all of
 
 ### Requirement: A summon is shown like its owner
 
-The server SHALL show a pet or another summon whole to its near viewers and to everybody who sees its owner whole; for all others the rules of a far viewer apply to it.
+The server SHALL show a pet or another summon whole to everybody who sees its owner whole; for all others the rules of a far viewer apply to it, wherever it stands.
 
 #### Scenario: The pet of a stranger
 
