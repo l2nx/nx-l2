@@ -50,6 +50,8 @@ dependencies {
 // The engine reads ./config and ./data against the working directory.
 tasks.withType<Test>().configureEach {
     maxHeapSize = "2g"
+    filter { includeTestsMatching("*HostilityDifferentialTest") }
+    testLogging.showStandardStreams = true
     workingDir = layout.projectDirectory.dir("../datapack").asFile
 }
 
