@@ -22,42 +22,79 @@ import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ItemSkillsTemplateTest {
-    /** A queued skill would run later without the potion being taken. */
-    @ParameterizedTest(name = "casting: {0}")
-    @ValueSource(booleans = {true, false})
-    void onItemUse_shouldNotQueueTheSkillOfAPotion_whileThePlayerCasts(boolean casting) {
-        final Skill skill = mock(Skill.class);
-        when(skill.checkCondition(any(), any(), anyBoolean())).thenReturn(true);
-        final SkillHolder holder = mock(SkillHolder.class);
-        when(holder.getSkill()).thenReturn(skill);
-        final Item potion = mock(Item.class, RETURNS_DEEP_STUBS);
-        when(potion.isPotion()).thenReturn(true);
-        when(potion.getTemplate().getDefaultAction()).thenReturn(ActionType.SKILL_REDUCE);
-        when(potion.getTemplate().hasImmediateEffect()).thenReturn(true);
-        when(potion.getEtcItem().getSkills()).thenReturn(new SkillHolder[] {holder});
-        final Player player = mock(Player.class, RETURNS_DEEP_STUBS);
+    private static final int SCROLL = 1538;
+
+    private final Player player = mock(Player.class, RETURNS_DEEP_STUBS);
+    private final Item item = mock(Item.class, RETURNS_DEEP_STUBS);
+
+    @BeforeEach
+    void playerHoldsAPotion() {
         when(player.isPlayer()).thenReturn(true);
-        when(player.isCastingNow()).thenReturn(casting);
         when(player.destroyItem(any(), anyInt(), anyLong(), any(), anyBoolean()))
                 .thenReturn(true);
-        when(player.useMagic(skill, false, false)).thenReturn(true);
+        when(item.isPotion()).thenReturn(true);
+        when(item.getTemplate().getDefaultAction()).thenReturn(ActionType.SKILL_REDUCE);
+        when(item.getTemplate().hasImmediateEffect()).thenReturn(true);
+    }
 
-        final boolean used =
-                WorldLoopExtension.callInPass(() -> new ItemSkillsTemplate().onItemUse(player, potion, false));
+    /** What the handler takes itself is not queued behind a cast; the skill of a scroll takes the scroll, so it is. */
+    @ParameterizedTest(
+            name = "casting {0}, the skill takes the item {1}: skill asked for {2} times, item taken {3} times")
+    @CsvSource({"false, false, 1, 1", "true, false, 0, 0", "true, true, 1, 0"})
+    void onItemUse_shouldQueueOnlyWhatPaysWhenItRuns(boolean casting, boolean paysItself, int asked, int taken) {
+        final Skill skill = skill(paysItself ? SCROLL : 0);
+        holds(skill);
+        when(player.isCastingNow()).thenReturn(casting);
+        when(player.useMagic(skill, false, false)).thenReturn(!casting);
 
-        assertThat(used).isEqualTo(!casting);
-        verify(player, times(casting ? 0 : 1)).useMagic(skill, false, false);
-        verify(player, times(casting ? 0 : 1)).destroyItem(any(), anyInt(), eq(1L), any(), anyBoolean());
+        use();
+
+        verify(player, times(asked)).useMagic(skill, false, false);
+        verify(player, times(taken)).destroyItem(any(), anyInt(), eq(1L), any(), anyBoolean());
+    }
+
+    @Test
+    void onItemUse_shouldTakeACocktail_whoseSecondSkillWaitsForTheFirst() {
+        final Skill first = skill(0);
+        final Skill second = skill(0);
+        holds(first, second);
+        when(player.useMagic(first, false, false)).thenReturn(true);
+
+        assertThat(use()).isTrue();
+
+        verify(player).destroyItem(any(), anyInt(), eq(1L), any(), anyBoolean());
+    }
+
+    private boolean use() {
+        return WorldLoopExtension.callInPass(() -> new ItemSkillsTemplate().onItemUse(player, item, false));
+    }
+
+    private static Skill skill(int takes) {
+        final Skill skill = mock(Skill.class);
+        when(skill.checkCondition(any(), any(), anyBoolean())).thenReturn(true);
+        when(skill.getItemConsumeId()).thenReturn(takes);
+        return skill;
+    }
+
+    private void holds(Skill... skills) {
+        final SkillHolder[] holders = new SkillHolder[skills.length];
+        for (int i = 0; i < skills.length; i++) {
+            holders[i] = mock(SkillHolder.class);
+            when(holders[i].getSkill()).thenReturn(skills[i]);
+        }
+        when(item.getEtcItem().getSkills()).thenReturn(holders);
     }
 }
