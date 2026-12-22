@@ -1664,6 +1664,12 @@ public class ClanHallManager extends Merchant {
                     return;
                 }
 
+                // The page stays open when the rent ends.
+                final ClanHallFunction support = getClanHall().getFunction(ClanHall.FUNC_SUPPORT);
+                if ((support == null) || (support.getLevel() == 0)) {
+                    return;
+                }
+
                 setTarget(player);
                 Skill skill;
                 if (val.isEmpty()) {
@@ -1693,14 +1699,6 @@ public class ClanHallManager extends Merchant {
                                 sendHtmlMessage(player, html);
                                 return;
                             }
-                        }
-
-                        if (getClanHall().getFunction(ClanHall.FUNC_SUPPORT) == null) {
-                            return;
-                        }
-
-                        if (getClanHall().getFunction(ClanHall.FUNC_SUPPORT).getLevel() == 0) {
-                            return;
                         }
 
                         final HtmlDialog html = new HtmlDialog(getObjectId());
