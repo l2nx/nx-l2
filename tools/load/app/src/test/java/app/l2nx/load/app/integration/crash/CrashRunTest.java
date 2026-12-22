@@ -51,8 +51,11 @@ import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -453,6 +456,9 @@ class CrashRunTest {
                 .orElseThrow();
         comeBack(loop, bots, returning, journal, duties, round);
         traders = traders.stream().filter(name -> !name.equals(returning)).collect(Collectors.toSet());
+        if (!round.lateCommits()) {
+            leaveAndComeBackAfterMoves(connection, loop, bots, journal, duties, round);
+        }
         TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 3 + random.nextLong(SAVE_WINDOW.toMillis()));
         try {
             await(
@@ -531,7 +537,7 @@ class CrashRunTest {
     /** Some bots open a store and log out with it, and their characters go on selling. */
     private void leaveAsTraders(Connection connection, EventLoop loop, List<CrashBot> bots) throws Exception {
         // The owners of the pets stay, or nobody might use one.
-        final List<CrashBot> leaving = new ArrayList<>(bots.stream()
+        final List<CrashBot> leaving = new ArrayList<>(playing(loop, bots).stream()
                 .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS)
                 .toList());
         // The crafter always goes when it is there: the next start has to put its workshop back.
@@ -597,6 +603,13 @@ class CrashRunTest {
         if (round.lateCommits()) {
             assertThat(login).as("the login of %s", owner).isLessThan(LOGIN_LIMIT);
         }
+        playAgain(loop, bots, bot, journal, duties, round);
+        return bot;
+    }
+
+    private static void playAgain(
+            EventLoop loop, List<CrashBot> bots, CrashBot bot, Journal journal, Duties duties, Round round)
+            throws Exception {
         bots.add(bot);
         final List<CrashBot> present = playing(loop, bots);
         loop.submit(() -> {
@@ -604,7 +617,6 @@ class CrashRunTest {
                     bot.play(present, journal, duties, round);
                 })
                 .sync();
-        return bot;
     }
 
     /**
@@ -614,7 +626,7 @@ class CrashRunTest {
     private void comeBackWhileSavesFail(
             Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
             throws Exception {
-        final CrashBot leaving = bots.stream()
+        final CrashBot leaving = playing(loop, bots).stream()
                 .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS)
                 .findFirst()
                 .orElseThrow();
@@ -625,7 +637,6 @@ class CrashRunTest {
                 awaitLate("a late exchange of " + leaving.account(), () -> LateCommits.isExchangeLate(connection));
         loop.submit(leaving::leaveNow).sync();
         leaving.stopped().get(LateCommits.EXCHANGE_COMMIT.toSeconds(), TimeUnit.SECONDS);
-        bots.remove(leaving);
         final CrashBot back = comeBack(loop, bots, leaving.account(), journal, duties, round);
         assertThat(Duration.ofNanos(back.gameEnteredAt() - notYetLate))
                 .as("from the late exchange to the login of %s, which has to come before it commits", back.account())
@@ -695,14 +706,18 @@ class CrashRunTest {
     }
 
     private static List<CrashBot> playing(EventLoop loop, List<CrashBot> bots) throws Exception {
-        return loop.submit(() ->
-                        bots.stream().filter(bot -> !bot.hasLeftAsTrader()).toList())
+        return loop.submit(() -> bots.stream().filter(bot -> !bot.hasLeft()).toList())
                 .get();
     }
 
     private CrashBot join(EventLoop loop, String name) throws Exception {
+        return join(loop, name, () -> {});
+    }
+
+    private CrashBot join(EventLoop loop, String name, Runnable whenChoosingCharacter) throws Exception {
         final CrashBot bot =
                 new CrashBot(loop, name, clanOf(names.indexOf(name)), random.split(), items, isCrafter(name));
+        bot.whenChoosingCharacter(whenChoosingCharacter);
         bot.enter(protocol(servers.loginPort(), servers.serverId())).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         return bot;
     }
@@ -876,6 +891,199 @@ class CrashRunTest {
         });
     }
 
+    /** Who leaves in the moment an item has moved is back at once, with exactly the bag its client saw last. */
+    private void leaveAndComeBackAfterMoves(
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
+        for (Consumer<CrashBot> moment :
+                List.<Consumer<CrashBot>>of(CrashBot::leaveOnceItGave, CrashBot::leaveOnceItGot)) {
+            final CrashBot leaving = pick(loop, bots, 1).getFirst();
+            loop.submit(() -> moment.accept(leaving)).sync();
+            await(
+                    leaving.account() + " has left after a move",
+                    () -> leaving.stopped().isDone());
+            playAgain(loop, bots, returnWithBag(loop, leaving, () -> {}), journal, duties, round);
+        }
+
+        final List<CrashBot> partners = atRest(loop, bots);
+        loop.submit(() -> partners.forEach(CrashBot::leaveAfterExchange)).sync();
+        exchange(
+                loop,
+                partners,
+                () -> partners.stream().allMatch(bot -> bot.stopped().isDone()));
+        for (CrashBot leaving : partners) {
+            playAgain(loop, bots, returnWithBag(loop, leaving, () -> {}), journal, duties, round);
+        }
+
+        beReplacedAfterExchange(loop, bots, journal, duties, round);
+        sendMailToOneWhoLeaves(loop, bots, journal, duties, round);
+        sendMailToOneWhoEnters(loop, bots, journal, duties, round);
+        followFreight(connection, loop, bots, journal, duties, round);
+    }
+
+    /** The login server refuses the second client and has the first one thrown out; the second one tries until it is in. */
+    private void beReplacedAfterExchange(
+            EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round) throws Exception {
+        final List<CrashBot> partners = atRest(loop, bots);
+        final CrashBot first = partners.getFirst();
+        loop.submit(first::awaitExchange).sync();
+        exchange(loop, partners, () -> loop.submit(first::hasExchanged).get());
+        loop.submit(first::isReplaced).sync();
+        final AtomicReference<CrashBot> second = new AtomicReference<>();
+        await("a second client plays " + first.account(), () -> {
+            try {
+                second.set(join(loop, first.account()));
+                return true;
+            } catch (ExecutionException refused) {
+                return false;
+            }
+        });
+        await(
+                "the first client of " + first.account() + " is out",
+                () -> first.stopped().isDone());
+        assertSameBag(first, second.get());
+        playAgain(loop, bots, second.get(), journal, duties, round);
+        loop.submit(partners.getLast()::wakeUp).sync();
+    }
+
+    private void sendMailToOneWhoLeaves(
+            EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round) throws Exception {
+        final List<CrashBot> partners = atRest(loop, bots);
+        final CrashBot sender = withAnItem(partners);
+        final CrashBot receiver =
+                partners.stream().filter(bot -> bot != sender).findFirst().orElseThrow();
+        loop.submit(() -> {
+                    sender.mailTo(receiver, journal);
+                    receiver.leaveNow();
+                })
+                .sync();
+        await(receiver.account() + " has left", () -> receiver.stopped().isDone());
+        receiveAndPlay(loop, bots, sender, returnWithBag(loop, receiver, () -> {}), journal, duties, round);
+    }
+
+    private void sendMailToOneWhoEnters(
+            EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round) throws Exception {
+        final List<CrashBot> partners = atRest(loop, bots);
+        final CrashBot sender = withAnItem(partners);
+        final CrashBot receiver =
+                partners.stream().filter(bot -> bot != sender).findFirst().orElseThrow();
+        loop.submit(receiver::leaveNow).sync();
+        await(receiver.account() + " has left", () -> receiver.stopped().isDone());
+        final CrashBot back = returnWithBag(loop, receiver, () -> sender.mailTo(receiver, journal));
+        receiveAndPlay(loop, bots, sender, back, journal, duties, round);
+    }
+
+    private void receiveAndPlay(
+            EventLoop loop,
+            List<CrashBot> bots,
+            CrashBot sender,
+            CrashBot receiver,
+            Journal journal,
+            Duties duties,
+            Round round)
+            throws Exception {
+        await(
+                "an answer to the mail of " + sender.account(),
+                () -> !loop.submit(sender::waitsForMail).get());
+        receive(loop, receiver, loop.submit(sender::mailed).get(), journal);
+        playAgain(loop, bots, receiver, journal, duties, round);
+        loop.submit(sender::wakeUp).sync();
+    }
+
+    /** The sender goes over to the other character of its account, which must find the freight. */
+    private void followFreight(
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
+        final CrashBot sender = atRest(loop, bots, 1).getFirst();
+        final long toldBefore = loop.submit(sender::freightTold).get();
+        await(sender.account() + " sends freight", () -> {
+            if (loop.submit(sender::freightTold).get() > toldBefore) {
+                return true;
+            }
+            loop.submit(() -> {
+                        if (sender.isIdle()) {
+                            sender.sendFreight();
+                        }
+                    })
+                    .sync();
+            TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
+            return false;
+        });
+        loop.submit(sender::leaveNow).sync();
+        await(sender.account() + " has left", () -> sender.stopped().isDone());
+        final TownClient receiver = new TownClient(loop, sender.account(), null, 1);
+        receiver.enter(protocol(servers.loginPort(), servers.serverId()))
+                .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+        assertShelvesShown(
+                connection,
+                List.of(receiver),
+                Window.FREIGHT_WITHDRAW,
+                "FREIGHT",
+                client -> receiverOf(client.account()));
+        leave(receiver);
+        playAgain(loop, bots, returnWithBag(loop, sender, () -> {}), journal, duties, round);
+    }
+
+    /** @param whenChoosingCharacter run while the server loads the character */
+    private CrashBot returnWithBag(EventLoop loop, CrashBot left, Runnable whenChoosingCharacter) throws Exception {
+        final CrashBot back = join(loop, left.account(), whenChoosingCharacter);
+        assertSameBag(left, back);
+        return back;
+    }
+
+    private static void assertSameBag(CrashBot before, CrashBot after) throws InterruptedException {
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+        assertThat(counts(after.bag()))
+                .as("the bag of %s after the login, expected as its client saw it before", after.account())
+                .isEqualTo(counts(before.bag()));
+    }
+
+    /** Asks again, for one of the two may think better of it. */
+    private static void exchange(EventLoop loop, List<CrashBot> partners, Callable<Boolean> done) throws Exception {
+        final CrashBot asking = partners.getFirst();
+        final CrashBot asked = partners.getLast();
+        await(asking.account() + " and " + asked.account() + " exchange", () -> {
+            if (done.call()) {
+                return true;
+            }
+            loop.submit(() -> {
+                        if (asking.isIdle() && asked.isIdle() && !asking.hasLeft() && !asked.hasLeft()) {
+                            asking.requestTradeWith(asked);
+                        }
+                    })
+                    .sync();
+            TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
+            return done.call();
+        });
+    }
+
+    private List<CrashBot> atRest(EventLoop loop, List<CrashBot> bots) throws Exception {
+        return atRest(loop, bots, 2);
+    }
+
+    private List<CrashBot> atRest(EventLoop loop, List<CrashBot> bots, int count) throws Exception {
+        final List<CrashBot> picked = pick(loop, bots, count);
+        loop.submit(() -> picked.forEach(CrashBot::rest)).sync();
+        await(
+                "the bots come to rest",
+                () -> loop.submit(() -> picked.stream().allMatch(CrashBot::isIdle))
+                        .get());
+        return picked;
+    }
+
+    /** Not the owners of pets, whose pet would go with them, nor the crafter. */
+    private List<CrashBot> pick(EventLoop loop, List<CrashBot> bots, int count) throws Exception {
+        final List<CrashBot> picked = new ArrayList<>(playing(loop, bots).stream()
+                .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS && !isCrafter(bot.account()))
+                .toList());
+        while (picked.size() > count) {
+            picked.remove(random.nextInt(picked.size()));
+        }
+        assertThat(picked).as("bots that may leave").hasSize(count);
+        return picked;
+    }
+
     /** For the server both hold the item then, until it learns that the mail was sent; the saves of the round follow. */
     private void receiveBeforeTheSenderIsTold(
             Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal) throws Exception {
@@ -885,16 +1093,7 @@ class CrashRunTest {
         LateCommits.delayMailOf(connection, sender.account());
         loop.submit(() -> sender.mailTo(receiver, journal)).sync();
         final int mailed = loop.submit(sender::mailed).get();
-        await("the late mail of " + sender.account(), () -> {
-            loop.submit(receiver::askForReceived).sync();
-            TimeUnit.MILLISECONDS.sleep(MAIL_LIST_PAUSE.toMillis());
-            return letterOf(receiver, mailed).isPresent();
-        });
-        final Letter letter = letterOf(receiver, mailed).orElseThrow();
-        loop.submit(() -> receiver.takeItemsOf(letter, journal)).sync();
-        await(
-                receiver.account() + " has the item of the late mail",
-                () -> receiver.bag().values().stream().anyMatch(item -> item.templateId() == mailed));
+        receive(loop, receiver, mailed, journal);
         assertThat(loop.submit(sender::waitsForMail).get())
                 .as("%s took the item before %s was told that the mail was sent", receiver.account(), sender.account())
                 .isTrue();
@@ -905,6 +1104,20 @@ class CrashRunTest {
         await(
                 sender.account() + " no longer sees the item it sent",
                 () -> sender.bag().values().stream().noneMatch(item -> item.templateId() == mailed));
+    }
+
+    /** The bot does not play. */
+    private static void receive(EventLoop loop, CrashBot receiver, int mailed, Journal journal) throws Exception {
+        await("a mail with item " + mailed + " for " + receiver.account(), () -> {
+            loop.submit(receiver::askForReceived).sync();
+            TimeUnit.MILLISECONDS.sleep(MAIL_LIST_PAUSE.toMillis());
+            return letterOf(receiver, mailed).isPresent();
+        });
+        final Letter letter = letterOf(receiver, mailed).orElseThrow();
+        loop.submit(() -> receiver.takeItemsOf(letter, journal)).sync();
+        await(
+                receiver.account() + " has the item of the mail",
+                () -> receiver.bag().values().stream().anyMatch(item -> item.templateId() == mailed));
     }
 
     private static Optional<Letter> letterOf(CrashBot receiver, int templateId) {

@@ -134,12 +134,17 @@ final class CrashBot extends StoreClient {
     /** Until the store closes, 0 without one. */
     private int storeTurns;
 
+    private boolean resting;
     private boolean leavesNow;
+    private boolean leavesAfterExchange;
+    private boolean leavesOnceItGave;
+    private boolean leavesOnceItGot;
+    private Runnable whenChoosingCharacter = () -> {};
     private boolean leavesAsTrader;
     private boolean wellStocked;
     private boolean tradersStore;
     private volatile Map<Integer, HeldItem> bagWithStore = Map.of();
-    private boolean leftAsTrader;
+    private boolean left;
     private Deposit deposit;
     /** The template of the item in the last mail. */
     private int mailed;
@@ -179,6 +184,9 @@ final class CrashBot extends StoreClient {
             gameEnteredAt = System.nanoTime();
         }
         super.stateChanged(state);
+        if (state == LoadBotState.CHARACTER_SELECT) {
+            whenChoosingCharacter.run();
+        }
     }
 
     /**
@@ -194,6 +202,88 @@ final class CrashBot extends StoreClient {
         leavesNow = true;
         errand.clear();
         storeTurns = Math.min(storeTurns, 1);
+        if (isFree()) {
+            goOut();
+        }
+    }
+
+    private void goOut() {
+        left = true;
+        leave();
+    }
+
+    /** Called on the event loop. It ends what it is doing and starts nothing new, but answers requests to trade. */
+    void rest() {
+        resting = true;
+    }
+
+    /** Called on the event loop. */
+    void wakeUp() {
+        resting = false;
+    }
+
+    /** Called on the event loop. */
+    boolean isIdle() {
+        return resting && isFree();
+    }
+
+    private boolean isFree() {
+        return trade == null
+                && tradeRequester == 0
+                && deposit == null
+                && !mailUnanswered
+                && takeBack == null
+                && storeTurns == 0
+                && !isSeated()
+                && errand.isEmpty();
+    }
+
+    /** Called on the event loop. The bot leaves in the moment its client has seen the next exchange through. */
+    void leaveAfterExchange() {
+        awaitExchange();
+        leavesAfterExchange = true;
+    }
+
+    /** Called on the event loop. */
+    void awaitExchange() {
+        expected.clear();
+        exchangeArrived = false;
+        exchangeSuccessful = false;
+    }
+
+    /** Called on the event loop. Since {@link #awaitExchange}: the server says so, and what the partner gave is in the bag. */
+    boolean hasExchanged() {
+        return exchangeSuccessful && expected.isEmpty() && trade == null;
+    }
+
+    /** Called on the event loop. The bot leaves once an item that does not stack has left its bag, on whatever way. */
+    void leaveOnceItGave() {
+        leavesOnceItGave = true;
+    }
+
+    /** Called on the event loop. The same for an item that has come. */
+    void leaveOnceItGot() {
+        leavesOnceItGot = true;
+    }
+
+    /** Called on the event loop of a bot that rests. */
+    void requestTradeWith(CrashBot partner) {
+        write(out -> out.writeByte(TRADE_REQUEST).writeIntLE(partner.objectId()));
+    }
+
+    /** Called on the event loop of a bot that rests. */
+    void sendFreight() {
+        visitFreightMerchant();
+    }
+
+    /** Called on the event loop. Another client plays the character now. */
+    void isReplaced() {
+        left = true;
+    }
+
+    /** Before {@link #enter}. Run on the event loop right after the client has asked for its character. */
+    void whenChoosingCharacter(Runnable action) {
+        whenChoosingCharacter = action;
     }
 
     /** Called on the event loop, once all bots are in the world. */
@@ -233,8 +323,8 @@ final class CrashBot extends StoreClient {
     }
 
     /** Called on the event loop. */
-    boolean hasLeftAsTrader() {
-        return leftAsTrader;
+    boolean hasLeft() {
+        return left;
     }
 
     /** Called on the event loop. */
@@ -247,7 +337,7 @@ final class CrashBot extends StoreClient {
     }
 
     private void turn() {
-        if (!playing || leftAsTrader || stopped().isDone()) {
+        if (!playing || left || stopped().isDone()) {
             return;
         }
         if (deposit != null || mailUnanswered) {
@@ -271,8 +361,7 @@ final class CrashBot extends StoreClient {
         } else if (isSeated()) {
             standUp();
         } else if (leavesNow) {
-            playing = false;
-            leave();
+            goOut();
             return;
         } else if (!errand.isEmpty()) {
             errand.poll().run();
@@ -292,6 +381,9 @@ final class CrashBot extends StoreClient {
     }
 
     private void act() {
+        if (resting) {
+            return;
+        }
         final List<Duty> left = duties.left();
         if (duties.isTradersFirst() && random.nextBoolean()) {
             visitStore();
@@ -633,7 +725,7 @@ final class CrashBot extends StoreClient {
             return;
         }
         if (tradersStore) {
-            leftAsTrader = true;
+            left = true;
             logOutWithStore();
         } else if (crafter) {
             closeWorkshop();
@@ -1033,6 +1125,14 @@ final class CrashBot extends StoreClient {
             case PET_ITEM_LIST -> petBagChanged(() -> replace(petBag, own));
             case PET_INVENTORY_UPDATE -> petBagChanged(() -> update(petBag, own));
             default -> {}
+        }
+        final Set<Integer> held = templates(bag());
+        if (!left
+                && !leavesNow
+                && (leavesAfterExchange && hasExchanged()
+                        || leavesOnceItGave && !held.containsAll(heldBefore)
+                        || leavesOnceItGot && !heldBefore.containsAll(held))) {
+            leaveNow();
         }
     }
 
