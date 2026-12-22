@@ -10,6 +10,7 @@ import app.l2nx.load.app.scenario.LoginStormLoadScenario;
 import app.l2nx.load.protocol.c621.C621Settings;
 import app.l2nx.load.protocol.p267.P267Protocol;
 import app.l2nx.load.protocol.p557.P557Protocol;
+import app.l2nx.load.run.LoadRun;
 import java.net.InetSocketAddress;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -23,6 +24,11 @@ public class LoadApplication {
     public static void main(String[] args) {
         // The command is done once the context has started; the exit code carries the gate verdict.
         System.exit(SpringApplication.exit(SpringApplication.run(LoadApplication.class, args)));
+    }
+
+    @Bean
+    LoadRun loadRun() {
+        return new LoadRun();
     }
 
     @Bean
