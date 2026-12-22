@@ -253,9 +253,9 @@ app.l2nx.highfive.<slice>
   layer with no logic of its own, and a named interface on `item/repository` would open its row records and every
   repository in it.
 - **Another slice is used only through its root API.**
-- **A root may be a class of static methods** while the slice only reads and changes its own component and depends on nothing else
-  (`EnchantWindows`). As soon as it needs a data table, a repository, the clock or another slice it is a bean, and legacy code reaches it over a
-  bridge, as with `ChatService`.
+- **A root may be a class of static methods** while the slice only reads and changes its own component (`EnchantWindows`). It may read `World` and send view
+  events about its component. As soon as it needs a data table, a repository, the clock or another feature it is a bean, and legacy code reaches it over a
+  bridge, as with `ChatService` and `Hennas`.
 
 #### Ports
 
