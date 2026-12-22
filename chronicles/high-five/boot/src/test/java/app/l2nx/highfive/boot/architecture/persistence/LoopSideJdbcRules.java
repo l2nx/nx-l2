@@ -50,8 +50,7 @@ final class LoopSideJdbcRules {
     /** Classes of the game package, or their methods as {@code Class#method}, that run off the loop by design. */
     static final Map<String, String> OFF_LOOP_BY_DESIGN = Map.of(
             "app.l2nx.highfive.character.CharacterLoader",
-            "the read and the online and offline marks of a character load run only inside work handed to"
-                    + " BackgroundQueries",
+            "the read of a character load runs only inside work handed to BackgroundQueries",
             "app.l2nx.highfive.login.LoginService#storeCommand",
             "called only inside the off-loop transaction of the game record the command belongs to",
             "app.l2nx.highfive.vitality.Recommendations#resetStored",

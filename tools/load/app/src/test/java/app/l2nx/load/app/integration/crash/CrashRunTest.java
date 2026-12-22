@@ -175,9 +175,6 @@ class CrashRunTest {
     private static final Pattern LOST_CONNECTION =
             Pattern.compile(".*Application exception overridden by rollback exception.*");
 
-    /** Waits for the row of a character whose last save commits late, like the save tried again. */
-    private static final String LOST_ONLINE_MARK = ".*Online status OFFLINE of character %s not written.*";
-
     /** Spring's own line about the same save. */
     private static final Pattern LOST_COMMIT = Pattern.compile(".*Commit exception overridden by rollback exception.*");
 
@@ -196,8 +193,6 @@ class CrashRunTest {
     private CommitStream commits;
     /** Whose character the server has to put back into the world at its next start. */
     private Set<String> traders = Set.of();
-    /** Who left while its save failed, the only one whose online mark may be lost. */
-    private UUID leftWhileSavesFailed;
 
     /** The one of them with more goods than the others buy. */
     private String keptTrader;
@@ -690,7 +685,6 @@ class CrashRunTest {
         final CrashBot secondMember = others.get(1);
 
         final UUID characterId = characterId(connection, leaving.account());
-        leftWhileSavesFailed = characterId;
         final long failedBefore = failedSaves(round.name(), characterId);
         LateCommits.delayExchangeOf(connection, leaving.account());
         requestTrade(loop, leaving, partner, ownItems);
@@ -1752,11 +1746,7 @@ class CrashRunTest {
         assertThat(errors.get(true)).as("late commits in %s", phase).isNotEmpty();
         assertThat(errors.get(false))
                 .as("errors of the game server in %s", phase)
-                .allMatch(line -> Stream.of(
-                                FAILED_SAVE,
-                                FAILED_MAIL,
-                                LOST_CONNECTION,
-                                Pattern.compile(LOST_ONLINE_MARK.formatted(leftWhileSavesFailed)))
+                .allMatch(line -> Stream.of(FAILED_SAVE, FAILED_MAIL, LOST_CONNECTION)
                         .anyMatch(expected -> expected.matcher(line).matches()));
         assertThat(failedWithTheirConnectionIntact(errors.get(false)))
                 .as("mails that failed with their connection intact in %s", phase)

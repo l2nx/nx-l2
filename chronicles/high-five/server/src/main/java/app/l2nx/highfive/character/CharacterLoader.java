@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.character;
 
-import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -19,9 +18,6 @@ import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.character.model.OnlineStatus;
-import java.sql.SQLException;
-import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,26 +26,20 @@ import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** The online mark commits with the read, before the player exists, so the logout save never commits before it. */
 @Slf4j
 @Component
 public class CharacterLoader {
-    static final int READ_RETRIES = 3;
-    private static final String SERIALIZATION_FAILURE = "40001";
-
     private final StoredCharacterRepository rows;
     private final CharacterParts parts;
     private final IdentityRegistry registry;
     private final CharInfoTable characters;
     private final BackgroundQueries queries;
     private final TransactionTemplate transactions;
-    private final Clock wallClock;
 
     public CharacterLoader(
             StoredCharacterRepository rows,
@@ -57,8 +47,7 @@ public class CharacterLoader {
             IdentityRegistry registry,
             CharInfoTable characters,
             BackgroundQueries queries,
-            PlatformTransactionManager transactionManager,
-            GameClock clock) {
+            PlatformTransactionManager transactionManager) {
         this.rows = rows;
         this.parts = parts;
         this.registry = registry;
@@ -66,7 +55,7 @@ public class CharacterLoader {
         this.queries = queries;
         this.transactions = new TransactionTemplate(transactionManager);
         this.transactions.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
-        this.wallClock = clock.wallClock();
+        this.transactions.setReadOnly(true);
     }
 
     /** The caller holds the session; every path here releases it. */
@@ -87,7 +76,7 @@ public class CharacterLoader {
                             () -> inFlight.whenIdle(
                                     DailyResetManager.OFFLINE_RESET_ID,
                                     () -> queries.run(
-                                            () -> readAndMarkOnline(characterId),
+                                            () -> readStored(characterId),
                                             WorldPartition::offer,
                                             stored -> built(characterId, accountId, client, stored, onBuilt),
                                             failure -> failed(characterId, accountId, client, failure)))));
@@ -101,7 +90,7 @@ public class CharacterLoader {
             UUID characterId, UUID accountId, GameClient client, StoredCharacter stored, Consumer<Player> onBuilt) {
         if (client.getConnectionState() != SessionState.AUTHED) {
             client.session().release();
-            discard(characterId, accountId);
+            loadEnded(characterId, accountId);
             return;
         }
         final Player player;
@@ -111,7 +100,7 @@ public class CharacterLoader {
             log.error("Character {} could not be built from its rows", characterId, e);
             client.port().emitAndClose(ServerClosed.INSTANCE);
             client.session().release();
-            discard(characterId, accountId);
+            loadEnded(characterId, accountId);
             return;
         }
         WorldPartition.loadedCharacters().loaded(characterId, player);
@@ -206,24 +195,6 @@ public class CharacterLoader {
         client.session().release();
     }
 
-    // The load ends only after the offline mark, so a waiting next load never has its online mark overtaken.
-    private void discard(UUID characterId, UUID accountId) {
-        queries.run(
-                () -> {
-                    markOffline(characterId);
-                    return characterId;
-                },
-                WorldPartition::offer,
-                done -> loadEnded(characterId, accountId),
-                failure -> {
-                    log.error(
-                            "Character {} stays marked online: its discarded load was not marked offline",
-                            characterId,
-                            failure);
-                    loadEnded(characterId, accountId);
-                });
-    }
-
     private static void loadEnded(UUID characterId, UUID accountId) {
         WorldPartition.loadedCharacters().loadEnded(characterId);
         WorldPartition.loadedGameAccounts().unpin(accountId);
@@ -233,42 +204,8 @@ public class CharacterLoader {
         return transactions.execute(status -> rows.find(characterId));
     }
 
-    StoredCharacter readAndMarkOnline(UUID characterId) {
-        for (int retry = 0; ; retry++) {
-            try {
-                return readAndMarkOnlineOnce(characterId);
-            } catch (RuntimeException e) {
-                if ((retry == READ_RETRIES) || !serializationFailure(e)) {
-                    throw e;
-                }
-                log.debug("Character {} read again after a serialization failure", characterId, e);
-            }
-        }
-    }
-
-    private StoredCharacter readAndMarkOnlineOnce(UUID characterId) {
-        return transactions.execute(status -> {
-            final StoredCharacter stored = rows.find(characterId)
-                    .orElseThrow(() -> new IllegalStateException("Character " + characterId + " has no row"));
-            rows.updateOnlineStatus(characterId, OnlineStatus.ONLINE, wallClock.instant());
-            return stored;
-        });
-    }
-
-    private static boolean serializationFailure(RuntimeException failure) {
-        if (failure instanceof PessimisticLockingFailureException) {
-            return true;
-        }
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if ((cause instanceof SQLException sql) && SERIALIZATION_FAILURE.equals(sql.getSQLState())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    void markOffline(UUID characterId) {
-        transactions.executeWithoutResult(
-                status -> rows.updateOnlineStatus(characterId, OnlineStatus.OFFLINE, wallClock.instant()));
+    private StoredCharacter readStored(UUID characterId) {
+        return read(characterId)
+                .orElseThrow(() -> new IllegalStateException("Character " + characterId + " has no row"));
     }
 }

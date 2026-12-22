@@ -87,6 +87,8 @@ class CharacterServiceTest {
     }
 
     private void runRead() {
+        // The list looks for writes in flight on the pass after its request.
+        WorldLoopExtension.runInPass(() -> {});
         final List<Runnable> tasks = new ArrayList<>(executor);
         executor.clear();
         tasks.forEach(Runnable::run);
@@ -271,9 +273,10 @@ class CharacterServiceTest {
                                     .player(player)
                                     .parts(List.of())
                                     .build());
-                    inFlight.tryBegin(characterId);
                     service.refreshSlots(client);
-                    // The online mark of the logout, queued behind the read, begins once the save ends.
+                    // The save of the logout waits for the end of a move, so it starts after the request.
+                    inFlight.tryBegin(characterId);
+                    // A second save of the logout, queued behind the read, begins once the first one ends.
                     inFlight.whenIdle(characterId, () -> inFlight.tryBegin(characterId));
                 });
                 WorldLoopExtension.runInPass(() -> inFlight.end(characterId));

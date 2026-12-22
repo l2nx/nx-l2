@@ -19,7 +19,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.repository.character.model.Faction;
-import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -68,8 +67,6 @@ public class CharacterRepository {
         """;
     private static final String SELECT_OTHER_NAMES =
             "SELECT id, name FROM characters WHERE account_id = ? AND id <> ? ORDER BY created_at";
-    private static final String UPDATE_ONLINE_STATUS =
-            "UPDATE characters SET online_status = ?, last_access_at = ? WHERE id = ?";
     private static final String RESET_ONLINE_STATUS =
             "UPDATE characters SET online_status = 'OFFLINE' WHERE online_status <> 'OFFLINE'";
     private static final String SELECT_ALL_ACCESS = "SELECT id, name, access_level FROM characters";
@@ -78,7 +75,7 @@ public class CharacterRepository {
     private static final String SELECT_DELETE_TIMES =
             "SELECT delete_at FROM characters WHERE account_id = ? AND delete_at IS NOT NULL";
     private static final String SELECT_SUMMARIES =
-            "SELECT id, name, online_status, class_id, character_level FROM characters WHERE id IN (:ids)";
+            "SELECT id, name, class_id, character_level FROM characters WHERE id IN (:ids)";
     private static final String SELECT_ACCOUNT_ID = "SELECT account_id FROM characters WHERE id = ?";
     private static final String UPDATE_DELETE_AT = "UPDATE characters SET delete_at = ? WHERE id = ?";
     private static final String DELETE_CHARACTER = "DELETE FROM characters WHERE id = ?";
@@ -220,15 +217,6 @@ public class CharacterRepository {
         return names;
     }
 
-    public void updateOnlineStatus(UUID characterId, OnlineStatus status, Instant lastAccessAt) {
-        jdbcClient
-                .sql(UPDATE_ONLINE_STATUS)
-                .param(status.name())
-                .param(JdbcTimes.utc(lastAccessAt))
-                .param(characterId)
-                .update();
-    }
-
     /** A start after a crash finds the status of the last run. */
     public void resetOnlineStatus() {
         jdbcClient.sql(RESET_ONLINE_STATUS).update();
@@ -272,7 +260,6 @@ public class CharacterRepository {
                 .query((rs, rowNum) -> CharacterSummaryRow.builder()
                         .objectId(registry.handleOf(rs.getObject("id", UUID.class)))
                         .name(rs.getString("name"))
-                        .onlineStatus(OnlineStatus.valueOf(rs.getString("online_status")))
                         .classId(rs.getInt("class_id"))
                         .level(rs.getInt("character_level"))
                         .build())

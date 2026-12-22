@@ -115,7 +115,6 @@ public class OfflineTraderTable {
                     }
 
                     player = characterLoader.restore(stored);
-                    player.setOnlineStatus(true, false);
                     player.setOfflineStartTime(time);
                     PlayTimes.stop(player);
 
@@ -176,7 +175,6 @@ public class OfflineTraderTable {
                         BuffSales.open(player);
                     }
 
-                    player.setOnlineStatus(true, true);
                     player.restoreEffects();
                     if (!OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.isEmpty()) {
                         player.startAbnormalVisualEffect(

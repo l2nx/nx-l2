@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.character.view.WorldEntered;
@@ -360,9 +361,9 @@ public final class PlayerWorldEntry {
         }
 
         if (PlayerConfig.ENABLE_VITALITY && PlayerConfig.RECOVER_VITALITY_ON_RECONNECT) {
-            final float points =
-                    (RatesConfig.RATE_RECOVERY_ON_RECONNECT * (ClockBridge.wallMillis() - player.getLastAccess()))
-                            / 60000;
+            final float points = (RatesConfig.RATE_RECOVERY_ON_RECONNECT
+                            * (ClockBridge.wallMillis() - PlayTimes.previousAccessOf(player)))
+                    / 60000;
             if (points > 0) {
                 Vitality.recoverAway(player, points);
             }

@@ -419,8 +419,6 @@ public class Player extends Playable {
     // The game time the player left the world at for its logout; 0 while in the world or once its memory is dropped.
     private long leftWorldAt;
 
-    private long lastAccess;
-
     private ScheduledFuture<?> skillListTask;
     private ScheduledFuture<?> updateAndBroadcastStatusTask;
 
@@ -784,16 +782,6 @@ public class Player extends Playable {
     public void setOfflinePlay(boolean offlinePlay) {
         WorldPartition.assertOwner();
         this.offlinePlay = offlinePlay;
-    }
-
-    public long getLastAccess() {
-        WorldPartition.assertOwner();
-        return lastAccess;
-    }
-
-    protected void setLastAccess(long lastAccess) {
-        WorldPartition.assertOwner();
-        this.lastAccess = lastAccess;
     }
 
     public boolean isChangingClass() {
@@ -1553,7 +1541,7 @@ public class Player extends Playable {
     private final List<QuestTimer> questTimers = new ArrayList<>();
     private final List<TimerHolder<?>> timerHolders = new ArrayList<>();
 
-    /** A new character in memory only: {@link #insertRow()} is inserted before it is used. */
+    /** A new character in memory only: {@link #characterRow()} is inserted before it is used. */
     public static Player create(PlayerTemplate template, UUID accountId, String name, PlayerAppearance app) {
         WorldPartition.assertOwner();
         final Player player = new Player(template, accountId, app);
@@ -1569,14 +1557,6 @@ public class Player extends Playable {
 
         player.characterId = PlayerPersistenceManager.getInstance().characterIdOf(player.getObjectId());
         return player;
-    }
-
-    public CharacterEntity insertRow() {
-        WorldPartition.assertOwner();
-        return characterRow().toBuilder()
-                .onlineStatus(getOnlineStatus())
-                .lastAccessAt(ClockBridge.wallClock().instant())
-                .build();
     }
 
     /** @return {@code null} for a player without a client (an offline trader restored at start) */
@@ -4651,30 +4631,17 @@ public class Player extends Playable {
         });
     }
 
-    public void setOnlineStatus(boolean isOnline, boolean updateInDb) {
+    /** Whether it is in the game, with a client or without; the last saves of a server that stops say that it is not. */
+    public void setOnline(boolean online) {
         WorldPartition.assertOwner();
-        if (online != isOnline) {
-            online = isOnline;
-        }
-
-        if (updateInDb) {
-            updateOnlineStatus();
-        }
+        this.online = online;
     }
 
-    public void updateOnlineStatus() {
-        WorldPartition.assertOwner();
-        PlayerPersistenceManager.getInstance()
-                .markOnlineStatus(
-                        characterId, getOnlineStatus(), ClockBridge.wallClock().instant());
-    }
-
-    private OnlineStatus getOnlineStatus() {
-        return switch (isOnlineInt()) {
-            case 1 -> OnlineStatus.ONLINE;
-            case 2 -> OnlineStatus.DETACHED;
-            default -> OnlineStatus.OFFLINE;
-        };
+    private OnlineStatus onlineStatus() {
+        if (!online || WorldPartition.writeBehind().isLastSaves()) {
+            return OnlineStatus.OFFLINE;
+        }
+        return isInOfflineMode() ? OnlineStatus.DETACHED : OnlineStatus.ONLINE;
     }
 
     public UUID getCharacterId() {
@@ -4682,7 +4649,6 @@ public class Player extends Playable {
         return characterId;
     }
 
-    /** The row of memory, without the online status and the last access: the login and logout marks write those. */
     public CharacterEntity characterRow() {
         WorldPartition.assertOwner();
         final long savedAt = saveTime();
@@ -4750,6 +4716,8 @@ public class Player extends Playable {
                 .clanCreatePenaltyEndsAt(instantOrNull(clanCreateExpiryTime))
                 .deleteAt(instantOrNull(deleteTimer))
                 .createdAt(instantOrNull(createDate.getTimeInMillis()))
+                .onlineStatus(onlineStatus())
+                .lastAccessAt(PlayTimes.lastAccessOf(this))
                 .build();
     }
 
@@ -4797,7 +4765,6 @@ public class Player extends Playable {
         player.premiumEndsAt = stored.worldEntry().premiumEndsAt();
         player.transmogItemIds.addAll(stored.worldEntry().transmogItemIds());
         player.setName(character.name());
-        player.setLastAccess(epochMillisOrZero(character.lastAccessAt()));
 
         final PlayerStat stat = player.getStat();
         stat.setExp(character.exp());
@@ -4813,7 +4780,7 @@ public class Player extends Playable {
         player.setFame(character.fame());
         player.setPvpKills(character.pvpKills());
         player.setPkKills(character.pkKills());
-        PlayTimes.startWith(player, character.onlineTimeSeconds());
+        PlayTimes.startWith(player, character.onlineTimeSeconds(), character.lastAccessAt());
         player.setNewbie(character.newbie());
         player.setNoble(character.noble());
 
@@ -4936,7 +4903,7 @@ public class Player extends Playable {
         player.refreshOverloaded();
         player.refreshExpertisePenalty();
         player.restoreFriendList(handles(stored.friends()));
-        player.setOnlineStatus(true, false);
+        player.setOnline(true);
     }
 
     private static int handleOrZero(UUID id) {
@@ -7643,7 +7610,7 @@ public class Player extends Playable {
                 log.error("leaveWorld() called on offline character {}", this, new RuntimeException());
             }
 
-            setOnlineStatus(false, true);
+            setOnline(false);
         });
         PlayerLifecycles.guarded("attack, cast and move", this, () -> {
             online = false;

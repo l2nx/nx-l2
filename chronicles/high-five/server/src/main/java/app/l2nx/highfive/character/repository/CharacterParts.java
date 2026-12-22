@@ -297,29 +297,25 @@ public class CharacterParts {
         return rows;
     }
 
-    // The login and logout marks are no columns of the save: memory takes them from the loaded row, so they never
-    // differ.
     private AggregatePart<UUID, CharacterEntity> character(StoredCharacter stored, Player player) {
-        final CharacterEntity loaded = stored.character();
         return part(
                 "characters",
-                List.of(loaded),
-                () -> List.of(player.characterRow().toBuilder()
-                        .onlineStatus(loaded.onlineStatus())
-                        .lastAccessAt(loaded.lastAccessAt())
-                        .build()),
+                List.of(stored.character()),
+                () -> List.of(player.characterRow()),
                 CharacterEntity::id,
                 () -> characters.findById(stored.characterId()).stream().toList());
     }
 
     private <K, R> AggregatePart<K, R> part(PlayerTable<K, R> table, SavedRows saved, Player player) {
+        // Asked here: a save repeated after a failure reads off the loop.
+        final UUID characterId = player.getCharacterId();
         return AggregatePart.keyed(
                 table.name(),
                 saved.of(table),
                 () -> table.rows(player),
                 table::key,
                 new TemplatePartWriter<>(template),
-                () -> table.read(player.getCharacterId()),
+                () -> table.read(characterId),
                 () -> table.state(player));
     }
 

@@ -137,26 +137,13 @@ class CharacterRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class UpdateOnlineStatus {
-        @Test
-        void updateOnlineStatus_shouldWriteStatusAndLastAccess() {
-            final UUID id = insertCharacter();
-            final Instant lastAccess = NOW.plusSeconds(5);
-
-            repository.updateOnlineStatus(id, OnlineStatus.ONLINE, lastAccess);
-
-            assertThat(character(id))
-                    .containsEntry("online_status", "ONLINE")
-                    .containsEntry("last_access_at", JdbcTimes.utc(lastAccess));
-        }
-    }
-
-    @Nested
     class ResetOnlineStatus {
         @Test
         void resetOnlineStatus_shouldMarkEveryCharacterOffline() {
             final UUID id = insertCharacter();
-            repository.updateOnlineStatus(id, OnlineStatus.ONLINE, NOW);
+            JDBC.sql("UPDATE characters SET online_status = 'ONLINE' WHERE id = ?")
+                    .param(id)
+                    .update();
 
             repository.resetOnlineStatus();
 
@@ -222,13 +209,12 @@ class CharacterRepositoryTest extends RepositoryTest {
     @Nested
     class FindSummaries {
         @Test
-        void findSummaries_shouldReturnStatusClassAndLevelOfTheExistingCharacters() {
+        void findSummaries_shouldReturnClassAndLevelOfTheExistingCharacters() {
             final UUID id = insertCharacter();
-            repository.updateOnlineStatus(id, OnlineStatus.ONLINE, NOW);
 
             final var actual = repository.findSummaries(List.of(id, EntityIds.next()));
 
-            assertThat(actual).containsExactly(summary(registry.handleOf(id), name(id), OnlineStatus.ONLINE, 0, 1));
+            assertThat(actual).containsExactly(summary(registry.handleOf(id), name(id), 0, 1));
         }
     }
 
@@ -627,12 +613,10 @@ class CharacterRepositoryTest extends RepositoryTest {
                 .build();
     }
 
-    private static CharacterSummaryRow summary(
-            int objectId, String name, OnlineStatus onlineStatus, int classId, int level) {
+    private static CharacterSummaryRow summary(int objectId, String name, int classId, int level) {
         return CharacterSummaryRow.builder()
                 .objectId(objectId)
                 .name(name)
-                .onlineStatus(onlineStatus)
                 .classId(classId)
                 .level(level)
                 .build();

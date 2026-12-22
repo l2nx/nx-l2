@@ -5,19 +5,13 @@
 package app.l2nx.highfive.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -50,7 +44,6 @@ import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
@@ -60,10 +53,8 @@ import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,12 +69,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionSystemException;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -106,8 +94,7 @@ class CharacterLoaderTest {
             registry,
             characters,
             new BackgroundQueries(executor::add, mock(TaskScheduler.class)),
-            mock(PlatformTransactionManager.class),
-            new ManualGameClock(WorldLoopExtension.WALL_START, ZoneOffset.UTC));
+            mock(PlatformTransactionManager.class));
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);
     private final ClientPort port = mock(ClientPort.class);
@@ -199,7 +186,6 @@ class CharacterLoaderTest {
                         .containsSame(player);
                 assertThat(loading()).isFalse();
                 assertThat(accountLoaded()).isFalse();
-                verify(rows).updateOnlineStatus(eq(characterId), eq(OnlineStatus.ONLINE), any());
                 verify(session).release();
             }
         }
@@ -220,7 +206,7 @@ class CharacterLoaderTest {
         }
 
         @Test
-        void load_shouldDiscardAndMarkOfflineBeforeEndingTheLoad_whenTheSessionClosedFirst() {
+        void load_shouldBuildNothing_whenTheSessionClosedFirst() {
             load(built::add);
             when(client.getConnectionState()).thenReturn(SessionState.CLOSING);
 
@@ -229,28 +215,21 @@ class CharacterLoaderTest {
 
             assertThat(built).isEmpty();
             verify(session).release();
-            assertThat(loading()).as("a next load waits for the offline mark").isTrue();
-            runExecutor();
-            WorldLoopExtension.runInPass(() -> {});
-            verify(rows).updateOnlineStatus(eq(characterId), eq(OnlineStatus.OFFLINE), any());
             assertThat(loading()).isFalse();
             assertThat(accountLoaded()).isFalse();
         }
 
         @Test
-        void load_shouldCloseAndDiscard_whenTheBuildFails() {
+        void load_shouldCloseAndEndTheLoad_whenTheBuildFails() {
             try (MockedStatic<Player> players = mockStatic(Player.class)) {
                 players.when(() -> Player.load(stored)).thenThrow(new IllegalStateException("bad row"));
                 load(built::add);
 
                 runExecutor();
                 WorldLoopExtension.runInPass(() -> {});
-                runExecutor();
-                WorldLoopExtension.runInPass(() -> {});
 
                 verify(port).emitAndClose(ServerClosed.INSTANCE);
                 verify(session).release();
-                verify(rows).updateOnlineStatus(eq(characterId), eq(OnlineStatus.OFFLINE), any());
                 assertThat(loading()).isFalse();
                 assertThat(accountLoaded()).isFalse();
             }
@@ -405,76 +384,6 @@ class CharacterLoaderTest {
     }
 
     @Nested
-    class ReadAndMarkOnline {
-        @Test
-        void readAndMarkOnline_shouldReadAgain_whenTheSnapshotFailsToSerialize() {
-            doThrow(new PessimisticLockingFailureException("concurrent update"))
-                    .doNothing()
-                    .when(rows)
-                    .updateOnlineStatus(eq(characterId), eq(OnlineStatus.ONLINE), any());
-
-            final StoredCharacter actual = loader.readAndMarkOnline(characterId);
-
-            assertThat(actual).isSameAs(stored);
-            verify(rows, times(2)).find(characterId);
-        }
-
-        @Test
-        void readAndMarkOnline_shouldReadAgain_whenTheFailureCarriesTheSerializationState() {
-            final List<Integer> attempts = new ArrayList<>();
-            doAnswer(invocation -> {
-                        attempts.add(attempts.size());
-                        if (attempts.size() == 1) {
-                            throw new TransactionSystemException(
-                                    "untranslated", new SQLException("could not serialize", "40001"));
-                        }
-                        return null;
-                    })
-                    .when(rows)
-                    .updateOnlineStatus(eq(characterId), eq(OnlineStatus.ONLINE), any());
-
-            assertThat(loader.readAndMarkOnline(characterId)).isSameAs(stored);
-            assertThat(attempts).hasSize(2);
-        }
-
-        @Test
-        void readAndMarkOnline_shouldFail_afterTheLastRetry() {
-            final PessimisticLockingFailureException failure =
-                    new PessimisticLockingFailureException("concurrent update");
-            doThrow(failure).when(rows).updateOnlineStatus(eq(characterId), eq(OnlineStatus.ONLINE), any());
-
-            assertThatThrownBy(() -> loader.readAndMarkOnline(characterId)).isSameAs(failure);
-            verify(rows, times(CharacterLoader.READ_RETRIES + 1)).find(characterId);
-        }
-
-        @Test
-        void readAndMarkOnline_shouldFailAtOnce_whenTheFailureIsNoSerializationFailure() {
-            doThrow(new DataIntegrityViolationException("broken row"))
-                    .when(rows)
-                    .updateOnlineStatus(eq(characterId), eq(OnlineStatus.ONLINE), any());
-
-            assertThatThrownBy(() -> loader.readAndMarkOnline(characterId))
-                    .isInstanceOf(DataIntegrityViolationException.class);
-            verify(rows).find(characterId);
-        }
-
-        @Test
-        void load_shouldCloseWithServerClose_whenEveryReadFailsToSerialize() {
-            doThrow(new PessimisticLockingFailureException("concurrent update"))
-                    .when(rows)
-                    .updateOnlineStatus(eq(characterId), eq(OnlineStatus.ONLINE), any());
-            load(built::add);
-
-            runExecutor();
-            WorldLoopExtension.runInPass(() -> {});
-
-            verify(port).emitAndClose(ServerClosed.INSTANCE);
-            verify(session).release();
-            assertThat(loading()).isFalse();
-        }
-    }
-
-    @Nested
     class RegisterCreated {
         private final CharacterParts realParts = new CharacterParts(
                 mock(JdbcAggregateOperations.class),
@@ -508,8 +417,7 @@ class CharacterLoaderTest {
                 registry,
                 characters,
                 new BackgroundQueries(executor::add, mock(TaskScheduler.class)),
-                mock(PlatformTransactionManager.class),
-                new ManualGameClock(WorldLoopExtension.WALL_START, ZoneOffset.UTC));
+                mock(PlatformTransactionManager.class));
 
         @Test
         void registerCreated_shouldRegisterTheAggregateOfTheNewCharacter_withEveryPartEmpty() {

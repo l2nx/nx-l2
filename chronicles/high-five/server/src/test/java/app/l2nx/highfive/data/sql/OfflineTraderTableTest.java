@@ -126,7 +126,7 @@ class OfflineTraderTableTest {
                             .build()));
 
             final List<BuffOffer> actual = WorldLoopExtension.callInPass(() -> {
-                PlayTimes.startWith(trader, 0);
+                PlayTimes.startWith(trader, 0, null);
                 try (MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class)) {
                     lifecycles.when(PlayerLifecycles::current).thenReturn(mock(PlayerLifecycles.class));
                     table.restoreOfflineTraders();
@@ -208,7 +208,7 @@ class OfflineTraderTableTest {
             try (MockedStatic<OlympiadManager> olympiad = mockStatic(OlympiadManager.class)) {
                 olympiad.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
                 actual = WorldLoopExtension.callInPass(() -> {
-                    PlayTimes.startWith(trader, 0);
+                    PlayTimes.startWith(trader, 0, null);
                     PrivateStores.open(trader, PrivateStoreType.SELL);
                     WorldTestObjects.show(trader, neighbour);
                     final boolean before = trader.clientView().contains(neighbour);

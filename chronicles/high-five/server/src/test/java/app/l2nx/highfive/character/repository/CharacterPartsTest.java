@@ -139,7 +139,7 @@ class CharacterPartsTest {
     @BeforeEach
     void bindMemory() {
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
-        when(player.characterRow()).thenReturn(memoryOf(CHARACTER));
+        when(player.characterRow()).thenReturn(CHARACTER);
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> null, _ -> {}));
         WorldLoopExtension.runInPass(() -> {
             LearnedSkills.load(player, Map.of());
@@ -154,10 +154,6 @@ class CharacterPartsTest {
         when(table.read(CHARACTER_ID)).thenReturn(List.of("gone"));
         when(table.key(anyString())).thenAnswer(call -> call.getArgument(0).hashCode());
         return table;
-    }
-
-    private static CharacterEntity memoryOf(CharacterEntity row) {
-        return row.toBuilder().onlineStatus(null).lastAccessAt(null).build();
     }
 
     private static StoredCharacter.StoredCharacterBuilder stored() {
@@ -258,9 +254,9 @@ class CharacterPartsTest {
     @Nested
     class Characters {
         @Test
-        void changes_shouldUpdateTheRow_andKeepTheColumnsOtherWritersOwn() {
+        void changes_shouldUpdateTheRow_whenTheMemoryDiffers() {
             when(player.characterRow())
-                    .thenReturn(memoryOf(CHARACTER).toBuilder().karma(5).build());
+                    .thenReturn(CHARACTER.toBuilder().karma(5).build());
 
             final RowChanges<?, ?> actual = changes(stored().build(), "characters");
 

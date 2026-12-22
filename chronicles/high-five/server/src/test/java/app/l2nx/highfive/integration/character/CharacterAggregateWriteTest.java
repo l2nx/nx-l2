@@ -105,6 +105,7 @@ import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.CharacterVariable;
+import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
@@ -341,8 +342,8 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     .karma(7)
                     .x(100)
                     .clanJoinPenaltyEndsAt(NOW.plusSeconds(60))
-                    .onlineStatus(null)
-                    .lastAccessAt(null)
+                    .onlineStatus(OnlineStatus.DETACHED)
+                    .lastAccessAt(NOW.plusSeconds(5))
                     .build();
             final List<CharacterSubclass> subclasses = List.of(CharacterSubclass.builder()
                     .id(new CharacterSubclass.Key(characterId, 1))
@@ -447,11 +448,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             WorldLoopExtension.passAfter(Duration.ZERO);
 
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
-            assertThat(characterRows.findById(characterId))
-                    .contains(character.toBuilder()
-                            .onlineStatus(loaded.onlineStatus())
-                            .lastAccessAt(loaded.lastAccessAt())
-                            .build());
+            assertThat(characterRows.findById(characterId)).contains(character);
             assertThat(subclassRows.findAllByCharacterId(characterId)).isEqualTo(subclasses);
             assertThat(skillRows.findAllByCharacterId(characterId)).isEqualTo(skills);
             assertThat(skillSaveRows.findAllByCharacterId(characterId)).isEqualTo(saves);

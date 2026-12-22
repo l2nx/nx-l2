@@ -75,7 +75,7 @@ class FailedRestoreTest {
                             .player(player)
                             .parts(List.of())
                             .build());
-            PlayTimes.startWith(player, 0);
+            PlayTimes.startWith(player, 0, null);
             WorldPartition.loadedCharacters().loaded(characterId, player);
             WorldPartition.loadedCharacters().entered(characterId, player);
             return player;

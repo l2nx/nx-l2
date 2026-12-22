@@ -10,7 +10,6 @@ import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
-import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import java.util.List;
 import java.util.Set;
@@ -20,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
 @ResourceLock("character_skill_saves")
-@ResourceLock("characters.online_status")
 class CharacterSkillSaveRepositoryTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
@@ -92,20 +90,13 @@ class CharacterSkillSaveRepositoryTest extends RepositoryTest {
     @Nested
     class DeleteSkillOfOfflineCharacters {
         @Test
-        void deleteSkillOfOfflineCharacters_shouldKeepSavesOfOnlineCharacters() {
+        void deleteSkillOfOfflineCharacters_shouldDropTheSkillOfAll_whenNoneIsExcepted() {
             final UUID offline = insertCharacter();
-            final UUID online = insertCharacter();
-            JDBC.sql("UPDATE characters SET online_status = ? WHERE id = ?")
-                    .param(OnlineStatus.ONLINE.name())
-                    .param(online)
-                    .update();
             saved(offline);
-            final List<CharacterSkillSave> onlineSaves = saved(online);
 
             repository.deleteSkillOfOfflineCharacters(121, Set.of());
 
             assertThat(repository.findAllByCharacterId(offline)).containsExactly(effect(offline, 1));
-            assertThat(repository.findAllByCharacterId(online)).isEqualTo(onlineSaves);
         }
 
         @Test

@@ -173,7 +173,7 @@ class PlayerTest {
         @Test
         void getActiveRequester_shouldKeepTheRequester_whileItIsOnlineAndTheRequestRuns() {
             final Player actual = WorldLoopExtension.callInPass(() -> {
-                requester.setOnlineStatus(true, false);
+                requester.setOnline(true);
                 requester.onTransactionRequest(player, RequestKind.FRIEND);
                 return player.getActiveRequester();
             });
@@ -184,7 +184,7 @@ class PlayerTest {
         @Test
         void getActiveRequester_shouldAnswerForTheKindThatWasAskedOnly() {
             final List<Player> actual = WorldLoopExtension.callInPass(() -> {
-                requester.setOnlineStatus(true, false);
+                requester.setOnline(true);
                 requester.onTransactionRequest(player, RequestKind.FRIEND);
                 return Arrays.asList(
                         player.getActiveRequester(RequestKind.FRIEND), player.getActiveRequester(RequestKind.EXCHANGE));
@@ -196,9 +196,9 @@ class PlayerTest {
         @Test
         void getActiveRequester_shouldForgetTheRequester_whenItLeftTheWorld() {
             final Player actual = WorldLoopExtension.callInPass(() -> {
-                requester.setOnlineStatus(true, false);
+                requester.setOnline(true);
                 requester.onTransactionRequest(player, RequestKind.FRIEND);
-                requester.setOnlineStatus(false, false);
+                requester.setOnline(false);
                 return player.getActiveRequester();
             });
 

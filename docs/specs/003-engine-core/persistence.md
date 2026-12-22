@@ -722,11 +722,15 @@ rolled-back operation. Mechanism: [spec 013 §6](../013-l2nx-adapter.md#6-events
     waits; a receiver in the world takes the items into its loaded freight after the commit;
   - **character deletion and restore** from the lobby are refused while the character is loaded, since its save
     would overwrite the mark (`OfflineRows.isLoaded`), as is the expiry deletion of a marked character;
-  - **daily resets on the loop** (skill reuse by `online_status`, recommendations): skip a busy character and apply
+  - **daily resets on the loop** (skill reuse, recommendations): skip a busy character and apply
     to it once it is settled, since its read may predate the bulk write;
   - not affected: tables a manager owns whole (heroes, nobles, Seven Signs, raid points, fishing championship,
     grand boss zones, couples), which the load does not read; offline traders, which are loaded players; the start-up
     cleanup, which runs before any load.
+- **Whether a character is in the game is a column of its row** (`online_status`, with `last_access_at`), written by its saves
+  and by nothing else ([#482](https://github.com/l2nx/nx-l2/issues/482)): a write of its own at the login and the logout was lost when the database did not
+  answer. For readers outside of the server only, so it may say so up to one save window after the login; the server asks its
+  memory. The last saves of a server that stops say "not in the game"; after a crash the start resets it.
 - **Account variables have one instance per account** in the partition, shared by every loaded character of the
   account (an offline trader and a character in play, two offline traders), so a change made through one character
   is the state the others read and save ([#206](https://github.com/l2nx/nx-l2/issues/206)). `LoadedGameAccounts`

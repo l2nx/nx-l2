@@ -24,7 +24,6 @@ import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -142,29 +141,6 @@ public class PlayerPersistenceManager {
         } catch (DuplicateKeyException e) {
             return Optional.of(CreateFailure.NAME_ALREADY_EXISTS);
         }
-    }
-
-    /**
-     * Writes the mark off the loop as a write of the character: it starts after the write in flight and holds the
-     * character until it committed, so neither a later mark nor the next load's online mark commits before it.
-     */
-    public void markOnlineStatus(UUID characterId, OnlineStatus status, Instant lastAccess) {
-        WorldPartition.assertOwner();
-        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-        inFlight.whenIdle(characterId, () -> {
-            inFlight.tryBegin(characterId);
-            queries.run(
-                    () -> {
-                        characterRepository.updateOnlineStatus(characterId, status, lastAccess);
-                        return characterId;
-                    },
-                    WorldPartition::offer,
-                    inFlight::end,
-                    failure -> {
-                        log.error("Online status {} of character {} not written", status, characterId, failure);
-                        inFlight.end(characterId);
-                    });
-        });
     }
 
     /**

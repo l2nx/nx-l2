@@ -139,13 +139,16 @@ public class CharacterService {
 
     /**
      * Runs the read once no character of the account has a write in flight, or a logout or creation save would be
-     * listed with its old rows. Each end is rechecked on the next pass: work queued behind the write starts then.
+     * listed with its old rows. Asked on the next pass: a save that waits for the other end of a move starts at the end of
+     * this one. Each end is rechecked on the next pass as well: work queued behind the write starts then.
      */
     private static void afterWrites(UUID accountId, Runnable read) {
-        final List<UUID> written = WorldPartition.inFlightAggregates().aggregates().stream()
-                .filter(aggregateId -> isCharacterOf(accountId, aggregateId))
-                .toList();
-        whenIdle(written, read);
+        WorldPartition.loop()
+                .execute(() -> whenIdle(
+                        WorldPartition.inFlightAggregates().aggregates().stream()
+                                .filter(aggregateId -> isCharacterOf(accountId, aggregateId))
+                                .toList(),
+                        read));
     }
 
     private static void whenIdle(List<UUID> characterIds, Runnable read) {

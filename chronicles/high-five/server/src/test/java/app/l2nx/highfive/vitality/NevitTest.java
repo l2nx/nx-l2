@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -65,7 +66,7 @@ class NevitTest {
         PlayerConfig.NEVIT_IGNORE_ADVENT_TIME = false;
         when(player.getPort()).thenReturn(port);
         when(player.getVariables()).thenReturn(variables);
-        when(player.getLastAccess()).thenReturn(ClockBridgeExtension.WALL_START.toEpochMilli());
+        WorldLoopExtension.runInPass(() -> PlayTimes.startWith(player, 0, ClockBridgeExtension.WALL_START));
     }
 
     @AfterEach
@@ -191,12 +192,10 @@ class NevitTest {
         @Test
         void entered_shouldStartTheHuntingTimeAgain_whenThePlayerWasAwayAtTheReset() {
             store("hunting_time", 900);
-            when(player.getLastAccess())
-                    .thenReturn(ClockBridgeExtension.WALL_START
-                            .minus(Duration.ofDays(1))
-                            .toEpochMilli());
-
-            WorldLoopExtension.runInPass(() -> nevit.entered(player));
+            WorldLoopExtension.runInPass(() -> {
+                PlayTimes.startWith(player, 0, ClockBridgeExtension.WALL_START.minus(Duration.ofDays(1)));
+                nevit.entered(player);
+            });
 
             assertThat(stored("hunting_time")).isZero();
         }

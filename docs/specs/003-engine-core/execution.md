@@ -415,14 +415,12 @@ owner, skills, macros, shortcuts, hennas, bookmarks, recipes and the recipe shop
 exist, item variables, item reuse, friends, contacts with their names, the block list, player and account
 variables, the premium end, transmog ids, rebirth skills, quests, recommendations and skill saves. The read starts
 after the save of the character's previous player: it queues in the same `whenIdle` registry, in arrival order. It is
-one `REPEATABLE READ` transaction that also marks the character online and is tried again up to 3 times on a
-serialization failure (`readAndMarkOnline`), so the flag commits before the player exists and the logout save, which
-can only follow the build, is never overtaken by it. On
+one read-only `REPEATABLE READ` transaction. On
 the loop the `Player` is built from the record; wire handles are allocated then, not by the row mappers, so a
 discarded result holds none ([persistence.md §2](persistence.md#2-wire-handles)). A failed read, or a read the
 executor refuses, reaches the loop as a failure: the loading mark is cleared, the error is logged with the character
 id, and the connection is closed with `ServerClosed`. A session that closed before the result discards it: nothing is
-built, the mark is cleared, and the character is marked offline again off the loop.
+built and the mark is cleared.
 
 The character list after authentication is read off the loop the same way: `CharacterSlots` through
 `BackgroundQueries`, the session held until the list is sent (lobby, restart, delete, restore, create), and the wire

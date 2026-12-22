@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.util.UUID;
 import lombok.Builder;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.ReadOnlyProperty;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -25,8 +24,8 @@ import org.springframework.data.relational.core.mapping.Table;
  * @param academyJoinLevel {@code null} unless the character joined a clan academy
  * @param effectsSavedAtGameMs game time of the save that wrote the effects of the class in play, {@code null} when
  *     it has none
- * @param onlineStatus written by the login and logout marks only, never by a save of the character
- * @param lastAccessAt written by the login and logout marks only, never by a save of the character
+ * @param onlineStatus as of the save; a start after a crash finds that of the last run and resets it
+ * @param lastAccessAt of the last login, once the character left that of its logout
  */
 @Table("characters")
 @Builder(toBuilder = true)
@@ -62,7 +61,7 @@ public record CharacterEntity(
         int pvpKills,
         int pkKills,
         int accessLevel,
-        @ReadOnlyProperty OnlineStatus onlineStatus,
+        OnlineStatus onlineStatus,
         @Column("online_time_s") long onlineTimeSeconds,
         @Column("newbie_flags") int newbie,
         boolean noble,
@@ -85,4 +84,4 @@ public record CharacterEntity(
         Instant clanCreatePenaltyEndsAt,
         Instant deleteAt,
         Instant createdAt,
-        @ReadOnlyProperty Instant lastAccessAt) {}
+        Instant lastAccessAt) {}

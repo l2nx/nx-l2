@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
-import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,12 +66,7 @@ public class FriendListExtended extends ServerPacket {
             if (player1 == null) {
                 final CharacterSummaryRow friend = stored.get(objId);
                 if (friend != null) {
-                    info.add(new FriendInfo(
-                            objId,
-                            friend.name(),
-                            friend.onlineStatus() == OnlineStatus.ONLINE,
-                            friend.classId(),
-                            friend.level()));
+                    info.add(new FriendInfo(objId, friend.name(), false, friend.classId(), friend.level()));
                 }
                 continue;
             }
