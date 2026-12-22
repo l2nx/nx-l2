@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -29,13 +30,23 @@ import java.util.stream.Stream;
 @SingleWriter
 public final class ItemHolding {
     private final Supplier<UUID> characterId;
+    private final Consumer<Item> beforeChange;
     // The destroyed item stays reachable for the version its row is deleted under; its handle is released already.
     private final Map<UUID, Item> destroyed = new HashMap<>();
     private final Set<Item> dropped = Collections.newSetFromMap(new IdentityHashMap<>());
 
-    /** @param characterId the holding character, known once it is loaded */
-    public ItemHolding(Supplier<UUID> characterId) {
+    /**
+     * @param characterId the holding character, known once it is loaded
+     * @param beforeChange gets a held item before what is stored of it changes
+     */
+    public ItemHolding(Supplier<UUID> characterId, Consumer<Item> beforeChange) {
         this.characterId = characterId;
+        this.beforeChange = beforeChange;
+    }
+
+    public void beforeChange(Item item) {
+        WorldPartition.assertOwner();
+        beforeChange.accept(item);
     }
 
     /** {@code null} until the character is loaded. */

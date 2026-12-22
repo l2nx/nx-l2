@@ -168,7 +168,7 @@ class MultiSellChooseTest {
                                     () -> Map.of("fame", 0),
                                     new Recording(),
                                     held -> Map.of())))));
-            when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId));
+            when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
             when(player.getFame()).thenReturn(100);
             final Clan clan = mock(Clan.class);
             doAnswer(_ -> {

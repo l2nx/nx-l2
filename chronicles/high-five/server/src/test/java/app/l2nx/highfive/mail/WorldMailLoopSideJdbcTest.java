@@ -112,7 +112,7 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
                 mock(BackgroundQueries.class));
 
         when(player.getObjectId()).thenReturn(handle);
-        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId));
+        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
         when(player.getInventory()).thenReturn(inventory);
         when(player.getWarehouse()).thenReturn(warehouse);
         final PlayerFreight freight = new PlayerFreight(player);

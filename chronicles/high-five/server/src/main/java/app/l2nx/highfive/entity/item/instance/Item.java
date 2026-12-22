@@ -210,6 +210,9 @@ public class Item extends WorldObject {
     /** The only way to change what is stored of the item; an equal row changes nothing. */
     private void store(ItemRow changed) {
         if (!changed.equals(row)) {
+            if (holder != null) {
+                holder.beforeChange(this);
+            }
             row = changed;
         }
     }

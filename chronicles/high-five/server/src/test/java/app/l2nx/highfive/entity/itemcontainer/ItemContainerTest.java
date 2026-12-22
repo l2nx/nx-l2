@@ -1287,7 +1287,7 @@ class ItemContainerTest {
         private final int ownerId;
 
         Pack(UUID characterId, int ownerId) {
-            this.holding = new ItemHolding(() -> characterId);
+            this.holding = new ItemHolding(() -> characterId, _ -> {});
             this.ownerId = ownerId;
         }
 

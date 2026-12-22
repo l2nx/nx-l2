@@ -42,6 +42,9 @@ public final class P267StatePackets implements StateSender {
             player.sendPacket(new UserInfo(player));
             player.sendPacket(new ExBrExtraUserInfo(player));
         }
+        if (changes.contains(StateChange.INVENTORY)) {
+            creature.controller().getInventory().tellClient();
+        }
         if (changes.contains(StateChange.APPEARANCE)) {
             sendAppearance(creature);
         } else if (changes.contains(StateChange.SPEED)) {

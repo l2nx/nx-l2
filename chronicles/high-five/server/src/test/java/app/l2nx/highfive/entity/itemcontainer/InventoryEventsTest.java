@@ -1,0 +1,236 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity.itemcontainer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.item.view.InventoryChanged;
+import app.l2nx.highfive.item.view.InventoryChanged.Change;
+import app.l2nx.highfive.item.view.InventoryChanged.Kind;
+import app.l2nx.highfive.item.view.InventoryShown;
+import app.l2nx.highfive.item.view.ItemView;
+import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.util.StatSet;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+
+/** Nobody tells the client what to show: it follows from what happened to the inventory. */
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class InventoryEventsTest {
+    @RegisterExtension
+    static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
+
+    private static final int SEEDS = 300;
+    private static final int STEPS = 80;
+    private static final int[] FINGERS = {Inventory.PAPERDOLL_RFINGER, Inventory.PAPERDOLL_LFINGER};
+
+    private final IdentityRegistry registry =
+            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
+    private final EtcItem potion = new EtcItem(
+            new StatSet(Map.of("item_id", 20_000_080, "name", "Potion", "is_stackable", true, "weight", 5)));
+    private final EtcItem ring = new EtcItem(new StatSet(Map.of("item_id", 20_000_081, "name", "Ring", "weight", 7)));
+
+    private MockedStatic<EnchantItemOptionsData> enchantOptions;
+
+    @BeforeEach
+    void managers() {
+        new IdManager(registry);
+        new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
+        enchantOptions = mockStatic(EnchantItemOptionsData.class);
+        enchantOptions.when(EnchantItemOptionsData::getInstance).thenReturn(mock(EnchantItemOptionsData.class));
+    }
+
+    @AfterEach
+    void releaseStaticData() {
+        enchantOptions.close();
+    }
+
+    /** A player, its inventory and what its client shows. */
+    private final class Side {
+        private final ClientPort port = mock(ClientPort.class);
+        private final Player player = mock(Player.class);
+        private final PlayerInventory inventory = new PlayerInventory(player);
+        private final Map<Integer, ItemView> shown = new HashMap<>();
+
+        private Side() {
+            final UUID characterId = EntityIds.next();
+            final int handle = registry.handleOf(characterId);
+            when(player.getObjectId()).thenReturn(handle);
+            when(player.getClient()).thenReturn(mock(GameClient.class));
+            when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, inventory::willDiffer));
+            when(player.getPort()).thenReturn(port);
+            doAnswer(call -> {
+                        show(call.getArgument(0));
+                        return null;
+                    })
+                    .when(port)
+                    .emit(any());
+        }
+
+        private void show(ViewEvent event) {
+            switch (event) {
+                case InventoryChanged changed -> {
+                    assertThat(changed.changes()).isNotEmpty();
+                    changed.changes().forEach(this::apply);
+                }
+                case InventoryShown all -> {
+                    shown.clear();
+                    all.items().forEach(item -> shown.put(item.handle(), item));
+                }
+                default -> throw new AssertionError(event);
+            }
+        }
+
+        private void apply(Change change) {
+            final ItemView item = change.item();
+            final ItemView before =
+                    change.kind() == Kind.REMOVED ? shown.remove(item.handle()) : shown.put(item.handle(), item);
+            assertThat(before == null).as("%s is new to the client", change).isEqualTo(change.kind() == Kind.ADDED);
+            if (change.kind() == Kind.REMOVED) {
+                assertThat(item.worn()).as("%s as the client shows it", change).isEqualTo(before.worn());
+            }
+        }
+
+        private void assertShown(String when) {
+            final Map<Integer, ItemView> held = new HashMap<>();
+            inventory.getItems().forEach(item -> held.put(item.getObjectId(), ItemViews.of(item)));
+            assertThat(shown).as(when).isEqualTo(held);
+        }
+    }
+
+    @Test
+    void tellClient_shouldLeaveTheClientWithWhatTheInventoryHolds_whateverHappened() {
+        for (int seed = 0; seed < SEEDS; seed++) {
+            final SplittableRandom random = new SplittableRandom(seed);
+            final List<Side> sides = List.of(new Side(), new Side());
+            for (int step = 0; step < STEPS; step++) {
+                final Side side = sides.get(random.nextInt(2));
+                final Side other = side == sides.getFirst() ? sides.getLast() : sides.getFirst();
+                final String when = "seed " + seed + ", step " + step;
+                WorldLoopExtension.runInPass(() -> {
+                    for (int i = random.nextInt(4); i >= 0; i--) {
+                        change(random, side, other);
+                    }
+                    for (Side told : sides) {
+                        told.inventory.tellClient();
+                        told.assertShown(when);
+                    }
+                });
+            }
+        }
+    }
+
+    private void change(SplittableRandom random, Side side, Side other) {
+        final PlayerInventory inventory = side.inventory;
+        final List<Item> held = inventory.getItems();
+        final Item item = held.isEmpty() ? null : held.get(random.nextInt(held.size()));
+        final int kind = item == null ? 0 : random.nextInt(8);
+        switch (kind) {
+            case 0, 1 -> {
+                final Item found = item(random.nextBoolean() ? potion : ring);
+                if (found.isStackable()) {
+                    found.setCount(1 + random.nextInt(20));
+                }
+                inventory.addItem(ItemProcessType.NONE, found, null, null);
+            }
+            case 2 -> inventory.destroyItem(ItemProcessType.NONE, item, part(random, item), null, null);
+            case 3 ->
+                inventory.transferItem(
+                        ItemProcessType.NONE, item.getObjectId(), part(random, item), other.inventory, null, null);
+            case 4, 5 -> {
+                if (item.isEquipped()) {
+                    inventory.unEquipItemInSlot(item.getLocationSlot());
+                } else if (!item.isStackable()) {
+                    inventory.setPaperdollItem(FINGERS[random.nextInt(FINGERS.length)], item);
+                }
+            }
+            case 6 -> item.setEnchantLevel(random.nextInt(5));
+            default -> inventory.show(random.nextBoolean());
+        }
+    }
+
+    private static long part(SplittableRandom random, Item item) {
+        return random.nextBoolean() ? item.getCount() : 1 + random.nextLong(item.getCount());
+    }
+
+    /** The client did it itself and shows it already. */
+    @Test
+    void arrange_shouldTellTheClientNothing() {
+        WorldLoopExtension.runInPass(() -> {
+            final Side side = new Side();
+            final Item held = item(ring);
+            side.inventory.addItem(ItemProcessType.NONE, held, null, null);
+            side.inventory.tellClient();
+            side.shown.clear();
+
+            side.inventory.arrange(held, 7);
+            side.inventory.tellClient();
+
+            assertThat(held.getLocationSlot()).isEqualTo(7);
+            assertThat(side.shown).isEmpty();
+        });
+    }
+
+    @Test
+    void tellClient_shouldShowEverything_afterAFailure() {
+        WorldLoopExtension.runInPass(() -> {
+            final Side side = new Side();
+            side.inventory.addItem(ItemProcessType.NONE, item(ring), null, null);
+            final ClientPort broken = mock(ClientPort.class);
+            doThrow(new IllegalStateException("broken")).when(broken).emit(any());
+            when(side.player.getPort()).thenReturn(broken);
+            assertThatThrownBy(side.inventory::tellClient).hasMessage("broken");
+            when(side.player.getPort()).thenReturn(side.port);
+
+            side.inventory.addItem(ItemProcessType.NONE, item(ring), null, null);
+            side.inventory.tellClient();
+
+            side.assertShown("after the failure");
+        });
+    }
+
+    private Item item(EtcItem template) {
+        return new Item(registry.handleOf(EntityIds.next()), template);
+    }
+}

@@ -145,7 +145,7 @@ class CharacterPartsTest {
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
         when(player.getMacros()).thenReturn(macros);
         when(player.characterRow()).thenReturn(memoryOf(CHARACTER));
-        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> null));
+        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> null, _ -> {}));
         WorldLoopExtension.runInPass(() -> LearnedSkills.load(player, Map.of()));
     }
 

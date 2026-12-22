@@ -54,7 +54,7 @@ class PetInventoryTest {
     private final EtcItem template = new EtcItem(new StatSet(Map.of("item_id", FOOD_ID, "name", "Food")));
     private final Player master = mock(Player.class);
     private final Pet pet = mock(Pet.class);
-    private final ItemHolding holding = new ItemHolding(() -> null);
+    private final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
 
     @BeforeEach
     void managers() {

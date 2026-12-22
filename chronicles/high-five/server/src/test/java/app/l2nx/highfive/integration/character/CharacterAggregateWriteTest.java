@@ -215,7 +215,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     private final CharacterParts parts = parts();
     private final Player player = mock(Player.class);
     private final MacroList macros = new MacroList(player);
-    private final ItemHolding holding = new ItemHolding(() -> null);
+    private final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
     private final List<SaveOutcome> outcomes = new ArrayList<>();
 
     @BeforeEach

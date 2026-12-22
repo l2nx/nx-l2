@@ -479,7 +479,7 @@ class ItemTest {
         @Test
         void saveUnheld_shouldWriteAfterTheSaveOfThePreviousHolder_whenThatSaveIsInFlight() {
             final UUID characterId = EntityIds.next();
-            final ItemHolding holding = new ItemHolding(() -> characterId);
+            final ItemHolding holding = new ItemHolding(() -> characterId, _ -> {});
             final Item item = item();
 
             WorldLoopExtension.runInPass(() -> {
@@ -566,7 +566,7 @@ class ItemTest {
             final Item item = insertedByALostCommit();
 
             WorldLoopExtension.runInPass(() -> {
-                item.setHolder(new ItemHolding(() -> null));
+                item.setHolder(new ItemHolding(() -> null, _ -> {}));
                 lastUse.accept(item);
             });
             retry();
@@ -584,7 +584,7 @@ class ItemTest {
         void saveUnheld_shouldTellTheItemOfTheRowAFailedSaveInserted_whenACharacterHoldsItByThen() {
             final Item item = insertedByALostCommit();
 
-            WorldLoopExtension.runInPass(() -> item.setHolder(new ItemHolding(() -> null)));
+            WorldLoopExtension.runInPass(() -> item.setHolder(new ItemHolding(() -> null, _ -> {})));
             retry();
 
             assertThat(WorldLoopExtension.callInPass(item::getVersion)).isOne();
@@ -598,7 +598,7 @@ class ItemTest {
             WorldLoopExtension.runInPass(() -> {
                 item.setOwnerId(owner);
                 item.setItemLocation(ItemLocation.INVENTORY);
-                item.setHolder(new ItemHolding(() -> null));
+                item.setHolder(new ItemHolding(() -> null, _ -> {}));
                 item.saveUnheld();
             });
 
@@ -655,7 +655,7 @@ class ItemTest {
         @Test
         void dropMe_shouldLeaveTheItemHeldByTheMaster_whenItsPetDropsIt() {
             new IdManager(registry);
-            final ItemHolding holding = new ItemHolding(() -> null);
+            final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
             final Player master = mock(Player.class);
             when(master.getItemHolding()).thenReturn(holding);
             final Pet pet = mock(Pet.class);
@@ -689,7 +689,7 @@ class ItemTest {
     class DecayMe {
         @Test
         void decayMe_shouldMarkTheItemDestroyed_whenACharacterHoldsIt() {
-            final ItemHolding holding = new ItemHolding(() -> null);
+            final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
             final Item item = dropped(holding);
 
             WorldLoopExtension.runInPass(item::decayMe);
