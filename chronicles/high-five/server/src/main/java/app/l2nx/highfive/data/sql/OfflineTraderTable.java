@@ -131,7 +131,7 @@ public class OfflineTraderTable {
                         case PACKAGE_SELL: {
                             if (isSellBuff) {
                                 for (OfflineTradeItem item : items) {
-                                    BuffSales.offer(player, item.id().targetId(), item.price());
+                                    BuffSales.setOffer(player, item.id().targetId(), item.price());
                                 }
                             } else {
                                 for (OfflineTradeItem item : items) {

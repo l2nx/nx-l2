@@ -26,18 +26,18 @@ class BuffSalesTest {
 
     private List<BuffOffer> offersAfter(Runnable changes) {
         return WorldLoopExtension.callInPass(() -> {
-            BuffSales.offer(player, 1204, 5_000);
-            BuffSales.offer(player, 1040, 100);
+            BuffSales.setOffer(player, 1204, 5_000);
+            BuffSales.setOffer(player, 1040, 100);
             changes.run();
             return BuffSales.offersOf(player);
         });
     }
 
     @Nested
-    class Offer {
+    class SetOffer {
         @Test
-        void offer_shouldChangeThePriceInItsPlace_whenTheBuffIsOfferedAlready() {
-            final List<BuffOffer> actual = offersAfter(() -> BuffSales.offer(player, 1204, 7_000));
+        void setOffer_shouldChangeThePriceInItsPlace_whenTheBuffIsOfferedAlready() {
+            final List<BuffOffer> actual = offersAfter(() -> BuffSales.setOffer(player, 1204, 7_000));
 
             assertThat(actual).containsExactly(new BuffOffer(1204, 7_000), new BuffOffer(1040, 100));
         }

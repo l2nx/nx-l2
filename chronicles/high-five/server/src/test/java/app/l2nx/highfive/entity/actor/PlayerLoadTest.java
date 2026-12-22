@@ -603,7 +603,7 @@ class PlayerLoadTest {
 
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                BuffSales.offer(player, 1204, 5000);
+                BuffSales.setOffer(player, 1204, 5000);
                 player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
                 BuffSales.open(player);
                 player.setOfflineStartTime(STARTED_AT);
@@ -631,7 +631,7 @@ class PlayerLoadTest {
 
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                BuffSales.offer(player, 1204, 5000);
+                BuffSales.setOffer(player, 1204, 5000);
                 player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
                 BuffSales.open(player);
                 return List.of(player.offlineTradeRow(), player.offlineTradeItemRows());

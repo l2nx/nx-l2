@@ -121,7 +121,7 @@ class SellBuffBypassHandlerTest {
         @ParameterizedTest(name = "{0}")
         @CsvSource({"-1, Too small price", "99, Too small price", "1001, Too big price", "99999999999, Too big price"})
         void changePrice_shouldKeepThePrice_whenTheNewOneIsOutsideTheLimits(String price, String answer) {
-            WorldLoopExtension.runInPass(() -> BuffSales.offer(seller, SKILL_ID, PRICE));
+            WorldLoopExtension.runInPass(() -> BuffSales.setOffer(seller, SKILL_ID, PRICE));
 
             say(seller, "sellbuffchangeprice " + SKILL_ID + " " + price);
 
@@ -144,7 +144,7 @@ class SellBuffBypassHandlerTest {
         @BeforeEach
         void openTheShop() {
             WorldLoopExtension.runInPass(() -> {
-                BuffSales.offer(seller, SKILL_ID, PRICE);
+                BuffSales.setOffer(seller, SKILL_ID, PRICE);
                 BuffSales.open(seller);
             });
         }

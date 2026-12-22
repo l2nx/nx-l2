@@ -10,7 +10,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** A player sits down like in a private store and casts buffs on others at a price. */
+/**
+ * Buffs that a player sells to others at a price. The sale takes the place of a private store, so every change of the
+ * store ends it, see {@link Player#setPrivateStoreType}.
+ */
 public final class BuffSales {
     private static final ComponentKey<OpenSale> OPEN_SALE = ComponentKey.of(OpenSale.class);
     private static final ComponentKey<Offers> OFFERS = ComponentKey.of(Offers.class);
@@ -32,28 +35,28 @@ public final class BuffSales {
 
     /** What the player has set, also while the sale is closed. */
     public static List<BuffOffer> offersOf(Player player) {
-        return List.copyOf(bySkill(player).values());
+        return List.copyOf(offersBySkill(player).values());
     }
 
     /** @return {@code null} when the player does not offer the buff */
     public static BuffOffer offerOf(Player player, int skillId) {
-        return bySkill(player).get(skillId);
+        return offersBySkill(player).get(skillId);
     }
 
     /** Adds the buff, or changes its price. */
-    public static void offer(Player player, int skillId, long price) {
-        final Map<Integer, BuffOffer> offers = new LinkedHashMap<>(bySkill(player));
+    public static void setOffer(Player player, int skillId, long price) {
+        final Map<Integer, BuffOffer> offers = new LinkedHashMap<>(offersBySkill(player));
         offers.put(skillId, new BuffOffer(skillId, price));
         OFFERS.attach(player, new Offers(offers));
     }
 
     public static void withdraw(Player player, int skillId) {
-        final Map<Integer, BuffOffer> offers = new LinkedHashMap<>(bySkill(player));
+        final Map<Integer, BuffOffer> offers = new LinkedHashMap<>(offersBySkill(player));
         offers.remove(skillId);
         OFFERS.attach(player, new Offers(offers));
     }
 
-    private static Map<Integer, BuffOffer> bySkill(Player player) {
+    private static Map<Integer, BuffOffer> offersBySkill(Player player) {
         final Offers offers = OFFERS.get(player);
         return offers == null ? Map.of() : offers.bySkill();
     }
@@ -63,6 +66,6 @@ public final class BuffSales {
     /** The player sells buffs now. */
     private record OpenSale() {}
 
-    /** In the order the player has added them. Not there until the first one. */
+    /** In the order the player has added them. */
     private record Offers(Map<Integer, BuffOffer> bySkill) {}
 }

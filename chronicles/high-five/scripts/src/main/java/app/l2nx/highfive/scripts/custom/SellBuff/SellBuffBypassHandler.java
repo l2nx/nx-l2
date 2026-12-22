@@ -153,7 +153,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                         skillId = Integer.parseInt(st.nextToken());
                     }
 
-                    final long price = typedPrice(st);
+                    final long price = nextPrice(st);
 
                     if (skillId == -1) {
                         return false;
@@ -167,7 +167,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                     if (BuffSales.offerOf(player, skillToChange.getId()) != null) {
                         player.sendMessage(
                                 "Price of " + skillToChange.getName() + " has been changed to " + price + "!");
-                        BuffSales.offer(player, skillToChange.getId(), price);
+                        BuffSales.setOffer(player, skillToChange.getId(), price);
                         SellBuffsManager.getInstance().sendBuffEditMenu(player);
                     }
                 }
@@ -210,7 +210,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                         skillId = Integer.parseInt(st.nextToken());
                     }
 
-                    final long price = typedPrice(st);
+                    final long price = nextPrice(st);
 
                     if (skillId == -1) {
                         return false;
@@ -224,7 +224,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                                 + SellBuffsConfig.SELLBUFF_MAX_BUFFS);
                         return false;
                     } else if (BuffSales.offerOf(player, skillToAdd.getId()) == null) {
-                        BuffSales.offer(player, skillToAdd.getId(), price);
+                        BuffSales.setOffer(player, skillToAdd.getId(), price);
                         player.sendMessage(skillToAdd.getName() + " has been added!");
                         SellBuffsManager.getInstance().sendBuffChoiceMenu(player, 0);
                     }
@@ -268,8 +268,8 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
         return true;
     }
 
-    /** Non-numbers default to {@code Long.MAX_VALUE} because a number beyond {@code long} must read as too big. */
-    private static long typedPrice(StringTokenizer st) {
+    /** -1 without a price; {@code Long.MAX_VALUE} for what is no number, since one beyond {@code long} must read as too big. */
+    private static long nextPrice(StringTokenizer st) {
         return st.hasMoreTokens() ? NumberUtils.toLong(st.nextToken(), Long.MAX_VALUE) : -1;
     }
 
@@ -290,7 +290,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
     private static boolean buy(Player player, StringTokenizer st, boolean forSummon) {
         final int objId = st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : -1;
         final int skillId = st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : -1;
-        final long shownPrice = typedPrice(st);
+        final long shownPrice = nextPrice(st);
         final int index = st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : 0;
         final Player seller = World.getPlayer(objId);
         if (seller == null) {
