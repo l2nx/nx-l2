@@ -2121,7 +2121,6 @@
 		<mpInitialConsume>50</mpInitialConsume>
 		<power>100</power>
 		<reuseDelay>23000</reuseDelay>
-		<simultaneousCast>true</simultaneousCast>
 		<effects>
 			<effect name="PhysicalDamage" />
 			<effect name="Stun" />

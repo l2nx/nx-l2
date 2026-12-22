@@ -84,6 +84,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -621,47 +623,98 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
     @Nested
     @Order(3)
-    class GroundSkills {
+    class Casts {
         private static final int DAY_OF_DOOM = 1_422;
+        private static final int DAY_OF_DOOM_SYMBOL = 13_028;
+        private static final int ANTI_SUMMONING_FIELD = 1_424;
+        private static final int ANTI_SUMMONING_SYMBOL = 13_030;
+        private static final int AIR_BLINK = 885;
+        private static final int STONE_OF_MANA = 2_793;
         private static final int MAGIC_SYMBOL = 8_876;
+
+        private Player player;
+
+        @BeforeEach
+        void spawn() {
+            // Not of a StatScenario: that one is in the world already, and entering twice logs a player out as a
+            // duplicate.
+            player = StatCalculation.onLoop(() -> StatScenario.player(PlayerClass.ARCHMAGE, 80));
+            StatCalculation.onLoop(() -> {
+                player.spawnMe(1, 1, 0);
+                player.addSkill(skill(DAY_OF_DOOM));
+                player.addSkill(skill(ANTI_SUMMONING_FIELD));
+                player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
+                return player.getInventory().addItem(ItemProcessType.REWARD, MAGIC_SYMBOL, 2, player, null);
+            });
+        }
+
+        @AfterEach
+        void leave() {
+            StatCalculation.onLoop(() -> {
+                World.getVisibleObjects(player, EffectPoint.class).forEach(EffectPoint::deleteMe);
+                player.abortCast();
+                player.getStatus().stopHpMpRegeneration();
+                player.decayMe();
+                World.removeObject(player);
+                return null;
+            });
+        }
 
         @Test
         void groundSkill_shouldLandWhereItWasStarted_whenAnotherPointIsSentMeanwhile() {
-            // Not of a StatScenario: that one is in the world already, and entering twice logs a player out as a
-            // duplicate.
-            final Player player = StatCalculation.onLoop(() -> StatScenario.player(PlayerClass.ARCHMAGE, 80));
-            try {
-                final boolean started = StatCalculation.onLoop(() -> {
-                    player.spawnMe(1, 1, 0);
-                    player.addSkill(SkillData.getInstance().getSkill(DAY_OF_DOOM, 1));
-                    player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
-                    player.getInventory().addItem(ItemProcessType.REWARD, MAGIC_SYMBOL, 1, player, null);
-                    final Skill skill = player.getKnownSkill(DAY_OF_DOOM);
-                    GroundPoint.cast(player, skill, new Location(1, 301, 0), false, false);
-                    final boolean casting = player.isCastingNow();
-                    GroundPoint.cast(player, skill, new Location(301, 1, 0), false, false);
-                    return casting;
-                });
-                assertThat(started).as("the first cast started").isTrue();
+            StatCalculation.onLoop(() -> {
+                castAt(DAY_OF_DOOM, 1, 301);
+                castAt(DAY_OF_DOOM, 301, 1);
+                return null;
+            });
 
-                await().atMost(Duration.ofSeconds(30)).until(() -> !StatCalculation.onLoop(player::isCastingNow));
+            assertThat(symbolsOnceTheCastIsOver()).containsExactly(List.of(DAY_OF_DOOM_SYMBOL, 1, 301));
+            // One less than a quarter of the circle, by rounding.
+            assertThat(StatCalculation.onLoop(player::getHeading)).isEqualTo(16_383);
+        }
 
-                final List<List<Integer>> actual =
-                        StatCalculation.onLoop(() -> World.getVisibleObjects(player, EffectPoint.class).stream()
-                                .map(symbol -> List.of(symbol.getX(), symbol.getY(), player.getHeading()))
-                                .toList());
-                assertThat(actual)
-                        .as("place of the symbol, heading of the caster")
-                        .containsExactly(List.of(1, 301, 16_383));
-            } finally {
-                StatCalculation.onLoop(() -> {
-                    World.getVisibleObjects(player, EffectPoint.class).forEach(EffectPoint::deleteMe);
-                    player.getStatus().stopHpMpRegeneration();
-                    player.decayMe();
-                    World.removeObject(player);
-                    return null;
-                });
-            }
+        @Test
+        void abortCast_shouldEndTheMainCast_whenASimultaneousOneRunsBesideIt() {
+            StatCalculation.onLoop(() -> {
+                castAt(DAY_OF_DOOM, 1, 301);
+                player.doSimultaneousCast(skill(STONE_OF_MANA));
+                // In the second phase of the simultaneous cast, on the clock of the loop.
+                return WorldPartition.loop()
+                        .schedule(
+                                () -> {
+                                    player.abortCast();
+                                    castAt(ANTI_SUMMONING_FIELD, 301, 1);
+                                },
+                                200,
+                                TimeUnit.MILLISECONDS);
+            });
+
+            assertThat(symbolsOnceTheCastIsOver()).containsExactly(List.of(ANTI_SUMMONING_SYMBOL, 301, 1));
+        }
+
+        @Test
+        void airBlink_shouldLeaveThePlayerFree_whenNobodyIsAround() {
+            assertThat(StatCalculation.onLoop(() -> player.useMagic(skill(AIR_BLINK), false, false)))
+                    .isTrue();
+
+            await().atMost(Duration.ofSeconds(10))
+                    .until(() -> !StatCalculation.onLoop(player::isAttackingOrCastingNow));
+        }
+
+        private void castAt(int skillId, int x, int y) {
+            GroundPoint.cast(player, player.getKnownSkill(skillId), new Location(x, y, 0), false, false);
+            assertThat(player.isCastingNow()).as("the cast started").isTrue();
+        }
+
+        private List<List<Integer>> symbolsOnceTheCastIsOver() {
+            await().atMost(Duration.ofSeconds(30)).until(() -> !StatCalculation.onLoop(player::isCastingNow));
+            return StatCalculation.onLoop(() -> World.getVisibleObjects(player, EffectPoint.class).stream()
+                    .map(symbol -> List.of(symbol.getId(), symbol.getX(), symbol.getY()))
+                    .toList());
+        }
+
+        private static Skill skill(int id) {
+            return SkillData.getInstance().getSkill(id, 1);
         }
     }
 

@@ -1617,31 +1617,17 @@ public abstract class Creature extends WorldObject {
 
     public void doCast(Skill skill, Creature target, List<WorldObject> targets) {
         WorldPartition.assertOwner();
+        final boolean simultaneously = skill.isSimultaneousCast();
         if (!checkDoCastConditions(skill)) {
-            setCastingNow(false);
-            return;
-        }
-
-        if (skill.isSimultaneousCast()) {
-            doSimultaneousCast(skill, target, targets);
+            if (!simultaneously) {
+                setCastingNow(false);
+            }
             return;
         }
 
         stopEffectsOnAction();
 
-        beginCast(skill, false, target, targets);
-    }
-
-    public void doSimultaneousCast(Skill skill, Creature target, List<WorldObject> targets) {
-        WorldPartition.assertOwner();
-        if (!checkDoCastConditions(skill)) {
-            setCastingSimultaneouslyNow(false);
-            return;
-        }
-
-        stopEffectsOnAction();
-
-        beginCast(skill, true, target, targets);
+        beginCast(skill, simultaneously, target, targets);
     }
 
     private void beginCast(Skill skill, boolean isSimultaneous) {
@@ -1650,9 +1636,7 @@ public abstract class Creature extends WorldObject {
         }
 
         if (!checkDoCastConditions(skill)) {
-            if (isSimultaneous) {
-                setCastingSimultaneouslyNow(false);
-            } else {
+            if (!isSimultaneous) {
                 setCastingNow(false);
             }
 
@@ -1703,9 +1687,7 @@ public abstract class Creature extends WorldObject {
             }
             default: {
                 if (targets.isEmpty()) {
-                    if (simultaneously) {
-                        setCastingSimultaneouslyNow(false);
-                    } else {
+                    if (!simultaneously) {
                         setCastingNow(false);
                     }
 
@@ -1734,9 +1716,7 @@ public abstract class Creature extends WorldObject {
 
     private void beginCast(Skill skill, boolean simultaneously, Creature target, List<WorldObject> targets) {
         if (target == null) {
-            if (simultaneously) {
-                setCastingSimultaneouslyNow(false);
-            } else {
+            if (!simultaneously) {
                 setCastingNow(false);
             }
 
@@ -1757,9 +1737,7 @@ public abstract class Creature extends WorldObject {
                     .build();
             final TerminateReturn term = EventDispatcher.getInstance().notifyEvent(event, this, TerminateReturn.class);
             if ((term != null) && term.terminate()) {
-                if (simultaneously) {
-                    setCastingSimultaneouslyNow(false);
-                } else {
+                if (!simultaneously) {
                     setCastingNow(false);
                 }
 
@@ -1775,9 +1753,7 @@ public abstract class Creature extends WorldObject {
                 && (isResurrectionBlocked() || target.isResurrectionBlocked())) {
             sendPacket(SystemMessageId.REJECT_RESURRECTION);
             target.sendPacket(SystemMessageId.REJECT_RESURRECTION);
-            if (simultaneously) {
-                setCastingSimultaneouslyNow(false);
-            } else {
+            if (!simultaneously) {
                 setCastingNow(false);
             }
 
@@ -1880,12 +1856,12 @@ public abstract class Creature extends WorldObject {
             if ((skill.getItemConsumeId() > 0)
                     && !destroyItemByItemId(null, skill.getItemConsumeId(), skill.getItemConsumeCount(), null, true)) {
                 sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
-                abortCast();
+                abortCast(simultaneously);
                 return;
             }
 
             if ((this instanceof Player player) && !player.getInventory().spendTalisman(skill)) {
-                abortCast();
+                abortCast(simultaneously);
                 return;
             }
         }
@@ -2954,20 +2930,28 @@ public abstract class Creature extends WorldObject {
         }
     }
 
+    /** Ends both casts, the main one and the simultaneous one. */
     public void abortCast() {
         WorldPartition.assertOwner();
-        if (castingNow || castingSimultaneouslyNow) {
-            ScheduledFuture<?> future = skillCast;
+        abortCast(true);
+        abortCast(false);
+    }
 
-            if (future != null) {
-                future.cancel(true);
-                skillCast = null;
-            }
+    private void abortCast(boolean simultaneously) {
+        if (!(simultaneously ? isCastingSimultaneouslyNow() : isCastingNow())) {
+            return;
+        }
 
-            future = skillCast2;
-            if (future != null) {
-                future.cancel(true);
+        if (simultaneously) {
+            if (skillCast2 != null) {
+                skillCast2.cancel(true);
                 skillCast2 = null;
+            }
+            setCastingSimultaneouslyNow(false);
+        } else {
+            if (skillCast != null) {
+                skillCast.cancel(true);
+                skillCast = null;
             }
 
             if (isChanneling()) {
@@ -2979,16 +2963,18 @@ public abstract class Creature extends WorldObject {
             }
 
             setCastingNow(false);
-            setCastingSimultaneouslyNow(false);
 
             castInterruptTime = 0;
             if (isPlayer()) {
                 getAI().notifyActionFinishCasting();
             }
-
-            broadcastPacket(new MagicSkillCanceled(getObjectId()));
-            sendPacket(ActionFailed.STATIC_PACKET);
         }
+
+        // The packet names no skill: the client would end the animation of the main cast that goes on.
+        if (!isCastingNow()) {
+            broadcastPacket(new MagicSkillCanceled(getObjectId()));
+        }
+        sendPacket(ActionFailed.STATIC_PACKET);
     }
 
     /** @return true when the move is finished. X and Y are computed server-side so players cannot tamper with speed; Z comes from ValidatePosition. */
@@ -3962,13 +3948,13 @@ public abstract class Creature extends WorldObject {
 
         if (oldSkill != null) {
             if ((lastSkillCast != null) && castingNow && (oldSkill.getId() == lastSkillCast.getId())) {
-                abortCast();
+                abortCast(false);
             }
 
             if ((lastSimultaneousSkillCast != null)
                     && castingSimultaneouslyNow
                     && (oldSkill.getId() == lastSimultaneousSkillCast.getId())) {
-                abortCast();
+                abortCast(true);
             }
 
             if (cancelEffect || oldSkill.isToggle() || oldSkill.isPassive()) {
@@ -4009,14 +3995,14 @@ public abstract class Creature extends WorldObject {
     public void onMagicLaunchedTimer(MagicUseTask mut) {
         WorldPartition.assertOwner();
         if (!isSpawned() || mut.dropLostTargets()) {
-            abortCast();
+            abortCast(mut.isSimultaneous());
             return;
         }
 
         final Skill skill = mut.getSkill();
         final List<WorldObject> targets = mut.getTargets();
         if ((skill == null) || (targets == null)) {
-            abortCast();
+            abortCast(mut.isSimultaneous());
             return;
         }
 
@@ -4031,7 +4017,7 @@ public abstract class Creature extends WorldObject {
                     break;
                 }
                 default: {
-                    abortCast();
+                    abortCast(mut.isSimultaneous());
                     return;
                 }
             }
@@ -4095,7 +4081,7 @@ public abstract class Creature extends WorldObject {
                     }
                 }
 
-                abortCast();
+                abortCast(mut.isSimultaneous());
                 return;
             }
 
@@ -4106,13 +4092,19 @@ public abstract class Creature extends WorldObject {
         if ((mut.isSimultaneous() && !castingSimultaneouslyNow)
                 || (!mut.isSimultaneous() && !castingNow)
                 || (isAlikeDead() && !skill.isStatic())) {
-            getAI().notifyActionCancel();
+            if (mut.isSimultaneous()) {
+                abortCast(true);
+            } else {
+                getAI().notifyActionCancel();
+            }
             return;
         }
 
         mut.setPhase(2);
         if (mut.getSkillTime() == 0) {
             onMagicHitTimer(mut);
+        } else if (mut.isSimultaneous()) {
+            skillCast2 = WorldPartition.loop().schedule(mut, 400, TimeUnit.MILLISECONDS);
         } else {
             skillCast = WorldPartition.loop().schedule(mut, 400, TimeUnit.MILLISECONDS);
         }
@@ -4121,20 +4113,20 @@ public abstract class Creature extends WorldObject {
     public void onMagicHitTimer(MagicUseTask mut) {
         WorldPartition.assertOwner();
         if (!isSpawned() || mut.dropLostTargets()) {
-            abortCast();
+            abortCast(mut.isSimultaneous());
             return;
         }
 
         final Skill skill = mut.getSkill();
         final List<WorldObject> targets = mut.getTargets();
         if ((skill == null) || (targets == null)) {
-            abortCast();
+            abortCast(mut.isSimultaneous());
             return;
         }
 
         if (!GroundPoint.isInReach(this, skill)) {
             sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
-            abortCast();
+            abortCast(mut.isSimultaneous());
             return;
         }
 
@@ -4163,7 +4155,7 @@ public abstract class Creature extends WorldObject {
             if (mpConsume > 0) {
                 if (mpConsume > status.getCurrentMp()) {
                     sendPacket(SystemMessageId.NOT_ENOUGH_MP);
-                    abortCast();
+                    abortCast(mut.isSimultaneous());
                     return;
                 }
 
@@ -4176,7 +4168,7 @@ public abstract class Creature extends WorldObject {
                 final double consumeHp = skill.getHpConsume();
                 if (consumeHp >= status.getCurrentHp()) {
                     sendPacket(SystemMessageId.NOT_ENOUGH_HP);
-                    abortCast();
+                    abortCast(mut.isSimultaneous());
                     return;
                 }
 
@@ -4195,7 +4187,7 @@ public abstract class Creature extends WorldObject {
                 }
 
                 if ((skill.getMaxSoulConsumeCount() > 0) && !player.decreaseSouls(skill.getMaxSoulConsumeCount())) {
-                    abortCast();
+                    abortCast(mut.isSimultaneous());
                     return;
                 }
             }
@@ -4240,7 +4232,6 @@ public abstract class Creature extends WorldObject {
         }
 
         setCastingNow(false);
-        setCastingSimultaneouslyNow(false);
 
         final Skill skill = mut.getSkill();
         final WorldObject target =
@@ -4261,7 +4252,10 @@ public abstract class Creature extends WorldObject {
                         WorldPartition.loop()
                                 .schedule(
                                         () -> {
-                                            if (!isDisabled() && !isAttackingOrCastingNow()) {
+                                            if (!isDisabled()
+                                                    && !isAttackingNow()
+                                                    && !isRangeAttackingNow()
+                                                    && !isCastingNow()) {
                                                 getAI().setIntentionAttack(target);
                                             }
                                         },

@@ -137,12 +137,17 @@ class MagicUseTaskTest {
         private final Skill skill = mock(Skill.class);
 
         private MagicUseTask land(int phase) {
+            return land(phase, false);
+        }
+
+        private MagicUseTask land(int phase, boolean simultaneous) {
             doCallRealMethod().when(caster).onMagicLaunchedTimer(any());
             doCallRealMethod().when(caster).onMagicHitTimer(any());
             setField(caster, "stat", mock(CreatureStat.class));
             setField(caster, "status", mock(CreatureStatus.class));
             when(caster.isCastingNow()).thenReturn(true);
-            final MagicUseTask task = new MagicUseTask(caster, List.of(other, target), skill, 500, false);
+            when(caster.isCastingSimultaneouslyNow()).thenReturn(true);
+            final MagicUseTask task = new MagicUseTask(caster, List.of(other, target), skill, 500, simultaneous);
             WorldLoopExtension.runInPass(() -> {
                 task.setPhase(phase);
                 task.run();
@@ -158,8 +163,19 @@ class MagicUseTaskTest {
 
             land(phase);
 
-            verify(caster).abortCast();
+            verify(caster).setCastingNow(false);
             verify(caster, never()).callSkill(any(), any());
+        }
+
+        @ParameterizedTest(name = "phase {0}")
+        @CsvSource({"1", "2"})
+        void run_shouldLeaveTheMainCastAlone_whenASimultaneousOneFails(int phase) {
+            when(caster.isSpawned()).thenReturn(true);
+
+            land(phase, true);
+
+            verify(caster).setCastingSimultaneouslyNow(false);
+            verify(caster, never()).setCastingNow(false);
         }
 
         @Test
@@ -171,7 +187,7 @@ class MagicUseTaskTest {
                 land(2);
             }
 
-            verify(caster).abortCast();
+            verify(caster).setCastingNow(false);
             verify(caster, never()).callSkill(any(), any());
         }
 
@@ -183,7 +199,7 @@ class MagicUseTaskTest {
             land(2);
 
             verify(caster).callSkill(skill, List.of(target));
-            verify(caster, never()).abortCast();
+            verify(caster, never()).setCastingNow(false);
         }
     }
 

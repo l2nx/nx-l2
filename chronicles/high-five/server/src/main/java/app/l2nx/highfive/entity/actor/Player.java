@@ -4142,7 +4142,6 @@ public class Player extends Playable {
         if ((currentSkill != null)
                 && !checkUseMagicConditions(skill, currentSkill.isCtrlPressed(), currentSkill.isShiftPressed())) {
             setCastingNow(false);
-            setCastingSimultaneouslyNow(false);
             return;
         }
 
