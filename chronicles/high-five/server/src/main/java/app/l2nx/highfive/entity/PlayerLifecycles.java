@@ -19,7 +19,7 @@ public class PlayerLifecycles implements WorldSystem {
     private static PlayerLifecycles current = new PlayerLifecycles(List.of());
 
     // Pairs the steps: a character created or dropped before it entered the world does not leave it.
-    private static final ComponentKey<Entered> ENTERED = ComponentKey.of(Entered.class);
+    private static final ComponentKey<Step> STEP = ComponentKey.of(Step.class);
 
     private final List<PlayerLifecycle> slices;
 
@@ -37,25 +37,30 @@ public class PlayerLifecycles implements WorldSystem {
     }
 
     /** Fails with the first slice that fails. */
-    public void loaded(Player player) {
-        slices.forEach(slice -> slice.loaded(player));
+    public void loaded(Player player, SavedRows saved) {
+        slices.forEach(slice -> slice.loaded(player, saved));
+        STEP.attach(player, Step.LOADED);
     }
 
     public void entered(Player player) {
-        ENTERED.attach(player, Entered.INSTANCE);
+        STEP.attach(player, Step.ENTERED);
         forEachGuarded("entered", player, slice -> slice.entered(player));
     }
 
     /** Does nothing for a player that has not entered or has left already. */
     public void leaving(Player player) {
-        if (ENTERED.get(player) == null) {
+        if (STEP.get(player) != Step.ENTERED) {
             return;
         }
-        ENTERED.detach(player);
+        STEP.attach(player, Step.LOADED);
         forEachGuarded("leaving", player, slice -> slice.leaving(player));
     }
 
+    /** Does nothing while the character is being read: the load repairs a class that does not fit, {@link #loaded} follows. */
     public void classChanged(Player player) {
+        if (STEP.get(player) == null) {
+            return;
+        }
         forEachGuarded("classChanged", player, slice -> slice.classChanged(player));
     }
 
@@ -73,7 +78,8 @@ public class PlayerLifecycles implements WorldSystem {
         }
     }
 
-    private enum Entered {
-        INSTANCE
+    private enum Step {
+        LOADED,
+        ENTERED
     }
 }

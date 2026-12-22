@@ -89,7 +89,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.FriendStatusPacket
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.HennaInfo
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ItemList
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
@@ -141,7 +140,6 @@ app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.net
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.FriendList
-app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.HennaInfo
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate

@@ -40,13 +40,13 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.ExperienceData;
-import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.PlayerLifecycles;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -60,7 +60,6 @@ import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
@@ -68,7 +67,6 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
-import app.l2nx.highfive.henna.repository.CharacterHenna;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -186,7 +184,6 @@ class PlayerLoadTest {
     private final UUID adenaId = EntityIds.next();
     private final UUID accountId = EntityIds.next();
     private final SkillData skills = mock(SkillData.class);
-    private final HennaData hennas = mock(HennaData.class);
 
     @Nested
     class Load {
@@ -280,7 +277,7 @@ class PlayerLoadTest {
         void load_shouldFailAndLeaveNothingBehind_whenASliceCannotBuildItsComponent() {
             final IllegalStateException failure = new IllegalStateException("bad row");
             final PlayerLifecycle failing = mock(PlayerLifecycle.class);
-            doThrow(failure).when(failing).loaded(any());
+            doThrow(failure).when(failing).loaded(any(), any());
 
             withSlices(List.of(failing), () -> {
                 assertThatThrownBy(() -> Player.load(stored(null))).isSameAs(failure);
@@ -403,29 +400,6 @@ class PlayerLoadTest {
             });
 
             assertThat(actual).containsExactly(skillRow(0, 3, 2));
-            assertThat(persistenceWrites()).isEmpty();
-        }
-    }
-
-    @Nested
-    class AddHenna {
-        @Test
-        void addHenna_shouldKeepTheHennasInTheRowsOfTheClass_withoutAWrite() {
-            final Henna henna = mock(Henna.class);
-            when(henna.getDyeId()).thenReturn(20);
-            when(henna.getDyeItemId()).thenReturn(Inventory.ADENA_ID);
-            when(henna.getCancelCount()).thenReturn(1);
-
-            final List<CharacterHenna> actual = inWorld(() -> {
-                final Player player = Player.load(stored(null));
-                clearInvocations(stores.get(PlayerPersistenceManager.class));
-                player.addHenna(henna);
-                player.addHenna(henna);
-                player.removeHenna(1);
-                return player.hennaRows();
-            });
-
-            assertThat(actual).containsExactly(hennaRow(0, 2, 20));
             assertThat(persistenceWrites()).isEmpty();
         }
     }
@@ -977,6 +951,31 @@ class PlayerLoadTest {
     @Nested
     class SetActiveClass {
         @Test
+        void classSteps_shouldReachTheSlices_whenTheClassTheyAreAboutIsActive() {
+            final PlayerLifecycle slice = mock(PlayerLifecycle.class);
+            final List<List<Integer>> changes = new ArrayList<>();
+            doAnswer(call -> {
+                        final Player player = call.getArgument(0);
+                        return changes.add(List.of(player.getClassIndex(), player.getActiveClass()));
+                    })
+                    .when(slice)
+                    .classChanged(any());
+
+            withSlices(List.of(slice), () -> {
+                final Player player =
+                        Player.load(withSubclass(stored(null).toBuilder()).build());
+                player.setActiveClass(1);
+                player.setPlayerClass(PlayerClass.PALADIN.getId());
+                player.modifySubClass(1, PlayerClass.WIZARD.getId());
+                verify(slice).classRemoved(player, 1);
+                return null;
+            });
+
+            assertThat(changes)
+                    .containsExactly(List.of(1, PlayerClass.KNIGHT.getId()), List.of(1, PlayerClass.PALADIN.getId()));
+        }
+
+        @Test
         void setActiveClass_shouldChangeTheClass_whenASliceFails() {
             final PlayerLifecycle failing = mock(PlayerLifecycle.class);
             doThrow(new IllegalStateException("bad state")).when(failing).classChanged(any());
@@ -997,10 +996,8 @@ class PlayerLoadTest {
         void setActiveClass_shouldTakeTheRowsOfTheNewClassFromMemory_withoutARead() {
             final Skill subclassSkill = skill(1177, 5);
             final Skill subclassEffect = skill(1068, 2);
-            final Henna henna = mock(Henna.class);
             when(skills.getSkill(1177, 5)).thenReturn(subclassSkill);
             when(skills.getSkill(1068, 2)).thenReturn(subclassEffect);
-            when(hennas.getHenna(20)).thenReturn(henna);
 
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(withSubclass(stored(null).toBuilder())
@@ -1020,7 +1017,6 @@ class PlayerLoadTest {
                                         .tickOriginGameMs(EFFECTS_SAVED_AT)
                                         .frozenAtGameMs(EFFECTS_SAVED_AT)
                                         .build())))
-                        .hennas(Map.of(1, List.of(hennaRow(1, 2, 20))))
                         .shortcuts(Map.of(
                                 1,
                                 List.of(CharacterShortcut.builder()
@@ -1039,11 +1035,10 @@ class PlayerLoadTest {
                 return List.of(
                         player.getClassIndex(),
                         player.getKnownSkill(1177) == subclassSkill,
-                        player.getHenna(2) == henna,
                         player.getShortcut(2, 0).getId());
             });
 
-            assertThat(actual).containsExactly(1, true, true, 3);
+            assertThat(actual).containsExactly(1, true, 3);
             verify(subclassEffect).applyStoredEffects(any(), any());
             assertThat(reads()).as("reads of the class switch").isEmpty();
         }
@@ -1744,17 +1739,6 @@ class PlayerLoadTest {
                 .build();
     }
 
-    private CharacterHenna hennaRow(int classIndex, int slot, int hennaId) {
-        return CharacterHenna.builder()
-                .id(CharacterHenna.Key.builder()
-                        .characterId(characterId)
-                        .classIndex(classIndex)
-                        .slot(slot)
-                        .build())
-                .hennaId(hennaId)
-                .build();
-    }
-
     private CharacterTeleportBookmark bookmarkRow(int bookmarkId, String name) {
         return CharacterTeleportBookmark.builder()
                 .id(new CharacterTeleportBookmark.Key(characterId, bookmarkId))
@@ -1809,7 +1793,7 @@ class PlayerLoadTest {
                 .skillSaves(Map.of())
                 .macros(List.of())
                 .shortcuts(Map.of())
-                .hennas(Map.of())
+                .ofSlices(SavedRows.NONE)
                 .bookmarks(List.of())
                 .recipes(List.of())
                 .recipeShop(List.of())
@@ -1874,7 +1858,6 @@ class PlayerLoadTest {
         singletons.put(PlayerTemplateData.class, templates);
         singletons.put(ItemData.class, items);
         singletons.put(SkillData.class, skills);
-        singletons.put(HennaData.class, hennas);
         singletons.put(ChatService.class, mock(ChatService.class));
         singletons.put(
                 AccountVariablesManager.class,

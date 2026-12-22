@@ -37,6 +37,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
@@ -45,7 +46,6 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -394,7 +394,7 @@ public class CharacterDiffBenchmark {
                 .skillSaves(saves)
                 .macros(macros(characterId))
                 .shortcuts(shortcuts)
-                .hennas(Map.of())
+                .ofSlices(SavedRows.NONE)
                 .bookmarks(List.of())
                 .recipes(List.of())
                 .recipeShop(List.of())
@@ -540,7 +540,7 @@ public class CharacterDiffBenchmark {
                 mock(CharacterSubclassRepository.class),
                 mock(CharacterSkillRepository.class),
                 mock(CharacterSkillSaveRepository.class),
-                mock(CharacterHennaRepository.class),
+                List.of(),
                 mock(CharacterMacroRepository.class),
                 mock(CharacterRecipeRepository.class),
                 mock(CharacterRecipeShopRepository.class),

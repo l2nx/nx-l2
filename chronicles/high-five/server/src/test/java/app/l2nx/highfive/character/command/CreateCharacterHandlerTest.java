@@ -28,6 +28,7 @@ import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.PlayerLifecycles;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -44,11 +46,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
+@ExtendWith(WorldLoopExtension.class)
+@ResourceLock(WorldLoopExtension.LOCK)
 class CreateCharacterHandlerTest {
     private static final int OBJECT_ID = 7;
 
@@ -110,19 +116,18 @@ class CreateCharacterHandlerTest {
     }
 
     private void create() {
-        handler.handle(
-                client,
-                CreateCharacter.builder()
-                        .name("Newcomer")
-                        .classId(PlayerClass.FIGHTER.getId())
-                        .build());
+        final CreateCharacter command = CreateCharacter.builder()
+                .name("Newcomer")
+                .classId(PlayerClass.FIGHTER.getId())
+                .build();
+        WorldLoopExtension.runInPass(() -> handler.handle(client, command));
     }
 
     @Nested
     class Handle {
         @Test
         void handle_shouldRefuseBeforeAnythingIsStored_whenASliceCannotBuildItsComponent() {
-            doThrow(new IllegalStateException("broken slice")).when(slice).loaded(created);
+            doThrow(new IllegalStateException("broken slice")).when(slice).loaded(created, SavedRows.NONE);
 
             create();
 

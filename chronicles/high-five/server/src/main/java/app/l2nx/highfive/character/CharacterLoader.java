@@ -13,6 +13,7 @@ import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.StoredCharacterRepository;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.Disconnection;
@@ -138,7 +139,7 @@ public class CharacterLoader {
                 .freight(List.of())
                 .skills(Map.of())
                 .skillSaves(Map.of())
-                .hennas(Map.of())
+                .ofSlices(SavedRows.NONE)
                 .macros(List.of())
                 .recipes(List.of())
                 .recipeShop(List.of())

@@ -110,7 +110,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
@@ -381,7 +380,6 @@ public final class PlayerWorldEntry {
 
         player.sendPacket(ExBasicActionList.STATIC_PACKET);
 
-        player.sendPacket(new HennaInfo(player));
         Quest.playerEnter(
                 player,
                 stored == null ? List.of() : stored.questStates(),

@@ -33,7 +33,6 @@ import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.MacroList;
-import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
@@ -470,7 +469,7 @@ class CharacterLoaderTest {
                 mock(CharacterSubclassRepository.class),
                 mock(CharacterSkillRepository.class),
                 mock(CharacterSkillSaveRepository.class),
-                mock(CharacterHennaRepository.class),
+                List.of(),
                 mock(CharacterMacroRepository.class),
                 mock(CharacterRecipeRepository.class),
                 mock(CharacterRecipeShopRepository.class),

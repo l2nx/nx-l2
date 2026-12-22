@@ -14,7 +14,7 @@ public interface PlayerLifecycle {
      * new character as well, which has no rows; the player may be dropped afterwards without another call, so nothing is
      * started here.
      */
-    default void loaded(Player player) {}
+    default void loaded(Player player, SavedRows saved) {}
 
     default void entered(Player player) {}
 
@@ -22,8 +22,8 @@ public interface PlayerLifecycle {
     default void leaving(Player player) {}
 
     /**
-     * Another class is active, its skills are in. The limits of HP, MP and CP follow and then the client is shown the
-     * new class. State per class is kept for all classes at once, so there is nothing to load here.
+     * Another class is active, by a switch to another class index or by a class transfer, and its skills are in. After a
+     * switch the limits of HP, MP and CP follow and then the client is shown the new class. State per class is kept for all classes at once, so there is nothing to load here.
      */
     default void classChanged(Player player) {}
 

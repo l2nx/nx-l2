@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.character;
 
-import app.l2nx.highfive.henna.repository.CharacterHenna;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
@@ -54,7 +54,7 @@ public record StoredCharacter(
         Map<Integer, List<CharacterSkillSave>> skillSaves,
         List<CharacterMacro> macros,
         Map<Integer, List<CharacterShortcut>> shortcuts,
-        Map<Integer, List<CharacterHenna>> hennas,
+        SavedRows ofSlices,
         List<CharacterTeleportBookmark> bookmarks,
         List<CharacterRecipe> recipes,
         List<CharacterRecipeShopItem> recipeShop,

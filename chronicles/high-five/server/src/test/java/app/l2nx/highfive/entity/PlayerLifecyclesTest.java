@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import app.l2nx.highfive.entity.actor.Player;
@@ -37,9 +38,9 @@ class PlayerLifecyclesTest {
     class Loaded {
         @Test
         void loaded_shouldFail_whenASliceFails() {
-            doThrow(FAILURE).when(failing).loaded(player);
+            doThrow(FAILURE).when(failing).loaded(player, SavedRows.NONE);
 
-            assertThatThrownBy(() -> lifecycles.loaded(player)).isSameAs(FAILURE);
+            assertThatThrownBy(() -> lifecycles.loaded(player, SavedRows.NONE)).isSameAs(FAILURE);
         }
     }
 
@@ -84,6 +85,18 @@ class PlayerLifecyclesTest {
         }
 
         @Test
+        void leaving_shouldRunAgain_whenThePlayerHasEnteredAgain() {
+            WorldLoopExtension.runInPass(() -> {
+                lifecycles.entered(player);
+                lifecycles.leaving(player);
+                lifecycles.entered(player);
+                lifecycles.leaving(player);
+            });
+
+            verify(next, times(2)).leaving(player);
+        }
+
+        @Test
         void leaving_shouldDoNothing_whenThePlayerNeverEntered() {
             WorldLoopExtension.runInPass(() -> lifecycles.leaving(player));
 
@@ -97,9 +110,19 @@ class PlayerLifecyclesTest {
         void classChanged_shouldRunTheOtherSlices_whenOneFails() {
             doThrow(FAILURE).when(failing).classChanged(player);
 
-            lifecycles.classChanged(player);
+            WorldLoopExtension.runInPass(() -> {
+                lifecycles.loaded(player, SavedRows.NONE);
+                lifecycles.classChanged(player);
+            });
 
             verify(next).classChanged(player);
+        }
+
+        @Test
+        void classChanged_shouldDoNothing_whileTheCharacterIsBeingRead() {
+            WorldLoopExtension.runInPass(() -> lifecycles.classChanged(player));
+
+            verify(next, never()).classChanged(player);
         }
     }
 

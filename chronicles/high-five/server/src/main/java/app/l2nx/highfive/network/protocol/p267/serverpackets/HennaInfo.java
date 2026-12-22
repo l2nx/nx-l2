@@ -22,39 +22,34 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.Henna;
+import app.l2nx.highfive.henna.view.HennasShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
 
 public class HennaInfo extends ServerPacket {
-    private final Player player;
-    private final List<Henna> hennas = new ArrayList<>();
+    private final HennasShown hennas;
 
-    public HennaInfo(Player player) {
-        this.player = player;
-        for (Henna henna : this.player.getHennaList()) {
-            if (henna != null) {
-                hennas.add(henna);
-            }
-        }
+    public HennaInfo(HennasShown hennas) {
+        this.hennas = hennas;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.HENNA_INFO.writeId(this, buffer);
-        buffer.writeByte(player.getHennaStatINT()); // equip INT
-        buffer.writeByte(player.getHennaStatSTR()); // equip STR
-        buffer.writeByte(player.getHennaStatCON()); // equip CON
-        buffer.writeByte(player.getHennaStatMEN()); // equip MEN
-        buffer.writeByte(player.getHennaStatDEX()); // equip DEX
-        buffer.writeByte(player.getHennaStatWIT()); // equip WIT
+        writeHennas(buffer, hennas);
+    }
+
+    static void writeHennas(PacketWriter buffer, HennasShown hennas) {
+        buffer.writeByte(hennas.intel());
+        buffer.writeByte(hennas.str());
+        buffer.writeByte(hennas.con());
+        buffer.writeByte(hennas.men());
+        buffer.writeByte(hennas.dex());
+        buffer.writeByte(hennas.wit());
         buffer.writeInt(3); // Slots
-        buffer.writeInt(hennas.size()); // Size
-        for (Henna henna : hennas) {
-            buffer.writeInt(henna.getDyeId());
+        buffer.writeInt(hennas.dyes().size());
+        for (int dye : hennas.dyes()) {
+            buffer.writeInt(dye);
             buffer.writeInt(1);
         }
     }

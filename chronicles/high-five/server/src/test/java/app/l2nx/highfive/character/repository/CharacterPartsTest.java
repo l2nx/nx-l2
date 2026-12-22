@@ -5,6 +5,7 @@
 package app.l2nx.highfive.character.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -15,14 +16,14 @@ import app.l2nx.engine.core.persistence.aggregate.RowChanges;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
+import app.l2nx.highfive.entity.PlayerTable;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.entity.actor.holders.player.Macro;
 import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
-import app.l2nx.highfive.henna.repository.CharacterHenna;
-import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
@@ -119,6 +120,8 @@ class CharacterPartsTest {
             .lastAccessAt(Instant.parse("2027-01-15T08:00:00Z"))
             .build();
 
+    private static final PlayerTable<Integer, String> TABLE = table();
+
     private final Player player = mock(Player.class);
     private final MacroList macros = new MacroList(player);
     private final CharacterParts parts = new CharacterParts(
@@ -127,7 +130,7 @@ class CharacterPartsTest {
             mock(CharacterSubclassRepository.class),
             mock(CharacterSkillRepository.class),
             mock(CharacterSkillSaveRepository.class),
-            mock(CharacterHennaRepository.class),
+            List.of(TABLE),
             mock(CharacterMacroRepository.class),
             mock(CharacterRecipeRepository.class),
             mock(CharacterRecipeShopRepository.class),
@@ -163,6 +166,15 @@ class CharacterPartsTest {
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> null));
     }
 
+    @SuppressWarnings("unchecked")
+    private static PlayerTable<Integer, String> table() {
+        final PlayerTable<Integer, String> table = mock(PlayerTable.class);
+        when(table.name()).thenReturn("rows_of_a_slice");
+        when(table.read(CHARACTER_ID)).thenReturn(List.of("gone"));
+        when(table.key(anyString())).thenAnswer(call -> call.getArgument(0).hashCode());
+        return table;
+    }
+
     private static CharacterEntity memoryOf(CharacterEntity row) {
         return row.toBuilder().onlineStatus(null).lastAccessAt(null).build();
     }
@@ -178,7 +190,7 @@ class CharacterPartsTest {
                 .freight(List.of())
                 .skills(Map.of())
                 .skillSaves(Map.of())
-                .hennas(Map.of())
+                .ofSlices(SavedRows.NONE)
                 .macros(List.of())
                 .recipes(List.of())
                 .recipeShop(List.of())
@@ -226,7 +238,7 @@ class CharacterPartsTest {
                             "character_subclasses",
                             "character_skills",
                             "character_skill_saves",
-                            "character_hennas",
+                            "rows_of_a_slice",
                             "character_macros",
                             "character_recipes",
                             "character_recipe_shop_items",
@@ -452,8 +464,6 @@ class CharacterPartsTest {
             final CharacterSkill skillAdded = skill(0, 3);
             final CharacterSkillSave saveGone = save(0, 1068);
             final CharacterSkillSave saveAdded = save(1, 1068);
-            final CharacterHenna hennaGone = henna(0, 1);
-            final CharacterHenna hennaAdded = henna(0, 2);
             final CharacterRecipe recipeGone = recipe(0, 10);
             final CharacterRecipe recipeAdded = recipe(0, 11);
             final CharacterRecipeShopItem shopGone = shopItem(10);
@@ -507,13 +517,13 @@ class CharacterPartsTest {
                             saveGone,
                             saveAdded),
                     Arguments.of(
-                            "character_hennas",
+                            "rows_of_a_slice",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
-                                    stored -> stored.hennas(Map.of(0, List.of(hennaGone))),
+                                    stored -> stored.ofSlices(SavedRows.read(List.of(TABLE), CHARACTER_ID)),
                             (Consumer<Player>)
-                                    player -> when(player.hennaRows()).thenReturn(List.of(hennaAdded)),
-                            hennaGone,
-                            hennaAdded),
+                                    player -> when(TABLE.rows(player)).thenReturn(List.of("added")),
+                            "gone",
+                            "added"),
                     Arguments.of(
                             "character_recipes",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
@@ -767,17 +777,6 @@ class CharacterPartsTest {
                             .build())
                     .restoreType(SkillRestoreType.EFFECT)
                     .buffOrder(1)
-                    .build();
-        }
-
-        private static CharacterHenna henna(int classIndex, int slot) {
-            return CharacterHenna.builder()
-                    .id(CharacterHenna.Key.builder()
-                            .characterId(CHARACTER_ID)
-                            .classIndex(classIndex)
-                            .slot(slot)
-                            .build())
-                    .hennaId(20)
                     .build();
         }
 

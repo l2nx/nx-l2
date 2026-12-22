@@ -24,6 +24,7 @@ import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.henna.Hennas;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -52,7 +53,7 @@ public class RequestHennaEquip extends ClientPacket {
             return;
         }
 
-        if (player.getHennaEmptySlots() == 0) {
+        if (Hennas.getInstance().freeSlots(player) == 0) {
             player.sendPacket(SystemMessageId.NO_SLOT_EXISTS_TO_DRAW_THE_SYMBOL);
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
@@ -71,7 +72,7 @@ public class RequestHennaEquip extends ClientPacket {
                 && (player.getAdena() >= henna.getWearFee())) {
             player.destroyItemByItemId(ItemProcessType.FEE, henna.getDyeItemId(), henna.getWearCount(), player, true);
             player.reduceAdena(ItemProcessType.FEE, henna.getWearFee(), player.getLastFolkNPC(), false);
-            player.addHenna(henna);
+            Hennas.getInstance().draw(player, henna);
             player.sendPacket(SystemMessageId.THE_SYMBOL_HAS_BEEN_ADDED);
         } else {
             player.sendPacket(SystemMessageId.THE_SYMBOL_CANNOT_BE_DRAWN);

@@ -24,8 +24,10 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Henna;
+import app.l2nx.highfive.henna.Hennas;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import java.util.List;
 
 public class HennaRemoveList extends ServerPacket {
     private final Player player;
@@ -39,17 +41,16 @@ public class HennaRemoveList extends ServerPacket {
         ServerPackets.HENNA_UNEQUIP_LIST.writeId(this, buffer);
         buffer.writeLong(player.getAdena());
         buffer.writeInt(0);
-        buffer.writeInt(3 - player.getHennaEmptySlots());
-        for (Henna henna : player.getHennaList()) {
-            if (henna != null) {
-                buffer.writeInt(henna.getDyeId());
-                buffer.writeInt(henna.getDyeItemId());
-                buffer.writeInt(henna.getCancelCount());
-                buffer.writeInt(0);
-                buffer.writeInt(henna.getCancelFee());
-                buffer.writeInt(0);
-                buffer.writeInt(1);
-            }
+        final List<Henna> hennas = Hennas.getInstance().drawnOn(player);
+        buffer.writeInt(hennas.size());
+        for (Henna henna : hennas) {
+            buffer.writeInt(henna.getDyeId());
+            buffer.writeInt(henna.getDyeItemId());
+            buffer.writeInt(henna.getCancelCount());
+            buffer.writeInt(0);
+            buffer.writeInt(henna.getCancelFee());
+            buffer.writeInt(0);
+            buffer.writeInt(1);
         }
     }
 }

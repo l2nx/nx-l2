@@ -82,7 +82,6 @@ import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ExperienceLossData;
 import app.l2nx.highfive.data.xml.FishData;
-import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
@@ -173,7 +172,6 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -206,7 +204,6 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
-import app.l2nx.highfive.henna.repository.CharacterHenna;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -238,7 +235,6 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.playable.OnPlayableExpChanged;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerFameChanged;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerHennaRemove;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerItemEquip;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerKarmaChanged;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
@@ -315,7 +311,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupIte
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendStatusPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
@@ -688,20 +683,6 @@ public class Player extends Playable {
 
     private final MacroList macros = new MacroList(this);
 
-    private final Henna[] hennaList = new Henna[3];
-
-    private int hennaStatSTR;
-
-    private int hennaStatINT;
-
-    private int hennaStatDEX;
-
-    private int hennaStatMEN;
-
-    private int hennaStatWIT;
-
-    private int hennaStatCON;
-
     private Summon summon = null;
     private Decoy decoy = null;
     private Trap trap = null;
@@ -801,8 +782,7 @@ public class Player extends Playable {
     // The saves not yet applied: the classes not active, and the active class until the world entry applies its own.
     private final Map<Integer, List<CharacterSkillSave>> classSkillSaves = new HashMap<>();
 
-    // The classes not active; the active class holds its hennas and dwarven recipes in hennaList and dwarvenRecipeBook.
-    private final Map<Integer, List<CharacterHenna>> classHennas = new HashMap<>();
+    // The classes not active; the active class holds its dwarven recipes in dwarvenRecipeBook.
     private final Map<Integer, List<Integer>> classDwarvenRecipeIds = new HashMap<>();
 
     private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
@@ -1508,42 +1488,6 @@ public class Player extends Playable {
     public MacroList getMacros() {
         WorldPartition.assertOwner();
         return macros;
-    }
-
-    /** @return a copy of the three henna slots, {@code null} for an empty slot */
-    public Henna[] getHennaList() {
-        WorldPartition.assertOwner();
-        return hennaList.clone();
-    }
-
-    public int getHennaStatSTR() {
-        WorldPartition.assertOwner();
-        return hennaStatSTR;
-    }
-
-    public int getHennaStatINT() {
-        WorldPartition.assertOwner();
-        return hennaStatINT;
-    }
-
-    public int getHennaStatDEX() {
-        WorldPartition.assertOwner();
-        return hennaStatDEX;
-    }
-
-    public int getHennaStatMEN() {
-        WorldPartition.assertOwner();
-        return hennaStatMEN;
-    }
-
-    public int getHennaStatWIT() {
-        WorldPartition.assertOwner();
-        return hennaStatWIT;
-    }
-
-    public int getHennaStatCON() {
-        WorldPartition.assertOwner();
-        return hennaStatCON;
     }
 
     public void setDecoy(Decoy decoy) {
@@ -3111,13 +3055,6 @@ public class Player extends Playable {
                 sendPacket(SystemMessageId.CONGRATULATIONS_YOU_VE_COMPLETED_A_CLASS_TRANSFER);
             }
 
-            for (int slot = 1; slot < 4; slot++) {
-                final Henna henna = getHenna(slot);
-                if ((henna != null) && !henna.isAllowedClass(getPlayerClass())) {
-                    removeHenna(slot);
-                }
-            }
-
             if (isInParty()) {
                 party.broadcastPacket(new PartySmallWindowUpdate(this));
             }
@@ -3131,6 +3068,8 @@ public class Player extends Playable {
             if (!isGM() && PlayerConfig.DECREASE_SKILL_LEVEL) {
                 checkPlayerSkills();
             }
+
+            PlayerLifecycles.current().classChanged(this);
         } finally {
             changingClass = false;
 
@@ -6434,7 +6373,7 @@ public class Player extends Playable {
         player.restoreInstanceTimes(stored.instanceTimes());
 
         // Before the current values: a component may raise their maximums.
-        PlayerLifecycles.current().loaded(player);
+        PlayerLifecycles.current().loaded(player, stored.ofSlices());
 
         player.setCurrentCp(currentCp);
         player.setCurrentHp(currentHp);
@@ -6485,13 +6424,6 @@ public class Player extends Playable {
                 shortcuts.keepClass(index, rows);
             }
         });
-
-        stored.hennas().forEach((index, rows) -> {
-            if (index != classIndex) {
-                classHennas.put(index, rows);
-            }
-        });
-        restoreHenna(stored.hennas().getOrDefault(classIndex, List.of()));
 
         for (CharacterRecipe recipe : stored.recipes()) {
             if (recipe.dwarven() && (recipe.id().classIndex() != classIndex)) {
@@ -7352,129 +7284,6 @@ public class Player extends Playable {
                 }
             }
         }
-    }
-
-    private void restoreHenna(List<CharacterHenna> stored) {
-        for (int i = 0; i < 3; i++) {
-            hennaList[i] = null;
-        }
-
-        for (CharacterHenna henna : stored) {
-            final int slot = henna.id().slot();
-            if ((slot < 1) || (slot > 3) || (henna.hennaId() == 0)) {
-                continue;
-            }
-
-            hennaList[slot - 1] = HennaData.getInstance().getHenna(henna.hennaId());
-        }
-
-        recalcHennaStats();
-    }
-
-    public int getHennaEmptySlots() {
-        WorldPartition.assertOwner();
-        int totalSlots = 0;
-        if (getPlayerClass().level() == 1) {
-            totalSlots = 2;
-        } else if (getPlayerClass().level() > 1) {
-            totalSlots = 3;
-        }
-
-        for (int i = 0; i < 3; i++) {
-            if (hennaList[i] != null) {
-                totalSlots--;
-            }
-        }
-
-        if (totalSlots <= 0) {
-            return 0;
-        }
-
-        return totalSlots;
-    }
-
-    public boolean removeHenna(int slot) {
-        WorldPartition.assertOwner();
-        if ((slot < 1) || (slot > 3)) {
-            return false;
-        }
-
-        final Henna henna = hennaList[slot - 1];
-        if (henna == null) {
-            return false;
-        }
-
-        hennaList[slot - 1] = null;
-
-        recalcHennaStats();
-
-        sendPacket(new HennaInfo(this));
-
-        updateUserInfo();
-
-        inventory.addItem(ItemProcessType.RESTORE, henna.getDyeItemId(), henna.getCancelCount(), this, null);
-        reduceAdena(ItemProcessType.FEE, henna.getCancelFee(), this, false);
-
-        final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
-        sm.addItemName(henna.getDyeItemId());
-        sm.addLong(henna.getCancelCount());
-        sendPacket(sm);
-        sendPacket(SystemMessageId.THE_SYMBOL_HAS_BEEN_DELETED);
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_HENNA_REMOVE, this)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerHennaRemove(this, henna), this);
-        }
-
-        return true;
-    }
-
-    public boolean addHenna(Henna henna) {
-        WorldPartition.assertOwner();
-        for (int i = 0; i < 3; i++) {
-            if (hennaList[i] == null) {
-                hennaList[i] = henna;
-
-                recalcHennaStats();
-
-                sendPacket(new HennaInfo(this));
-
-                updateUserInfo();
-
-                if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_HENNA_REMOVE, this)) {
-                    EventDispatcher.getInstance().notifyEventAsync(new OnPlayerHennaRemove(this, henna), this);
-                }
-
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void recalcHennaStats() {
-        hennaStatINT = 0;
-        hennaStatSTR = 0;
-        hennaStatCON = 0;
-        hennaStatMEN = 0;
-        hennaStatWIT = 0;
-        hennaStatDEX = 0;
-        for (Henna h : hennaList) {
-            if (h == null) {
-                continue;
-            }
-
-            hennaStatINT += ((hennaStatINT + h.getStatINT()) > 5) ? 5 - hennaStatINT : h.getStatINT();
-            hennaStatSTR += ((hennaStatSTR + h.getStatSTR()) > 5) ? 5 - hennaStatSTR : h.getStatSTR();
-            hennaStatMEN += ((hennaStatMEN + h.getStatMEN()) > 5) ? 5 - hennaStatMEN : h.getStatMEN();
-            hennaStatCON += ((hennaStatCON + h.getStatCON()) > 5) ? 5 - hennaStatCON : h.getStatCON();
-            hennaStatWIT += ((hennaStatWIT + h.getStatWIT()) > 5) ? 5 - hennaStatWIT : h.getStatWIT();
-            hennaStatDEX += ((hennaStatDEX + h.getStatDEX()) > 5) ? 5 - hennaStatDEX : h.getStatDEX();
-        }
-    }
-
-    public Henna getHenna(int slot) {
-        WorldPartition.assertOwner();
-        return (slot < 1) || (slot > 3) ? null : hennaList[slot - 1];
     }
 
     public boolean canLogout() {
@@ -8791,12 +8600,10 @@ public class Player extends Playable {
     private void forgetClassRows(int index) {
         classSkills.remove(index);
         classSkillSaves.remove(index);
-        classHennas.remove(index);
         shortcuts.forgetClass(index);
         PlayerLifecycles.current().classRemoved(this, index);
         // The active class is the one replaced: the switch to it that follows takes nothing of the old class.
         if (index == classIndex) {
-            Arrays.fill(hennaList, null);
             shortcuts.restore(List.of());
         }
     }
@@ -8935,9 +8742,6 @@ public class Player extends Playable {
                 st.exitQuest(true);
             }
 
-            restoreHenna(classHennas.getOrDefault(classIndex, List.of()));
-            classHennas.remove(classIndex);
-            sendPacket(new HennaInfo(this));
             PlayerLifecycles.current().classChanged(this);
             if (getCurrentHp() > getMaxHp()) {
                 setCurrentHp(getMaxHp());
@@ -8968,37 +8772,12 @@ public class Player extends Playable {
         }
     }
 
-    public List<CharacterHenna> hennaRows() {
-        WorldPartition.assertOwner();
-        final List<CharacterHenna> rows = new ArrayList<>(activeHennas(classIndex));
-        classHennas.values().forEach(rows::addAll);
-        return rows;
-    }
-
-    private List<CharacterHenna> activeHennas(int index) {
-        final List<CharacterHenna> hennas = new ArrayList<>();
-        for (int i = 0; i < hennaList.length; i++) {
-            if (hennaList[i] != null) {
-                hennas.add(CharacterHenna.builder()
-                        .id(CharacterHenna.Key.builder()
-                                .characterId(characterId)
-                                .classIndex(index)
-                                .slot(i + 1)
-                                .build())
-                        .hennaId(hennaList[i].getDyeId())
-                        .build());
-            }
-        }
-        return List.copyOf(hennas);
-    }
-
     // The rows of the class left wait in memory for the switch back; its skills are kept by every skill change.
     private void keepClassRows(int leftClassIndex, List<CharacterSkillSave> leftSkillSaves) {
         if (leftSkillSaves != null) {
             classSkillSaves.put(leftClassIndex, leftSkillSaves);
         }
 
-        classHennas.put(leftClassIndex, activeHennas(leftClassIndex));
         classDwarvenRecipeIds.put(leftClassIndex, List.copyOf(dwarvenRecipeBook.keySet()));
     }
 

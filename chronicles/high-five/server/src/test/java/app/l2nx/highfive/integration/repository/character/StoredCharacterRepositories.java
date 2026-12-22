@@ -7,7 +7,7 @@ package app.l2nx.highfive.integration.repository.character;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.character.repository.StoredCharacterRepository;
-import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
+import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
@@ -38,13 +38,15 @@ import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
+import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 public final class StoredCharacterRepositories {
     private StoredCharacterRepositories() {}
 
-    public static StoredCharacterRepository of(JdbcClient jdbc, JdbcTemplate template, IdentityRegistry registry) {
+    public static StoredCharacterRepository of(
+            JdbcClient jdbc, JdbcTemplate template, IdentityRegistry registry, PlayerTable<?, ?>... tables) {
         final SpringDataJdbc data = SpringDataJdbc.over(template.getDataSource());
         return new StoredCharacterRepository(
                 new CharacterRepository(jdbc, registry, data.template()),
@@ -52,7 +54,7 @@ public final class StoredCharacterRepositories {
                 data.repository(CharacterSkillRepository.class),
                 data.repository(CharacterMacroRepository.class),
                 data.repository(CharacterShortcutRepository.class),
-                data.repository(CharacterHennaRepository.class),
+                List.of(tables),
                 data.repository(CharacterTeleportBookmarkRepository.class),
                 data.repository(CharacterRecipeRepository.class),
                 data.repository(CharacterRecipeShopRepository.class),

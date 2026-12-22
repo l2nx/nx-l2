@@ -62,7 +62,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.integration.repository.character.StoredCharacterRepositories;
 import app.l2nx.highfive.item.repository.CommittedItem;
@@ -646,7 +645,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.repository(CharacterSubclassRepository.class),
                 data.repository(CharacterSkillRepository.class),
                 data.repository(CharacterSkillSaveRepository.class),
-                data.repository(CharacterHennaRepository.class),
+                List.of(),
                 data.repository(CharacterMacroRepository.class),
                 data.repository(CharacterRecipeRepository.class),
                 data.repository(CharacterRecipeShopRepository.class),

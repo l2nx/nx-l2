@@ -2871,10 +2871,23 @@ public abstract class Creature extends WorldObject {
         broadcastModifiedStats(modifiedStats);
     }
 
-    /** Re-links an NPC to the shared NPC_STD_CALCULATOR once its calculators match it again. */
-    public void removeStatsOwner(Object owner) {
+    /**
+     * Gives the owner these functions instead of those it had. The client and the limits of HP, MP and CP see only the
+     * result: a packet sent between a removal and an addition would cut the current values to the lower maximums.
+     */
+    public void replaceStatFuncs(Object owner, List<AbstractFunction> functions) {
         WorldPartition.assertOwner();
-        List<Stat> modifiedStats = null;
+        final List<Stat> modifiedStats = dropStatFuncs(owner);
+        for (AbstractFunction function : functions) {
+            addStatFunc(function);
+            modifiedStats.add(function.getStat());
+        }
+
+        broadcastModifiedStats(modifiedStats);
+    }
+
+    private List<Stat> dropStatFuncs(Object owner) {
+        final List<Stat> modifiedStats = new ArrayList<>();
         for (int i = 0; i < Stat.NUM_STATS; i++) {
             final Calculator calc = calculators[i];
             if (calc == null) {
@@ -2887,13 +2900,15 @@ public abstract class Creature extends WorldObject {
             }
 
             ownCalculators()[i] = kept.size() == 0 ? null : kept;
-            if (modifiedStats == null) {
-                modifiedStats = new ArrayList<>();
-            }
-
             modifiedStats.add(STATS[i]);
         }
+        return modifiedStats;
+    }
 
+    /** Re-links an NPC to the shared NPC_STD_CALCULATOR once its calculators match it again. */
+    public void removeStatsOwner(Object owner) {
+        WorldPartition.assertOwner();
+        final List<Stat> modifiedStats = dropStatFuncs(owner);
         if (isNpc()) {
             int i = 0;
             for (; i < Stat.NUM_STATS; i++) {
