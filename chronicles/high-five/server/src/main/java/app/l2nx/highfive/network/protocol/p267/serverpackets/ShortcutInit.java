@@ -22,35 +22,30 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shortcut.ShownShortcut;
+import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
 
 public class ShortcutInit extends ServerPacket {
-    private Collection<Shortcut> shortcuts;
+    private final ShortcutsShown event;
 
-    public ShortcutInit(Player player) {
-        if (player == null) {
-            return;
-        }
-
-        shortcuts = player.getAllShortcuts();
+    public ShortcutInit(ShortcutsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SHORT_CUT_INIT.writeId(this, buffer);
-        buffer.writeInt(shortcuts.size());
-        for (Shortcut sc : shortcuts) {
-            buffer.writeInt(sc.getType().ordinal());
-            buffer.writeInt(sc.getSlot() + (sc.getPage() * 12));
-            switch (sc.getType()) {
+        buffer.writeInt(event.shortcuts().size());
+        for (ShownShortcut sc : event.shortcuts()) {
+            buffer.writeInt(sc.type().ordinal());
+            buffer.writeInt(sc.position());
+            switch (sc.type()) {
                 case ITEM: {
-                    buffer.writeInt(sc.getId());
+                    buffer.writeInt(sc.id());
                     buffer.writeInt(1);
-                    buffer.writeInt(sc.getSharedReuseGroup());
+                    buffer.writeInt(sc.reuseGroup() == null ? -1 : sc.reuseGroup());
                     buffer.writeInt(0);
                     buffer.writeInt(0);
                     buffer.writeShort(0);
@@ -58,8 +53,8 @@ public class ShortcutInit extends ServerPacket {
                     break;
                 }
                 case SKILL: {
-                    buffer.writeInt(sc.getId());
-                    buffer.writeInt(sc.getLevel());
+                    buffer.writeInt(sc.id());
+                    buffer.writeInt(sc.level());
                     buffer.writeByte(0); // C5
                     buffer.writeInt(1); // C6
                     break;
@@ -68,7 +63,7 @@ public class ShortcutInit extends ServerPacket {
                 case MACRO:
                 case RECIPE:
                 case BOOKMARK: {
-                    buffer.writeInt(sc.getId());
+                    buffer.writeInt(sc.id());
                     buffer.writeInt(1); // C6
                 }
             }

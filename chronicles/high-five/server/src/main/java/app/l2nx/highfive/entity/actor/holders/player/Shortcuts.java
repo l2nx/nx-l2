@@ -34,10 +34,10 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutRegister;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
+import app.l2nx.highfive.shortcut.view.ShortcutShown;
+import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -108,7 +108,7 @@ public class Shortcuts {
             }
         }
 
-        owner.sendPacket(new ShortcutInit(owner));
+        owner.getPort().emit(ShortcutsShown.of(owner));
 
         for (int shotId : owner.getAutoSoulShot()) {
             owner.sendPacket(new ExAutoSoulShot(shotId, 1));
@@ -231,7 +231,7 @@ public class Shortcuts {
                 if ((sc.getId() == skillId) && (sc.getType() == ShortcutType.SKILL)) {
                     final Shortcut newsc =
                             new Shortcut(sc.getSlot(), sc.getPage(), sc.getType(), sc.getId(), skillLevel, 1);
-                    owner.sendPacket(new ShortcutRegister(newsc));
+                    owner.getPort().emit(ShortcutShown.of(newsc));
                     owner.registerShortcut(newsc);
                 }
             }

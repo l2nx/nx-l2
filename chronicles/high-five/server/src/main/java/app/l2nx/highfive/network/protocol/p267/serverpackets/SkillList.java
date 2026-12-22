@@ -23,45 +23,27 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.skill.view.SkillsShown;
+import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
 
 public class SkillList extends ServerPacket {
-    private final List<Skill> skills = new ArrayList<>();
+    private final SkillsShown event;
 
-    public SkillList() {}
-
-    public void addSkill(int id, int level, boolean passive, boolean disabled, boolean enchanted) {
-        skills.add(new Skill(id, level, passive, disabled, enchanted));
+    public SkillList(SkillsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SKILL_LIST.writeId(this, buffer);
-        buffer.writeInt(skills.size());
-        for (Skill temp : skills) {
-            buffer.writeInt(temp.passive);
-            buffer.writeInt(temp.level);
-            buffer.writeInt(temp.id);
-            buffer.writeByte(temp.disabled);
-            buffer.writeByte(temp.enchanted);
-        }
-    }
-
-    private static class Skill {
-        public int id;
-        public int level;
-        public boolean passive;
-        public boolean disabled;
-        public boolean enchanted;
-
-        Skill(int pId, int pLevel, boolean pPassive, boolean pDisabled, boolean pEnchanted) {
-            id = pId;
-            level = pLevel;
-            passive = pPassive;
-            disabled = pDisabled;
-            enchanted = pEnchanted;
+        buffer.writeInt(event.skills().size());
+        for (ShownSkill skill : event.skills()) {
+            buffer.writeInt(skill.passive());
+            buffer.writeInt(skill.level());
+            buffer.writeInt(skill.id());
+            buffer.writeByte(skill.disabled());
+            buffer.writeByte(skill.enchantable());
         }
     }
 }

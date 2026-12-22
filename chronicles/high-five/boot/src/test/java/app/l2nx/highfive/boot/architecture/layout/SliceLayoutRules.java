@@ -60,6 +60,7 @@ public final class SliceLayoutRules {
             "clan",
             "manor",
             "shortcut",
+            "skill",
             "html",
             "sevensigns",
             "mail",

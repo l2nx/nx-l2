@@ -625,6 +625,18 @@ Own state, for both protocols: `OwnStateShown` in the slice `character`, for the
   sent at once. **`StatusIconsShown`** is what hinders the player and no effect: weight, grade, death penalty, a chat ban, force and souls (`S_ETC_STATUS_UPDATE`).
 - **A stranger never gets `VitalsView`,** which has HP, MP and CP as numbers, but `HealthView` with the shares and the pose: a feigned death looks like a real one.
 
+Shortcuts and skills, for both protocols:
+
+| Client packet    | Command          | View event       | Carries                                                              | `p557`             |
+| ---------------- | ---------------- | ---------------- | -------------------------------------------------------------------- | ------------------ |
+| `C_SHORTCUT_REG` | `PlaceShortcut`  | `ShortcutShown`  | one shortcut, new or changed                                         | `S_SHORTCUT_REG`   |
+| `C_DEL_SHORTCUT` | `RemoveShortcut` | `ShortcutsShown` | every shortcut of the active class                                   | `S_INIT_SHORTCUT`  |
+| -                | -                | `SkillsShown`    | every skill the player can use now, with those of its form           | `S_SKILL_LIST`     |
+
+- **A shortcut has a position,** counted over all pages. The game keeps 11 pages of 12; what the client places beyond them is not kept, as before.
+- **The level of an enchanted skill** is one number in High Five, 100 a route, and two in the 557 client: the last level of the skill and the enchant, 1,000 a route.
+  `P557SkillLevel` turns one into the other, for messages too.
+
 The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot
 that reads only frame headers is planned for the largest runs. It has to run by the thousand, so its memory per bot and
 its threads are measured from delivery 1: 4.6 KB of heap per bot between 50 and 200 bots that hold a selected character

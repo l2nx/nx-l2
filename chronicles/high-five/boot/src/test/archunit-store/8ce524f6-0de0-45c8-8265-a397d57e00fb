@@ -21,7 +21,6 @@ app.l2nx.highfive.data.sql.ClanTable references app.l2nx.highfive.network.protoc
 app.l2nx.highfive.data.sql.OfflinePlayTable references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.data.sql.OfflineTraderTable references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.data.sql.OfflineTraderTable references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose
-app.l2nx.highfive.data.xml.InitialShortcutData references app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutRegister
 app.l2nx.highfive.data.xml.MultisellData references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
 app.l2nx.highfive.data.xml.MultisellData references app.l2nx.highfive.network.protocol.p267.serverpackets.MultiSellList
 app.l2nx.highfive.data.xml.MultisellData references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
@@ -94,9 +93,7 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.Ride
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SkillList
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
@@ -119,7 +116,6 @@ app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.net
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeStatusChanged
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList
-app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
@@ -160,8 +156,6 @@ app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.
 app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.holders.player.MacroList references app.l2nx.highfive.network.protocol.p267.serverpackets.SendMacroList
 app.l2nx.highfive.entity.actor.holders.player.Shortcuts references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot
-app.l2nx.highfive.entity.actor.holders.player.Shortcuts references app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit
-app.l2nx.highfive.entity.actor.holders.player.Shortcuts references app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutRegister
 app.l2nx.highfive.entity.actor.instance.AirShip references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAirShipInfo
 app.l2nx.highfive.entity.actor.instance.AirShip references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOffAirShip
 app.l2nx.highfive.entity.actor.instance.AirShip references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip

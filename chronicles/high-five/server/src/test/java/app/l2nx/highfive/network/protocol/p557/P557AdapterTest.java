@@ -21,6 +21,7 @@ import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
@@ -33,6 +34,8 @@ import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
 import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
+import app.l2nx.highfive.shortcut.command.PlaceShortcut;
+import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
@@ -51,6 +54,7 @@ import app.l2nx.protocol.game.p557.clientpackets.CValidatePosition;
 import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
 import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
+import app.l2nx.protocol.game.p557.wire.CDelShortcut;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
@@ -60,6 +64,7 @@ import app.l2nx.protocol.game.p557.wire.CNewCharacter;
 import app.l2nx.protocol.game.p557.wire.CRestart;
 import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
 import app.l2nx.protocol.game.p557.wire.CSay2;
+import app.l2nx.protocol.game.p557.wire.CShortcutReg;
 import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
@@ -136,6 +141,22 @@ class P557AdapterTest {
                 command(
                         new ClickObject(7, true),
                         CAction.builder().objectId(7).shiftPressed(true).build()::encode),
+                command(
+                        PlaceShortcut.builder()
+                                .position(13)
+                                .type(ShortcutType.SKILL)
+                                .id(3)
+                                .level(102)
+                                .build(),
+                        CShortcutReg.builder()
+                                .kind(2)
+                                .position(13)
+                                .id(3)
+                                .level(37)
+                                .subLevel(1002)
+                                .characterType(1)
+                                .build()::write),
+                command(new RemoveShortcut(13), new CDelShortcut(13)::write),
                 command(new ClearTarget(true), new CTargetUnselected(false)::encode),
                 command(new ClearTarget(false), new CTargetUnselected(true)::encode),
                 command(new FollowLink("npc_1_Chat 1"), new CPassCmdToServer("npc_1_Chat 1")::encode),
