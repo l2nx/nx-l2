@@ -25,10 +25,8 @@ package app.l2nx.highfive.ai;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -44,7 +42,6 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop;
@@ -1547,125 +1544,5 @@ public class CreatureAI extends AbstractAI {
                 canceled = true;
             }
         }
-    }
-
-    public boolean canAura(Skill sk) {
-        if ((sk.getTargetType() == TargetType.AURA)
-                || (sk.getTargetType() == TargetType.BEHIND_AURA)
-                || (sk.getTargetType() == TargetType.FRONT_AURA)
-                || (sk.getTargetType() == TargetType.AURA_CORPSE_MOB)) {
-            if (World.getFirstVisibleObjectInRange(
-                            actor, Creature.class, sk.getAffectRange(), target -> target == getAttackTarget())
-                    != null) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public boolean canAOE(Skill sk) {
-        if (sk.hasEffectType(EffectType.DISPEL, EffectType.DISPEL_BY_SLOT)) {
-            if ((sk.getTargetType() == TargetType.AURA)
-                    || (sk.getTargetType() == TargetType.BEHIND_AURA)
-                    || (sk.getTargetType() == TargetType.FRONT_AURA)
-                    || (sk.getTargetType() == TargetType.AURA_CORPSE_MOB)) {
-                final boolean cancast = World.getFirstVisibleObjectInRange(
-                                actor,
-                                Creature.class,
-                                sk.getAffectRange(),
-                                target -> Geo.canSee(actor, target)
-                                        && !(target.isAttackable()
-                                                && !actor.asNpc().isChaos())
-                                        && target.isAffectedBySkill(sk.getId()))
-                        == null;
-
-                if (cancast) {
-                    return true;
-                }
-            } else if ((sk.getTargetType() == TargetType.AREA)
-                    || (sk.getTargetType() == TargetType.BEHIND_AREA)
-                    || (sk.getTargetType() == TargetType.FRONT_AREA)) {
-                boolean cancast = true;
-                for (Creature target :
-                        World.getVisibleObjectsInRange(getAttackTarget(), Creature.class, sk.getAffectRange())) {
-                    if (!Geo.canSee(actor, target)
-                            || (target == null)
-                            || (target.isAttackable() && !actor.asNpc().isChaos())) {
-                        continue;
-                    }
-
-                    if (!target.getEffectList().isEmpty()) {
-                        cancast = true;
-                    }
-                }
-
-                if (cancast) {
-                    return true;
-                }
-            }
-        } else if ((sk.getTargetType() == TargetType.AURA)
-                || (sk.getTargetType() == TargetType.BEHIND_AURA)
-                || (sk.getTargetType() == TargetType.FRONT_AURA)
-                || (sk.getTargetType() == TargetType.AURA_CORPSE_MOB)) {
-            final boolean cancast = World.getFirstVisibleObjectInRange(
-                            actor,
-                            Creature.class,
-                            sk.getAffectRange(),
-                            target -> Geo.canSee(actor, target)
-                                    && !(target.isAttackable() && !actor.asNpc().isChaos())
-                                    && !target.getEffectList().isEmpty())
-                    != null;
-
-            if (cancast) {
-                return true;
-            }
-        } else if ((sk.getTargetType() == TargetType.AREA)
-                || (sk.getTargetType() == TargetType.BEHIND_AREA)
-                || (sk.getTargetType() == TargetType.FRONT_AREA)) {
-            final boolean cancast = World.getFirstVisibleObjectInRange(
-                            getAttackTarget(),
-                            Creature.class,
-                            sk.getAffectRange(),
-                            target -> Geo.canSee(actor, target)
-                                    && !(target.isAttackable() && !actor.asNpc().isChaos())
-                                    && target.isAffectedBySkill(sk.getId()))
-                    == null;
-
-            if (cancast) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public boolean canParty(Skill sk) {
-        if (isParty(sk)) {
-            int count = 0;
-            int ccount = 0;
-            for (Attackable target : World.getVisibleObjectsInRange(actor, Attackable.class, sk.getAffectRange())) {
-                if (!Geo.canSee(actor, target)) {
-                    continue;
-                }
-
-                if (target.isInMyClan(actor.asNpc())) {
-                    count++;
-                    if (target.isAffectedBySkill(sk.getId())) {
-                        ccount++;
-                    }
-                }
-            }
-
-            if (ccount < count) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public boolean isParty(Skill sk) {
-        return sk.getTargetType() == TargetType.PARTY;
     }
 }
