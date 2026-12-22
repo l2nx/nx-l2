@@ -50,19 +50,11 @@ public class RequestGetOnVehicle extends ClientPacket {
             return;
         }
 
-        Boat boat;
-        if (player.isInBoat()) {
-            boat = player.getBoat();
-            if (boat.getObjectId() != boatId) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
-                return;
-            }
-        } else {
-            boat = BoatManager.getInstance().getBoat(boatId);
-            if ((boat == null) || boat.isMoving() || !player.isInsideRadius3D(boat, 1000)) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
-                return;
-            }
+        final Boat boat =
+                player.isInBoat() ? player.getBoat() : BoatManager.getInstance().getBoat(boatId);
+        if ((boat == null) || (boat.getObjectId() != boatId) || !boat.admits(player)) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
+            return;
         }
 
         player.setInVehiclePosition(pos);

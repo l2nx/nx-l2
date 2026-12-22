@@ -6,14 +6,19 @@ package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.managers.IdManager;
@@ -22,6 +27,7 @@ import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +40,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -108,6 +115,26 @@ class VehicleTest {
                     WorldLoopExtension.callInPass(() -> newBoat().getPassengers());
 
             assertThatThrownBy(() -> actual.add(mock(Player.class))).isInstanceOf(UnsupportedOperationException.class);
+        }
+
+        @Test
+        void payForRide_shouldLeaveBehind_whoBoardedAndWalkedOff() {
+            final Player aboard = mock(Player.class);
+            final Player walkedOff = mock(Player.class);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Vehicle boat = newBoat();
+                boat.addPassenger(aboard);
+                when(aboard.getVehicle()).thenReturn(boat);
+                when(walkedOff.getVehicle()).thenReturn(boat);
+                try (MockedStatic<World> world = mockStatic(World.class)) {
+                    world.when(World::getPlayers).thenReturn(List.of(aboard, walkedOff));
+                    boat.payForRide(0, 0, 0, 0, 0);
+                }
+            });
+
+            verify(walkedOff).setVehicle(null);
+            verify(aboard, never()).setVehicle(any());
         }
 
         @Test
