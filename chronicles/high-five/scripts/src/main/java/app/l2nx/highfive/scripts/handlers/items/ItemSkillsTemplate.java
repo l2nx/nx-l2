@@ -28,6 +28,9 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -64,6 +67,15 @@ public class ItemSkillsTemplate implements IItemHandler {
             return false;
         }
 
+        // A skill of a scroll takes the scroll when it is cast, also from the queue. An item that is taken here must
+        // not
+        // be queued: the skill would run after the cast, and the item would stay.
+        if (playable.isCastingNow() && isTakenHereAfterACast(item, skills)) {
+            playable.sendPacket(ActionFailed.STATIC_PACKET);
+            return false;
+        }
+
+        boolean started = false;
         boolean hasConsumeSkill = false;
         for (SkillHolder skillInfo : skills) {
             if (skillInfo == null) {
@@ -100,19 +112,14 @@ public class ItemSkillsTemplate implements IItemHandler {
                     playable.sendPacket(sm);
                 }
 
-                if (itemSkill.isSimultaneousCast()
-                        || ((item.getTemplate().hasImmediateEffect()
-                                        || item.getTemplate().hasExImmediateEffect())
-                                && itemSkill.isStatic())) {
+                if (isCastBeside(item, itemSkill)) {
                     playable.doSimultaneousCast(itemSkill);
+                    started = true;
                 } else {
-                    // While casting the skill would only be queued, and run later without the item being taken.
-                    if (playable.isCastingNow()) {
-                        return false;
-                    }
-
                     playable.getAI().setIntentionIdle();
-                    if (!playable.useMagic(itemSkill, forceUse, false)) {
+                    if (playable.useMagic(itemSkill, forceUse, false)) {
+                        started = true;
+                    } else if (!started) {
                         return false;
                     }
                 }
@@ -126,6 +133,24 @@ public class ItemSkillsTemplate implements IItemHandler {
         }
 
         return true;
+    }
+
+    private boolean isTakenHereAfterACast(Item item, SkillHolder[] skills) {
+        final List<Skill> known = Arrays.stream(skills)
+                .filter(Objects::nonNull)
+                .map(SkillHolder::getSkill)
+                .filter(Objects::nonNull)
+                .toList();
+        return checkConsume(item, known.stream().anyMatch(skill -> skill.getItemConsumeId() > 0))
+                && known.stream().anyMatch(skill -> !isCastBeside(item, skill));
+    }
+
+    /** Such a skill is cast next to another one and does not wait for it. */
+    private static boolean isCastBeside(Item item, Skill skill) {
+        return skill.isSimultaneousCast()
+                || ((item.getTemplate().hasImmediateEffect()
+                                || item.getTemplate().hasExImmediateEffect())
+                        && skill.isStatic());
     }
 
     /**
