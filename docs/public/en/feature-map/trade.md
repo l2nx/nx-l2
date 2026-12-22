@@ -22,7 +22,7 @@ distance and state checks · cancel.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/exchange/`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/{TradeList,TradeItem,RequestTrade}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/exchange/`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/TradeRequest.java`, `mobius-il:java/org/l2jmobius/gameserver/network/holders/TradeList.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/TradeRequest.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/holders/TradeList.java`
 
@@ -55,7 +55,7 @@ Sub-features: sell · buy · package sale · store message · range between stor
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{SetPrivateStoreListSell,SetPrivateStoreListBuy,RequestPrivateStoreBuy,RequestPrivateStoreSell,RequestPrivateStoreManageSell,RequestPrivateStoreManageBuy,RequestPrivateStoreQuitSell,RequestPrivateStoreQuitBuy,SetPrivateStoreMsgSell,SetPrivateStoreMsgBuy,SetPrivateStoreWholeMsg}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/enums/player/PrivateStoreType.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/PrivateStoreRange.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/trade/`, `nx-l2:chronicles/high-five/datapack/config/Custom/PrivateStoreRange.ini`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/SetPrivateStoreListSell.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/enums/player/PrivateStoreType.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/SetPrivateStoreListSell.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExPrivateStoreSellingResult.java`
 

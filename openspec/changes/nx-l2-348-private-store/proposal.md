@@ -11,12 +11,14 @@
 - A deal is refused as a whole when the list has changed or room, weight or adena are short. The customer gets the reason and the list as it is now.
 - The list is compared with the inventory of its owner before it is shown and before each deal. What is gone leaves the list, the rest stays on sale, and a store without anything closes.
 - Selling a store something it does not ask for is refused and logged, no longer punished.
+- A store opens with the whole confirmed list or stays closed with the reason. Rows used to disappear without a word, and too high a price was punished as cheating.
+- An owner whose store has closed stands up, also when it is sold out or closes while they sit down (#490).
 - The lists, the purchase and the sale move into the slice `trade`. `TradeList` disappears.
 
 ## Impact
 
 - **Code:** `trade`, on the item transfers of the inventory (#467); two fields and four methods leave `Player`.
-- **Players:** the bullets above. Prices, limits and windows stay.
+- **Players:** the bullets above. Prices and limits stay, and the windows look the same.
 - **Data, API, other repositories:** none; offline stores keep their rows.
 
 ## Out of scope

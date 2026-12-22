@@ -73,3 +73,31 @@ The server SHALL accept purchases from stores and sales to them no more often th
 
 - **WHEN** a client sends ten purchases within a second
 - **THEN** those above the limit are not carried out
+
+### Requirement: A store opens with the whole list or stays closed
+
+The server SHALL open a store only with every row its owner has confirmed. When a row may not be sold, is listed twice, or its price or the sum is above the limit, the server SHALL tell the owner the reason, show the window again and keep the last list. It SHALL NOT punish the owner.
+
+#### Scenario: An item was lost meanwhile
+
+- **WHEN** the owner confirms a list of three items and one of them has left the inventory
+- **THEN** the store stays closed, and the owner gets the reason and the window with what can be sold
+
+#### Scenario: Too expensive
+
+- **WHEN** the owner asks for more than their adena pays for
+- **THEN** the store stays closed, and the owner is told that the price is higher than the adena they have
+
+### Requirement: An owner without a store stands up
+
+When a store closes for whatever reason, the server SHALL make its owner stand up. An owner who is still sitting down SHALL stand up as soon as they sit. The character of an owner who has left the game keeps its seat.
+
+#### Scenario: Everything is sold
+
+- **WHEN** the last item of a store is sold
+- **THEN** the owner stands up and can use items again
+
+#### Scenario: Closed at once
+
+- **WHEN** the owner closes the store a second after it has opened
+- **THEN** the owner stands within six seconds

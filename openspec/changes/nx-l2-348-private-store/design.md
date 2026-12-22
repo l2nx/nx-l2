@@ -11,11 +11,17 @@
    to keep what the item looked like in each row, since the row is new too when the store opens again.
 6. **The reason names the side.** Too little adena or room of the owner is told to the customer openly: a refusal of the whole deal cannot be understood otherwise.
 7. **A foreign template is no proof of cheating.** It moves nothing. The log keeps a warning.
-8. **Two deliveries:** the deal on today's windows, then windows, signs and events.
+8. **The window of the owner obeys the rule of a deal:** the whole list or none, with a reason instead of a punishment. A list that is refused leaves the last one as it was.
+9. **Closing a store raises its owner,** in `PrivateStores.close` and nowhere else. Sitting down takes 2.5 seconds, and what is asked for meanwhile is done right after it (`SitAnimation`), for every
+   player and not only for owners. Rejected: to shorten the animation, which the client plays anyway.
+10. **A duel stands in the way of a store through `StoreObstacle`.** Duels already know the stores, so the stores cannot know the duels.
+11. **Two deliveries:** the deal on today's windows, then windows, signs and events.
 
-| Commands                      | View events (second delivery)                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------------ |
-| `BuyFromStore`, `SellToStore` | the list shown to a customer and to the owner, the sign over the head, the deal done |
+| Commands                                       | View events                                               |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| `BuyFromStore`, `SellToStore`                  | `SellListShown`, `BuyListShown` for a customer            |
+| `OpenSellStore`, `OpenBuyStore`, `EditBuyList` | `SellListEditorShown`, `BuyListEditorShown` for the owner |
+| `WriteSign`, `CloseStore`                      | `StoreSignShown` over the head of the owner               |
 
 ## What is standard
 

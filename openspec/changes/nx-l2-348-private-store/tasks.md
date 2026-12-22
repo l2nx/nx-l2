@@ -11,7 +11,10 @@
 
 ## 2. Windows
 
-- [ ] 2.1 View events for the lists, the sign and the deal, with the packets of today; the packets that set a list become commands.
+- [ ] 2.1 View events for the lists and the sign, with the packets of today; the packets that set a list become commands.
+- [ ] 2.2 A list opens whole or not at all: a test for each refusal, and that the last list stays.
+- [ ] 2.3 The owner stands up when the store closes (#490): test for both ways into it.
+- [ ] 2.4 The saved rows of an offline store come from the slice.
 
 ## 3. Proof
 
