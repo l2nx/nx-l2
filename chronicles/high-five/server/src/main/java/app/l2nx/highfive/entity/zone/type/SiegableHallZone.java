@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
@@ -59,12 +60,13 @@ public class SiegableHallZone extends ClanHallZone {
         }
     }
 
-    public void banishNonSiegeParticipants() {
+    /** Who is not of a clan that takes part in the siege. */
+    public void banishNonParticipants(Siegable siege) {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
             for (Player player : players) {
-                if (player.isInHideoutSiege()) {
+                if (!siege.checkIsAttacker(player.getClan())) {
                     player.teleToLocation(getBanishSpawnLoc(), true);
                 }
             }

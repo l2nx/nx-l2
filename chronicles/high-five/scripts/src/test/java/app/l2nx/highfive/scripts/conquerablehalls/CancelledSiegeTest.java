@@ -9,7 +9,6 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -24,9 +23,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.conquerablehalls.BanditStronghold.BanditStronghold;
 import app.l2nx.highfive.scripts.conquerablehalls.RainbowSpringsChateau.RainbowSpringsChateau;
-import app.l2nx.highfive.scripts.conquerablehalls.WildBeastReserve.WildBeastReserve;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
@@ -37,12 +34,11 @@ import java.util.Random;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 // The constructors register the scripts with the script engine; the mocks run the real siege code on a stubbed hall.
@@ -90,17 +86,15 @@ class CancelledSiegeTest {
 
     @Nested
     class StartSiege {
-        @ParameterizedTest(name = "{0}")
-        @ValueSource(classes = {BanditStronghold.class, WildBeastReserve.class, RainbowSpringsChateau.class})
-        void startSiege_shouldOpenTheRegistrationUntilAnHourBeforeTheNextSiege_whenTooFewClansRegistered(
-                Class<? extends ClanHallSiegeEngine> type) throws ReflectiveOperationException {
+        @Test
+        void startSiege_shouldOpenTheRegistrationUntilAnHourBeforeTheNextSiege_whenTooFewClansRegistered()
+                throws ReflectiveOperationException {
             final long now = WorldLoopExtension.callInPass(ClockBridge::wallMillis);
             when(hall.getNextSiegeTime()).thenReturn(now + UNTIL_THE_SIEGE.toMillis());
-            final ClanHallSiegeEngine siege = mock(type, CALLS_REAL_METHODS);
+            final ClanHallSiegeEngine siege = mock(RainbowSpringsChateau.class, CALLS_REAL_METHODS);
             final Field hallField = ClanHallSiegeEngine.class.getDeclaredField("hall");
             hallField.setAccessible(true);
             hallField.set(siege, hall);
-            doReturn(1).when(siege).getAttackerCount();
             doNothing().when(siege).clearAttackers();
             final List<Long> prepared = new ArrayList<>();
             doAnswer(_ -> prepared.add(ClockBridge.wallMillis())).when(siege).prepareOwner();

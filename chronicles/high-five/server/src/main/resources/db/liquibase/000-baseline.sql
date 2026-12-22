@@ -567,7 +567,9 @@ CREATE TABLE siegable_hall_flag_war_attackers (
     -- NULL until the clan leader picks the allied NPC.
     ally_npc_id  integer,
     PRIMARY KEY (clan_hall_id, clan_id),
+    -- Deferred: a new clan takes the flag of one that has left, and new rows are written before old ones go.
     CONSTRAINT siegable_hall_flag_war_attackers_flag_key UNIQUE (clan_hall_id, flag_npc_id)
+        DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE INDEX siegable_hall_flag_war_attackers_clan_id_idx ON siegable_hall_flag_war_attackers (clan_id);

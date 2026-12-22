@@ -126,18 +126,23 @@ class RestartPointsTest {
         }
 
         @Test
-        void offer_shouldHoldTheFlagOfAClanHallSiege() {
+        void offer_shouldHoldTheFlagOfAClanHallSiege_whileItIsOn() {
             final SiegableHall hall = mock(SiegableHall.class);
             final ClanHallSiegeEngine hallSiege = mock(ClanHallSiegeEngine.class);
             when(player.getClan()).thenReturn(clan);
             when(halls.getNearbyClanHall(player)).thenReturn(hall);
             when(hall.getSiege()).thenReturn(hallSiege);
             when(hallSiege.checkIsAttacker(clan)).thenReturn(true);
+            when(hall.isInSiege()).thenReturn(true);
             assertThat(offered()).doesNotContain(RestartPoint.SIEGE_HQ);
 
             when(hallSiege.getAttackerClan(clan)).thenReturn(attacker);
             when(attacker.getFirstFlag()).thenReturn(flag);
             assertThat(offered()).contains(RestartPoint.SIEGE_HQ);
+
+            // A clan is registered for weeks before the siege begins.
+            when(hall.isInSiege()).thenReturn(false);
+            assertThat(offered()).doesNotContain(RestartPoint.SIEGE_HQ);
         }
 
         @Test
