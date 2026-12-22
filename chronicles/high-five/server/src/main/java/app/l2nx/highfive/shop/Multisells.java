@@ -48,16 +48,20 @@ public class Multisells {
         open(npc, player, listId, onlyOwnItems, npc == null ? withoutNpc : ShopTerms.MERCHANT);
     }
 
-    private void open(Npc npc, Player player, int listId, boolean onlyOwnItems, ShopTerms terms) {
+    /** @return {@code false} only when the terms do not admit the player: the page of the NPC says why */
+    public boolean open(Npc npc, Player player, int listId, boolean onlyOwnItems, ShopTerms terms) {
         MultisellWindow.KEY.detach(player);
+        if (!terms.admit(player, npc)) {
+            return false;
+        }
         final ListContainer list = MultisellData.getInstance().getList(listId);
         if (list == null) {
             log.warn("There is no multisell {}, asked for by {} at {}", listId, player, npc);
-            return;
+            return true;
         }
         if (!list.isNpcAllowed(ANY_NPC) && ((npc == null) || !list.isNpcAllowed(npc.getId())) && !player.isGM()) {
             log.warn("{} asked for the multisell {} at {}, which does not offer it", player, listId, npc);
-            return;
+            return true;
         }
 
         if (npc != null) {
@@ -76,6 +80,7 @@ public class Multisells {
                         .offers(offers)
                         .build());
         player.tell(new MultisellShown(listId, offers));
+        return true;
     }
 
     /**

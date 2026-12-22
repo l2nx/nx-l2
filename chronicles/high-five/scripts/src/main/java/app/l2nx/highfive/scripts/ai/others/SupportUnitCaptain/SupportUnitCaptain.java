@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -23,6 +27,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.shop.Multisells;
+import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
 
@@ -121,6 +127,9 @@ public class SupportUnitCaptain extends Script {
         10423, // Blue Talisman - Self-Destruction
     };
 
+    private static final String MULTISELL = "multisell ";
+    private static final String MULTISELL_OF_OWN_ITEMS = "exc_multisell ";
+
     private SupportUnitCaptain() {
         addStartNpc(UNIT_CAPTAIN);
         addTalkId(UNIT_CAPTAIN);
@@ -129,11 +138,14 @@ public class SupportUnitCaptain extends Script {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        final int fortOwner = npc.getFort().getOwnerClan() == null
-                ? 0
-                : npc.getFort().getOwnerClan().getId();
-        if ((player.getClan() == null) || (player.getClanId() != fortOwner)) {
+        if (!ShopTerms.SUPPORT_UNIT_CAPTAIN.admit(player, npc)) {
             return "unitcaptain-04.html";
+        }
+        if (event.startsWith(MULTISELL) || event.startsWith(MULTISELL_OF_OWN_ITEMS)) {
+            final int list = Integer.parseInt(event.substring(event.indexOf(' ') + 1));
+            Multisells.getInstance()
+                    .open(npc, player, list, event.startsWith(MULTISELL_OF_OWN_ITEMS), ShopTerms.SUPPORT_UNIT_CAPTAIN);
+            return null;
         }
 
         String htmltext = null;
@@ -223,12 +235,7 @@ public class SupportUnitCaptain extends Script {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        final int fortOwner = npc.getFort().getOwnerClan() == null
-                ? 0
-                : npc.getFort().getOwnerClan().getId();
-        return ((player.getClan() != null) && (player.getClanId() == fortOwner))
-                ? "unitcaptain.html"
-                : "unitcaptain-04.html";
+        return ShopTerms.SUPPORT_UNIT_CAPTAIN.admit(player, npc) ? "unitcaptain.html" : "unitcaptain-04.html";
     }
 
     public static void main(String[] args) {

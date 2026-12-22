@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -27,6 +31,8 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.scripts.handlers.skill.effects.CallPc;
+import app.l2nx.highfive.shop.Multisells;
+import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
 
@@ -117,6 +123,9 @@ public class CastleCourtMagician extends Script {
         10419, // White Talisman - Darkness
     };
 
+    private static final String MULTISELL = "multisell ";
+    private static final String MULTISELL_OF_OWN_ITEMS = "exc_multisell ";
+
     private CastleCourtMagician() {
         addStartNpc(COURT_MAGICIAN);
         addTalkId(COURT_MAGICIAN);
@@ -125,9 +134,14 @@ public class CastleCourtMagician extends Script {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        final Clan clan = player.getClan();
-        if ((clan == null) || (player.getClanId() != npc.getCastle().getOwnerId())) {
+        if (!ShopTerms.COURT_MAGICIAN.admit(player, npc)) {
             return "courtmagician-01.html";
+        }
+        if (event.startsWith(MULTISELL) || event.startsWith(MULTISELL_OF_OWN_ITEMS)) {
+            final int list = Integer.parseInt(event.substring(event.indexOf(' ') + 1));
+            Multisells.getInstance()
+                    .open(npc, player, list, event.startsWith(MULTISELL_OF_OWN_ITEMS), ShopTerms.COURT_MAGICIAN);
+            return null;
         }
 
         String htmltext = null;
@@ -216,6 +230,7 @@ public class CastleCourtMagician extends Script {
                 break;
             }
             case "clanTeleport": {
+                final Clan clan = player.getClan();
                 if (player.getClanId() == npc.getCastle().getOwnerId()) {
                     final Player clanLeader = clan.getLeader().getPlayer();
                     if ((clanLeader != null) && clanLeader.isAffectedBySkill(CLAN_GATE)) {
@@ -241,10 +256,7 @@ public class CastleCourtMagician extends Script {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        return ((player.getClan() != null)
-                        && (player.getClanId() == npc.getCastle().getOwnerId()))
-                ? "courtmagician.html"
-                : "courtmagician-01.html";
+        return ShopTerms.COURT_MAGICIAN.admit(player, npc) ? "courtmagician.html" : "courtmagician-01.html";
     }
 
     public static void main(String[] args) {

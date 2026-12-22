@@ -6,6 +6,9 @@
   worn, or has another enchant, augmentation or attributes by now, the window comes anew. The product gets its augmentation and attributes. None of the 11,110 such entries has a second weapon or armor in its price.
 - **Elsewhere the plainest item goes first:** by enchant, then without augmentation, then without attributes. Worn items never go.
 - **Points** are asked before anything is taken, and paid after the transfer of the items, in the same move. What fits partly is filled up to the maximum and the rest is lost; what does not fit at all refuses the deal.
+- **The right to the lists of a residence** is a value of `ShopTerms` too: the blacksmith of a castle (rank for the manor), its court magician and the support unit captain of a fortress (every member of the clan that
+  owns it). Their pages asked it, the links behind them did not. Now the link calls the script, and the script opens the list with its terms. The blacksmith also served the leader of the clan that holds the nearest
+  fortress; all nine blacksmiths stand in castles (`data/spawns/Castles`), so he no longer does. A game master needs no rank at the blacksmith; the other two ask for the clan of game masters too, as before.
 - **NPC service `MULTISELL`:** the NPC in reach, in the same instance, the player standing and in no other deal, as for a shop. Before, five lists for any NPC could be used from anywhere once open. A game master
   has to be near too, but may open any list.
 - **The bag is walked once** for "my items": the longest list has 3,805 entries. Measured on a CI runner, 80 different items: 3,290 µs before, 1,310 now. The longest list opened whole, 380 entries: 285 µs before, 377
