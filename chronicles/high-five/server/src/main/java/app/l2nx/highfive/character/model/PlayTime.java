@@ -11,8 +11,10 @@ import lombok.Builder;
  * Since when a character is in memory, and how long it was played before.
  *
  * @param loadedAt game time in milliseconds
+ * @param countedUntil the same; {@link #RUNNING} while the character is played
  */
 @Builder(toBuilder = true)
-public record PlayTime(long storedSeconds, long loadedAt) {
+public record PlayTime(long storedSeconds, long loadedAt, long countedUntil) {
+    public static final long RUNNING = Long.MAX_VALUE;
     public static final ComponentKey<PlayTime> KEY = ComponentKey.of(PlayTime.class);
 }

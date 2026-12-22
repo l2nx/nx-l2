@@ -37,6 +37,17 @@ class PlayTimesTest {
     }
 
     @Test
+    void seconds_shouldKeepWhatWasPlayed_whenTheCharacterStaysToTrade() {
+        WorldLoopExtension.runInPass(() -> PlayTimes.startWith(player, 100));
+        WorldLoopExtension.passAfter(Duration.ofSeconds(40));
+        WorldLoopExtension.runInPass(() -> PlayTimes.stop(player));
+
+        WorldLoopExtension.passAfter(Duration.ofSeconds(1_000));
+
+        assertThat(secondsNow()).isEqualTo(140);
+    }
+
+    @Test
     void seconds_shouldBeZero_forACharacterThatWasNeverLoaded() {
         assertThat(secondsNow()).isZero();
         assertThat(WorldLoopExtension.<Long>callInPass(() -> PlayTimes.sessionOf(player)))

@@ -21,19 +21,26 @@ public final class PlayTimes {
                 PlayTime.builder()
                         .storedSeconds(storedSeconds)
                         .loadedAt(ClockBridge.gameMillis())
+                        .countedUntil(PlayTime.RUNNING)
                         .build());
     }
 
-    /** Of earlier sessions only. */
-    public static long storedSecondsOf(Player player) {
-        final PlayTime time = PlayTime.KEY.get(player);
-        return time == null ? 0 : time.storedSeconds();
+    /** Nobody plays the character any more, though it stays in the world to trade. */
+    public static void stop(Player player) {
+        PlayTime.KEY.attach(
+                player,
+                PlayTime.KEY.get(player).toBuilder()
+                        .countedUntil(ClockBridge.gameMillis())
+                        .build());
     }
 
     /** @param until game time in milliseconds */
     public static long secondsOf(Player player, long until) {
         final PlayTime time = PlayTime.KEY.get(player);
-        return time == null ? 0 : time.storedSeconds() + ((until - time.loadedAt()) / MILLIS_OF_A_SECOND);
+        if (time == null) {
+            return 0;
+        }
+        return time.storedSeconds() + ((Math.min(until, time.countedUntil()) - time.loadedAt()) / MILLIS_OF_A_SECOND);
     }
 
     /** Of this session, in milliseconds. */

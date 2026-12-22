@@ -28,6 +28,7 @@ package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
@@ -112,6 +113,7 @@ public class OfflineTraderTable {
                     player = characterLoader.restore(stored);
                     player.setOnlineStatus(true, false);
                     player.setOfflineStartTime(time);
+                    PlayTimes.stop(player);
 
                     if (isSellBuff) {
                         player.setSellingBuffs(true);
@@ -288,6 +290,7 @@ public class OfflineTraderTable {
 
         if (player.getOfflineStartTime() == 0) {
             player.setOfflineStartTime(ClockBridge.wallMillis());
+            PlayTimes.stop(player);
         }
 
         ACCOUNTING_LOG.info("Entering offline mode, {}", client);
