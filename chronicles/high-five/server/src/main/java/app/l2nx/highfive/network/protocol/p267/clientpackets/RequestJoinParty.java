@@ -206,6 +206,8 @@ public class RequestJoinParty extends ClientPacket {
 
         if (!target.isProcessingRequest()) {
             requestor.onTransactionRequest(target, RequestKind.PARTY);
+            // The party may be gone when the target answers: the new one shares loot as the target was told.
+            PartyInvitations.offer(requestor, party.getDistributionType());
 
             // in case a leader change has happened, use party's mode
             target.sendPacket(new AskJoinParty(requestor.getName(), party.getDistributionType()));
