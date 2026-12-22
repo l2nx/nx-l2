@@ -39,12 +39,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class FishingAndBookmarkMappersTest {
-    private static final P267Mappers MAPPERS = new P267Mappers(List.of(
-            new BookmarksShownMapper(),
-            new FishFoughtMapper(),
-            new FishHookedMapper(),
-            new LineCastMapper(),
-            new LineReeledInMapper()));
+    private static final P267Mappers MAPPERS =
+            new P267Mappers(List.of(), List.of(new FishingMappers(), new TeleportMappers()));
     private static final String HANDLE = "07000000";
     private static final Bookmark BOOKMARK =
             Bookmark.builder().id(1).x(2).y(-3).z(4).name("A").icon(5).tag("B").build();
@@ -68,6 +64,7 @@ class FishingAndBookmarkMappersTest {
                 argumentSet("upper", hooked(Difficulty.UPPER), hookedFrame("02")),
                 argumentSet("a second passed", fought(null, null), foughtFrame("00", "00")),
                 argumentSet("pumped", fought(Action.PUMPING, Outcome.HURT), foughtFrame("01", "01")),
+                argumentSet("resisted", fought(Action.REELING, null), foughtFrame("00", "02")),
                 argumentSet("reeled badly", fought(Action.REELING, Outcome.HEALED), foughtFrame("02", "02")),
                 argumentSet(
                         "bookmarks",

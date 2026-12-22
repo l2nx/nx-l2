@@ -16,7 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-class SceneAndVitalityPacketsTest {
+class SceneVitalityAndFishingPacketsTest {
     private static final String ZERO = "00000000";
 
     @ParameterizedTest
@@ -62,6 +62,19 @@ class SceneAndVitalityPacketsTest {
                         "radar",
                         new SRadarControl(2, 1, 7, 8, 9),
                         "f1" + "02000000" + "01000000" + "07000000" + "08000000" + "09000000"),
+                argumentSet(
+                        "line cast",
+                        new SExFishingStart(7, 6, 1, 2, 3, true),
+                        "fe1e00" + "07000000" + "06" + "01000000" + "02000000" + "03000000" + "01"),
+                argumentSet("line reeled in", new SExFishingEnd(7, true), "fe1f00" + "07000000" + "01"),
+                argumentSet(
+                        "fish hooked",
+                        new SExFishingStartCombat(7, 30, 500, true, 2, false),
+                        "fe2700" + "07000000" + "1e000000" + "f4010000" + "01" + "02" + "00"),
+                argumentSet(
+                        "fish fought",
+                        new SExFishingHpRegen(7, 30, 500, false, 1, 2, 6, true),
+                        "fe2800" + "07000000" + "1e000000" + "f4010000" + "00" + "01" + "02" + "06000000" + "01"),
                 argumentSet("sky", new SSsqInfo(0x102), "73" + "0201"),
                 argumentSet("tutorial", STutorialCloseHtml.INSTANCE, "a9"));
     }
