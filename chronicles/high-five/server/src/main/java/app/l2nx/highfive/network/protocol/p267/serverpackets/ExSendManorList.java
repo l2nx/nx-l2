@@ -32,8 +32,9 @@ import java.util.List;
 public class ExSendManorList extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
-        final List<Castle> castles = CastleManager.getInstance().getCastles();
-        castles.sort(Comparator.comparingInt(Castle::getResidenceId));
+        final List<Castle> castles = CastleManager.getInstance().getCastles().stream()
+                .sorted(Comparator.comparingInt(Castle::getResidenceId))
+                .toList();
         ServerPackets.EX_SEND_MANOR_LIST.writeId(this, buffer);
         buffer.writeInt(castles.size());
         for (Castle castle : castles) {
