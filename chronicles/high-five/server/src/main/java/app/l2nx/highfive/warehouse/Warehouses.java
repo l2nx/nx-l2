@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.message.MessageKey;
@@ -72,7 +73,7 @@ public final class Warehouses {
         final ItemContainer warehouse = containerOf(player, kind);
         for (Item item : warehouse.getItems()) {
             if (item.isTimeLimitedItem() && (item.getRemainingTime() <= 0)) {
-                warehouse.destroyItem(ItemProcessType.DESTROY, item, player, null);
+                ItemTransfers.take(ItemProcessType.DESTROY, warehouse, item, item.getCount(), player, null);
             }
         }
         if (warehouse.getSize() == 0) {

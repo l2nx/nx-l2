@@ -32,7 +32,6 @@ import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -40,11 +39,10 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -236,7 +234,7 @@ public class PetManager extends Merchant {
         currentPet.unSummon(player);
 
         currentPet.destroyControlItem(player, true);
-        item = player.getInventory().addItem(ItemProcessType.RESTORE, itemIdgive, 1, player, npc);
+        item = ItemTransfers.give(ItemProcessType.RESTORE, player, itemIdgive, 1, npc);
 
         final Pet petSummon = Pet.spawnPet(npcTemplate, player, item);
         if (petSummon == null) {
@@ -306,12 +304,11 @@ public class PetManager extends Merchant {
         final int oldpetlvl = item.getEnchantLevel() < petminLevel ? petminLevel : item.getEnchantLevel();
         final NpcTemplate npcTemplate = NpcData.getInstance().getTemplate(npcId);
 
-        final Item removedItem = player.getInventory().destroyItem(ItemProcessType.RESTORE, item, player, npc);
-        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
-        sm.item(removedItem.getId());
-        player.tell(sm.build());
+        if (!Items.charge(ItemProcessType.RESTORE, player, item, 1, npc)) {
+            return false;
+        }
 
-        final Item addedItem = player.getInventory().addItem(ItemProcessType.RESTORE, itemIdgive, 1, player, npc);
+        final Item addedItem = ItemTransfers.give(ItemProcessType.RESTORE, player, itemIdgive, 1, npc);
 
         final Pet petSummon = Pet.spawnPet(npcTemplate, player, addedItem);
         if (petSummon == null) {
@@ -337,8 +334,6 @@ public class PetManager extends Merchant {
         addedItem.setEnchantLevel(petSummon.getLevel());
 
         player.broadcastUserInfo();
-
-        World.removeObject(removedItem);
 
         WorldPartition.loop().schedule(new EvolveFinalizer(player, petSummon), 900, TimeUnit.MILLISECONDS);
         if (petSummon.getCurrentFed() <= 0) {

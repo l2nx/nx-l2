@@ -61,6 +61,8 @@ import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -347,70 +349,30 @@ public class Pet extends Summon {
         return null;
     }
 
+    /** Its own bag, which does not tell the window, so this does. */
     @Override
-    public boolean destroyItem(
-            ItemProcessType process, int objectId, long count, WorldObject reference, boolean sendMessage) {
+    public boolean useUp(ItemProcessType process, Item item, long count) {
         WorldPartition.assertOwner();
-        final Item item = inventory.destroyItem(process, objectId, count, getOwner(), reference);
-        if (item == null) {
-            if (sendMessage) {
-                tell(MessageKey.INCORRECT_ITEM_COUNT);
-            }
-
+        if (!ItemTransfers.take(process, inventory, item, count, getOwner(), null)) {
             return false;
         }
 
-        final PetInventoryUpdate petIU = new PetInventoryUpdate();
-        petIU.addItem(item);
-        sendPacket(petIU);
-
-        if (sendMessage) {
-            final MessageShownBuilder sm;
-            if (count > 1) {
-                sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
-                sm.item(item.getId());
-                sm.number(count);
-            } else {
-                sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
-                sm.item(item.getId());
-            }
-        }
-
+        final PetInventoryUpdate update = new PetInventoryUpdate();
+        update.addItem(item);
+        sendPacket(update);
         return true;
     }
 
     @Override
-    public boolean destroyItemByItemId(
-            ItemProcessType process, int itemId, long count, WorldObject reference, boolean sendMessage) {
+    public boolean useUpFor(Skill skill) {
         WorldPartition.assertOwner();
-        final Item item = inventory.destroyItemByItemId(process, itemId, count, getOwner(), reference);
-        if (item == null) {
-            if (sendMessage) {
-                tell(MessageKey.INCORRECT_ITEM_COUNT);
-            }
-
-            return false;
-        }
-
-        final PetInventoryUpdate petIU = new PetInventoryUpdate();
-        petIU.addItem(item);
-        sendPacket(petIU);
-
-        if (sendMessage) {
-            final MessageShownBuilder sm;
-            if (count > 1) {
-                sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
-                sm.item(item.getId());
-                sm.number(count);
-            } else {
-                sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
-                sm.item(item.getId());
-            }
-
-            tell(sm.build());
-        }
-
-        return true;
+        final Item item = inventory.getItemByItemId(skill.getItemConsumeId());
+        final boolean used = (item != null) && useUp(ItemProcessType.NONE, item, skill.getItemConsumeCount());
+        tell(
+                used
+                        ? Items.lost(skill.getItemConsumeId(), skill.getItemConsumeCount())
+                        : MessageShown.of(MessageKey.INCORRECT_ITEM_COUNT));
+        return used;
     }
 
     /** As a pickup by the master, see {@link Player#doPickupItem}. */
@@ -633,27 +595,17 @@ public class Pet extends Summon {
         World.removePet(owner.getObjectId());
 
         try {
-            Item removedItem;
-            if (evolve) {
-                removedItem =
-                        owner.getInventory().destroyItem(ItemProcessType.FEE, controlObjectId, 1, getOwner(), this);
-            } else {
-                removedItem =
-                        owner.getInventory().destroyItem(ItemProcessType.DESTROY, controlObjectId, 1, getOwner(), this);
-                if (removedItem != null) {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
-                    sm.item(removedItem.getId());
-                    owner.tell(sm.build());
-                }
+            final Item controlItem = owner.getInventory().getItemByObjectId(controlObjectId);
+            final ItemProcessType process = evolve ? ItemProcessType.FEE : ItemProcessType.DESTROY;
+            final boolean taken = (controlItem != null) && ItemTransfers.take(process, owner, controlItem, 1, this);
+            if (taken && !evolve) {
+                owner.tell(Items.lost(controlItem.getId(), 1));
             }
 
-            if (removedItem == null) {
+            if (!taken) {
                 log.warn("Couldn't destroy pet control item for {} pet: {} evolve: {}", owner, this, evolve);
             } else {
-
                 owner.broadcastUserInfo();
-
-                World.removeObject(removedItem);
             }
         } catch (Exception e) {
             log.warn("Error while destroying control item: {}", e.getMessage(), e);
