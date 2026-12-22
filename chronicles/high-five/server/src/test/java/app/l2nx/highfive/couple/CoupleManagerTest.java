@@ -134,19 +134,27 @@ class CoupleManagerTest {
         void deleteCouple_shouldEndTheConsentToMarry_soThatTheNextEngagementStartsAnew() {
             final Player first = single();
             final Player second = single();
-            WorldLoopExtension.runInPass(() -> manager.createCouple(first, second));
-            WorldLoopExtension.drain(executor);
+            try (MockedStatic<World> world = mockStatic(World.class)) {
+                world.when(() -> World.getPlayer(first.getObjectId())).thenReturn(first);
+                world.when(() -> World.getPlayer(second.getObjectId())).thenReturn(second);
+                WorldLoopExtension.runInPass(() -> manager.createCouple(first, second));
+                WorldLoopExtension.drain(executor);
 
-            WorldLoopExtension.runInPass(() -> {
-                try (MockedStatic<World> world = mockStatic(World.class)) {
-                    world.when(() -> World.getPlayer(first.getObjectId())).thenReturn(first);
-                    world.when(() -> World.getPlayer(second.getObjectId())).thenReturn(second);
+                WorldLoopExtension.runInPass(() -> {
+                    assertThat(List.of(Couples.partnerOf(first), Couples.partnerOf(second)))
+                            .containsExactly(second.getObjectId(), first.getObjectId());
+                    Couples.askToMarry(first, second);
+
                     manager.deleteCouple(2);
-                }
-            });
 
-            verify(first).setMarryAccepted(false);
-            verify(second).setMarryAccepted(false);
+                    assertThat(List.of(
+                                    Couples.isInCouple(first),
+                                    Couples.isInCouple(second),
+                                    Couples.hasGivenVow(first),
+                                    Couples.isAskedToMarry(second)))
+                            .containsOnly(false);
+                });
+            }
         }
     }
 }
