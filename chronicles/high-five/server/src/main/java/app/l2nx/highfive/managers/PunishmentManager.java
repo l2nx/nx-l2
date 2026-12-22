@@ -33,7 +33,6 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.holders.PunishmentHolder;
-import app.l2nx.highfive.data.sql.CharacterAccessTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.actor.tasks.player.IllegalPlayerActionTask;
@@ -56,7 +55,6 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -77,7 +75,6 @@ public class PunishmentManager {
 
     private final PunishmentRepository punishmentRepository;
     private final CharacterRepository characterRepository;
-    private final CharacterAccessTable characterAccess;
     private final BackgroundQueries queries;
     private final TransactionTemplate transactionTemplate;
     private final LoginService login;
@@ -85,13 +82,11 @@ public class PunishmentManager {
     public PunishmentManager(
             PunishmentRepository punishmentRepository,
             CharacterRepository characterRepository,
-            CharacterAccessTable characterAccess,
             BackgroundQueries queries,
             TransactionTemplate transactionTemplate,
             LoginService login) {
         this.punishmentRepository = punishmentRepository;
         this.characterRepository = characterRepository;
-        this.characterAccess = characterAccess;
         this.queries = queries;
         this.transactionTemplate = transactionTemplate;
         this.login = login;
@@ -101,36 +96,32 @@ public class PunishmentManager {
         instance = this;
     }
 
+    /** Fails the start when the punishments cannot be read: without them every ban would be off. */
     @StartupPass
     public void load() {
         int initiated = 0;
         int expired = 0;
 
-        // Load punishments.
-        try {
-            for (Punishment punishment : punishmentRepository.findAll()) {
-                final long expirationTime = epochMillisOrZero(punishment.expiration());
-                if ((expirationTime > 0) && (ClockBridge.wallMillis() > expirationTime)) // expired task.
-                {
-                    expired++;
-                } else {
-                    initiated++;
-                    final PunishmentTask loaded = PunishmentTask.loaded(
-                            punishment.id(),
-                            keyOf(punishment),
-                            punishment.affect(),
-                            punishment.type(),
-                            expirationTime,
-                            punishment.reason(),
-                            punishment.punishedBy());
-                    final PunishmentTask inForce = getPunishment(loaded.getKey(), loaded.getAffect(), loaded.getType());
-                    if ((inForce == null) || loaded.outlasts(inForce)) {
-                        begin(loaded);
-                    }
+        for (Punishment punishment : punishmentRepository.findAll()) {
+            final long expirationTime = epochMillisOrZero(punishment.expiration());
+            if ((expirationTime > 0) && (ClockBridge.wallMillis() > expirationTime)) // expired task.
+            {
+                expired++;
+            } else {
+                initiated++;
+                final PunishmentTask loaded = PunishmentTask.loaded(
+                        punishment.id(),
+                        keyOf(punishment),
+                        punishment.affect(),
+                        punishment.type(),
+                        expirationTime,
+                        punishment.reason(),
+                        punishment.punishedBy());
+                final PunishmentTask inForce = getPunishment(loaded.getKey(), loaded.getAffect(), loaded.getType());
+                if (!startPunishment(loaded) && (inForce != null)) {
+                    replace(loaded, inForce);
                 }
             }
-        } catch (DataAccessException e) {
-            log.warn("Error while loading punishments: {}", e.getMessage());
         }
 
         log.info("Loaded {} active and {} expired punishments.", initiated, expired);
@@ -234,30 +225,23 @@ public class PunishmentManager {
         }
 
         if (inForce != null) {
-            // The login server keeps the date and the ban for ever apart: lifting the new one would leave the date.
-            final boolean dateLeft =
-                    isAccountBan(inForce) && (inForce.getExpirationTime() > 0) && (task.getExpirationTime() == 0);
-            inForce.replaced(dateLeft ? liftCommand(inForce) : null);
+            replace(inForce, task);
         }
 
         begin(task);
-        if (isCharacterBan(task)) {
-            changeCharAccessLevel((Integer) task.getKey(), -1);
-        }
         return true;
+    }
+
+    private void replace(PunishmentTask inForce, PunishmentTask task) {
+        // The login server keeps the date and the ban for ever apart: lifting the new one would leave the date.
+        final boolean dateLeft =
+                isAccountBan(inForce) && (inForce.getExpirationTime() > 0) && (task.getExpirationTime() == 0);
+        inForce.replaced(dateLeft ? liftCommand(inForce) : null);
     }
 
     private void begin(PunishmentTask task) {
         tasks.get(task.getAffect()).addPunishment(task);
         task.start();
-    }
-
-    /** The end of what {@link PunishmentTask#inMemory} started; a punishment an admin gave stays. */
-    public void stopInMemory(Object key, PunishmentAffect affect, PunishmentType type) {
-        final PunishmentTask task = getPunishment(key, affect, type);
-        if ((task != null) && !task.isPersistent()) {
-            end(task, null);
-        }
     }
 
     /** An explicit stop, an admin's unban among them: the login server lifts an account ban too. */
@@ -281,25 +265,19 @@ public class PunishmentManager {
     private void end(PunishmentTask task, LoginCommand lift) {
         tasks.get(task.getAffect()).remove(task);
         task.stop(lift);
-        if (isCharacterBan(task)) {
-            changeCharAccessLevel((Integer) task.getKey(), 0);
-        }
-    }
-
-    private static boolean isCharacterBan(PunishmentTask task) {
-        return (task.getAffect() == PunishmentAffect.CHARACTER) && (task.getType() == PunishmentType.BAN);
-    }
-
-    private void changeCharAccessLevel(int objectId, int lvl) {
-        characterAccess.setAccessLevel(objectId, lvl, player -> player.setAccessLevel(lvl));
     }
 
     /** Whether the character may not enter: a ban of its own, of its account, its address or its hardware. */
     public boolean isBanned(GameClient client, int characterHandle) {
-        return hasPunishment(characterHandle, PunishmentAffect.CHARACTER, PunishmentType.BAN)
-                || hasPunishment(client.getAccountId(), PunishmentAffect.ACCOUNT, PunishmentType.BAN)
+        return isBanned(client.getAccountId(), characterHandle)
                 || hasPunishment(client.getIp(), PunishmentAffect.IP, PunishmentType.BAN)
                 || client.isPunishedByHardware(PunishmentType.BAN);
+    }
+
+    /** The bans that hold for a character without a client too, such as an offline trader. */
+    public boolean isBanned(UUID accountId, int characterHandle) {
+        return hasPunishment(characterHandle, PunishmentAffect.CHARACTER, PunishmentType.BAN)
+                || hasPunishment(accountId, PunishmentAffect.ACCOUNT, PunishmentType.BAN);
     }
 
     public boolean hasPunishment(Object key, PunishmentAffect affect, PunishmentType type) {

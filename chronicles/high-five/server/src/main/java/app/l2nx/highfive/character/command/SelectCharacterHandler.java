@@ -165,7 +165,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             return false;
         }
 
-        // A negative access level is the ban of earlier versions.
+        // What an administrator set with //changelvl.
         if (info.accessLevel() < 0) {
             client.port().emitAndClose(ServerClosed.INSTANCE);
             return false;

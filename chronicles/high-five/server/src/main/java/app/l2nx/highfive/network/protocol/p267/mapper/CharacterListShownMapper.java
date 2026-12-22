@@ -100,7 +100,7 @@ public final class CharacterListShownMapper implements SharedMapper<CharacterLis
     }
 
     private static int deleteSeconds(CharacterSummary character, long now) {
-        if (character.accessLevel() < 0) {
+        if (character.banned()) {
             return BANNED;
         }
         return (character.deleteTimer() > 0) ? (int) ((character.deleteTimer() - now) / 1000) : 0;

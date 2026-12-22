@@ -526,8 +526,11 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
   - **Punishments** stay rows written by `BackgroundQueries`, though memory holds the active ones: the insert returns
     the `bigint` key the later end-time update needs, so the update waits for it, and ended punishments stay in the
     table, which an aggregate's diff would delete. The holders are filled at once, so the IP ban check at connection
-    accept, which reads them off the loop, sees a new ban as before
-    ([#241](https://github.com/l2nx/nx-l2/issues/241)).
+    accept, which reads them off the loop, sees a new ban as before ([#241](https://github.com/l2nx/nx-l2/issues/241)).
+    A ban lives nowhere else: it does not touch `characters.access_level`, where a negative level is only what an
+    administrator set, so a ban that runs out while the server is down is over at the next start, and a start that
+    cannot read the punishments fails. The character list and the restore of offline traders ask the punishments too. A
+    skill that blocks chat or party is no punishment but an effect flag, so neither ends the other.
   - **The community board** (E4 group G6) is one aggregate: forums, topics and posts, all read in the startup pass,
     so no forum loads at runtime. A new forum, topic or post gets its key from the database and is stored first, as a
     couple is; a topic and its first post go in one transaction. Bulletin board favourites are a part of the
@@ -630,7 +633,7 @@ rolled-back operation. Mechanism: [spec 013 §6](../013-l2nx-adapter.md#6-events
   - **loop writers that pick the database for an absent character** (clan member removal and dissolution, pledge
     type, power grade, leader change, apprentice and sponsor resets, academy master assignment, castle circlet
     removal, olympiad passes, hero items, cursed weapon removal,
-    `destroyItemsOfTemplate`, admin teleport, repair, clan penalties, punishment access level, friend deletion): wait
+    `destroyItemsOfTemplate`, admin teleport, repair, clan penalties, access level, friend deletion): wait
     until the character is settled, then decide online or offline again, so a character in the world takes the
     in-memory path (`OfflineRows.whenSettled`); the offline path writes off the loop under the character's in-flight
     mark (`PlayerPersistenceManager.applyToCharacter`, §4.7), so a selection waits for the write and a writer meeting

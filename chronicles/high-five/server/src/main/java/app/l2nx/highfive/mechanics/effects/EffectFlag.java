@@ -44,7 +44,9 @@ public enum EffectFlag {
     PARALYZED,
     BLOCK_RESURRECTION,
     SERVITOR_SHARE,
-    POLEARM_SINGLE_TARGET;
+    POLEARM_SINGLE_TARGET,
+    CHAT_BLOCKED,
+    PARTY_BLOCKED;
 
     public int getMask() {
         return 1 << ordinal();

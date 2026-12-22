@@ -126,7 +126,7 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
                 .augmentationOption1(character.augmentationId() & 0xFFFF)
                 .augmentationOption2(character.augmentationId() >>> 16)
                 .vitalityPoints(character.vitalityPoints())
-                .available(character.accessLevel() >= 0)
+                .available(!character.banned())
                 .hairAccessoryShown(true)
                 .lastAccessSeconds((int) TimeUnit.MILLISECONDS.toSeconds(character.lastAccess()))
                 .drawnHairColor(character.hairColor() + 1)

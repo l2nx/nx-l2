@@ -40,6 +40,7 @@ public record CharacterSummary(
         int objectId,
         String name,
         int accessLevel,
+        boolean banned,
         int level,
         long exp,
         long sp,

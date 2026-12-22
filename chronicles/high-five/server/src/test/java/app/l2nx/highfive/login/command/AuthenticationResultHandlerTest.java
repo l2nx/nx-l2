@@ -19,7 +19,6 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopGroup;
 import app.l2nx.engine.core.loop.LoopSettings;
 import app.l2nx.engine.core.partition.PartitionRuntime;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.DrainScheduler;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionFactory;
@@ -66,8 +65,8 @@ class AuthenticationResultHandlerTest {
 
     private final FakeLoginPort port = new FakeLoginPort();
     private final OnlineAccounts accounts = new OnlineAccounts();
-    private final LoginService loginService = new LoginService(
-            port, accounts, new ServerListing(), mock(LoginCommandRepository.class), mock(BackgroundQueries.class));
+    private final LoginService loginService =
+            new LoginService(port, accounts, new ServerListing(), mock(LoginCommandRepository.class));
     private final AuthenticationResultHandler handler = new AuthenticationResultHandler(port, loginService, accounts);
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);

@@ -208,7 +208,6 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CoupleManager;
@@ -5895,10 +5894,10 @@ public class Player extends Playable {
         }
     }
 
-    public void setAccountAccesslevel(int level) {
+    /** The icons of the penalties and the blocked chat. */
+    public void refreshStatusIcons() {
         WorldPartition.assertOwner();
-        final LoginService login = LoginService.getInstance();
-        login.issueCommand(login.accessLevel(getAccountId(), level));
+        sendPacket(new EtcStatusUpdate(this));
     }
 
     @Override
@@ -9777,7 +9776,8 @@ public class Player extends Playable {
                         .hasPunishment(accountId, PunishmentAffect.ACCOUNT, PunishmentType.CHAT_BAN) //
                 || PunishmentManager.getInstance()
                         .hasPunishment(getIPAddress(), PunishmentAffect.IP, PunishmentType.CHAT_BAN) //
-                || ((client != null) && client.isPunishedByHardware(PunishmentType.CHAT_BAN));
+                || ((client != null) && client.isPunishedByHardware(PunishmentType.CHAT_BAN)) //
+                || isAffected(EffectFlag.CHAT_BLOCKED);
     }
 
     public void startFameTask(long delay, int fameFixRate) {
@@ -11217,7 +11217,8 @@ public class Player extends Playable {
     public boolean isPartyBanned() {
         WorldPartition.assertOwner();
         return PunishmentManager.getInstance()
-                .hasPunishment(getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN);
+                        .hasPunishment(getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN) //
+                || isAffected(EffectFlag.PARTY_BLOCKED);
     }
 
     public boolean addAction(PlayerAction act) {

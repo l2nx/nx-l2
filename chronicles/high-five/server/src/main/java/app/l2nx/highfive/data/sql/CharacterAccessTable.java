@@ -54,14 +54,9 @@ public class CharacterAccessTable {
             return false;
         }
 
-        setAccessLevel(handle, accessLevel, inWorld);
+        characterInfo.setAccessLevel(handle, accessLevel);
+        persistence.applyToCharacter(handle, inWorld, id -> characters.updateAccessLevel(handle, accessLevel));
         return true;
-    }
-
-    public void setAccessLevel(int characterHandle, int accessLevel, Consumer<Player> inWorld) {
-        characterInfo.setAccessLevel(characterHandle, accessLevel);
-        persistence.applyToCharacter(
-                characterHandle, inWorld, id -> characters.updateAccessLevel(characterHandle, accessLevel));
     }
 
     // TODO: callers receive the bean through their constructor (#41).

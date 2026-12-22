@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.repository.offline.OfflinePlayRepository;
@@ -62,10 +63,15 @@ public class OfflinePlayTable {
 
     private final OfflinePlayRepository offlinePlayRepository;
     private final CharacterLoader characterLoader;
+    private final PunishmentManager punishments;
 
-    public OfflinePlayTable(OfflinePlayRepository offlinePlayRepository, CharacterLoader characterLoader) {
+    public OfflinePlayTable(
+            OfflinePlayRepository offlinePlayRepository,
+            CharacterLoader characterLoader,
+            PunishmentManager punishments) {
         this.offlinePlayRepository = offlinePlayRepository;
         this.characterLoader = characterLoader;
+        this.punishments = punishments;
         instance = this;
     }
 
@@ -84,6 +90,11 @@ public class OfflinePlayTable {
                             .findId(characterId)
                             .flatMap(characterLoader::read)
                             .orElseThrow(() -> new IllegalStateException("Character " + characterId + " has no row"));
+                    if ((stored.character().accessLevel() < 0)
+                            || punishments.isBanned(stored.character().accountId(), characterId)) {
+                        continue;
+                    }
+
                     player = characterLoader.build(stored);
                     player.setOnlineStatus(true, false);
                     player.spawnMe(player.getX(), player.getY(), player.getZ());

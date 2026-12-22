@@ -30,9 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IPunishmentHandler;
 import app.l2nx.highfive.handler.PunishmentHandler;
 import app.l2nx.highfive.login.LoginCommand;
-import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.network.channel.guard.SourceAddress;
 import java.util.List;
@@ -70,10 +68,6 @@ public class PunishmentTask implements Runnable {
     @Getter
     private final String punishedBy;
 
-    /** False for a punishment kept in memory only, which never touches the database. */
-    @Getter
-    private final boolean persistent;
-
     @Getter
     private boolean stored;
 
@@ -92,7 +86,7 @@ public class PunishmentTask implements Runnable {
             long expirationTime,
             String reason,
             String punishedBy) {
-        this(EntityIds.next(), key, affect, type, expirationTime, reason, punishedBy, true, false);
+        this(EntityIds.next(), key, affect, type, expirationTime, reason, punishedBy, false);
     }
 
     /** A punishment read back from its row. */
@@ -104,13 +98,7 @@ public class PunishmentTask implements Runnable {
             long expirationTime,
             String reason,
             String punishedBy) {
-        return new PunishmentTask(id, key, affect, type, expirationTime, reason, punishedBy, true, true);
-    }
-
-    /** A punishment kept in memory only, such as the blocks a skill starts: it has no row. */
-    public static PunishmentTask inMemory(
-            Object key, PunishmentAffect affect, PunishmentType type, String reason, String punishedBy) {
-        return new PunishmentTask(null, key, affect, type, 0, reason, punishedBy, false, false);
+        return new PunishmentTask(id, key, affect, type, expirationTime, reason, punishedBy, true);
     }
 
     /**
@@ -124,10 +112,8 @@ public class PunishmentTask implements Runnable {
             long expirationTime,
             String reason,
             String punishedBy,
-            boolean persistent,
             boolean isStored) {
         this.id = id;
-        this.persistent = persistent;
         this.key = PunishmentManager.normalizeKey(key, affect);
         this.affect = affect;
         this.type = type;
@@ -154,7 +140,7 @@ public class PunishmentTask implements Runnable {
 
     /** The punishment is already in memory, so whatever fails here, it stays in force. */
     public void start() {
-        if (persistent && !stored) {
+        if (!stored) {
             PunishmentManager.getInstance().store(this);
         }
 
@@ -166,11 +152,7 @@ public class PunishmentTask implements Runnable {
         tellHandler("start", handler -> handler.onStart(this));
     }
 
-    /** A lasting one outlasts any kept in memory, which ends with its effect; never the other way round. */
     public boolean outlasts(PunishmentTask other) {
-        if (persistent != other.persistent) {
-            return persistent;
-        }
         return (other.expirationTime > 0) && ((expirationTime == 0) || (expirationTime > other.expirationTime));
     }
 
@@ -227,11 +209,15 @@ public class PunishmentTask implements Runnable {
     /** The players online the punishment covers now; a list of its own, since a ban takes them out of the world. */
     List<Player> onlinePlayers() {
         return switch (affect) {
-            case CHARACTER -> listOf(World.getPlayer((Integer) key));
-            case ACCOUNT -> {
-                final GameClient client = LoginService.getInstance().findClient((UUID) key);
-                yield listOf(client == null ? null : client.getPlayer());
+            case CHARACTER -> {
+                final Player player = World.getPlayer((Integer) key);
+                yield player == null ? List.of() : List.of(player);
             }
+            // Not through the client: an offline trader has none.
+            case ACCOUNT ->
+                World.getPlayers().stream()
+                        .filter(player -> key.equals(player.getAccountId()))
+                        .toList();
             case IP ->
                 World.getPlayers().stream()
                         .filter(player ->
@@ -243,10 +229,6 @@ public class PunishmentTask implements Runnable {
                                 && key.equals(player.getClient().getMacAddress()))
                         .toList();
         };
-    }
-
-    private static List<Player> listOf(Player player) {
-        return player == null ? List.of() : List.of(player);
     }
 
     /**

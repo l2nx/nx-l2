@@ -27,6 +27,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -46,7 +47,7 @@ class PunishmentTaskTest {
     @Nested
     class InForce {
         private final BackgroundQueries queries = mock(BackgroundQueries.class);
-        private final PunishmentManager punishments = new PunishmentManager(null, null, null, queries, null, null);
+        private final PunishmentManager punishments = new PunishmentManager(null, null, queries, null, null);
         private final IPunishmentHandler handler = mock(IPunishmentHandler.class);
         private final PunishmentHandler handlers = mock(PunishmentHandler.class);
 
@@ -120,30 +121,6 @@ class PunishmentTaskTest {
             });
         }
 
-        @Test
-        void stopInMemory_shouldLeaveThePunishmentOfAnAdmin_whenTheEffectEnds() {
-            run(() -> {
-                final PunishmentTask ofAdmin = jail(ClockBridge.wallMillis() + 60_000);
-                punishments.startPunishment(ofAdmin);
-
-                punishments.startPunishment(ofEffect());
-                punishments.stopInMemory(MAC, PunishmentAffect.HWID, PunishmentType.JAIL);
-
-                assertThat(inForce()).isSameAs(ofAdmin);
-            });
-        }
-
-        @Test
-        void startPunishment_shouldTakeOverFromAnEffect_whenAnAdminPunishes() {
-            run(() -> {
-                punishments.startPunishment(ofEffect());
-                punishments.startPunishment(jail(ClockBridge.wallMillis() + 60_000));
-                punishments.stopInMemory(MAC, PunishmentAffect.HWID, PunishmentType.JAIL);
-
-                assertThat(isJailed()).isTrue();
-            });
-        }
-
         private PunishmentTask inForce() {
             return punishments.getPunishment(MAC, PunishmentAffect.HWID, PunishmentType.JAIL);
         }
@@ -154,10 +131,6 @@ class PunishmentTaskTest {
 
         private PunishmentTask jail(long expiration) {
             return new PunishmentTask(MAC, PunishmentAffect.HWID, PunishmentType.JAIL, expiration, null, "test");
-        }
-
-        private PunishmentTask ofEffect() {
-            return PunishmentTask.inMemory(MAC, PunishmentAffect.HWID, PunishmentType.JAIL, null, "test");
         }
 
         private void run(Runnable body) {
@@ -183,6 +156,14 @@ class PunishmentTaskTest {
         }
 
         @Test
+        void onlinePlayers_shouldFindAnOfflineTraderByItsAccount() {
+            final UUID accountId = UUID.randomUUID();
+            when(offlineTrader.getAccountId()).thenReturn(accountId);
+
+            assertThat(online(accountId, PunishmentAffect.ACCOUNT)).containsExactly(offlineTrader);
+        }
+
+        @Test
         void onlinePlayers_shouldPassByClientsWithoutHardware() {
             assertThat(online(MAC, PunishmentAffect.HWID)).containsExactly(punished);
         }
@@ -193,7 +174,7 @@ class PunishmentTaskTest {
             try (MockedStatic<World> world = mockStatic(World.class)) {
                 world.when(World::getPlayers).thenReturn(List.of(punished, neighbour));
 
-                PunishmentTask.inMemory("2001:db8::1", PunishmentAffect.IP, PunishmentType.BAN, null, "test")
+                new PunishmentTask("2001:db8::1", PunishmentAffect.IP, PunishmentType.BAN, 0, null, "test")
                         .forEachOnlinePlayer(player -> {
                             if (player == punished) {
                                 throw new IllegalStateException();
@@ -205,12 +186,11 @@ class PunishmentTaskTest {
             assertThat(reached).containsExactly(neighbour);
         }
 
-        private List<Player> online(String key, PunishmentAffect affect) {
+        private List<Player> online(Object key, PunishmentAffect affect) {
             when(offlineTrader.getIPAddress()).thenReturn("N/A");
             try (MockedStatic<World> world = mockStatic(World.class)) {
                 world.when(World::getPlayers).thenReturn(List.of(punished, neighbour, stranger, offlineTrader));
-                return PunishmentTask.inMemory(key, affect, PunishmentType.JAIL, null, "test")
-                        .onlinePlayers();
+                return new PunishmentTask(key, affect, PunishmentType.JAIL, 0, null, "test").onlinePlayers();
             }
         }
 
