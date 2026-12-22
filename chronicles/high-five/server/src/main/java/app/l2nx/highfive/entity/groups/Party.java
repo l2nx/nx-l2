@@ -21,7 +21,6 @@ package app.l2nx.highfive.entity.groups;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
@@ -29,13 +28,11 @@ import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.managers.DuelManager;
@@ -51,6 +48,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.PartyLoot;
+import app.l2nx.highfive.party.PartyLoot.Share;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.party.view.PartyClosed;
@@ -60,7 +59,6 @@ import app.l2nx.highfive.party.view.PartyMemberLeft;
 import app.l2nx.highfive.party.view.PartySummonLeft;
 import app.l2nx.highfive.party.view.PartySummonShown;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vitality.Vitality;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -173,64 +171,13 @@ public class Party extends AbstractPlayerGroup {
         this.dimensionalRift = dimensionalRift;
     }
 
-    private Player getCheckedRandomMember(int itemId, Creature target) {
-        try (ScratchBuffers.Snapshot<Player> availableMembers = ScratchBuffers.empty()) {
-            for (Player member : members) {
-                if (member.getInventory().validateCapacityByItemId(itemId)
-                        && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, target, member, true)) {
-                    availableMembers.add(member);
-                }
-            }
-
-            return !availableMembers.isEmpty()
-                    ? availableMembers.get(ClockBridge.random().nextInt(availableMembers.size()))
-                    : null;
+    /** @return the member whose turn it is now */
+    public Player passLootTurn() {
+        WorldPartition.assertOwner();
+        if (++itemLastLoot >= members.size()) {
+            itemLastLoot = 0;
         }
-    }
-
-    private Player getCheckedNextLooter(int itemId, Creature target) {
-        for (int i = 0; i < members.size(); i++) {
-            if (++itemLastLoot >= members.size()) {
-                itemLastLoot = 0;
-            }
-
-            final Player member = members.get(itemLastLoot);
-            if (member.getInventory().validateCapacityByItemId(itemId)
-                    && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, target, member, true)) {
-                return member;
-            }
-        }
-
-        return null;
-    }
-
-    private Player getActualLooter(Player player, int itemId, boolean spoil, Creature target) {
-        Player looter = null;
-
-        switch (distributionType) {
-            case RANDOM: {
-                if (!spoil) {
-                    looter = getCheckedRandomMember(itemId, target);
-                }
-                break;
-            }
-            case RANDOM_INCLUDING_SPOIL: {
-                looter = getCheckedRandomMember(itemId, target);
-                break;
-            }
-            case BY_TURN: {
-                if (!spoil) {
-                    looter = getCheckedNextLooter(itemId, target);
-                }
-                break;
-            }
-            case BY_TURN_INCLUDING_SPOIL: {
-                looter = getCheckedNextLooter(itemId, target);
-                break;
-            }
-        }
-
-        return looter != null ? looter : player;
+        return members.get(itemLastLoot);
     }
 
     public void broadcastToPartyMembersNewLeader() {
@@ -523,90 +470,18 @@ public class Party extends AbstractPlayerGroup {
 
     public void distributeItem(Player player, Item item) {
         WorldPartition.assertOwner();
-        if (item.getId() == Inventory.ADENA_ID) {
-            distributeAdena(player, item.getCount(), player);
+        final int itemTemplateId = item.getId();
+        final boolean adena = itemTemplateId == Inventory.ADENA_ID;
+        for (Share share : PartyLoot.shares(this, player, itemTemplateId, item.getCount(), false, player)) {
+            if (adena) {
+                share.player().addAdena(ItemProcessType.LOOT, share.count(), player, true);
+            } else {
+                share.player().addItem(ItemProcessType.LOOT, item, player, true);
+            }
+            PartyLoot.tellTheOthers(this, share, itemTemplateId, false);
+        }
+        if (adena) {
             ItemManager.destroyItem(ItemProcessType.LOOT, item, player, null);
-            return;
-        }
-
-        final Player target = getActualLooter(player, item.getId(), false, player);
-        target.addItem(ItemProcessType.LOOT, item, player, true);
-
-        if (item.getCount() > 1) {
-            final MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S3_S2);
-            msg.text(target.getName());
-            msg.item(item.getId());
-            msg.number(item.getCount());
-            broadcastToPartyMembers(target, msg.build());
-        } else {
-            final MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S2);
-            msg.text(target.getName());
-            msg.item(item.getId());
-            broadcastToPartyMembers(target, msg.build());
-        }
-    }
-
-    public void distributeItem(Player player, int itemId, long itemCount, boolean spoil, Attackable target) {
-        WorldPartition.assertOwner();
-        if (itemId == Inventory.ADENA_ID) {
-            distributeAdena(player, itemCount, target);
-            return;
-        }
-
-        final Player looter = getActualLooter(player, itemId, spoil, target);
-        looter.addItem(spoil ? ItemProcessType.SWEEP : ItemProcessType.LOOT, itemId, itemCount, target, true);
-
-        if (itemCount > 1) {
-            final MessageShownBuilder msg = spoil
-                    ? MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S3_S2_BY_USING_SWEEPER)
-                    : MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S3_S2);
-            msg.text(looter.getName());
-            msg.item(itemId);
-            msg.number(itemCount);
-            broadcastToPartyMembers(looter, msg.build());
-        } else {
-            final MessageShownBuilder msg = spoil
-                    ? MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S2_BY_USING_SWEEPER)
-                    : MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S2);
-            msg.text(looter.getName());
-            msg.item(itemId);
-            broadcastToPartyMembers(looter, msg.build());
-        }
-    }
-
-    public void distributeItem(Player player, ItemHolder item, boolean spoil, Attackable target) {
-        WorldPartition.assertOwner();
-        distributeItem(player, item.getId(), item.getCount(), spoil, target);
-    }
-
-    public void distributeAdena(Player player, long adena, Creature target) {
-        WorldPartition.assertOwner();
-        if (adena <= 0) {
-            return;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> toReward = ScratchBuffers.empty()) {
-            for (Player member : members) {
-                if (LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, target, member, true)) {
-                    toReward.add(member);
-                }
-            }
-
-            if (toReward.isEmpty()) {
-                return;
-            }
-
-            final int count = toReward.size();
-            final long baseShare = adena / count;
-            final long remainder = adena % count;
-            // The remainder goes one adena each to the members from a random index on, wrapping around the list.
-            final int randomIndex = remainder > 0 ? ClockBridge.random().nextInt(count) : 0;
-            for (int i = 0; i < count; i++) {
-                final long amount = baseShare + ((Math.floorMod(i - randomIndex, count) < remainder) ? 1 : 0);
-                if (amount > 0) {
-                    toReward.get(i).addAdena(ItemProcessType.LOOT, amount, player, true);
-                }
-            }
         }
     }
 

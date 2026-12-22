@@ -10,14 +10,19 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.enums.npc.DropType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +33,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -53,8 +59,6 @@ class MonsterLootTest {
     @BeforeEach
     void setUp() {
         when(player.controller()).thenReturn(player);
-        doCallRealMethod().when(player).doAutoLoot(any(), any());
-        doCallRealMethod().when(player).doAutoLoot(any(), anyInt(), anyLong());
         doCallRealMethod().when(monster).doItemDrop(any(), any());
         doCallRealMethod().when(monster).dropItem(any(), anyInt(), anyLong());
         doCallRealMethod().when(monster).dropItem(any(), any(ItemHolder.class));
@@ -72,13 +76,47 @@ class MonsterLootTest {
         @ParameterizedTest(name = "{0}")
         @MethodSource("app.l2nx.highfive.entity.actor.MonsterLootTest#cases")
         void doItemDrop_shouldEndAsTheTableSays_whenThePlayerTakesItByAutoLoot(Case theCase) {
-            assertThat(play(theCase, true)).isEqualTo(theCase.byAutoLoot());
+            assertThat(play(theCase.before(), theCase.loot(), true)).isEqualTo(theCase.byAutoLoot());
         }
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("app.l2nx.highfive.entity.actor.MonsterLootTest#cases")
         void doItemDrop_shouldEndAsTheTableSays_whenItIsLaidOnTheGround(Case theCase) {
-            assertThat(play(theCase, false)).isEqualTo(theCase.onTheGround());
+            assertThat(play(theCase.before(), theCase.loot(), false)).isEqualTo(theCase.onTheGround());
+        }
+
+        @Test
+        void doItemDrop_shouldFillTheBagAboveItsLimit_whenTheSettingSaysSo() {
+            PlayerConfig.AUTO_LOOT_SLOT_LIMIT = false;
+
+            assertThat(play(t -> t.scene.fill(t.bag), t -> new ItemHolder(t.scene.ring.getId(), 1), true))
+                    .isEqualTo("bag 1: YOU_HAVE_OBTAINED_S1");
+        }
+
+        @Test
+        void doItemDrop_shouldUseAHerbAtOnce_whenHerbsAreLootedToo() {
+            final Skill effect = mock(Skill.class);
+            final SkillData skills = mock(SkillData.class);
+            when(skills.getSkill(2278, 1)).thenReturn(effect);
+            scene.bind(SkillData.class, SkillData::getInstance, skills);
+            final EtcItem herb = scene.held.template(20_000_067, "ex_immediate_effect", true, "item_skill", "2278-1");
+            PlayerConfig.AUTO_LOOT_HERBS = true;
+
+            assertThat(play(t -> t.scene.fill(t.bag), _ -> new ItemHolder(herb.getId(), 1), true))
+                    .isEqualTo("nowhere: YOU_HAVE_OBTAINED_S1");
+            verify(player).doSimultaneousCast(effect);
+        }
+
+        @Test
+        void doItemDrop_shouldKeepTheEnchantOfTheTemplate_whenItFallsOutOfAFullBag() {
+            final EtcItem sword = scene.held.template(20_000_068, "enchanted", 15);
+
+            play(t -> t.scene.fill(t.bag), _ -> new ItemHolder(sword.getId(), 1), true);
+
+            WorldLoopExtension.runInPass(() -> assertThat(LootScene.onTheGround())
+                    .singleElement()
+                    .extracting(Item::getEnchantLevel)
+                    .isEqualTo(15));
         }
     }
 
@@ -125,13 +163,13 @@ class MonsterLootTest {
                         "no room",
                         t -> t.scene.fill(t.bag),
                         t -> new ItemHolder(t.scene.ring.getId(), 1),
-                        "ground 1: YOU_HAVE_OBTAINED_S1, YOU_HAVE_DROPPED_S1",
+                        "ground 1 protected: YOU_HAVE_OBTAINED_S1, YOU_HAVE_DROPPED_S1",
                         "ground 1 protected:"),
                 row(
                         "no room for a stack",
                         t -> t.scene.fill(t.bag),
                         t -> new ItemHolder(t.scene.potion.getId(), 5),
-                        "ground 5: YOU_HAVE_OBTAINED_S2_S1, YOU_HAVE_DROPPED_S1",
+                        "ground 5 protected: YOU_HAVE_OBTAINED_S2_S1, YOU_HAVE_DROPPED_S1",
                         "ground 5 protected:"),
                 row(
                         "no room, more of a stack held",
@@ -143,11 +181,26 @@ class MonsterLootTest {
                         "bag 6: YOU_HAVE_OBTAINED_S2_S1",
                         "ground 5 protected and bag 1:"),
                 row(
-                        "room for one of two items that do not stack",
+                        "no room, an item that may not be dropped",
+                        t -> t.scene.fill(t.bag),
+                        t -> new ItemHolder(t.scene.bound.getId(), 1),
+                        "bag 1: YOU_HAVE_OBTAINED_S1",
+                        "ground 1 protected:"),
+                row(
+                        "a bag above its limit, more of a stack held",
+                        t -> {
+                            t.scene.held.hold(t.bag, t.scene.potion, 1);
+                            t.scene.fill(t.bag);
+                        },
+                        t -> new ItemHolder(t.scene.potion.getId(), 5),
+                        "bag 6: YOU_HAVE_OBTAINED_S2_S1",
+                        "ground 5 protected and bag 1:"),
+                row(
+                        "room for one of three items that do not stack",
                         t -> t.scene.held.hold(t.bag, t.scene.stone, 1),
-                        t -> new ItemHolder(t.scene.ring.getId(), 2),
-                        "ground 1 and bag 1: YOU_HAVE_OBTAINED_S2_S1, YOU_HAVE_DROPPED_S1",
-                        "ground 2 protected:"),
+                        t -> new ItemHolder(t.scene.ring.getId(), 3),
+                        "ground 2 protected and bag 1: YOU_HAVE_OBTAINED_S2_S1, YOU_HAVE_DROPPED_S1",
+                        "ground 3 protected:"),
                 row(
                         "a herb",
                         _ -> {},
@@ -177,7 +230,7 @@ class MonsterLootTest {
                             t.scene.fill(t.bag);
                         },
                         t -> new ItemHolder(t.scene.ring.getId(), 1),
-                        "ground 1: YOU_HAVE_OBTAINED_S1, YOU_HAVE_DROPPED_S1, member: C1_HAS_OBTAINED_S2",
+                        "ground 1 protected: YOU_HAVE_OBTAINED_S1, YOU_HAVE_DROPPED_S1, member: C1_HAS_OBTAINED_S2",
                         "ground 1 protected:"),
                 row(
                         "no room, a party that shares",
@@ -192,7 +245,6 @@ class MonsterLootTest {
 
     /** The outcomes are those of {@link LootScene#outcome}. */
     record Case(
-            String name,
             Consumer<MonsterLootTest> before,
             Function<MonsterLootTest, ItemHolder> loot,
             String byAutoLoot,
@@ -204,16 +256,16 @@ class MonsterLootTest {
             Function<MonsterLootTest, ItemHolder> loot,
             String byAutoLoot,
             String onTheGround) {
-        return Arguments.of(Named.of(name, new Case(name, before, loot, byAutoLoot, onTheGround)));
+        return Arguments.of(Named.of(name, new Case(before, loot, byAutoLoot, onTheGround)));
     }
 
-    private String play(Case theCase, boolean takenByItself) {
+    private String play(
+            Consumer<MonsterLootTest> before, Function<MonsterLootTest, ItemHolder> left, boolean takenByItself) {
         PlayerConfig.AUTO_LOOT = takenByItself;
-        PlayerConfig.AUTO_LOOT_HERBS = false;
         return WorldLoopExtension.callInPass(() -> {
-            theCase.before().accept(this);
+            before.accept(this);
             scene.told.clear();
-            final ItemHolder loot = theCase.loot().apply(this);
+            final ItemHolder loot = left.apply(this);
             final NpcTemplate template = mock(NpcTemplate.class);
             when(template.calculateDrops(DropType.DROP, monster, player)).thenReturn(new ArrayList<>(List.of(loot)));
 

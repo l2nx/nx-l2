@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.holders.player.CursedWeapon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.message.MessageKey;
 import java.util.Collection;
@@ -172,11 +173,9 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
                     activeChar.sendSysMessage("This cursed weapon is already active.");
                 } else {
                     final WorldObject target = activeChar.getTarget();
-                    if ((target != null) && target.isPlayer()) {
-                        target.asPlayer().addItem(ItemProcessType.QUEST, id, 1, target, true);
-                    } else {
-                        activeChar.addItem(ItemProcessType.QUEST, id, 1, activeChar, true);
-                    }
+                    final Player holder = (target != null) && target.isPlayer() ? target.asPlayer() : activeChar;
+                    CursedWeaponsManager.getInstance()
+                            .activate(holder, Items.grant(ItemProcessType.QUEST, holder, id, 1, holder));
 
                     cw.setEndTime(ClockBridge.wallMillis() + (cw.getDuration() * 60000));
                     cw.reActivate();

@@ -53,7 +53,7 @@ Sub-features: finders keepers · random · random incl. spoil · by turn · by t
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/PartyDistributionType.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/Party.java` (`distributeItem`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestPartyLootModification,AnswerPartyLootModification}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/PartyDistributionType.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/party/PartyLoot.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestPartyLootModification,AnswerPartyLootModification}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/groups/PartyDistributionType.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/groups/PartyDistributionType.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestPartyLootModification.java`
 

@@ -36,6 +36,7 @@ import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.util.LocationUtil;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -53,6 +54,7 @@ final class LootScene implements AutoCloseable {
     final EtcItem ring = held.template(20_000_061);
     final EtcItem potion = held.template(20_000_062, "is_stackable", true);
     final EtcItem herb = held.template(20_000_063, "immediate_effect", true, "ex_immediate_effect", true);
+    final EtcItem bound = held.template(20_000_066, "is_dropable", false);
     final EtcItem stone = held.template(20_000_064);
     final EtcItem adena = held.adena();
     final CursedWeaponsManager cursedWeapons = mock(CursedWeaponsManager.class);
@@ -85,8 +87,8 @@ final class LootScene implements AutoCloseable {
                 .when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
                 .thenReturn(true);
 
-        plays(player, "Player", "");
-        plays(member, "Member", "member: ");
+        prepare(player, "Player", "");
+        prepare(member, "Member", "member: ");
     }
 
     <T> MockedStatic<T> bridge(Class<T> type) {
@@ -129,7 +131,7 @@ final class LootScene implements AutoCloseable {
                 .stripTrailing();
     }
 
-    private static Stream<Item> onTheGround() {
+    static Stream<Item> onTheGround() {
         return World.getVisibleObjects().stream()
                 .filter(Item.class::isInstance)
                 .map(Item.class::cast)
@@ -162,7 +164,8 @@ final class LootScene implements AutoCloseable {
         }
     }
 
-    private void plays(Player who, String name, String prefix) {
+    private void prepare(Player who, String name, String prefix) {
+        PartyTestObjects.shownInAParty(who);
         when(who.getName()).thenReturn(name);
         final PlayerAppearance appearance = mock(PlayerAppearance.class);
         when(appearance.getVisibleName()).thenReturn(name);
@@ -180,8 +183,6 @@ final class LootScene implements AutoCloseable {
         doCallRealMethod().when(who).doPickupItem(any());
         doCallRealMethod().when(who).addAdena(any(), anyLong(), any(), anyBoolean());
         doCallRealMethod().when(who).addItem(any(), any(Item.class), any(), anyBoolean());
-        doCallRealMethod().when(who).addItem(any(), anyInt(), anyLong(), any(), anyBoolean());
-        doCallRealMethod().when(who).addItem(any(), anyInt(), anyLong(), anyInt(), any(), anyBoolean());
         doCallRealMethod()
                 .when(who)
                 .dropItem(any(ItemProcessType.class), any(Item.class), any(), anyBoolean(), anyBoolean());

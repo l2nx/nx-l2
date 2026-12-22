@@ -22,8 +22,8 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.loot.Loot;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -63,11 +63,7 @@ public class Sweeper extends AbstractEffect {
         final Collection<ItemHolder> items = monster.takeSweep();
         if (items != null) {
             for (ItemHolder item : items) {
-                if (player.isInParty()) {
-                    player.getParty().distributeItem(player, item, true, monster);
-                } else {
-                    player.addItem(ItemProcessType.SWEEP, item.getId(), item.getCount(), effected, true);
-                }
+                Loot.takeSpoil(player, item.getId(), item.getCount(), effected);
             }
         }
     }

@@ -5,10 +5,6 @@
 package app.l2nx.highfive.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -156,13 +152,10 @@ class ItemsTest {
         private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
 
         @BeforeEach
-        void addToTheInventory() {
+        void setRate() {
             RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 3;
             when(player.getInventoryLimit()).thenReturn(80);
             when(player.getQuestInventoryLimit()).thenReturn(80);
-            when(player.addItem(any(), anyInt(), anyLong(), any(), anyBoolean()))
-                    .thenAnswer(call -> inventory.addItem(
-                            call.getArgument(0), call.<Integer>getArgument(1), call.getArgument(2), player, null));
         }
 
         @AfterEach
