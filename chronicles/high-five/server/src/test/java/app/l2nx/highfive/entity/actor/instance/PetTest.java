@@ -289,15 +289,17 @@ class PetTest {
         }
 
         @Test
-        void deleteMe_shouldDeleteNoRow_whenTheControlItemWasDestroyedBeforeThePet() {
+        void deleteMe_shouldDeleteTheRowOfTheControlItem_whenItsHandleWasReleasedBeforeThePetIsGone() {
+            final UUID masterId = EntityIds.next();
             WorldLoopExtension.runInPass(() -> registry.release(control.getObjectId()));
 
             decay();
 
             final ArgumentCaptor<Consumer<UUID>> absent = ArgumentCaptor.captor();
             verify(persistence).applyToCharacter(eq(MASTER_HANDLE), any(), absent.capture());
-            absent.getValue().accept(EntityIds.next());
-            verify(items, never()).deleteOfOwner(any(), any());
+            absent.getValue().accept(masterId);
+            final UUID controlId = WorldLoopExtension.callInPass(control::getPersistentId);
+            verify(items).deleteOfOwner(controlId, masterId);
         }
     }
 

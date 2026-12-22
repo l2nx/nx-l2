@@ -380,20 +380,19 @@ public class ItemManager {
                         characterId -> itemRepository.deleteOfOwnerByItemIdExcept(itemId, characterId, List.of()));
     }
 
-    /** Destroys the control item of a pet whose master may have left the world; it may be gone before the pet is. */
-    public void destroyControlItemOf(int ownerHandle, int itemHandle) {
+    /** Destroys the control item of a pet whose master may have left the world. */
+    public void destroyControlItemOf(int ownerHandle, UUID itemId) {
         WorldPartition.assertOwner();
-        final Optional<UUID> itemId = registry.findId(itemHandle);
         PlayerPersistenceManager.getInstance()
                 .applyToCharacter(
                         ownerHandle,
                         player -> {
-                            itemId.ifPresent(id -> registry.findHandle(id)
+                            registry.findHandle(itemId)
                                     .ifPresent(handle ->
-                                            player.destroyItem(ItemProcessType.DESTROY, handle, 1, null, true)));
+                                            player.destroyItem(ItemProcessType.DESTROY, handle, 1, null, true));
                             PetInventory.giveWithoutControlItem(player);
                         },
-                        characterId -> itemId.ifPresent(id -> itemRepository.deleteOfOwner(id, characterId)));
+                        characterId -> itemRepository.deleteOfOwner(itemId, characterId));
     }
 
     private static void destroyLoaded(List<Item> items) {
