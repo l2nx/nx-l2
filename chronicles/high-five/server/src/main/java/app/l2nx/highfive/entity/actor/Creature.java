@@ -137,6 +137,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
+import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.Route;
@@ -149,7 +150,6 @@ import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.DomainEvents;
@@ -1276,7 +1276,7 @@ public abstract class Creature extends WorldObject {
         }
 
         if (skill.getFlyType() != null) {
-            broadcastPacket(new FlyToLocation(this, target, skill.getFlyType()));
+            Flights.show(this, target, skill.getFlyType());
             setXYZ(target.getX(), target.getY(), target.getZ());
         }
 
