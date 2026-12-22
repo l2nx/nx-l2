@@ -245,7 +245,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A spawn");
         spawned = true;
-        setWorldRegion(World.getRegion(this));
+        setWorldRegion(World.regionAt(this));
 
         World.addObject(this);
 
@@ -587,7 +587,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         location.setXYZ(newX, newY, newZ);
 
         if (spawned) {
-            final WorldRegion newRegion = World.getRegion(this);
+            final WorldRegion newRegion = World.regionAt(this);
             if ((newRegion != null) && (newRegion != worldRegion)) {
                 final WorldRegion oldRegion = worldRegion;
                 if (oldRegion != null) {

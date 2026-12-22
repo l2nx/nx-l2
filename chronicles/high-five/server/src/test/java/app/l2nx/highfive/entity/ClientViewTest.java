@@ -52,9 +52,10 @@ class ClientViewTest {
     private static void inWorld(Runnable body) {
         WorldLoopExtension.runInPass(() -> {
             try (MockedStatic<World> ignored = mockStatic(World.class, call -> {
-                final boolean regionOfObject = call.getMethod().getName().equals("getRegion")
-                        && (call.getMethod().getParameterCount() == 1);
-                return regionOfObject ? call.<WorldObject>getArgument(0).getWorldRegion() : call.callRealMethod();
+                final boolean around = call.getMethod().getName().equals("regionsAround");
+                return around
+                        ? call.<WorldObject>getArgument(0).getWorldRegion().surroundingRegionsArray()
+                        : call.callRealMethod();
             })) {
                 body.run();
             }

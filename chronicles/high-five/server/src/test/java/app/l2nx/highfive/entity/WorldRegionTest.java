@@ -13,6 +13,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.Fence;
+import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -117,6 +118,27 @@ class WorldRegionTest {
 
                 assertThat(region.visibleObjectsView(Player.class)).isEmpty();
                 assertThat(region.areNeighborsEmpty()).isTrue();
+            });
+        }
+
+        @Test
+        void visibleObjectsView_shouldHoldOnlyNpcs_whenAKindOfNpcIsSought() {
+            final Monster monster = mock(Monster.class);
+
+            WorldLoopExtension.runInPass(() -> {
+                final WorldRegion region = new WorldRegion(0, 0, 0);
+                region.setSurroundingRegions(new WorldRegion[] {region});
+                region.addVisibleObject(objectWithId(123));
+                region.addVisibleObject(monster);
+
+                assertThat(List.copyOf(region.visibleObjectsView(Monster.class)))
+                        .isEqualTo(List.of(monster));
+                assertThat(List.copyOf(region.visibleObjectsView(WorldObject.class)))
+                        .hasSize(2);
+
+                region.removeVisibleObject(monster);
+
+                assertThat(region.visibleObjectsView(Monster.class)).isEmpty();
             });
         }
 

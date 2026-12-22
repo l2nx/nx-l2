@@ -30,6 +30,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Door;
@@ -45,20 +46,21 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
 /**
- * Collections handed out are read-only: the object sets as snapshots, as in {@link World}; the surrounding regions,
- * fixed when the world is set up, as one immutable list.
+ * Collections handed out are read-only: the object sets as snapshots, as in {@link World}; the surrounding regions
+ * as one immutable list.
  */
 @SingleWriter
 public class WorldRegion {
     private final ObjectArraySet<WorldObject> visibleObjects = new ObjectArraySet<>();
-    // Also in visibleObjects: most searches are for players, and most objects are not.
+    // Each also in visibleObjects: a search for one kind walks no other. An Npc is also a trap or an effect point.
     private final ObjectArraySet<Playable> playables = new ObjectArraySet<>();
+    private final ObjectArraySet<Npc> npcs = new ObjectArraySet<>();
     private final ObjectArraySet<Decoy> decoys = new ObjectArraySet<>();
     private final ObjectArraySet<Door> doors = new ObjectArraySet<>();
     private final ObjectArraySet<Fence> fences = new ObjectArraySet<>();
+    // Only the regions that exist, this one first. Replaced, never written, when one appears next to it: a loop may
+    // move objects and so create regions, and goes on over the array it began with.
     private WorldRegion[] surroundingRegions;
-
-    private List<WorldRegion> surroundingRegionList;
 
     private final int regionX;
 
@@ -167,6 +169,20 @@ public class WorldRegion {
         return true;
     }
 
+    /** A new region sleeps: those a player has woken exist, see {@link #startActivation}. It counts the active ones. */
+    void joinActivity() {
+        // On the far edge of the world a region is in nobody's surroundings, so nobody would count it down again.
+        if (GeneralConfig.GRIDS_ALWAYS_ON || (surroundingRegions.length == 0) || (surroundingRegions[0] != this)) {
+            return;
+        }
+
+        for (WorldRegion region : surroundingRegions) {
+            if (region.active) {
+                activeNeighbors++;
+            }
+        }
+    }
+
     public void setActive(boolean value) {
         WorldPartition.assertOwner();
         if (active == value) {
@@ -175,13 +191,11 @@ public class WorldRegion {
 
         active = value;
 
-        if (value) {
-            for (int i = 0; i < surroundingRegions.length; i++) {
-                surroundingRegions[i].incrementActiveNeighbors();
-            }
-        } else {
-            for (int i = 0; i < surroundingRegions.length; i++) {
-                surroundingRegions[i].decrementActiveNeighbors();
+        for (WorldRegion region : surroundingRegions) {
+            if (value) {
+                region.incrementActiveNeighbors();
+            } else {
+                region.decrementActiveNeighbors();
             }
         }
 
@@ -200,8 +214,10 @@ public class WorldRegion {
         neighborsTask = WorldPartition.loop()
                 .schedule(
                         () -> {
-                            for (int i = 0; i < surroundingRegions.length; i++) {
-                                surroundingRegions[i].setActive(true);
+                            // An empty region counts as awake too, so it has to exist.
+                            World.createAround(regionX, regionY, regionZ);
+                            for (WorldRegion region : surroundingRegions) {
+                                region.setActive(true);
                             }
                         },
                         1000 * GeneralConfig.GRID_NEIGHBOR_TURNON_TIME,
@@ -218,8 +234,7 @@ public class WorldRegion {
         neighborsTask = WorldPartition.loop()
                 .schedule(
                         () -> {
-                            for (int i = 0; i < surroundingRegions.length; i++) {
-                                final WorldRegion worldRegion = surroundingRegions[i];
+                            for (WorldRegion worldRegion : surroundingRegions) {
                                 if (worldRegion.areNeighborsEmpty()) {
                                     worldRegion.setActive(false);
                                 }
@@ -238,6 +253,8 @@ public class WorldRegion {
         visibleObjects.add(object);
         if (object instanceof Playable playable) {
             playables.add(playable);
+        } else if (object instanceof Npc npc) {
+            npcs.add(npc);
         } else if (object instanceof Decoy decoy) {
             decoys.add(decoy);
         }
@@ -270,6 +287,8 @@ public class WorldRegion {
         visibleObjects.remove(object);
         if (object instanceof Playable playable) {
             playables.remove(playable);
+        } else if (object instanceof Npc npc) {
+            npcs.remove(npc);
         } else if (object instanceof Decoy decoy) {
             decoys.remove(decoy);
         }
@@ -303,6 +322,9 @@ public class WorldRegion {
     Collection<? extends WorldObject> visibleObjectsView(Class<?> clazz) {
         if (Playable.class.isAssignableFrom(clazz)) {
             return playables;
+        }
+        if (Npc.class.isAssignableFrom(clazz)) {
+            return npcs;
         }
 
         return clazz == Decoy.class ? decoys : visibleObjects;
@@ -372,8 +394,6 @@ public class WorldRegion {
                 surroundingRegions[i] = first;
             }
         }
-
-        surroundingRegionList = List.of(surroundingRegions);
     }
 
     public boolean isSurroundingRegion(WorldRegion region) {
@@ -389,7 +409,7 @@ public class WorldRegion {
 
     public List<WorldRegion> getSurroundingRegions() {
         WorldPartition.assertOwner();
-        return surroundingRegionList;
+        return List.of(surroundingRegions);
     }
 
     /** The internal array, for the hot loops of {@link World}: never handed out further and never written. */

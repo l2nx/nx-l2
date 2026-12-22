@@ -89,9 +89,8 @@ class WorldTest {
 
     private static void withEveryObjectIn(WorldRegion region, Runnable body) {
         try (MockedStatic<World> ignored = mockStatic(World.class, invocation -> {
-            final boolean regionOfObject = invocation.getMethod().getName().equals("getRegion")
-                    && (invocation.getMethod().getParameterCount() == 1);
-            return regionOfObject ? region : invocation.callRealMethod();
+            final boolean around = invocation.getMethod().getName().equals("regionsAround");
+            return around ? region.surroundingRegionsArray() : invocation.callRealMethod();
         })) {
             body.run();
         }

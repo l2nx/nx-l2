@@ -46,6 +46,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
@@ -106,7 +107,10 @@ public class World {
     /** Keyed by owner id. */
     private static final Int2ObjectOpenHashMap<Pet> petsInstance = new Int2ObjectOpenHashMap<>();
 
+    // A region exists from the first object that enters it: most of the 1.1 million cells never see one. The last index
+    // in x and y is the far edge of the world, which belongs to nobody's surroundings, its own included.
     private static final WorldRegion[][][] worldRegions = new WorldRegion[REGIONS_X + 1][REGIONS_Y + 1][REGIONS_Z];
+    private static final WorldRegion[] NO_REGIONS = {};
 
     /** Range of a walk without a distance bound; no two points of the world are that far apart. */
     private static final int UNBOUNDED = Integer.MAX_VALUE;
@@ -115,37 +119,9 @@ public class World {
 
     public static void init() {
         WorldPartition.checkOwner();
-        for (int x = 0; x <= REGIONS_X; x++) {
-            for (int y = 0; y <= REGIONS_Y; y++) {
-                for (int z = 0; z < REGIONS_Z; z++) {
-                    worldRegions[x][y][z] = new WorldRegion(x, y, z);
-                }
-            }
-        }
-
-        for (int rx = 0; rx <= REGIONS_X; rx++) {
-            for (int ry = 0; ry <= REGIONS_Y; ry++) {
-                for (int rz = 0; rz < REGIONS_Z; rz++) {
-                    final List<WorldRegion> surroundingRegions = new ArrayList<>();
-                    for (int sx = rx - 1; sx <= (rx + 1); sx++) {
-                        for (int sy = ry - 1; sy <= (ry + 1); sy++) {
-                            for (int sz = rz - 1; sz <= (rz + 1); sz++) {
-                                if (((sx >= 0)
-                                        && (sx < REGIONS_X)
-                                        && (sy >= 0)
-                                        && (sy < REGIONS_Y)
-                                        && (sz >= 0)
-                                        && (sz < REGIONS_Z))) {
-                                    surroundingRegions.add(worldRegions[sx][sy][sz]);
-                                }
-                            }
-                        }
-                    }
-
-                    WorldRegion[] regionArray = new WorldRegion[surroundingRegions.size()];
-                    regionArray = surroundingRegions.toArray(regionArray);
-                    worldRegions[rx][ry][rz].setSurroundingRegions(regionArray);
-                }
+        for (WorldRegion[][] column : worldRegions) {
+            for (WorldRegion[] cell : column) {
+                Arrays.fill(cell, null);
             }
         }
 
@@ -461,7 +437,7 @@ public class World {
 
     /**
      * Matches share {@code object}'s instance and exclude it. Returns a mutable list, empty when {@code object} is
-     * null or has no region.
+     * null or outside the world.
      */
     public static <T extends WorldObject> List<T> getVisibleObjects(WorldObject object, Class<T> clazz) {
         WorldPartition.checkOwner();
@@ -470,7 +446,7 @@ public class World {
 
     /**
      * Matches share {@code object}'s instance and exclude it. Returns a mutable list, empty when {@code object} is
-     * null or has no region.
+     * null or outside the world.
      */
     public static <T extends WorldObject> List<T> getVisibleObjectsInRange(
             WorldObject object, Class<T> clazz, int range) {
@@ -480,7 +456,7 @@ public class World {
 
     /**
      * Matches share {@code object}'s instance and exclude it. Returns a mutable list, empty when {@code object} is
-     * null or has no region.
+     * null or outside the world.
      */
     public static <T extends WorldObject> List<T> getVisibleObjects(
             WorldObject object, Class<T> clazz, Predicate<T> predicate) {
@@ -492,7 +468,7 @@ public class World {
 
     /**
      * Matches share {@code object}'s instance and exclude it. Returns a mutable list, empty when {@code object} is
-     * null or has no region.
+     * null or outside the world.
      */
     public static <T extends WorldObject> List<T> getVisibleObjectsInRange(
             WorldObject object, Class<T> clazz, int range, Predicate<T> predicate) {
@@ -513,13 +489,12 @@ public class World {
     // once, as in a live walk.
     private static <T extends WorldObject> void forEachMatch(
             WorldObject object, Class<T> clazz, int range, Consumer<T> action) {
-        final WorldRegion worldRegion = regionOf(object);
-        if (worldRegion == null) {
+        final WorldRegion[] surroundingRegions = regionsAround(object);
+        if (surroundingRegions.length == 0) {
             return;
         }
 
         try (ScratchBuffers.Snapshot<WorldObject> candidates = ScratchBuffers.empty()) {
-            final WorldRegion[] surroundingRegions = worldRegion.surroundingRegionsArray();
             for (int i = 0; i < surroundingRegions.length; i++) {
                 candidates.addAll(surroundingRegions[i].visibleObjectsView(clazz));
             }
@@ -551,12 +526,7 @@ public class World {
 
     private static <T extends WorldObject, S> T walkVisible(
             WorldObject object, Class<T> clazz, boolean includeSelf, int range, S state, MatchVisitor<T, S> visitor) {
-        final WorldRegion worldRegion = regionOf(object);
-        if (worldRegion == null) {
-            return null;
-        }
-
-        final WorldRegion[] surroundingRegions = worldRegion.surroundingRegionsArray();
+        final WorldRegion[] surroundingRegions = regionsAround(object);
         for (int i = 0; i < surroundingRegions.length; i++) {
             final T stoppedAt = walkRegion(surroundingRegions[i], object, clazz, includeSelf, range, state, visitor);
             if (stoppedAt != null) {
@@ -570,13 +540,12 @@ public class World {
     // The visitor may call out, so it runs over one region's candidates at a time, collected before its first call.
     private static <T extends WorldObject, S> T visitCandidates(
             WorldObject object, Class<T> clazz, int range, S state, MatchVisitor<T, S> visitor) {
-        final WorldRegion worldRegion = regionOf(object);
-        if (worldRegion == null) {
+        final WorldRegion[] surroundingRegions = regionsAround(object);
+        if (surroundingRegions.length == 0) {
             return null;
         }
 
         try (ScratchBuffers.Snapshot<T> candidates = ScratchBuffers.empty()) {
-            final WorldRegion[] surroundingRegions = worldRegion.surroundingRegionsArray();
             for (int i = 0; i < surroundingRegions.length; i++) {
                 candidates.clear();
                 walkRegion(surroundingRegions[i], object, clazz, false, range, candidates, World::addMatch);
@@ -629,10 +598,6 @@ public class World {
                 && ((range == UNBOUNDED) || (wo.calculateDistance3D(object) <= range));
     }
 
-    private static WorldRegion regionOf(WorldObject object) {
-        return (object == null) ? null : getRegion(object);
-    }
-
     private static <T> boolean addMatch(List<T> matches, T match) {
         matches.add(match);
         return false;
@@ -663,7 +628,7 @@ public class World {
 
     /**
      * First hit in region iteration order, not the closest; {@code null} when none, or when {@code object} is null or
-     * has no region.
+     * is outside the world.
      */
     public static <T extends WorldObject> T getFirstVisibleObject(WorldObject object, Class<T> clazz) {
         WorldPartition.checkOwner();
@@ -672,7 +637,7 @@ public class World {
 
     /**
      * First hit in region iteration order, not the closest; {@code null} when none, or when {@code object} is null or
-     * has no region.
+     * is outside the world.
      */
     public static <T extends WorldObject> T getFirstVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range) {
@@ -682,7 +647,7 @@ public class World {
 
     /**
      * First hit in region iteration order, not the closest; {@code null} when none, or when {@code object} is null or
-     * has no region.
+     * is outside the world.
      */
     public static <T extends WorldObject> T getFirstVisibleObject(
             WorldObject object, Class<T> clazz, Predicate<T> predicate) {
@@ -692,7 +657,7 @@ public class World {
 
     /**
      * First hit in region iteration order, not the closest; {@code null} when none, or when {@code object} is null or
-     * has no region.
+     * is outside the world.
      */
     public static <T extends WorldObject> T getFirstVisibleObjectInRange(
             WorldObject object, Class<T> clazz, int range, Predicate<T> predicate) {
@@ -997,39 +962,122 @@ public class World {
         broadcastToAllOnlinePlayers(new ExShowScreenMessage(text, 10000));
     }
 
-    public static WorldRegion getRegion(WorldObject object) {
+    /**
+     * The region the object enters, created when it is the first there; {@code null} and disposed of outside the world.
+     */
+    public static WorldRegion regionAt(WorldObject object) {
         WorldPartition.checkOwner();
-        try {
-            final int z = object.getZ();
-            final int regionZ = calculateRegionZ(z);
-            return worldRegions[(object.getX() >> SHIFT_BY) + OFFSET_X][(object.getY() >> SHIFT_BY) + OFFSET_Y][
-                    regionZ];
-        } catch (ArrayIndexOutOfBoundsException e) {
+        final int x = regionX(object.getX());
+        final int y = regionY(object.getY());
+        if (!isInGrid(x, y)) {
             disposeOutOfBoundsObject(object);
             return null;
         }
+
+        final int z = regionZ(object.getZ());
+        if (object.isDoor() || object.isFence()) {
+            // Every region around a door or a fence knows it, so a move or a sight line starting there finds it.
+            createAround(x, y, z);
+        }
+        return regionAt(x, y, z);
     }
 
-    public static WorldRegion getRegion(int x, int y, int z) {
+    /** {@code null} where nothing has entered yet: there is no object, door or fence around. */
+    public static WorldRegion findRegion(int x, int y, int z) {
         WorldPartition.checkOwner();
-        try {
-            final int regionZ = calculateRegionZ(z);
-            return worldRegions[(x >> SHIFT_BY) + OFFSET_X][(y >> SHIFT_BY) + OFFSET_Y][regionZ];
-        } catch (ArrayIndexOutOfBoundsException e) {
-            log.warn(
-                    "Incorrect world region X: {} Y: {} Z: {}",
-                    ((x >> SHIFT_BY) + OFFSET_X),
-                    ((y >> SHIFT_BY) + OFFSET_Y),
-                    calculateRegionZ(z));
+        final int regionX = regionX(x);
+        final int regionY = regionY(y);
+        if (!isInGrid(regionX, regionY)) {
+            log.warn("Incorrect world region X: {} Y: {} Z: {}", regionX, regionY, regionZ(z));
             return null;
+        }
+        return worldRegions[regionX][regionY][regionZ(z)];
+    }
+
+    private static WorldRegion regionAt(int x, int y, int z) {
+        final WorldRegion existing = worldRegions[x][y][z];
+        if (existing != null) {
+            return existing;
+        }
+
+        final WorldRegion created = new WorldRegion(x, y, z);
+        worldRegions[x][y][z] = created;
+        created.setSurroundingRegions(existingAround(x, y, z));
+        // The far edge is in nobody's surroundings, yet has its own.
+        for (int sx = Math.max(x - 1, 0); sx <= Math.min(x + 1, REGIONS_X); sx++) {
+            for (int sy = Math.max(y - 1, 0); sy <= Math.min(y + 1, REGIONS_Y); sy++) {
+                for (int sz = Math.max(z - 1, 0); sz <= Math.min(z + 1, REGIONS_Z - 1); sz++) {
+                    final WorldRegion near = worldRegions[sx][sy][sz];
+                    if ((near != null) && (near != created)) {
+                        near.setSurroundingRegions(existingAround(sx, sy, sz));
+                    }
+                }
+            }
+        }
+        created.joinActivity();
+        return created;
+    }
+
+    static void createAround(int x, int y, int z) {
+        for (int sx = Math.max(x - 1, 0); sx <= Math.min(x + 1, REGIONS_X - 1); sx++) {
+            for (int sy = Math.max(y - 1, 0); sy <= Math.min(y + 1, REGIONS_Y - 1); sy++) {
+                for (int sz = Math.max(z - 1, 0); sz <= Math.min(z + 1, REGIONS_Z - 1); sz++) {
+                    regionAt(sx, sy, sz);
+                }
+            }
         }
     }
 
-    private static int calculateRegionZ(int z) {
+    private static WorldRegion[] existingAround(int x, int y, int z) {
+        final List<WorldRegion> existing = new ArrayList<>();
+        for (int sx = Math.max(x - 1, 0); sx <= Math.min(x + 1, REGIONS_X - 1); sx++) {
+            for (int sy = Math.max(y - 1, 0); sy <= Math.min(y + 1, REGIONS_Y - 1); sy++) {
+                for (int sz = Math.max(z - 1, 0); sz <= Math.min(z + 1, REGIONS_Z - 1); sz++) {
+                    final WorldRegion region = worldRegions[sx][sy][sz];
+                    if (region != null) {
+                        existing.add(region);
+                    }
+                }
+            }
+        }
+        return existing.isEmpty() ? NO_REGIONS : existing.toArray(NO_REGIONS);
+    }
+
+    /** The existing regions around the object, its own first when it exists. Creates none. */
+    static WorldRegion[] regionsAround(WorldObject object) {
+        if (object == null) {
+            return NO_REGIONS;
+        }
+
+        final int x = regionX(object.getX());
+        final int y = regionY(object.getY());
+        if (!isInGrid(x, y)) {
+            disposeOutOfBoundsObject(object);
+            return NO_REGIONS;
+        }
+
+        final int z = regionZ(object.getZ());
+        final WorldRegion region = worldRegions[x][y][z];
+        return region == null ? existingAround(x, y, z) : region.surroundingRegionsArray();
+    }
+
+    private static boolean isInGrid(int regionX, int regionY) {
+        return (regionX >= 0) && (regionX <= REGIONS_X) && (regionY >= 0) && (regionY <= REGIONS_Y);
+    }
+
+    private static int regionX(int x) {
+        return (x >> SHIFT_BY) + OFFSET_X;
+    }
+
+    private static int regionY(int y) {
+        return (y >> SHIFT_BY) + OFFSET_Y;
+    }
+
+    private static int regionZ(int z) {
         if (z < WORLD_Z_MIN) {
             return 0;
         }
-        if (z > WORLD_Z_MAX) {
+        if (z >= WORLD_Z_MAX) {
             return REGIONS_Z - 1;
         }
 

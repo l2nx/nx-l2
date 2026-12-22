@@ -130,7 +130,7 @@ public class ItemsOnGroundManager {
             World.addObject(item);
 
             item.setXYZ(row.x(), row.y(), row.z());
-            item.setWorldRegion(World.getRegion(item));
+            item.setWorldRegion(World.regionAt(item));
             item.getWorldRegion().addVisibleObject(item);
             item.setDropTime(dropTime);
             item.setProtected(dropTime == PROTECTED);

@@ -164,7 +164,7 @@ public class DoorData implements IXmlReader {
     public boolean checkIfDoorsBetween(
             int x, int y, int z, int tx, int ty, int tz, int instanceId, boolean doubleFaceCheck) {
         if (instanceId < 1) {
-            final WorldRegion region = World.getRegion(x, y, z);
+            final WorldRegion region = World.findRegion(x, y, z);
             return (region != null)
                     && region.anyDoor(door -> blocks(door, x, y, z, tx, ty, tz, instanceId, doubleFaceCheck));
         }

@@ -125,7 +125,7 @@ public class FenceData implements IXmlReader {
 
     public boolean checkIfFenceBetween(int x, int y, int z, int tx, int ty, int tz, int instanceId) {
         WorldPartition.assertOwner();
-        final WorldRegion region = World.getRegion(x, y, z);
+        final WorldRegion region = World.findRegion(x, y, z);
         return (region != null) && region.anyFence(fence -> blocks(fence, x, y, z, tx, ty, tz, instanceId));
     }
 
