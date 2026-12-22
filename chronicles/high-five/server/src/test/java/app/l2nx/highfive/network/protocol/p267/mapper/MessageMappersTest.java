@@ -19,6 +19,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
 import app.l2nx.protocol.game.p267.serverpackets.SystemMessageParam;
 import io.netty.buffer.ByteBuf;
@@ -26,6 +27,7 @@ import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -79,6 +81,58 @@ class MessageMappersTest {
                             "player name",
                             new MessageParam.PlayerName("Alice"),
                             new SystemMessageParam.PlayerName("Alice")));
+        }
+
+        static Stream<Arguments> likeTheLegacyMessage() {
+            return Stream.of(
+                    argumentSet(
+                            "an amount of adena has 64 bits",
+                            MessageShown.builder(MessageKey.S1_ADENA_DISAPPEARED)
+                                    .number(5),
+                            new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED).addLong(5)),
+                    argumentSet(
+                            "any other number has 32",
+                            MessageShown.builder(MessageKey.YOU_HIT_FOR_S1_DAMAGE)
+                                    .number(5),
+                            new SystemMessage(SystemMessageId.YOU_HIT_FOR_S1_DAMAGE).addInt(5)),
+                    argumentSet(
+                            "the count has 32, the price behind it 64",
+                            MessageShown.builder(MessageKey.C1_CREATED_S2_S3_AT_THE_PRICE_OF_S4_ADENA)
+                                    .text("Alice")
+                                    .number(2)
+                                    .text("Sword")
+                                    .number(100),
+                            new SystemMessage(SystemMessageId.C1_CREATED_S2_S3_AT_THE_PRICE_OF_S4_ADENA)
+                                    .addString("Alice")
+                                    .addInt(2)
+                                    .addString("Sword")
+                                    .addLong(100)),
+                    argumentSet(
+                            "residence",
+                            MessageShown.builder(MessageKey.PLAIN_TEXT).residence(3),
+                            new SystemMessage(SystemMessageId.S1_2).addCastleId(3)),
+                    argumentSet(
+                            "instance",
+                            MessageShown.builder(MessageKey.PLAIN_TEXT).instance(57),
+                            new SystemMessage(SystemMessageId.S1_2).addInstanceName(57)),
+                    argumentSet(
+                            "place",
+                            MessageShown.builder(MessageKey.PLAIN_TEXT).place(1, 2, 3),
+                            new SystemMessage(SystemMessageId.S1_2).addZoneName(1, 2, 3)),
+                    argumentSet(
+                            "element",
+                            MessageShown.builder(MessageKey.PLAIN_TEXT).element(2),
+                            new SystemMessage(SystemMessageId.S1_2).addElemental(2)),
+                    argumentSet(
+                            "string of the client",
+                            MessageShown.builder(MessageKey.PLAIN_TEXT).clientString(1031),
+                            new SystemMessage(SystemMessageId.S1_2).addSystemString(1031)));
+        }
+
+        @ParameterizedTest
+        @MethodSource("likeTheLegacyMessage")
+        void map_shouldBeWhatTheLegacyMessageWas(MessageShown.MessageShownBuilder event, SystemMessage legacy) {
+            assertThat(mapper.map(event.build(), null)).isEqualTo(legacy.toWire(null));
         }
 
         @Test
@@ -201,10 +255,49 @@ class MessageMappersTest {
 
     @Nested
     class Id {
+        @Test
+        void id_shouldMapEveryKeyToAHighFiveMessage() {
+            assertThat(MessageKey.values())
+                    .allSatisfy(key -> assertThat(P267Messages.id(key)).isNotNull());
+        }
+
+        @Test
+        void id_shouldFollowTheNameOfTheKey_exceptForTheTwoWhoseNameIsTaken() {
+            final List<MessageKey> named = Stream.of(MessageKey.values())
+                    .filter(key -> key.compareTo(MessageKey.ITEM_CANNOT_BE_DESTROYED) > 0)
+                    .toList();
+            final Map<MessageKey, SystemMessageId> renamed = Map.of(
+                    MessageKey.IN_MESSAGE_REFUSAL_MODE, SystemMessageId.MESSAGE_REFUSAL_MODE,
+                    MessageKey.WRONG_ITEM_COUNT, SystemMessageId.INCORRECT_ITEM_COUNT);
+
+            assertThat(named)
+                    .allSatisfy(key -> assertThat(P267Messages.id(key))
+                            .isSameAs(renamed.getOrDefault(key, SystemMessageId.getSystemMessageId(key.name()))));
+        }
+
+        /** The messages the game sent with 64-bit numbers before the width was a matter of this table. */
         @ParameterizedTest
-        @EnumSource(MessageKey.class)
-        void id_shouldMapEveryKeyToAHighFiveMessage(MessageKey key) {
-            assertThat(P267Messages.id(key)).isNotNull();
+        @EnumSource(
+                value = MessageKey.class,
+                names = {
+                    "ADENA_EARNED",
+                    "RECOMMENDATIONS_OBTAINED",
+                    "PURCHASE_AGAIN_IN_HOURS_AND_MINUTES",
+                    "PURCHASE_AGAIN_IN_MINUTES",
+                    "PUMPING_HURTS_FISH",
+                    "PUMPING_HEALS_FISH",
+                    "PUMPING_PENALTY",
+                    "REELING_HURTS_FISH",
+                    "REELING_HEALS_FISH",
+                    "REELING_PENALTY"
+                })
+        void isLong_shouldHoldForTheNumbersOfTheEarlierEvents(MessageKey key) {
+            assertThat(P267Messages.isLong(key, 0)).isTrue();
+        }
+
+        @Test
+        void isLong_shouldHoldForTheCountOfItems() {
+            assertThat(P267Messages.isLong(MessageKey.ITEMS_EARNED, 1)).isTrue();
         }
     }
 
