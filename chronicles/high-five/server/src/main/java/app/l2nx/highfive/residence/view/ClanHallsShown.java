@@ -14,7 +14,7 @@ public record ClanHallsShown(List<Row> halls) implements ViewEvent {
         halls = List.copyOf(halls);
     }
 
-    /** @param owner the name of the clan, {@code null} for none, as {@code leader} */
+    /** @param owner the name of the clan, {@code null} for none, as {@code leader}; grade from 1, less for a hall that is taken in a siege */
     @Builder(toBuilder = true)
     public record Row(int hallId, String owner, String leader, int grade) {}
 }

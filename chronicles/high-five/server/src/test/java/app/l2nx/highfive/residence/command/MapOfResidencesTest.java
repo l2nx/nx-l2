@@ -25,6 +25,8 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
+import app.l2nx.highfive.managers.SeedOfDestructionManager;
+import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
@@ -35,6 +37,7 @@ import app.l2nx.highfive.residence.view.CastlesShown;
 import app.l2nx.highfive.residence.view.ClanHallsShown;
 import app.l2nx.highfive.residence.view.FortressMapShown;
 import app.l2nx.highfive.residence.view.FortressesShown;
+import app.l2nx.highfive.residence.view.SeedsShown;
 import app.l2nx.highfive.session.GameContexts;
 import java.time.Duration;
 import java.time.Instant;
@@ -147,7 +150,8 @@ class MapOfResidencesTest {
         "5, 4, true, 4, 'false,false,false,true,true'",
         "5, 4, true, 0, 'false,false,false,true,false'",
         "5, 4, false, 1, 'false,false,false,false,false'",
-        "3, 0, true, 0, 'false,false,false'"
+        "3, 0, true, 0, 'false,false,false'",
+        "5, 2, true, 1, 'true,false,false,false,false'"
     })
     void fortressMap_shouldShowTheBarracksThatAreTaken(
             int barracks, int commanders, boolean siege, int dead, String expected) {
@@ -174,6 +178,23 @@ class MapOfResidencesTest {
         new ShowFortressMapHandler().handle(player, new ShowFortressMap(102));
 
         verify(player).tell(ActionCancelled.INSTANCE);
+    }
+
+    @Test
+    void seeds_shouldBeShownAtTheirStage() {
+        final SeedOfDestructionManager destruction = mock(SeedOfDestructionManager.class);
+        when(destruction.getSoDState()).thenReturn(2);
+        bind(SeedOfDestructionManager.class, SeedOfDestructionManager::getInstance, destruction);
+        final MockedStatic<SeedOfInfinityManager> infinity = mockStatic(SeedOfInfinityManager.class);
+        statics.add(infinity);
+        infinity.when(SeedOfInfinityManager::getCurrentStage).thenReturn(5);
+
+        new ShowSeedsHandler().handle(player, ShowSeeds.INSTANCE);
+
+        verify(player)
+                .tell(new SeedsShown(List.of(
+                        new SeedsShown.Entrance(SeedsShown.Seed.DESTRUCTION, -246_857, 251_960, 4_331, 2),
+                        new SeedsShown.Entrance(SeedsShown.Seed.INFINITY, -213_770, 210_760, 4_400, 5))));
     }
 
     private Fort fortress(int id, int barracks, boolean underSiege, List<Integer> commanders, List<Integer> alive) {

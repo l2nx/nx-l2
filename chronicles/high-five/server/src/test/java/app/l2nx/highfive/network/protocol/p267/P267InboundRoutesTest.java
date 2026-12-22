@@ -21,6 +21,8 @@ import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.combat.command.AttackTarget;
+import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
+import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
 import app.l2nx.highfive.inventory.command.ShowInventory;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.network.protocol.OpcodeTable.Route;
@@ -28,7 +30,13 @@ import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ExClientPackets;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
+import app.l2nx.highfive.residence.command.ShowCastles;
+import app.l2nx.highfive.residence.command.ShowClanHalls;
+import app.l2nx.highfive.residence.command.ShowFortressMap;
+import app.l2nx.highfive.residence.command.ShowFortresses;
+import app.l2nx.highfive.residence.command.ShowSeeds;
 import app.l2nx.highfive.session.GameContext;
+import app.l2nx.highfive.sevensigns.command.OpenMap;
 import app.l2nx.highfive.skill.command.ShowCooldowns;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -82,6 +90,24 @@ class P267InboundRoutesTest {
                     pinned("REQUEST_ITEM_LIST", 0x14, Route.NO_EX_OPCODE, RouteKind.COMMAND, ShowInventory.class),
                     pinned("REQUEST_BUY_PROCURE", 0xCF, Route.NO_EX_OPCODE, RouteKind.IGNORE, null),
                     pinned("REQUEST_SKILL_COOL_TIME", 0xA6, Route.NO_EX_OPCODE, RouteKind.COMMAND, ShowCooldowns.class),
+                    pinned("OPEN_MAP", 0x6C, Route.NO_EX_OPCODE, RouteKind.COMMAND, OpenMap.class),
+                    pinned(
+                            "CURSED_WEAPON_LIST",
+                            P267Inbound.EX_PREFIX,
+                            0x2A,
+                            RouteKind.COMMAND,
+                            ListCursedWeapons.class),
+                    pinned(
+                            "CURSED_WEAPON_LOCATION",
+                            P267Inbound.EX_PREFIX,
+                            0x2B,
+                            RouteKind.COMMAND,
+                            LocateCursedWeapons.class),
+                    pinned("ALL_CASTLE_INFO", P267Inbound.EX_PREFIX, 0x3C, RouteKind.COMMAND, ShowCastles.class),
+                    pinned("ALL_FORTRESS_INFO", P267Inbound.EX_PREFIX, 0x3D, RouteKind.COMMAND, ShowFortresses.class),
+                    pinned("ALL_AGIT_INFO", P267Inbound.EX_PREFIX, 0x3E, RouteKind.COMMAND, ShowClanHalls.class),
+                    pinned("FORTRESS_MAP_INFO", P267Inbound.EX_PREFIX, 0x48, RouteKind.COMMAND, ShowFortressMap.class),
+                    pinned("SEED_PHASE", P267Inbound.EX_PREFIX, 0x63, RouteKind.COMMAND, ShowSeeds.class),
                     pinned("SAY2", 0x49, Route.NO_EX_OPCODE, RouteKind.COMMAND, SendChat.class),
                     pinned("NET_PING answer", NET_PING_ANSWER, Route.NO_EX_OPCODE, RouteKind.CONNECTION, null),
                     pinned("REQUEST_MANOR_LIST", P267Inbound.EX_PREFIX, 0x01, RouteKind.LEGACY, null),
