@@ -81,7 +81,7 @@ public final class Geodata {
         }
     }
 
-    /** An upper bound: a value takes as much as in the file, the numbers of a block up to a third more. */
+    /** An upper bound: a block takes at most 36% more than in the file. */
     private long memoryNeeded() {
         long files = 0;
         for (int tileX = 0; tileX < GRID_SIDE; tileX++) {
@@ -179,7 +179,9 @@ public final class Geodata {
         try {
             return change.get();
         } catch (OutOfMemoryError e) {
-            throw new IllegalStateException("No direct memory for the new cells. Raise -XX:MaxDirectMemorySize", e);
+            throw new IllegalStateException(
+                    "No direct memory for the new cells. Try again; if it keeps failing, raise -XX:MaxDirectMemorySize",
+                    e);
         }
     }
 

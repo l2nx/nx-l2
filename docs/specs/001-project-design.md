@@ -406,13 +406,15 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
 - **The cells lie outside the heap,** each tile in one `MemorySegment`. A full set of 207 tiles has 13.6 million blocks,
   two thirds of them flat; as an object for each block they took 1.2 GB of heap that never changes. Equal blocks of a
   tile share their values.
-  - **The segments count against `-XX:MaxDirectMemorySize`,** as segments of `Arena.ofAuto` do
-    and those of other arenas do not. When they do not fit, the start fails and says how much they need. Their size is the gauge `l2nx.geodata.memory.used`.
+  - **The segments count against `-XX:MaxDirectMemorySize`,** as segments of `Arena.ofAuto` do and
+    those of other arenas do not. When they do not fit, the start fails and says how much they need. Their size is the
+    gauge `l2nx.geodata.memory.used`.
   - **A segment is never written.** An edit or a reload builds a new one and swaps it; the old one is freed by the
     collector once nobody reads it (`Arena.ofAuto`). So the editor works on a running engine. Only the world loop reads
     the cells today; other threads would need the swap published to them. An edit copies the whole tile, up to 30 MB, on
     the world loop, and may wait half a second for a collection when direct memory runs short: that is for a game master
-    at work on the geodata, not for a server full of players. When there is no memory left the edit fails, not the server.
+    at work on the geodata, not for a server full of players. When the JDK cannot free enough in
+    time the edit fails, not the server.
   - Rejected: arrays on the heap. The garbage collector would still count them, and G1 rounds each up to whole regions,
     which ate most of the gain. Rejected: mapping the files. A page that is not in memory would be read from the disk in
     the middle of a pass of the world loop.
