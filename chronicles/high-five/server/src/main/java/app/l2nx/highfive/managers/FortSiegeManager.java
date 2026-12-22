@@ -381,7 +381,11 @@ public class FortSiegeManager implements PickUpRule {
     /** @return {@code false} when the clan is registered for the fort already */
     public boolean saveSiegeClan(int fortId, int clanId) {
         WorldPartition.assertOwner();
-        return registrations(fortId).add(clanId);
+        final boolean added = registrations(fortId).add(clanId);
+        if (added) {
+            WorldPartition.writeBehind().join(AggregateIds.named(FortSiegeAggregate.TYPE, fortId));
+        }
+        return added;
     }
 
     public void deleteSiegeClan(int fortId, int clanId) {

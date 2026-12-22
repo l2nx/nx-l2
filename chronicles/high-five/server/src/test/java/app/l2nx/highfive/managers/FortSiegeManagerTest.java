@@ -12,10 +12,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
 import app.l2nx.highfive.repository.siege.model.FortSiegeClan;
 import java.util.List;
@@ -71,6 +73,22 @@ class FortSiegeManagerTest {
 
             assertThat(actual).isTrue();
             verifyNoInteractions(siegeClans);
+        }
+    }
+
+    @Nested
+    class SaveSiegeClan {
+        @Test
+        void saveSiegeClan_shouldCommitWithTheMoveThatPaysForIt() {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                WorldPartition.writeBehind().move(() -> {
+                    WorldPartition.writeBehind().join(EntityIds.next());
+                    manager.saveSiegeClan(FORT_ID, CLAN_ID);
+                });
+                return WorldPartition.writeBehind().isLinked(AggregateIds.named(FortSiegeAggregate.TYPE, FORT_ID));
+            });
+
+            assertThat(actual).isTrue();
         }
     }
 
