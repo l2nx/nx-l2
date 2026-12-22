@@ -39,7 +39,7 @@ public class ReportedPlaces {
      * Who stands has no walk to catch up with, and a cast or a root must not save one up. A client that slides along a wall
      * the server has stopped at reports once a second.
      */
-    private static final double STANDING_LIMIT_SECONDS = 1;
+    private static final double STANDING_LIMIT_SECONDS = 1.25;
 
     /** How far behind the server a client can be when something stops it. */
     private static final double BEHIND_SECONDS = 1;
@@ -196,8 +196,10 @@ public class ReportedPlaces {
             return;
         }
 
+        // Looked for from the height it had there: under a balcony, the balcony is nearer to the top of the stairs.
+        final int walkedAt = start.z() + (int) Math.round((here.z() - start.z()) * (part / led));
         final int z = !floats(player) && Geo.covers(onTheWay.x(), onTheWay.y())
-                ? Geo.height(onTheWay.x(), onTheWay.y(), here.z())
+                ? Geo.height(onTheWay.x(), onTheWay.y(), walkedAt)
                 : here.z();
         take(player, allowance, new GeoPoint(onTheWay.x(), onTheWay.y(), z), led);
         player.setSyncedXYZ(onTheWay.x(), onTheWay.y(), z);
