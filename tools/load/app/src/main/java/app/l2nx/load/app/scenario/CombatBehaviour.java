@@ -16,6 +16,7 @@ import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.model.ActionSchedule;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
@@ -38,7 +39,6 @@ final class CombatBehaviour implements LoadBehaviour {
     static final int ENGAGE_RANGE = 300;
 
     static final int HOME_RANGE = 300;
-    static final int WANDER_RANGE = 500;
 
     /** Below the longest move the server accepts, 9,900 units. */
     static final int MAX_WALK = 8_000;
@@ -52,7 +52,7 @@ final class CombatBehaviour implements LoadBehaviour {
     private final Position home;
     private final int skillId;
     private final Predicate<ObjectSeen> enemy;
-    private final boolean wanderWithoutEnemy;
+    private final List<Position> walks;
     private final Intent revival;
     private int target = NO_TARGET;
     private int refusedTarget = NO_TARGET;
@@ -60,22 +60,17 @@ final class CombatBehaviour implements LoadBehaviour {
     private long failedActions;
     private long failedRevivals;
     private long failedMoves;
-    /** Direction of the last {@code MoveTo} in radians, {@code NaN} before the first. */
-    private double walkAngle = Double.NaN;
-
-    private double turnAngle = Double.NaN;
-
     private boolean reviving;
     private boolean returning;
     private int walkSlots;
     private int skillWait;
 
-    CombatBehaviour(
-            Position home, int skillId, Predicate<ObjectSeen> enemy, boolean wanderWithoutEnemy, Intent revival) {
+    /** @param walks where the load bot goes with no enemy in sight; empty to wait for one */
+    CombatBehaviour(Position home, int skillId, Predicate<ObjectSeen> enemy, List<Position> walks, Intent revival) {
         this.home = home;
         this.skillId = skillId;
         this.enemy = enemy;
-        this.wanderWithoutEnemy = wanderWithoutEnemy;
+        this.walks = walks;
         this.revival = revival;
     }
 
@@ -124,7 +119,6 @@ final class CombatBehaviour implements LoadBehaviour {
         final long failed = bot.failedIntents(IntentKind.MOVE_TO);
         if (failed != failedMoves) {
             failedMoves = failed;
-            turnAngle = walkAngle + Math.PI;
             // An enemy behind a wall or on another ledge stays the nearest one: without this the bot tries it for good.
             refusedTarget = approached;
         }
@@ -155,7 +149,7 @@ final class CombatBehaviour implements LoadBehaviour {
         if (nearest == null) {
             target = NO_TARGET;
             approached = NO_TARGET;
-            return wanderWithoutEnemy ? wander(bot, random) : null;
+            return walks.isEmpty() ? null : walkTo(bot, walks.get(random.nextInt(walks.size())));
         }
         if (distance(bot.position(), nearest.position()) > ENGAGE_RANGE) {
             target = NO_TARGET;
@@ -191,28 +185,6 @@ final class CombatBehaviour implements LoadBehaviour {
         return nearest;
     }
 
-    /**
-     * Draws the point around the load bot, not {@code home}, which can lie behind the wall the bot stands at; a point
-     * beyond {@link #WANDER_RANGE} of {@code home} is pulled in on its line from {@code home}.
-     */
-    private Intent wander(LoadBotView bot, RandomGenerator random) {
-        final Position here = bot.position();
-        final double distance = WANDER_RANGE * Math.sqrt(random.nextDouble());
-        final double angle = Double.isNaN(turnAngle) ? random.nextDouble(2 * Math.PI) : turnAngle;
-        final double x = here.x() - home.x() + distance * Math.cos(angle);
-        final double y = here.y() - home.y() + distance * Math.sin(angle);
-        final double scale = Math.min(1, WANDER_RANGE / Math.hypot(x, y));
-        // Truncation rounds towards home, so a point pulled in to the range stays within it.
-        final Position to = here.toBuilder()
-                .x(home.x() + (int) (x * scale))
-                .y(home.y() + (int) (y * scale))
-                .build();
-        if (to.x() == here.x() && to.y() == here.y()) {
-            return null;
-        }
-        return walkTo(bot, to);
-    }
-
     private Intent walkTo(LoadBotView bot, Position to) {
         if (bot.runSpeed() <= 0) {
             return null;
@@ -222,10 +194,6 @@ final class CombatBehaviour implements LoadBehaviour {
         final double share = distance > MAX_WALK ? MAX_WALK / distance : 1;
         final double walked = distance * share;
         walkSlots = (int) Math.ceil(walked / (bot.runSpeed() * ACTION_INTERVAL.toSeconds()));
-        if (distance > 0) {
-            walkAngle = Math.atan2(to.y() - from.y(), to.x() - from.x());
-        }
-        turnAngle = Double.NaN;
         return new MoveTo(to.toBuilder()
                 .x(from.x() + (int) Math.round((to.x() - from.x()) * share))
                 .y(from.y() + (int) Math.round((to.y() - from.y()) * share))

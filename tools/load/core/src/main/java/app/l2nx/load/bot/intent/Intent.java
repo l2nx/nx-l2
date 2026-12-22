@@ -17,6 +17,8 @@ public sealed interface Intent
                 UseSkill,
                 ReviveAtRestartPoint,
                 ResurrectInPlace,
+                UseItem,
+                LeaveWorld,
                 AdminCommand,
                 AdminTeleport,
                 Logout {

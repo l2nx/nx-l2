@@ -12,12 +12,14 @@ import app.l2nx.load.bot.intent.Attack;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.EnterWorld;
 import app.l2nx.load.bot.intent.Intent;
+import app.l2nx.load.bot.intent.LeaveWorld;
 import app.l2nx.load.bot.intent.Logout;
 import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.ResurrectInPlace;
 import app.l2nx.load.bot.intent.ReviveAtRestartPoint;
 import app.l2nx.load.bot.intent.Say;
 import app.l2nx.load.bot.intent.SelectCharacter;
+import app.l2nx.load.bot.intent.UseItem;
 import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.Died;
@@ -403,6 +405,65 @@ class GameExchangeTest {
             deliver(new SRestartResponse(false));
 
             assertThat(listener.events()).endsWith("reject LOGOUT", "state STOPPED");
+        }
+
+        @Test
+        void leaveWorld_shouldReturnToTheCharacterSelectionAndLetTheLoadBotEnterAgain() {
+            inWorld();
+            exchange.send(new LeaveWorld());
+            assertThat(sentHex()).isEqualTo("57");
+
+            deliver(new SRestartResponse(true));
+            deliver(characterList(1));
+
+            assertThat(listener.events()).endsWith("ack LEAVE_WORLD", "state CHARACTER_SELECT");
+            exchange.send(new SelectCharacter(0));
+            assertThat(sentHex()).startsWith("12");
+            assertThat(client.isOpen()).isTrue();
+        }
+
+        @Test
+        void leaveWorld_shouldRejectAndStayInTheWorld_whenTheCharacterIsInCombat() {
+            inWorld();
+            exchange.send(new LeaveWorld());
+            sentHex();
+
+            deliver(new SRestartResponse(false));
+
+            assertThat(listener.events()).endsWith("reject LEAVE_WORLD");
+            exchange.send(new ResurrectInPlace());
+            assertThat(sentHex()).startsWith("7d");
+        }
+
+        @Test
+        void useItem_shouldSendTheObjectOfTheTemplate_thenBeAcknowledgedByItsUpdate() {
+            inWorld();
+            deliverRaw(out -> {
+                out.writeByte(0x11).writeShortLE(0).writeShortLE(2);
+                writeItem(out, 501, 734);
+                writeItem(out, 502, 40);
+                out.writeShortLE(0);
+            });
+
+            exchange.send(new UseItem(40));
+
+            assertThat(sentHex()).isEqualTo("19" + d(502) + d(0));
+            deliverRaw(out -> {
+                out.writeByte(0x21).writeShortLE(1).writeShortLE(2);
+                writeItem(out, 502, 40);
+            });
+            assertThat(listener.events()).endsWith("ack USE_ITEM 40");
+        }
+
+        @Test
+        void useItem_shouldFail_whenTheInventoryHasNoSuchItem() {
+            inWorld();
+
+            exchange.send(new UseItem(40));
+
+            assertThat(listener.failures())
+                    .singleElement(InstanceOfAssertFactories.THROWABLE)
+                    .hasMessageContaining("No item 40");
         }
 
         @Test
@@ -962,6 +1023,10 @@ class GameExchangeTest {
         out.writeIntLE(position.z());
         out.writeZero(95);
         out.writeByte(dead);
+    }
+
+    private static void writeItem(ByteBuf out, int objectId, int itemTemplateId) {
+        out.writeIntLE(objectId).writeIntLE(itemTemplateId).writeZero(60);
     }
 
     private void deliver(GameServerPacket packet) {

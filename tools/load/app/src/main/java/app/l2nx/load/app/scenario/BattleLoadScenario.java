@@ -1,0 +1,66 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.scenario;
+
+import app.l2nx.load.app.seed.model.CharacterKit;
+import app.l2nx.load.app.seed.model.CharacterPlan;
+import app.l2nx.load.bot.LoadBotView;
+import app.l2nx.load.bot.intent.IntentKind;
+import app.l2nx.load.bot.model.CharacterTeam;
+import app.l2nx.load.bot.observation.ObjectSeen;
+import app.l2nx.load.scenario.LoadBehaviour;
+import app.l2nx.load.scenario.LoadScenario;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
+/** The crowd of {@link CrowdPvpLoadScenario} that also walks, changes gear, buffs itself and, when heavy, comes and goes. */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+public final class BattleLoadScenario implements LoadScenario {
+    public static final BattleLoadScenario NORMAL = new BattleLoadScenario("load-battle", BattleRates.NORMAL);
+    public static final BattleLoadScenario HEAVY = new BattleLoadScenario("load-battle-heavy", BattleRates.HEAVY);
+
+    private static final Set<IntentKind> REQUIRES = Collections.unmodifiableSet(EnumSet.of(
+            IntentKind.ATTACK,
+            IntentKind.USE_SKILL,
+            IntentKind.USE_ITEM,
+            IntentKind.RESURRECT_IN_PLACE,
+            IntentKind.LEAVE_WORLD,
+            IntentKind.MOVE_TO));
+
+    private final String id;
+    private final BattleRates rates;
+
+    @Override
+    public String id() {
+        return id;
+    }
+
+    @Override
+    public Set<IntentKind> requires() {
+        return REQUIRES;
+    }
+
+    @Override
+    public int characterSlot() {
+        return CharacterPlan.ARENA.slot();
+    }
+
+    @Override
+    public LoadBehaviour behaviour(LoadBotView bot) {
+        final int index = bot.identity().index();
+        final int team = CharacterTeam.ofIndex(index);
+        return new BattleBehaviour(
+                CharacterPlan.RING_CENTER,
+                CharacterPlan.RING_RADIUS,
+                CharacterKit.of(index),
+                rates,
+                seen -> seen.kind() == ObjectSeen.Kind.CHARACTER
+                        && seen.team() != CharacterTeam.NONE
+                        && seen.team() != team);
+    }
+}

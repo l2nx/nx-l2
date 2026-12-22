@@ -15,6 +15,7 @@ import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.LoadScenario;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
@@ -54,7 +55,7 @@ public final class CrowdPvpLoadScenario implements LoadScenario {
                 seen -> seen.kind() == ObjectSeen.Kind.CHARACTER
                         && seen.team() != CharacterTeam.NONE
                         && seen.team() != team,
-                false,
+                List.of(),
                 new ResurrectInPlace());
     }
 }

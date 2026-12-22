@@ -22,6 +22,7 @@ import app.l2nx.load.scenario.model.MeasuredPhase;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -97,13 +98,15 @@ public final class SeedLoadScenario implements LoadScenario {
     }
 
     static List<AdminCommand> commands(String characterName, CharacterKit kit) {
-        return List.of(
+        final List<AdminCommand> commands = new ArrayList<>(List.of(
                 new AdminCommand("target " + characterName),
                 new AdminCommand("set_level " + CharacterKit.LEVEL),
                 new AdminCommand("setclass " + kit.classId()),
                 new AdminCommand("give_all_skills"),
-                new AdminCommand("create_item " + kit.itemId() + " " + kit.itemCount()),
-                new AdminCommand("create_item " + CharacterKit.FEATHER_OF_BLESSING + " " + CharacterKit.FEATHERS));
+                new AdminCommand("create_item " + kit.itemId() + " " + kit.itemCount())));
+        CharacterKit.SUPPLIES.forEach(
+                (item, count) -> commands.add(new AdminCommand("create_item " + item + " " + count)));
+        return commands;
     }
 
     private final class Seeding implements LoadBehaviour {

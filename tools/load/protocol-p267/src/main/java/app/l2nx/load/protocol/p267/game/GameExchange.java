@@ -7,6 +7,7 @@ package app.l2nx.load.protocol.p267.game;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
+import app.l2nx.load.bot.intent.LeaveWorld;
 import app.l2nx.load.bot.intent.Logout;
 import app.l2nx.load.bot.intent.SelectCharacter;
 import app.l2nx.load.bot.model.LoadBotState;
@@ -102,6 +103,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter implements 
             case SelectCharacter select -> select(select);
             case app.l2nx.load.bot.intent.EnterWorld _ -> enterWorld();
             case Logout _ -> logout();
+            case LeaveWorld _ -> leaveWorld();
             default -> {
                 if (world == null || !world.send(intent)) {
                     fail(cannotSend(intent.kind()));
@@ -165,9 +167,12 @@ public final class GameExchange extends ChannelInboundHandlerAdapter implements 
         final int start = frame.readerIndex();
         frames.received(frame);
         try {
-            final GameServerOpcode opcode = GameServerOpcode.of(frame.readUnsignedByte());
+            final int code = frame.readUnsignedByte();
+            final GameServerOpcode opcode = GameServerOpcode.of(code);
             if (opcode != null) {
                 handle(opcode, frame);
+            } else if (phase == Phase.IN_WORLD) {
+                world.itemFrame(code, frame);
             }
         } catch (PacketDecodeException e) {
             log.warn(
@@ -211,6 +216,13 @@ public final class GameExchange extends ChannelInboundHandlerAdapter implements 
                 }
             }
             case IN_WORLD -> world.frame(opcode, body);
+            case LEAVING_WORLD -> {
+                if (opcode == GameServerOpcode.RESTART_RESPONSE) {
+                    leftWorld(SRestartResponse.read(body));
+                } else {
+                    world.frame(opcode, body);
+                }
+            }
             case LOGGING_OUT -> {
                 if (opcode == GameServerOpcode.RESTART_RESPONSE) {
                     loggedOut(SRestartResponse.read(body));
@@ -331,6 +343,28 @@ public final class GameExchange extends ChannelInboundHandlerAdapter implements 
         write(CRestart.INSTANCE::encode);
     }
 
+    private void leaveWorld() {
+        if (phase != Phase.IN_WORLD) {
+            fail(cannotSend(IntentKind.LEAVE_WORLD));
+            return;
+        }
+        phase = Phase.LEAVING_WORLD;
+        write(CRestart.INSTANCE::encode);
+    }
+
+    /** The character list follows the response; a refusal, in combat, leaves the character where it is. */
+    private void leftWorld(SRestartResponse response) {
+        if (!response.accepted()) {
+            phase = Phase.IN_WORLD;
+            listener.rejected(IntentKind.LEAVE_WORLD);
+            return;
+        }
+        stopWorld();
+        world = null;
+        phase = Phase.AWAIT_CHARACTERS;
+        listener.acknowledged(IntentKind.LEAVE_WORLD);
+    }
+
     private void loggedOut(SRestartResponse response) {
         if (!response.accepted()) {
             // In combat: the character stays in the world until the server drops it with the connection.
@@ -401,6 +435,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter implements 
         SELECTED,
         AWAIT_WORLD,
         IN_WORLD,
+        LEAVING_WORLD,
         LOGGING_OUT,
         DONE
     }
