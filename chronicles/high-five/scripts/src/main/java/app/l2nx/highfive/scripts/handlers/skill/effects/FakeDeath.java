@@ -26,8 +26,10 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
+import app.l2nx.highfive.movement.Posture;
+import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Revive;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -73,7 +75,7 @@ public class FakeDeath extends AbstractEffect {
             player.setRecentFakeDeath(true);
         }
 
-        effected.broadcastPacket(new ChangeWaitType(effected, ChangeWaitType.WT_STOP_FAKEDEATH));
+        Replication.emit(effected, PostureChanged.of(effected, Posture.GETS_UP));
         effected.broadcastPacket(new Revive(effected));
     }
 

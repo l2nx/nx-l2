@@ -103,12 +103,12 @@ Sub-features: player social action · multi-social (couple) action · NPC random
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                                   |
 | --------- | ------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | dedicated client packet `RequestSocialAction` (Mobius IL)                                                                                                                                    |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | no `RequestSocialAction` class; broadcast in `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestActionUse.java:1219-1220`, multi-action `:1424` |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | no `RequestSocialAction` class; broadcast in `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/Gestures.java`, of two in `CoupleGestures.java`                    |
 | Essence   | differs | mobius-ess                                    | player action handler `SocialAction` (script `mobius-ess:dist/game/data/scripts/handlers/actions/user/SocialAction.java`)                                                                    |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestActionUse.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/SocialAction.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/RandomAnimationTaskManager.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/UseActionHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/SocialAction.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/RandomAnimationTaskManager.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestSocialAction.java`; Mobius Essence: `mobius-ess:dist/game/data/scripts/handlers/actions/user/SocialAction.java`
 
 Packets
