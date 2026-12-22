@@ -35,11 +35,11 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.MapRegionData;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.network.Disconnection;
@@ -426,8 +426,7 @@ public class World {
     private static void show(Player player, WorldObject seen) {
         final boolean shown = player.clientView().show(seen);
         // A character playing without a client wakes those around it all the same.
-        if ((seen.isMonster() || (seen instanceof Defender))
-                && (shown || (player.isInOfflineMode() && seen.isVisibleFor(player)))) {
+        if ((seen instanceof Attackable) && (shown || (player.isInOfflineMode() && seen.isVisibleFor(player)))) {
             final CreatureAI ai = seen.asCreature().getAI();
             if ((ai != null) && (ai.getIntention() == Intention.IDLE)) {
                 ai.setIntentionActive();
