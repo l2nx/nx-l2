@@ -39,7 +39,6 @@ public class ArrivedTask implements Runnable {
     @Override
     public void run() {
         walk.setBlocked(false);
-        // The name, not the route: a reload may have removed the route, and startMoving ignores an unknown name.
         WalkingManager.getInstance().startMoving(npc, walk.getRouteName());
     }
 }

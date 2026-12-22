@@ -92,7 +92,6 @@
 	<admin command="cw_goto" description="Go to Cursed Weapon." accessLevel="100" />
 	<admin command="cw_info" description="Cursed weapons info." accessLevel="100" />
 	<admin command="cw_info_menu" description="Open Cursed Weapons info menu." accessLevel="100" />
-	<admin command="cw_reload" description="Reload Cursed weapons." accessLevel="100" />
 
 	<!-- ADMIN DEBUG -->
 	<admin command="debug" description="Open debug menu." accessLevel="100" />
@@ -412,7 +411,6 @@
 	<admin command="gamepoints" description="Opens the game points management interface." accessLevel="100" />
 	<admin command="set_game_points" description="Set exact game points amount for targeted player." accessLevel="100" />
 	<admin command="subtract_game_points" description="Remove game points from targeted player." accessLevel="100" />
-	<admin command="reload_itemmall" description="Reload item mall configuration." accessLevel="100" />
 
 	<!-- PREMIUM SYSTEM -->
 	<admin command="premium_menu" description="Opens the Premium Service Manager interface." accessLevel="100" />
@@ -443,7 +441,6 @@
 
 	<!-- ADMIN RELOAD -->
 	<admin command="reload_menu" description="Reload Menu." accessLevel="100" />
-	<admin command="reload_menu_page" description="Reload Menu page." accessLevel="100" />
 	<admin command="reload" description="Reload command." accessLevel="100" confirmDlg="true" />
 
 	<!-- ADMIN REPAIR CHAR -->

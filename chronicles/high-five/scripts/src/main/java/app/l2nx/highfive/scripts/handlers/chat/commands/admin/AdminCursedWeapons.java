@@ -37,12 +37,12 @@ import org.apache.commons.lang3.StringUtils;
 
 /**
  * This class handles following admin commands: - cw_info = displays cursed weapon status - cw_remove = removes a cursed weapon from the world, item id or name must be provided - cw_add = adds a cursed weapon into the world, item id or name must be provided. Target will be the weilder - cw_goto =
- * teleports GM to the specified cursed weapon - cw_reload = reloads instance manager
+ * teleports GM to the specified cursed weapon
  * @version $Revision: 1.1.6.3 $ $Date: 2007/07/31 10:06:06 $
  */
 public class AdminCursedWeapons implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {
-        "admin_cw_info", "admin_cw_remove", "admin_cw_goto", "admin_cw_reload", "admin_cw_add", "admin_cw_info_menu"
+        "admin_cw_info", "admin_cw_remove", "admin_cw_goto", "admin_cw_add", "admin_cw_info_menu"
     };
 
     @Override
@@ -137,8 +137,6 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
                 adminReply.replace("%cwinfo%", replyMSG.toString());
                 activeChar.showHtml(adminReply);
             }
-        } else if (command.startsWith("admin_cw_reload")) {
-            cwm.reload();
         } else {
             CursedWeapon cw = null;
             try {

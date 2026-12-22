@@ -31,7 +31,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
@@ -55,7 +54,6 @@ public class FenceData implements IXmlReader {
     @Override
     public void load() {
         WorldPartition.assertOwner();
-        List.copyOf(fences.values()).forEach(Fence::deleteMe);
         parseDatapackFile("data/FenceData.xml");
         log.info("Loaded {} fences.", fences.size());
     }

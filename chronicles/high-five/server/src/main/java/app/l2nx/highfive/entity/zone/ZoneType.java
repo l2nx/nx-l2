@@ -41,7 +41,6 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.List;
-import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 
@@ -74,8 +73,6 @@ public abstract class ZoneType extends ListenersContainer {
 
     private boolean enabled;
 
-    private AbstractZoneSettings settings;
-
     private int instanceTemplateId = -1;
 
     private int instanceId = -1;
@@ -95,12 +92,6 @@ public abstract class ZoneType extends ListenersContainer {
         this(id);
         this.targetType = targetType;
         checkAffected = true;
-    }
-
-    /** A zone that keeps state in settings, which a zone reload hands over to the zone that replaces it. */
-    protected ZoneType(int id, AbstractZoneSettings settings) {
-        this(id);
-        this.settings = settings;
     }
 
     public int getId() {
@@ -136,11 +127,6 @@ public abstract class ZoneType extends ListenersContainer {
     public InstanceType getTargetType() {
         WorldPartition.assertOwner();
         return targetType;
-    }
-
-    public AbstractZoneSettings getSettings() {
-        WorldPartition.assertOwner();
-        return settings;
     }
 
     public int getInstanceTemplateId() {
@@ -360,34 +346,9 @@ public abstract class ZoneType extends ListenersContainer {
         }
     }
 
-    /**
-     * Hands the creatures inside over to {@code successor}, the zone a reload parsed with this zone's type and id,
-     * with no exit and no enter: for them it is the same zone, and their zone flags already count it.
-     */
-    public void moveCharactersTo(ZoneType successor) {
-        WorldPartition.assertOwner();
-        successor.characters.putAll(characters);
-        characters.clear();
-    }
-
     public boolean isCharacterInZone(Creature creature) {
         WorldPartition.assertOwner();
         return characters.containsKey(creature.getObjectId());
-    }
-
-    /** Whether this zone, parsed by a reload, takes over the runtime settings of {@code previous} with its id. */
-    public boolean continues(ZoneType previous) {
-        WorldPartition.assertOwner();
-        return Objects.equals(previous.getName(), getName());
-    }
-
-    public void setSettings(AbstractZoneSettings settings) {
-        WorldPartition.assertOwner();
-        if (this.settings != null) {
-            this.settings.clear();
-        }
-
-        this.settings = settings;
     }
 
     protected abstract void onEnter(Creature creature);

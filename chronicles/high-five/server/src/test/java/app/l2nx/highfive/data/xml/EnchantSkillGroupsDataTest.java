@@ -31,19 +31,4 @@ class EnchantSkillGroupsDataTest {
                     .containsExactly(1);
         }
     }
-
-    @Nested
-    class Load {
-
-        @Test
-        void load_shouldKeepRoutes_whenGroupsReload() {
-            data.loadRoutes(() -> data.addNewRouteForSkill(FIRST_SKILL_ID, 37, 1, GROUP_ID));
-
-            data.load();
-
-            assertThat(data.getSkillEnchantmentBySkillId(FIRST_SKILL_ID).getAllRoutes())
-                    .containsExactly(1);
-            assertThat(data.getEnchantSkillGroupById(GROUP_ID)).isNotNull();
-        }
-    }
 }

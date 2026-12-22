@@ -38,17 +38,14 @@ public class SecondaryAuthData implements IXmlReader {
 
     private Set<String> loadingForbiddenPasswords;
 
-    private static final int DEFAULT_MAX_ATTEMPTS = 5;
-    private static final int DEFAULT_BAN_TIME = 480;
-
     @Getter
     private boolean enabled;
 
     @Getter
-    private int maxAttempts = DEFAULT_MAX_ATTEMPTS;
+    private int maxAttempts = 5;
 
     @Getter
-    private int banTime = DEFAULT_BAN_TIME;
+    private int banTime = 480;
 
     protected SecondaryAuthData() {
         load();
@@ -65,10 +62,6 @@ public class SecondaryAuthData implements IXmlReader {
 
     @Override
     public void parseDocument(Document document, File file) {
-        // Reset only once the file is parsed, so an unreadable file keeps the previous settings.
-        enabled = false;
-        maxAttempts = DEFAULT_MAX_ATTEMPTS;
-        banTime = DEFAULT_BAN_TIME;
         try {
             for (Node node = document.getFirstChild(); node != null; node = node.getNextSibling()) {
                 if ("list".equalsIgnoreCase(node.getNodeName())) {

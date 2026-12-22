@@ -65,11 +65,6 @@ public class ZoneRegion {
         }
     }
 
-    public void clearZones() {
-        WorldPartition.assertOwner();
-        zones.clear();
-    }
-
     public boolean containsZone(int zoneId) {
         WorldPartition.assertOwner();
         return indexOf(zoneId) >= 0;

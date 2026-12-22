@@ -44,10 +44,6 @@ public abstract class ZoneRespawn extends ZoneType {
         super(id);
     }
 
-    protected ZoneRespawn(int id, AbstractZoneSettings settings) {
-        super(id, settings);
-    }
-
     /** Copies, so a caller that adjusts a spawn leaves the zone's own; {@code null} without any. */
     public List<Location> getSpawns() {
         WorldPartition.assertOwner();

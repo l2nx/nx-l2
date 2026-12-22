@@ -15,7 +15,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.zone.ZoneTestObjects;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,7 +36,7 @@ class SiegeZoneTest {
     }
 
     @Nested
-    class Settings {
+    class SetParameter {
         @Test
         void setParameter_shouldSetTheSiegeObjectId() {
             final SiegeZone zone = zone();
@@ -53,28 +52,6 @@ class SiegeZoneTest {
 
             assertThatThrownBy(() -> WorldLoopExtension.runInPass(() -> zone.setParameter("fortId", "101")))
                     .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        void settingsClear_shouldResetTheSiegeState_andKeepTheDatapackSiegeObjectId() {
-            final SiegeZone zone = zone();
-
-            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                zone.setActive(true);
-                zone.getSettings().clear();
-                return List.of(zone.isActive(), zone.getSiegeObjectId());
-            });
-
-            assertThat(actual).containsExactly(false, 3);
-        }
-
-        @Test
-        void settingsClear_shouldThrow_whenCalledOffTheLoop() {
-            final SiegeZone.Settings settings = WorldLoopExtension.callInPass(zone()::getSettings);
-
-            assertThatThrownBy(settings::clear)
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
         }
     }
 

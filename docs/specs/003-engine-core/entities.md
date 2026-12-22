@@ -441,11 +441,9 @@ Sources: [Overwatch, GDC 2017](https://gdcvault.com/play/1024001) (read in a [Ch
 ## 3. Static data
 
 - **Templates and game data are immutable registries:** skills, items, NPCs, zones, multisells and the like, each a
-  Spring bean holding its current snapshot in an `AtomicReference`.
-- **Reload builds a new snapshot off-thread and swaps it.** Partitions pick up the new reference at the start of a
-  pass, so one pass never sees two versions.
-- **Instances keep a template id,** not a reference to a template object; they resolve it through the current
-  snapshot. Reloading a template therefore applies to live instances without walking them.
+  Spring bean filled once at the start. A changed template needs a restart; what reloads live is listed in [execution.md
+  §7.3](execution.md#73-single-writer-outside-entity-e6).
+- **Instances keep a template id,** not a reference to a template object; they resolve it through the registry.
 
 ## 4. Events and side effects
 

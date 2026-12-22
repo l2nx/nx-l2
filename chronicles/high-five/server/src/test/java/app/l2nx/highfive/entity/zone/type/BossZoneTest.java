@@ -73,7 +73,6 @@ class BossZoneTest {
         static Stream<Named<Consumer<BossZone>>> ownerCheckedCalls() {
             return Stream.of(
                     Named.of("getTimeInvade (accessor)", BossZone::getTimeInvade),
-                    Named.of("getSettings (accessor)", BossZone::getSettings),
                     Named.of("setParameter", z -> z.setParameter("InvadeTime", "1000")),
                     Named.of("setEnabled", z -> z.setEnabled(false)),
                     Named.of("setAllowedPlayers", z -> z.setAllowedPlayers(List.of(characterId(1)))),
@@ -83,15 +82,6 @@ class BossZoneTest {
                     Named.of("oustAllPlayers", BossZone::oustAllPlayers),
                     Named.of("allowPlayerEntry", z -> z.allowPlayerEntry(player(1), 60)),
                     Named.of("removePlayer", z -> z.removePlayer(player(1))));
-        }
-
-        @Test
-        void settingsClear_shouldThrow_whenCalledOffTheLoop() {
-            final BossZone.Settings settings = WorldLoopExtension.callInPass(bossZone()::getSettings);
-
-            assertThatThrownBy(settings::clear)
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
         }
     }
 

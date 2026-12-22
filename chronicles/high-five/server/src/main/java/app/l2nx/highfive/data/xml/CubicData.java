@@ -68,8 +68,7 @@ public class CubicData implements IXmlReader {
         }
 
         if (count == 0) {
-            log.warn("No cubic templates loaded. Keeping previous data.");
-            return;
+            log.warn("No cubic templates loaded.");
         }
 
         cubics = loadedCubics.entrySet().stream()

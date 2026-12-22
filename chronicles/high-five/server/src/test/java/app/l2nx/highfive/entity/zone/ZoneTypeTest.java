@@ -79,8 +79,6 @@ class ZoneTypeTest {
                     Named.of("setEnabled", z -> z.setEnabled(false)),
                     Named.of("getZone (accessor)", ZoneType::getZone),
                     Named.of("setParameter", z -> z.setParameter("affectedLvlMin", "10")),
-                    Named.of("getSettings (accessor)", ZoneType::getSettings),
-                    Named.of("setSettings", z -> z.setSettings(null)),
                     Named.of("isInsideZone(x, y, z)", z -> z.isInsideZone(0, 0, 0)),
                     Named.of("isInsideZone(x, y)", z -> z.isInsideZone(0, 0)),
                     Named.of("revalidateInZone", z -> z.revalidateInZone(creature(1))),

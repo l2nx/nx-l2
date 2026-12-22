@@ -58,14 +58,6 @@ public class HitConditionBonusData implements IXmlReader {
 
     @Override
     public void parseDocument(Document document, File file) {
-        // Reset per parsed file: an entry the file drops loses its bonus, while a failed parse keeps the old ones.
-        frontBonus = 0;
-        sideBonus = 0;
-        backBonus = 0;
-        highBonus = 0;
-        lowBonus = 0;
-        darkBonus = 0;
-        rainBonus = 0;
         for (Node d = document.getFirstChild().getFirstChild(); d != null; d = d.getNextSibling()) {
             final NamedNodeMap attrs = d.getAttributes();
             switch (d.getNodeName()) {

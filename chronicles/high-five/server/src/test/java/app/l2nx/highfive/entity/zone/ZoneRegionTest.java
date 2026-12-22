@@ -77,7 +77,6 @@ class ZoneRegionTest {
                     Named.of("getRegionX (accessor)", ZoneRegion::getRegionX),
                     Named.of("getRegionY (accessor)", ZoneRegion::getRegionY),
                     Named.of("addZone", r -> r.addZone(null)),
-                    Named.of("clearZones", ZoneRegion::clearZones),
                     Named.of("containsZone", r -> r.containsZone(70_101)),
                     Named.of("collectZones(x, y)", r -> r.collectZones(0, 0, new ArrayList<>())),
                     Named.of("collectZones(x, y, z)", r -> r.collectZones(0, 0, 0, new ArrayList<>())),
@@ -118,18 +117,6 @@ class ZoneRegionTest {
                     () -> List.of(region.containsZone(70_101), region.containsZone(70_102)));
 
             assertThat(actual).containsExactly(true, false);
-        }
-
-        @Test
-        void clearZones_shouldDropEveryZone() {
-            final ZoneRegion region = region(recording(70_101));
-
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                region.clearZones();
-                return region.containsZone(70_101);
-            });
-
-            assertThat(actual).isFalse();
         }
     }
 

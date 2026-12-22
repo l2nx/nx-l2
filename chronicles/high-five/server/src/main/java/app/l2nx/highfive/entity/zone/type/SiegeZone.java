@@ -35,7 +35,6 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.zone.AbstractZoneSettings;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.CHSiegeManager;
@@ -63,30 +62,11 @@ public class SiegeZone extends ZoneType {
 
     private int siegeableId = -1;
 
+    private Siegable siege;
+    private boolean activeSiege;
+
     public SiegeZone(int id) {
-        super(id, new Settings());
-    }
-
-    @SingleWriter
-    public static final class Settings extends AbstractZoneSettings {
-        private Siegable siege = null;
-
-        private boolean activeSiege = false;
-
-        Settings() {}
-
-        @Override
-        public void clear() {
-            WorldPartition.assertOwner();
-            siege = null;
-            activeSiege = false;
-        }
-    }
-
-    @Override
-    public Settings getSettings() {
-        WorldPartition.assertOwner();
-        return (Settings) super.getSettings();
+        super(id);
     }
 
     @Override
@@ -120,7 +100,7 @@ public class SiegeZone extends ZoneType {
 
     @Override
     protected void onEnter(Creature creature) {
-        if (!getSettings().activeSiege) {
+        if (!activeSiege) {
             return;
         }
 
@@ -135,10 +115,8 @@ public class SiegeZone extends ZoneType {
         final Player player = creature.asPlayer();
         if (player.isRegisteredOnThisSiegeField(siegeableId)) {
             player.setInSiege(true);
-            if (getSettings().siege.giveFame() && (getSettings().siege.getFameFrequency() > 0)) {
-                player.startFameTask(
-                        getSettings().siege.getFameFrequency() * 1000,
-                        getSettings().siege.getFameAmount());
+            if (siege.giveFame() && (siege.getFameFrequency() > 0)) {
+                player.startFameTask(siege.getFameFrequency() * 1000, siege.getFameAmount());
             }
         }
 
@@ -182,7 +160,7 @@ public class SiegeZone extends ZoneType {
         creature.setInsideZone(ZoneId.PVP, false);
         creature.setInsideZone(ZoneId.SIEGE, false);
         creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
-        if (getSettings().activeSiege && creature.isPlayer()) {
+        if (activeSiege && creature.isPlayer()) {
             final Player player = creature.asPlayer();
             creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             if (player.getMountType() == MountType.WYVERN) {
@@ -202,8 +180,7 @@ public class SiegeZone extends ZoneType {
         player.stopFameTask();
         player.setInSiege(false);
 
-        if (!(getSettings().siege instanceof FortSiege)
-                || (player.getInventory().getItemByItemId(9819) == null)) {
+        if (!(siege instanceof FortSiege) || (player.getInventory().getItemByItemId(9819) == null)) {
             return;
         }
 
@@ -228,9 +205,7 @@ public class SiegeZone extends ZoneType {
     @Override
     public void onDieInside(Creature creature) {
         WorldPartition.assertOwner();
-        if (!getSettings().activeSiege
-                || !creature.isPlayer()
-                || !creature.asPlayer().isRegisteredOnThisSiegeField(siegeableId)) {
+        if (!activeSiege || !creature.isPlayer() || !creature.asPlayer().isRegisteredOnThisSiegeField(siegeableId)) {
             return;
         }
 
@@ -259,7 +234,7 @@ public class SiegeZone extends ZoneType {
         // Entering may dismount or teleport, so the walk runs over a copy.
         try (Snapshot<Creature> inside = ScratchBuffers.empty()) {
             collectCharactersInside(inside);
-            if (getSettings().activeSiege) {
+            if (activeSiege) {
                 for (Creature creature : inside) {
                     onEnter(creature);
                 }
@@ -297,26 +272,19 @@ public class SiegeZone extends ZoneType {
         return siegeableId;
     }
 
-    /** A siege in progress belongs to its residence, so it never moves to a zone the datapack gave to another one. */
-    @Override
-    public boolean continues(ZoneType previous) {
-        WorldPartition.assertOwner();
-        return super.continues(previous) && (((SiegeZone) previous).siegeableId == siegeableId);
-    }
-
     public boolean isActive() {
         WorldPartition.assertOwner();
-        return getSettings().activeSiege;
+        return activeSiege;
     }
 
     public void setActive(boolean value) {
         WorldPartition.assertOwner();
-        getSettings().activeSiege = value;
+        activeSiege = value;
     }
 
     public void setSiegeInstance(Siegable siege) {
         WorldPartition.assertOwner();
-        getSettings().siege = siege;
+        this.siege = siege;
     }
 
     public void banishForeigners(int owningClanId) {

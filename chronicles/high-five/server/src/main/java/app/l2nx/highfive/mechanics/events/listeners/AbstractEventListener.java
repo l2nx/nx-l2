@@ -34,9 +34,7 @@ public abstract class AbstractEventListener {
     // Fixed at construction: the container orders a listener by priority when it is added.
     private final int priority;
 
-    // Changes only when the container is replaced by its successor (a reloaded zone), so unregisterMe still finds it.
-    private ListenersContainer container;
-
+    private final ListenersContainer container;
     private final EventType type;
     private final Object owner;
 
@@ -72,12 +70,6 @@ public abstract class AbstractEventListener {
     }
 
     public abstract <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass);
-
-    public AbstractEventListener rebind(ListenersContainer successor) {
-        WorldPartition.assertOwner();
-        container = successor;
-        return this;
-    }
 
     public void unregisterMe() {
         WorldPartition.assertOwner();

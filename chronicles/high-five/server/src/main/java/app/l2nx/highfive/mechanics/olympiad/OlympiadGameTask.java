@@ -42,7 +42,6 @@ public class OlympiadGameTask implements Runnable {
     private static final int[] BATTLE_START_TIME_SECOND = {10, 5, 4, 3, 2, 1, 0};
     private static final int[] TELEPORT_TO_TOWN_TIMES = {40, 30, 20, 10, 5, 4, 3, 2, 1, 0};
 
-    // An id, not the zone: a zone reload replaces the zone object.
     private final int zoneId;
 
     private AbstractOlympiadGame game;

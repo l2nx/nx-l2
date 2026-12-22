@@ -47,7 +47,6 @@ class ZoneTypesOwnershipTest {
                         "SiegeZone.setSiegeInstance",
                         SiegeZone::new,
                         (SiegeZone z) -> z.setSiegeInstance(mock(Siegable.class))),
-                call("SiegeZone.getSettings", SiegeZone::new, SiegeZone::getSettings),
                 call("SiegeZone.announceToPlayers", SiegeZone::new, (SiegeZone z) -> z.announceToPlayers("Siege")),
                 call("SiegeZone.banishForeigners", SiegeZone::new, (SiegeZone z) -> z.banishForeigners(1)),
                 call(

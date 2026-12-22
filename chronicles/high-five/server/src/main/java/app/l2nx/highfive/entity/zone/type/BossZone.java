@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
-import app.l2nx.highfive.entity.zone.AbstractZoneSettings;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -47,38 +46,20 @@ public class BossZone extends ZoneType {
 
     private final int[] oustLoc = new int[3];
 
-    @SingleWriter
-    public static final class Settings extends AbstractZoneSettings {
-        // Entry deadline in game millis per character, set on logout or by allowPlayerEntry.
-        private final Object2LongOpenHashMap<UUID> playerAllowedReEntryTimes = new Object2LongOpenHashMap<>();
+    // Entry deadline in game millis per character, set on logout or by allowPlayerEntry.
+    private final Object2LongOpenHashMap<UUID> playerAllowedReEntryTimes = new Object2LongOpenHashMap<>();
 
-        // Admitted characters in admission order; they may also re-enter after a server restart within timeInvade.
-        private final ObjectLinkedOpenHashSet<UUID> playersAllowed = new ObjectLinkedOpenHashSet<>();
-
-        Settings() {}
-
-        @Override
-        public void clear() {
-            WorldPartition.assertOwner();
-            playerAllowedReEntryTimes.clear();
-            playersAllowed.clear();
-        }
-    }
+    // Admitted characters in admission order; they may also re-enter after a server restart within timeInvade.
+    private final ObjectLinkedOpenHashSet<UUID> playersAllowed = new ObjectLinkedOpenHashSet<>();
 
     public BossZone(int id) {
-        super(id, new Settings());
+        super(id);
         GrandBossManager.getInstance().addZone(this);
     }
 
     public int getTimeInvade() {
         WorldPartition.assertOwner();
         return timeInvade;
-    }
-
-    @Override
-    public Settings getSettings() {
-        WorldPartition.assertOwner();
-        return (Settings) super.getSettings();
     }
 
     @Override
@@ -103,7 +84,6 @@ public class BossZone extends ZoneType {
      */
     @Override
     protected void onEnter(Creature creature) {
-        final Settings settings = getSettings();
         if (creature.isPlayer()) {
             final Player player = creature.asPlayer();
             if (player.isGM()) {
@@ -111,26 +91,26 @@ public class BossZone extends ZoneType {
             }
 
             final UUID characterId = player.getCharacterId();
-            if (settings.playersAllowed.contains(characterId)) {
-                if (!settings.playerAllowedReEntryTimes.containsKey(characterId)) {
+            if (playersAllowed.contains(characterId)) {
+                if (!playerAllowedReEntryTimes.containsKey(characterId)) {
                     if (WorldLoader.getStartTime() > (ClockBridge.gameMillis() - timeInvade)) {
                         return;
                     }
                 } else {
-                    final long expirationTime = settings.playerAllowedReEntryTimes.removeLong(characterId);
+                    final long expirationTime = playerAllowedReEntryTimes.removeLong(characterId);
                     if (expirationTime > ClockBridge.gameMillis()) {
                         return;
                     }
                 }
 
-                settings.playersAllowed.remove(characterId);
+                playersAllowed.remove(characterId);
             }
 
             oust(player);
         } else if (creature.isSummon()) {
             final Player player = creature.asPlayer();
             if (player != null) {
-                if (settings.playersAllowed.contains(player.getCharacterId()) || player.isGM()) {
+                if (playersAllowed.contains(player.getCharacterId()) || player.isGM()) {
                     return;
                 }
 
@@ -143,18 +123,17 @@ public class BossZone extends ZoneType {
 
     @Override
     protected void onExit(Creature creature) {
-        final Settings settings = getSettings();
         if (creature.isPlayer()) {
             final Player player = creature.asPlayer();
             if (player.isGM()) {
                 return;
             }
 
-            if (!player.isOnline() && settings.playersAllowed.contains(player.getCharacterId())) {
-                settings.playerAllowedReEntryTimes.put(player.getCharacterId(), ClockBridge.gameMillis() + timeInvade);
+            if (!player.isOnline() && playersAllowed.contains(player.getCharacterId())) {
+                playerAllowedReEntryTimes.put(player.getCharacterId(), ClockBridge.gameMillis() + timeInvade);
             } else {
-                settings.playersAllowed.remove(player.getCharacterId());
-                settings.playerAllowedReEntryTimes.removeLong(player.getCharacterId());
+                playersAllowed.remove(player.getCharacterId());
+                playerAllowedReEntryTimes.removeLong(player.getCharacterId());
             }
         }
 
@@ -209,21 +188,20 @@ public class BossZone extends ZoneType {
     public void setAllowedPlayers(List<UUID> players) {
         WorldPartition.assertOwner();
         if (players != null) {
-            final Settings settings = getSettings();
-            settings.playersAllowed.clear();
-            settings.playersAllowed.addAll(players);
+            playersAllowed.clear();
+            playersAllowed.addAll(players);
         }
     }
 
     /** Read-only snapshot in admission order. */
     public List<UUID> getAllowedPlayers() {
         WorldPartition.assertOwner();
-        return List.copyOf(getSettings().playersAllowed);
+        return List.copyOf(playersAllowed);
     }
 
     public boolean isPlayerAllowed(Player player) {
         WorldPartition.assertOwner();
-        if (player.isGM() || getSettings().playersAllowed.contains(player.getCharacterId())) {
+        if (player.isGM() || playersAllowed.contains(player.getCharacterId())) {
             return true;
         }
 
@@ -270,9 +248,8 @@ public class BossZone extends ZoneType {
             }
         }
 
-        final Settings settings = getSettings();
-        settings.playerAllowedReEntryTimes.clear();
-        settings.playersAllowed.clear();
+        playerAllowedReEntryTimes.clear();
+        playersAllowed.clear();
     }
 
     /** Entry is valid for {@code durationInSec} seconds; later entry ousts the player again. */
@@ -282,10 +259,8 @@ public class BossZone extends ZoneType {
             return;
         }
 
-        final Settings settings = getSettings();
-        settings.playersAllowed.add(player.getCharacterId());
-        settings.playerAllowedReEntryTimes.put(
-                player.getCharacterId(), ClockBridge.gameMillis() + (durationInSec * 1000));
+        playersAllowed.add(player.getCharacterId());
+        playerAllowedReEntryTimes.put(player.getCharacterId(), ClockBridge.gameMillis() + (durationInSec * 1000));
     }
 
     public void removePlayer(Player player) {
@@ -294,8 +269,7 @@ public class BossZone extends ZoneType {
             return;
         }
 
-        final Settings settings = getSettings();
-        settings.playersAllowed.remove(player.getCharacterId());
-        settings.playerAllowedReEntryTimes.removeLong(player.getCharacterId());
+        playersAllowed.remove(player.getCharacterId());
+        playerAllowedReEntryTimes.removeLong(player.getCharacterId());
     }
 }

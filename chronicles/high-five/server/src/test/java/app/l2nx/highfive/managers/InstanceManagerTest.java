@@ -15,7 +15,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -29,23 +28,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class InstanceManagerTest {
-    private static final int INSTANCE_NAMES = 160;
-
-    @Nested
-    class Load {
-        @Test
-        void load_shouldListEachInstanceNameOnce_whenReloaded() {
-            final List<StringStringHolder> actual = WorldLoopExtension.callInPass(() -> {
-                final InstanceManager manager = new InstanceManager();
-                manager.load();
-                manager.load();
-                return List.copyOf(manager.getInstanceTemplateNames());
-            });
-
-            assertThat(actual).hasSize(INSTANCE_NAMES).doesNotHaveDuplicates();
-        }
-    }
-
     @Nested
     class GetInstanceTemplateNames {
         @Test

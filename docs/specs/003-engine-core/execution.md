@@ -607,8 +607,8 @@ only reads) carry no check and no annotation: the loader fills local collections
 immutable ones (`Map.copyOf`, `List.copyOf`, the unmodifiable views of fastutil maps for primitive keys) through plain
 fields. The parse pool of `IXmlReader` only reads the XML into documents (`Future.get` hands each one over with the
 happens-before edge it needs); `parseDocument` runs on the loop in file order, so no concurrent collection and no
-`volatile` is involved. A reload builds a complete new copy and swaps the fields on the loop in one step, so no reader
-ever sees a table half reloaded. A table that game code changes after load (an admin command, a script) is live
+`volatile` is involved. The few tables that reload live build a complete new copy and swap the fields on the loop in one step, so no reader
+ever sees half of one. A table that game code changes after load (an admin command, a script) is live
 state, whatever its package.
 
 **One gate, frozen from the first delivery.** A package-wide ArchUnit rule over `app.l2nx.highfive`, allowlist aside,
@@ -621,17 +621,19 @@ done when the store holds no violation of this rule but those of the punishment 
 [#241](https://github.com/l2nx/nx-l2/issues/241) unfreezes. PMD then has nothing left that ArchUnit does not see, and
 the `nx-l2.single-writer-conventions` plugin and its ruleset go, so `synchronized` keeps one tool.
 
-**Zone identity over a reload (D1).** `ZoneManager.reload` builds new zone objects, so nothing keeps one: residences,
-castles, forts, clan halls, olympiad tasks and scripts keep a zone id (or a residence id, resolved through an index
-`load` rebuilds) and look the zone up on use. Zones the datapack gives no id (olympiad arenas, the colosseum peace
-zones) keep their generated id over a reload as long as their type, name and place among namesakes stay, so these ids
-survive zones added before them. The replaced zone of the same type and id hands its runtime state to the new one: the
-settings when the name stays (residence binding, olympiad task), the listeners scripts registered by id, the creatures
-inside (no exit and no enter, so zone flags stay counted once) and the instance id a holder set. Creatures leave a
-replaced zone no new zone took over, and a taken-over zone whose new shape no longer holds them. Outward the manager
-returns copies (`getAllZones`), never its registry. Rejected: updating zone objects in place on reload (every zone type
-would need a merge of its shape and parameters); explicit datapack ids for every zone a holder keeps (2800 zones carry
-none, and the 40 copies of one arena differ only by order).
+**What reloads live.** Only a table that every use looks up by id and that holds no live state: html pages, localised
+texts, multisell and buy lists (their stock stays, it is live state of its own), access levels, and the configuration
+until its own design. Announcements have their own commands. Everything with live objects changes with a restart: npcs,
+items, skills, spawns, doors, static objects, zones, instances, walkers, cursed weapons, enchant groups and the tables
+beside them. Rejected: correct reloads for all of them, designed as five rules for every loader
+([#87](https://github.com/l2nx/nx-l2/issues/87) and ten more bugs were one family): each kind is a second start order
+that no test runs, for ever, and applying a spawn or a script set runs on the world loop in front of every player. What
+is lost: a datapack author restarts the server to see a changed spawn.
+
+**Zone identity (D1).** Residences, castles, forts, clan halls, olympiad tasks and scripts keep a zone id (or a
+residence id, resolved through an index `load` builds) and look the zone up on use, so a holder depends on the id alone.
+Outward the manager returns copies (`getAllZones`), never its registry. Rejected: explicit datapack ids for every zone a
+holder keeps (2800 zones carry none, and the 40 copies of one arena differ only by order).
 
 **Task manager walks (D2).** A task manager's periodic walk calls out into game code (decay, respawn, stance end,
 animation, follow), and that code adds to or removes from the same collection. The walk goes over a scratch snapshot,
@@ -650,17 +652,14 @@ snapshot copy), both inside wide error bars on a shared machine.
 managers are single writers. Their saves to the database already ran on the loop (a loop timer, a game event, the
 shutdown hook), so no save hands manager state to `BackgroundTasks`. The instance names and templates and the walking
 routes are static data inside a live manager: a load fills loading maps from `parseDocument` and publishes read-only
-copies at its end, so a reload replaces them whole (the instance template names are derived from the names and are no
-longer appended twice, [#159](https://github.com/l2nx/nx-l2/issues/159)), and a walk whose route a reload removed, or
-shortened past the walk's node, ends at once, since a walk resolves its route by name on every step. A walker's scheduled walk tasks leave the manager when
-the walk ends, is cancelled (the npc dies or decays) or its route goes on a reload, a pending one cancelled, and a
-one-shot task leaves when it runs ([#237](https://github.com/l2nx/nx-l2/issues/237)). Outward the managers return
-read-only copies (the instances, a player's instance times, the boss zones, a player's raid points, which a packet
-encodes on an IO thread) and lookups (`RaidBossSpawnManager.getBoss`, `GrandBossManager.clearZones` for the zone
-reload). A walk that spawns or deletes npcs (raid boss reload, day and night change) goes over a scratch snapshot. The
-hot path is the instance lookup of every zone check (`Creature.isInsideZone`): JMH A/B
-(`CreatureBenchmark.zoneEnterLeave`) 6.3 to 9.3 ns, inside overlapping error bars, the ownership check of the lookup
-and of `getInstance` that §7.2 prices.
+copies at its end, and a walk resolves its route by name on every step. A walker's scheduled walk tasks leave the
+manager when the walk ends, or is cancelled (the npc dies or decays), a pending one cancelled, and a one-shot task
+leaves when it runs ([#237](https://github.com/l2nx/nx-l2/issues/237)). Outward the managers return read-only copies
+(the instances, a player's instance times, the boss zones, a player's raid points, which a packet encodes on an IO
+thread) and lookups (`RaidBossSpawnManager.getBoss`). A walk that spawns or deletes npcs (the day and night change) goes
+over a scratch snapshot. The hot path is the instance lookup of every zone check (`Creature.isInsideZone`): JMH A/B
+(`CreatureBenchmark.zoneEnterLeave`) 6.3 to 9.3 ns, inside overlapping error bars, the ownership check of the lookup and
+of `getInstance` that §7.2 prices.
 
 **Managers (D4).** The residence and siege managers (castle, fort, clan hall siege, siege, fort siege, territory war,
 mercenary ticket, manor, clan hall auction), the mini-game managers (block checker, monster race, coliseum, lottery,
@@ -754,37 +753,29 @@ outside code goes over a scratch snapshot. The stored summon effects of a charac
 only repositories and calls (pet names, access levels, offline play and offline trade) has no state of its own and stays
 unannotated, as the stateless managers of D4 do.
 
-**Static data tables (D7).** Every loader under `data` publishes at the end of its load, the reload included, so a
-table read in the middle of a reload (a reload that loads another table first) sees the previous copy whole. A file
-that fails to parse is logged and skipped, as before, so its table is published without it; settings read from one
-file (secondary auth, hit condition bonuses) are reset only once their file was read, so a broken reload keeps them. Where the iteration
-order is visible (skill lists to the client, first match of a pattern, a weighted random pick, packet order) the
-loading map is published through a read-only view, since `Map.copyOf` changes its order from one JVM to the next and
-§7.2 asks for a deterministic one; elsewhere an immutable copy. A table one loader builds while another parses is
-published with that loader: the fake player names at the end of the npc load, the enchant routes with the skill load
-that collects them, the npc personal AI parameters with the spawn load, which reads them from its loading map since
-spawns spawn while they parse. An unknown class id in the skill learn data and an unknown npc in the soul crystal
-data are skipped with a warning instead of failing the load
-([#270](https://github.com/l2nx/nx-l2/issues/270)). Spawn templates, npc personal AI parameters and npc clan ids start a load from the
-published copy: live npcs keep their keys over a reload, as before. Npc templates stay the objects live npcs hold: the
-npc reload updates them in place and publishes the table whole, so a removed npc leaves it, and a template's teach
-classes are replaced, not appended. The live parts leave their static tables: the GMs in the world are `GmListTable`,
-split from `AdminData` (the GM list packets are built by their callers, since only the p267 adapter references server
-packets), the spawned fences keep `FenceData` a single writer, and `HtmCache` is a single writer too, since its lazy
-mode fills it on reads and an admin reloads single pages. Access levels are read off the loop by the mail repository
-(`isGm` of a receiver row): an immutable map behind a plain field gives that reader the previous levels at worst.
-Geodata stays unchecked static data although an admin edits cells and reloads a region on the loop: a geodata read
-sits on every movement and sight check, and a region reload builds a new region and replaces it only once it parsed.
-Reloads that changed live state are fixed with it: the enchant group reload raised the maximum enchant by one, the
-enchant HP bonus reload attached the bonus a second time, the enchant group reload dropped every enchant route and the
-skill reload kept removed ones, the macro presets and the secondary auth settings survived their removal, the generic
-clan id and the door templates were never reset, and a buy list reload left the old products restocking over the stock
-the new ones loaded. Lookups go from concurrent or plain hash maps to immutable maps and from a volatile array read
-to a plain one, with no check and no allocation added, so D7 has no JMH A/B. Reloads that respawn world objects are
-left as bugs ([#266](https://github.com/l2nx/nx-l2/issues/266) doors,
-[#267](https://github.com/l2nx/nx-l2/issues/267) static objects, [#268](https://github.com/l2nx/nx-l2/issues/268)
-spawns). Rejected: `Map.copyOf` for every table (iteration order); one `AdminData` with an unchecked live GM list
-inside a static table.
+**Static data tables (D7).** Every loader under `data` publishes at the end of its load, the reload of the few that have
+one included, so a reader never sees half a table. A file that fails to parse is logged and skipped, as before, so its
+table is published without it; settings read from one file (secondary auth, hit condition bonuses) are set only once
+their file was read. Where the iteration order is visible (skill lists to the client, first match of a pattern, a
+weighted random pick, packet order) the loading map is published through a read-only view, since `Map.copyOf` changes
+its order from one JVM to the next and §7.2 asks for a deterministic one; elsewhere an immutable copy. A table one
+loader builds while another parses is published with that loader: the fake player names at the end of the npc load, the
+enchant routes with the skill load that collects them, the npc personal AI parameters with the spawn load, which reads
+them from its loading map since spawns spawn while they parse. An unknown class id in the skill learn data and an
+unknown npc in the soul crystal data are skipped with a warning instead of failing the load
+([#270](https://github.com/l2nx/nx-l2/issues/270)). Spawn templates, npc personal AI parameters and npc clan ids start a
+load from the published copy: live npcs keep their keys over a reload, as before. Npc templates stay the objects live
+npcs hold: the npc reload updates them in place and publishes the table whole, so a removed npc leaves it, and a
+template's teach classes are replaced, not appended. The live parts leave their static tables: the GMs in the world are
+`GmListTable`, split from `AdminData` (the GM list packets are built by their callers, since only the p267 adapter
+references server packets), the spawned fences keep `FenceData` a single writer, and `HtmCache` is a single writer too,
+since its lazy mode fills it on reads and an admin reloads single pages. Access levels are read off the loop by the mail
+repository (`isGm` of a receiver row): an immutable map behind a plain field gives that reader the previous levels at
+worst. Geodata stays unchecked static data although an admin edits cells and reloads a region on the loop: a geodata
+read sits on every movement and sight check, and a region reload builds a new region and replaces it only once it
+parsed. Lookups go from concurrent or plain hash maps to immutable maps and from a volatile array read to a plain one,
+with no check and no allocation added, so D7 has no JMH A/B. Rejected: `Map.copyOf` for every table (iteration order);
+one `AdminData` with an unchecked live GM list inside a static table.
 
 **Handlers, AI, utilities and scripts (D8).** The handler registries are live state, since a script reload registers and
 removes handlers on the loop: they are single writers, and no registry is read off the loop (packets serialize on the
@@ -818,7 +809,7 @@ a real-client run follows when the relay is free:
 
 | #   | Scope                                                                                                            | Closes on the way                                                                                  |
 | --- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| D1  | the gate; `ZoneManager` with the zone reload                                                                     | [#158](https://github.com/l2nx/nx-l2/issues/158), [#184](https://github.com/l2nx/nx-l2/issues/184) |
+| D1  | the gate; `ZoneManager`                                                                                          | [#158](https://github.com/l2nx/nx-l2/issues/158), [#184](https://github.com/l2nx/nx-l2/issues/184) |
 | D2  | task managers                                                                                                    | -                                                                                                  |
 | D3  | managers: instances, spawns, raid and grand bosses, walking, duels, items on the ground                          | [#159](https://github.com/l2nx/nx-l2/issues/159)                                                   |
 | D4  | managers: territory war, block checker, anti-feed, captcha, rebirth, clan hall auctions and the rest             | [#160](https://github.com/l2nx/nx-l2/issues/160)                                                   |

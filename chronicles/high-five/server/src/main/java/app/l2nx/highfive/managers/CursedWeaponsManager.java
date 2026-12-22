@@ -111,7 +111,6 @@ public class CursedWeaponsManager implements CharacterRowHolder {
 
     public void init() {
         WorldPartition.assertOwner();
-        cursedWeapons = Int2ObjectMaps.emptyMap();
         if (!GeneralConfig.ALLOW_CURSED_WEAPONS) {
             return;
         }
@@ -121,20 +120,6 @@ public class CursedWeaponsManager implements CharacterRowHolder {
         restore(loaded);
         controlPlayers();
         log.info("Loaded : {} cursed weapon(s).", cursedWeapons.size());
-    }
-
-    /** A reload takes the weapons in play from memory: their rows lag it until the next save. */
-    public void reload() {
-        WorldPartition.assertOwner();
-        if (!GeneralConfig.ALLOW_CURSED_WEAPONS) {
-            return;
-        }
-
-        final List<CursedWeaponRow> inPlay = weaponRows();
-        final Int2ObjectMap<CursedWeapon> loaded = new Int2ObjectLinkedOpenHashMap<>();
-        load(loaded);
-        cursedWeapons = Int2ObjectMaps.unmodifiable(loaded);
-        inPlay.forEach(this::activate);
     }
 
     private void load(Int2ObjectMap<CursedWeapon> loaded) {

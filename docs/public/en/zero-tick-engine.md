@@ -221,8 +221,7 @@ hand-off back to the loop, is not concurrent state. Only the punishment manager 
   doors and service NPCs, effects and reuse, items and their containers, the player with its holders, stats and
   variables, parties, command channels and party matching, clans, zones, spawns, instances, residences and their
   functions, clan hall and item auctions: 252 types. Static data (templates, zone geometry) is built once and only
-  read: every data table publishes a read-only copy at the end of each load, and a reload builds a new copy, so a reader
-  never sees a half-loaded table. Plain locations are value types handed out as copies. The skill and stat part is covered too: a stat
+  read: every data table publishes a read-only copy at the end of each load, so a reader never sees a half-loaded table. Plain locations are value types handed out as copies. The skill and stat part is covered too: a stat
   calculator is an immutable value (adding or removing a function returns a new one), and the buff timers, the
   channelized state, the channelizer and the limited products of a buy list are single writers. Quests are covered
   too: a quest keeps its timers and registered event listeners in single-writer holders it owns, so the hundreds of
@@ -259,10 +258,7 @@ hand-off back to the loop, is not concurrent state. Only the punishment manager 
 - **What it found.** Moving each class onto one thread meant reading every path that touched it. The migration fixed,
   among others: any player could edit or dismiss any party room; a command channel stayed led by a party leader who
   had left; a passive skill replaced by a new level kept its old tick tasks; a buff-slot effect grew the buff limit
-  on every use; clan hall, castle and fort functions kept charging fees after removal; zone settings were never
-  restored on reload (residences, castles, forts, clan halls, olympiad tasks and scripts now keep a zone id and look
-  the zone up on use, so a reload never leaves them on a stale zone, and zones without a datapack id keep their
-  generated id over it); the clan war list packet could announce more records than it sent.
+  on every use; clan hall, castle and fort functions kept charging fees after removal; the clan war list packet could announce more records than it sent.
 
 | Path (JMH, ns per operation)                   | Before | Single writer |
 | ---------------------------------------------- | -----: | ------------: |

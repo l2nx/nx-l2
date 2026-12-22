@@ -54,7 +54,6 @@ public class PlayerTemplateData implements IXmlReader {
     @Override
     public void load() {
         loadingPlayerTemplates = new EnumMap<>(PlayerClass.class);
-        levelUpGainCount = 0;
         parseDatapackDirectory("data/stats/players/templates", true);
         playerTemplates = Collections.unmodifiableMap(loadingPlayerTemplates);
         loadingPlayerTemplates = null;

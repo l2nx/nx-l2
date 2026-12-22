@@ -245,11 +245,6 @@ public class GrandBossManager implements CharacterRowHolder {
         return List.copyOf(zones.values());
     }
 
-    public void clearZones() {
-        WorldPartition.assertOwner();
-        zones.clear();
-    }
-
     public BossZone getZone(int zoneId) {
         WorldPartition.assertOwner();
         return zones.get(zoneId);

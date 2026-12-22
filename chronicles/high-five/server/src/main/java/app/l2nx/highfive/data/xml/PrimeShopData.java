@@ -50,7 +50,6 @@ public class PrimeShopData implements IXmlReader {
     @Override
     public void load() {
         if (!GeneralConfig.ENABLE_PRIME_SHOP) {
-            products = Map.of();
             return;
         }
 

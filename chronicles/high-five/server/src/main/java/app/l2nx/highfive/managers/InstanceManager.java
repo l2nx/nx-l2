@@ -63,7 +63,7 @@ public class InstanceManager implements IXmlReader {
     private final Int2ObjectLinkedOpenHashMap<InstanceWorld> instanceWorlds = new Int2ObjectLinkedOpenHashMap<>();
     private int dynamic = 300000;
 
-    // Static data: a load fills the loading maps and publishes read-only copies, so a reload replaces them whole.
+    // Static data: the load fills the loading maps and publishes read-only copies.
     private Int2ObjectMap<String> instanceIdNames = Int2ObjectMaps.emptyMap();
     private List<StringStringHolder> instanceTemplateNames = List.of();
     private Int2ObjectMap<String> instanceTemplates = Int2ObjectMaps.emptyMap();
@@ -77,14 +77,11 @@ public class InstanceManager implements IXmlReader {
     @Override
     public void load() {
         WorldPartition.assertOwner();
-        // A reload keeps the running universes and their objects.
-        if (!instances.containsKey(0)) {
-            instances.put(-1, new Instance(-1));
-            log.info("Multiverse Instance created.");
+        instances.put(-1, new Instance(-1));
+        log.info("Multiverse Instance created.");
 
-            instances.put(0, new Instance(0));
-            log.info("Universe Instance created.");
-        }
+        instances.put(0, new Instance(0));
+        log.info("Universe Instance created.");
 
         loadingIdNames = new Int2ObjectLinkedOpenHashMap<>();
         loadingTemplates = new Int2ObjectOpenHashMap<>();

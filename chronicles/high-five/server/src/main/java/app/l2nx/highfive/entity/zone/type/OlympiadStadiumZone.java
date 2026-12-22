@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
-import app.l2nx.highfive.entity.zone.AbstractZoneSettings;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRespawn;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -50,23 +49,11 @@ import java.util.List;
 @SingleWriter
 public class OlympiadStadiumZone extends ZoneRespawn {
     private ObjectArrayList<Location> spectatorSpawns;
+    private OlympiadGameTask olympiadTask;
 
     public OlympiadStadiumZone(int id) {
-        super(id, new Settings());
+        super(id);
         checkAffected = true;
-    }
-
-    @SingleWriter
-    public static final class Settings extends AbstractZoneSettings {
-        private OlympiadGameTask olympiadTask = null;
-
-        Settings() {}
-
-        @Override
-        public void clear() {
-            WorldPartition.assertOwner();
-            olympiadTask = null;
-        }
     }
 
     /** Read-only snapshot of copies; {@code null} without any. */
@@ -75,15 +62,9 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         return Location.copiesOf(spectatorSpawns);
     }
 
-    @Override
-    public Settings getSettings() {
-        WorldPartition.assertOwner();
-        return (Settings) super.getSettings();
-    }
-
     public void registerTask(OlympiadGameTask task) {
         WorldPartition.assertOwner();
-        getSettings().olympiadTask = task;
+        olympiadTask = task;
     }
 
     public void openDoors() {
@@ -175,11 +156,9 @@ public class OlympiadStadiumZone extends ZoneRespawn {
     protected void onEnter(Creature creature) {
         creature.setInsideZone(ZoneId.PVP, true);
 
-        if (creature.isPlayer()
-                && (getSettings().olympiadTask != null)
-                && getSettings().olympiadTask.isBattleStarted()) {
+        if (creature.isPlayer() && (olympiadTask != null) && olympiadTask.isBattleStarted()) {
             creature.sendPacket(SystemMessageId.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
-            getSettings().olympiadTask.getGame().sendOlympiadInfo(creature);
+            olympiadTask.getGame().sendOlympiadInfo(creature);
         }
 
         if (!creature.isPlayable()) {
@@ -202,9 +181,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
     protected void onExit(Creature creature) {
         creature.setInsideZone(ZoneId.PVP, false);
 
-        if (creature.isPlayer()
-                && (getSettings().olympiadTask != null)
-                && getSettings().olympiadTask.isBattleStarted()) {
+        if (creature.isPlayer() && (olympiadTask != null) && olympiadTask.isBattleStarted()) {
             creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             creature.sendPacket(ExOlympiadMatchEnd.STATIC_PACKET);
         }
@@ -212,11 +189,11 @@ public class OlympiadStadiumZone extends ZoneRespawn {
 
     public void updateZoneStatusForCharactersInside() {
         WorldPartition.assertOwner();
-        if (getSettings().olympiadTask == null) {
+        if (olympiadTask == null) {
             return;
         }
 
-        final boolean battleStarted = getSettings().olympiadTask.isBattleStarted();
+        final boolean battleStarted = olympiadTask.isBattleStarted();
         final SystemMessage sm = battleStarted
                 ? new SystemMessage(SystemMessageId.YOU_HAVE_ENTERED_A_COMBAT_ZONE)
                 : new SystemMessage(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);

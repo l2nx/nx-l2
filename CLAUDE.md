@@ -22,8 +22,8 @@ recorded in the spec with its reason, not a silent choice.
   static data parse pool (`IXmlReader`) and the `partition` bridges (ArchUnit `ScheduledWorkRules`, same module).
 - **Game code holds no concurrency primitive** (concurrent collection, lock, atomic, `volatile`, `synchronized`)
   outside a shrink-only allowlist of types that run off the loop by design; a package-wide frozen ArchUnit gate in
-  `chronicles/high-five/boot` (`SingleWriterRules`) enforces it. `ZoneManager` is a single writer, and a zone
-  reload builds new zone objects: holders keep a zone id and look the zone up on use, never the object. Design:
+  `chronicles/high-five/boot` (`SingleWriterRules`) enforces it. Holders keep a zone id
+  and look the zone up on use, never the object. Design:
   [spec 003, execution §7.3](docs/specs/003-engine-core/execution.md).
 - **`Player` and `Creature` only shrink.** New state goes into a component of its slice, new logic into its system;
   `EntityFacadeSizeTest` in `chronicles/high-five/boot` limits their number of fields and methods and `ComponentRules` keeps a component plain state. Design:

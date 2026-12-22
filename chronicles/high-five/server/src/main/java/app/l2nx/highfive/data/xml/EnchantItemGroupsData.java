@@ -64,9 +64,6 @@ public class EnchantItemGroupsData implements IXmlReader {
     public void load() {
         loadingItemGroups = new HashMap<>();
         loadingScrollGroups = new HashMap<>();
-        maxWeaponEnchant = 0;
-        maxArmorEnchant = 0;
-        maxAccessoryEnchant = 0;
         parseDatapackFile("data/EnchantItemGroups.xml");
 
         // In case there is no accessories group set.

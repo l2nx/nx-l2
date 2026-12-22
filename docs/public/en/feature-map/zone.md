@@ -24,7 +24,7 @@ builder (`AdminZoneBuild`).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/ZoneManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/ZoneBuildManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/{ZoneType,ZoneId,ZoneForm,ZoneRegion,AbstractZoneSettings}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/form/*`, `nx-l2:chronicles/high-five/datapack/data/zones/*.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/ZoneManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/ZoneBuildManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/{ZoneType,ZoneId,ZoneForm,ZoneRegion}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/form/*`, `nx-l2:chronicles/high-five/datapack/data/zones/*.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/ZoneManager.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/zone/*`, `mobius-il:dist/game/data/zones/*.xml`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/admin/AdminZoneBuild.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/ZoneManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/zone/*`, `mobius-ess:dist/game/data/zones/*.xml`
 

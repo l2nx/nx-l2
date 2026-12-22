@@ -6,6 +6,7 @@ package app.l2nx.highfive.data.sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -43,7 +44,7 @@ import org.springframework.scheduling.TaskScheduler;
 @ResourceLock(WorldLoopExtension.LOCK)
 class CrestTableTest {
     private static final int CREST = 5;
-    private static final int NEW_CREST = 9;
+    private static final int OTHER_CREST = 6;
 
     private final CrestRepository repository = mock(CrestRepository.class);
     // Database work waits here until the test runs it, as the task executor would off the loop.
@@ -78,55 +79,49 @@ class CrestTableTest {
     }
 
     @Nested
-    class Reload {
+    class Load {
         @Test
-        void reload_shouldReadTheCrestsOffTheLoop_andRebuildMemoryWithTheAnswer() {
-            when(repository.findAll()).thenReturn(List.of(crest(CREST)));
-            final List<String> actual = new ArrayList<>();
-
-            WorldLoopExtension.runInPass(() -> table.reload(() -> actual.add("reloaded")));
-            verify(repository, never()).findAll();
-            runOffLoop(0);
-            WorldLoopExtension.passAfter(Duration.ZERO);
-
-            assertThat(actual).containsExactly("reloaded");
-            assertThat(WorldLoopExtension.callInPass(() -> table.getCrest(CREST)))
-                    .isNotNull();
-        }
-
-        @Test
-        void reload_shouldDropTheCrestOfAClan_whenTheDatabaseHasItNoMore() {
+        void load_shouldDropTheCrestOfAClan_whenTheDatabaseHasItNoMore() {
             when(repository.findAll()).thenReturn(List.of());
 
-            WorldLoopExtension.runInPass(() -> table.reload(() -> {}));
-            runOffLoop(0);
-            WorldLoopExtension.passAfter(Duration.ZERO);
+            WorldLoopExtension.runInPass(table::load);
 
             verify(clan).setCrestId(0);
             verify(clan).changeClanCrest(0);
         }
 
         @Test
-        void reload_shouldKeepACrestCreatedMeanwhile_whenTheReadMissedIt() {
-            when(repository.findAll()).thenReturn(List.of(crest(CREST)));
-            when(repository.create(any(), eq(CrestType.PLEDGE))).thenReturn(crest(NEW_CREST));
+        void load_shouldKeepTheCrestsOfClans_andDeleteTheOthers() {
+            when(repository.findAll()).thenReturn(List.of(crest(CREST), crest(OTHER_CREST)));
 
-            WorldLoopExtension.runInPass(() -> {
-                table.reload(() -> {});
-                table.createCrest(
-                        clan,
-                        new byte[] {1},
-                        CrestType.PLEDGE,
-                        created -> when(clan.getCrestId()).thenReturn(created.getId()));
-            });
-            // The insert answers first: the read saw the database before the new crest was stored.
-            runOffLoop(1);
+            WorldLoopExtension.runInPass(table::load);
+            runOffLoop(0);
+
+            assertThat(WorldLoopExtension.callInPass(() -> table.getCrest(CREST)))
+                    .isNotNull();
+            assertThat(WorldLoopExtension.callInPass(() -> table.getCrest(OTHER_CREST)))
+                    .isNull();
+            verify(clan, never()).setCrestId(anyInt());
+            verify(repository, never()).delete(CREST);
+            verify(repository).delete(OTHER_CREST);
+        }
+    }
+
+    @Nested
+    class CreateCrest {
+        @Test
+        void createCrest_shouldHandOverTheCrest_onceItIsStoredOffTheLoop() {
+            when(repository.create(any(), eq(CrestType.PLEDGE))).thenReturn(crest(OTHER_CREST));
+            final List<Crest> actual = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(() -> table.createCrest(clan, new byte[] {1}, CrestType.PLEDGE, actual::add));
+            assertThat(actual).as("before the row is stored").isEmpty();
             runOffLoop(0);
             WorldLoopExtension.passAfter(Duration.ZERO);
 
-            assertThat(WorldLoopExtension.callInPass(() -> table.getCrest(NEW_CREST)))
-                    .isNotNull();
-            verify(clan, never()).setCrestId(0);
+            assertThat(actual).extracting(Crest::getId).containsExactly(OTHER_CREST);
+            assertThat(WorldLoopExtension.callInPass(() -> table.getCrest(OTHER_CREST)))
+                    .isSameAs(actual.getFirst());
         }
     }
 

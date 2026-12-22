@@ -33,11 +33,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.crest.CrestRepository;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.ints.IntSet;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
@@ -58,10 +54,6 @@ public class CrestTable {
     private final CrestRepository crestRepository;
     private final BackgroundQueries queries;
 
-    // A crest stored while a reload reads may be missing from its rows: the reload keeps it.
-    private final IntSet createdDuringReload = new IntOpenHashSet();
-    private int reloadsReading;
-
     public CrestTable(CrestRepository crestRepository, BackgroundQueries queries) {
         this.crestRepository = crestRepository;
         this.queries = queries;
@@ -72,46 +64,6 @@ public class CrestTable {
     @StartupPass
     public void load() {
         WorldPartition.assertOwner();
-        apply(crestRepository.findAll());
-    }
-
-    /**
-     * Reads the crests off the loop and rebuilds memory from them as {@link #load} does.
-     *
-     * @param reloaded on the world loop, once memory follows the database
-     */
-    public void reload(Runnable reloaded) {
-        WorldPartition.assertOwner();
-        reloadsReading++;
-        queries.run(
-                crestRepository::findAll,
-                WorldPartition::offer,
-                read -> {
-                    final List<Crest> rows = new ArrayList<>(read);
-                    createdDuringReload.forEach(id -> {
-                        final Crest created = crests.get(id);
-                        if (created != null) {
-                            rows.add(created);
-                        }
-                    });
-                    readDone();
-                    apply(rows);
-                    reloaded.run();
-                },
-                failure -> {
-                    log.error("Crests not reloaded", failure);
-                    readDone();
-                });
-    }
-
-    private void readDone() {
-        if (--reloadsReading == 0) {
-            createdDuringReload.clear();
-        }
-    }
-
-    private void apply(List<Crest> rows) {
-        crests.clear();
         final Set<Integer> crestsInUse = new HashSet<>();
         for (Clan clan : ClanTable.getInstance().getClans()) {
             if (clan.getCrestId() != 0) {
@@ -127,7 +79,7 @@ public class CrestTable {
             }
         }
 
-        for (Crest crest : rows) {
+        for (Crest crest : crestRepository.findAll()) {
             if (crestsInUse.contains(crest.getId())) {
                 crests.put(crest.getId(), crest);
             } else {
@@ -193,9 +145,6 @@ public class CrestTable {
                 return;
             }
             crests.put(crest.getId(), crest);
-            if (reloadsReading > 0) {
-                createdDuringReload.add(crest.getId());
-            }
             created.accept(crest);
         });
     }

@@ -44,7 +44,6 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.ints.IntSets;
-import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -98,25 +97,7 @@ public class WalkingManager implements IXmlReader {
         loadingTargetedNpcIds = null;
         loadingRoutes = null;
         loadingRoutesToAttach = null;
-        endWalksOfRemovedRoutes();
         log.info("Loaded {} walking routes.", routes.size());
-    }
-
-    // A walk resolves its route by name on every step, so a walk whose route a reload removed would fail on its next.
-    private void endWalksOfRemovedRoutes() {
-        for (ObjectIterator<Int2ObjectMap.Entry<WalkInfo>> walks =
-                        activeRoutes.int2ObjectEntrySet().fastIterator();
-                walks.hasNext(); ) {
-            final Int2ObjectMap.Entry<WalkInfo> entry = walks.next();
-            final int objectId = entry.getIntKey();
-            final WalkInfo walk = entry.getValue();
-            final WalkRoute route = walk.getRoute();
-            // A route that kept its name but lost the walk's node would hold the walker at its last node for good.
-            if ((route == null) || (walk.getCurrentNodeId() >= route.getNodesCount())) {
-                walks.remove();
-                cancelTasks(objectId, walk);
-            }
-        }
     }
 
     @Override
@@ -344,20 +325,18 @@ public class WalkingManager implements IXmlReader {
 
     public void cancelMoving(Npc npc) {
         WorldPartition.assertOwner();
-        cancelTasks(npc.getObjectId(), activeRoutes.remove(npc.getObjectId()));
-    }
-
-    boolean hasScheduledTasks(Npc npc) {
-        WorldPartition.assertOwner();
-        return startMoveTasks.containsKey(npc.getObjectId()) || arriveTasks.containsKey(npc.getObjectId());
-    }
-
-    private void cancelTasks(int objectId, WalkInfo walk) {
+        final int objectId = npc.getObjectId();
+        final WalkInfo walk = activeRoutes.remove(objectId);
         cancel(startMoveTasks.remove(objectId));
         cancel(arriveTasks.remove(objectId));
         if (walk != null) {
             cancel(walk.getWalkCheckTask());
         }
+    }
+
+    boolean hasScheduledTasks(Npc npc) {
+        WorldPartition.assertOwner();
+        return startMoveTasks.containsKey(npc.getObjectId()) || arriveTasks.containsKey(npc.getObjectId());
     }
 
     private static void cancel(ScheduledFuture<?> task) {

@@ -94,7 +94,7 @@ import org.w3c.dom.Node;
 @SingleWriter
 public class ZoneManager implements IXmlReader {
 
-    private final Map<Class<? extends ZoneType>, Map<Integer, ZoneType>> replacedZones = new HashMap<>();
+    private static final int LAST_STATIC_ID = 300000;
 
     private static final int SHIFT_BY = 15;
     private static final int OFFSET_X = Math.abs(World.WORLD_X_MIN >> SHIFT_BY);
@@ -102,11 +102,12 @@ public class ZoneManager implements IXmlReader {
 
     // Linked, as getZoneById(int) returns the first type holding an id (ids repeat across types).
     private final Map<Class<? extends ZoneType>, Int2ObjectMap<ZoneType>> classZones = new LinkedHashMap<>();
-    // Residence id (siege object id for SiegeZone); rebuilt per load, so holders look zones up, never keep them.
+    // Residence id (siege object id for SiegeZone).
     // A clan hall may be drawn as several polygons, each a zone of its own under the same hall id.
     private final Map<Class<? extends ZoneType>, Int2ObjectMap<List<ZoneType>>> residenceZones = new HashMap<>();
     private final Map<String, NpcSpawnTerritory> spawnTerritories = new LinkedHashMap<>();
-    private final DynamicZoneIds dynamicIds = new DynamicZoneIds();
+    // Ids for zones the datapack gives none.
+    private int lastDynamicId = LAST_STATIC_ID;
     private List<Item> debugItems;
 
     private final ZoneRegion[][] zoneRegions = new ZoneRegion[(World.WORLD_X_MAX >> SHIFT_BY) + OFFSET_X + 1]
@@ -125,44 +126,6 @@ public class ZoneManager implements IXmlReader {
         log.info("{} by {} Zone Region Grid set up.", zoneRegions.length, zoneRegions[0].length);
 
         load();
-    }
-
-    /**
-     * Reload.
-     */
-    public void reload() {
-        WorldPartition.assertOwner();
-        // Get the world regions.
-        int count = 0;
-
-        try {
-            for (Int2ObjectMap<ZoneType> map : classZones.values()) {
-                for (ZoneType zone : map.values()) {
-                    rememberReplaced(zone, replacedZones);
-                }
-            }
-
-            for (ZoneRegion[] zoneRegions : this.zoneRegions) {
-                for (ZoneRegion zoneRegion : zoneRegions) {
-                    zoneRegion.clearZones();
-                    count++;
-                }
-            }
-
-            GrandBossManager.getInstance().clearZones();
-            log.info("Removed zones in {} regions.", count);
-
-            load();
-            settleCharactersInside(replacedZones.values(), classZones.values());
-
-            for (WorldObject obj : World.getVisibleObjects()) {
-                if (obj.isCreature()) {
-                    obj.asCreature().revalidateZone(true);
-                }
-            }
-        } finally {
-            replacedZones.clear();
-        }
     }
 
     @Override
@@ -208,9 +171,7 @@ public class ZoneManager implements IXmlReader {
                         if (attribute != null) {
                             zoneId = Integer.parseInt(attribute.getNodeValue());
                         } else {
-                            zoneId = zoneType.equalsIgnoreCase("NpcSpawnTerritory")
-                                    ? 0
-                                    : dynamicIds.next(zoneType, zoneName);
+                            zoneId = zoneType.equalsIgnoreCase("NpcSpawnTerritory") ? 0 : ++lastDynamicId;
                         }
 
                         // Check zone name for NpcSpawnTerritory. Must exist and to be unique.
@@ -366,9 +327,6 @@ public class ZoneManager implements IXmlReader {
                             temp.setName(zoneName);
                         }
 
-                        restoreSettings(temp, replacedZones);
-                        takeOverRuntimeState(temp, replacedZones);
-
                         addZone(zoneId, temp);
 
                         // Register the zone into any world region it
@@ -394,8 +352,6 @@ public class ZoneManager implements IXmlReader {
     @Override
     public void load() {
         WorldPartition.assertOwner();
-        dynamicIds.startLoad();
-        classZones.clear();
         for (Class<? extends ZoneType> type : List.of(
                 ArenaZone.class,
                 BossZone.class,
@@ -431,13 +387,12 @@ public class ZoneManager implements IXmlReader {
             classZones.put(type, new Int2ObjectLinkedOpenHashMap<>());
         }
 
-        spawnTerritories.clear();
         parseDatapackDirectory("data/zones", false);
         indexResidences(classZones.values(), residenceZones);
         log.info("Loaded {} zone classes and {} zones.", classZones.size(), getSize());
         final OptionalInt maxId = classZones.values().stream()
                 .flatMapToInt(map -> map.keySet().intStream())
-                .filter(value -> value <= DynamicZoneIds.LAST_STATIC_ID)
+                .filter(value -> value <= LAST_STATIC_ID)
                 .max();
         log.info("Last static id {}.", maxId.getAsInt());
     }
@@ -445,7 +400,6 @@ public class ZoneManager implements IXmlReader {
     static void indexResidences(
             Collection<Int2ObjectMap<ZoneType>> registry,
             Map<Class<? extends ZoneType>, Int2ObjectMap<List<ZoneType>>> residenceZones) {
-        residenceZones.clear();
         for (Int2ObjectMap<ZoneType> zones : registry) {
             for (ZoneType zone : zones.values()) {
                 final int residenceId = switch (zone) {
@@ -476,62 +430,6 @@ public class ZoneManager implements IXmlReader {
         }
 
         return i;
-    }
-
-    /** Matches by id because names repeat (olympiad stadiums); a changed name under that id keeps fresh settings. */
-    static void restoreSettings(ZoneType zone, Map<Class<? extends ZoneType>, Map<Integer, ZoneType>> replaced) {
-        final ZoneType previous = previous(zone, replaced);
-        if ((previous != null) && zone.continues(previous) && (zone.getSettings() != null)) {
-            zone.setSettings(previous.getSettings());
-        }
-    }
-
-    /**
-     * Moves what holders set on the replaced zone of this type and id, whatever its name: script listeners, the
-     * creatures inside and the instance id (olympiad stadium).
-     */
-    static void takeOverRuntimeState(ZoneType zone, Map<Class<? extends ZoneType>, Map<Integer, ZoneType>> replaced) {
-        final ZoneType previous = previous(zone, replaced);
-        if (previous == null) {
-            return;
-        }
-
-        previous.moveListenersTo(zone);
-        previous.moveCharactersTo(zone);
-        zone.setInstanceId(previous.getInstanceId());
-    }
-
-    /**
-     * Creatures still in a replaced zone that no new zone took over leave it, and creatures a new zone took over
-     * leave it when its new shape no longer holds them; the revalidation after the reload enters the rest.
-     */
-    static void settleCharactersInside(
-            Collection<Map<Integer, ZoneType>> replaced, Collection<Int2ObjectMap<ZoneType>> registry) {
-        for (Map<Integer, ZoneType> ofType : replaced) {
-            for (ZoneType gone : ofType.values()) {
-                for (Creature creature : gone.getCharactersInside()) {
-                    gone.removeCharacter(creature);
-                }
-            }
-        }
-
-        for (Int2ObjectMap<ZoneType> zones : registry) {
-            for (ZoneType zone : zones.values()) {
-                for (Creature creature : zone.getCharactersInside()) {
-                    zone.revalidateInZone(creature);
-                }
-            }
-        }
-    }
-
-    private static ZoneType previous(ZoneType zone, Map<Class<? extends ZoneType>, Map<Integer, ZoneType>> replaced) {
-        final Map<Integer, ZoneType> ofType = replaced.get(zone.getClass());
-        return ofType == null ? null : ofType.get(zone.getId());
-    }
-
-    /** Keyed by type as well as id: ids repeat across zone types. */
-    static void rememberReplaced(ZoneType zone, Map<Class<? extends ZoneType>, Map<Integer, ZoneType>> replaced) {
-        replaced.computeIfAbsent(zone.getClass(), _ -> new HashMap<>()).put(zone.getId(), zone);
     }
 
     /**
@@ -917,29 +815,5 @@ public class ZoneManager implements IXmlReader {
 
     private static class SingletonHolder {
         protected static final ZoneManager INSTANCE = new ZoneManager();
-    }
-
-    /**
-     * Ids for zones the datapack gives none, keyed by type, name and order among same-named copies (olympiad arena
-     * instances), so a reload keeps them even when zones are added; olympiad tasks and listeners hold them.
-     */
-    static final class DynamicZoneIds {
-        static final int LAST_STATIC_ID = 300000;
-
-        private record Key(String type, String name, int namesake) {}
-
-        private final Map<Key, Integer> ids = new HashMap<>();
-        private final Map<Key, Integer> namesakes = new HashMap<>();
-        private int lastId = LAST_STATIC_ID;
-
-        void startLoad() {
-            namesakes.clear();
-        }
-
-        int next(String type, String name) {
-            final Key sameZones = new Key(type, name, 0);
-            final int namesake = namesakes.merge(sameZones, 1, Integer::sum);
-            return ids.computeIfAbsent(new Key(type, name, namesake), _ -> ++lastId);
-        }
     }
 }

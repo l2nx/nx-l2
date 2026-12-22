@@ -22,16 +22,6 @@ class SecondaryAuthDataTest {
     @Nested
     class ParseDocument {
         @Test
-        void parseDocument_shouldRestoreTheDefaults_whenTheFileDropsTheSettings() throws Exception {
-            data.parseDocument(document("<list><enabled>true</enabled><maxAttempts>3</maxAttempts></list>"), FILE);
-
-            data.parseDocument(document("<list/>"), FILE);
-
-            assertThat(data.isEnabled()).isFalse();
-            assertThat(data.getMaxAttempts()).isEqualTo(5);
-        }
-
-        @Test
         void parseDocument_shouldKeepTheDefault_whenNoAttemptIsAllowed() throws Exception {
             data.parseDocument(document("<list><maxAttempts>0</maxAttempts></list>"), FILE);
 
