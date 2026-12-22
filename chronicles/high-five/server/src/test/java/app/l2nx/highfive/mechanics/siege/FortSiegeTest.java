@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.longThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.inOrder;
@@ -79,6 +80,7 @@ class FortSiegeTest {
 
     private final Fort fort = mock(Fort.class);
     private final FortSiegeManager fortSieges = mock(FortSiegeManager.class);
+    private final TerritoryWarManager war = mock(TerritoryWarManager.class);
     private final HeldItems items = new HeldItems();
     private final Player player = items.player(80, 20, 1_000);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
@@ -91,10 +93,11 @@ class FortSiegeTest {
         PlayerConfig.MAX_ADENA = 1_000_000;
         bind(FortSiegeManager.class, FortSiegeManager::getInstance, fortSieges);
         bind(FortManager.class, FortManager::getInstance, mock(FortManager.class));
-        bind(TerritoryWarManager.class, TerritoryWarManager::getInstance, mock(TerritoryWarManager.class));
+        bind(TerritoryWarManager.class, TerritoryWarManager::getInstance, war);
         final Calendar siegeDate = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-        siegeDate.setTimeInMillis(
-                ClockBridgeExtension.WALL_START.plus(Duration.ofHours(2)).toEpochMilli());
+        // From the time of the loop, which goes on from test to test.
+        siegeDate.setTimeInMillis(WorldLoopExtension.callInPass(ClockBridge::wallMillis)
+                + Duration.ofHours(2).toMillis());
         when(fort.getSiegeDate()).thenReturn(siegeDate);
         when(fort.getResidenceId()).thenReturn(FORT_ID);
         when(fortSieges.getAttackerMaxClans()).thenReturn(500);
@@ -251,6 +254,72 @@ class FortSiegeTest {
             verify(counting, never()).startSiege();
         }
 
+        private void restartsAfter(long siegeDate) {
+            final Calendar date = Calendar.getInstance();
+            date.setTimeInMillis(siegeDate);
+            when(fort.getSiegeDate()).thenReturn(date);
+            when(fortSieges.findSiegeClanIds(FORT_ID)).thenReturn(List.of(CLAN_ID));
+            WorldLoopExtension.runInPass(counting::checkAutoTask);
+        }
+
+        /** The second case: a territory war, begun half an hour ago, goes on for another ninety minutes. */
+        @ParameterizedTest(name = "a war of {0} minutes: {1} minutes")
+        @CsvSource({"0, 60", "120, 90"})
+        void checkAutoTask_shouldGiveTheClansANewHour_whenTheServerWasDownAtTheOldOne(int warLength, int minutes) {
+            final long now = WorldLoopExtension.callInPass(ClockBridge::wallMillis);
+            when(war.getTWStartTimeInMillis())
+                    .thenReturn(now - Duration.ofMinutes(30).toMillis());
+            when(war.getWarLength()).thenReturn(Duration.ofMinutes(warLength).toMillis());
+
+            restartsAfter(now - 60_000L);
+            verify(fort)
+                    .setSiegeDate(longThat(date ->
+                            Math.abs(date - now - Duration.ofMinutes(minutes).toMillis()) < 5_000L));
+            elapse(Duration.ofMinutes(minutes - 1));
+            verify(counting, never()).startSiege();
+            elapse(Duration.ofMinutes(2));
+
+            verify(counting).startSiege();
+        }
+
+        @Test
+        void checkAutoTask_shouldForgetTheClans_whenTheirSiegeHadBegun() {
+            restartsAfter(0);
+            elapse(Duration.ofMinutes(61));
+
+            verify(counting, never()).startSiege();
+            verify(fortSieges).deleteSiegeClans(FORT_ID);
+        }
+
+        @Test
+        void removeAttacker_shouldBringTheMerchantBack_whenTheLastClanWithdraws() {
+            WorldLoopExtension.runInPass(() -> counting.addAttacker(leader, false));
+            elapse(Duration.ofMinutes(55));
+            verify(fort).despawnSuspiciousMerchant();
+
+            WorldLoopExtension.runInPass(() -> counting.removeAttacker(clan));
+
+            verify(fort).spawnSuspiciousMerchant();
+        }
+
+        @Test
+        void clearSiegeClan_shouldCallOffTheSiegeItsOwnerIsAloneToAttack() {
+            final Fort owned = mock(Fort.class);
+            when(owned.getSiegeDate()).thenReturn(Calendar.getInstance());
+            when(owned.getOwnerClan()).thenReturn(clan);
+            when(fortSieges.getSieges()).thenReturn(List.of(counting));
+
+            WorldLoopExtension.runInPass(() -> {
+                counting.addAttacker(leader, false);
+                new FortSiege(owned).clearSiegeClan();
+            });
+            elapse(Duration.ofMinutes(61));
+
+            verify(counting, never()).startSiege();
+            verify(fortSieges).deleteSiegeClan(FORT_ID, CLAN_ID);
+            verify(fort).setSiegeDate(0);
+        }
+
         @ParameterizedTest(name = "{0} minutes before the siege")
         @CsvSource({"90", "45", "7", "3"})
         void checkAutoTask_shouldGoOnWithTheCountdown_afterARestart(int minutes) {
@@ -297,6 +366,34 @@ class FortSiegeTest {
             assertThat(actual).containsExactly(otherFlag);
             verify(flag).decayMe();
             verify(otherFlag, never()).decayMe();
+        }
+    }
+
+    @Nested
+    class EndSiege {
+        /** The date of the merchant saved without the end of the registrations would begin the siege again. */
+        @Test
+        void endSiege_shouldSaveTheDateWithTheEndOfTheRegistrations() {
+            final UUID fortId = EntityIds.next();
+            final UUID siegeId = AggregateIds.named(FortSiegeAggregate.TYPE, FORT_ID);
+            when(fort.getPersistentId()).thenReturn(fortId);
+            when(fort.getZone()).thenReturn(mock(SiegeZone.class));
+            doAnswer(_ -> {
+                        WorldPartition.writeBehind().join(siegeId);
+                        return null;
+                    })
+                    .when(fortSieges)
+                    .deleteSiegeClans(FORT_ID);
+
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                siege.inProgress = true;
+                siege.endSiege();
+                return List.of(
+                        WorldPartition.writeBehind().isLinked(fortId),
+                        WorldPartition.writeBehind().isLinked(siegeId));
+            });
+
+            assertThat(actual).containsExactly(true, true);
         }
     }
 
