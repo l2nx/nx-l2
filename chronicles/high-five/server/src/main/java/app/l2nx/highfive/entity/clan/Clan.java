@@ -953,7 +953,7 @@ public class Clan {
         if (leader == null) {
             storedLeaderId = clanData.leaderCharacterId();
         }
-        members.values().forEach(ClanMember::forgetOneSidedLinks);
+        members.values().forEach(ClanMember::forgetBrokenLinks);
 
         restoreSubPledges(stored.subPledges());
         restoreRankPrivs(stored.privileges());

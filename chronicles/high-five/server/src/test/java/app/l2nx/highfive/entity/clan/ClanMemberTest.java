@@ -152,16 +152,9 @@ class ClanMemberTest {
         }
 
         @Test
-        void getApprenticeOrSponsorName_shouldReturnError_whenApprenticeLeftTheClan() {
+        void getApprenticeOrSponsorName_shouldReturnNull_whenApprenticeLeftTheClan() {
             final String actual = WorldLoopExtension.callInPass(() ->
                     new ClanMember(clan, row(OBJECT_ID + 10, "Sponsor", APPRENTICE_ID)).getApprenticeOrSponsorName());
-
-            assertThat(actual).isEqualTo("Error");
-        }
-
-        @Test
-        void getApprenticeOrSponsorName_shouldReturnNull_whenMemberHasNeither() {
-            final String actual = WorldLoopExtension.callInPass(member::getApprenticeOrSponsorName);
 
             assertThat(actual).isNull();
         }

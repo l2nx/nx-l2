@@ -28,6 +28,11 @@ public record ClanPrivileges(int mask) {
     /** The leader has them whatever their rank. */
     public static final ClanPrivileges ALL = new ClanPrivileges((1 << ClanAccess.values().length) - 1);
 
+    /** Whoever is in the academy may not invite, dismiss, manage or decide for the clan. */
+    public static final ClanPrivileges MOST_OF_THE_ACADEMY = new ClanPrivileges(ClanAccess.ACCESS_WAREHOUSE.getMask()
+            | ClanAccess.HALL_OPEN_DOOR.getMask()
+            | ClanAccess.CASTLE_OPEN_DOOR.getMask());
+
     /** Nothing in the other is missing here. The client may have sent bits that are no right, they do not count. */
     public boolean includes(ClanPrivileges other) {
         for (ClanAccess access : ClanAccess.values()) {

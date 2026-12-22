@@ -1,0 +1,295 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.clan.command;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.session.command.Command;
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.highfive.clan.view.ClanMemberShown;
+import app.l2nx.highfive.clan.view.MemberRankShown;
+import app.l2nx.highfive.clan.view.RankPrivilegesShown;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.clan.ClanPrivileges;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.request.RequestingPlayers;
+import app.l2nx.highfive.util.FloodProtectors;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class ClanRankCommandsTest {
+    private static final int LEADER = 1;
+    private static final int ACADEMY = Clan.SUBUNIT_ACADEMY;
+
+    private final RequestingPlayers players = new RequestingPlayers();
+    private final Player ann = players.enter("Ann");
+    private final Player bob = players.enter("Bob");
+    private final Player carol = players.enter("Carol");
+    private final Clan clan = mock(Clan.class);
+    private final ClanMember annsMembership = member(ann);
+    private final ClanMember bobsMembership = member(bob);
+    private final ClanMember carolsMembership = member(carol);
+
+    @BeforeEach
+    void annIsInAClan() {
+        when(ann.getClan()).thenReturn(clan);
+        when(clan.getId()).thenReturn(5);
+        when(clan.getName()).thenReturn("Wolves");
+        when(clan.getLeaderId()).thenReturn(LEADER);
+        when(clan.getRankPrivs(anyInt())).thenReturn(ClanPrivileges.NONE);
+        for (ClanMember member : new ClanMember[] {annsMembership, bobsMembership, carolsMembership}) {
+            final String name = member.getName();
+            final int handle = member.getObjectId();
+            when(clan.getClanMember(name)).thenReturn(member);
+            when(clan.getClanMember(handle)).thenReturn(member);
+            when(member.getClan()).thenReturn(clan);
+            when(member.getPrivileges()).thenReturn(ClanPrivileges.NONE);
+        }
+    }
+
+    private static ClanMember member(Player player) {
+        final int handle = player.getObjectId();
+        final String name = player.getName();
+        final ClanMember member = mock(ClanMember.class);
+        when(member.getObjectId()).thenReturn(handle);
+        when(member.getName()).thenReturn(name);
+        when(member.getPlayer()).thenReturn(player);
+        return member;
+    }
+
+    @AfterEach
+    void leaveTheWorld() {
+        players.close();
+    }
+
+    private <C extends Command> void ann(ContextCommandHandler<Player, C> handler, C command) {
+        WorldLoopExtension.runInPass(() -> handler.handle(ann, command));
+    }
+
+    private void annMay(ClanAccess... rights) {
+        int mask = 0;
+        for (ClanAccess right : rights) {
+            when(ann.hasAccess(right)).thenReturn(true);
+            mask |= right.getMask();
+        }
+        when(annsMembership.getPrivileges()).thenReturn(new ClanPrivileges(mask));
+    }
+
+    private static ClanPrivileges only(ClanAccess right) {
+        return new ClanPrivileges(right.getMask());
+    }
+
+    /** Ann manages ranks and may enter the warehouse; to declare war she has no right. */
+    @ParameterizedTest(name = "rank with {0}, Bob with {1}: changes {2}")
+    @CsvSource({
+        "ACCESS_WAREHOUSE, ACCESS_WAREHOUSE, true",
+        "WAR_DECLARATION, ACCESS_WAREHOUSE, false",
+        "ACCESS_WAREHOUSE, WAR_DECLARATION, false"
+    })
+    void setMemberRank_shouldStayWithinTheOwnRights(ClanAccess ofTheRank, ClanAccess ofBob, boolean changes) {
+        annMay(ClanAccess.MODIFY_RANKS, ClanAccess.ACCESS_WAREHOUSE);
+        final ClanPrivileges rank = only(ofTheRank);
+        final ClanPrivileges own = only(ofBob);
+        when(clan.getRankPrivs(3)).thenReturn(rank);
+        when(bobsMembership.getPrivileges()).thenReturn(own);
+
+        ann(new SetMemberRankHandler(), new SetMemberRank("Bob", 3));
+
+        verify(bobsMembership, times(changes ? 1 : 0)).setPowerGrade(3);
+        verify(ann, times(changes ? 0 : 1)).tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+        verify(ann, times(changes ? 1 : 0)).tell(any(MemberRankShown.class));
+    }
+
+    @Test
+    void setMemberRank_shouldKeepTheOwnRank_whenTheNewOneHasARightTheMemberLacks() {
+        annMay(ClanAccess.MODIFY_RANKS);
+        when(clan.getRankPrivs(1)).thenReturn(ClanPrivileges.ALL);
+
+        ann(new SetMemberRankHandler(), new SetMemberRank("Ann", 1));
+
+        verify(annsMembership, never()).setPowerGrade(anyInt());
+    }
+
+    // The database takes none of them, and a character it does not take is no longer saved.
+    @ParameterizedTest
+    @ValueSource(ints = {Integer.MIN_VALUE, -1, 0, 10, 100})
+    void setMemberRank_shouldKeepTheRank_whenThereIsNoSuchOne(int rank) {
+        annMay(ClanAccess.MODIFY_RANKS);
+
+        ann(new SetMemberRankHandler(), new SetMemberRank("Bob", rank));
+
+        verify(bobsMembership, never()).setPowerGrade(anyInt());
+    }
+
+    @Test
+    void setMemberRank_shouldKeepTheRank_ofTheLeaderAndOfTheAcademy() {
+        annMay(ClanAccess.MODIFY_RANKS);
+        when(bobsMembership.getObjectId()).thenReturn(LEADER);
+        when(carolsMembership.getPledgeType()).thenReturn(ACADEMY);
+
+        ann(new SetMemberRankHandler(), new SetMemberRank("Bob", 3));
+        ann(new SetMemberRankHandler(), new SetMemberRank("Carol", 3));
+
+        verify(bobsMembership, never()).setPowerGrade(anyInt());
+        verify(carolsMembership, never()).setPowerGrade(anyInt());
+        verify(ann).tell(ServerText.CANNOT_CHANGE_ACADEMY_GRADE);
+    }
+
+    @ParameterizedTest(name = "leader: {0}")
+    @ValueSource(booleans = {false, true})
+    void manageRank_shouldSetTheRights_onlyForTheLeader(boolean leader) {
+        when(ann.isClanLeader()).thenReturn(leader);
+
+        ann(new ManageRankHandler(), new ManageRank(3, true, 7));
+
+        verify(clan, times(leader ? 1 : 0)).setRankPrivs(3, 7);
+    }
+
+    @Test
+    void manageRank_shouldGiveOnlyRightsThereAre_andFewToTheAcademy() {
+        when(ann.isClanLeader()).thenReturn(true);
+
+        ann(new ManageRankHandler(), new ManageRank(3, true, -1));
+        ann(new ManageRankHandler(), new ManageRank(9, true, -1));
+
+        verify(clan).setRankPrivs(3, ClanPrivileges.ALL.mask());
+        verify(clan).setRankPrivs(9, ClanPrivileges.MOST_OF_THE_ACADEMY.mask());
+    }
+
+    @Test
+    void questions_shouldBeAnswered_withoutARight() {
+        final PlayerAppearance appearance = mock(PlayerAppearance.class);
+        when(appearance.getTitleColor()).thenReturn(0xFF);
+        when(bob.getAppearance()).thenReturn(appearance);
+        final ClanPrivileges rights = only(ClanAccess.ACCESS_WAREHOUSE);
+        when(clan.getRankPrivs(6)).thenReturn(rights);
+        when(bobsMembership.getPowerGrade()).thenReturn(6);
+        when(bobsMembership.getApprenticeOrSponsorName()).thenReturn("Carol");
+
+        ann(new ManageRankHandler(), new ManageRank(6, false, 0));
+        ann(new ShowMemberRankHandler(), new ShowMemberRank("Bob"));
+        ann(new ShowMemberHandler(), new ShowMember("Bob"));
+
+        verify(ann).tell(new RankPrivilegesShown(5, rights.mask()));
+        verify(ann).tell(new MemberRankShown("Bob", 6, rights.mask()));
+        verify(ann)
+                .tell(ClanMemberShown.builder()
+                        .name("Bob")
+                        .titleColor(0xFF)
+                        .rank(6)
+                        .unitName("Wolves")
+                        .linkedName("Carol")
+                        .build());
+    }
+
+    /** Carol is where Bob goes, and takes his place. */
+    @ParameterizedTest(name = "right {0}, Bob from {1} to {2}, Carol in {3}: changes {4}")
+    @CsvSource({
+        "true, 0, 100, 100, true",
+        "false, 0, 100, 100, false",
+        "true, 0, 100, 0, false",
+        "true, 0, -1, -1, false",
+        "true, -1, 0, 0, false"
+    })
+    void exchange_shouldBeOneOutsideTheAcademy_withTheRight(
+            boolean right, int from, int to, int carolIn, boolean changes) {
+        when(ann.hasAccess(ClanAccess.MODIFY_RANKS)).thenReturn(right);
+        when(bobsMembership.getPledgeType()).thenReturn(from);
+        when(carolsMembership.getPledgeType()).thenReturn(carolIn);
+
+        ann(new ExchangeMembersHandler(), new ExchangeMembers("Bob", to, "Carol"));
+
+        verify(bobsMembership, times(changes ? 1 : 0)).setPledgeType(to);
+        verify(carolsMembership, times(changes ? 1 : 0)).setPledgeType(from);
+    }
+
+    @ParameterizedTest(name = "right {0}, Bob in {1}, Carol in {2}: linked {3}")
+    @CsvSource({
+        "true, -1, 0, true",
+        "true, 100, -1, true",
+        "false, -1, 0, false",
+        "true, 0, 100, false",
+        "true, -1, -1, false"
+    })
+    void sponsor_shouldLookAfterSomebodyOfTheAcademy(boolean right, int bobIn, int carolIn, boolean linked) {
+        when(ann.hasAccess(ClanAccess.DISMISS_MENTEE)).thenReturn(right);
+        when(bobsMembership.getPledgeType()).thenReturn(bobIn);
+        when(carolsMembership.getPledgeType()).thenReturn(carolIn);
+        final ClanMember apprentice = bobIn == ACADEMY ? bobsMembership : carolsMembership;
+        final ClanMember sponsor = bobIn == ACADEMY ? carolsMembership : bobsMembership;
+        final int apprenticeHandle = apprentice.getObjectId();
+        final int sponsorHandle = sponsor.getObjectId();
+
+        ann(new ChangeSponsorHandler(), new ChangeSponsor(true, "Bob", "Carol"));
+
+        verify(apprentice, times(linked ? 1 : 0)).setApprenticeAndSponsor(0, sponsorHandle);
+        verify(sponsor, times(linked ? 1 : 0)).setApprenticeAndSponsor(apprenticeHandle, 0);
+        final MessageShown message = MessageShown.builder(
+                        MessageKey.S2_HAS_BEEN_DESIGNATED_AS_THE_APPRENTICE_OF_CLAN_MEMBER_S1)
+                .text(sponsor.getName())
+                .text(apprentice.getName())
+                .build();
+        Stream.of(ann, bob, carol)
+                .forEach(told -> verify(told, times(linked ? 1 : 0)).tell(message));
+    }
+
+    @ParameterizedTest(name = "their own sponsor: {0}")
+    @ValueSource(booleans = {false, true})
+    void link_shouldEnd_onlyBetweenTheTwoItJoins(boolean own) {
+        annMay(ClanAccess.DISMISS_MENTEE);
+        final int carolsHandle = carolsMembership.getObjectId();
+        when(bobsMembership.getPledgeType()).thenReturn(ACADEMY);
+        when(bobsMembership.getSponsor()).thenReturn(own ? carolsHandle : carolsHandle + 1);
+
+        ann(new ChangeSponsorHandler(), new ChangeSponsor(false, "Bob", "Carol"));
+
+        verify(bobsMembership, times(own ? 1 : 0)).setApprenticeAndSponsor(0, 0);
+        verify(carolsMembership, times(own ? 1 : 0)).setApprenticeAndSponsor(0, 0);
+    }
+
+    @Test
+    void changes_shouldBeRefused_whenSentTooFast() {
+        annMay(ClanAccess.MODIFY_RANKS, ClanAccess.DISMISS_MENTEE);
+        when(ann.isClanLeader()).thenReturn(true);
+        final FloodProtectors none = mock(FloodProtectors.class);
+        when(ann.getClient().getFloodProtectors()).thenReturn(none);
+        when(carolsMembership.getPledgeType()).thenReturn(100);
+
+        ann(new SetMemberRankHandler(), new SetMemberRank("Bob", 3));
+        ann(new ManageRankHandler(), new ManageRank(3, true, 7));
+        ann(new ExchangeMembersHandler(), new ExchangeMembers("Bob", 100, "Carol"));
+        ann(new ChangeSponsorHandler(), new ChangeSponsor(true, "Bob", "Carol"));
+
+        verify(ann, times(4)).tell(ServerText.DOING_THAT_TOO_FAST);
+        verify(clan, never()).setRankPrivs(anyInt(), anyInt());
+        verify(bobsMembership, never()).setPowerGrade(anyInt());
+        verify(bobsMembership, never()).setPledgeType(anyInt());
+    }
+}

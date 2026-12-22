@@ -22,28 +22,20 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.clan.view.RankPrivilegesShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class ManagePledgePower extends ServerPacket {
-    private final int action;
-    private final Clan clan;
-    private final int rank;
-
-    public ManagePledgePower(Clan clan, int action, int rank) {
-        this.clan = clan;
-        this.action = action;
-        this.rank = rank;
-    }
+    private final RankPrivilegesShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
-        if (action == 1) {
-            ServerPackets.MANAGE_PLEDGE_POWER.writeId(this, buffer);
-            buffer.writeInt(0);
-            buffer.writeInt(0);
-            buffer.writeInt(clan.getRankPrivs(rank).mask());
-        }
+        ServerPackets.MANAGE_PLEDGE_POWER.writeId(this, buffer);
+        buffer.writeInt(0);
+        buffer.writeInt(0);
+        buffer.writeInt(event.privileges());
     }
 }

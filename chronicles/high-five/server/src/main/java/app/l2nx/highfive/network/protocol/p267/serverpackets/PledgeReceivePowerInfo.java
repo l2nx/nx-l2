@@ -19,25 +19,20 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.clan.view.MemberRankShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author -Wooden-
- */
+@RequiredArgsConstructor
 public class PledgeReceivePowerInfo extends ServerPacket {
-    private final ClanMember member;
-
-    public PledgeReceivePowerInfo(ClanMember member) {
-        this.member = member;
-    }
+    private final MemberRankShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PLEDGE_RECEIVE_POWER_INFO.writeId(this, buffer);
-        buffer.writeInt(member.getPowerGrade()); // power grade
-        buffer.writeString(member.getName());
-        buffer.writeInt(member.getClan().getRankPrivs(member.getPowerGrade()).mask()); // privileges
+        buffer.writeInt(event.rank());
+        buffer.writeString(event.memberName());
+        buffer.writeInt(event.privileges());
     }
 }
