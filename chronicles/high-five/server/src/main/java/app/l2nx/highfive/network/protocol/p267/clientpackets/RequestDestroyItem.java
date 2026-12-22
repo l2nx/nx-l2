@@ -38,6 +38,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.trade.PrivateStores;
 
 /**
  * @version $Revision: 1.7.2.4.2.6 $ $Date: 2005/03/27 15:29:30 $
@@ -77,7 +78,7 @@ public class RequestDestroyItem extends ClientPacket {
         }
 
         long count = this.count;
-        if (player.isProcessingTransaction() || player.isInStoreMode()) {
+        if (player.isProcessingTransaction() || PrivateStores.isOpen(player)) {
             player.sendPacket(
                     SystemMessageId
                             .WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);

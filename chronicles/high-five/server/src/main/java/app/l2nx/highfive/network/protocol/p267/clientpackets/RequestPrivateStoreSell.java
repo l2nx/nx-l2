@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.network.holders.RequestTrade;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.trade.PrivateStores;
 
 /**
  * @version $Revision: 1.2.2.1.2.4 $ $Date: 2005/03/27 15:29:30 $
@@ -101,7 +102,7 @@ public class RequestPrivateStoreSell extends ClientPacket {
             return;
         }
 
-        if (storePlayer.getPrivateStoreType() != PrivateStoreType.BUY) {
+        if (PrivateStores.kindOf(storePlayer) != PrivateStoreType.BUY) {
             return;
         }
 
@@ -126,7 +127,7 @@ public class RequestPrivateStoreSell extends ClientPacket {
         }
 
         if (storeList.getItemCount() == 0) {
-            storePlayer.setPrivateStoreType(PrivateStoreType.NONE);
+            PrivateStores.close(storePlayer);
             storePlayer.broadcastUserInfo();
         }
     }

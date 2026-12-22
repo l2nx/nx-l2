@@ -37,6 +37,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SendTradeRequest;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.trade.PrivateStores;
 
 /**
  * This packet manages the trade request.
@@ -133,7 +134,7 @@ public class TradeRequest extends ClientPacket {
             return;
         }
 
-        if (player.isInStoreMode() || partner.isInStoreMode()) {
+        if (PrivateStores.isOpen(player) || PrivateStores.isOpen(partner)) {
             player.sendPacket(
                     SystemMessageId
                             .WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);

@@ -28,7 +28,6 @@ import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -52,7 +51,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
-import app.l2nx.highfive.trade.BuffSales;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.lang.reflect.Field;
@@ -79,7 +77,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
@@ -617,24 +614,6 @@ class PlayerTest {
                     .reuseDelayMs(86_400_000)
                     .buffOrder(1)
                     .build();
-        }
-    }
-
-    @Nested
-    class SetPrivateStoreType {
-        @ParameterizedTest
-        @EnumSource(
-                value = PrivateStoreType.class,
-                names = {"NONE", "SELL", "PACKAGE_SELL", "MANUFACTURE"})
-        void setPrivateStoreType_shouldEndTheSaleOfBuffs_whateverComesNext(PrivateStoreType next) {
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
-                BuffSales.open(player);
-                player.setPrivateStoreType(next);
-                return BuffSales.isOpen(player);
-            });
-
-            assertThat(actual).isFalse();
         }
     }
 

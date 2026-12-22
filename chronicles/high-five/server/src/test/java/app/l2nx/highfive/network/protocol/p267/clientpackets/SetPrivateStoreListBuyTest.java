@@ -4,10 +4,9 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
@@ -20,6 +19,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.StatSet;
 import io.netty.buffer.ByteBuf;
@@ -63,7 +63,6 @@ class SetPrivateStoreListBuyTest {
         final AccessLevel accessLevel = mock(AccessLevel.class);
         when(accessLevel.allowTransaction()).thenReturn(true);
         when(player.getAccessLevel()).thenReturn(accessLevel);
-        when(player.canOpenPrivateStore()).thenReturn(true);
         when(player.getPrivateBuyStoreLimit()).thenReturn(10);
         when(player.getBuyList()).thenReturn(new TradeList(player));
         when(client.getPlayer()).thenReturn(player);
@@ -87,27 +86,37 @@ class SetPrivateStoreListBuyTest {
     class Run {
         @Test
         void run_shouldOpenTheStore_whenEveryTemplateIsListedOnce() {
-            WorldLoopExtension.runInPass(() -> send(STEM_ID, THREAD_ID));
+            final PrivateStoreType actual = storeAfter(STEM_ID, THREAD_ID);
 
-            verify(player).setPrivateStoreType(PrivateStoreType.BUY);
+            assertThat(actual).isEqualTo(PrivateStoreType.BUY);
         }
 
         // The client merges a repeated template in its list: a repeat is crafted input.
         @Test
         void run_shouldCloseTheStore_whenATemplateRepeats() {
-            WorldLoopExtension.runInPass(() -> send(STEM_ID, THREAD_ID, STEM_ID));
+            final PrivateStoreType actual = storeAfter(STEM_ID, THREAD_ID, STEM_ID);
 
-            verify(player).setPrivateStoreType(PrivateStoreType.NONE);
-            verify(player, never()).setPrivateStoreType(PrivateStoreType.BUY);
+            assertThat(actual).isEqualTo(PrivateStoreType.NONE);
         }
 
         @Test
         void run_shouldCloseTheStore_whenAPriceIsNegative() {
-            WorldLoopExtension.runInPass(() -> send(-1, new int[] {STEM_ID}));
+            final PrivateStoreType actual = WorldLoopExtension.callInPass(() -> {
+                PrivateStores.open(player, PrivateStoreType.BUY_MANAGE);
+                send(-1, new int[] {STEM_ID});
+                return PrivateStores.kindOf(player);
+            });
 
-            verify(player).setPrivateStoreType(PrivateStoreType.NONE);
-            verify(player, never()).setPrivateStoreType(PrivateStoreType.BUY);
+            assertThat(actual).isEqualTo(PrivateStoreType.NONE);
         }
+    }
+
+    private PrivateStoreType storeAfter(int... listed) {
+        return WorldLoopExtension.callInPass(() -> {
+            PrivateStores.open(player, PrivateStoreType.BUY_MANAGE);
+            send(listed);
+            return PrivateStores.kindOf(player);
+        });
     }
 
     private static EtcItem template(int itemTemplateId) {

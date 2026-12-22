@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fishing.FishingPlayers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
@@ -39,7 +40,6 @@ class DuelsTest {
 
     private static Player duelist(int id) {
         final Player player = WorldTestObjects.player(id);
-        when(player.getPrivateStoreType()).thenReturn(PrivateStoreType.NONE);
         when(player.getStatus()).thenReturn(mock(PlayerStatus.class));
         return player;
     }
@@ -151,7 +151,8 @@ class DuelsTest {
                             player -> when(player.isCursedWeaponEquipped()).thenReturn(true),
                             DuelRefusal.HOLDS_A_CURSED_WEAPON),
                     obstacle(
-                            player -> when(player.getPrivateStoreType()).thenReturn(PrivateStoreType.SELL),
+                            player -> WorldLoopExtension.runInPass(
+                                    () -> PrivateStores.open(player, PrivateStoreType.SELL)),
                             DuelRefusal.IN_A_PRIVATE_STORE),
                     obstacle(player -> when(player.isMounted()).thenReturn(true), DuelRefusal.RIDING),
                     obstacle(

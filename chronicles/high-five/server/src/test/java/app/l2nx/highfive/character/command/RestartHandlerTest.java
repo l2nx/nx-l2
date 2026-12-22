@@ -20,6 +20,7 @@ import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.RestartAnswered;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.PrivateStores;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -86,9 +88,10 @@ class RestartHandlerTest {
 
         @Test
         void handle_shouldRefuseWithoutCancellingTheAction_whenThePlayerTrades() {
-            when(player.isInStoreMode()).thenReturn(true);
-
-            WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
+            WorldLoopExtension.runInPass(() -> {
+                PrivateStores.open(player, PrivateStoreType.SELL);
+                handler.handle(player, Restart.INSTANCE);
+            });
 
             verify(playerPort).emit(RestartAnswered.REFUSED);
             verify(playerPort, never()).emit(ActionCancelled.INSTANCE);

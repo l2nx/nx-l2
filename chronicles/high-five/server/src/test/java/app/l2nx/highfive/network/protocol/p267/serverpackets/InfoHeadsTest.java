@@ -22,7 +22,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.NpcInfo;
@@ -218,7 +217,6 @@ class InfoHeadsTest {
         when(player.getRace()).thenReturn(Race.HUMAN);
         when(player.getTeam()).thenReturn(Team.NONE);
         when(player.getMountType()).thenReturn(MountType.NONE);
-        when(player.getPrivateStoreType()).thenReturn(PrivateStoreType.NONE);
         when(player.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
         when(player.getCubicIds()).thenReturn(new int[0]);
         when(player.getMovementSpeedMultiplier()).thenReturn(1.0);

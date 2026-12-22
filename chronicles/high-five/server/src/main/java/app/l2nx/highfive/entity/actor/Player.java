@@ -58,7 +58,6 @@ import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
@@ -295,8 +294,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberLis
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreListBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreListSell;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageListBuy;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageListSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
@@ -359,6 +356,7 @@ import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Vitality;
@@ -549,8 +547,6 @@ public class Player extends Playable {
     private final List<Item> keptPetItems = new ArrayList<>();
 
     private PlayerRefund refund;
-
-    private PrivateStoreType privateStoreType = PrivateStoreType.NONE;
 
     private TradeList activeTradeList;
 
@@ -1177,11 +1173,6 @@ public class Player extends Playable {
     public PlayerWarehouse getWarehouse() {
         WorldPartition.assertOwner();
         return warehouse;
-    }
-
-    public PrivateStoreType getPrivateStoreType() {
-        WorldPartition.assertOwner();
-        return privateStoreType;
     }
 
     public TradeList getActiveTradeList() {
@@ -1916,11 +1907,6 @@ public class Player extends Playable {
     public void setBaseClass(PlayerClass playerClass) {
         WorldPartition.assertOwner();
         baseClass = playerClass.getId();
-    }
-
-    public boolean isInStoreMode() {
-        WorldPartition.assertOwner();
-        return privateStoreType != PrivateStoreType.NONE;
     }
 
     // TODO: delete with the last script that reads a QuestState (#384).
@@ -2663,7 +2649,7 @@ public class Player extends Playable {
             return;
         }
 
-        if (sitting && !isInStoreMode() && !isAlikeDead()) {
+        if (sitting && !PrivateStores.isOpen(this) && !isAlikeDead()) {
             setSittingProgress(true);
             if (getEffectList().isAffected(EffectFlag.RELAXING)) {
                 stopEffects(EffectType.RELAXING);
@@ -3565,13 +3551,11 @@ public class Player extends Playable {
         if (target instanceof Player temp) {
             sendPacket(ActionFailed.STATIC_PACKET);
 
-            if ((temp.getPrivateStoreType() == PrivateStoreType.SELL)
-                    || (temp.getPrivateStoreType() == PrivateStoreType.PACKAGE_SELL)) {
-                sendPacket(new PrivateStoreListSell(this, temp));
-            } else if (temp.getPrivateStoreType() == PrivateStoreType.BUY) {
-                sendPacket(new PrivateStoreListBuy(this, temp));
-            } else if (temp.getPrivateStoreType() == PrivateStoreType.MANUFACTURE) {
-                sendPacket(new RecipeShopSellList(this, temp));
+            switch (PrivateStores.kindOf(temp)) {
+                case SELL, PACKAGE_SELL -> sendPacket(new PrivateStoreListSell(this, temp));
+                case BUY -> sendPacket(new PrivateStoreListBuy(this, temp));
+                case MANUFACTURE -> sendPacket(new RecipeShopSellList(this, temp));
+                default -> {}
             }
         } else {
             target.onAction(this);
@@ -3774,86 +3758,10 @@ public class Player extends Playable {
         setRecentFakeDeath(false);
     }
 
-    public boolean canOpenPrivateStore() {
-        WorldPartition.assertOwner();
-        if ((PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_NPC > 0)
-                || (PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_PLAYER > 0)) {
-            if (World.getFirstVisibleObject(
-                            this,
-                            Creature.class,
-                            creature -> (creature.getMinShopDistance() > 0)
-                                    && LocationUtil.checkIfInRange(creature.getMinShopDistance(), this, creature, true))
-                    != null) {
-                sendPacket(new SystemMessage(SystemMessageId.YOU_CANNOT_OPEN_A_PRIVATE_STORE_HERE));
-                return false;
-            }
-        }
-
-        return !isAlikeDead() && !inOlympiadMode && !isMounted() && !isInsideZone(ZoneId.NO_STORE) && !isCastingNow();
-    }
-
     @Override
     public int getMinShopDistance() {
         WorldPartition.assertOwner();
         return sitting ? PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_PLAYER : 0;
-    }
-
-    public void tryOpenPrivateBuyStore() {
-        WorldPartition.assertOwner();
-        if (canOpenPrivateStore()) {
-            if ((privateStoreType == PrivateStoreType.BUY) || (privateStoreType == PrivateStoreType.BUY_MANAGE)) {
-                setPrivateStoreType(PrivateStoreType.NONE);
-            }
-
-            if (privateStoreType == PrivateStoreType.NONE) {
-                if (sitting) {
-                    standUp();
-                }
-
-                setPrivateStoreType(PrivateStoreType.BUY_MANAGE);
-                sendPacket(new PrivateStoreManageListBuy(this));
-            }
-        } else {
-            if (isInsideZone(ZoneId.NO_STORE)) {
-                sendPacket(SystemMessageId.YOU_CANNOT_OPEN_A_PRIVATE_STORE_HERE);
-            }
-
-            sendPacket(ActionFailed.STATIC_PACKET);
-        }
-    }
-
-    public void tryOpenPrivateSellStore(boolean isPackageSale) {
-        WorldPartition.assertOwner();
-        if (canOpenPrivateStore()) {
-            if ((privateStoreType == PrivateStoreType.SELL)
-                    || (privateStoreType == PrivateStoreType.SELL_MANAGE)
-                    || (privateStoreType == PrivateStoreType.PACKAGE_SELL)) {
-                setPrivateStoreType(PrivateStoreType.NONE);
-            }
-
-            if (privateStoreType == PrivateStoreType.NONE) {
-                if (sitting) {
-                    standUp();
-                }
-
-                setPrivateStoreType(PrivateStoreType.SELL_MANAGE);
-                sendPacket(new PrivateStoreManageListSell(this, isPackageSale));
-            }
-        } else {
-            if ((privateStoreType != PrivateStoreType.NONE) && !isAlikeDead()) {
-                setPrivateStoreType(PrivateStoreType.NONE);
-                if (sitting) {
-                    standUp();
-                }
-                return;
-            }
-
-            if (isInsideZone(ZoneId.NO_STORE)) {
-                sendPacket(SystemMessageId.YOU_CANNOT_OPEN_A_PRIVATE_STORE_HERE);
-            }
-
-            sendPacket(ActionFailed.STATIC_PACKET);
-        }
     }
 
     @Override
@@ -4717,18 +4625,6 @@ public class Player extends Playable {
         }
 
         return buyList;
-    }
-
-    public void setPrivateStoreType(PrivateStoreType privateStoreType) {
-        WorldPartition.assertOwner();
-        this.privateStoreType = privateStoreType;
-        // Buffs are sold in the store that is open now: one that takes its place, or none, ends the sale.
-        BuffSales.close(this);
-        if (OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED
-                && (privateStoreType == PrivateStoreType.NONE)
-                && ((client == null) || client.isDetached())) {
-            Disconnection.of(this).storeAndDelete();
-        }
     }
 
     public void setClan(Clan clan) {
@@ -6032,7 +5928,7 @@ public class Player extends Playable {
         if (!isOfflineTrader()) {
             return Optional.empty();
         }
-        final String title = switch (privateStoreType) {
+        final String title = switch (PrivateStores.kindOf(this)) {
             case BUY -> getBuyList().getTitle();
             case MANUFACTURE -> Workshops.titleOf(this);
             default -> getSellList().getTitle();
@@ -6040,7 +5936,7 @@ public class Player extends Playable {
         return Optional.of(OfflineTrade.builder()
                 .characterId(characterId)
                 .startedAt(Instant.ofEpochMilli(offlineStartTime))
-                .storeType(BuffSales.isOpen(this) ? PrivateStoreType.SELL_BUFFS : privateStoreType)
+                .storeType(BuffSales.isOpen(this) ? PrivateStoreType.SELL_BUFFS : PrivateStores.kindOf(this))
                 .title(StringUtils.defaultIfEmpty(title, null))
                 .build());
     }
@@ -6052,7 +5948,7 @@ public class Player extends Playable {
         if (!isOfflineTrader()) {
             return rows;
         }
-        switch (privateStoreType) {
+        switch (PrivateStores.kindOf(this)) {
             case BUY -> {
                 for (TradeItem item : getBuyList().getItems()) {
                     rows.add(offlineTradeItem(null, item.getItem().getId(), item.getCount(), item.getPrice(), rows));
@@ -6081,7 +5977,7 @@ public class Player extends Playable {
     }
 
     private boolean isOfflineTrader() {
-        return (offlineStartTime != 0) && OfflineTraderTable.isStoreKept(privateStoreType);
+        return (offlineStartTime != 0) && OfflineTraderTable.isStoreKept(PrivateStores.kindOf(this));
     }
 
     private OfflineTradeItem offlineTradeItem(
@@ -9031,7 +8927,7 @@ public class Player extends Playable {
 
         sendRelationIfChanged(player);
 
-        switch (privateStoreType) {
+        switch (PrivateStores.kindOf(this)) {
             case SELL: {
                 player.sendPacket(new PrivateStoreMsgSell(this));
                 break;
@@ -9393,7 +9289,7 @@ public class Player extends Playable {
 
     public boolean canMakeSocialAction() {
         WorldPartition.assertOwner();
-        return (privateStoreType == PrivateStoreType.NONE)
+        return !PrivateStores.isOpen(this)
                 && (getActiveRequester() == null)
                 && !isAlikeDead()
                 && !isAllSkillsDisabled()

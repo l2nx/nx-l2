@@ -7,9 +7,9 @@ package app.l2nx.highfive.duel;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.trade.PrivateStores;
 
 /** The part of a player in a duel. The duel itself keeps its two sides. */
 public final class Duels {
@@ -113,7 +113,7 @@ public final class Duels {
         if (player.isCursedWeaponEquipped()) {
             return DuelRefusal.HOLDS_A_CURSED_WEAPON;
         }
-        if (player.getPrivateStoreType() != PrivateStoreType.NONE) {
+        if (PrivateStores.isOpen(player)) {
             return DuelRefusal.IN_A_PRIVATE_STORE;
         }
         if (player.isMounted() || player.isInBoat()) {

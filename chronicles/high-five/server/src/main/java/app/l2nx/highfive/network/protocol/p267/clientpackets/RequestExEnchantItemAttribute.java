@@ -36,6 +36,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAttributeEnchantResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.trade.PrivateStores;
 
 public class RequestExEnchantItemAttribute extends ClientPacket {
     private int objectId;
@@ -64,7 +65,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
             return;
         }
 
-        if (player.isInStoreMode()) {
+        if (PrivateStores.isOpen(player)) {
             player.sendPacket(
                     SystemMessageId.YOU_CANNOT_ADD_ELEMENTAL_POWER_WHILE_OPERATING_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
             EnchantWindows.closeStone(player);

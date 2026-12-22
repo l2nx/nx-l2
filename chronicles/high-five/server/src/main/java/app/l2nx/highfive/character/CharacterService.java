@@ -25,6 +25,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -157,7 +158,7 @@ public class CharacterService {
     private static void disconnectOfflineSession(int objectId) {
         if (OfflineTradeConfig.OFFLINE_DISCONNECT_SAME_ACCOUNT) {
             final Player player = World.getPlayer(objectId);
-            if ((player != null) && player.isInStoreMode()) {
+            if ((player != null) && PrivateStores.isOpen(player)) {
                 Disconnection.of(player).storeAndDelete();
                 return;
             }

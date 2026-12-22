@@ -23,6 +23,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
+import app.l2nx.highfive.trade.PrivateStores;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -107,6 +108,7 @@ class BadClientValuesTest {
     void workshop_shouldNotOpen_withANegativePrice() {
         final int maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;
         PlayerConfig.MAX_ITEM_IN_PACKET = 10;
+        WorldLoopExtension.runInPass(() -> PrivateStores.open(player, PrivateStoreType.BUY_MANAGE));
         try {
             send(
                     new RequestRecipeShopListSet(),
@@ -115,8 +117,8 @@ class BadClientValuesTest {
             PlayerConfig.MAX_ITEM_IN_PACKET = maxItemsInPacket;
         }
 
-        verify(player).setPrivateStoreType(PrivateStoreType.NONE);
-        verify(player, never()).setPrivateStoreType(PrivateStoreType.MANUFACTURE);
+        assertThat(WorldLoopExtension.callInPass(() -> PrivateStores.kindOf(player)))
+                .isEqualTo(PrivateStoreType.NONE);
     }
 
     @ParameterizedTest

@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.recipe.RecipeBooks;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.network.codec.PacketWriter;
@@ -133,7 +134,7 @@ public class GMViewCharacterInfo extends ServerPacket {
         buffer.writeInt(player.getClanCrestId()); // pledge crest id
         buffer.writeInt(player.getAllyId()); // ally id
         buffer.writeByte(player.getMountType().ordinal()); // mount type
-        buffer.writeByte(player.getPrivateStoreType().getId());
+        buffer.writeByte(PrivateStores.kindOf(player).getId());
         buffer.writeByte(RecipeBooks.dwarvenCraftLevelOf(player) > 0);
         buffer.writeInt(player.getPkKills());
         buffer.writeInt(player.getPvpKills());

@@ -35,6 +35,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageListBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.PrivateStores;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 
@@ -81,7 +82,7 @@ public class SetPrivateStoreListBuy extends ClientPacket {
         }
 
         if (items == null) {
-            player.setPrivateStoreType(PrivateStoreType.NONE);
+            PrivateStores.close(player);
             player.broadcastUserInfo();
             return;
         }
@@ -113,7 +114,7 @@ public class SetPrivateStoreListBuy extends ClientPacket {
             return;
         }
 
-        if (!player.canOpenPrivateStore()) {
+        if (!PrivateStores.mayOpen(player)) {
             player.sendPacket(new PrivateStoreManageListBuy(player));
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
@@ -161,7 +162,7 @@ public class SetPrivateStoreListBuy extends ClientPacket {
         }
 
         player.sitDown();
-        player.setPrivateStoreType(PrivateStoreType.BUY);
+        PrivateStores.open(player, PrivateStoreType.BUY);
         player.broadcastUserInfo();
         player.broadcastPacket(new PrivateStoreMsgBuy(player));
     }
