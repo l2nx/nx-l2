@@ -100,16 +100,19 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
             return;
         }
 
-        Boat boat;
-        if (player.isInBoat()) {
-            boat = player.getBoat();
-            if (boat.getObjectId() != boatId) {
-                boat = BoatManager.getInstance().getBoat(boatId);
-                player.setVehicle(boat);
+        if (!player.isInBoat() || (player.getBoat().getObjectId() != boatId)) {
+            // The client may walk on the deck before it says that it has boarded.
+            final Boat boat = BoatManager.getInstance().getBoat(boatId);
+            if (player.isTeleporting()
+                    || (boat == null)
+                    || boat.isMoving()
+                    || !boat.isNear(player.getX(), player.getY(), player.getZ())) {
+                player.sendPacket(ActionFailed.STATIC_PACKET);
+                return;
             }
-        } else {
-            boat = BoatManager.getInstance().getBoat(boatId);
+
             player.setVehicle(boat);
+            player.revalidateZone(true);
         }
 
         final Location pos = new Location(targetX, targetY, targetZ);

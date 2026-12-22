@@ -8040,6 +8040,19 @@ public class Player extends Playable {
         return (AirShip) vehicle;
     }
 
+    /** A boat is a peace zone for who is on board, but only as long as the player is there: asked, not counted. */
+    @Override
+    public boolean isInsideZone(ZoneId zone) {
+        WorldPartition.assertOwner();
+        if ((vehicle != null)
+                && ((zone == ZoneId.PEACE) || (zone == ZoneId.PVP))
+                && vehicle.isBoat()
+                && vehicle.isWith(this)) {
+            return zone == ZoneId.PEACE;
+        }
+        return super.isInsideZone(zone);
+    }
+
     public void setVehicle(Vehicle v) {
         WorldPartition.assertOwner();
         if ((v == null) && (vehicle != null)) {
@@ -8801,7 +8814,7 @@ public class Player extends Playable {
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        if (isInBoat()) {
+        if (isInBoat() && vehicle.isWith(this)) {
             setXYZ(getBoat().getLocation());
             player.sendPacket(new CharInfo(this, isInvisible() && player.isGM()));
             player.sendPacket(new ExBrExtraUserInfo(this));
