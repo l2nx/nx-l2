@@ -1,0 +1,60 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.message;
+
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.model.RadarMarkers;
+import app.l2nx.highfive.message.model.RadarMarkers.Marker;
+import app.l2nx.highfive.message.view.RadarChanged;
+import app.l2nx.highfive.message.view.RadarChanged.Change;
+
+/** Shows a player the way to places. */
+public final class Radar {
+    private Radar() {}
+
+    public static void mark(Player player, int x, int y, int z) {
+        RadarMarkers marked = RadarMarkers.KEY.get(player);
+        if (marked == null) {
+            marked = new RadarMarkers();
+            RadarMarkers.KEY.attach(player, marked);
+        }
+
+        final Marker marker = Marker.builder().x(x).y(y).z(z).build();
+        marked.getMarkers().add(marker);
+        show(player, Change.FLAGS_REMOVED, marker);
+        show(player, Change.ARROW_SHOWN, marker);
+    }
+
+    /** The client is told in any case, also of a place that was never marked. */
+    public static void unmark(Player player, int x, int y, int z) {
+        final Marker marker = Marker.builder().x(x).y(y).z(z).build();
+        final RadarMarkers marked = RadarMarkers.KEY.get(player);
+        if (marked != null) {
+            marked.getMarkers().remove(marker);
+            if (marked.getMarkers().isEmpty()) {
+                RadarMarkers.KEY.detach(player);
+            }
+        }
+        show(player, Change.ARROW_REMOVED, marker);
+    }
+
+    public static void clear(Player player) {
+        final RadarMarkers marked = RadarMarkers.KEY.get(player);
+        if (marked != null) {
+            RadarMarkers.KEY.detach(player);
+            marked.getMarkers().forEach(marker -> show(player, Change.FLAGS_REMOVED, marker));
+        }
+    }
+
+    private static void show(Player player, Change change, Marker marker) {
+        player.getPort()
+                .emit(RadarChanged.builder()
+                        .change(change)
+                        .x(marker.x())
+                        .y(marker.y())
+                        .z(marker.z())
+                        .build());
+    }
+}

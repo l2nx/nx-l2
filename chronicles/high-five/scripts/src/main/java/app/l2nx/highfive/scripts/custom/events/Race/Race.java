@@ -33,6 +33,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.util.LinkedHashSet;
@@ -194,7 +195,7 @@ public class Race extends Event {
                             "Race started! Go find Finish NPC as fast as you can... He is located near "
                                     + locations[location]);
                     transformPlayer(player);
-                    player.getRadar().addMarker(randspawn[0], randspawn[1], randspawn[2]);
+                    Radar.mark(player, randspawn[0], randspawn[1], randspawn[2]);
                 } else {
                     sendMessage(
                             player, "I told you stay near me right? Distance was too high, you are excluded from race");
@@ -290,7 +291,7 @@ public class Race extends Event {
             player.untransform();
             return null;
         } else if (event.equalsIgnoreCase("showfinish")) {
-            player.getRadar().addMarker(randspawn[0], randspawn[1], randspawn[2]);
+            Radar.mark(player, randspawn[0], randspawn[1], randspawn[2]);
             return null;
         } else if (event.equalsIgnoreCase("signup")) {
             if (players.contains(player)) {

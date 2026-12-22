@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -291,8 +292,8 @@ public class Q00064_CertifiedBerserker extends Quest {
                     if (memoState == 6) {
                         qs.setMemoState(7);
                         qs.setCond(9, true);
-                        player.getRadar().addMarker(27956, 106003, -3831);
-                        player.getRadar().addMarker(50568, 152408, -2656);
+                        Radar.mark(player, 27956, 106003, -3831);
+                        Radar.mark(player, 50568, 152408, -2656);
                         htmltext = "32200-01.html";
                     } else if (memoState == 7) {
                         if (!hasQuestItems(player, REPORT_EAST, REPORT_NORTH)) {

@@ -30,6 +30,7 @@ class P557AdapterCompletenessTest {
             "MailSent",
             "MailStateChanged",
             "MailableItems",
+            "RadarChanged",
             "ReceivedMailList",
             "ReceivedMailOpened",
             "SentMailList",
