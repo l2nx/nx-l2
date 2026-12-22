@@ -5,16 +5,27 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
+import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
 
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.replication.view.FenceShown;
+import app.l2nx.highfive.replication.view.HealthShown;
+import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
+import app.l2nx.highfive.world.view.ClanCrests;
+import app.l2nx.highfive.world.view.NpcLooksView;
+import app.l2nx.highfive.world.view.SpeedView;
+import app.l2nx.highfive.world.view.VitalsView;
+import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate.Attribute;
 import app.l2nx.protocol.game.p557.wire.SDeleteObject;
 import app.l2nx.protocol.game.p557.wire.SEventTrigger;
 import app.l2nx.protocol.game.p557.wire.SExColosseumFenceInfo;
+import app.l2nx.protocol.game.p557.wire.SNpcInfo;
+import app.l2nx.protocol.game.p557.wire.SServerObjectInfo;
 import app.l2nx.protocol.game.p557.wire.SStaticObjectInfo;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -23,6 +34,9 @@ import org.springframework.stereotype.Component;
 final class ReplicationMappers implements P557Table {
     private static final int SIGN_OR_THRONE = 0;
     private static final int DOOR = 1;
+    private static final int IN_WATER = 1;
+    private static final int IN_FLIGHT = 2;
+    private static final int NPC_FRAME = 160;
 
     @Override
     public List<ViewMapping<?>> rows() {
@@ -37,6 +51,16 @@ final class ReplicationMappers implements P557Table {
                                 .type(SIGN_OR_THRONE)
                                 .targetable(true)
                                 .meshIndex(event.meshIndex())
+                                .build()),
+                shared(NpcShown.class, event -> event.looks().immobile() ? immobile(event) : npc(event))
+                        .sizeHint(NPC_FRAME),
+                shared(
+                        HealthShown.class,
+                        event -> SStatusUpdate.builder()
+                                .objectId(event.handle())
+                                .attributes(List.of(
+                                        new Attribute(SStatusUpdate.MAX_HP, event.maxHp()),
+                                        new Attribute(SStatusUpdate.CUR_HP, event.hp())))
                                 .build()),
                 shared(FenceShown.class, ReplicationMappers::fence),
                 shared(EmitterSwitched.class, event -> new SEventTrigger(event.emitter(), event.on())));
@@ -55,6 +79,77 @@ final class ReplicationMappers implements P557Table {
                 .maxHp(event.maxHp())
                 .showHp(event.showHp())
                 .damage(event.damage())
+                .build();
+    }
+
+    private static Object npc(NpcShown event) {
+        final NpcLooksView looks = event.looks();
+        final SpeedView speed = event.speed();
+        final VitalsView vitals = event.vitals();
+        return SNpcInfo.builder()
+                .objectId(event.handle())
+                .summoned(looks.summoned())
+                .attackable(event.attackable())
+                .title(looks.title())
+                .npcId(looks.displayId())
+                .x(event.place().x())
+                .y(event.place().y())
+                .z(event.place().z())
+                .heading(event.place().heading())
+                .attackSpeed(speed.attackSpeed())
+                .castSpeed(speed.castSpeed())
+                .movementMultiplier(speed.movementMultiplier())
+                .attackSpeedMultiplier(speed.attackMultiplier())
+                .rightHandItemId(zeroIfNull(looks.rightHand()))
+                .leftHandItemId(zeroIfNull(looks.leftHand()))
+                .dead(vitals.looksDead())
+                .running(speed.running())
+                .waterOrFlight(speed.inWater() ? IN_WATER : speed.flying() ? IN_FLIGHT : 0)
+                .team(looks.team().getId())
+                .weaponEnchant(looks.enchantEffect())
+                .displayEffect(looks.displayEffect())
+                .hp((long) vitals.hp())
+                .mp((int) vitals.mp())
+                .maxHp(vitals.maxHp())
+                .maxMp(vitals.maxMp())
+                .name(looks.name())
+                .pvpFlag(looks.pvpFlag())
+                .reputation(-looks.karma())
+                .clan(clan(looks.crests()))
+                .inCombat(event.activity().inCombat())
+                .targetable(looks.targetable())
+                .nameShown(looks.nameShown())
+                .visualEffectIds(P557Effects.ids(looks.visualEffects(), looks.specialVisualEffects(), 0))
+                .build();
+    }
+
+    private static SNpcInfo.Clan clan(ClanCrests crests) {
+        return crests == null
+                ? null
+                : SNpcInfo.Clan.builder()
+                        .clanId(crests.clanId())
+                        .crestId(zeroIfNull(crests.crestId()))
+                        .largeCrestId(zeroIfNull(crests.largeCrestId()))
+                        .allianceId(zeroIfNull(crests.allianceId()))
+                        .allianceCrestId(zeroIfNull(crests.allianceCrestId()))
+                        .build();
+    }
+
+    private static Object immobile(NpcShown event) {
+        final NpcLooksView looks = event.looks();
+        return SServerObjectInfo.builder()
+                .objectId(event.handle())
+                .npcId(looks.displayId())
+                .name(looks.name())
+                .attackable(event.attackable())
+                .x(event.place().x())
+                .y(event.place().y())
+                .z(event.place().z())
+                .heading(event.place().heading())
+                .collisionRadius(looks.collisionRadius())
+                .collisionHeight(looks.collisionHeight())
+                .hp(event.attackable() ? (int) event.vitals().hp() : 0)
+                .maxHp(event.attackable() ? event.vitals().maxHp() : 0)
                 .build();
     }
 

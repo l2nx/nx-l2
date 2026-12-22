@@ -5,14 +5,28 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
+import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.FenceShown;
+import app.l2nx.highfive.replication.view.HealthShown;
+import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
+import app.l2nx.highfive.world.view.ClanCrests;
+import app.l2nx.highfive.world.view.NpcLooksView;
+import app.l2nx.highfive.world.view.PlaceView;
+import app.l2nx.highfive.world.view.SpeedView;
+import app.l2nx.highfive.world.view.VitalsView;
+import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate.Attribute;
 import app.l2nx.protocol.game.p557.wire.SExColosseumFenceInfo;
+import app.l2nx.protocol.game.p557.wire.SNpcInfo;
+import app.l2nx.protocol.game.p557.wire.SServerObjectInfo;
 import app.l2nx.protocol.game.p557.wire.SStaticObjectInfo;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -86,5 +100,111 @@ class ReplicationMappersTest {
 
         assertThat(packet(FENCE))
                 .isEqualTo(List.of(layer, layer.toBuilder().objectId(6).build()));
+    }
+
+    @Test
+    void npc_shouldCarryWhatEverybodySeesOfIt() {
+        final SNpcInfo actual = (SNpcInfo) packet(npc(false));
+
+        assertThat(actual)
+                .isEqualTo(SNpcInfo.builder()
+                        .objectId(7)
+                        .attackable(true)
+                        .npcId(20_120)
+                        .x(1)
+                        .y(-2)
+                        .z(3)
+                        .heading(4)
+                        .attackSpeed(278)
+                        .castSpeed(333)
+                        .movementMultiplier(1.1)
+                        .attackSpeedMultiplier(1.2)
+                        .rightHandItemId(15)
+                        .running(true)
+                        .waterOrFlight(2)
+                        .team(2)
+                        .hp(62)
+                        .mp(44)
+                        .maxHp(100)
+                        .maxMp(50)
+                        .reputation(-240)
+                        .clan(SNpcInfo.Clan.builder().clanId(5).crestId(6).build())
+                        .inCombat(true)
+                        .nameShown(true)
+                        .visualEffectIds(List.of(2, 33))
+                        .build());
+    }
+
+    @Test
+    void npc_shouldHaveAPacketOfItsOwn_whenItNeverMoves() {
+        assertThat(packet(npc(true)))
+                .isEqualTo(SServerObjectInfo.builder()
+                        .objectId(7)
+                        .npcId(20_120)
+                        .attackable(true)
+                        .x(1)
+                        .y(-2)
+                        .z(3)
+                        .heading(4)
+                        .collisionRadius(9.5)
+                        .collisionHeight(24.25)
+                        .hp(62)
+                        .maxHp(100)
+                        .build());
+    }
+
+    @Test
+    void health_shouldBeNobodysDoing() {
+        assertThat(packet(new HealthShown(7, 62, 100)))
+                .isEqualTo(SStatusUpdate.builder()
+                        .objectId(7)
+                        .attributes(List.of(
+                                new Attribute(SStatusUpdate.MAX_HP, 100), new Attribute(SStatusUpdate.CUR_HP, 62)))
+                        .build());
+    }
+
+    private static NpcShown npc(boolean immobile) {
+        final PlaceView place = mock(PlaceView.class);
+        when(place.x()).thenReturn(1);
+        when(place.y()).thenReturn(-2);
+        when(place.z()).thenReturn(3);
+        when(place.heading()).thenReturn(4);
+        final SpeedView speed = mock(SpeedView.class);
+        when(speed.attackSpeed()).thenReturn(278);
+        when(speed.castSpeed()).thenReturn(333);
+        when(speed.movementMultiplier()).thenReturn(1.1);
+        when(speed.attackMultiplier()).thenReturn(1.2);
+        when(speed.running()).thenReturn(true);
+        when(speed.flying()).thenReturn(true);
+        final VitalsView vitals = mock(VitalsView.class);
+        when(vitals.hp()).thenReturn(62.9);
+        when(vitals.mp()).thenReturn(44.0);
+        when(vitals.maxHp()).thenReturn(100);
+        when(vitals.maxMp()).thenReturn(50);
+        final NpcLooksView looks = mock(NpcLooksView.class);
+        when(looks.displayId()).thenReturn(20_120);
+        when(looks.name()).thenReturn(null);
+        when(looks.title()).thenReturn(null);
+        when(looks.collisionRadius()).thenReturn(9.5);
+        when(looks.collisionHeight()).thenReturn(24.25);
+        when(looks.rightHand()).thenReturn(15);
+        when(looks.leftHand()).thenReturn(null);
+        when(looks.visualEffects()).thenReturn(2);
+        when(looks.specialVisualEffects()).thenReturn(1);
+        when(looks.karma()).thenReturn(240);
+        when(looks.team()).thenReturn(Team.RED);
+        when(looks.crests())
+                .thenReturn(ClanCrests.builder().clanId(5).crestId(6).build());
+        when(looks.nameShown()).thenReturn(true);
+        when(looks.immobile()).thenReturn(immobile);
+        return NpcShown.builder()
+                .handle(7)
+                .attackable(true)
+                .place(place)
+                .speed(speed)
+                .vitals(vitals)
+                .looks(looks)
+                .activity(() -> true)
+                .build();
     }
 }
