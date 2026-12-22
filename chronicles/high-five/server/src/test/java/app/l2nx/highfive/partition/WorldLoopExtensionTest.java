@@ -5,9 +5,12 @@
 package app.l2nx.highfive.partition;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -94,6 +97,15 @@ class WorldLoopExtensionTest {
             WorldLoopExtension.runInPass(() -> world.addSystem("probe", Duration.ofMillis(1), (loop, now) -> {}));
 
             assertThat(WorldPartition.loop()).isSameAs(world);
+        }
+
+        /** The ids begin anew with each test, so the object of an earlier one was found instead of its own. */
+        @RepeatedTest(2)
+        void perTest_shouldBeginWithAnEmptyWorld() {
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(World.getVisibleObjects()).isEmpty();
+                World.addObject(mock(WorldObject.class));
+            });
         }
     }
 }
