@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -46,11 +47,15 @@ import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.UnpooledByteBufAllocator;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.lang.reflect.Field;
@@ -78,6 +83,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 // A real Player needs the static data and the database; a mock running the real methods has its constructor and field
@@ -115,7 +121,6 @@ class PlayerTest {
                     Named.of("addFriend", p -> p.addFriend(1)),
                     Named.of("getSubClasses", Player::getSubClasses),
                     Named.of("getSubClass", p -> p.getSubClass(1)),
-                    Named.of("getAutoSoulShot", Player::getAutoSoulShot),
                     Named.of("hasAutoSoulShot", p -> p.hasAutoSoulShot(1835)),
                     Named.of("getCubicIds", Player::getCubicIds),
                     Named.of("getCharges", Player::getCharges));
@@ -219,7 +224,7 @@ class PlayerTest {
             });
 
             assertThat(actual).containsExactly(true, false);
-            verify(player).sendPacket(any(ExAutoSoulShot.class));
+            assertThat(shotPackets()).containsExactly(bytes(new ExAutoSoulShot(1835, 0)));
         }
 
         @Test
@@ -233,7 +238,23 @@ class PlayerTest {
                 player.showAutoSoulShots();
             });
 
-            verify(player, times(2)).sendPacket(any(ExAutoSoulShot.class));
+            assertThat(shotPackets())
+                    .containsExactly(bytes(new ExAutoSoulShot(1835, 1)), bytes(new ExAutoSoulShot(2509, 1)));
+        }
+
+        private List<String> shotPackets() {
+            final ArgumentCaptor<ServerPacket> sent = ArgumentCaptor.forClass(ServerPacket.class);
+            verify(player, atLeast(0)).sendPacket(sent.capture());
+            return sent.getAllValues().stream().map(this::bytes).toList();
+        }
+
+        private String bytes(ServerPacket packet) {
+            final ByteBuf frame = packet.serialize(mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT);
+            try {
+                return ByteBufUtil.hexDump(frame);
+            } finally {
+                frame.release();
+            }
         }
 
         @Test
