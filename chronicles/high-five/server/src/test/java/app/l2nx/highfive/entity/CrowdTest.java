@@ -26,6 +26,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @ResourceLock(WorldLoopExtension.LOCK)
 class CrowdTest {
     private final Viewers viewers = new Viewers();
+    private final Player shown = mock(Player.class);
     private final Player near = viewer(0);
     private final Player far = viewer(1);
 
@@ -34,7 +35,7 @@ class CrowdTest {
         inPass(() -> {
             viewers.add(near, null);
             viewers.add(far, null);
-            viewers.becomeCrowd();
+            viewers.becomeCrowd(shown);
         });
     }
 
@@ -58,23 +59,36 @@ class CrowdTest {
         });
     }
 
+    /** Everybody is sent it, so nobody is behind any more. */
     @Test
-    void appearanceSentToAll_shouldLeaveNobodyBehind() {
+    void changeShape_shouldLeaveNobodyBehind() {
         inPass(() -> {
             viewers.crowd().choose(List.of(near));
             viewers.crowd().appearanceSentToWhole();
+            when(shown.getTransformationDisplayId()).thenReturn(5);
 
-            viewers.crowd().appearanceSentToAll();
+            viewers.crowd().changeShape(shown);
 
             assertThat(viewers.crowd().catchUp(far)).isFalse();
+        });
+    }
+
+    /** The port of a group is made for a broadcast: a new one each time would be garbage by the megabyte. */
+    @Test
+    void choose_shouldKeepTheGroups_whenTheSameAreChosenAgain() {
+        inPass(() -> {
+            viewers.crowd().choose(List.of(near, far));
+            final List<ClientPort> before = wholePorts();
+
+            viewers.crowd().choose(List.of(far, near));
+
+            assertThat(wholePorts()).containsExactlyElementsOf(before);
         });
     }
 
     @Test
     void changeShape_shouldBeTrueForATransformationAndAMount_notForTheSameShapeAgain() {
         inPass(() -> {
-            final Player shown = mock(Player.class);
-            viewers.crowd().changeShape(shown);
             assertThat(viewers.crowd().changeShape(shown)).isFalse();
 
             when(shown.getTransformationDisplayId()).thenReturn(5);
@@ -105,8 +119,9 @@ class CrowdTest {
             viewers.crowd().choose(List.of(near));
             assertThat(viewers.crowd().isFar(far)).isTrue();
 
-            viewers.crowd().showWholeTo(far);
-            viewers.crowd().showWholeTo(far);
+            viewers.crowd().appearanceSentToWhole();
+            assertThat(viewers.crowd().showWholeTo(far)).as("missed a change").isTrue();
+            assertThat(viewers.crowd().showWholeTo(far)).as("told already").isFalse();
             assertThat(viewers.crowd().isFar(far)).isFalse();
             assertThat(wholePorts()).containsExactlyInAnyOrder(near.getPort(), far.getPort());
 

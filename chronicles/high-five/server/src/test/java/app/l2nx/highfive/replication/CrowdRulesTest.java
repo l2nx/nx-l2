@@ -23,7 +23,9 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.CrowdEvent.Kind;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -112,13 +114,11 @@ class CrowdRulesTest {
     void showWhole_shouldSendTheAppearance_onlyWhenTheFarViewerMissedIt() {
         final Player viewer = mock(Player.class);
         when(player.crowd()).thenReturn(crowd);
-        when(crowd.isFar(viewer)).thenReturn(true);
 
         WorldLoopExtension.runInPass(() -> Replication.showWhole(player, viewer));
-        verify(crowd).showWholeTo(viewer);
         verify(player, never()).sendInfo(viewer);
 
-        when(crowd.catchUp(viewer)).thenReturn(true);
+        when(crowd.showWholeTo(viewer)).thenReturn(true);
         WorldLoopExtension.runInPass(() -> Replication.showWhole(player, viewer));
         verify(player).sendInfo(viewer);
     }
@@ -131,7 +131,6 @@ class CrowdRulesTest {
         when(player.hasSummon()).thenReturn(true);
         when(player.getSummon()).thenReturn(summon);
         when(summon.crowd()).thenReturn(ofTheSummon);
-        when(ofTheSummon.isFar(viewer)).thenReturn(true);
 
         WorldLoopExtension.runInPass(() -> Replication.showWhole(player, viewer));
 
@@ -170,6 +169,28 @@ class CrowdRulesTest {
                 () -> Replication.toFarTargets(player, List.of(near, far, itsSummon), reached::add));
 
         assertThat(reached).containsExactly(far);
+    }
+
+    @Test
+    void toLastFarTargets_shouldReachThoseTheCastWasAimedAt_alsoAfterARechargeOfShots() {
+        final Player far = mock(Player.class);
+        when(far.controller()).thenReturn(far);
+        final Set<Player> aimedAt = new HashSet<>();
+        when(player.crowd()).thenReturn(crowd);
+        when(player.controller()).thenReturn(player);
+        when(crowd.isFar(far)).thenReturn(true);
+        doAnswer(call -> aimedAt.addAll(call.getArgument(0))).when(crowd).aimedAt(any());
+        when(crowd.aimedAt()).thenReturn(aimedAt);
+        final List<Player> reached = new ArrayList<>();
+
+        WorldLoopExtension.runInPass(() -> {
+            Replication.toFarTargets(player, List.of(far), _ -> {});
+            Replication.toFarTargets(player, List.of(player), _ -> {});
+            Replication.toLastFarTargets(player, reached::add);
+        });
+
+        assertThat(reached).containsExactly(far);
+        verify(crowd, times(1)).aimedAt(any());
     }
 
     private List<ClientPort> reached(Kind kind) {

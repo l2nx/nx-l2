@@ -53,12 +53,12 @@ the near one, but not the same few for every shown player. A setting above the n
 
 ### Requirement: The near viewers are chosen again
 
-The server SHALL choose the near viewers of a player again at least every 2 seconds, by default (setting `l2nx.replication.crowd.near-refresh`), by the distances at that moment.
+The server SHALL choose the near viewers of a player again every 2 seconds, by default (setting `l2nx.replication.crowd.near-refresh`), by where everybody stood at most half a second before. Under load a choice may come later.
 
 #### Scenario: A viewer walks up
 
 - **WHEN** a far viewer walks to a place among the 400 nearest
-- **THEN** it sees the player whole within 2 seconds
+- **THEN** it sees the player whole within 3 seconds
 - **AND** it gets none of the hits and casts it has missed
 
 ### Requirement: A far viewer is not shown the fight of strangers
@@ -155,7 +155,7 @@ combat stance. Attacks from before the player was in a crowd do not count. It en
 ### Requirement: Whole at any distance: what is aimed at the viewer
 
 The server SHALL send a far viewer each hit and cast that is aimed at it, and each cast on an area it stands in, whoever it comes from. Whom an area reaches is what the server
-finds at the start of the cast.
+finds at the start of the cast, and nobody else is hit by it. A far viewer that has got the start of a cast gets its cancel too.
 
 #### Scenario: A far healer
 

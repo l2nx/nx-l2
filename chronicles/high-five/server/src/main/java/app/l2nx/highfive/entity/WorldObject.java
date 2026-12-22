@@ -179,7 +179,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     /** Only for an object that has viewers. */
     public Crowd becomeCrowd() {
         WorldPartition.assertOwner();
-        viewers.becomeCrowd();
+        viewers.becomeCrowd(this);
         return viewers.crowd();
     }
 
@@ -790,6 +790,10 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     public void broadcastInfo() {
         WorldPartition.assertOwner();
         forEachViewer(this::sendInfo);
+        final Crowd crowd = crowd();
+        if (crowd != null) {
+            crowd.appearanceSentToAll();
+        }
     }
 
     public boolean isInWorldWith(WorldObject other) {

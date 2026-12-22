@@ -100,11 +100,7 @@ public final class Replication {
 
     private static void showOneWhole(Creature shown, Player viewer) {
         final Crowd crowd = shown.crowd();
-        if (crowd == null || !crowd.isFar(viewer)) {
-            return;
-        }
-        crowd.showWholeTo(viewer);
-        if (crowd.catchUp(viewer)) {
+        if (crowd != null && crowd.showWholeTo(viewer)) {
             shown.sendInfo(viewer);
         }
     }
@@ -136,7 +132,24 @@ public final class Replication {
                 far.add(viewer);
             }
         }
-        far.forEach(send);
+        // A recharge of shots in the middle of the cast aims at nobody.
+        if (!far.isEmpty()) {
+            crowd.aimedAt(far);
+            far.forEach(send);
+        }
+    }
+
+    /** The end of a cast, for the far targets that have seen it begin. */
+    public static void toLastFarTargets(Creature caster, Consumer<Player> send) {
+        WorldPartition.assertOwner();
+        final Crowd crowd = caster.crowd();
+        if (crowd != null) {
+            crowd.aimedAt().forEach(viewer -> {
+                if (crowd.isFar(viewer)) {
+                    send.accept(viewer);
+                }
+            });
+        }
     }
 
     private static StateReplication current() {

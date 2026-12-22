@@ -15,12 +15,14 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
@@ -45,7 +47,10 @@ class CrowdReplicationTest {
     private final Player shown = player(1, 0);
     private final Player near = player(2, 10);
     private final Player far = player(3, 2_000);
+    private final List<String> sent = new ArrayList<>();
     private Crowd current;
+    private long nanos;
+    private long nanosPerLook;
 
     @BeforeEach
     void aCrowdSeesThePlayer(Loop world) {
@@ -73,7 +78,7 @@ class CrowdReplicationTest {
                 CrowdProperties.builder().nearViewers(1).nearRefresh(REFRESH).build();
         WorldLoopExtension.runInPass(() -> {
             List.of(shown, near, far).forEach(World::addObject);
-            new CrowdReplication(properties, () -> 0).install(world);
+            new CrowdReplication(properties, () -> nanos += nanosPerLook, this::sent).install(world);
         });
     }
 
@@ -100,22 +105,20 @@ class CrowdReplicationTest {
         WorldLoopExtension.passAfter(CrowdReplication.ROUND);
         WorldLoopExtension.passAfter(REFRESH);
 
-        verify(shown).sendInfo(near);
-        verify(shown, never()).sendInfo(far);
+        assertThat(sent).containsExactly("1 to [2]");
     }
 
     /** From then on everybody gets every change, so nobody may stay behind. */
     @Test
-    void look_shouldBringEveryViewerUpToDate_whenTheCrowdIsOver() {
+    void serve_shouldBringEveryViewerUpToDate_whenTheCrowdIsOver() {
         WorldLoopExtension.passAfter(CrowdReplication.ROUND);
         when(crowd.catchUp(far)).thenReturn(true);
         when(shown.viewerCount()).thenReturn(1);
 
-        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        WorldLoopExtension.passAfter(REFRESH);
 
         assertThat(current).isNull();
-        verify(shown).sendInfo(far);
-        verify(shown, never()).sendInfo(near);
+        assertThat(sent).containsExactly("1 to [3]");
     }
 
     @Test
@@ -155,6 +158,38 @@ class CrowdReplicationTest {
         WorldLoopExtension.passAfter(REFRESH);
 
         assertThat(chosen).containsExactlyInAnyOrder(shown, near);
+    }
+
+    /** A crowd that forms or breaks up at once: thousands are due together, and nobody's HP may wait for them. */
+    @Test
+    void choose_shouldLeaveTheRestToTheNextPass_whenTheBudgetIsUsedUp(Loop world) {
+        final Player second = player(5, 20);
+        final Crowd ofTheSecond = mock(Crowd.class);
+        when(second.viewerCount()).thenReturn(2);
+        when(second.getStatus()).thenReturn(mock(PlayerStatus.class));
+        doAnswer(_ -> {
+                    when(second.crowd()).thenReturn(ofTheSecond);
+                    return ofTheSecond;
+                })
+                .when(second)
+                .becomeCrowd();
+        WorldLoopExtension.runInPass(() -> World.addObject(second));
+        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        nanosPerLook = Duration.ofMillis(1).toNanos();
+
+        // Both are due by now, 1 and 5 ms after they were found.
+        WorldLoopExtension.passAfter(Duration.ofMillis(5));
+        assertThat(choices).hasSize(1);
+        verify(ofTheSecond, never()).choose(any());
+
+        WorldLoopExtension.passAfter(Duration.ofMillis(1));
+        verify(ofTheSecond).choose(any());
+        WorldLoopExtension.runInPass(() -> World.removeObject(second));
+    }
+
+    private void sent(Creature creature, Collection<Player> behind) {
+        sent.add(creature.getObjectId() + " to "
+                + behind.stream().map(Player::getObjectId).toList());
     }
 
     private static Player player(int objectId, int x) {

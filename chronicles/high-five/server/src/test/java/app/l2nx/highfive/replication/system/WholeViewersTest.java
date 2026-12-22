@@ -64,14 +64,14 @@ class WholeViewersTest {
 
     @Test
     void choose_shouldLeaveOutAFarViewer_whenNothingLinksThem() {
-        assertThat(chosen(NOW)).containsExactly(near);
+        assertThat(chosen()).containsExactly(near);
     }
 
     @Test
     void choose_shouldAddWhoSelectedThePlayer() {
         selecting = Set.of(far);
 
-        assertThat(chosen(NOW)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen()).containsExactlyInAnyOrder(near, far);
     }
 
     @Test
@@ -80,14 +80,14 @@ class WholeViewersTest {
         when(party.getMembers()).thenReturn(List.of(shown, far));
         when(shown.getParty()).thenReturn(party);
 
-        assertThat(chosen(NOW)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen()).containsExactlyInAnyOrder(near, far);
     }
 
     @Test
     void choose_shouldAddAVictim_forTheTimeOfTheCombatStance() {
         victims = Set.of(far);
 
-        assertThat(chosen(NOW)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen()).containsExactlyInAnyOrder(near, far);
         assertThat(askedSince).isEqualTo(NOW - AttackStanceTaskManager.COMBAT_TIME);
     }
 
@@ -95,14 +95,14 @@ class WholeViewersTest {
     void choose_shouldAddAGameMaster() {
         when(far.isGM()).thenReturn(true);
 
-        assertThat(chosen(NOW)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen()).containsExactlyInAnyOrder(near, far);
     }
 
     @Test
     void choose_shouldAddAnObserver() {
         when(far.inObserverMode()).thenReturn(true);
 
-        assertThat(chosen(NOW)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen()).containsExactlyInAnyOrder(near, far);
     }
 
     @Test
@@ -117,7 +117,7 @@ class WholeViewersTest {
         when(shown.getParty()).thenReturn(own);
         when(far.getParty()).thenReturn(other);
 
-        assertThat(chosen(NOW)).containsExactly(near);
+        assertThat(chosen()).containsExactly(near);
     }
 
     @Test
@@ -129,7 +129,7 @@ class WholeViewersTest {
             when(player.getAllyId()).thenReturn(2);
         }
 
-        assertThat(chosen(NOW)).containsExactly(near);
+        assertThat(chosen()).containsExactly(near);
     }
 
     @Test
@@ -138,10 +138,10 @@ class WholeViewersTest {
         when(far.isGM()).thenReturn(true);
         selecting = Set.of(far);
 
-        assertThat(chosen(NOW)).containsExactly(near);
+        assertThat(chosen()).containsExactly(near);
     }
 
-    private Set<Player> chosen(long now) {
+    private Set<Player> chosen() {
         final Set<Player> chosen = new LinkedHashSet<>();
         WorldLoopExtension.runInPass(() -> {
             final CrowdGrid grid = new CrowdGrid();
@@ -155,7 +155,7 @@ class WholeViewersTest {
                     })
                     .when(crowd)
                     .forEachVictimSince(anyLong(), any());
-            WholeViewers.choose(shown, crowd, grid, 1, now, chosen);
+            WholeViewers.choose(shown, crowd, grid, 1, NOW, chosen);
         });
         return chosen;
     }

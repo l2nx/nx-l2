@@ -17,8 +17,8 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.TestViews;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -58,6 +58,7 @@ class CrowdAppearanceTest {
     // The appearance each client has been sent last.
     private final Map<Player, Integer> known = new IdentityHashMap<>();
     private int current;
+    private int transformation;
 
     @BeforeEach
     void world(Loop world) {
@@ -72,14 +73,16 @@ class CrowdAppearanceTest {
         WorldLoopExtension.runInPass(() -> {
             World.addObject(shown);
             viewers.forEach(World::addObject);
-            new CrowdReplication(properties, () -> 0).install(world);
+            new CrowdReplication(
+                            properties, () -> 0, (_, behind) -> behind.forEach(viewer -> known.put(viewer, current)))
+                    .install(world);
         });
     }
 
     @AfterEach
     void leaveTheWorld() {
         WorldLoopExtension.runInPass(() -> {
-            viewers.forEach(viewer -> TestViews.forget(viewer, shown));
+            viewers.forEach(viewer -> WorldTestObjects.forget(viewer, shown));
             viewers.forEach(World::removeObject);
             World.removeObject(shown);
         });
@@ -102,16 +105,16 @@ class CrowdAppearanceTest {
     private void act(Random random) {
         final Player viewer = viewers.get(random.nextInt(VIEWERS));
         switch (random.nextInt(8)) {
-            case 0, 1 -> TestViews.show(viewer, shown);
-            case 2 -> TestViews.forget(viewer, shown);
+            case 0, 1 -> WorldTestObjects.show(viewer, shown);
+            case 2 -> WorldTestObjects.forget(viewer, shown);
             case 3, 4 -> stand(viewer, random.nextInt(4_000));
             case 5 -> Replication.showWhole(shown, viewer);
             case 6 -> changeAppearance(Kind.APPEARANCE);
             default -> {
-                changeAppearance(Kind.SHAPE);
-                if (shown.crowd() != null) {
-                    shown.crowd().appearanceSentToAll();
-                }
+                transformation++;
+                doReturn(transformation).when(shown).getTransformationDisplayId();
+                changeAppearance(
+                        shown.crowd() != null && shown.crowd().changeShape(shown) ? Kind.SHAPE : Kind.APPEARANCE);
             }
         }
     }
@@ -143,10 +146,11 @@ class CrowdAppearanceTest {
         ReflectionTestUtils.setField(player, "objectId", objectId);
         ReflectionTestUtils.setField(player, "spawned", true);
         stand(player, 0);
-        TestViews.giveView(player);
+        WorldTestObjects.giveView(player);
         doReturn(new RecordingPort()).when(player).getPort();
         doReturn(mock(PlayerStatus.class)).when(player).getStatus();
         doReturn(null).when(player).getAI();
+        doReturn(0).when(player).getTransformationDisplayId();
         doReturn(false).when(player).isInOfflineMode();
         doReturn(false).when(player).isGM();
         doReturn(false).when(player).isTeleporting();

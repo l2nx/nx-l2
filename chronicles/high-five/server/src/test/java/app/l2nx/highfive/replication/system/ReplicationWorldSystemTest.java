@@ -53,8 +53,9 @@ class ReplicationWorldSystemTest {
             final Creature creature = mock(Creature.class);
             final StateSender sender = mock(StateSender.class);
             when(creature.changedState(Receivers.FEW)).thenReturn(new ChangedState());
-            WorldLoopExtension.runInPass(() ->
-                    new ReplicationWorldSystem(PROPERTIES, CROWD, new SimpleMeterRegistry(), sender).install(world));
+            WorldLoopExtension.runInPass(
+                    () -> new ReplicationWorldSystem(PROPERTIES, CROWD, new SimpleMeterRegistry(), sender, (_, _) -> {})
+                            .install(world));
 
             WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.STATUS));
             WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.STATUS));

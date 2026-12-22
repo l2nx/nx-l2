@@ -2986,7 +2986,9 @@ public abstract class Creature extends WorldObject {
 
         // The packet names no skill: the client would end the animation of the main cast that goes on.
         if (!isCastingNow()) {
-            broadcastPacket(new MagicSkillCanceled(getObjectId()));
+            final MagicSkillCanceled canceled = new MagicSkillCanceled(getObjectId());
+            broadcastPacket(canceled);
+            Replication.toLastFarTargets(this, target -> target.sendPacket(canceled));
         }
         sendPacket(ActionFailed.STATIC_PACKET);
     }
@@ -5047,8 +5049,7 @@ public abstract class Creature extends WorldObject {
                     targets.forEach(attacked -> Replication.attacked(this, attacked));
                 }
                 broadcastSkillPacket(
-                        new MagicSkillUse(this, skillTarget, skill.getDisplayId(), skill.getLevel(), 0, 0),
-                        skillTarget);
+                        new MagicSkillUse(this, skillTarget, skill.getDisplayId(), skill.getLevel(), 0, 0), targets);
                 broadcastSkillPacket(
                         new MagicSkillLaunched(this, skill.getDisplayId(), skill.getLevel(), targets), targets);
 

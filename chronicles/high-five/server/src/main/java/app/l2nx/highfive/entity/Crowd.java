@@ -12,6 +12,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.trade.PrivateStores;
 import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 import java.util.BitSet;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /** Who of the very many viewers of one player sees it whole, and who has its current appearance. */
@@ -26,8 +27,10 @@ public final class Crowd {
     private final Viewers all;
     // Null until the first choice: everybody.
     private Viewers whole;
-    // Null until the first appearance sent in the crowd.
+    // Null for a summon.
     private Shape shape;
+    // The far targets of the last cast that was no attack: they get its end too.
+    private Set<Player> aimedAt = Set.of();
 
     /** What every viewer has to know at once, or the player would look like somebody else. */
     private record Shape(int transformationId, int mountNpcId, PrivateStoreType store) {
@@ -36,8 +39,9 @@ public final class Crowd {
         }
     }
 
-    Crowd(Viewers all) {
+    Crowd(Viewers all, WorldObject shown) {
         this.all = all;
+        shape = shown instanceof Player player ? Shape.of(player) : null;
         // Until now everybody got everything.
         all.forEach(this::add);
     }
@@ -54,6 +58,9 @@ public final class Crowd {
         upToDate.clear(number);
         seesWhole.clear(number);
         victims.removeLong(viewer);
+        if (aimedAt.contains(viewer)) {
+            aimedAt = Set.of();
+        }
         if (whole != null) {
             whole.remove(viewer, viewer.clientView().lane());
         }
@@ -68,24 +75,42 @@ public final class Crowd {
     /** @param chosen viewers only, each once */
     public void choose(Iterable<Player> chosen) {
         WorldPartition.assertOwner();
-        whole = new Viewers();
-        seesWhole.clear();
+        final BitSet next = new BitSet(viewers.length());
         for (Player viewer : chosen) {
-            addWhole(viewer);
+            next.set(viewer.clientView().number());
         }
+        // A crowd that stands still keeps its groups, and the port each has made for its broadcasts.
+        if (whole != null && next.equals(seesWhole)) {
+            return;
+        }
+        whole = Viewers.of(chosen);
+        seesWhole.clear();
+        seesWhole.or(next);
     }
 
-    /** At once and until the next choice; nothing happens for somebody who does not have the player in view. */
-    public void showWholeTo(Player viewer) {
+    /**
+     * At once and until the next choice; nothing happens for somebody who does not have the player in view.
+     *
+     * @return whether the viewer still has to be sent the current appearance
+     */
+    public boolean showWholeTo(Player viewer) {
         WorldPartition.assertOwner();
-        if (isFar(viewer)) {
-            addWhole(viewer);
+        if (!isFar(viewer)) {
+            return false;
         }
-    }
-
-    private void addWhole(Player viewer) {
         whole.add(viewer, viewer.clientView().lane());
         seesWhole.set(viewer.clientView().number());
+        return catchUp(viewer);
+    }
+
+    public void aimedAt(Set<Player> farTargets) {
+        WorldPartition.assertOwner();
+        aimedAt = farTargets;
+    }
+
+    public Set<Player> aimedAt() {
+        WorldPartition.assertOwner();
+        return aimedAt;
     }
 
     /** Has the player in view, but does not see it whole. */
@@ -115,16 +140,19 @@ public final class Crowd {
         (whole == null ? all : whole).forEachPort(action);
     }
 
-    /** @return whether everybody has to get the appearance that goes out now, not only those who see the player whole */
+    /** @return whether everybody has to get the appearance that goes out now; they count as told */
     public boolean changeShape(Player shown) {
         WorldPartition.assertOwner();
         final Shape last = shape;
         shape = Shape.of(shown);
-        return !shape.equals(last);
+        if (shape.equals(last)) {
+            return false;
+        }
+        appearanceSentToAll();
+        return true;
     }
 
-    public void appearanceSentToAll() {
-        WorldPartition.assertOwner();
+    void appearanceSentToAll() {
         upToDate.or(viewers);
     }
 

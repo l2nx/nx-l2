@@ -25,6 +25,21 @@ final class Viewers {
     // While one runs, a change leaves the groups it reads alone and puts others in their place.
     private int walks;
 
+    /** Fills each group in place: nobody walks over them yet. */
+    static Viewers of(Iterable<Player> players) {
+        final Viewers viewers = new Viewers();
+        for (Player viewer : players) {
+            final Lane lane = viewer.clientView().lane();
+            final int at = viewers.groupOf(lane);
+            if (at < 0) {
+                viewers.add(viewer, lane);
+            } else {
+                viewers.groups[at].append(viewer);
+            }
+        }
+        return viewers;
+    }
+
     boolean isEmpty() {
         return groups.length == 0;
     }
@@ -71,8 +86,8 @@ final class Viewers {
         return crowd;
     }
 
-    void becomeCrowd() {
-        crowd = new Crowd(this);
+    void becomeCrowd(WorldObject shown) {
+        crowd = new Crowd(this, shown);
     }
 
     void endCrowd() {
@@ -125,7 +140,7 @@ final class Viewers {
 
     private final class Group {
         private final Lane lane;
-        private final Player[] players;
+        private Player[] players;
         private int size;
         // Made for the first broadcast: in a mass arrival most groups change again before one.
         private ClientPort port;
@@ -149,6 +164,13 @@ final class Viewers {
                 ports[i] = players[i].getPort();
             }
             return ports;
+        }
+
+        private void append(Player viewer) {
+            if (size == players.length) {
+                players = Arrays.copyOf(players, size * 2);
+            }
+            players[size++] = viewer;
         }
 
         // Into the spare part of the array, behind what a walk reads.

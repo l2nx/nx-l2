@@ -13,9 +13,12 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.AppearanceSender;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.PriorityQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
@@ -36,6 +39,7 @@ final class CrowdReplication {
     private final int nearViewers;
     private final long refreshMillis;
     private final LongSupplier nanoClock;
+    private final AppearanceSender sender;
     private final CrowdGrid grid = new CrowdGrid();
     private final PriorityQueue<Shown> due = new PriorityQueue<>(Comparator.comparingLong(shown -> shown.dueAt));
     private final ReferenceLinkedOpenHashSet<Player> chosen = new ReferenceLinkedOpenHashSet<>();
@@ -54,10 +58,11 @@ final class CrowdReplication {
     }
 
     /** @param nanoClock measures the budget of a pass */
-    CrowdReplication(CrowdProperties properties, LongSupplier nanoClock) {
+    CrowdReplication(CrowdProperties properties, LongSupplier nanoClock, AppearanceSender sender) {
         nearViewers = properties.nearViewers();
         refreshMillis = properties.nearRefresh().toMillis();
         this.nanoClock = nanoClock;
+        this.sender = sender;
     }
 
     void install(Loop world) {
@@ -73,11 +78,12 @@ final class CrowdReplication {
             if (crowded && player.crowd() == null) {
                 // Spread over the time between two choices. Until its first one everybody sees the player whole.
                 due.add(new Shown(player, now + player.getObjectId() % refreshMillis));
-            } else if (!crowded && player.crowd() != null) {
-                end(player);
             }
-            if (player.hasSummon()) {
-                followOwner(player.getSummon(), player.crowd() != null);
+            if (player.crowd() != null && player.hasSummon()) {
+                final Summon summon = player.getSummon();
+                if (summon.crowd() == null && summon.viewerCount() > 0) {
+                    summon.becomeCrowd();
+                }
             }
         }
         if (due.isEmpty()) {
@@ -87,17 +93,22 @@ final class CrowdReplication {
         }
     }
 
-    private static void followOwner(Summon summon, boolean ownerInCrowd) {
-        if (ownerInCrowd && summon.crowd() == null && summon.viewerCount() > 0) {
-            summon.becomeCrowd();
-        } else if (!ownerInCrowd && summon.crowd() != null) {
-            end(summon);
+    /** From now on everybody gets every change, so nobody may stay behind. */
+    private void end(Player player) {
+        endOf(player);
+        endOfSummon(player);
+    }
+
+    private void endOfSummon(Player player) {
+        if (player.hasSummon() && player.getSummon().crowd() != null) {
+            endOf(player.getSummon());
         }
     }
 
-    private static void end(Creature shown) {
-        final Crowd crowd = shown.crowd();
-        shown.forEachViewer(viewer -> catchUp(shown, crowd, viewer));
+    private void endOf(Creature shown) {
+        chosen.clear();
+        shown.forEachViewer(chosen::add);
+        catchUpChosen(shown, shown.crowd());
         shown.endCrowd();
     }
 
@@ -108,9 +119,7 @@ final class CrowdReplication {
         final long start = nanoClock.getAsLong();
         while (!due.isEmpty() && due.peek().dueAt <= now && nanoClock.getAsLong() - start < BUDGET_NANOS) {
             final Shown shown = due.poll();
-            // Else it has left the world, or its crowd is over.
-            if (shown.player.crowd() == shown.crowd) {
-                choose(shown, now);
+            if (serve(shown, now)) {
                 shown.dueAt = now + refreshMillis;
                 due.add(shown);
             }
@@ -125,9 +134,25 @@ final class CrowdReplication {
         }
     }
 
-    // A failure costs this player one choice, not the others theirs.
-    private void choose(Shown shown, long now) {
+    /**
+     * A failure costs this player one choice, not the others theirs.
+     *
+     * @return whether the player is still in a crowd; the end of one waits for its turn too, as a crowd that breaks up
+     *     at once has as much to send as one that forms
+     */
+    private boolean serve(Shown shown, long now) {
         try {
+            if (shown.player.crowd() != shown.crowd) {
+                // It has left the world, or only this place and is in another crowd by now.
+                if (shown.player.crowd() == null) {
+                    endOfSummon(shown.player);
+                }
+                return false;
+            }
+            if (shown.player.viewerCount() <= nearViewers) {
+                end(shown.player);
+                return false;
+            }
             chosen.clear();
             WholeViewers.choose(shown.player, shown.crowd, grid, nearViewers, now, chosen);
             showWholeToChosen(shown.player, shown.crowd);
@@ -139,19 +164,27 @@ final class CrowdReplication {
             }
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.warn("Problem choosing who sees {} whole", shown.player, e);
+        } finally {
+            // It would hold on to players who have left.
+            chosen.clear();
         }
+        return true;
     }
 
     private void showWholeToChosen(Creature shown, Crowd crowd) {
         crowd.choose(chosen);
-        for (Player viewer : chosen) {
-            catchUp(shown, crowd, viewer);
-        }
+        catchUpChosen(shown, crowd);
     }
 
-    private static void catchUp(Creature shown, Crowd crowd, Player viewer) {
-        if (crowd.catchUp(viewer)) {
-            shown.sendInfo(viewer);
+    private void catchUpChosen(Creature shown, Crowd crowd) {
+        final List<Player> behind = new ArrayList<>();
+        for (Player viewer : chosen) {
+            if (crowd.catchUp(viewer)) {
+                behind.add(viewer);
+            }
+        }
+        if (!behind.isEmpty()) {
+            sender.send(shown, behind);
         }
     }
 }

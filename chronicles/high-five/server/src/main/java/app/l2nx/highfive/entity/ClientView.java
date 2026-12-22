@@ -11,6 +11,7 @@ import app.l2nx.highfive.network.GameClientGroup;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import java.util.BitSet;
 import java.util.List;
 
 /**
@@ -19,7 +20,8 @@ import java.util.List;
  */
 @SingleWriter
 public final class ClientView {
-    private static final ViewerNumbers NUMBERS = new ViewerNumbers();
+    // Small and given out again, so that a set of viewers can be a row of bits.
+    private static final BitSet TAKEN_NUMBERS = new BitSet();
     private static final int NO_NUMBER = -1;
 
     private final Player viewer;
@@ -54,7 +56,8 @@ public final class ClientView {
             lane = GameClientGroup.laneOf(viewer.getPort());
         }
         if (number == NO_NUMBER) {
-            number = NUMBERS.take();
+            number = TAKEN_NUMBERS.nextClearBit(0);
+            TAKEN_NUMBERS.set(number);
         }
         object.addViewer(viewer, lane);
         send(object);
@@ -142,7 +145,7 @@ public final class ClientView {
             }
         }
         if (objects.isEmpty() && number != NO_NUMBER) {
-            NUMBERS.giveBack(number);
+            TAKEN_NUMBERS.clear(number);
             number = NO_NUMBER;
         }
     }
