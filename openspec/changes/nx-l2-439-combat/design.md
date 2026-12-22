@@ -24,7 +24,7 @@ No class over 600 lines.
    skill (`NOT_READY`, `NO_MP`, `MUTED`, `OTHER`), no skill now (`DISABLED`, `BUSY`), come closer (`TOO_FAR`, `CANNOT_SEE`), another target (`BAD_TARGET`). `FINISHED` comes when the caster can act again, after the cool time, as
    today. By then it may have died or begun another cast, so whoever listens asks first.
 5. **`CreatureDied` is published right after the creature is marked dead,** no longer after the last step, and `skill` ends the cast on it. So the cast is over before items drop and effects are taken, and a creature whose AI
-   was detached is covered too. Its three listeners of today (fishing, Kratei's Cube, Underground Coliseum) take nothing from the later steps. An exception of a listener must not cut off the steps that now come after it. Rejected: through the AI, which may be detached; a second event for the
+   was detached is covered too. Its three listeners of today (fishing, Kratei's Cube, Underground Coliseum) take nothing from the later steps. An exception of a listener cuts off neither the others nor the steps that now come after it: `DomainEventMulticaster` holds it already. Rejected: through the AI, which may be detached; a second event for the
    beginning of a death, as nobody needs the end.
 6. **`skill` may use `combat`, not the other way.** Rejected: one slice, which would have about 15 classes at its root.
 7. **`isDead`, `doDie`, `doCast` stay on `Creature` for now.** `isDead` is asked in 432 places `[M]`, by every monster that thinks; the other two wait for the script API. The steps of a death by type stay

@@ -6,7 +6,6 @@ package app.l2nx.highfive.entity.actor;
 
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -22,6 +21,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -170,7 +170,7 @@ class AttackableDeathTest {
         }
 
         @Test
-        void doDie_shouldPublishTheDeathOnceAndLast_whenTheCreatureIsKilledTwice() {
+        void doDie_shouldPublishTheDeathOnceAndBeforeItsSteps_whenTheCreatureIsKilledTwice() {
             final Player killer = player(0x7ffe_0106);
 
             withDeathsLogged(mob -> {
@@ -179,19 +179,7 @@ class AttackableDeathTest {
                 mob.doDie(killer);
             });
 
-            assertThat(log.stream().filter(entry -> !entry.startsWith("drop"))).containsExactly("steps", "died");
-        }
-
-        @Test
-        void doDie_shouldPublishTheDeathAndFail_whenAStepFails() {
-            final RuntimeException failure = new IllegalStateException("broken step");
-
-            withDeathsLogged(mob -> {
-                mob.failure = failure;
-                assertThatThrownBy(() -> mob.doDie(null)).isSameAs(failure);
-            });
-
-            assertThat(log).containsExactly("died");
+            assertThat(log.stream().filter(entry -> !entry.startsWith("drop"))).containsExactly("died", "steps");
         }
 
         private void withDeathsLogged(Consumer<RecordingAttackable> deaths) {
@@ -234,7 +222,6 @@ class AttackableDeathTest {
         private final List<String> log;
         private final CreatureAI ai = mock(CreatureAI.class);
         private int maxHp = 1_000;
-        private RuntimeException failure;
 
         private RecordingAttackable(List<String> log) {
             this.log = log;
@@ -246,16 +233,11 @@ class AttackableDeathTest {
             return ai;
         }
 
+        // One of the first steps of a death.
         @Override
-        protected boolean die(Creature killer) {
-            final boolean died = super.die(killer);
-            if (failure != null) {
-                throw failure;
-            }
-            if (died) {
-                log.add("steps");
-            }
-            return died;
+        public void stopMove(Location location) {
+            log.add("steps");
+            super.stopMove(location);
         }
 
         @Override
