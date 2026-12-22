@@ -47,8 +47,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 /**
- * Every packet that changes a clan, an alliance, a party or a command channel, sent twice: without the right it changes
- * nothing, and with the right, which is the only difference, it does.
+ * The packets of a right over a clan, an alliance, a party or a command channel, each sent twice: without the right it
+ * changes nothing, and with the right, which is the only difference, it does. Left out are the answers to an invitation,
+ * leaving a clan, and clan skills, which {@link RequestAcquireSkillTest} covers.
  */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)

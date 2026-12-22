@@ -87,6 +87,8 @@ class RequestAcquireSkillTest {
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(leader.isClanLeader()).thenReturn(true);
         when(leader.getClan()).thenReturn(clan);
+        when(leader.destroyItemByItemId(any(), eq(CRYSTAL_ID), eq(1L), eq(trainer), eq(false)))
+                .thenReturn(true);
         when(clan.getReputationScore()).thenReturn(1_000);
 
         final SkillData skills = mock(SkillData.class);
@@ -132,6 +134,15 @@ class RequestAcquireSkillTest {
             WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
 
             assertThat(actual).containsExactly("items taken, moving true", "skill learned, moving true");
+        }
+
+        @Test
+        void run_shouldTeachNothing_whenThePlayerDoesNotLeadTheClan() {
+            when(leader.isClanLeader()).thenReturn(false);
+
+            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
+
+            verify(clan, never()).addNewSkill(any());
         }
     }
 
