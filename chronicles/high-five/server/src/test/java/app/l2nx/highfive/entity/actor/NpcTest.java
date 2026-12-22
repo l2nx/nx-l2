@@ -8,12 +8,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
@@ -34,7 +39,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -190,6 +197,68 @@ class NpcTest {
             });
 
             assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
+    class ScheduleDespawn {
+        private final List<Npc> deleted = new ArrayList<>();
+        private Npc npc;
+
+        @BeforeEach
+        void buildTheNpc() {
+            npc = WorldLoopExtension.callInPass(() -> new Npc(TestAttackable.template()) {
+                @Override
+                public boolean deleteMe() {
+                    return deleted.add(this);
+                }
+            });
+        }
+
+        @ParameterizedTest(name = "{0} s, then {1} s")
+        @CsvSource({"1, 5", "5, 1"})
+        void scheduleDespawn_shouldDeleteTheNpcOnce_atTheEarliest(int first, int second) {
+            WorldLoopExtension.runInPass(
+                    () -> npc.scheduleDespawn(first * 1_000L).scheduleDespawn(second * 1_000L));
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            assertThat(deleted).containsExactly(npc);
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(5));
+            assertThat(deleted).containsExactly(npc);
+        }
+
+        @Test
+        void onDecay_shouldLeaveNoTimerBehind(Loop world) {
+            final int before = WorldLoopExtension.callInPass(
+                    () -> world.timers(TimeBase.GAME).size());
+            WorldLoopExtension.runInPass(() -> npc.scheduleDespawn(180_000));
+
+            decay();
+
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> world.timers(TimeBase.GAME).size()))
+                    .isEqualTo(before);
+        }
+
+        @Test
+        void onDecay_shouldForgetTheDespawn_whenTheSameNpcComesBack() {
+            WorldLoopExtension.runInPass(() -> npc.scheduleDespawn(5_000));
+
+            decay();
+            WorldLoopExtension.runInPass(() -> npc.setDecayed(false));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(5));
+
+            assertThat(deleted).isEmpty();
+        }
+
+        private void decay() {
+            try (MockedStatic<ZoneManager> zones = mockStatic(ZoneManager.class);
+                    MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class)) {
+                zones.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
+                walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
+                WorldLoopExtension.runInPass(npc::onDecay);
+            }
         }
     }
 
