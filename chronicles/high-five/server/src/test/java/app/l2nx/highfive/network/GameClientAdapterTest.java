@@ -235,7 +235,6 @@ class GameClientAdapterTest {
 
             loop.runPass(loop.getPassTime());
 
-            assertThat(executor.lazy()).isEqualTo(1);
             assertThat(wakeUpsBeforeFlush).containsExactly(0);
             assertThat(executor.immediate()).isEqualTo(1);
         }
@@ -244,7 +243,6 @@ class GameClientAdapterTest {
         void emit_shouldWakeTheEventLoopAtOnce_whenCalledOffAnyLoop() {
             port.emit(new StubAdapter.Shown(1));
 
-            assertThat(executor.lazy()).isZero();
             assertThat(executor.immediate()).isEqualTo(1);
         }
     }

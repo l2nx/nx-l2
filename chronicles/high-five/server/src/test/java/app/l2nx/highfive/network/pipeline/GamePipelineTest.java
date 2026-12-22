@@ -375,6 +375,19 @@ class GamePipelineTest {
         }
 
         @Test
+        void command_shouldNotExecute_whileTheLastFrameOfTheConnectionIsOnItsWay() {
+            channel = handshaken(Session.Limits.of(NetworkProperties.defaults()), Runnable::run);
+            authed();
+            GameConnection.of(channel)
+                    .outbound()
+                    .sendAndClose(Frames.allocate(channel.alloc(), 1).writeByte(0x7E));
+
+            send(command(0x02, 3));
+
+            assertThat(probes).isEmpty();
+        }
+
+        @Test
         void decodeErrors_shouldBeTolerated_afterAuthenticationUpToTheLimit() {
             channel = handshaken(Session.Limits.of(NetworkProperties.defaults()), Runnable::run);
             authed();

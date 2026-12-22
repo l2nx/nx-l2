@@ -225,35 +225,52 @@ included, since selecting, creating and entering load and create world objects
   - an atomic consumer role guards one outbound drain task; the drain hands the role back and re-checks the queue,
     so no wake-up is lost; a drain appends at most 64 frames (`DRAIN_BATCH`) to the open buffer and reschedules if
     frames remain, so one connection cannot hold its event loop from the others;
-  - the outbound drain is the only caller of `append`, and the open buffer the only writer of the channel: the key
-    packet, pings, legacy packets and view events all go through it; a direct `channel.write` is forbidden, since the
-    rolling XOR depends on write order;
+  - the outbound drain and the batches of the hand-off below are the only callers of `append`, and the open buffer the only
+    writer of the channel: the key packet, pings, legacy packets and view events all go through it; a direct
+    `channel.write` is forbidden, since the rolling XOR depends on write order;
   - `outbound-limit` counts the queue, the open buffer and the channel's pending bytes;
   - the send path holds its references in final fields: `GameConnection` keeps the `OutboundQueue` that
     `L2Pipeline.install` returns and the server's `NetworkMetrics`, `OutboundBuffer` gets the cipher and
     `NetworkMetrics` in its constructor; no channel attribute is looked up per packet
     ([#194](https://github.com/l2nx/nx-l2/issues/194));
-  - view events and legacy packets enter the queue when they are emitted; the spawn of an object is emitted before any
+  - view events and legacy packets are sent when they are emitted, in a pass through the hand-off below; the spawn of an object is emitted before any
     event about it ([replication.md §1](003-engine-core/replication.md#1-client-view)).
 - **Network hand-off:** the world loop opens a hand-off before the phases of a pass and closes it in the flush phase
-  ([#194](https://github.com/l2nx/nx-l2/issues/194)):
-  - inside an open hand-off a send that takes the consumer role queues the drain with `EventExecutor.lazyExecute`
-    (no wake-up), marks the role `DEFERRED` and records the event loop; the flush phase wakes each recorded event
-    loop once, so a pass costs one wake-up per event loop, not one per connection;
+  ([#194](https://github.com/l2nx/nx-l2/issues/194), [#307](https://github.com/l2nx/nx-l2/issues/307)):
+  - inside an open hand-off a send appends `(frame, connection)` to the batch of the connection's event loop, a plain list only
+    the loop writes; closing hands every batch over as one task, so a pass costs one task and one wake-up per event loop;
+  - the event loop walks the batch in the order of sending, copies and encrypts each frame into the buffer of its connection and
+    then flushes the connections it touched. `sendAndClose` and `closeBehind` are entries marked as the last one, so a
+    close from the world loop cannot overtake what the same pass has sent; a direct close of the channel would;
+  - `outbound-limit` is checked after each full buffer and at the end of the batch; the rest of the entries of a connection
+    over it is skipped;
+  - **an event loop that falls behind** holds frames nobody counts per connection. Each may hold its part of a quarter of the direct
+    memory (256 MB of 1 GB, about 10 MB at 24 event loops), with a WARN from half of it. A batch above that, handed to an event loop still
+    busy with earlier ones, is released and
+    its connections are closed with `outbound-limit`: they lost a frame, so their clients no longer see what the server
+    believes. The others of that event loop lost nothing and stay. Gauge `l2nx.network.outbound.backlog`.
+    A frame shared by many receivers counts once per receiver, so the limit is reached before the memory is. By
+    calculation an event loop of 24 is there after about 6 seconds with 1,000 players in one spot and after 0.8 seconds with 2,000,
+    which would drop them all. The second half of [#307](https://github.com/l2nx/nx-l2/issues/307) counts the frame once per
+    event loop and has to come before any run with more than 1,000 in one spot;
   - the flush runs in a `finally` around the phases and catches a `Throwable` per event loop, so a failed phase or
     an `Error` never strands frames;
-  - a send from any other thread (an event loop, a background pool) to a `DEFERRED` connection takes the role to
-    `SUBMITTED` and executes the drain at once; the deferred task then finds the role taken and does nothing;
   - outside an open hand-off (startup before the first pass, shutdown hooks, the stop drains) and on any other
-    thread a send executes the drain at once;
-  - the hand-off moves only the wake-up: a connection's frame order, the `outbound-limit` check in the enqueue and
-    the close path stay as above; an event loop that rejects the task or the wake-up takes the same path as a
-    rejected drain, the connection releases its queued frames;
+    thread a send goes through the queue of the connection and wakes its event loop at once. Such
+    a send keeps **no order against the batches**: a drain already queued, by a ping for example, takes it along ahead of a
+    batch handed over before it. Nothing relies on that order: the key frame and refusals come before the world loop knows the
+    connection, a ping means the same anywhere, and the server close of a shutdown may cost the frames of the last pass.
+    **Invariant:** besides these a connection gets nothing through its queue once the world loop sends to it, so the queue never holds
+    more than one drain takes (`DRAIN_BATCH`), and what was queued before a pass leaves before its batch. More frames
+    than that from another thread would break the order: the rest of the queue waits for a second drain, behind the
+    batch. Such a sender has to go through the loop;
+  - an event loop that rejects a batch, or terminates without running it, gets its frames released;
   - the type lives in `libs/network`, the loop owns it through `engine/core` (`session/outbound`); chronicles and
     the world partition do not take part.
 - **Failures:** a tail handler counts, logs rate-limited and closes on exceptions, which with `voidPromise()` are
   the only failure signal. A send that must precede a close (server close, kick, leave world) uses a real promise
-  that closes the channel when the write completes.
+  that closes the channel when the write completes. A client that does not take it within `slow-client-timeout` is closed
+  as slow, and from the decision to close on nothing it sends is decoded: a kicked player cannot play on by not reading.
 
 ## 7. Backpressure and protection
 
@@ -879,6 +896,7 @@ Micrometer, per server:
 | `l2nx.network.unwritable`        | counter |                                                                                                                                                                                                    |
 | `l2nx.network.outbound.handoffs` | counter | `group` (`io`), `name` (event-loop thread)                                                                                                                                                         |
 | `l2nx.network.outbound.flushes`  | counter | `trigger` (`paced`, `immediate`, `full`)                                                                                                                                                              |
+| `l2nx.network.outbound.backlog`  | gauge   | `group` (`io`), `name` (event-loop thread): bytes handed over and not yet spread                                                                                                                      |
 
 `l2nx.network.outbound.flushes` over `l2nx.network.connections` is the flush rate of an average connection. A connection
 is no tag, since its series would not scale. The trigger tells flushes within the rate (`paced`) from those that

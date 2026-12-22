@@ -12,6 +12,7 @@ import app.l2nx.network.metrics.model.DropReason;
 import app.l2nx.protocol.codec.FrameCipher;
 import io.micrometer.core.instrument.Counter;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelFuture;
@@ -20,7 +21,6 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundBuffer;
 import io.netty.channel.ChannelPromise;
 import io.netty.util.AttributeKey;
-import io.netty.util.concurrent.AbstractEventExecutor;
 import io.netty.util.concurrent.EventExecutor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
@@ -44,8 +44,6 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     private static final int IDLE = 0;
     private static final int SUBMITTED = 1;
     private static final int ACTIVE = 2;
-    // Queued without a wake-up: the hand-off that deferred it wakes the event loop when it closes.
-    private static final int DEFERRED = 3;
 
     private final MessagePassingQueue<ByteBuf> queue = new MpscUnboundedXaddArrayQueue<>(CHUNK_SIZE);
     private final AtomicInteger role = new AtomicInteger(IDLE);
@@ -57,6 +55,7 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     private final long outboundLimit;
     private final long slowClientNanos;
     private final Runnable drainTask = this::drain;
+    private final OutboundBatch.Receiver batched = new Batched();
     private volatile ChannelHandlerContext ctx;
     private volatile Counter handoffs;
     private volatile boolean closing;
@@ -64,6 +63,8 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     private volatile boolean aborted;
     private volatile ByteBuf closeAfter;
     private ScheduledFuture<?> slowClientTimer;
+    // Event loop: the last frame is written.
+    private boolean ended;
 
     public OutboundQueue(FrameCipher cipher, NetworkProperties properties, NetworkMetrics metrics) {
         this.metrics = metrics;
@@ -100,8 +101,8 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     }
 
     /**
-     * @param handoff the sender's hand-off: while open it wakes the event loop when it closes; {@code null} or closed,
-     *     the event loop is woken at once
+     * @param handoff the sender's hand-off: while open the frame goes with its batch; {@code null} or closed, the event
+     *     loop is woken at once
      */
     public void send(ByteBuf frame, OutboundHandoff handoff) {
         if (closing) {
@@ -109,20 +110,38 @@ public final class OutboundQueue extends ChannelDuplexHandler {
             metrics.dropped(DropReason.CLOSED);
             return;
         }
-        enqueue(frame, handoff);
+        if ((handoff != null) && handoff.isOpen()) {
+            handoff.add(ctx.executor(), batched, frame, false);
+        } else {
+            enqueue(frame);
+        }
     }
 
     public ChannelFuture sendAndClose(ByteBuf frame) {
+        return sendAndClose(frame, null);
+    }
+
+    /** @param handoff as in {@link #send(ByteBuf, OutboundHandoff)}: the last frame must not overtake the batch */
+    public ChannelFuture sendAndClose(ByteBuf frame, OutboundHandoff handoff) {
         final Channel channel = ctx.channel();
         if (closing) {
             frame.release();
             metrics.dropped(DropReason.CLOSED);
             return channel.closeFuture();
         }
-        closeAfter = frame;
         closing = true;
-        enqueue(frame, null);
+        if ((handoff != null) && handoff.isOpen()) {
+            handoff.add(ctx.executor(), batched, frame, true);
+        } else {
+            closeAfter = frame;
+            enqueue(frame);
+        }
         return channel.closeFuture();
+    }
+
+    /** Closes behind what was sent, without a frame of its own; a direct close would overtake the open hand-off. */
+    public void closeBehind(OutboundHandoff handoff) {
+        sendAndClose(Unpooled.EMPTY_BUFFER, handoff);
     }
 
     public void close(CloseReason reason) {
@@ -139,17 +158,35 @@ public final class OutboundQueue extends ChannelDuplexHandler {
         return unsent.get() + channelPending(ctx.channel());
     }
 
-    private void enqueue(ByteBuf frame, OutboundHandoff handoff) {
+    // Never writes inline, even on the event loop: encoding the key packet switches inbound decryption on, and clear
+    // frames decoded later in the same channelRead must still pass in clear.
+    private void enqueue(ByteBuf frame) {
         final long pending = unsent.addAndGet(frame.readableBytes()) + channelPending(ctx.channel());
         queue.offer(frame);
         if (pending > outboundLimit) {
             close(CloseReason.OUTBOUND_LIMIT);
         }
-        if ((handoff != null) && handoff.isOpen()) {
-            defer(handoff);
-        } else {
-            submit();
+        submit();
+    }
+
+    private void checkLimit() {
+        if (pendingBytes() > outboundLimit) {
+            close(CloseReason.OUTBOUND_LIMIT);
         }
+    }
+
+    private void writeLast() {
+        ended = true;
+        final ChannelFuture written = buffer.writeLast().addListener(ChannelFutureListener.CLOSE);
+        if (written.isDone()) {
+            return;
+        }
+        // A client that stopped reading never takes it, and with little pending the channel stays writable, so the
+        // slow client timer below does not run.
+        final Channel channel = ctx.channel();
+        final ScheduledFuture<?> deadline =
+                ctx.executor().schedule(() -> close(CloseReason.SLOW), slowClientNanos, TimeUnit.NANOSECONDS);
+        channel.closeFuture().addListener(_ -> deadline.cancel(false));
     }
 
     // The outbound buffer keeps its total in a volatile field, so any producer thread reads the live value.
@@ -158,40 +195,8 @@ public final class OutboundQueue extends ChannelDuplexHandler {
         return buffer == null ? 0 : buffer.totalPendingWriteBytes();
     }
 
-    // Neither path writes inline, even on the event loop: encoding the key packet switches inbound decryption on, and
-    // clear frames decoded later in the same channelRead must still pass in clear.
-    private void defer(OutboundHandoff handoff) {
-        final EventExecutor executor = ctx.executor();
-        final int previous = role.compareAndExchange(IDLE, DEFERRED);
-        if (previous == DEFERRED) {
-            // Deferred by another hand-off that may stay open longer than this one: this one wakes the drain too.
-            handoff.defer(executor);
-            return;
-        }
-        if (previous != IDLE) {
-            return;
-        }
-        try {
-            if (executor instanceof AbstractEventExecutor lazy) {
-                lazy.lazyExecute(drainTask);
-            } else {
-                executor.execute(drainTask);
-            }
-        } catch (RejectedExecutionException e) {
-            // The event loop will never drain. Only a termination listener or a sender can have taken the role.
-            if (role.compareAndSet(DEFERRED, ACTIVE)) {
-                discardQueued();
-            }
-            return;
-        }
-        accepted(executor);
-        handoff.defer(executor);
-    }
-
     private void submit() {
-        // A drain deferred to a hand-off still waits for its wake-up: this sender wakes the event loop now instead,
-        // and whichever of the two drain tasks runs first takes the role.
-        if (!role.compareAndSet(IDLE, SUBMITTED) && !role.compareAndSet(DEFERRED, SUBMITTED)) {
+        if (!role.compareAndSet(IDLE, SUBMITTED)) {
             return;
         }
         final EventExecutor executor = ctx.executor();
@@ -204,10 +209,6 @@ public final class OutboundQueue extends ChannelDuplexHandler {
             }
             return;
         }
-        accepted(executor);
-    }
-
-    private void accepted(EventExecutor executor) {
         handoffs.increment();
         if (executor.isShutdown() && terminationWatched.compareAndSet(false, true)) {
             // A task accepted while the loop terminates may be dropped unrun; the termination future completes after
@@ -217,9 +218,7 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     }
 
     private void reclaimAfterTermination() {
-        if (role.compareAndSet(SUBMITTED, ACTIVE)
-                || role.compareAndSet(DEFERRED, ACTIVE)
-                || role.compareAndSet(IDLE, ACTIVE)) {
+        if (role.compareAndSet(SUBMITTED, ACTIVE) || role.compareAndSet(IDLE, ACTIVE)) {
             discardQueued();
         }
     }
@@ -233,7 +232,7 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     }
 
     private void drain() {
-        if (!role.compareAndSet(SUBMITTED, ACTIVE) && !role.compareAndSet(DEFERRED, ACTIVE)) {
+        if (!role.compareAndSet(SUBMITTED, ACTIVE)) {
             return;
         }
         final Channel channel = ctx.channel();
@@ -252,8 +251,9 @@ public final class OutboundQueue extends ChannelDuplexHandler {
             // Before the append: it releases the frame, and a sender may get the same pooled object for the last one.
             final boolean last = frame == closeAfter;
             append(frame);
+            frame.release();
             if (last) {
-                buffer.writeLast().addListener(ChannelFutureListener.CLOSE);
+                writeLast();
                 discardQueued();
                 return;
             }
@@ -261,23 +261,24 @@ public final class OutboundQueue extends ChannelDuplexHandler {
         }
 
         buffer.flush();
-        if ((unsent.get() + channelPending(channel)) > outboundLimit) {
-            close(CloseReason.OUTBOUND_LIMIT);
-        }
+        checkLimit();
         role.set(IDLE);
         if (!queue.isEmpty()) {
             submit();
         }
     }
 
-    private void append(ByteBuf frame) {
+    /** Returns whether the buffer was full and has left. */
+    private boolean append(ByteBuf frame) {
+        if (!frame.isReadable()) {
+            return false;
+        }
         try {
-            buffer.append(frame);
+            return buffer.append(frame);
             // An Error too (no direct memory left): escaping the drain it would keep the consumer role for good.
         } catch (RuntimeException | Error e) {
             ctx.pipeline().fireExceptionCaught(e);
-        } finally {
-            frame.release();
+            return false;
         }
     }
 
@@ -342,5 +343,52 @@ public final class OutboundQueue extends ChannelDuplexHandler {
             submit();
         }
         ctx.fireChannelActive();
+    }
+
+    private final class Batched implements OutboundBatch.Receiver {
+        // Whether the batch that runs has a frame of this connection in the buffer.
+        private boolean received;
+
+        @Override
+        public boolean receive(ByteBuf frame, boolean last) {
+            // Not closing: that is set with the last frame, and these were sent before it.
+            if (aborted || ended || !ctx.channel().isOpen()) {
+                metrics.dropped(DropReason.CLOSED);
+                return false;
+            }
+            unsent.addAndGet(frame.readableBytes());
+            if (append(frame)) {
+                checkLimit();
+            }
+            if (last) {
+                writeLast();
+            }
+            final boolean first = !received;
+            received = true;
+            return first;
+        }
+
+        @Override
+        public void flushReceived() {
+            received = false;
+            if (!ended) {
+                buffer.flush();
+                checkLimit();
+            }
+        }
+
+        @Override
+        public void frameLost(CloseReason reason) {
+            metrics.dropped(DropReason.CLOSED);
+            if (!aborted) {
+                close(reason);
+            }
+        }
+
+        @Override
+        public Counter watch(AtomicLong backlog) {
+            metrics.backlog(ctx.executor(), backlog);
+            return handoffs;
+        }
     }
 }

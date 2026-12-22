@@ -72,6 +72,7 @@ public class OutboundDrainBenchmark {
     private EventLoopGroup clientLoops;
     private Channel server;
     private ByteBuf shared;
+    private volatile boolean spread;
 
     @Setup
     public void setUp() throws InterruptedException {
@@ -148,7 +149,13 @@ public class OutboundDrainBenchmark {
 
     @Benchmark
     public void drain() {
+        spread = false;
         handoff.wake();
+        // Runs behind the batch: pendingBytes does not see the frames of a batch the event loop has not spread yet.
+        serverLoop.execute(() -> spread = true);
+        while (!spread) {
+            Thread.onSpinWait();
+        }
         awaitSent();
     }
 
