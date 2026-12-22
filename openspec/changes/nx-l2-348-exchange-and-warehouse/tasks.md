@@ -9,9 +9,10 @@
 ## 2. Exchange: into the game (after train 29)
 
 - [x] 2.1 #480 as a commit of its own, with its test.
-- [x] 2.2 The four packets become commands, `P267` gets its mappers; the packets sent are the ones of today: golden tests. After a finished exchange both
+- [x] 2.2 The four packets become commands, `P267` gets its mappers; the packets sent are the ones of today: golden tests. Four messages (requested,
+  denied, busy with another, reported) name the other player as the rest of the exchange does: by the name it shows. After a finished exchange both
   clients are shown their whole inventory (`showLater`, #467), as today: a test that both are told.
-- [x] 2.3 Fields and methods leave `Player`; every reader asks `Exchanges`. `TradeList` loses partner, confirmation and lock.
+- [x] 2.3 Fields and methods leave `Player`; every reader asks `Exchanges`. `TradeList` loses partner and confirmation; a private store still locks its list.
 - [x] 2.4 `RequestKind` requests no longer ask about an open exchange.
 
 ## 3. Warehouse
