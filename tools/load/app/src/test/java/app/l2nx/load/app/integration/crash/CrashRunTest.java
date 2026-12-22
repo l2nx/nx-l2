@@ -902,7 +902,7 @@ class CrashRunTest {
             await(
                     leaving.account() + " has left after a move",
                     () -> leaving.stopped().isDone());
-            playAgain(loop, bots, returnWithBag(loop, leaving, () -> {}), journal, duties, round);
+            playAgain(loop, bots, returnWithBag(connection, loop, leaving, () -> {}), journal, duties, round);
         }
 
         final List<CrashBot> partners = atRest(loop, bots);
@@ -912,7 +912,7 @@ class CrashRunTest {
                 partners,
                 () -> partners.stream().allMatch(bot -> bot.stopped().isDone()));
         for (CrashBot leaving : partners) {
-            playAgain(loop, bots, returnWithBag(loop, leaving, () -> {}), journal, duties, round);
+            playAgain(loop, bots, returnWithBag(connection, loop, leaving, () -> {}), journal, duties, round);
         }
 
         final List<CrashBot> traders = atRest(loop, bots);
@@ -931,7 +931,7 @@ class CrashRunTest {
             TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
             return buyer.stopped().isDone();
         });
-        playAgain(loop, bots, returnWithBag(loop, buyer, () -> {}), journal, duties, round);
+        playAgain(loop, bots, returnWithBag(connection, loop, buyer, () -> {}), journal, duties, round);
         loop.submit(seller::wakeUp).sync();
 
         final CrashBot depositor = atRest(loop, bots, 1).getFirst();
@@ -945,17 +945,18 @@ class CrashRunTest {
             TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
             return depositor.stopped().isDone();
         });
-        playAgain(loop, bots, returnWithBag(loop, depositor, () -> {}), journal, duties, round);
+        playAgain(loop, bots, returnWithBag(connection, loop, depositor, () -> {}), journal, duties, round);
 
-        beReplacedAfterExchange(loop, bots, journal, duties, round);
-        sendMailToOneWhoLeaves(loop, bots, journal, duties, round);
-        sendMailToOneWhoEnters(loop, bots, journal, duties, round);
+        beReplacedAfterExchange(connection, loop, bots, journal, duties, round);
+        sendMailToOneWhoLeaves(connection, loop, bots, journal, duties, round);
+        sendMailToOneWhoEnters(connection, loop, bots, journal, duties, round);
         followFreight(connection, loop, bots, journal, duties, round);
     }
 
     /** The login server refuses the second client and has the first one thrown out; the second one tries until it is in. */
     private void beReplacedAfterExchange(
-            EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round) throws Exception {
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
         final List<CrashBot> partners = atRest(loop, bots);
         final CrashBot first = partners.getFirst();
         loop.submit(first::awaitExchange).sync();
@@ -973,13 +974,14 @@ class CrashRunTest {
         await(
                 "the first client of " + first.account() + " is out",
                 () -> first.stopped().isDone());
-        assertSameBag(first, second.get());
+        assertSameBag(connection, first, second.get());
         playAgain(loop, bots, second.get(), journal, duties, round);
         loop.submit(partners.getLast()::wakeUp).sync();
     }
 
     private void sendMailToOneWhoLeaves(
-            EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round) throws Exception {
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
         final List<CrashBot> partners = atRest(loop, bots);
         final CrashBot sender = withAnItem(partners);
         final CrashBot receiver =
@@ -990,18 +992,19 @@ class CrashRunTest {
                 })
                 .sync();
         await(receiver.account() + " has left", () -> receiver.stopped().isDone());
-        receiveAndPlay(loop, bots, sender, returnWithBag(loop, receiver, () -> {}), journal, duties, round);
+        receiveAndPlay(loop, bots, sender, returnWithBag(connection, loop, receiver, () -> {}), journal, duties, round);
     }
 
     private void sendMailToOneWhoEnters(
-            EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round) throws Exception {
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
         final List<CrashBot> partners = atRest(loop, bots);
         final CrashBot sender = withAnItem(partners);
         final CrashBot receiver =
                 partners.stream().filter(bot -> bot != sender).findFirst().orElseThrow();
         loop.submit(receiver::leaveNow).sync();
         await(receiver.account() + " has left", () -> receiver.stopped().isDone());
-        final CrashBot back = returnWithBag(loop, receiver, () -> sender.mailTo(receiver, journal));
+        final CrashBot back = returnWithBag(connection, loop, receiver, () -> sender.mailTo(receiver, journal));
         receiveAndPlay(loop, bots, sender, back, journal, duties, round);
     }
 
@@ -1054,21 +1057,49 @@ class CrashRunTest {
                 "FREIGHT",
                 client -> receiverOf(client.account()));
         leave(receiver);
-        playAgain(loop, bots, returnWithBag(loop, sender, () -> {}), journal, duties, round);
+        playAgain(loop, bots, returnWithBag(connection, loop, sender, () -> {}), journal, duties, round);
     }
 
     /** @param whenChoosingCharacter run while the server loads the character */
-    private CrashBot returnWithBag(EventLoop loop, CrashBot left, Runnable whenChoosingCharacter) throws Exception {
+    private CrashBot returnWithBag(Connection connection, EventLoop loop, CrashBot left, Runnable whenChoosingCharacter)
+            throws Exception {
         final CrashBot back = join(loop, left.account(), whenChoosingCharacter);
-        assertSameBag(left, back);
+        assertSameBag(connection, left, back);
         return back;
     }
 
-    private static void assertSameBag(CrashBot before, CrashBot after) throws InterruptedException {
+    /** Only the payment for a mail comes to somebody who is away. */
+    private static void assertSameBag(Connection connection, CrashBot before, CrashBot after) throws Exception {
         TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
-        assertThat(counts(after.bag()))
+        final Map<Integer, Long> expected = counts(before.bag());
+        final Map<Integer, Long> actual = counts(after.bag());
+        final long more = actual.getOrDefault(SeededItems.ADENA, 0L) - expected.getOrDefault(SeededItems.ADENA, 0L);
+        if (more > 0) {
+            assertThat(sumsOfLastPayments(connection, after.account()))
+                    .as("adena %s got for its mails while it was away", after.account())
+                    .contains(more);
+            expected.merge(SeededItems.ADENA, more, Long::sum);
+        }
+        assertThat(actual)
                 .as("the bag of %s after the login, expected as its client saw it before", after.account())
-                .isEqualTo(counts(before.bag()));
+                .isEqualTo(expected);
+    }
+
+    /** What it got for its last mail, for the last two, and so on. */
+    private static List<Long> sumsOfLastPayments(Connection connection, String sender) throws SQLException {
+        final List<Long> sums = new ArrayList<>();
+        try (PreparedStatement statement = connection.prepareStatement("""
+            SELECT sum(cod_adena) OVER (ORDER BY settled_at DESC, id)
+            FROM game.mails WHERE sender_name = ? AND attachments = 'RECEIVED' AND cod_adena IS NOT NULL
+            """)) {
+            statement.setString(1, sender);
+            try (ResultSet row = statement.executeQuery()) {
+                while (row.next()) {
+                    sums.add(row.getLong(1));
+                }
+            }
+        }
+        return sums;
     }
 
     /** Asks again, for one of the two may think better of it. */
