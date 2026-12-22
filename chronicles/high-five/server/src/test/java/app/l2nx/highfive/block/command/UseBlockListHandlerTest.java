@@ -127,13 +127,11 @@ class UseBlockListHandlerTest {
 
     @ParameterizedTest
     @EnumSource(names = {"BLOCK", "UNBLOCK"})
-    void name_shouldBeRefused_whenItIsNobodysOrAGameMasters_andPassedOver_whenItIsTheirOwn(BlockAction action) {
+    void name_shouldBeRefused_whenItIsNobodys_andPassedOver_whenItIsTheirOwn(BlockAction action) {
         haveBlocked(30);
 
         ann(action, "Nobody");
         verify(ann).tell(MessageKey.YOU_HAVE_FAILED_TO_REGISTER_THE_USER_TO_YOUR_IGNORE_LIST);
-        ann(action, "Master");
-        verify(ann).tell(MessageKey.YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM);
         ann(action, "Ann");
 
         assertThat(blocked()).containsExactly(30);
@@ -154,6 +152,18 @@ class UseBlockListHandlerTest {
 
         ann(BlockAction.UNBLOCK, "Bob");
         verify(ann).tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
+    }
+
+    // Somebody blocked may become one later.
+    @Test
+    void gameMaster_shouldNotBeBlocked_butUnblocked() {
+        ann(BlockAction.BLOCK, "Master");
+        verify(ann).tell(MessageKey.YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM);
+        assertThat(blocked()).isEmpty();
+
+        haveBlocked(GAME_MASTER);
+        ann(BlockAction.UNBLOCK, "Master");
+        assertThat(blocked()).isEmpty();
     }
 
     @Test

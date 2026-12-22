@@ -48,6 +48,10 @@ public class Blocks {
         if (handle == NOBODY) {
             return;
         }
+        if (CharInfoTable.getInstance().getAccessLevelById(handle) > 0) {
+            player.tell(MessageKey.YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM);
+            return;
+        }
         if (obstacles.stream().anyMatch(obstacle -> obstacle.isFriend(player, handle))) {
             player.tell(MessageKey.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
             return;
@@ -117,16 +121,11 @@ public class Blocks {
                 .toList()));
     }
 
-    /** Tells the player when the name is nobody's or a game master's; {@link #NOBODY} for their own as well. */
+    /** Tells the player when the name is nobody's; {@link #NOBODY} for their own as well. */
     private static int handleOf(Player player, String name) {
-        final CharInfoTable names = CharInfoTable.getInstance();
-        final int handle = names.getIdByName(name);
+        final int handle = CharInfoTable.getInstance().getIdByName(name);
         if (handle <= 0) {
             player.tell(MessageKey.YOU_HAVE_FAILED_TO_REGISTER_THE_USER_TO_YOUR_IGNORE_LIST);
-            return NOBODY;
-        }
-        if (names.getAccessLevelById(handle) > 0) {
-            player.tell(MessageKey.YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM);
             return NOBODY;
         }
         return handle == player.getObjectId() ? NOBODY : handle;
