@@ -139,6 +139,8 @@ public class FortSiege implements Siegable {
     boolean inProgress = false;
     // Those inside are on their way out.
     private boolean beginning;
+    private long calledAt;
+    private int sentAway;
     // Before it has begun: it ends as soon as it has.
     private boolean stopped;
     private boolean ending;
@@ -246,6 +248,8 @@ public class FortSiege implements Siegable {
 
         inProgress = true; // Flag so that same siege instance cannot be started again.
         beginning = true;
+        calledAt = ClockBridge.gameMillis();
+        sentAway = 0;
         loadSiegeClan();
         updatePlayerSiegeStateFlags(false);
         teleportPlayer(FortTeleportWhoType.Attacker, TeleportWhereType.TOWN); // Teleport to the closest town.
@@ -254,7 +258,9 @@ public class FortSiege implements Siegable {
 
     /** As at a castle: who walks in while the others are sent away goes too. */
     private void beginWithoutEnemies(int rounds) {
-        if (rounds > 0 && teleportPlayer(FortTeleportWhoType.Attacker, TeleportWhereType.TOWN)) {
+        final int sent = rounds == 0 ? 0 : teleportPlayer(FortTeleportWhoType.Attacker, TeleportWhereType.TOWN);
+        sentAway += sent;
+        if (sent > 0) {
             MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(rounds - 1));
         } else {
             begin();
@@ -284,7 +290,11 @@ public class FortSiege implements Siegable {
         announceToPlayer(sm.build());
         clearSiegeDate();
 
-        log.info("Siege of {} fort started.", fort.getName());
+        log.info(
+                "Siege of {} fort opened {} ms after its call, once {} players were sent out.",
+                fort.getName(),
+                ClockBridge.gameMillis() - calledAt,
+                sentAway);
         if (stopped) {
             stopped = false;
             endSiege();
@@ -837,8 +847,8 @@ public class FortSiege implements Siegable {
      * @param teleportWho
      * @param teleportWhere
      */
-    /** @return whether there is anybody to send away */
-    public boolean teleportPlayer(FortTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
+    /** @return how many are sent away */
+    public int teleportPlayer(FortTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
         WorldPartition.assertOwner();
         List<Player> players;
         switch (teleportWho) {
@@ -858,8 +868,10 @@ public class FortSiege implements Siegable {
         final SiegeZone zone = fort.getZone();
         final Predicate<Player> isSentAway = player ->
                 zone.isCharacterInZone(player) && !player.isTeleporting() && !player.isGM() && !player.isJailed();
+        // Before they go: without a crowd they are out when this returns.
+        final int sent = (int) players.stream().filter(isSentAway).count();
         MassWork.forEach(players, isSentAway, player -> player.teleToLocation(teleportWhere));
-        return players.stream().anyMatch(isSentAway);
+        return sent;
     }
 
     /**
