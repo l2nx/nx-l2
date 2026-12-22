@@ -124,8 +124,9 @@ public class SiegeGuardManager {
         final List<Spawn> spawns = siegeGuardSpawn;
         siegeGuardSpawn = List.of();
         for (Spawn spawn : spawns) {
+            // A killed guard has no last spawn and waits to appear again.
+            spawn.stopRespawn();
             if (spawn.getLastSpawn() != null) {
-                spawn.stopRespawn();
                 spawn.getLastSpawn().deleteMe();
             }
         }
