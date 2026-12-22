@@ -183,7 +183,7 @@ public class Wedding implements IVoicedCommandHandler {
 
         final ConfirmDlg dlg = new ConfirmDlg(
                 activeChar.getName() + " is asking to engage you. Do you want to start a new relationship?");
-        dlg.addTime(15 * 1000);
+        dlg.addTime(Couples.PROPOSAL_MILLIS);
         ptarget.sendPacket(dlg);
         return true;
     }
