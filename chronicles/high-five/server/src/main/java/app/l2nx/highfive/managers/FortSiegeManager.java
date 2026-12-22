@@ -334,7 +334,7 @@ public class FortSiegeManager implements PickUpRule {
         WorldPartition.assertOwner();
         final Fort fort = FortManager.getInstance().getFort(player);
         for (CombatFlag known : flagList.get(fort.getResidenceId())) {
-            if (known.getCombatFlagInstance() == flag) {
+            if ((known.lying() != null) && (known.lying().item() == flag)) {
                 known.activate(player, flag);
             }
         }

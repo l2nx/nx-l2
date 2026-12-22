@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceReenterType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.geo.Geo;
@@ -89,7 +90,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class CrystalCaverns extends InstanceScript {
     protected static class CrystalGolem {
-        protected Item foodItem = null;
+        protected GroundItem foodItem = null;
         protected boolean atDestination = false;
         protected Location oldLoc = null;
     }
@@ -1620,8 +1621,8 @@ public class CrystalCaverns extends InstanceScript {
                 }
 
                 final CrystalGolem cryGolem = world.getCrystalGolems(npc);
-                final Item nearest = World.getNearestVisibleObjectInRange(
-                        npc, Item.class, 300, obj -> obj.getId() == CRYSTAL_FRAGMENT);
+                final GroundItem nearest = World.getNearestVisibleObjectInRange(
+                        npc, GroundItem.class, 300, obj -> obj.getId() == CRYSTAL_FRAGMENT);
                 if (nearest != null) {
                     cryGolem.foodItem = nearest;
                     startQuestTimer("getFood", 2000, npc, null);
@@ -1653,8 +1654,7 @@ public class CrystalCaverns extends InstanceScript {
                     startQuestTimer("backFood", 2000, npc, null, true);
                     return null;
                 } else if (npc.getAI().getIntention() == Intention.ACTIVE) {
-                    World.removeVisibleObject(cryGolem.foodItem, cryGolem.foodItem.getWorldRegion());
-                    World.removeObject(cryGolem.foodItem);
+                    cryGolem.foodItem.decayMe();
                     npc.getAI().setIntentionIdle();
                     cryGolem.foodItem = null;
                     dx = npc.getX() - 142999;

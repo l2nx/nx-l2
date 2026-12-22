@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
@@ -148,7 +149,9 @@ public final class HeldItems implements AutoCloseable {
 
     /** On the world loop. All of them: the next registry gives the same handles again, and the world keeps the first. */
     public void forgetTheItems() {
-        World.getVisibleObjects().stream().filter(Item.class::isInstance).forEach(World::removeObject);
+        World.getVisibleObjects().stream()
+                .filter(object -> GroundItem.itemOf(object) != null)
+                .forEach(World::removeObject);
     }
 
     @Override

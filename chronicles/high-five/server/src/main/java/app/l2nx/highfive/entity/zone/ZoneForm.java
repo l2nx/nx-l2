@@ -20,8 +20,8 @@
 package app.l2nx.highfive.entity.zone;
 
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 
 /**
@@ -50,10 +50,9 @@ public abstract class ZoneForm {
     public abstract void visualizeZone(int z);
 
     protected void dropDebugItem(int itemId, int num, int x, int y, int z) {
-        final Item item = new Item(IdManager.getInstance().getNextId(), itemId);
+        final Item item = new Item(itemId);
         item.setCount(num);
-        item.spawnMe(x, y, z + 5);
-        ZoneManager.getInstance().addDebugItem(item);
+        ZoneManager.getInstance().addDebugItem(GroundItem.lay(item, null, x, y, z + 5));
     }
 
     public abstract Location getRandomPoint();

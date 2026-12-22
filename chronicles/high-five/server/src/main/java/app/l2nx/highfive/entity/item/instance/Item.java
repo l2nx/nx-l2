@@ -32,7 +32,6 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.value.PendingItems;
-import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.OlympiadConfig;
@@ -42,13 +41,9 @@ import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.enchant.EnchantWindows;
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.WorldRegion;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
@@ -60,21 +55,15 @@ import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
-import app.l2nx.highfive.entity.item.holders.DropProtection;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.ItemType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
-import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.managers.ItemsOnGroundManager;
-import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemPickup;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.options.Augmentation;
@@ -88,10 +77,6 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.replication.view.GroundItemFell;
-import app.l2nx.highfive.replication.view.GroundItemShown;
-import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
@@ -109,7 +94,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ScheduledFuture;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -129,8 +113,6 @@ public class Item extends WorldObject {
 
     private Player owner;
 
-    private boolean falling;
-
     private long initCount;
 
     private boolean countDecrease = false;
@@ -144,11 +126,7 @@ public class Item extends WorldObject {
 
     private boolean consumingMana = false;
 
-    private long dropTime;
-
     private boolean published = false;
-
-    private boolean protectedItem;
 
     // @formatter:off
     public static final int[] DEFAULT_ENCHANT_OPTIONS = {0, 0, 0};
@@ -165,10 +143,6 @@ public class Item extends WorldObject {
 
     // Of the row, read when first asked for.
     private ItemVariables variables;
-
-    private ScheduledFuture<?> itemLootShedule = null;
-
-    private final DropProtection dropProtection = new DropProtection();
 
     private int shotsMask = 0;
 
@@ -303,17 +277,6 @@ public class Item extends WorldObject {
         store(row.toBuilder().customType2(customType2).build());
     }
 
-    public long getDropTime() {
-        WorldPartition.assertOwner();
-        return dropTime;
-    }
-
-    public void setDropTime(long dropTime) {
-        WorldPartition.assertOwner();
-        this.dropTime = dropTime;
-        storePlace(isKeptOnGround());
-    }
-
     public boolean isPublished() {
         WorldPartition.assertOwner();
         return published;
@@ -336,46 +299,6 @@ public class Item extends WorldObject {
     public boolean hasElementals() {
         WorldPartition.assertOwner();
         return elementals != null;
-    }
-
-    public void setItemLootShedule(ScheduledFuture<?> itemLootShedule) {
-        WorldPartition.assertOwner();
-        this.itemLootShedule = itemLootShedule;
-    }
-
-    public DropProtection getDropProtection() {
-        WorldPartition.assertOwner();
-        return dropProtection;
-    }
-
-    // Does not remove the item from the World all-objects registry.
-    public void pickupMe(Creature creature) {
-        WorldPartition.assertOwner();
-        final WorldRegion oldregion = getWorldRegion();
-
-        Replication.emit(creature, new GroundItemTaken(getObjectId(), creature.getObjectId(), new ObjectPlace(this)));
-
-        setSpawned(false);
-
-        if (MercTicketManager.getInstance().getTicketCastleId(id) > 0) {
-            MercTicketManager.getInstance().removeTicket(this);
-        }
-
-        World.removeVisibleObject(this, oldregion);
-        setWorldRegion(null);
-        if (isKeptOnGround()) {
-            leaveGround();
-            // Joins the move of the pickup, which then waits for a write of the row still running.
-            saveUnheld();
-        }
-
-        if (creature instanceof Player player) {
-            if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_PICKUP, getTemplate())) {
-                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemPickup(player, this), getTemplate());
-            } else if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_PICKUP, player)) {
-                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemPickup(player, this), player);
-            }
-        }
     }
 
     public void setOwnerId(ItemProcessType process, int ownerId, Player creator, Object reference) {
@@ -1083,9 +1006,7 @@ public class Item extends WorldObject {
 
     public boolean isPending(PendingItems pending, AwaitedStacks awaited) {
         WorldPartition.assertOwner();
-        // The owner of loot on the ground is who may pick it up, and no stack of his.
-        return pending.isPending(getObjectId())
-                || ((version == 0) && !isKeptOnGround() && awaited.isAwaited(row.ownerId(), id));
+        return pending.isPending(getObjectId()) || ((version == 0) && awaited.isAwaited(row.ownerId(), id));
     }
 
     public long getVersion() {
@@ -1173,105 +1094,14 @@ public class Item extends WorldObject {
         return item;
     }
 
-    /**
-     * Does not add the item to the World all-objects registry. With SaveDroppedItem a restart brings back what a
-     * creature dropped, but a cursed weapon: that one is free to appear with a monster again. What nobody dropped (a
-     * mercenary ticket, a combat flag) its own mechanic puts back, so a place would bring it back twice. No instance
-     * survives a restart: what a monster dropped in one goes with it, what a player dropped comes back in the common
-     * world. A herb is gone within a minute anyway.
-     *
-     * @param dropper {@code null} for an item put on the ground by its own mechanic
-     */
-    public void dropMe(Creature dropper, int locX, int locY, int locZ) {
-        WorldPartition.assertOwner();
-        int x = locX;
-        int y = locY;
-        int z = locZ;
-
-        if (dropper != null) {
-            final Location dropDest = Geo.reachable(dropper, x, y, z);
-            x = dropDest.getX();
-            y = dropDest.getY();
-            z = dropDest.getZ();
-        }
-
-        if (dropper != null) {
-            setInstanceId(dropper.getInstanceId());
-        } else {
-            setInstanceId(0);
-        }
-
-        setSpawned(true);
-        setXYZ(x, y, z);
-
-        setDropTime(ClockBridge.wallMillis());
-
-        final WorldRegion region = getWorldRegion();
-        region.addVisibleObject(this);
-        showFalling(dropper, region);
-
-        // A character's drop, or its pet's, stays the character's row while it lies here and the character is loaded;
-        // any other has none.
-        holder = null;
-        final Player keeper = dropper == null
-                ? null
-                : (dropper instanceof Player player)
-                        ? player
-                        : dropper.isSummon() ? dropper.asSummon().getOwner() : null;
-        final boolean kept = GeneralConfig.SAVE_DROPPED_ITEM
-                && (dropper != null)
-                && ((keeper != null) || (getInstanceId() == 0))
-                && !template.hasExImmediateEffect()
-                && !CursedWeaponsManager.getInstance().isCursed(id);
-        storePlace(kept);
-        if (keeper != null) {
-            holder = keeper.getItemHolding();
-            holder.dropped(this);
-        } else if (kept) {
-            ItemsOnGroundManager.getInstance().dropped(this);
-        }
-        if (dropper instanceof Player) {
-            owner = null;
-        }
-    }
-
-    /** Puts an item read at start back where it lay. */
-    public void restoreOnGround(GroundPlace place, long dropTime) {
-        WorldPartition.assertOwner();
-        setXYZ(place.x(), place.y(), place.z());
-        setWorldRegion(World.regionAt(this));
-        getWorldRegion().addVisibleObject(this);
-        this.dropTime = dropTime;
-        protectedItem = place.protectedItem();
-        storePlace(true);
-        setSpawned(true);
-        World.addVisibleObject(this, getWorldRegion());
-    }
-
-    private void leaveGround() {
-        storePlace(false);
-        ItemsOnGroundManager.getInstance().left(this);
-    }
-
     /** Whether it lies where a restart brings it back. */
     public boolean isKeptOnGround() {
         WorldPartition.assertOwner();
         return row.ground() != null;
     }
 
-    private void storePlace(boolean kept) {
-        store(row.toBuilder()
-                .ground(
-                        kept
-                                ? GroundPlace.builder()
-                                        .x(getX())
-                                        .y(getY())
-                                        .z(getZ())
-                                        .droppedAt(protectedItem ? null : instantOrNull(dropTime))
-                                        .protectedItem(protectedItem)
-                                        .build()
-                                : null)
-                .build());
+    void storePlace(GroundPlace place) {
+        store(row.toBuilder().ground(place).build());
     }
 
     /** What is stored of the item: the same instance as long as nothing of it changes. */
@@ -1323,25 +1153,6 @@ public class Item extends WorldObject {
 
     private ItemAugmentation augmentationRow() {
         return row.augmentationId() == null ? null : new ItemAugmentation(row.augmentationId());
-    }
-
-    public void resetOwnerTimer() {
-        WorldPartition.assertOwner();
-        if (itemLootShedule != null) {
-            itemLootShedule.cancel(true);
-            itemLootShedule = null;
-        }
-    }
-
-    public void setProtected(boolean isProtected) {
-        WorldPartition.assertOwner();
-        protectedItem = isProtected;
-        storePlace(isKeptOnGround());
-    }
-
-    public boolean isProtected() {
-        WorldPartition.assertOwner();
-        return protectedItem;
     }
 
     public boolean getCountDecrease() {
@@ -1433,49 +1244,15 @@ public class Item extends WorldObject {
         }
     }
 
-    /** An epic boss leaves dozens of items before thousands of viewers: each item is one frame for all of them. */
-    private void showFalling(Creature dropper, WorldRegion region) {
-        falling = true;
-        try {
-            World.addVisibleObject(this, region);
-        } finally {
-            falling = false;
-        }
-        final GroundItemShown shown = GroundItemShown.of(this);
-        Audience.emit(
-                dropper == null ? shown : new GroundItemFell(dropper.getObjectId(), shown), this::forEachViewerPort);
-    }
-
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        if (!falling) {
-            player.tell(GroundItemShown.of(this));
-        }
+        throw new IllegalStateException(this + " is in no place to be seen in: only a GroundItem is");
     }
 
     public void publish() {
         WorldPartition.assertOwner();
         published = true;
-    }
-
-    // A ground item that vanishes is destroyed: its holder's save deletes the row, or, with no holder, a linked save of
-    // the row alone.
-    @Override
-    public boolean decayMe() {
-        WorldPartition.assertOwner();
-        if (holder != null) {
-            holder.destroyed(this);
-        }
-        final boolean kept = isKeptOnGround();
-        if (kept) {
-            leaveGround();
-        }
-        if (kept || ((version > 0) && (row.location() == ItemLocation.VOID))) {
-            saveUnheld();
-        }
-
-        return super.decayMe();
     }
 
     public boolean isQuestItem() {
@@ -1568,12 +1345,6 @@ public class Item extends WorldObject {
                 }
             }
         }
-    }
-
-    @Override
-    public boolean isItem() {
-        WorldPartition.assertOwner();
-        return true;
     }
 
     /** @return {@code null} while nobody in the world owns it */

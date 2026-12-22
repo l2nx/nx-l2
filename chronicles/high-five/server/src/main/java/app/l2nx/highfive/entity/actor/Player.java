@@ -2296,12 +2296,6 @@ public class Player extends Playable {
 
     public Item checkItemManipulation(int objectId, long count, String action) {
         WorldPartition.assertOwner();
-        // TODO: if we remove objects that are not visible from the World, we'll have to remove this check
-        if (World.findObject(objectId) == null) {
-            log.trace("{}: player tried to {} item not available in World", getObjectId(), action);
-            return null;
-        }
-
         final Item item = inventory.getItemByObjectId(objectId);
         if ((item == null) || (item.getOwnerId() != getObjectId())) {
             log.trace("{}: player tried to {} item he is not owner of", getObjectId(), action);

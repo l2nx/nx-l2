@@ -88,7 +88,6 @@ class CursedWeaponTest {
                     Named.of("setNbKills (accessor)", weapon -> weapon.setNbKills(1)),
                     Named.of("setEndTime (accessor)", weapon -> weapon.setEndTime(1L)),
                     Named.of("getPlayer (accessor)", CursedWeapon::getPlayer),
-                    Named.of("setItem (accessor)", weapon -> weapon.setItem(null)),
                     Named.of("endOfLife", CursedWeapon::endOfLife),
                     Named.of("reActivate", CursedWeapon::reActivate),
                     Named.of("checkDrop", weapon -> weapon.checkDrop(null, null)),

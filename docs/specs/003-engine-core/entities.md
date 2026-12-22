@@ -432,9 +432,10 @@ Every step lands on `main` in pieces of hours, and the server is playable after 
   are 20 on `Player`. OpenRewrite was the first choice, but its new versions are no longer published to Maven Central. Actions in
   scripts are renamed once, after the shape of the script context is decided.
 - **Saves** do not change: a part moves from `Player` to its slice with the same table and row record.
-- **Items (step 8) in three deliveries:** first an item is looked up in the inventory of its owner instead of `World`, with a registry of items published in chat, the
-  one case where a player opens an item of somebody else; then `GroundItem` with drop and pickup; last `Item` stops being a world object. A
-  `GroundItem` has the wire handle of the item it holds: an item is never on the ground and in a bag at once, and the client sees one id.
+- **Items (step 8) in two deliveries:** first `GroundItem` with drop and pickup; then an item is looked up in the inventory of its owner instead of `World`, with a
+  registry of items published in chat, the one case where a player opens an item of somebody else, and `Item` stops being a world object. A
+  `GroundItem` has the wire handle of the item it holds: an item is never on the ground and in a bag at once, and the client sees one id. The two take each other's
+  place under the handle in one operation, and `World.removeObject` removes only the very object it is given.
 - **What this does not decide:** how stats are calculated and cached, the skill engine, AI behaviour and the script API. They have their own
   designs and find their state in a component.
 

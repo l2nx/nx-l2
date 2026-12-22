@@ -41,10 +41,13 @@ import app.l2nx.highfive.entity.actor.enums.npc.AIType;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
@@ -93,7 +96,7 @@ public class AttackableAI extends CreatureAI {
 
     /** It looks for the nearest enemy, or for what its last one has dropped. */
     private void seekAsFakePlayer(Attackable npc) {
-        final Item dropped = npc.getLastFakePlayerDrop();
+        final GroundItem dropped = npc.getLastFakePlayerDrop();
         if (dropped == null) {
             targetChoice.lookAroundAsFakePlayer();
             return;
@@ -108,13 +111,15 @@ public class AttackableAI extends CreatureAI {
             moveTo(dropped);
         } else {
             npc.removeLastFakePlayerDrop();
-            dropped.pickupMe(npc);
-            if (dropped.getTemplate().hasExImmediateEffect()) {
-                for (SkillHolder skill : dropped.getTemplate().getSkills()) {
+            final Item taken = dropped.pickUp(npc);
+            if (taken.getTemplate().hasExImmediateEffect()) {
+                for (SkillHolder skill : taken.getTemplate().getSkills()) {
                     npc.doSimultaneousCast(skill.getSkill());
                 }
                 npc.broadcastInfo();
             }
+            // A fake player has no bag: what it takes is gone.
+            ItemManager.destroyItem(ItemProcessType.NONE, taken, null, npc);
         }
         npc.setRunning();
     }
