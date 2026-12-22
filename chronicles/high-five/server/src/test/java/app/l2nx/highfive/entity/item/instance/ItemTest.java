@@ -38,6 +38,8 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -65,6 +67,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.scheduling.TaskScheduler;
@@ -143,6 +146,25 @@ class ItemTest {
             final long actual = WorldLoopExtension.callInPass(item::getCount);
 
             assertThat(actual).isOne();
+        }
+    }
+
+    @Nested
+    class IsAvailable {
+        // A refused cast leaves its skill behind: only a cast that goes on uses the item.
+        @ParameterizedTest(name = "casting {0}")
+        @ValueSource(booleans = {true, false})
+        void isAvailable_shouldKeepBackWhatACastUsesUp_onlyWhileItGoesOn(boolean casting) {
+            final Skill skill = mock(Skill.class);
+            when(skill.getItemConsumeId()).thenReturn(ITEM_ID);
+            final Player player = mock(Player.class);
+            when(player.isCastingNow()).thenReturn(casting);
+            when(player.getCurrentSkill()).thenReturn(new SkillUseHolder(skill, false, false));
+
+            final boolean available = WorldLoopExtension.callInPass(
+                    () -> new Item(registry.allocateTransient(), template).isAvailable(player, false, true));
+
+            assertThat(available).isEqualTo(!casting);
         }
     }
 
