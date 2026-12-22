@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.item.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,7 +31,7 @@ public final class ItemHolding {
     private final Consumer<Item> beforeChange;
     // The destroyed item stays reachable for the version its row is deleted under; its handle is released already.
     private final Map<UUID, Item> destroyed = new HashMap<>();
-    private final Set<Item> dropped = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<GroundItem> dropped = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /**
      * @param characterId the holding character, known once it is loaded
@@ -99,21 +98,21 @@ public final class ItemHolding {
         }
     }
 
-    public void dropped(Item item) {
+    public void dropped(GroundItem ground) {
         WorldPartition.assertOwner();
-        dropped.add(item);
+        dropped.add(ground);
     }
 
     /** The dropped items still on the ground under this holder; a picked up or decayed one is forgotten. */
     public List<Item> onGround() {
         WorldPartition.assertOwner();
         final List<Item> onGround = new ArrayList<>(dropped.size());
-        for (Iterator<Item> items = dropped.iterator(); items.hasNext(); ) {
-            final Item item = items.next();
-            if ((item.getHolder() == this) && item.isSpawned() && (item.getItemLocation() == ItemLocation.VOID)) {
-                onGround.add(item);
+        for (Iterator<GroundItem> grounds = dropped.iterator(); grounds.hasNext(); ) {
+            final GroundItem ground = grounds.next();
+            if (ground.isSpawned() && (ground.item().getHolder() == this)) {
+                onGround.add(ground.item());
             } else {
-                items.remove();
+                grounds.remove();
             }
         }
         return onGround;

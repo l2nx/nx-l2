@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mail.WorldMail;
@@ -181,9 +182,10 @@ class ItemManagerTest {
             final Item dropped = item();
 
             final boolean spawnedAfter = WorldLoopExtension.callInPass(() -> {
-                dropped.setSpawned(true);
+                World.init();
+                final GroundItem ground = GroundItem.lay(dropped, null, 0, 0, 0);
                 manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
-                return dropped.isSpawned();
+                return ground.isSpawned();
             });
 
             assertThat(spawnedAfter).isFalse();

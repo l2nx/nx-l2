@@ -8,15 +8,22 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.EventMonster;
 import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -41,27 +48,32 @@ import lombok.extern.slf4j.Slf4j;
 /** The way of an item onto the ground and off it. */
 @Slf4j
 public final class GroundItems {
-    private static final int SCATTER = 25;
+    private static final int PLAYER_SCATTER = 25;
     private static final int ABOVE_THE_GROUND = 20;
+    private static final int NPC_SCATTER = 70;
+    private static final long LOOTER_ALONE_MILLIS = 15_000;
 
     private GroundItems() {}
 
     /** @return what lies there now, {@code null} when the item is not in the bag of the owner */
-    public static Item put(Player owner, Item item, long count, int x, int y, int z) {
-        final Item laid = ItemTransfers.takeOut(ItemProcessType.DROP, owner, item, count, null);
-        if (laid != null) {
-            lay(laid, owner, x, y, z);
-        }
-        return laid;
+    public static GroundItem put(Player owner, Item item, long count, int x, int y, int z) {
+        final Item out = ItemTransfers.takeOut(ItemProcessType.DROP, owner, item, count, null);
+        return out == null ? null : lay(out, owner, x, y, z);
     }
 
-    /** What a death takes falls down beside the player, for anybody to take. */
-    public static void putAtTheFeet(Player owner, Item item, Creature killer) {
-        final Item laid = ItemTransfers.takeOut(ItemProcessType.DEATH, owner, item, item.getCount(), killer);
-        if (laid != null) {
-            layAtTheFeet(laid, owner);
-            tellDropped(owner, laid.getId());
+    /**
+     * What a death takes falls down beside the player, for anybody to take.
+     *
+     * @return as {@link #put}
+     */
+    public static GroundItem putAtTheFeet(Player owner, Item item, Creature killer) {
+        final Item out = ItemTransfers.takeOut(ItemProcessType.DEATH, owner, item, item.getCount(), killer);
+        if (out == null) {
+            return null;
         }
+        final GroundItem laid = layAtTheFeet(out, owner);
+        tellDropped(owner, out.getId());
+        return laid;
     }
 
     /** For what the bag has no room for: it never was in it. The others may not take it at once. */
@@ -70,8 +82,7 @@ public final class GroundItems {
         for (long put = 0; put < count; put += each) {
             final Item item = ItemManager.createItem(ItemProcessType.DROP, template.getId(), each, owner, from);
             item.setEnchantLevel(template.getDefaultEnchantLevel());
-            layAtTheFeet(item, owner);
-            item.getDropProtection().protect(owner);
+            layAtTheFeet(item, owner).getDropProtection().protect(owner);
         }
         tellDropped(owner, template.getId());
     }
@@ -81,46 +92,101 @@ public final class GroundItems {
                 .emit(MessageShown.of(MessageKey.YOU_HAVE_DROPPED_S1, new MessageParam.ItemTemplate(itemTemplateId)));
     }
 
-    private static void layAtTheFeet(Item item, Player owner) {
-        lay(item, owner, owner.getX() + scatter(), owner.getY() + scatter(), owner.getZ() + ABOVE_THE_GROUND);
+    private static GroundItem layAtTheFeet(Item item, Player owner) {
+        return lay(item, owner, owner.getX() + scatter(), owner.getY() + scatter(), owner.getZ() + ABOVE_THE_GROUND);
     }
 
-    private static void lay(Item item, Player owner, int x, int y, int z) {
-        item.dropMe(owner, x, y, z);
+    private static GroundItem lay(Item item, Player owner, int x, int y, int z) {
+        final GroundItem laid = GroundItem.lay(item, owner, x, y, z);
         final boolean mayBeDestroyed = GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
                 && (!item.isEquipable() || GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM);
-        if (mayBeDestroyed
-                && (GeneralConfig.AUTODESTROY_ITEM_AFTER > 0)
-                && !GeneralConfig.LIST_PROTECTED_ITEMS.contains(item.getId())) {
-            ItemsAutoDestroyTaskManager.getInstance().addItem(item);
+        if (mayBeDestroyed) {
+            ItemsAutoDestroyTaskManager.getInstance().add(laid);
         }
-        item.setProtected(!mayBeDestroyed);
+        laid.setSparedByAutoDestroy(!mayBeDestroyed);
+        return laid;
+    }
+
+    /**
+     * What a killed NPC leaves lies around it, for a while only for the killer and its party.
+     *
+     * @param killer {@code null} for everybody at once
+     * @return the last one of several, {@code null} when there is no such item
+     */
+    public static GroundItem drop(Npc npc, Creature killer, int itemTemplateId, long count) {
+        final ItemTemplate template = ItemData.getInstance().getTemplate(itemTemplateId);
+        if (template == null) {
+            log.error("There is no item {} for {} to drop", itemTemplateId, npc);
+            return null;
+        }
+        final boolean apart = !template.isStackable() && GeneralConfig.MULTIPLE_ITEM_DROP;
+        GroundItem laid = null;
+        for (long i = 0; i < (apart ? count : Math.min(count, 1)); i++) {
+            laid = dropAt(
+                    npc,
+                    killer,
+                    itemTemplateId,
+                    count,
+                    npc.getX() + scatter(NPC_SCATTER),
+                    npc.getY() + scatter(NPC_SCATTER),
+                    npc.getZ() + ABOVE_THE_GROUND);
+            if (killer != null) {
+                laid.getDropProtection().protect(killer);
+            }
+            ItemsAutoDestroyTaskManager.getInstance().add(laid);
+        }
+        return laid;
+    }
+
+    /** At a place of its own, without the protection and the auto destroy of {@link #drop}. */
+    public static GroundItem dropAt(Npc npc, Creature killer, int itemTemplateId, long count, int x, int y, int z) {
+        final Item item = ItemManager.createItem(ItemProcessType.LOOT, itemTemplateId, count, killer, npc);
+        final GroundItem laid = GroundItem.lay(item, npc, x, y, z);
+        leaveToLooter(laid, npc, killer);
+        return laid;
+    }
+
+    private static void leaveToLooter(GroundItem laid, Npc npc, Creature killer) {
+        if (PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(laid.getId())) {
+            return;
+        }
+        if ((npc instanceof Attackable raid) && raid.isRaid()) {
+            final CommandChannel channel = raid.getFirstCommandChannelAttacked();
+            if ((channel != null) && !PlayerConfig.AUTO_LOOT_RAIDS) {
+                laid.leaveToLooter(channel.getLeaderObjectId(), PlayerConfig.LOOT_RAIDS_PRIVILEGE_INTERVAL);
+            }
+        } else if ((killer != null)
+                && (!PlayerConfig.AUTO_LOOT
+                        || ((npc instanceof EventMonster monster) && monster.eventDropOnGround()))) {
+            laid.leaveToLooter(killer.getObjectId(), LOOTER_ALONE_MILLIS);
+        }
     }
 
     /**
      * What is refused stays where it lies. The pick up is one save: what is gained commits with whoever put the item
      * down, who holds its row while it lies there. A fresh drop has neither row nor holder.
      */
-    public static void take(Playable picker, Item item) {
+    public static void take(Playable picker, GroundItem ground) {
         WorldPartition.assertOwner();
         // Timers of a stopping server still play for those who left theirs to auto-play.
         if (WorldPartition.writeBehind().isLastSaves()) {
             return;
         }
 
-        final PickUpRule rule = PickUpRules.of(item.getId());
+        final PickUpRule rule = PickUpRules.of(ground.getId());
         // A rule may keep something of the player in a row of its own, as a cursed weapon its karma.
-        if ((rule != null) || ItemHolding.hasHolderOrRow(item)) {
+        if ((rule != null) || ItemHolding.hasHolderOrRow(ground.item())) {
             WorldPartition.writeBehind().move(() -> {
-                ItemHolding.link(item.getHolder(), null);
-                take(picker, item, rule);
+                ItemHolding.link(ground.item().getHolder(), null);
+                take(picker, ground, rule);
             });
         } else {
-            take(picker, item, null);
+            take(picker, ground, null);
         }
     }
 
-    private static void take(Playable picker, Item item, PickUpRule rule) {
+    private static void take(Playable picker, GroundItem ground, PickUpRule rule) {
+        final Item item = ground.item();
         final Player player = picker.controller();
         final boolean byPet = picker != player;
         if (picker.isAlikeDead() || (!byPet && player.isInvisible() && !player.isGM())) {
@@ -134,24 +200,24 @@ public final class GroundItems {
             player.getPort().emit(MovementStopped.of(player));
         }
 
-        if (!item.isSpawned()) {
+        if (!ground.isSpawned()) {
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }
-        final ViewEvent refusal = refusal(player, byPet, item, rule);
+        final ViewEvent refusal = refusal(player, byPet, ground, rule);
         if (refusal != null) {
             refuse(player, refusal);
             return;
         }
 
         if (item.getTemplate().hasExImmediateEffect()) {
-            leaveTheGround(item, picker);
+            ground.pickUp(picker);
             useHerb(picker, item, player);
             return;
         }
         final Party party = rule == null ? player.getParty() : null;
         if (byPet && ((party == null) || (party.getDistributionType() == PartyDistributionType.FINDERS_KEEPERS))) {
-            takeIntoThePetsBag((Pet) picker, item, player);
+            takeIntoThePetsBag((Pet) picker, ground, player);
             return;
         }
 
@@ -168,7 +234,7 @@ public final class GroundItems {
             return;
         }
 
-        leaveTheGround(item, picker);
+        ground.pickUp(picker);
         if (byPet) {
             player.getPort().emit(pickedUpByPet(item));
         } else if ((rule == null) && (item.isWeapon() || item.isArmor())) {
@@ -184,15 +250,15 @@ public final class GroundItems {
     }
 
     /** @return {@code null} when the picker may take it */
-    private static ViewEvent refusal(Player player, boolean byPet, Item item, PickUpRule rule) {
+    private static ViewEvent refusal(Player player, boolean byPet, GroundItem ground, PickUpRule rule) {
         if (!byPet && Exchanges.isOpen(player)) {
             return MessageShown.of(MessageKey.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
         }
-        final boolean belongsToAnother = (item.getOwnerId() != 0)
-                && (item.getOwnerId() != player.getObjectId())
-                && !player.isInLooterParty(item.getOwnerId());
-        if (belongsToAnother || !item.getDropProtection().tryPickUp(player) || (byPet && (rule != null))) {
-            return failedToPickUp(item);
+        final int looter = ground.lootOwner();
+        final boolean belongsToAnother =
+                (looter != 0) && (looter != player.getObjectId()) && !player.isInLooterParty(looter);
+        if (belongsToAnother || !ground.getDropProtection().tryPickUp(player) || (byPet && (rule != null))) {
+            return failedToPickUp(ground.item());
         }
         return null;
     }
@@ -200,12 +266,6 @@ public final class GroundItems {
     private static void refuse(Player player, ViewEvent refusal) {
         player.getPort().emit(ActionCancelled.INSTANCE);
         player.getPort().emit(refusal);
-    }
-
-    private static void leaveTheGround(Item item, Playable picker) {
-        // Of a drop kept for its owner for a while.
-        item.resetOwnerTimer();
-        item.pickupMe(picker);
     }
 
     private static void useHerb(Playable picker, Item herb, Player player) {
@@ -218,12 +278,13 @@ public final class GroundItems {
         ItemManager.destroyItem(ItemProcessType.NONE, herb, player, null);
     }
 
-    private static void takeIntoThePetsBag(Pet pet, Item item, Player master) {
+    private static void takeIntoThePetsBag(Pet pet, GroundItem ground, Player master) {
+        final Item item = ground.item();
         if (!pet.getInventory().validateCapacity(item)) {
             refuse(master, MessageShown.of(MessageKey.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS));
             return;
         }
-        leaveTheGround(item, pet);
+        ground.pickUp(pet);
         master.getPort().emit(pickedUpByPet(item));
         pet.putIntoItsBag(item);
     }
@@ -289,7 +350,11 @@ public final class GroundItems {
                 : MessageShown.of(MessageKey.ATTENTION_C1_HAS_PICKED_UP_S2, who, name);
     }
 
+    private static int scatter(int limit) {
+        return ClockBridge.random().nextInt((2 * limit) + 1) - limit;
+    }
+
     private static int scatter() {
-        return ClockBridge.random().nextInt(2 * SCATTER) - SCATTER;
+        return ClockBridge.random().nextInt(2 * PLAYER_SCATTER) - PLAYER_SCATTER;
     }
 }

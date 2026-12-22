@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -370,8 +370,8 @@ public class PlayerAI extends PlayableAI {
         }
 
         setIntentionIdle();
-        if (target instanceof Item item) {
-            GroundItems.take(actor.controller(), item);
+        if (target instanceof GroundItem ground) {
+            GroundItems.take(actor.controller(), ground);
         }
     }
 
