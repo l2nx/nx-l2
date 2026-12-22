@@ -23,7 +23,6 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.user;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -35,12 +34,11 @@ import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Unstuck user command.
@@ -77,8 +75,6 @@ public class Unstuck implements IUserCommandHandler {
                 || player.isCombatFlagEquipped()) {
             return false;
         }
-
-        player.forceIsCasting(GameTime.ticks() + (unstuckTimer / GameTime.MILLIS_IN_TICK));
 
         final Skill escape = SkillData.getInstance().getSkill(2099, 1); // 5 minutes escape
         final Skill gmEscape = SkillData.getInstance().getSkill(2100, 1); // 1 second escape
@@ -118,9 +114,7 @@ public class Unstuck implements IUserCommandHandler {
         player.tell(GaugeShown.full(player, Gauge.CAST, unstuckTimer));
         // End SoE Animation section
 
-        // continue execution later
-        player.setSkillCast(
-                WorldPartition.loop().schedule(new EscapeFinalizer(player), unstuckTimer, TimeUnit.MILLISECONDS));
+        Casts.hold(player, unstuckTimer, new EscapeFinalizer(player));
         return true;
     }
 
@@ -139,7 +133,6 @@ public class Unstuck implements IUserCommandHandler {
 
             player.setIn7sDungeon(false);
             Cooldowns.turnSkillsOn(player);
-            player.setCastingNow(false);
             player.setInstanceId(0);
             player.teleToLocation(TeleportWhereType.TOWN);
         }
