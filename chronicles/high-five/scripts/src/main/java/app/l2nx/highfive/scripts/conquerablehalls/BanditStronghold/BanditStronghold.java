@@ -27,7 +27,6 @@
 package app.l2nx.highfive.scripts.conquerablehalls.BanditStronghold;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.ai.SpecialSiegeGuardAI;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -40,6 +39,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
@@ -584,9 +584,7 @@ public class BanditStronghold extends ClanHallSiegeEngine {
             data.warrior.getSpawn().setRespawnDelay(10000);
             data.warrior.getSpawn().startRespawn();
 
-            ((SpecialSiegeGuardAI) data.warrior.getSpawn().getLastSpawn().getAI())
-                    .getAlly()
-                    .addAll(data.players);
+            ((Defender) data.warrior.getSpawn().getLastSpawn()).serve(data.players);
         } catch (Exception e) {
             log.warn("Could not make clan spawns: {}", e.getMessage());
         }

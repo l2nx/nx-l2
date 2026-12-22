@@ -12,28 +12,24 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
 import app.l2nx.highfive.entity.actor.instance.Defender;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.siege.FortSiege;
-import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * What the guards of a castle and of a fort do in a turn of a fight. Both classes answer the same scenes; where the two
- * answers differ, one rule for both has to choose.
- */
+/** What a guard of a castle, a fort or a hall does in a turn of a fight. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
@@ -44,119 +40,124 @@ class SiegeGuardFightTest {
     private static final String NOTHING = "";
 
     private final Defender guard = mock(Defender.class);
-    private final Siege castleSiege = mock(Siege.class);
-    private final FortSiege fortSiege = mock(FortSiege.class);
 
     static Stream<Arguments> scenes() {
         return Stream.of(
-                both("within its reach", s -> s.enemyAt(FightScene.REACH), ATTACK),
-                both("out of its reach", s -> s.enemyAt(FightScene.REACH + 1), WALK),
-                both("a dead enemy", s -> s.enemyAt(50).deadEnemy(), "forget enemy, calm down, walk"),
-                both("up to 1,800 from its spawn", s -> s.enemyAt(1_800), WALK),
-                both("an enemy farther from its spawn", s -> s.enemyAt(1_801), "forget enemy, go idle"),
-                both(
+                scene("within its reach", s -> s.enemyAt(FightScene.REACH), ATTACK),
+                scene("out of its reach", s -> s.enemyAt(FightScene.REACH + 1), WALK),
+                scene("a dead enemy", s -> s.enemyAt(50).deadEnemy(), "forget enemy, calm down, walk"),
+                scene("up to 1,800 from its spawn", s -> s.enemyAt(1_800), WALK),
+                scene("an enemy farther from its spawn", s -> s.enemyAt(1_801), "forget enemy, go idle"),
+                scene(
                         "a skill of long range",
                         s -> s.enemyAt(600).knows(s.skill("bolt", 600)),
                         "stop, cast bolt on enemy"),
-                both(
+                scene(
                         "a mage goes as near as its skill needs",
                         s -> s.is(AIType.MAGE).enemyAt(700).knows(s.skill("bolt", 600)),
                         "walk to enemy up to 550"),
-                both(
+                scene(
                         "a skill of short range in 6 turns of 100",
                         s -> s.enemyAt(50).knows(s.skill("smash", 60)).draws(5),
                         "stop, cast smash on enemy"),
-                both(
+                scene(
                         "no skill of short range in the others",
                         s -> s.enemyAt(50).knows(s.skill("smash", 60)).draws(6),
                         ATTACK),
-                both(
+                scene(
                         "an enemy out of sight, as near as it is",
                         s -> s.enemyAt(50).hidden(),
                         "walk to enemy up to 0"),
-                both(
+                scene(
                         "an enemy out of sight and far",
                         s -> s.enemyAt(700).hidden().knows(s.skill("bolt", 900)),
                         "walk to enemy up to 0"),
-                both(
+                scene(
                         "an enemy out of sight and too far from its spawn",
                         s -> s.enemyAt(1_801).hidden(),
                         "forget enemy, go idle"),
-                both(
+                scene(
                         "an enemy hidden below its tower",
                         s -> s.enemyAt(50).below(170).hidden(),
                         "forget enemy, go idle"),
-                both(
+                scene(
                         "an enemy out of sight and another one that hits it",
                         s -> s.enemyAt(700).hidden().otherAttackerAt(50),
                         "attack other"),
-                both(
+                scene(
                         "an enemy out of sight and one it has forgotten",
                         s -> s.enemyAt(700).hidden().otherAttackerAt(50, 0),
                         "walk to enemy up to 0"),
-                both(
+                scene(
                         "an enemy hidden below its tower and another one that hits it",
                         s -> s.enemyAt(50).below(170).hidden().otherAttackerAt(40),
                         "attack other"),
-
-                // Where they differ.
-                differ("a healer within reach", s -> s.is(AIType.HEALER).enemyAt(50), NOTHING, ATTACK),
-                differ(
+                scene("a healer within reach", s -> s.is(AIType.HEALER).enemyAt(50), NOTHING),
+                scene(
                         "a healer whose enemy hides",
                         s -> s.is(AIType.HEALER).enemyAt(700).hidden(),
-                        "forget enemy, go idle",
-                        "walk to enemy up to 0"),
-                differ("a healer out of reach", s -> s.is(AIType.HEALER).enemyAt(700), NOTHING, WALK));
+                        "forget enemy, go idle"),
+                scene("a healer out of reach", s -> s.is(AIType.HEALER).enemyAt(700), NOTHING),
+                scene(
+                        "it never walks",
+                        s -> s.enemyAt(700).like(m -> when(m.getWalkSpeed()).thenReturn(0.0)),
+                        NOTHING),
+                scene(
+                        "it never walks and its enemy hides",
+                        s -> s.enemyAt(700)
+                                .hidden()
+                                .like(m -> when(m.getWalkSpeed()).thenReturn(0.0)),
+                        "forget enemy, go idle"),
+                scene(
+                        "a mercenary without a spawn",
+                        s -> s.enemyAt(700).like(m -> when(m.getSpawn()).thenReturn(null)),
+                        NOTHING),
+                scene(
+                        "muted, it walks",
+                        s -> s.enemyAt(700).like(m -> when(m.isMuted()).thenReturn(true)),
+                        WALK),
+                scene(
+                        "muted, it stays near its spawn as well",
+                        s -> s.enemyAt(1_801).like(m -> when(m.isMuted()).thenReturn(true)),
+                        "forget enemy, go idle"));
     }
 
-    @ParameterizedTest(name = "castle: {0}")
+    private static Arguments scene(String name, Consumer<FightScene> setting, String expected) {
+        return Arguments.of(name, setting, expected);
+    }
+
+    @ParameterizedTest(name = "{0}")
     @MethodSource("scenes")
-    void castleGuard_shouldGiveTheOrdersOfToday(String name, Consumer<FightScene> setting, String castle, String fort) {
-        final Castle residence = mock(Castle.class);
-        when(residence.getSiege()).thenReturn(castleSiege);
-        when(guard.getCastle()).thenReturn(residence);
-
-        assertThat(ordersOf(setting, true)).isEqualTo(castle);
+    void thinkAttack_shouldGiveTheOrders(String name, Consumer<FightScene> setting, String expected) {
+        assertThat(ordersOf(setting)).isEqualTo(expected);
     }
 
-    @ParameterizedTest(name = "fort: {0}")
-    @MethodSource("scenes")
-    void fortGuard_shouldGiveTheOrdersOfToday(String name, Consumer<FightScene> setting, String castle, String fort) {
-        final Fort residence = mock(Fort.class);
-        when(residence.getSiege()).thenReturn(fortSiege);
-        when(guard.getFort()).thenReturn(residence);
+    @Test
+    void thinkAttack_shouldSpareWhoDefends() {
+        when(guard.spares(any())).thenReturn(true);
 
-        assertThat(ordersOf(setting, false)).isEqualTo(fort);
+        assertThat(ordersOf(s -> s.enemyAt(50))).isEqualTo("forget enemy, go idle");
     }
 
-    @ParameterizedTest(name = "castle: {0}")
-    @ValueSource(booleans = {true, false})
-    void guard_shouldSpareWhoDefends(boolean castle) {
-        when(castleSiege.checkIsDefender(any())).thenReturn(true);
-        when(fortSiege.checkIsDefender(any())).thenReturn(true);
-        final Castle ofCastle = mock(Castle.class);
-        when(ofCastle.getSiege()).thenReturn(castleSiege);
-        when(guard.getCastle()).thenReturn(ofCastle);
-        final Fort ofFort = mock(Fort.class);
-        when(ofFort.getSiege()).thenReturn(fortSiege);
-        when(guard.getFort()).thenReturn(ofFort);
+    @ParameterizedTest(name = "dead {0}, spared {1}")
+    @CsvSource({"false, false, true", "true, false, false", "false, true, false"})
+    void attacksOnSight_shouldLeaveTheDeadAndTheDefendersAlone(boolean dead, boolean spared, boolean expected) {
+        when(guard.spares(any())).thenReturn(spared);
+        final FightScene scene = new FightScene(guard).enemyAt(50);
+        when(scene.enemy().isAlikeDead()).thenReturn(dead);
+        final Player player = (Player) scene.enemy();
+        when(player.controller()).thenReturn(player);
 
-        assertThat(ordersOf(s -> s.enemyAt(50), castle)).isEqualTo("forget enemy, go idle");
+        final List<String> actual =
+                scene.play(s -> s.order(String.valueOf(new GuardAI(guard, s).attacksOnSight(player))));
+
+        assertThat(actual).containsExactly(String.valueOf(expected));
     }
 
-    private static Arguments both(String name, Consumer<FightScene> setting, String expected) {
-        return Arguments.of(name, setting, expected, expected);
-    }
-
-    private static Arguments differ(String name, Consumer<FightScene> setting, String castle, String fort) {
-        return Arguments.of(name, setting, castle, fort);
-    }
-
-    private String ordersOf(Consumer<FightScene> setting, boolean castle) {
+    private String ordersOf(Consumer<FightScene> setting) {
         final FightScene scene = new FightScene(guard);
         setting.accept(scene);
-        return String.join(
-                ", ", scene.play(s -> think(s, castle ? new CastleGuardAI(guard, s) : new FortGuardAI(guard, s))));
+        return String.join(", ", scene.play(s -> think(s, new GuardAI(guard, s))));
     }
 
     private static void think(FightScene scene, CreatureAI ai) {
@@ -166,39 +167,10 @@ class SiegeGuardFightTest {
         ai.notifyActionThink();
     }
 
-    private static final class CastleGuardAI extends SiegeGuardAI {
+    private static final class GuardAI extends SiegeGuardAI {
         private final FightScene scene;
 
-        CastleGuardAI(Defender guard, FightScene scene) {
-            super(guard);
-            this.scene = scene;
-        }
-
-        @Override
-        public void setIntentionActive() {
-            scene.order("calm down");
-        }
-
-        @Override
-        public void setIntentionIdle() {
-            scene.order("go idle");
-        }
-
-        @Override
-        public void moveToPawn(WorldObject pawn, int offset) {
-            scene.order("walk to " + scene.nameOf(pawn) + " up to " + offset);
-        }
-
-        @Override
-        public void clientStopMoving(Location place) {
-            scene.order("stop");
-        }
-    }
-
-    private static final class FortGuardAI extends FortSiegeGuardAI {
-        private final FightScene scene;
-
-        FortGuardAI(Defender guard, FightScene scene) {
+        GuardAI(Defender guard, FightScene scene) {
             super(guard);
             this.scene = scene;
         }

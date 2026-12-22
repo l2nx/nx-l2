@@ -25,9 +25,7 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
-import app.l2nx.highfive.ai.FortSiegeGuardAI;
 import app.l2nx.highfive.ai.SiegeGuardAI;
-import app.l2nx.highfive.ai.SpecialSiegeGuardAI;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -37,18 +35,28 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @SingleWriter
 public class Defender extends Attackable {
+    private static final int RESIDENCE_RANGE = 10_000;
+
     private Castle castle = null;
     private Fort fort = null;
     private SiegableHall hall = null;
+    private final Set<Integer> allies = new HashSet<>();
+
+    /** Of the residence it guards; {@code null} until it is asked for the first time. */
+    private Siegable siege;
 
     public Defender(NpcTemplate template) {
         super(template);
@@ -76,13 +84,43 @@ public class Defender extends Attackable {
 
     @Override
     protected CreatureAI initAI() {
-        if ((getConquerableHall() == null) && (getCastle(10000) == null)) {
-            return new FortSiegeGuardAI(this);
-        } else if (getCastle(10000) != null) {
-            return new SiegeGuardAI(this);
+        return new SiegeGuardAI(this);
+    }
+
+    /** Who holds the castle or the fort, and those for whom a hall has hired this guard. */
+    public boolean spares(Player player) {
+        WorldPartition.assertOwner();
+        return allies.contains(player.getObjectId()) || siege().checkIsDefender(player.getClan());
+    }
+
+    /** The residence in whose zone it stands, or else the nearest: the zones of a hall and a fort lie side by side. */
+    private Siegable siege() {
+        if (siege == null) {
+            siege = siegeHere();
+        }
+        return siege;
+    }
+
+    private Siegable siegeHere() {
+        if (fort != null) {
+            return fort.getSiege();
+        }
+        if (castle != null) {
+            return castle.getSiege();
         }
 
-        return new SpecialSiegeGuardAI(this);
+        final SiegableHall nearHall = getConquerableHall();
+        if (nearHall != null) {
+            return nearHall.getSiege();
+        }
+        final Castle nearCastle = getCastle(RESIDENCE_RANGE);
+        return nearCastle != null ? nearCastle.getSiege() : getFort().getSiege();
+    }
+
+    /** The players for whom a conquerable hall has hired it. */
+    public void serve(Collection<Integer> players) {
+        WorldPartition.assertOwner();
+        allies.addAll(players);
     }
 
     @Override
@@ -102,13 +140,18 @@ public class Defender extends Attackable {
             return;
         }
 
-        if (!isInsideRadius2D(getSpawn(), 40)) {
+        if (!isInsideRadius2D(getSpawn(), strayRange())) {
             clearAggroList();
 
             if (hasAI()) {
                 getAI().setIntentionMoveTo(getSpawn().getLocation());
             }
         }
+    }
+
+    /** How far from its place it need not go back. */
+    protected int strayRange() {
+        return 40;
     }
 
     @Override
