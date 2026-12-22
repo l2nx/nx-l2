@@ -29,6 +29,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.party.RoomRefusal;
 
 /**
  * @author Gnacik
@@ -64,36 +65,35 @@ public class RequestPartyMatchDetail extends ClientPacket {
         }
 
         final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(roomid);
-        if (room == null) {
+        if (room != null) {
+            enter(player, room);
+        }
+    }
+
+    /** The player enters by their own choice, from the list of rooms or by an invitation, or is told why not. */
+    static void enter(Player player, PartyMatchRoom room) {
+        final RoomRefusal refusal = PartyMatchingRooms.refusal(player, room);
+        if (refusal != null) {
+            player.sendPacket(
+                    switch (refusal) {
+                        case IN_A_ROOM -> SystemMessageId.YOU_ARE_NOT_ALLOWED_TO_ENTER_THE_PARTY_ROOM;
+                        case LEVEL -> SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_ENTER_THAT_PARTY_ROOM;
+                        case FULL -> SystemMessageId.THE_PARTY_ROOM_IS_FULL_NO_MORE_CHARACTERS_CAN_BE_INVITED_IN;
+                    });
             return;
         }
 
-        if ((player.getLevel() >= room.getMinLevel()) && (player.getLevel() <= room.getMaxLevel())) {
-            // Remove from waiting list
-            PartyMatchWaitingList.getInstance().removePlayer(player);
-
-            PartyMatchingRooms.enter(player, roomid);
-
-            player.sendPacket(new PartyMatchDetail(room));
-            player.sendPacket(new ExPartyRoomMember(room, 0));
-            for (Player member : room.getPartyMembers()) {
-                if (member == null) {
-                    continue;
-                }
-
-                member.sendPacket(new ExManagePartyRoomMember(player, room, 0));
-
-                final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_ENTERED_THE_PARTY_ROOM);
-                sm.addString(player.getName());
-                member.sendPacket(sm);
-            }
-
-            room.addMember(player);
-
-            // Info Broadcast
-            player.broadcastUserInfo();
-        } else {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_ENTER_THAT_PARTY_ROOM);
+        PartyMatchWaitingList.getInstance().removePlayer(player);
+        PartyMatchingRooms.enter(player, room.getId());
+        player.sendPacket(new PartyMatchDetail(room));
+        player.sendPacket(new ExPartyRoomMember(room, 0));
+        for (Player member : room.getPartyMembers()) {
+            member.sendPacket(new ExManagePartyRoomMember(player, room, 0));
+            member.sendPacket(
+                    new SystemMessage(SystemMessageId.C1_HAS_ENTERED_THE_PARTY_ROOM).addString(player.getName()));
         }
+
+        room.addMember(player);
+        player.broadcastUserInfo();
     }
 }

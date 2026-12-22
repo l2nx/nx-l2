@@ -103,7 +103,7 @@ public class RequestAnswerJoinParty extends ClientPacket {
                     final PartyMatchRoomList list = PartyMatchRoomList.getInstance();
                     if (list != null) {
                         final PartyMatchRoom room = list.getPlayerRoom(requestor);
-                        if (room != null) {
+                        if ((room != null) && !room.isFull()) {
                             room.addMember(player);
                             final ExManagePartyRoomMember packet = new ExManagePartyRoomMember(player, room, 1);
                             for (Player member : room.getPartyMembers()) {

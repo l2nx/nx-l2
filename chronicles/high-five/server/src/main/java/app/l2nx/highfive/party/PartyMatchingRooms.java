@@ -23,6 +23,25 @@ public class PartyMatchingRooms implements PlayerLifecycle {
         RoomMembership.KEY.detach(player);
     }
 
+    /** @return why the player may not enter the room; {@code null} when they may */
+    public static RoomRefusal refusal(Player player, PartyMatchRoom room) {
+        if (liveRoomOf(player) != null) {
+            return RoomRefusal.IN_A_ROOM;
+        }
+
+        if ((player.getLevel() < room.getMinLevel()) || (player.getLevel() > room.getMaxLevel())) {
+            return RoomRefusal.LEVEL;
+        }
+
+        return room.isFull() ? RoomRefusal.FULL : null;
+    }
+
+    /** @return the room the player is in; {@code null} also when only the number of a room that is gone is left */
+    public static PartyMatchRoom liveRoomOf(Player player) {
+        final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(roomOf(player));
+        return (room != null) && room.containsMember(player) ? room : null;
+    }
+
     public static boolean isInRoom(Player player) {
         return RoomMembership.KEY.get(player) != null;
     }

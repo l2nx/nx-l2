@@ -24,12 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
-import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMember;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 
 /**
@@ -70,31 +65,7 @@ public class AnswerJoinPartyRoom extends ClientPacket {
                 return;
             }
 
-            if ((player.getLevel() >= room.getMinLevel()) && (player.getLevel() <= room.getMaxLevel())) {
-                // Remove from waiting list
-                PartyMatchWaitingList.getInstance().removePlayer(player);
-
-                PartyMatchingRooms.enter(player, room.getId());
-
-                player.sendPacket(new PartyMatchDetail(room));
-                player.sendPacket(new ExPartyRoomMember(room, 0));
-                for (Player member : room.getPartyMembers()) {
-                    if (member == null) {
-                        continue;
-                    }
-
-                    member.sendPacket(new ExManagePartyRoomMember(player, room, 0));
-                    member.sendPacket(
-                            new SystemMessage(SystemMessageId.C1_HAS_ENTERED_THE_PARTY_ROOM).addPcName(player));
-                }
-
-                room.addMember(player);
-
-                // Info Broadcast
-                player.broadcastUserInfo();
-            } else {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_ENTER_THAT_PARTY_ROOM);
-            }
+            RequestPartyMatchDetail.enter(player, room);
         } else {
             partner.sendPacket(
                     SystemMessageId.THE_RECIPIENT_OF_YOUR_INVITATION_DID_NOT_ACCEPT_THE_PARTY_MATCHING_INVITATION);
