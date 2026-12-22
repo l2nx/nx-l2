@@ -139,6 +139,18 @@ class ItemsTest {
 
             assertThat(actual).isEqualTo(6);
         }
+
+        @Test
+        void reward_shouldSayNothing_whenTheRateLeavesNothing() {
+            RatesConfig.RATE_QUEST_REWARD = 0.4f;
+
+            WorldLoopExtension.runInPass(() -> {
+                held();
+                items.reward(player, RING_ID, 1);
+            });
+
+            verifyNoInteractions(port);
+        }
     }
 
     @Nested

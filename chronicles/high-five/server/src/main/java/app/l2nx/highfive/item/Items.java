@@ -122,7 +122,11 @@ public class Items {
         reward(player, Inventory.ADENA_ID, count);
     }
 
+    /** Of nothing left by a rate below 1 the player hears nothing. */
     private static Item add(Player player, int itemId, long count) {
+        if (count <= 0) {
+            return null;
+        }
         final Item item =
                 player.getInventory().addItem(ItemProcessType.QUEST, itemId, count, player, player.getTarget());
         if (item != null) {
