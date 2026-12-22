@@ -35,6 +35,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /** Values the client's own windows never send, and the database would refuse with every save that follows. */
 @ExtendWith(WorldLoopExtension.class)
+@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class BadClientValuesTest {
     private static final UUID CHARACTER_ID = new UUID(0, 1);
