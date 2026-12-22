@@ -165,14 +165,21 @@ public abstract class FlagWar extends ClanHallSiegeEngine {
             return page("04");
         }
         final boolean withCertificate = payment.equals("wQuest");
-        final boolean paid = withCertificate
-                ? Items.charge(ItemProcessType.QUEST, player, war.certificate(), 1, player)
-                : Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, FEE, player);
-        if (!paid) {
+        if (!WorldPartition.writeBehind().move(() -> payAndRegister(player, clan, withCertificate))) {
             return page(withCertificate ? "07" : "08");
         }
-        registerClan(clan);
         return page(String.valueOf(16 + participants.get(clan.getId()).flag - war.firstFlag()));
+    }
+
+    private boolean payAndRegister(Player leader, Clan clan, boolean withCertificate) {
+        final boolean paid = withCertificate
+                ? Items.charge(ItemProcessType.QUEST, leader, war.certificate(), 1, leader)
+                : Items.charge(ItemProcessType.FEE, leader, Inventory.ADENA_ID, FEE, leader);
+        if (paid) {
+            registerClan(clan);
+            WorldPartition.writeBehind().join(hall.getPersistentId());
+        }
+        return paid;
     }
 
     private String registerMember(Player player) {
