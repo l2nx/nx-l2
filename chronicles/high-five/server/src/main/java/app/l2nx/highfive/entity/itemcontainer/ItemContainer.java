@@ -48,6 +48,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectCollection;
 import it.unimi.dsi.fastutil.objects.ObjectCollections;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -238,6 +239,47 @@ public abstract class ItemContainer {
         }
 
         return count;
+    }
+
+    /**
+     * Plans an all-or-nothing take into {@code plan}, unequipped instances first; a negative {@code count} takes
+     * everything. Returns the shortfall and leaves the plan untouched, {@code 0} once planned.
+     */
+    public long planTake(int itemId, long count, boolean includeEquipped, Reference2LongMap<Item> plan) {
+        WorldPartition.assertOwner();
+        long available = 0;
+        for (Item item : freeItems(item -> (item.getId() == itemId) && (includeEquipped || !item.isEquipped()))) {
+            available += item.getCount() - plan.getLong(item);
+        }
+
+        if ((count >= 0) && (available < count)) {
+            return count - available;
+        }
+
+        final long left = planFrom(itemId, false, count < 0 ? available : count, plan);
+        if (left > 0) {
+            planFrom(itemId, true, left, plan);
+        }
+
+        return 0;
+    }
+
+    private long planFrom(int itemId, boolean equipped, long count, Reference2LongMap<Item> plan) {
+        long left = count;
+        for (Item item : freeItems(item -> (item.getId() == itemId) && (item.isEquipped() == equipped))) {
+            if (left == 0) {
+                break;
+            }
+
+            final long planned = plan.getLong(item);
+            final long take = Math.min(left, item.getCount() - planned);
+            if (take > 0) {
+                plan.put(item, planned + take);
+                left -= take;
+            }
+        }
+
+        return left;
     }
 
     public Item addItem(ItemProcessType process, Item item, Player actor, Object reference) {
@@ -589,21 +631,19 @@ public abstract class ItemContainer {
         return true;
     }
 
+    /**
+     * @param slots how many more are taken, negative when some get free
+     * @param questSlots the same for quest items, which a player counts apart
+     */
+    public boolean hasSlots(long slots, long questSlots) {
+        WorldPartition.assertOwner();
+        final long taken = slots + questSlots;
+        return (taken <= 0) || validateCapacity(taken);
+    }
+
     public boolean validateWeight(long weight) {
         WorldPartition.assertOwner();
         return true;
-    }
-
-    public boolean validateCapacityByItemId(int itemId, long count) {
-        WorldPartition.assertOwner();
-        final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
-        return (template == null) || (template.isStackable() ? validateCapacity(1) : validateCapacity(count));
-    }
-
-    public boolean validateWeightByItemId(int itemId, long count) {
-        WorldPartition.assertOwner();
-        final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
-        return (template == null) || validateWeight(template.getWeight() * count);
     }
 
     private static final class FilteredItems implements Iterator<Item> {

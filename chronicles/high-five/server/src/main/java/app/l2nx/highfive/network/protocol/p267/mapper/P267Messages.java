@@ -147,6 +147,14 @@ public final class P267Messages {
                 SystemMessageId.YOU_CANNOT_BOOKMARK_THIS_LOCATION_BECAUSE_YOU_DO_NOT_HAVE_A_MY_TELEPORT_FLAG);
         table.put(MessageKey.INCORRECT_ITEM_COUNT, SystemMessageId.INCORRECT_ITEM_COUNT_2);
         table.put(MessageKey.PRIVATE_STORE_NOT_HERE, SystemMessageId.YOU_CANNOT_OPEN_A_PRIVATE_STORE_HERE);
+        table.put(MessageKey.YOUR_INVENTORY_IS_FULL, SystemMessageId.YOUR_INVENTORY_IS_FULL);
+        table.put(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA, SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        table.put(MessageKey.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT, SystemMessageId.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
+        table.put(
+                MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT,
+                SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+        table.put(MessageKey.S1_HAS_DISAPPEARED, SystemMessageId.S1_HAS_DISAPPEARED);
+        table.put(MessageKey.S2_S1_HAS_DISAPPEARED, SystemMessageId.S2_S1_HAS_DISAPPEARED);
         for (MessageKey key : MessageKey.values()) {
             if (table.get(key) == null) {
                 throw new IllegalStateException("No High Five message for " + key);

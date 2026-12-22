@@ -6,8 +6,10 @@ package app.l2nx.highfive.item;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -70,6 +72,15 @@ public final class Bag extends Items {
     @Override
     public void take(Player player, Item item) {
         take(player, item.getId(), 1);
+    }
+
+    @Override
+    public boolean exchange(Player player, ItemHolder cost, List<ItemHolder> goods) {
+        if (!take(player, cost.getId(), cost.getCount())) {
+            return false;
+        }
+        goods.forEach(item -> give(player, item.getId(), item.getCount()));
+        return true;
     }
 
     @Override

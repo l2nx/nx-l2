@@ -31,16 +31,23 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class RequestBuyItem extends ClientPacket {
     private static final int BATCH_LENGTH = 12;
@@ -129,8 +136,8 @@ public class RequestBuyItem extends ClientPacket {
 
         long subTotal = 0;
 
-        long slots = 0;
-        long weight = 0;
+        final List<Transfer> deal = new ArrayList<>(items.size() + 1);
+        final Map<Product, Long> fromStock = new LinkedHashMap<>();
         for (ItemHolder i : items) {
             long price = -1;
 
@@ -175,7 +182,10 @@ public class RequestBuyItem extends ClientPacket {
                 return;
             }
 
-            if (product.hasLimitedStock() && (i.getCount() > product.getCount())) {
+            // The list may name a product twice.
+            if (product.hasLimitedStock()
+                    && ((i.getCount() > product.getCount())
+                            || (fromStock.merge(product, i.getCount(), Long::sum) > product.getCount()))) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 return;
             }
@@ -201,57 +211,21 @@ public class RequestBuyItem extends ClientPacket {
                 return;
             }
 
-            weight += i.getCount() * product.getItem().getWeight();
-            if (!product.getItem().isStackable()
-                    || (player.getInventory().getItemByItemId(product.getItemId()) == null)) {
-                slots++;
-            }
+            deal.add(Transfer.give(i.getId(), i.getCount(), player.getInventory()));
         }
 
-        if (!player.isGM()
-                && ((weight > Integer.MAX_VALUE)
-                        || (weight < 0)
-                        || !player.getInventory().validateWeight((int) weight))) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
+        if (subTotal > 0) {
+            deal.add(Transfer.take(Inventory.ADENA_ID, subTotal, player.getInventory()));
+        }
+
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.BUY, deal, player, merchant);
+        if (refusal != null) {
+            player.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 
-        if (!player.isGM()
-                && ((slots > Integer.MAX_VALUE)
-                        || (slots < 0)
-                        || !player.getInventory().validateCapacity((int) slots))) {
-            player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
-            return;
-        }
-
-        if ((subTotal < 0) || !player.reduceAdena(ItemProcessType.BUY, subTotal, Talks.npcOf(player), false)) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
-            return;
-        }
-
-        for (ItemHolder i : items) {
-            final Product product = buyList.getProductByItemId(i.getId());
-            if (product == null) {
-                PunishmentManager.handleIllegalPlayerAction(
-                        player,
-                        "Warning!! Character " + player.getName() + " of account " + player.getAccountName()
-                                + " sent a false BuyList list_id " + listId + " and item_id " + i.getId(),
-                        GeneralConfig.DEFAULT_PUNISH);
-                continue;
-            }
-
-            if (product.hasLimitedStock()) {
-                if (product.decreaseCount(i.getCount())) {
-                    player.getInventory().addItem(ItemProcessType.BUY, i.getId(), i.getCount(), player, merchant);
-                }
-            } else {
-                player.getInventory().addItem(ItemProcessType.BUY, i.getId(), i.getCount(), player, merchant);
-            }
-        }
-
+        fromStock.forEach(Product::decreaseCount);
         if (merchant != null) {
             merchant.getCastle().depositTax((long) (subTotal * castleTaxRate));
         }

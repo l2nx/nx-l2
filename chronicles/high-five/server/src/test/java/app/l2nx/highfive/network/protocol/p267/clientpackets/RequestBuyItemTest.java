@@ -8,8 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
@@ -23,24 +21,23 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.MerchantPriceConfigTable.MerchantPriceConfig;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
-import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -60,22 +57,27 @@ import org.mockito.MockedStatic;
 class RequestBuyItemTest {
     private static final int LIST_ID = 1;
     private static final int ANOTHER_LIST_ID = 2;
-    private static final int ARROW_ID = 17;
+    private static final int ARROW_ID = 20_000_050;
     private static final int MERCHANT = 268_439_081;
 
-    private final Player player = WorldTestObjects.player(268_439_080);
+    private HeldItems items;
+    private Player player;
+    private PlayerInventory inventory;
+    private EtcItem adena;
     private final Merchant merchant = mock(Merchant.class);
     private final GameClient client = mock(GameClient.class);
     private final Castle castle = mock(Castle.class);
-    private final PlayerInventory inventory = mock(PlayerInventory.class);
-    private final ItemTemplate arrow = mock(ItemTemplate.class);
-    private final List<String> actual = new ArrayList<>();
+    private final Product product = mock(Product.class);
     private MockedStatic<BuyListData> buyLists;
     private long maxAdena;
     private int maxItemsInPacket;
 
     @BeforeEach
     void playerFacesATaxedMerchant() {
+        items = new HeldItems();
+        player = items.player(80, 80, 1000);
+        inventory = player.getInventory();
+        adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.canPerformTransaction()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
@@ -88,13 +90,8 @@ class RequestBuyItemTest {
         when(merchant.getObjectId()).thenReturn(MERCHANT);
         when(merchant.canInteract(player)).thenReturn(true);
         doCallRealMethod().when(merchant).showBuyWindow(any(), anyInt(), anyBoolean());
-        when(inventory.validateWeight(anyLong())).thenReturn(true);
-        when(inventory.validateCapacity(anyLong())).thenReturn(true);
-        when(player.getInventory()).thenReturn(inventory);
 
-        final Product product = mock(Product.class);
-        when(arrow.isStackable()).thenReturn(true);
-        when(product.getItem()).thenReturn(arrow);
+        sells(items.template(ARROW_ID, "is_stackable", true));
         when(product.getItemId()).thenReturn(ARROW_ID);
         when(product.getPrice()).thenReturn(100L);
         final BuyListHolder list = mock(BuyListHolder.class);
@@ -114,6 +111,7 @@ class RequestBuyItemTest {
     @AfterEach
     void tearDown() {
         buyLists.close();
+        items.close();
         PlayerConfig.MAX_ADENA = maxAdena;
         PlayerConfig.MAX_ITEM_IN_PACKET = maxItemsInPacket;
     }
@@ -122,52 +120,103 @@ class RequestBuyItemTest {
     class Buy {
         @Test
         void run_shouldChargeThePriceAndPayTheCastleTax_inOneMove() {
-            when(player.reduceAdena(eq(ItemProcessType.BUY), eq(220L), any(), eq(false)))
-                    .thenAnswer(_ -> {
-                        actual.add("price taken, moving "
-                                + WorldPartition.writeBehind().isMoving());
-                        return true;
-                    });
-            doAnswer(_ -> actual.add(
-                            "tax paid, moving " + WorldPartition.writeBehind().isMoving()))
+            doAnswer(_ -> {
+                        assertThat(WorldPartition.writeBehind().isMoving()).isTrue();
+                        return null;
+                    })
                     .when(castle)
-                    .depositTax(anyLong());
+                    .depositTax(22);
 
-            WorldLoopExtension.runInPass(() -> buy(2));
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 1000);
+                buy(2);
+                assertHeld(780, 2);
+            });
 
-            assertThat(actual).containsExactly("price taken, moving true", "tax paid, moving true");
+            verify(castle).depositTax(22);
         }
 
         /** The page that opens a list asks for the right to it, so a list that was not opened is not for this player. */
         @ParameterizedTest(name = "the merchant showed list {0}")
         @CsvSource({LIST_ID + ", 1", ANOTHER_LIST_ID + ", 0"})
         void run_shouldSell_onlyFromTheListTheMerchantShowed(int shown, int bought) {
-            WorldLoopExtension.runInPass(() -> buy(shown, 1));
-
-            verify(player, times(bought)).reduceAdena(any(), anyLong(), any(), anyBoolean());
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 1000);
+                buy(shown, 1);
+                assertThat(inventory.getInventoryItemCount(ARROW_ID, -1)).isEqualTo(bought);
+            });
         }
 
         @Test
-        void run_shouldCountASlot_forAnotherItemThatDoesNotStack() {
-            when(arrow.isStackable()).thenReturn(false);
-            when(inventory.getItemByItemId(ARROW_ID)).thenReturn(mock(Item.class));
+        void run_shouldTakeNothing_whenThePlayerIsTooPoor() {
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 100);
+                buy(1);
+                assertHeld(100, 0);
+            });
 
-            WorldLoopExtension.runInPass(() -> buy(1));
-
-            verify(inventory).validateCapacity(1L);
+            verify(player.getPort()).emit(MessageShown.of(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA));
         }
+
+        @Test
+        void run_shouldTakeNothing_whenTheBagIsFull() {
+            sells(items.template(ARROW_ID));
+            when(player.getInventoryLimit()).thenReturn(1);
+
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 1000);
+                buy(1);
+                assertHeld(1000, 0);
+            });
+
+            verify(player.getPort()).emit(MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));
+        }
+
+        @Test
+        void run_shouldGiveTheSlotOfTheAdenaToWhatItPaysFor() {
+            when(player.getInventoryLimit()).thenReturn(1);
+
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 110);
+                buy(1);
+                assertHeld(0, 1);
+            });
+        }
+
+        @ParameterizedTest(name = "{0} left, two lines of one")
+        @CsvSource({"1, 0", "2, 2"})
+        void run_shouldCountTheStockOfAllLines(long left, long bought) {
+            when(product.hasLimitedStock()).thenReturn(true);
+            when(product.getCount()).thenReturn(left);
+
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 1000);
+                buy(LIST_ID, 1, 1);
+                assertHeld(1000 - (110 * bought), bought);
+            });
+
+            verify(product, times(bought > 0 ? 1 : 0)).decreaseCount(2);
+        }
+    }
+
+    private void sells(EtcItem template) {
+        when(product.getItem()).thenReturn(template);
+    }
+
+    private void assertHeld(long money, long arrows) {
+        assertThat(inventory.getAdena()).isEqualTo(money);
+        assertThat(inventory.getInventoryItemCount(ARROW_ID, -1)).isEqualTo(arrows);
     }
 
     private void buy(long count) {
         buy(LIST_ID, count);
     }
 
-    private void buy(int shown, long count) {
-        final ByteBuf frame = Unpooled.buffer()
-                .writeIntLE(LIST_ID)
-                .writeIntLE(1)
-                .writeIntLE(ARROW_ID)
-                .writeLongLE(count);
+    private void buy(int shown, long... lines) {
+        final ByteBuf frame = Unpooled.buffer().writeIntLE(LIST_ID).writeIntLE(lines.length);
+        for (long count : lines) {
+            frame.writeIntLE(ARROW_ID).writeLongLE(count);
+        }
         final RequestBuyItem packet = new RequestBuyItem();
         try {
             packet.decode(client, frame);

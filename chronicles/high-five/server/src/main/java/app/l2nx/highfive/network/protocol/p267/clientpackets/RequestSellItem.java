@@ -32,8 +32,14 @@ import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.UniqueItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
@@ -118,48 +124,43 @@ public class RequestSellItem extends ClientPacket {
             return;
         }
 
+        final PlayerInventory inventory = player.getInventory();
+        final List<Transfer> deal = new ArrayList<>(items.size() + 1);
         long totalPrice = 0;
-        // Checked before each item goes, since the payment clamps at the limit only after all of them are gone. A
-        // pending stack counts, as the payment merges into it.
-        long adenaRoom = MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE
-                ? Long.MAX_VALUE
-                : PlayerConfig.MAX_ADENA - player.getInventory().getAdenaIncludingPending();
-
-        // Proceed the sell
         for (UniqueItemHolder i : items) {
             final Item item = player.checkItemManipulation(i.getObjectId(), i.getCount(), "sell");
-            if ((item == null) || (!item.isSellable())) {
-                continue;
+            if ((item == null) || !item.isSellable()) {
+                refuse(player, Refusal.NOT_HELD);
+                return;
             }
 
-            final long price = item.getReferencePrice() / 2;
-            if ((adenaRoom / i.getCount()) < price) {
-                player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
-                break;
-            }
-
-            final Item sold = GeneralConfig.ALLOW_REFUND
-                    ? player.getInventory()
-                            .transferItem(
-                                    ItemProcessType.TRANSFER,
-                                    i.getObjectId(),
-                                    i.getCount(),
-                                    player.getRefund(),
-                                    player,
-                                    merchant)
-                    : player.getInventory()
-                            .destroyItem(ItemProcessType.SELL, i.getObjectId(), i.getCount(), player, merchant);
-            if (sold != null) {
-                totalPrice += price * i.getCount();
-                adenaRoom -= price * i.getCount();
-            }
+            deal.add(
+                    Transfer.of(item, i.getCount(), inventory, GeneralConfig.ALLOW_REFUND ? player.getRefund() : null));
+            totalPrice = Math.addExact(totalPrice, Math.multiplyExact(item.getReferencePrice() / 2L, i.getCount()));
         }
 
-        if (!MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE) {
-            player.addAdena(ItemProcessType.SELL, totalPrice, merchant, false);
+        if ((totalPrice > 0) && !MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE) {
+            deal.add(Transfer.give(Inventory.ADENA_ID, totalPrice, inventory));
+        }
+
+        final boolean firstAdena = inventory.getAdenaIncludingPending() == 0;
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.SELL, deal, player, merchant);
+        if (refusal != null) {
+            refuse(player, refusal);
+            return;
+        }
+
+        if (firstAdena) {
+            // The client shows no new stack of adena from an update alone.
+            inventory.show(false);
         }
 
         player.sendPacket(new ExBuySellList(player, true));
         player.sendPacket(SystemMessageId.THE_TRANSACTION_IS_COMPLETE);
+    }
+
+    private static void refuse(Player player, Refusal refusal) {
+        player.getPort().emit(MessageShown.of(refusal.message()));
+        player.sendPacket(ActionFailed.STATIC_PACKET);
     }
 }

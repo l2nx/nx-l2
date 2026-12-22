@@ -21,7 +21,7 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Bernarde;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
@@ -41,6 +41,8 @@ public class Bernarde extends Script {
     private static final int DARION_BADGE = 9674;
     private static final int TREASURE = 9684;
 
+    private static final Items ITEMS = new Items();
+
     public Bernarde() {
         addFirstTalkId(BERNARDE);
         addStartNpc(BERNARDE);
@@ -52,8 +54,7 @@ public class Bernarde extends Script {
         switch (event) {
             case "HolyWater": {
                 if ((HellboundEngine.getInstance().getLevel() == 2) //
-                        && (player.getInventory().getInventoryItemCount(DARION_BADGE, -1, false) >= 5) //
-                        && player.exchangeItemsById(ItemProcessType.QUEST, npc, DARION_BADGE, 5, HOLY_WATER, 1, true)) {
+                        && ITEMS.exchange(player, Items.item(DARION_BADGE, 5), Items.item(HOLY_WATER, 1))) {
                     return "32300-02b.htm";
                 }
 

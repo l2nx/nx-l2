@@ -79,6 +79,12 @@ final class P557Messages {
             case BOOKMARK_FLAG_MISSING -> 6_501;
             case INCORRECT_ITEM_COUNT -> 351;
             case PRIVATE_STORE_NOT_HERE -> 1_296;
+            case YOUR_INVENTORY_IS_FULL -> 129;
+            case YOU_DO_NOT_HAVE_ENOUGH_ADENA -> 279;
+            case YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT -> 422;
+            case YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT -> 403;
+            case S1_HAS_DISAPPEARED -> 1_818;
+            case S2_S1_HAS_DISAPPEARED -> 301;
         };
     }
 }

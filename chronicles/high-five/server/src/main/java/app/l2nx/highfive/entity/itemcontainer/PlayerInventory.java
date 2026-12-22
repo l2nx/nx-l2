@@ -58,7 +58,6 @@ import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.util.ArrayUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
-import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -229,47 +228,6 @@ public class PlayerInventory extends Inventory {
         }
 
         return ObjectLists.unmodifiable(result);
-    }
-
-    /**
-     * Plans an all-or-nothing take into {@code plan}, unequipped instances first; a negative {@code count} takes
-     * everything. Returns the shortfall and leaves the plan untouched, {@code 0} once planned.
-     */
-    public long planTake(int itemId, long count, boolean includeEquipped, Reference2LongMap<Item> plan) {
-        WorldPartition.assertOwner();
-        long available = 0;
-        for (Item item : freeItems(item -> (item.getId() == itemId) && (includeEquipped || !item.isEquipped()))) {
-            available += item.getCount() - plan.getLong(item);
-        }
-
-        if ((count >= 0) && (available < count)) {
-            return count - available;
-        }
-
-        final long left = planFrom(itemId, false, count < 0 ? available : count, plan);
-        if (left > 0) {
-            planFrom(itemId, true, left, plan);
-        }
-
-        return 0;
-    }
-
-    private long planFrom(int itemId, boolean equipped, long count, Reference2LongMap<Item> plan) {
-        long left = count;
-        for (Item item : freeItems(item -> (item.getId() == itemId) && (item.isEquipped() == equipped))) {
-            if (left == 0) {
-                break;
-            }
-
-            final long planned = plan.getLong(item);
-            final long take = Math.min(left, item.getCount() - planned);
-            if (take > 0) {
-                plan.put(item, planned + take);
-                left -= take;
-            }
-        }
-
-        return left;
     }
 
     /**
@@ -788,6 +746,13 @@ public class PlayerInventory extends Inventory {
     public boolean validateCapacity(long slots) {
         WorldPartition.assertOwner();
         return validateCapacity(slots, false);
+    }
+
+    @Override
+    public boolean hasSlots(long slots, long questSlots) {
+        WorldPartition.assertOwner();
+        return ((slots <= 0) || validateCapacity(slots, false))
+                && ((questSlots <= 0) || validateCapacity(questSlots, true));
     }
 
     public boolean validateCapacity(long slots, boolean questItem) {

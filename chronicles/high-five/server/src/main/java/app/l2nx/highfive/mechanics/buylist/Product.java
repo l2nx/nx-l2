@@ -53,7 +53,7 @@ public class Product {
 
     private final long maxCount;
 
-    // Only a product with limited stock counts; a sale may take it below zero.
+    // Only a product with limited stock counts.
     private long count;
 
     // Its stock has a row: it was stored, sold or restocked.
@@ -90,7 +90,7 @@ public class Product {
 
     public long getCount() {
         WorldPartition.assertOwner();
-        return hasLimitedStock() ? Math.max(count, 0) : 0;
+        return hasLimitedStock() ? count : 0;
     }
 
     public void setCount(long currentCount) {
@@ -98,17 +98,13 @@ public class Product {
         count = currentCount;
     }
 
-    public boolean decreaseCount(long value) {
+    /** Of a product with limited stock, at most what is left. */
+    public void decreaseCount(long value) {
         WorldPartition.assertOwner();
-        if (!hasLimitedStock()) {
-            return false;
-        }
-
         BuyListTaskManager.getInstance().add(this, ClockBridge.wallMillis() + restockDelay);
 
         count -= value;
         keepStock();
-        return count >= 0;
     }
 
     public boolean hasLimitedStock() {
