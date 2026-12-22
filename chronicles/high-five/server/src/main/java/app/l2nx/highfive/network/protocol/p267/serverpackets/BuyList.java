@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,49 +26,27 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
-import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shop.view.ShopOffersShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
-import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
-/** Lists the products on sale with their stock of the moment it is built, since it is written on an IO thread. */
+@RequiredArgsConstructor
 public class BuyList extends ServerPacket {
-    private final int listId;
-    private final List<Offer> offers;
-    private final long money;
-    private final double taxRate;
-
-    public BuyList(BuyListHolder list, long currentMoney, double taxRate) {
-        listId = list.getListId();
-        offers = new ArrayList<>(list.getProducts().size());
-        for (Product product : list.getProducts()) {
-            if ((product.getCount() > 0) || !product.hasLimitedStock()) {
-                offers.add(Offer.builder()
-                        .item(product.getItem())
-                        .count(product.getCount())
-                        .price(product.getPrice())
-                        .build());
-            }
-        }
-
-        money = currentMoney;
-        this.taxRate = taxRate;
-    }
+    private final ShopOffersShown shop;
+    private final ItemData items;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_BUY_SELL_LIST.writeId(this, buffer);
         buffer.writeInt(0);
-        buffer.writeLong(money); // current money
-        buffer.writeInt(listId);
-        buffer.writeShort(offers.size());
-        for (Offer offer : offers) {
-            final ItemTemplate item = offer.item();
+        buffer.writeLong(shop.adena());
+        buffer.writeInt(shop.listId());
+        buffer.writeShort(shop.offers().size());
+        for (ShopOffersShown.Offer offer : shop.offers()) {
+            final ItemTemplate item = items.getTemplate(offer.itemTemplateId());
             buffer.writeInt(item.getId());
             buffer.writeInt(item.getId());
             buffer.writeInt(0);
@@ -87,14 +69,7 @@ public class BuyList extends ServerPacket {
             buffer.writeShort(0);
             buffer.writeShort(0);
             buffer.writeShort(0);
-            if ((item.getId() >= 3960) && (item.getId() <= 4026)) {
-                buffer.writeLong((long) (offer.price() * RatesConfig.RATE_SIEGE_GUARDS_PRICE * (1 + taxRate)));
-            } else {
-                buffer.writeLong((long) (offer.price() * (1 + taxRate)));
-            }
+            buffer.writeLong(offer.price());
         }
     }
-
-    @Builder(toBuilder = true)
-    private record Offer(ItemTemplate item, long count, long price) {}
 }

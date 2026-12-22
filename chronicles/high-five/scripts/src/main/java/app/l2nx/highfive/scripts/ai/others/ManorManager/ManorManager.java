@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -39,6 +43,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowManorDefaultI
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowProcureCropDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSellCropList;
+import app.l2nx.highfive.shop.ShopTerms;
+import app.l2nx.highfive.shop.Shops;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -138,7 +144,7 @@ public class ManorManager extends Script {
             }
             case 6: // Buy harvester
             {
-                ((Merchant) npc).showBuyWindow(player, 300000 + npc.getId());
+                Shops.getInstance().open((Merchant) npc, player, 300000 + npc.getId(), ShopTerms.MERCHANT);
                 break;
             }
             case 9: // Edit sales (Crop sales)

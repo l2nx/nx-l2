@@ -124,12 +124,12 @@ public final class StoreDecoders {
         }
     }
 
-    private static <T> List<T> rows(ByteBuf in, int fewest, int bytes, Function<ByteBuf, T> row) {
+    static <T> List<T> rows(ByteBuf in, int fewest, int bytes, Function<ByteBuf, T> row) {
         final int size = in.readIntLE();
         if ((size < fewest)
                 || (size > PlayerConfig.MAX_ITEM_IN_PACKET)
                 || (((long) size * bytes) != in.readableBytes())) {
-            throw new PacketDecodeException("A store list with " + size + " rows");
+            throw new PacketDecodeException("A deal with " + size + " rows");
         }
         final List<T> rows = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {

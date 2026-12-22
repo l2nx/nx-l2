@@ -1,0 +1,122 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.shop.command;
+
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Merchant;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.mechanics.buylist.Product;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.npcservice.RefusalLog;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shop.ShopPrices;
+import app.l2nx.highfive.shop.ShopRefusal;
+import app.l2nx.highfive.shop.Shops;
+import app.l2nx.highfive.shop.model.ShopWindow;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
+    private final Shops shops;
+
+    @Override
+    public ContextResolver<Player> context() {
+        return GameContexts.WORLD;
+    }
+
+    @Override
+    public void handle(Player player, BuyFromShop command) {
+        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+            player.tell(ServerText.BUYING_TOO_FAST);
+            return;
+        }
+        final ShopWindow window = shops.windowForDeal(player, command.listId());
+        if (window != null) {
+            // One move: the price, the goods, the stock and the castle's tax commit together.
+            WorldPartition.writeBehind().move(() -> buy(player, window, command.lines()));
+        }
+    }
+
+    private void buy(Player player, ShopWindow window, List<BuyFromShop.Line> lines) {
+        final List<Transfer> deal = new ArrayList<>(lines.size() + 1);
+        final Map<Product, Long> fromStock = new LinkedHashMap<>();
+        long total = 0;
+        for (BuyFromShop.Line line : lines) {
+            final Product product = window.list().getProductByItemId(line.itemTemplateId());
+            if ((product == null) || isForbiddenGift(player, product)) {
+                RefusalLog.write(
+                        player,
+                        product == null ? ShopRefusal.ITEM_NOT_IN_THE_LIST : ShopRefusal.FREE_ITEM,
+                        "item " + line.itemTemplateId() + " of the buy list "
+                                + window.list().getListId());
+                shops.showAnew(player, window);
+                return;
+            }
+            if (!product.getItem().isStackable() && (line.count() > 1)) {
+                Shops.refuse(player, MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+                return;
+            }
+            // The player may name a product twice. Each count is asked first, so that their sum cannot overflow.
+            if (product.hasLimitedStock()
+                    && ((line.count() > product.getCount())
+                            || (fromStock.merge(product, line.count(), Long::sum) > product.getCount()))) {
+                if (product.getCount() > 0) {
+                    Shops.refuse(player, MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+                } else {
+                    shops.showAnew(player, window);
+                }
+                return;
+            }
+
+            // Nobody holds more than the limit. Asked before each line is added, so that the total cannot overflow.
+            final long price = ShopPrices.offer(product, window.taxPercent());
+            if (line.count() > ((PlayerConfig.MAX_ADENA - total) / Math.max(price, 1))) {
+                Shops.refuse(player, MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                return;
+            }
+            total += price * line.count();
+            deal.add(Transfer.give(line.itemTemplateId(), line.count(), player.getInventory()));
+        }
+        if (total > 0) {
+            deal.add(Transfer.take(Inventory.ADENA_ID, total, player.getInventory()));
+        }
+
+        final Merchant merchant = Shops.merchantOf(player, window);
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.BUY, deal, player, merchant);
+        if (refusal != null) {
+            Shops.refuse(player, refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA));
+            return;
+        }
+
+        fromStock.forEach(Product::decreaseCount);
+        if (window.taxPercent() > 0) {
+            // TODO: the castle gets a share of the tax too, and it may not be the castle of the rate (#497).
+            merchant.getCastle().depositTax((long) (total * merchant.getMpc().getCastleTaxRate()));
+        }
+        shops.showSellList(player, true);
+        player.tell(MessageKey.THE_TRANSACTION_IS_COMPLETE);
+    }
+
+    private static boolean isForbiddenGift(Player player, Product product) {
+        return (ShopPrices.offer(product, 0) == 0) && !player.isGM() && GeneralConfig.ONLY_GM_ITEMS_FREE;
+    }
+}

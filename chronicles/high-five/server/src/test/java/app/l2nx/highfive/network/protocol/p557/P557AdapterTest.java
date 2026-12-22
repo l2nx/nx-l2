@@ -62,6 +62,9 @@ import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
+import app.l2nx.highfive.shop.command.BuyFromShop;
+import app.l2nx.highfive.shop.command.SellToShop;
+import app.l2nx.highfive.shop.command.TakeRefund;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.ShortcutType;
@@ -103,6 +106,7 @@ import app.l2nx.protocol.game.p557.clientpackets.CPassCmdToServer;
 import app.l2nx.protocol.game.p557.clientpackets.CTargetUnselected;
 import app.l2nx.protocol.game.p557.clientpackets.CUseItem;
 import app.l2nx.protocol.game.p557.clientpackets.CValidatePosition;
+import app.l2nx.protocol.game.p557.wire.CBuyList;
 import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
 import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
@@ -114,6 +118,7 @@ import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
+import app.l2nx.protocol.game.p557.wire.CExRefundReq;
 import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
@@ -130,6 +135,7 @@ import app.l2nx.protocol.game.p557.wire.CPrivateStoreListSet;
 import app.l2nx.protocol.game.p557.wire.CRestart;
 import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
 import app.l2nx.protocol.game.p557.wire.CSay2;
+import app.l2nx.protocol.game.p557.wire.CSellList;
 import app.l2nx.protocol.game.p557.wire.CShortcutReg;
 import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
 import app.l2nx.protocol.game.p557.wire.CTradeAdd;
@@ -254,6 +260,13 @@ class P557AdapterTest {
                 command(new RemoveShortcut(13), new CDelShortcut(13)::write),
                 command(ShowQuestLog.INSTANCE, out -> out.writeByte(0x62)),
                 command(new AbandonQuest(255), new CDestroyQuest(255)::write),
+                command(
+                        new BuyFromShop(9, List.of(new BuyFromShop.Line(57, 3))),
+                        new CBuyList(9, List.of(new CBuyList.Row(57, 3)))::write),
+                command(
+                        new SellToShop(9, List.of(new SellToShop.Line(7, 3))),
+                        new CSellList(9, List.of(new CSellList.Row(7, 57, 3)))::write),
+                command(new TakeRefund(9, List.of(1, 0)), new CExRefundReq(9, List.of(1, 0))::write),
                 command(
                         new SaveMacro(new Macro(
                                 0, 5, "A", "B", "C", List.of(new Macro.Step(MacroType.TEXT, 7, 2, "/target")))),

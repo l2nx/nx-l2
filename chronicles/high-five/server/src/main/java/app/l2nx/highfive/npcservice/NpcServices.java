@@ -13,13 +13,11 @@ import app.l2nx.highfive.message.ServerText;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Predicate;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * The server remembers which service it opened for a player and at which NPC. The client only says "do it", so each
  * packet of a service asks here first.
  */
-@Slf4j
 public final class NpcServices {
     private static final ComponentKey<OpenServices> OPEN_SERVICES = ComponentKey.of(OpenServices.class);
 
@@ -53,7 +51,7 @@ public final class NpcServices {
         final OpenServices open = OPEN_SERVICES.get(player);
         final NpcRef opener = open == null ? null : open.get(service);
         if (opener == null) {
-            log.warn("{} used {}, which no NPC opened", player, service);
+            RefusalLog.write(player, service, "no NPC opened it");
             player.tell(ServerText.TALK_TO_THE_NPC_AGAIN);
             return false;
         }
@@ -62,7 +60,7 @@ public final class NpcServices {
         final boolean served =
                 (npc != null) && npc.canInteract(player) && !Exchanges.isOpen(player) && offers.test(npc);
         if (!served) {
-            log.warn("{} used {} which the NPC {} that opened it does not do now", player, service, opener.npcId());
+            RefusalLog.write(player, service, "the NPC " + opener.npcId() + " that opened it does not serve now");
             player.tell(ServerText.TALK_TO_THE_NPC_AGAIN);
         }
         return served;

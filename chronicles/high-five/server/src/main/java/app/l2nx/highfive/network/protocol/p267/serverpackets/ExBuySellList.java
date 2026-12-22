@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,62 +23,42 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
+import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shop.view.ShopSellListShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author ShanSoft
- */
+@RequiredArgsConstructor
 public class ExBuySellList extends AbstractItemPacket {
-    private final Collection<Item> sellList;
-    private Collection<Item> refundList = null;
-    private final boolean done;
+    private static final int IN_A_LIST = 0;
 
-    public ExBuySellList(Player player, boolean done) {
-        sellList = player.getInventory().getAvailableItems(false, false, false);
-        if (player.hasRefund()) {
-            refundList = player.getRefund().getItems();
-        }
-
-        this.done = done;
-    }
+    private final ShopSellListShown shop;
+    private final ItemData items;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_BUY_SELL_LIST.writeId(this, buffer);
         buffer.writeInt(1);
-        if (sellList != null) {
-            buffer.writeShort(sellList.size());
-            for (Item item : sellList) {
-                writeItem(item, buffer);
-                buffer.writeLong(
-                        MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE
-                                ? 0
-                                : item.getTemplate().getReferencePrice() / 2);
-            }
-        } else {
-            buffer.writeShort(0);
+        buffer.writeShort(shop.items().size());
+        for (ShopSellListShown.Row row : shop.items()) {
+            writeItem(info(row.item()), buffer);
+            buffer.writeLong(row.price());
         }
 
-        if ((refundList != null) && !refundList.isEmpty()) {
-            buffer.writeShort(refundList.size());
-            int i = 0;
-            for (Item item : refundList) {
-                writeItem(item, buffer);
-                buffer.writeInt(i++);
-                buffer.writeLong(
-                        MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE
-                                ? 0
-                                : (item.getTemplate().getReferencePrice() / 2) * item.getCount());
-            }
-        } else {
-            buffer.writeShort(0);
+        buffer.writeShort(shop.refund().size());
+        int position = 0;
+        for (ShopSellListShown.Row row : shop.refund()) {
+            writeItem(info(row.item()), buffer);
+            buffer.writeInt(position++);
+            buffer.writeLong(row.price());
         }
+        buffer.writeByte(shop.afterDeal());
+    }
 
-        buffer.writeByte(done);
+    private ItemInfo info(ItemView item) {
+        return new ItemInfo(item, items.getTemplate(item.itemTemplateId()), IN_A_LIST);
     }
 }
