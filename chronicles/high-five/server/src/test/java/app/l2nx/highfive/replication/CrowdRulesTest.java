@@ -160,25 +160,30 @@ class CrowdRulesTest {
     }
 
     @Test
-    void toFarTargets_shouldReachAFarTargetOnce_andNobodyWhoSeesTheCasterWhole() {
+    void emit_shouldReachAFarTargetOnce_withItsSummon_andNobodyWhoSeesTheCasterWholeTwice() {
+        final ClientPort farPort = mock(ClientPort.class);
         final Player far = mock(Player.class);
         when(far.controller()).thenReturn(far);
+        when(far.getPort()).thenReturn(farPort);
         final Summon itsSummon = mock(Summon.class);
         when(itsSummon.controller()).thenReturn(far);
+        final ClientPort nearPort = mock(ClientPort.class);
         final Player near = mock(Player.class);
         when(near.controller()).thenReturn(near);
+        when(near.getPort()).thenReturn(nearPort);
         when(player.crowd()).thenReturn(crowd);
+        when(player.getPort()).thenReturn(mock(ClientPort.class));
         when(crowd.isFar(far)).thenReturn(true);
-        final List<Player> reached = new ArrayList<>();
 
         WorldLoopExtension.runInPass(
-                () -> Replication.toFarTargets(player, List.of(near, far, itsSummon), reached::add));
+                () -> Replication.emit(player, new Shown(Kind.CAST), List.of(near, far, itsSummon)));
 
-        assertThat(reached).containsExactly(far);
+        verify(farPort).emitShared(any());
+        verify(nearPort, never()).emitShared(any());
     }
 
     @ParameterizedTest
-    @CsvSource({"ANIMATION, 1", "GESTURE, 0"})
+    @CsvSource({"CAST, 1", "ANIMATION, 1", "GESTURE, 0"})
     void emit_shouldReachAFarTarget_onlyWhenTheRuleKeepsTheKindFromIt(Kind kind, int times) {
         final ClientPort aimedAt = mock(ClientPort.class);
         final Player target = mock(Player.class);

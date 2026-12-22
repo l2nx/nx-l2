@@ -54,16 +54,17 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.Names;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -272,7 +273,7 @@ public class VillageMaster extends Folk {
         } else if (actualCommand.equalsIgnoreCase("increase_clan_level")) {
             if (player.getClan().levelUpClan(player)) {
                 Replication.emit(player, SkillAnimationPlayed.of(player, 5103, 1));
-                player.broadcastSkillPacket(new MagicSkillLaunched(player, 5103, 1), player);
+                Replication.emit(player, CastLaunched.of(player, 5103, 1, List.of(player)));
             }
         } else if (actualCommand.equalsIgnoreCase("learn_clan_skills")) {
             if (player.isClanLeader()) {

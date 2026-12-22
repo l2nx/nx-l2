@@ -139,7 +139,8 @@ public final class Replication {
     }
 
     /** For a cast at far viewers that is no attack: they get this one, and not the next. */
-    public static void toFarTargets(Creature caster, Collection<? extends WorldObject> targets, Consumer<Player> send) {
+    private static void toFarTargets(
+            Creature caster, Collection<? extends WorldObject> targets, Consumer<Player> send) {
         WorldPartition.assertOwner();
         final Crowd crowd = caster.crowd();
         if (crowd == null) {
