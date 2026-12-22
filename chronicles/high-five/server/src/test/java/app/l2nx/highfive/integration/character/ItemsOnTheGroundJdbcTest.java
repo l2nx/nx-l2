@@ -218,6 +218,30 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
+    void put_shouldLeaveOneRow_whenItsFirstWriteIsStillRunning() {
+        final Player picker = login(insertCharacter());
+        final GroundItem loot = loot(monster);
+        WorldLoopExtension.passAfter(Duration.ofSeconds(35));
+        assertThat(executor).as("the write of the loot").isNotEmpty();
+        final UUID id = idOf(loot);
+
+        pickUp(picker, id);
+        assertThat(drop(picker, STONE_ID, 1)).isEqualTo(id);
+        while (!executor.isEmpty()) {
+            executor.poll().run();
+            assertThat(count("SELECT count(*) FROM items WHERE id = ?", id))
+                    .as("rows a dying server would leave")
+                    .isEqualTo(1);
+            WorldLoopExtension.passAfter(Duration.ofMillis(50));
+        }
+        restart();
+
+        assertThat(onGround(id)).isEqualTo("10 20 30 x1");
+        assertThat(carried(picker, STONE_ID)).isZero();
+        assertThat(placesOfOwnedItems()).isZero();
+    }
+
+    @Test
     void decayMe_shouldDeleteTheRow_whenSavedLootVanishes() {
         final GroundItem loot = loot(monster);
         WorldLoopExtension.passAfter(Duration.ofSeconds(35));
