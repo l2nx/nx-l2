@@ -51,7 +51,9 @@ three to four minutes for a long one (23,000). One run per quest would pay the t
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.define(...)`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
-| `broadcastPacket(new PlaySound(...))` | `scenes.in(zone).sound(...)` |
+| `broadcastPacket(new PlaySound(file))` | `scenes.in(zone).sound(file)` |
+| `new PlaySound(1, file, 0, ...)`: music | the event `MusicPlayed`, not `sound`; the API has no method for it yet (section 5) |
+| `new PlaySound(.., file, 1, id, x, y, z)`: a sound at a place | nothing yet (section 5): `sound(file)` would play it at the same volume everywhere |
 | code in `onActivate` | `on.whenLoaded(this::...)` |
 
 ## 3. Mistakes made with the first five
