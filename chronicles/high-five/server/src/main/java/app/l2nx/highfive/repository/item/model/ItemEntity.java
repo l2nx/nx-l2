@@ -46,7 +46,7 @@ public record ItemEntity(
         @MappedCollection(idColumn = "item_id") Set<ItemElemental> elementals,
         @MappedCollection(idColumn = "item_id") Set<ItemVariable> variables,
         @MappedCollection(idColumn = "item_id") PetEntity pet,
-        @MappedCollection(idColumn = "item_id") GroundItem ground) {
+        @MappedCollection(idColumn = "item_id") GroundPlace ground) {
     public ItemEntity {
         elementals = elementals == null ? Set.of() : Set.copyOf(elementals);
         variables = variables == null ? Set.of() : Set.copyOf(variables);

@@ -34,7 +34,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.model.GroundItem;
+import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
@@ -89,7 +89,7 @@ public class ItemsOnGroundManager {
             }
 
             World.addObject(item);
-            final GroundItem place = unprotected(row.ground(), item.getTemplate());
+            final GroundPlace place = unprotected(row.ground(), item.getTemplate());
             final long dropTime = place.protectedItem() ? EXEMPT : epochMillisOrZero(place.droppedAt());
             item.restoreOnGround(place, dropTime);
             count++;
@@ -105,7 +105,7 @@ public class ItemsOnGroundManager {
     }
 
     /** Player drops saved while DestroyPlayerDroppedItem was off fall to auto-destroy once it is on. */
-    private static GroundItem unprotected(GroundItem place, ItemTemplate template) {
+    private static GroundPlace unprotected(GroundPlace place, ItemTemplate template) {
         final boolean destroyed = GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
                 && place.protectedItem()
                 && (GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM || !template.isEquipable());

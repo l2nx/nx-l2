@@ -13,7 +13,7 @@ import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.model.GroundItem;
+import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -260,7 +260,7 @@ class ItemRepositoryTest extends RepositoryTest {
             assertThat(repository.findOnGround())
                     .filteredOn(item -> item.id().equals(saved))
                     .extracting(ItemEntity::ground)
-                    .containsExactly(GroundItem.builder()
+                    .containsExactly(GroundPlace.builder()
                             .x(1)
                             .y(2)
                             .z(3)
