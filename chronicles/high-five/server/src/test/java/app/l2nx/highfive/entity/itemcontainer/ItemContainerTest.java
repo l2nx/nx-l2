@@ -24,6 +24,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -67,6 +68,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
@@ -76,6 +78,7 @@ import org.springframework.transaction.TransactionStatus;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class ItemContainerTest {
     private static final int SWORD_ID = 20_000_010;
@@ -548,6 +551,34 @@ class ItemContainerTest {
 
             assertThat(transferred[0]).isNull();
             assertThat(actual).containsExactly(10, 5);
+        }
+
+        /** The stack of the receiver ends at the limit; the rest would be gone. */
+        @ParameterizedTest(name = "the receiver holds {0} of 100: moved {1}")
+        @CsvSource({"90, true", "91, false", "100, false"})
+        void transferItem_shouldMoveAdena_onlyWhenAllOfItFits(long held, boolean moved) {
+            final long limit = PlayerConfig.MAX_ADENA;
+            PlayerConfig.MAX_ADENA = 100;
+            try {
+                final EtcItem adena = new EtcItem(
+                        new StatSet(Map.of("item_id", Inventory.ADENA_ID, "name", "Adena", "is_stackable", true)));
+                final Bag source = new Bag();
+                final Bag target = new Bag();
+                final long[] actual = WorldLoopExtension.callInPass(() -> {
+                    final Item price = item(adena);
+                    price.setCount(50);
+                    source.put(price);
+                    final Item purse = item(adena);
+                    purse.setCount(held);
+                    target.put(purse);
+                    source.transferItem(ItemProcessType.NONE, price.getObjectId(), 10, target, null, null);
+                    return new long[] {price.getCount(), purse.getCount()};
+                });
+
+                assertThat(actual).containsExactly(moved ? 40 : 50, moved ? held + 10 : held);
+            } finally {
+                PlayerConfig.MAX_ADENA = limit;
+            }
         }
 
         @Test

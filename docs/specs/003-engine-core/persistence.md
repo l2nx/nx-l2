@@ -250,6 +250,10 @@ Threat model as in §3.3: any clan member, everything typed or sent.
   auctioneer that spends, returns or risks money of the clan warehouse needs the hall auction privilege, and
   `ClanHallAuction` checks it itself with the other conditions of a bid: clan level 2, no hall of its own, no bid at
   another sale. A dialog the player opened earlier proves nothing.
+- **Adena that does not fit moves nowhere.** A stack of adena is cut at `MaxAdena`, so whoever pays asks
+  `ItemContainer.hasRoomForAdena` of the receiver before anything is taken. The rest of a clan hall bid that the clan
+  warehouse cannot take back goes to the clan leader by system mail, a transaction of its own: a crash between the two
+  loses that rest, a refused mail is an ERROR with the amount and the clan.
 - **A sale has a positive starting price and lasts 1, 3 or 7 days,** as the client dialog offers. A bid is at least
   the starting price and above the highest one.
 - **A clan owes the difference to its own bid** ([#325](https://github.com/l2nx/nx-l2/issues/325)), whether it still

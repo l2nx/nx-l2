@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.html.Talks;
@@ -138,6 +139,11 @@ public class SendWareHouseWithDrawList extends ClientPacket {
                         "Warning!! Character " + player.getName() + " of account " + player.getAccountName()
                                 + " tried to withdraw non-existent item from warehouse.",
                         GeneralConfig.DEFAULT_PUNISH);
+                return;
+            }
+
+            if ((item.getId() == Inventory.ADENA_ID) && !player.getInventory().hasRoomForAdena(i.getCount())) {
+                player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 return;
             }
 

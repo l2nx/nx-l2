@@ -523,7 +523,7 @@ public class TradeList {
                 || !partnerList.getOwner().getInventory().validateCapacity(countItemsSlots(partnerList.getOwner()))) {
             partnerList.getOwner().sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
             owner.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
-        } else {
+        } else if (canTakeAdena(owner, partnerList) && canTakeAdena(partnerList.getOwner(), this)) {
             // Prepare inventory update packet.
             final InventoryUpdate ownerIU = new InventoryUpdate();
             final InventoryUpdate partnerIU = new InventoryUpdate();
@@ -552,6 +552,18 @@ public class TradeList {
         // Finish the trade
         partnerList.getOwner().onTradeFinish(success);
         owner.onTradeFinish(success);
+    }
+
+    private static boolean canTakeAdena(Player receiver, TradeList offer) {
+        for (TradeItem offered : offer.items) {
+            if ((offered.getItem().getId() == Inventory.ADENA_ID)
+                    && !receiver.getInventory().hasRoomForAdena(offered.getCount())) {
+                receiver.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+                offer.owner.sendMessage(receiver.getName() + " cannot hold that much adena.");
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -665,6 +677,11 @@ public class TradeList {
 
         if (!playerInventory.validateCapacity(slots)) {
             player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
+            return 1;
+        }
+
+        if (!ownerInventory.hasRoomForAdena(totalPrice)) {
+            player.sendMessage(owner.getName() + " cannot hold that much adena.");
             return 1;
         }
 
@@ -814,6 +831,11 @@ public class TradeList {
 
             if (ownerInventory.getAdena() < newTotalPrice) {
                 continue;
+            }
+
+            if (!playerInventory.hasRoomForAdena(newTotalPrice)) {
+                player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+                break;
             }
 
             // Check if requested item is available for manipulation.
