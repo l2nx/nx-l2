@@ -7,16 +7,17 @@ package app.l2nx.highfive.warehouse.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.enchant.EnchantWindows;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import app.l2nx.highfive.warehouse.WarehouseKind;
@@ -48,10 +49,8 @@ class DepositItemsHandler implements ContextCommandHandler<Player, DepositItems>
         }
         final boolean own = kind == WarehouseKind.OWN;
         final ItemContainer warehouse = Warehouses.containerOf(player, kind);
-        final List<ItemAmount> deposits = new ArrayList<>(command.items().size());
+        final List<Transfer> deal = new ArrayList<>(command.items().size() + 1);
         final IntSet seen = new IntOpenHashSet(command.items().size());
-        long adenaLeft = player.getAdena();
-        long slots = 0;
         for (ItemAmount amount : command.items()) {
             // A scroll or stone in an enchant window stays with the player, the rest is deposited.
             if (EnchantWindows.holds(player, amount.itemHandle())) {
@@ -62,48 +61,26 @@ class DepositItemsHandler implements ContextCommandHandler<Player, DepositItems>
                 tell(player, MessageKey.INCORRECT_ITEM_COUNT);
                 return;
             }
-            if (!item.isDepositable(own) || !item.isAvailable(player, true, own)) {
-                continue;
-            }
-            if (item.getId() == Inventory.ADENA_ID) {
-                if (!warehouse.hasRoomForAdena(amount.count())) {
-                    player.sendMessage("The warehouse cannot hold that much adena.");
-                    return;
-                }
-                adenaLeft -= amount.count();
-            }
-            deposits.add(amount);
-            if (!item.isStackable() || (warehouse.getItemByItemId(item.getId()) == null)) {
-                slots++;
+            if (item.isDepositable(own) && item.isAvailable(player, true, own)) {
+                deal.add(Transfer.of(item, amount.count(), player.getInventory(), warehouse));
             }
         }
-        if (deposits.isEmpty()) {
+        if (deal.isEmpty()) {
             return;
         }
-        if (!warehouse.validateCapacity(slots)) {
-            tell(player, MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
-            return;
+
+        // Of what is left: the adena of the deposit pays no fee.
+        deal.add(Transfer.take(Inventory.ADENA_ID, deal.size() * FEE_PER_ITEM, player.getInventory()));
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.TRANSFER, deal, player, Talks.npcOf(player));
+        if (refusal == Refusal.ADENA_LIMIT) {
+            player.sendMessage("The warehouse cannot hold that much adena.");
+        } else if (refusal != null) {
+            tell(
+                    player,
+                    refusal == Refusal.NO_SLOTS
+                            ? MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED
+                            : refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA));
         }
-        final long fee = deposits.size() * FEE_PER_ITEM;
-        if (adenaLeft < fee) {
-            tell(player, MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-            return;
-        }
-        final Npc keeper = Talks.npcOf(player);
-        // Saved in one commit. Nothing in it can be refused any more: all of it was checked above.
-        WorldPartition.writeBehind().move(() -> {
-            player.reduceAdena(ItemProcessType.FEE, fee, keeper, false);
-            for (ItemAmount amount : deposits) {
-                player.getInventory()
-                        .transferItem(
-                                ItemProcessType.TRANSFER,
-                                amount.itemHandle(),
-                                amount.count(),
-                                warehouse,
-                                player,
-                                keeper);
-            }
-        });
     }
 
     private static void tell(Player player, MessageKey message) {
