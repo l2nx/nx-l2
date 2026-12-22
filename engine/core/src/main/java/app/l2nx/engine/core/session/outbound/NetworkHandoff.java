@@ -4,7 +4,7 @@
  */
 package app.l2nx.engine.core.session.outbound;
 
-import app.l2nx.network.channel.OutboundHandoff;
+import app.l2nx.network.channel.outbound.OutboundHandoff;
 
 public final class NetworkHandoff {
     private final OutboundHandoff outbound = new OutboundHandoff();
