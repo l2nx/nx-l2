@@ -17,13 +17,16 @@ import lombok.Builder;
  * @param count of a pile, {@code null} for an item that makes none
  */
 @Builder(toBuilder = true)
-public record GroundItemShown(int handle, int displayId, PlaceView place, Long count) implements ViewEvent {
+public record GroundItemShown(int handle, int displayId, PlaceView place, Long count, int enchant, boolean augmented)
+        implements ViewEvent {
     public static GroundItemShown of(Item item) {
         return builder()
                 .handle(item.getObjectId())
                 .displayId(item.getDisplayId())
                 .place(new ObjectPlace(item))
                 .count(item.isStackable() ? item.getCount() : null)
+                .enchant(item.getEnchantLevel())
+                .augmented(item.isAugmented())
                 .build();
     }
 }
