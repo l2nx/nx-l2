@@ -602,8 +602,6 @@ public class Player extends Playable {
 
     private long clanCreateExpiryTime;
 
-    private int pledgeClass = 0;
-
     private int lvlJoinedAcademy = 0;
 
     private int wantsPeace = 0;
@@ -1322,11 +1320,6 @@ public class Player extends Playable {
     public void setClanCreateExpiryTime(long clanCreateExpiryTime) {
         WorldPartition.assertOwner();
         this.clanCreateExpiryTime = clanCreateExpiryTime;
-    }
-
-    public int getPledgeClass() {
-        WorldPartition.assertOwner();
-        return pledgeClass;
     }
 
     public void setLvlJoinedAcademy(int lvlJoinedAcademy) {
@@ -5412,23 +5405,8 @@ public class Player extends Playable {
         player.setHero(Hero.getInstance().isHero(objectId));
 
         final int clanId = handleOrZero(character.clanId());
-        Clan clan = null;
         if (clanId > 0) {
-            clan = ClanTable.getInstance().getClan(clanId);
-            player.setClan(clan);
-            if ((clan != null) && clan.isMember(objectId)) {
-                player.setPledgeClass(ClanMember.calculatePledgeClass(player));
-            }
-        }
-
-        if (clan == null) {
-            if (player.isNoble()) {
-                player.setPledgeClass(5);
-            }
-
-            if (player.isHero()) {
-                player.setPledgeClass(8);
-            }
+            player.setClan(ClanTable.getInstance().getClan(clanId));
         }
 
         stored.otherCharacters()
@@ -7118,12 +7096,6 @@ public class Player extends Playable {
     public boolean hasAccess(ClanAccess access) {
         WorldPartition.assertOwner();
         return ClanMemberships.privilegesOf(this).has(access);
-    }
-
-    public void setPledgeClass(int id) {
-        WorldPartition.assertOwner();
-        pledgeClass = id;
-        checkItemRestriction();
     }
 
     @Override

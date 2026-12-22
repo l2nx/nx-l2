@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
@@ -146,7 +147,7 @@ public class GMViewCharacterInfo extends ServerPacket {
         buffer.writeInt((int) player.getCurrentCp());
         buffer.writeByte(player.isRunning()); // Changes the Speed display on Status Window.
         buffer.writeByte(321);
-        buffer.writeInt(player.getPledgeClass()); // Changes the text above CP on Status Window.
+        buffer.writeInt(SocialClasses.of(player)); // Changes the text above CP on Status Window.
         buffer.writeByte(player.isNoble());
         buffer.writeByte(player.isHero());
         buffer.writeInt(appearance.getNameColor());
