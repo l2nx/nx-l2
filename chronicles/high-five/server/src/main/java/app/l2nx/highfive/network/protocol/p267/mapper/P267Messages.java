@@ -52,6 +52,24 @@ public final class P267Messages {
         table.put(MessageKey.VITALITY_EXHAUSTED, SystemMessageId.YOUR_VITALITY_IS_FULLY_EXHAUSTED);
         table.put(MessageKey.VITALITY_AT_MAXIMUM, SystemMessageId.YOUR_VITALITY_IS_AT_MAXIMUM);
         table.put(MessageKey.RECOMMENDATIONS_OBTAINED, SystemMessageId.YOU_OBTAINED_S1_RECOMMENDATION_S);
+        table.put(
+                MessageKey.INVENTORY_NEARLY_FULL,
+                SystemMessageId
+                        .UNABLE_TO_PROCESS_THIS_REQUEST_UNTIL_YOUR_INVENTORY_S_WEIGHT_AND_SLOT_COUNT_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY);
+        table.put(
+                MessageKey.PURCHASE_AGAIN_IN_HOURS_AND_MINUTES,
+                SystemMessageId.THERE_ARE_S1_HOURS_S_AND_S2_MINUTE_S_REMAINING_UNTIL_THE_ITEM_CAN_BE_PURCHASED_AGAIN);
+        table.put(
+                MessageKey.PURCHASE_AGAIN_IN_MINUTES,
+                SystemMessageId.THERE_ARE_S1_MINUTE_S_REMAINING_UNTIL_THE_ITEM_CAN_BE_PURCHASED_AGAIN);
+        table.put(
+                MessageKey.IN_ANOTHER_INSTANCE_ZONE,
+                SystemMessageId
+                        .YOU_HAVE_ENTERED_ANOTHER_INSTANCE_ZONE_THEREFORE_YOU_CANNOT_ENTER_CORRESPONDING_DUNGEON);
+        table.put(
+                MessageKey.INSTANCE_ZONE_RESTRICTED,
+                SystemMessageId
+                        .INSTANT_ZONE_S1_S_ENTRY_HAS_BEEN_RESTRICTED_YOU_CAN_CHECK_THE_NEXT_POSSIBLE_ENTRY_TIME_BY_USING_THE_COMMAND_INSTANCEZONE);
         for (MessageKey key : MessageKey.values()) {
             if (table.get(key) == null) {
                 throw new IllegalStateException("No High Five message for " + key);

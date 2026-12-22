@@ -1,0 +1,128 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.architecture.script.fixture;
+
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+
+public final class ScriptFixtures {
+    private ScriptFixtures() {}
+
+    public static final class Allowed implements Script {
+        private static final int NPC = 1;
+
+        private int clicks;
+
+        @Override
+        public void register(ScriptRegistration on) {
+            on.npc(NPC).link("enter", this::enter);
+        }
+
+        private void enter(Click click) {
+            clicks++;
+            if (click.player().getLevel() > clicks) {
+                click.open("enter.htm");
+            }
+        }
+    }
+
+    public static final class KeepsStaticState implements Script {
+        private static int clicks;
+
+        @Override
+        public void register(ScriptRegistration on) {
+            on.npc(1).link("enter", _ -> clicks++);
+        }
+    }
+
+    public static final class KeepsAPlayer implements Script {
+        @Override
+        public void register(ScriptRegistration on) {}
+
+        public static final class State {
+            List<Player> challengers;
+        }
+    }
+
+    public static final class KeepsAHandle implements Script {
+        @Override
+        public void register(ScriptRegistration on) {}
+
+        public static final class State {
+            int challenger;
+        }
+    }
+
+    public static final class ReachesTheWorld implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            on.npc(1).link("enter", click -> World.removeObject(click.npc()));
+        }
+    }
+
+    public static final class ReadsTheClock implements Script {
+        private long entered;
+
+        @Override
+        public void register(ScriptRegistration on) {
+            on.npc(1).link("enter", _ -> entered = ClockBridge.gameMillis());
+        }
+    }
+
+    public static final class KnowsTheNetwork implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            on.npc(1).link("enter", click -> close(click.player().getClient()));
+        }
+
+        private static void close(GameClient client) {}
+    }
+
+    public static final class ChangesAPlayer implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            on.npc(1).link("enter", click -> click.player().setTitle("Winner"));
+        }
+    }
+
+    public static final class ChangesAPlayerByReference implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            on.npc(1).link("enter", click -> run(click.player()::broadcastUserInfo));
+        }
+
+        private static void run(Runnable action) {
+            action.run();
+        }
+    }
+
+    public static final class TakesTheInventory implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            on.npc(1).link("enter", click -> keep(click.player().getInventory()));
+        }
+
+        private static void keep(PlayerInventory inventory) {}
+    }
+
+    /** The class outside is the script, the change hides in the class inside. */
+    public static final class HidesInANestedClass implements Script {
+        @Override
+        public void register(ScriptRegistration on) {}
+
+        public static final class Helper {
+            void change(Player player) {
+                player.setTitle("Winner");
+            }
+        }
+    }
+}

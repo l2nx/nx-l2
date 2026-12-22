@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -32,7 +36,7 @@ import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas;
+import app.l2nx.highfive.raidboss.BossFight;
 import app.l2nx.highfive.scripts.ai.bosses.Baium.Baium;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Instant;
@@ -89,7 +93,11 @@ public class AdminGrandBoss implements IAdminCommandHandler {
                 if (st.hasMoreTokens()) {
                     final int grandBossId = Integer.parseInt(st.nextToken());
                     if (grandBossId == ANTHARAS) {
-                        antharasAi().notifyEvent("SKIP_WAITING", null, activeChar);
+                        tell(
+                                activeChar,
+                                antharas().skipWaiting(),
+                                "Antharas: Skipping waiting time ...",
+                                "Antharas: You can't skip waiting time right now!");
                         manageHtml(activeChar, grandBossId);
                     } else {
                         activeChar.sendSysMessage("Wrong ID!");
@@ -105,7 +113,11 @@ public class AdminGrandBoss implements IAdminCommandHandler {
 
                     switch (grandBossId) {
                         case ANTHARAS: {
-                            antharasAi().notifyEvent("RESPAWN_ANTHARAS", null, activeChar);
+                            tell(
+                                    activeChar,
+                                    antharas().respawn(),
+                                    "Antharas: Antharas has been respawned.",
+                                    "Antharas: You can't respawn antharas while antharas is alive!");
                             manageHtml(activeChar, grandBossId);
                             break;
                         }
@@ -129,7 +141,11 @@ public class AdminGrandBoss implements IAdminCommandHandler {
 
                     switch (grandBossId) {
                         case ANTHARAS: {
-                            antharasAi().notifyEvent("DESPAWN_MINIONS", null, activeChar);
+                            tell(
+                                    activeChar,
+                                    antharas().removeMinions(),
+                                    "Antharas: All minions have been deleted!",
+                                    "Antharas: You can't despawn minions right now!");
                             break;
                         }
                         case BAIUM: {
@@ -152,7 +168,11 @@ public class AdminGrandBoss implements IAdminCommandHandler {
 
                         switch (grandBossId) {
                             case ANTHARAS: {
-                                antharasAi().notifyEvent("ABORT_FIGHT", null, activeChar);
+                                tell(
+                                        activeChar,
+                                        antharas().abort(),
+                                        "Antharas: Fight has been aborted!",
+                                        "Antharas: You can't abort fight right now!");
                                 manageHtml(activeChar, grandBossId);
                                 break;
                             }
@@ -281,8 +301,12 @@ public class AdminGrandBoss implements IAdminCommandHandler {
         }
     }
 
-    private Quest antharasAi() {
-        return ScriptManager.getInstance().getScript(Antharas.class.getSimpleName());
+    private static BossFight antharas() {
+        return GrandBossManager.getInstance().getFight(ANTHARAS);
+    }
+
+    private static void tell(Player activeChar, boolean done, String success, String refusal) {
+        activeChar.sendSysMessage(done ? success : refusal);
     }
 
     private Quest baiumAi() {

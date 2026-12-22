@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -28,5 +32,10 @@ package app.l2nx.highfive.mechanics.script;
 public abstract class Script extends Quest {
     protected Script() {
         super(-1);
+    }
+
+    /** For what stands in for a script of the new API: it is in no registry. */
+    protected Script(String name) {
+        super(-1, name);
     }
 }

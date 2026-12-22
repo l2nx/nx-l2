@@ -161,6 +161,7 @@ import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
@@ -184,6 +185,7 @@ public class WorldLoader {
 
     private final ServerExit serverExit;
     private final MeterRegistry meterRegistry;
+    private final ScriptLoader scripts;
 
     public void load() {
         startTime = ClockBridge.gameMillis();
@@ -345,7 +347,8 @@ public class WorldLoader {
             throw new IllegalStateException("Failed to load the handlers", e);
         }
 
-        ScriptManager.getInstance().loadAllScripts();
+        ScriptManager.getInstance().loadAllScripts(scripts::load);
+        scripts.start();
 
         SpawnData.getInstance();
         DayNightSpawnManager.getInstance().trim().notifyChangeMode();

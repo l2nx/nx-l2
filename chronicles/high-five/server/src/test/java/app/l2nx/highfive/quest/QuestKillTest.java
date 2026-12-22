@@ -1,0 +1,115 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.quest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+
+/** Three members of one party: the killer and a friend have the quest, a stranger does not. */
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock(WorldLoopExtension.LOCK)
+class QuestKillTest {
+    private static final int GIVER = 1;
+    private static final int BY_KILLER = 2;
+    private static final int BY_RANDOM_MEMBER = 3;
+    private static final int BY_EVERY_MEMBER = 4;
+
+    private final List<Player> credited = new ArrayList<>();
+    private ScriptPlay play;
+    private Player killer;
+    private Player friend;
+    private Player stranger;
+
+    @BeforeEach
+    void aPartyOnTheHunt() {
+        play = new ScriptPlay(new Hunt());
+        killer = play.player();
+        friend = play.player();
+        stranger = play.player();
+        final Party party = mock(Party.class);
+        doAnswer(call -> call.<List<Player>>getArgument(0).addAll(List.of(killer, friend, stranger)))
+                .when(party)
+                .collectMembers(any());
+        for (Player member : List.of(killer, friend, stranger)) {
+            when(member.getParty()).thenReturn(party);
+            when(member.isInsideRadius3D(any(), anyInt())).thenReturn(true);
+        }
+        play.click(killer, GIVER, "start.htm");
+        play.click(friend, GIVER, "start.htm");
+    }
+
+    @AfterEach
+    void tearDown() {
+        play.close();
+    }
+
+    @Test
+    void byKiller_shouldCreditTheKillerOnly() {
+        play.kill(killer, BY_KILLER);
+        play.kill(stranger, BY_KILLER);
+
+        assertThat(credited).containsExactly(killer);
+    }
+
+    @Test
+    void byRandomMember_shouldCreditOneOfThoseAtTheStep() {
+        for (int i = 0; i < 20; i++) {
+            play.kill(stranger, BY_RANDOM_MEMBER);
+        }
+
+        assertThat(credited).hasSize(20).containsOnly(killer, friend);
+    }
+
+    @Test
+    void byEveryMember_shouldCreditAllAtTheStep() {
+        play.kill(stranger, BY_EVERY_MEMBER);
+
+        assertThat(credited).containsExactly(killer, friend);
+    }
+
+    @Test
+    void byEveryMember_shouldLeaveOutAMemberTooFarAway_butNotTheKiller() {
+        when(killer.isInsideRadius3D(any(), anyInt())).thenReturn(false);
+        when(friend.isInsideRadius3D(any(), anyInt())).thenReturn(false);
+
+        play.kill(killer, BY_EVERY_MEMBER);
+
+        assertThat(credited).containsExactly(killer);
+    }
+
+    private final class Hunt implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.start(GIVER).offer("offer.htm").accept("start.htm");
+            quest.kill(BY_KILLER).atStep(1).byKiller().run(kill -> credited.add(kill.player()));
+            quest.kill(BY_RANDOM_MEMBER).atStep(1).byRandomMember().run(kill -> credited.add(kill.player()));
+            quest.kill(BY_EVERY_MEMBER).atAnyStep().byEveryMember().run(kill -> credited.add(kill.player()));
+        }
+    }
+}

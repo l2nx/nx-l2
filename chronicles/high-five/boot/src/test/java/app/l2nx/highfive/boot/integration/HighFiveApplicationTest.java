@@ -29,6 +29,7 @@ import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
@@ -38,11 +39,14 @@ import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.html.DialogAction.ScriptEvent;
+import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.mechanics.options.Augmentation;
+import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
@@ -57,6 +61,9 @@ import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.ScriptLoader;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.protocol.codec.crypt.GameXorCipher;
@@ -75,6 +82,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Map;
@@ -82,8 +90,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -148,8 +159,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(1)
     class Start {
+        private static final int MASTER_YOGI = 32_599;
+        private static final Pattern SCRIPT_LINK = Pattern.compile(
+                "=\"bypass\\s+(?:-h\\s+)?(?:npc_%objectId%_)?(Script [^\"$]*)\"", Pattern.CASE_INSENSITIVE);
+
         @Autowired
         GameProtocolRegistry protocolRegistry;
+
+        @Autowired
+        Scripts scripts;
 
         @Test
         void readiness_shouldBeUp_whenStarted() throws Exception {
@@ -201,6 +219,53 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .toList();
 
             assertThat(actual).containsExactly("ready, port open", "ReadinessState ACCEPTING_TRAFFIC");
+        }
+
+        /** Scripts of the new API only: what the old ones answer is known nowhere. */
+        @Test
+        void everyLinkOfAScript_shouldHaveAHandler() throws Exception {
+            final List<ScriptEvent> links = new ArrayList<>();
+            try (Stream<Path> pages = Files.walk(Path.of("data"))) {
+                for (Path page : pages.filter(file -> file.toString().matches(".*\\.html?"))
+                        .toList()) {
+                    SCRIPT_LINK
+                            .matcher(Files.readString(page))
+                            .results()
+                            .map(link -> DialogLinks.parse(link.group(1).trim()))
+                            .filter(ScriptEvent.class::isInstance)
+                            .map(ScriptEvent.class::cast)
+                            .forEach(links::add);
+                }
+            }
+
+            final CompletableFuture<List<ScriptEvent>> dead = new CompletableFuture<>();
+            WorldPartition.loop()
+                    .execute(() -> dead.complete(links.stream()
+                            .filter(link -> scripts.owns(link.script())
+                                    && !scripts.eventsOf(link.script()).contains(link.event()))
+                            .toList()));
+            assertThat(dead.get(1, TimeUnit.MINUTES)).isEmpty();
+        }
+
+        @Test
+        void decay_shouldEndWhatScriptsKeepForTheNpc() throws Exception {
+            final ScriptState<AtomicInteger> hits = ScriptState.of(AtomicInteger.class, AtomicInteger::new);
+            final CompletableFuture<List<Integer>> counted = new CompletableFuture<>();
+            WorldPartition.loop().execute(() -> {
+                try {
+                    final Npc npc = Quest.addSpawn(MASTER_YOGI, 16_111, 142_850, -2_707, 0);
+                    final int alive = hits.of(npc).incrementAndGet();
+                    npc.onDecay();
+                    // As the respawn does with the same object.
+                    npc.setDecayed(false);
+                    counted.complete(List.of(alive, hits.of(npc).get()));
+                    npc.deleteMe();
+                } catch (RuntimeException e) {
+                    counted.completeExceptionally(e);
+                }
+            });
+
+            assertThat(counted.get(1, TimeUnit.MINUTES)).containsExactly(1, 0);
         }
 
         @Test
@@ -833,8 +898,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         @Bean
         @Primary
-        WorldLoader recordingWorldLoader(ServerExit serverExit, MeterRegistry meterRegistry) {
-            return new WorldLoader(serverExit, meterRegistry) {
+        WorldLoader recordingWorldLoader(ServerExit serverExit, MeterRegistry meterRegistry, ScriptLoader scripts) {
+            return new WorldLoader(serverExit, meterRegistry, scripts) {
                 @Override
                 public void load() {
                     super.load();

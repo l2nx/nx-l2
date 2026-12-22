@@ -1,0 +1,82 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.reflection;
+
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import java.time.Duration;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
+/** @param <R> what the script keeps for one reflection */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+public final class ReflectionScope<R> {
+    private final ScriptRegistration on;
+    private final int templateId;
+    private final ScriptState<R> states;
+
+    public NpcHooks npc(int... npcIds) {
+        return on.npcWhen(this::isInside, npcIds);
+    }
+
+    /** The state of the reflection the object is in. */
+    public R of(WorldObject inside) {
+        return states.of(lifeOf(inside));
+    }
+
+    private Life lifeOf(WorldObject inside) {
+        if (!isInside(inside)) {
+            throw new IllegalStateException(inside + " is in no reflection of the template " + templateId);
+        }
+        return InstanceManager.getInstance().lifeOf(inside.getInstanceId());
+    }
+
+    /** @return {@code null} when the reflection has no such NPC any more */
+    public Npc find(WorldObject inside, int npcId) {
+        return reflectionOf(inside).getNpc(npcId);
+    }
+
+    /** Into the reflection the player already belongs to, or into a new one. */
+    public void enter(Player player, Location place) {
+        ReflectionEntry.enter(player, templateId, _ -> true, (entering, world, first) -> {
+            if (first) {
+                world.addAllowed(entering);
+            }
+            entering.teleToLocation(place, world.getInstanceId(), 0);
+        });
+    }
+
+    /** For good: the player may enter a new one. */
+    public void leave(Player player, Location place) {
+        final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
+        if (world != null) {
+            world.removeAllowed(player);
+        }
+        player.teleToLocation(place, 0, 0);
+    }
+
+    /** The players inside are told how long they may stay; whoever is left then is put out. */
+    public void endIn(WorldObject inside, Duration rest) {
+        reflectionOf(inside).setDuration(Math.toIntExact(rest.toMillis()));
+    }
+
+    private boolean isInside(WorldObject object) {
+        final Instance reflection = object.getInstanceId() > 0 ? reflectionOf(object) : null;
+        return (reflection != null) && (reflection.getTemplateId() == templateId);
+    }
+
+    private static Instance reflectionOf(WorldObject object) {
+        return InstanceManager.getInstance().getInstance(object.getInstanceId());
+    }
+}

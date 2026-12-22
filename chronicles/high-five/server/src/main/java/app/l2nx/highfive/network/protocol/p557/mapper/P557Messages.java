@@ -31,6 +31,11 @@ final class P557Messages {
             case VITALITY_EXHAUSTED -> 2_317;
             case VITALITY_AT_MAXIMUM -> 2_314;
             case RECOMMENDATIONS_OBTAINED -> 3_207;
+            case INVENTORY_NEARLY_FULL -> 1_118;
+            case PURCHASE_AGAIN_IN_HOURS_AND_MINUTES -> 2_034;
+            case PURCHASE_AGAIN_IN_MINUTES -> 2_035;
+            case IN_ANOTHER_INSTANCE_ZONE -> 2_105;
+            case INSTANCE_ZONE_RESTRICTED -> 2_720;
         };
     }
 }

@@ -1,0 +1,231 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.script;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.StatSet;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
+
+/**
+ * Plays one script without the datapack: every NPC, item and page it names exists, a page is its own path.
+ * The test class binds the world loop.
+ */
+public final class ScriptPlay implements AutoCloseable {
+    private final Script script;
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    private final Scripts scripts = new Scripts(new ScriptGuard(meters));
+    private final Map<Integer, NpcTemplate> templates = new HashMap<>();
+    private final List<MockedStatic<?>> statics = new ArrayList<>();
+
+    public ScriptPlay(Script script) {
+        this.script = script;
+        stubTheDatapack();
+        try {
+            final List<String> mistakes = new ArrayList<>();
+            WorldLoopExtension.runInPass(() -> {
+                scripts.register(script, "", mistakes);
+                mistakes.addAll(scripts.react());
+            });
+            assertThat(mistakes).isEmpty();
+        } catch (RuntimeException | AssertionError e) {
+            // Nobody gets an object to close, and an open static mock fails every later test of the thread.
+            close();
+            throw e;
+        }
+    }
+
+    private void stubTheDatapack() {
+        final NpcData npcs = mock(NpcData.class);
+        when(npcs.getTemplate(anyInt())).thenAnswer(call -> templateOf(call.getArgument(0)));
+        final MockedStatic<NpcData> npcData = mockStatic(NpcData.class);
+        npcData.when(NpcData::getInstance).thenReturn(npcs);
+        statics.add(npcData);
+
+        final ItemTemplate anyItem = mock(ItemTemplate.class);
+        final ItemData items = mock(ItemData.class);
+        when(items.getTemplate(anyInt())).thenReturn(anyItem);
+        final MockedStatic<ItemData> itemData = mockStatic(ItemData.class);
+        itemData.when(ItemData::getInstance).thenReturn(items);
+        statics.add(itemData);
+
+        final HtmCache pages = mock(HtmCache.class);
+        when(pages.getHtm(any(), anyString())).thenAnswer(call -> call.getArgument(1));
+        final MockedStatic<HtmCache> cache = mockStatic(HtmCache.class);
+        cache.when(HtmCache::getInstance).thenReturn(pages);
+        statics.add(cache);
+    }
+
+    private NpcTemplate templateOf(int npcId) {
+        return templates.computeIfAbsent(
+                npcId, id -> new NpcTemplate(new StatSet(Map.of("id", id, "baseHpMax", 1_000))));
+    }
+
+    /** A player whose quest progress is real; everything else is for the test to stub. */
+    public Player player() {
+        final Map<String, QuestState> quests = new HashMap<>();
+        final PlayerInventory inventory = mock(PlayerInventory.class);
+        final Player player = mock(Player.class);
+        when(player.getName()).thenReturn("Player");
+        when(player.getInventory()).thenReturn(inventory);
+        when(player.getQuestState(anyString())).thenAnswer(call -> quests.get(call.<String>getArgument(0)));
+        doAnswer(call -> {
+                    final QuestState state = call.getArgument(0);
+                    return quests.put(state.getQuestName(), state);
+                })
+                .when(player)
+                .setQuestState(any());
+        return player;
+    }
+
+    /** Runs what the script does at the start of the server. */
+    public void start() {
+        play(scripts::start);
+    }
+
+    /** As if the player had come to this step. */
+    public void startQuest(Player player, String quest, int step) {
+        WorldLoopExtension.runInPass(() -> {
+            final QuestState state =
+                    ScriptManager.getInstance().getScript(quest).newQuestState(player);
+            state.setState(State.STARTED);
+            state.setCond(step);
+        });
+    }
+
+    public void talk(Player player, int npcId) {
+        talk(player, npc(npcId));
+    }
+
+    public void talk(Player player, Npc npc) {
+        play(() -> assertThat(scripts.talk(script.name(), player, npc)).isTrue());
+    }
+
+    public void firstTalk(Player player, Npc npc) {
+        fire(npc, new OnNpcFirstTalk(npc, player));
+    }
+
+    public void click(Player player, int npcId, String event) {
+        click(player, npc(npcId), event);
+    }
+
+    public void click(Player player, Npc npc, String event) {
+        play(() -> scripts.click(script.name(), event, player, npc));
+    }
+
+    public void attack(Player attacker, Attackable npc, boolean bySummon) {
+        fire(npc, new OnAttackableAttack(attacker, npc, 1, null, bySummon));
+    }
+
+    public void kill(Player killer, int npcId) {
+        kill(killer, npc(npcId));
+    }
+
+    public void kill(Player killer, Attackable npc) {
+        fire(npc, OnAttackableKill.builder().attacker(killer).target(npc).build());
+    }
+
+    private void fire(Npc npc, IBaseEvent event) {
+        play(() -> npc.getTemplate()
+                .getListeners(event.getType())
+                .forEach(listener -> listener.executeEvent(event, null)));
+    }
+
+    /** Lets the timers run that are due by then. */
+    public void pass(Duration time) {
+        WorldLoopExtension.passAfter(time);
+        assertNothingFailed();
+    }
+
+    /** The names of all pages the player saw, without their folder. */
+    public List<String> pagesOf(Player player) {
+        final ArgumentCaptor<HtmlDialog> dialogs = ArgumentCaptor.forClass(HtmlDialog.class);
+        verify(player, atLeast(0)).showHtml(dialogs.capture());
+        return dialogs.getAllValues().stream()
+                .map(dialog -> dialog.getHtml().replaceAll("<[^>]*>", "").replaceAll(".*/", ""))
+                .toList();
+    }
+
+    /** Every call is another NPC of this kind. */
+    public Attackable npc(int npcId) {
+        final NpcTemplate template = templateOf(npcId);
+        final Attackable npc = mock(Attackable.class);
+        when(npc.getId()).thenReturn(npcId);
+        when(npc.getTemplate()).thenReturn(template);
+        when(npc.getObjectId()).thenReturn(npcId);
+        doAnswer(call -> {
+                    call.<Player>getArgument(0).showHtml(new HtmlDialog(npcId, call.getArgument(1)));
+                    return null;
+                })
+                .when(npc)
+                .insertObjectIdAndShowChatWindow(any(), anyString());
+        return npc;
+    }
+
+    /** Lets the script react as the server does, without a play: the caller provides what it names. World loop only. */
+    public static void register(Script script) {
+        final Scripts scripts = new Scripts(new ScriptGuard(new SimpleMeterRegistry()));
+        final List<String> mistakes = new ArrayList<>();
+        scripts.register(script, "", mistakes);
+        mistakes.addAll(scripts.react());
+        assertThat(mistakes).isEmpty();
+    }
+
+    /** The timers for a script under test; one that fails is only logged. */
+    public static Timers timers() {
+        return new Timers(new ScriptGuard(new SimpleMeterRegistry()));
+    }
+
+    private void play(Runnable action) {
+        WorldLoopExtension.runInPass(action);
+        assertNothingFailed();
+    }
+
+    /** The server goes on after a handler that failed, a test does not. */
+    private void assertNothingFailed() {
+        assertThat(meters.find("l2nx.script.failures").counter())
+                .as("a handler failed, see the log")
+                .isNull();
+    }
+
+    @Override
+    public void close() {
+        statics.forEach(MockedStatic::close);
+    }
+}

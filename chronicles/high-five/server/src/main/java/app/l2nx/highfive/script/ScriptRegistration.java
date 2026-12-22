@@ -1,0 +1,179 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.script;
+
+import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
+
+/** What one script reacts to. A mistake is kept, so that one failed start names all of them. */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+public final class ScriptRegistration {
+    private final Script script;
+    private final ScriptPages pages;
+    private final ScriptGuard guard;
+    private final List<String> mistakes;
+
+    private final Map<Integer, Scoped<Talk>> talks = new HashMap<>();
+    private final Map<Link, Scoped<Click>> links = new HashMap<>();
+    private final List<ConsumerEventListener> listeners = new ArrayList<>();
+    private final List<Runnable> starts = new ArrayList<>();
+    private final Set<Unfinished> unfinished = new LinkedHashSet<>();
+
+    @Builder(toBuilder = true)
+    private record Link(int npcId, String event) {}
+
+    @Builder(toBuilder = true)
+    private record Scoped<T>(Predicate<Npc> scope, Consumer<T> handler) {}
+
+    // No record: two of the same text are two registrations.
+    @RequiredArgsConstructor
+    private static final class Unfinished {
+        private final String what;
+    }
+
+    public Script script() {
+        return script;
+    }
+
+    /** Runs once at the start of the server, when every script reacts already: the place for the first spawns. */
+    public void whenLoaded(Runnable code) {
+        starts.add(code);
+    }
+
+    int questId() {
+        return pages.questId();
+    }
+
+    Set<String> events() {
+        return links.keySet().stream().map(Link::event).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** From now on the script is asked. @param conflicts gets one line for each first talk another script answers */
+    void react(List<String> conflicts) {
+        for (ConsumerEventListener listener : listeners) {
+            final NpcTemplate template = (NpcTemplate) listener.getContainer();
+            if (listener.getType() == EventType.ON_NPC_FIRST_TALK) {
+                template.getListeners(EventType.ON_NPC_FIRST_TALK)
+                        .forEach(other -> conflicts.add(script.getClass().getName() + ": the first talk with the NPC "
+                                + template.getId() + " belongs to "
+                                + other.getOwner().getClass().getName()));
+            }
+            template.addListener(listener);
+        }
+        listeners.clear();
+    }
+
+    List<Runnable> starts() {
+        return List.copyOf(starts);
+    }
+
+    public NpcHooks npc(int... npcIds) {
+        return npcWhen(_ -> true, npcIds);
+    }
+
+    /** For a scope such as a reflection or an event: outside it the script is not asked. */
+    public NpcHooks npcWhen(Predicate<Npc> scope, int... npcIds) {
+        return new NpcHooks(this, scope, npcIds);
+    }
+
+    void addTalk(int npcId, Predicate<Npc> scope, Consumer<Talk> handler) {
+        templateOf(npcId);
+        if (talks.putIfAbsent(npcId, new Scoped<>(scope, handler)) != null) {
+            mistake("two handlers for a talk with the NPC " + npcId);
+        }
+    }
+
+    void addLink(int npcId, String event, Predicate<Npc> scope, Consumer<Click> handler) {
+        templateOf(npcId);
+        if (links.putIfAbsent(new Link(npcId, event), new Scoped<>(scope, handler)) != null) {
+            mistake("two handlers for the link \"" + event + "\" of the NPC " + npcId);
+        }
+    }
+
+    <E extends IBaseEvent> void listen(int npcId, EventType type, String hook, Consumer<E> handler) {
+        final NpcTemplate template = templateOf(npcId);
+        if (template != null) {
+            final Consumer<E> guarded = event -> guard.run(script.name(), hook, () -> handler.accept(event));
+            listeners.add(new ConsumerEventListener(template, type, guarded, script));
+        }
+    }
+
+    Talk talkOf(Player player, Npc npc) {
+        return new Talk(player, npc, pages);
+    }
+
+    /** Pages that end in {@code .htm} open in the quest window from now on. */
+    public void useQuestWindow(int questId) {
+        pages.useQuestWindow(questId);
+    }
+
+    /** For a page a registration names; one that only a handler opens is not known at the start. */
+    public void requirePage(String page) {
+        if (!pages.has(page)) {
+            mistake("no page " + page);
+        }
+    }
+
+    /**
+     * Begins a registration of several calls; one that never gets its last call is a mistake.
+     *
+     * @return to run with the last call
+     */
+    public Runnable begin(String what) {
+        final Unfinished begun = new Unfinished(what);
+        unfinished.add(begun);
+        return () -> unfinished.remove(begun);
+    }
+
+    void checkFinished() {
+        unfinished.forEach(begun -> mistake(begun.what + " is not finished"));
+    }
+
+    public void mistake(String what) {
+        mistakes.add(script.getClass().getName() + ": " + what);
+    }
+
+    boolean talk(Player player, Npc npc) {
+        final Scoped<Talk> talk = talks.get(npc.getId());
+        if ((talk == null) || !talk.scope().test(npc)) {
+            return false;
+        }
+
+        guard.run(script.name(), "talk", () -> talk.handler().accept(talkOf(player, npc)));
+        return true;
+    }
+
+    void click(Player player, Npc npc, String event) {
+        final Scoped<Click> link = links.get(new Link(npc.getId(), event));
+        if ((link != null) && link.scope().test(npc)) {
+            guard.run(script.name(), "link", () -> link.handler().accept(new Click(player, npc, pages)));
+        }
+    }
+
+    private NpcTemplate templateOf(int npcId) {
+        final NpcTemplate template = NpcData.getInstance().getTemplate(npcId);
+        if (template == null) {
+            mistake("no NPC " + npcId);
+        }
+        return template;
+    }
+}

@@ -105,6 +105,12 @@ public class LongTimeEvent extends Script {
         loadConfig();
     }
 
+    /** The period, spawns and drops of an event whose script is of the new API. */
+    public LongTimeEvent(String name) {
+        super(name);
+        loadConfig();
+    }
+
     @Override
     public void onActivate() {
         if ((startDate != null) && (endDate != null)) {

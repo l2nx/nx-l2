@@ -1,0 +1,75 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.script;
+
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.chat.NpcLine;
+import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.view.CameraMoved;
+import app.l2nx.highfive.message.view.EarthquakeFelt;
+import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import java.time.Duration;
+import java.util.Collection;
+import java.util.List;
+import java.util.function.Supplier;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
+
+/** Sounds and pictures for everybody of an audience. */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+public final class Scene {
+    private final Supplier<Collection<Player>> audience;
+
+    /** Where the camera stands, see {@link CameraMoved}. */
+    @Builder(toBuilder = true)
+    public record Shot(int distance, int yaw, int pitch, Duration travel, Duration stay) {}
+
+    public void sound(String file) {
+        show(new SoundPlayed(file));
+    }
+
+    public void camera(Npc target, Shot shot) {
+        show(CameraMoved.builder()
+                .target(target.getObjectId())
+                .distance(shot.distance())
+                .yaw(shot.yaw())
+                .pitch(shot.pitch())
+                .travel(shot.travel())
+                .stay(shot.stay())
+                .build());
+    }
+
+    public void gesture(Npc npc, int gesture) {
+        show(GestureShown.builder().handle(npc.getObjectId()).gesture(gesture).build());
+    }
+
+    public void screenLine(NpcStringId line, Duration duration, String... parameters) {
+        show(ScreenLineShown.builder()
+                .line(new NpcLine.Localized(line, List.of(parameters)))
+                .duration(duration)
+                .build());
+    }
+
+    public void earthquake(Location center, int intensity, Duration duration) {
+        show(EarthquakeFelt.builder()
+                .x(center.getX())
+                .y(center.getY())
+                .z(center.getZ())
+                .intensity(intensity)
+                .duration(duration)
+                .build());
+    }
+
+    private void show(ViewEvent event) {
+        Audience.emit(event, send -> audience.get().forEach(player -> send.accept(player.getPort())));
+    }
+}

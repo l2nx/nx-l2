@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.raidboss.BossFight;
 import app.l2nx.highfive.repository.boss.GrandBossStateRepository;
 import app.l2nx.highfive.repository.boss.GrandBossZoneCharacterRepository;
 import app.l2nx.highfive.repository.boss.model.GrandBossState;
@@ -77,6 +78,7 @@ public class GrandBossManager implements CharacterRowHolder {
     private static GrandBossManager instance;
 
     private final Int2ObjectLinkedOpenHashMap<GrandBoss> bosses = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectLinkedOpenHashMap<BossFight> fights = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectLinkedOpenHashMap<StatSet> storedInfo = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2IntLinkedOpenHashMap bossStatus = new Int2IntLinkedOpenHashMap();
     private final Int2ObjectLinkedOpenHashMap<BossZone> zones = new Int2ObjectLinkedOpenHashMap<>();
@@ -313,6 +315,17 @@ public class GrandBossManager implements CharacterRowHolder {
         if (boss != null) {
             bosses.put(boss.getId(), boss);
         }
+    }
+
+    public void addFight(int bossId, BossFight fight) {
+        WorldPartition.assertOwner();
+        fights.put(bossId, fight);
+    }
+
+    /** @return {@code null} for a boss whose script is of the old kind, or has no fight to operate */
+    public BossFight getFight(int bossId) {
+        WorldPartition.assertOwner();
+        return fights.get(bossId);
     }
 
     public GrandBoss getBoss(int bossId) {

@@ -34,6 +34,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -61,6 +63,7 @@ public class InstanceManager implements IXmlReader {
 
     private final Int2ObjectLinkedOpenHashMap<Instance> instances = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectLinkedOpenHashMap<InstanceWorld> instanceWorlds = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectOpenHashMap<Life> lives = new Int2ObjectOpenHashMap<>();
     private int dynamic = 300000;
 
     // Static data: the load fills the loading maps and publishes read-only copies.
@@ -204,7 +207,17 @@ public class InstanceManager implements IXmlReader {
             temp.cancelTimer();
             instances.remove(instanceid);
             instanceWorlds.remove(instanceid);
+            final Life life = lives.remove(instanceid);
+            if (life != null) {
+                Lives.end(life);
+            }
         }
+    }
+
+    /** Lasts until the instance is destroyed; only for an instance that exists. */
+    public Life lifeOf(int instanceId) {
+        WorldPartition.assertOwner();
+        return lives.computeIfAbsent(instanceId, _ -> Lives.begin());
     }
 
     public Instance getInstance(int instanceid) {

@@ -1,0 +1,210 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.architecture.script;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+
+import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.script.Script;
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaAccess;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaCodeUnitAccess;
+import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaFieldAccess;
+import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.tngtech.archunit.lang.conditions.ArchConditions;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/** What a script of the new API may do; a class nested in a script counts with it. */
+final class ScriptRules {
+    private static final String NETWORK = "app.l2nx.highfive.network..";
+    private static final Pattern READS = Pattern.compile(
+            "(get|is|has|can|calculateDistance|calculateDirection)([A-Z0-9].*)?|equals|hashCode|toString");
+
+    /** An item is a world object too. */
+    private static final List<Class<?>> GAME_STATE =
+            List.of(WorldObject.class, Party.class, Clan.class, Instance.class);
+
+    /** To hold one of these is to be able to change it. */
+    private static final List<Class<?>> CHANGEABLE =
+            List.of(CreatureAI.class, ItemContainer.class, EffectList.class, Collection.class, Map.class);
+
+    /** What is reached without a constructor argument. */
+    private static final List<String> GLOBAL_STATE = List.of(
+            "app.l2nx.highfive.cache",
+            "app.l2nx.highfive.clock",
+            "app.l2nx.highfive.data",
+            "app.l2nx.highfive.geo",
+            "app.l2nx.highfive.handler",
+            "app.l2nx.highfive.managers",
+            "app.l2nx.highfive.partition",
+            "app.l2nx.highfive.repository",
+            "app.l2nx.highfive.taskmanagers");
+
+    /**
+     * Calls to global state that no service offers yet; the list only shrinks. A call goes from here when its module
+     * gets a service, which the scripts then take through their constructor.
+     */
+    static final Set<String> CALLS_WITHOUT_A_SERVICE = Set.of(
+            "ClockBridge.gameMillis",
+            "ClockBridge.random",
+            "ClockBridge.wallMillis",
+            "NpcData.getInstance",
+            "NpcData.getTemplate",
+            "World.findObject",
+            "World.forFirstVisibleObjectInRange",
+            "World.getPlayer",
+            "ZoneManager.getInstance",
+            "ZoneManager.getZoneById");
+
+    private static final DescribedPredicate<JavaClass> BELONG_TO_A_SCRIPT =
+            DescribedPredicate.describe("belong to a script", ScriptRules::belongsToAScript);
+
+    static final ArchRule STATIC_FIELDS_ARE_CONSTANTS = fields().that()
+            .areDeclaredInClassesThat(BELONG_TO_A_SCRIPT)
+            .and()
+            .areStatic()
+            .should()
+            .beFinal()
+            .because("state belongs to the character, a life, a reflection or the script object")
+            .allowEmptyShould(true);
+
+    static final ArchRule SCRIPTS_SEND_NO_PACKETS = noClasses()
+            .that(BELONG_TO_A_SCRIPT)
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage(NETWORK)
+            .because("a script shows view events, each protocol encodes them")
+            .allowEmptyShould(true);
+
+    static final ArchRule SCRIPTS_ONLY_READ_GAME_STATE = classes()
+            .that(BELONG_TO_A_SCRIPT)
+            .should(onlyReadGameState())
+            .because("an entity is read, a service changes it")
+            .allowEmptyShould(true);
+
+    static final ArchRule SCRIPTS_TAKE_SERVICES = classes()
+            .that(BELONG_TO_A_SCRIPT)
+            .should(callNoGlobalStateBut(CALLS_WITHOUT_A_SERVICE))
+            .because("a constructor says what a script touches, and a test passes just that")
+            .allowEmptyShould(true);
+
+    /** The state of an NPC, of a reflection or of a fight is an object of a class inside the script. */
+    static final ArchRule STATE_REFERS_BY_HANDLE = fields().that()
+            .areDeclaredInClassesThat(DescribedPredicate.describe(
+                    "are state of a script", type -> belongsToAScript(type) && !type.isAssignableTo(Script.class)))
+            .should(ArchConditions.not(haveATypeWithAWorldObject()))
+            .because("a reference keeps a dismissed summon or a departed player in memory")
+            .allowEmptyShould(true);
+
+    private ScriptRules() {}
+
+    static Set<String> callsToGlobalState(JavaClasses classes) {
+        return classes.stream()
+                .filter(BELONG_TO_A_SCRIPT)
+                .flatMap(script -> script.getCodeUnitAccessesFromSelf().stream())
+                .filter(ScriptRules::reachesGlobalState)
+                .map(ScriptRules::nameOf)
+                .collect(Collectors.toSet());
+    }
+
+    private static ArchCondition<JavaClass> callNoGlobalStateBut(Set<String> allowed) {
+        return new ArchCondition<>("call no global state but " + allowed) {
+            @Override
+            public void check(JavaClass script, ConditionEvents events) {
+                for (JavaCodeUnitAccess<?> call : script.getCodeUnitAccessesFromSelf()) {
+                    if (reachesGlobalState(call) && !allowed.contains(nameOf(call))) {
+                        events.add(SimpleConditionEvent.violated(call, call.getDescription()));
+                    }
+                }
+            }
+        };
+    }
+
+    private static boolean reachesGlobalState(JavaCodeUnitAccess<?> call) {
+        final JavaClass owner = call.getTargetOwner();
+        return owner.isEquivalentTo(World.class)
+                || GLOBAL_STATE.stream().anyMatch(root -> (owner.getPackageName() + ".").startsWith(root + "."));
+    }
+
+    private static String nameOf(JavaCodeUnitAccess<?> call) {
+        return call.getTargetOwner().getSimpleName() + "." + call.getName();
+    }
+
+    private static boolean belongsToAScript(JavaClass type) {
+        return isScript(type)
+                || type.getEnclosingClass().map(ScriptRules::belongsToAScript).orElse(false)
+                // The helpers of a script lie beside it.
+                || type.getPackage().getClasses().stream().anyMatch(ScriptRules::isScript);
+    }
+
+    private static boolean isScript(JavaClass type) {
+        return type.isAssignableTo(Script.class) && !type.isInterface();
+    }
+
+    private static ArchCondition<JavaField> haveATypeWithAWorldObject() {
+        return new ArchCondition<>("have a type with a world object in it") {
+            @Override
+            public void check(JavaField field, ConditionEvents events) {
+                final boolean refers = field.getAllInvolvedRawTypes().stream()
+                        .anyMatch(type -> type.isAssignableTo(WorldObject.class));
+                events.add(new SimpleConditionEvent(field, refers, field.getDescription()));
+            }
+        };
+    }
+
+    private static ArchCondition<JavaClass> onlyReadGameState() {
+        return new ArchCondition<>("only read world objects, parties, clans and instances") {
+            @Override
+            public void check(JavaClass script, ConditionEvents events) {
+                for (JavaAccess<?> access : script.getAccessesFromSelf()) {
+                    if (isAny(access.getTargetOwner(), GAME_STATE) && !isRead(access)) {
+                        events.add(SimpleConditionEvent.violated(access, access.getDescription()));
+                    }
+                }
+            }
+        };
+    }
+
+    private static boolean isRead(JavaAccess<?> access) {
+        if (access instanceof JavaCodeUnitAccess<?> call) {
+            final JavaClass returned = call.getTarget().getRawReturnType();
+            return READS.matcher(call.getName()).matches() && !returned.isArray() && !isAny(returned, CHANGEABLE);
+        }
+
+        // A constant such as Npc.INTERACTION_DISTANCE is compiled into the script and seen here only when it is an
+        // object.
+        return access instanceof JavaFieldAccess field
+                && field.getTarget()
+                        .resolveMember()
+                        .map(target -> target.getModifiers().contains(JavaModifier.STATIC)
+                                && target.getModifiers().contains(JavaModifier.FINAL))
+                        .orElse(false);
+    }
+
+    private static boolean isAny(JavaClass type, List<Class<?>> types) {
+        return types.stream().anyMatch(type::isAssignableTo);
+    }
+}

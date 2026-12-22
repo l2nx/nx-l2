@@ -1,0 +1,102 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.quest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.ScriptRegistration;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class QuestTalkTest {
+    private static final int GIVER = 1;
+    private static final int HELPER = 2;
+    private static final int MONSTER = 3;
+
+    @Test
+    void talk_shouldSayThereIsNothing_whenNoHandlerFitsTheProgress() {
+        try (ScriptPlay play = new ScriptPlay(new Errand())) {
+            final Player player = play.player();
+
+            play.talk(player, HELPER);
+            play.click(player, GIVER, "start.htm");
+            play.talk(player, GIVER);
+
+            assertThat(play.pagesOf(player)).containsExactly("noquest.htm", "start.htm", "noquest.htm");
+        }
+    }
+
+    @Test
+    void talk_shouldSayTheQuestIsDone_whenItIsCompleted() {
+        try (ScriptPlay play = new ScriptPlay(new Errand())) {
+            final Player player = play.player();
+            play.click(player, GIVER, "start.htm");
+            play.talk(player, HELPER);
+
+            play.talk(player, GIVER);
+            play.click(player, GIVER, "start.htm");
+
+            assertThat(play.pagesOf(player)).containsExactly("start.htm", "alreadycompleted.htm");
+        }
+    }
+
+    @Test
+    void register_shouldFail_whenTwoHandlersAnswerTheSameStep() {
+        assertThatThrownBy(() -> new ScriptPlay(new TwoAnswers()))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("two handlers for a talk with the NPC " + HELPER + " at the same step");
+    }
+
+    @Test
+    void register_shouldNameEveryRegistration_thatIsNotFinished() {
+        assertThatThrownBy(() -> new ScriptPlay(new HalfWritten()))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("the start at the NPC " + GIVER + " is not finished")
+                .hasMessageContaining("a talk with the NPC " + HELPER + " is not finished")
+                .hasMessageContaining("the link [next.htm] of the NPC " + HELPER + " is not finished")
+                .hasMessageContaining("a kill of the NPC [" + MONSTER + "] is not finished");
+    }
+
+    /** Starts at one NPC, ends at another. */
+    private static final class Errand implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.start(GIVER).offer("offer.htm").accept("start.htm");
+            quest.talk(HELPER).atStep(1).run(talk -> talk.progress().finish());
+        }
+    }
+
+    private static final class TwoAnswers implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.talk(HELPER).atStep(1, 2).open("one.htm");
+            quest.talk(HELPER).atAnyStep().open("two.htm");
+        }
+    }
+
+    private static final class HalfWritten implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.start(GIVER).offer("offer.htm");
+            quest.talk(HELPER).atStep(1);
+            quest.link(HELPER, "next.htm").atAnyStep();
+            quest.kill(MONSTER).atStep(1).byKiller();
+        }
+    }
+}

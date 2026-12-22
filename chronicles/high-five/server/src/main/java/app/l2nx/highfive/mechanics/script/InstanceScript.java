@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,25 +26,13 @@
  */
 package app.l2nx.highfive.mechanics.script;
 
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceReenterType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
-import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import java.time.Clock;
-import java.time.DayOfWeek;
-import java.time.LocalTime;
-import java.time.ZonedDateTime;
-import java.time.temporal.TemporalAdjusters;
-import java.util.List;
+import app.l2nx.highfive.reflection.ReflectionEntry;
 
 /**
  * Abstract base class for instance zone management and player entry handling.<br>
@@ -54,9 +46,6 @@ import java.util.List;
  * @author FallenAngel, Mobius
  */
 public abstract class InstanceScript extends Script {
-    // Constants.
-    private static final long NO_TIME_SET = -1;
-
     protected InstanceScript() {}
 
     /**
@@ -66,50 +55,7 @@ public abstract class InstanceScript extends Script {
      * @param templateId the instance template identifier
      */
     protected void enterInstance(Player player, int templateId) {
-        final InstanceWorld existingWorld = InstanceManager.getInstance().getPlayerWorld(player);
-        if (existingWorld != null) {
-            if (existingWorld.getTemplateId() != templateId) {
-                if (existingWorld.getPlayersCount() > 0) {
-                    player.sendPacket(
-                            SystemMessageId
-                                    .YOU_HAVE_ENTERED_ANOTHER_INSTANCE_ZONE_THEREFORE_YOU_CANNOT_ENTER_CORRESPONDING_DUNGEON);
-                    return;
-                }
-
-                existingWorld.destroy();
-            }
-
-            onEnterInstance(player, existingWorld, false);
-
-            final Instance instance = InstanceManager.getInstance().getInstance(existingWorld.getInstanceId());
-            if (instance.isRemoveBuffEnabled()) {
-                handleRemoveBuffs(player, existingWorld);
-            }
-
-            if (!instance.getEnterLocs().isEmpty()) {
-                teleportPlayer(
-                        player, instance.getEnterLocs().stream().findAny().get(), existingWorld.getInstanceId(), false);
-            }
-        } else if (checkConditions(player)) {
-            final InstanceWorld newWorld = new InstanceWorld();
-            newWorld.setInstance(InstanceManager.getInstance().createDynamicInstance(templateId));
-            InstanceManager.getInstance().addWorld(newWorld);
-            onEnterInstance(player, newWorld, true);
-
-            final Instance instance = InstanceManager.getInstance().getInstance(newWorld.getInstanceId());
-            if (instance.getReenterType() == InstanceReenterType.ON_ENTER) {
-                handleReenterTime(newWorld);
-            }
-
-            if (instance.isRemoveBuffEnabled()) {
-                handleRemoveBuffs(newWorld);
-            }
-
-            if (!instance.getEnterLocs().isEmpty()) {
-                teleportPlayer(
-                        player, instance.getEnterLocs().stream().findAny().get(), newWorld.getInstanceId(), false);
-            }
-        }
+        ReflectionEntry.enter(player, templateId, this::checkConditions, this::onEnterInstance);
     }
 
     /**
@@ -146,38 +92,7 @@ public abstract class InstanceScript extends Script {
      * @param world the instance world to set re-entry restrictions for
      */
     protected void handleReenterTime(InstanceWorld world) {
-        final Instance instance = InstanceManager.getInstance().getInstance(world.getInstanceId());
-        final List<InstanceReenterTimeHolder> reenterDataList = instance.getReenterData();
-
-        long earliestReenterTime = NO_TIME_SET;
-
-        for (InstanceReenterTimeHolder reenterData : reenterDataList) {
-            if (reenterData.getTime() > 0) {
-                earliestReenterTime = ClockBridge.wallMillis() + reenterData.getTime();
-                break;
-            }
-
-            final long reset = nextReset(reenterData);
-            if ((earliestReenterTime == NO_TIME_SET) || (reset < earliestReenterTime)) {
-                earliestReenterTime = reset;
-            }
-        }
-
-        if (earliestReenterTime > 0) {
-            setReenterTime(world, earliestReenterTime);
-        }
-    }
-
-    /** The first moment after now at this hour and minute, on this day of the week if one is named. */
-    static long nextReset(InstanceReenterTimeHolder reset) {
-        final Clock clock = ClockBridge.wallClock();
-        final ZonedDateTime now = clock.instant().atZone(clock.getZone());
-        final ZonedDateTime today = now.with(LocalTime.of(reset.getHour(), reset.getMinute()));
-        final ZonedDateTime ahead = today.isAfter(now) ? today : today.plusDays(1);
-        final DayOfWeek day = reset.getDay();
-        return (day == null ? ahead : ahead.with(TemporalAdjusters.nextOrSame(day)))
-                .toInstant()
-                .toEpochMilli();
+        ReflectionEntry.limitReentry(world);
     }
 
     /**
@@ -185,11 +100,7 @@ public abstract class InstanceScript extends Script {
      * @param world the instance world containing players to process
      */
     protected void handleRemoveBuffs(InstanceWorld world) {
-        for (Player player : world.getAllowed()) {
-            if (player != null) {
-                handleRemoveBuffs(player, world);
-            }
-        }
+        ReflectionEntry.removeBuffs(world);
     }
 
     /**
@@ -208,89 +119,5 @@ public abstract class InstanceScript extends Script {
      */
     protected boolean checkConditions(Player player) {
         return true;
-    }
-
-    /**
-     * Sets re-entry time restrictions for all players in the instance.<br>
-     * Notifies online players about the restriction and next available entry time.
-     * @param world the instance world
-     * @param timeInMilliseconds the restriction time in milliseconds since epoch
-     */
-    protected void setReenterTime(InstanceWorld world, long timeInMilliseconds) {
-        for (Player player : world.getAllowed()) {
-            if (player != null) {
-                InstanceManager.getInstance().setInstanceTime(player, world.getTemplateId(), timeInMilliseconds);
-                if (player.isOnline()) {
-                    final String instanceName = InstanceManager.getInstance().getInstanceIdName(world.getTemplateId());
-                    player.sendPacket(new SystemMessage(
-                                    SystemMessageId
-                                            .INSTANT_ZONE_S1_S_ENTRY_HAS_BEEN_RESTRICTED_YOU_CAN_CHECK_THE_NEXT_POSSIBLE_ENTRY_TIME_BY_USING_THE_COMMAND_INSTANCEZONE)
-                            .addString(instanceName));
-                }
-            }
-        }
-    }
-
-    /**
-     * Removes buffs from a player and their summon based on instance configuration.<br>
-     * Supports whitelist, blacklist, and complete buff removal modes.
-     * @param player the player to remove buffs from
-     * @param world the instance world containing buff removal settings
-     */
-    private void handleRemoveBuffs(Player player, InstanceWorld world) {
-        final Instance instance = InstanceManager.getInstance().getInstance(world.getInstanceId());
-        switch (instance.getRemoveBuffType()) {
-            case ALL: {
-                player.stopAllEffectsExceptThoseThatLastThroughDeath();
-
-                final Summon summon = player.getSummon();
-                if (summon != null) {
-                    summon.stopAllEffectsExceptThoseThatLastThroughDeath();
-                }
-                break;
-            }
-            case WHITELIST: {
-                for (BuffInfo buffInfo : player.getEffectList().getBuffs()) {
-                    if (!instance.isBuffException(buffInfo.getSkill().getId())) {
-                        buffInfo.getEffected()
-                                .getEffectList()
-                                .stopSkillEffects(SkillFinishType.REMOVED, buffInfo.getSkill());
-                    }
-                }
-
-                final Summon summon = player.getSummon();
-                if (summon != null) {
-                    for (BuffInfo buffInfo : summon.getEffectList().getBuffs()) {
-                        if (!instance.isBuffException(buffInfo.getSkill().getId())) {
-                            buffInfo.getEffected()
-                                    .getEffectList()
-                                    .stopSkillEffects(SkillFinishType.REMOVED, buffInfo.getSkill());
-                        }
-                    }
-                }
-                break;
-            }
-            case BLACKLIST: {
-                for (BuffInfo buffInfo : player.getEffectList().getBuffs()) {
-                    if (instance.isBuffException(buffInfo.getSkill().getId())) {
-                        buffInfo.getEffected()
-                                .getEffectList()
-                                .stopSkillEffects(SkillFinishType.REMOVED, buffInfo.getSkill());
-                    }
-                }
-
-                final Summon summon = player.getSummon();
-                if (summon != null) {
-                    for (BuffInfo buffInfo : summon.getEffectList().getBuffs()) {
-                        if (instance.isBuffException(buffInfo.getSkill().getId())) {
-                            buffInfo.getEffected()
-                                    .getEffectList()
-                                    .stopSkillEffects(SkillFinishType.REMOVED, buffInfo.getSkill());
-                        }
-                    }
-                }
-                break;
-            }
-        }
     }
 }

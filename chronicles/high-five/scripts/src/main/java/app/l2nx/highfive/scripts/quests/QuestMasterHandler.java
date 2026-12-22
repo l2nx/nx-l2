@@ -35,7 +35,6 @@ import app.l2nx.highfive.scripts.quests.Dummy.Q00209_KamaelTutorial;
 import app.l2nx.highfive.scripts.quests.Dummy.Q00728_TerritoryWar;
 import app.l2nx.highfive.scripts.quests.Q00001_LettersOfLove.Q00001_LettersOfLove;
 import app.l2nx.highfive.scripts.quests.Q00002_WhatWomenWant.Q00002_WhatWomenWant;
-import app.l2nx.highfive.scripts.quests.Q00003_WillTheSealBeBroken.Q00003_WillTheSealBeBroken;
 import app.l2nx.highfive.scripts.quests.Q00004_LongLiveThePaagrioLord.Q00004_LongLiveThePaagrioLord;
 import app.l2nx.highfive.scripts.quests.Q00005_MinersFavor.Q00005_MinersFavor;
 import app.l2nx.highfive.scripts.quests.Q00006_StepIntoTheFuture.Q00006_StepIntoTheFuture;
@@ -234,7 +233,6 @@ import app.l2nx.highfive.scripts.quests.Q00226_TestOfTheHealer.Q00226_TestOfTheH
 import app.l2nx.highfive.scripts.quests.Q00227_TestOfTheReformer.Q00227_TestOfTheReformer;
 import app.l2nx.highfive.scripts.quests.Q00228_TestOfMagus.Q00228_TestOfMagus;
 import app.l2nx.highfive.scripts.quests.Q00229_TestOfWitchcraft.Q00229_TestOfWitchcraft;
-import app.l2nx.highfive.scripts.quests.Q00230_TestOfTheSummoner.Q00230_TestOfTheSummoner;
 import app.l2nx.highfive.scripts.quests.Q00231_TestOfTheMaestro.Q00231_TestOfTheMaestro;
 import app.l2nx.highfive.scripts.quests.Q00232_TestOfTheLord.Q00232_TestOfTheLord;
 import app.l2nx.highfive.scripts.quests.Q00233_TestOfTheWarSpirit.Q00233_TestOfTheWarSpirit;
@@ -549,7 +547,6 @@ public class QuestMasterHandler {
     private static final Class<?>[] QUESTS = {
         Q00001_LettersOfLove.class,
         Q00002_WhatWomenWant.class,
-        Q00003_WillTheSealBeBroken.class,
         Q00004_LongLiveThePaagrioLord.class,
         Q00005_MinersFavor.class,
         Q00006_StepIntoTheFuture.class,
@@ -758,7 +755,6 @@ public class QuestMasterHandler {
         Q00227_TestOfTheReformer.class,
         Q00228_TestOfMagus.class,
         Q00229_TestOfWitchcraft.class,
-        Q00230_TestOfTheSummoner.class,
         Q00231_TestOfTheMaestro.class,
         Q00232_TestOfTheLord.class,
         Q00233_TestOfTheWarSpirit.class,

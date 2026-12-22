@@ -1,0 +1,133 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.script;
+
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+public final class NpcHooks {
+    private final ScriptRegistration on;
+    private final Predicate<Npc> scope;
+    private final int[] npcIds;
+
+    /** The player clicks the NPC: the script answers instead of the NPC's own page. */
+    public NpcHooks firstTalk(Consumer<Talk> handler) {
+        return listen(
+                "first talk",
+                EventType.ON_NPC_FIRST_TALK,
+                OnNpcFirstTalk::npc,
+                (OnNpcFirstTalk talk) -> handler.accept(on.talkOf(talk.player(), talk.npc())));
+    }
+
+    public NpcHooks firstTalk(String page) {
+        on.requirePage(page);
+        return firstTalk(talk -> talk.open(page));
+    }
+
+    /** The player asks the NPC about this script. */
+    public NpcHooks talk(Consumer<Talk> handler) {
+        for (int npcId : npcIds) {
+            on.addTalk(npcId, scope, handler);
+        }
+        return this;
+    }
+
+    /** @param event the fixed text of the link after the name of the script; it works on a page of these NPCs only */
+    public NpcHooks link(String event, Consumer<Click> handler) {
+        for (int npcId : npcIds) {
+            on.addLink(npcId, event, scope, handler);
+        }
+        return this;
+    }
+
+    /** Links that only open the page they are named after. */
+    public NpcHooks pages(String... pages) {
+        for (String page : pages) {
+            on.requirePage(page);
+            link(page, click -> click.open(page));
+        }
+        return this;
+    }
+
+    public NpcHooks attack(Consumer<Attack> handler) {
+        return listen(
+                "attack",
+                EventType.ON_ATTACKABLE_ATTACK,
+                OnAttackableAttack::target,
+                (OnAttackableAttack attack) -> handler.accept(Attack.builder()
+                        .player(attack.attacker())
+                        .npc(attack.target())
+                        .damage(attack.damage())
+                        .skill(attack.skill())
+                        .bySummon(attack.summon())
+                        .build()));
+    }
+
+    /** Runs once per dead NPC, after the rewards. */
+    public NpcHooks kill(Consumer<Kill> handler) {
+        return listen(
+                "kill",
+                EventType.ON_ATTACKABLE_KILL,
+                OnAttackableKill::target,
+                (OnAttackableKill kill) -> handler.accept(Kill.builder()
+                        .player(kill.attacker())
+                        .npc(kill.target())
+                        .build()));
+    }
+
+    public NpcHooks castFinished(Consumer<Cast> handler) {
+        return listen(
+                "cast",
+                EventType.ON_NPC_SKILL_FINISHED,
+                OnNpcSkillFinished::caster,
+                (OnNpcSkillFinished cast) -> handler.accept(
+                        Cast.builder().npc(cast.caster()).skill(cast.skill()).build()));
+    }
+
+    public NpcHooks aggroRange(Consumer<Approach> handler) {
+        return listen(
+                "aggression range",
+                EventType.ON_ATTACKABLE_AGGRO_RANGE_ENTER,
+                OnAttackableAggroRangeEnter::npc,
+                (OnAttackableAggroRangeEnter approach) -> handler.accept(Approach.builder()
+                        .player(approach.player())
+                        .npc(approach.npc())
+                        .build()));
+    }
+
+    public NpcHooks moveFinished(Consumer<Npc> handler) {
+        return listen(
+                "end of the way",
+                EventType.ON_NPC_MOVE_FINISHED,
+                OnNpcMoveFinished::npc,
+                (OnNpcMoveFinished move) -> handler.accept(move.npc()));
+    }
+
+    private <E extends IBaseEvent> NpcHooks listen(
+            String hook, EventType type, Function<E, ? extends Npc> npcOf, Consumer<E> handler) {
+        final Consumer<E> inScope = event -> {
+            if (scope.test(npcOf.apply(event))) {
+                handler.accept(event);
+            }
+        };
+        for (int npcId : npcIds) {
+            on.listen(npcId, type, hook, inScope);
+        }
+        return this;
+    }
+}

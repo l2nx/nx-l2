@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -136,6 +140,21 @@ public class SpecialCamera extends ServerPacket {
         this.isWide = isWide;
         this.relAngle = relAngle;
         this.unk = unk;
+    }
+
+    /** Looks at an object from an angle and does not turn. */
+    public SpecialCamera(int objectId, int distance, int yaw, int pitch, int time, int duration) {
+        id = objectId;
+        force = distance;
+        angle1 = yaw;
+        angle2 = pitch;
+        this.time = time;
+        this.duration = duration;
+        relYaw = 0;
+        relPitch = 0;
+        isWide = 0;
+        relAngle = 0;
+        unk = 0;
     }
 
     @Override

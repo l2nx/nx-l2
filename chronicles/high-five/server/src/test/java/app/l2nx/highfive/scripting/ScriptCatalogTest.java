@@ -35,6 +35,23 @@ class ScriptCatalogTest {
     }
 
     @Nested
+    class NewScripts {
+        @Test
+        void newScripts_shouldListTheClassesThatImplementScript() {
+            final ScriptCatalog catalog = new ScriptCatalog(FIXTURE, Map.of());
+
+            assertThat(catalog.newScripts()).containsExactly("quests.Gamma.Gamma");
+        }
+
+        @Test
+        void newScripts_shouldSkipScript_whenExcluded() {
+            final ScriptCatalog catalog = new ScriptCatalog(FIXTURE, Map.of("Gamma", Set.of()));
+
+            assertThat(catalog.newScripts()).isEmpty();
+        }
+    }
+
+    @Nested
     class IsExcluded {
         private final ScriptCatalog catalog = new ScriptCatalog(
                 FIXTURE,

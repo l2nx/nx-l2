@@ -208,6 +208,9 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
     private final TimerExecutor<String> timerExecutor = new TimerExecutor<>(this, this);
 
+    /** {@code null} when the class gives the name. */
+    private final String name;
+
     @Getter
     private final int id;
 
@@ -223,6 +226,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param questId ID of the quest
      */
     public Quest(int questId) {
+        name = null;
         initializeAnnotationListeners();
 
         id = questId;
@@ -233,6 +237,12 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         }
 
         onLoad();
+    }
+
+    /** For the quest of a script that does not build on this class. */
+    public Quest(int questId, String name) {
+        this.name = name;
+        id = questId;
     }
 
     @Override
@@ -267,7 +277,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return the name of the quest
      */
     public String getName() {
-        return getClass().getSimpleName();
+        return (name != null) ? name : getClass().getSimpleName();
     }
 
     /**
@@ -3935,7 +3945,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param itemIds a list of item IDs to check for
      * @return {@code true} if player holds at least one items, {@code false} otherwise.
      */
-    public boolean holdsAtLeastOneItem(Player player, int... itemIds) {
+    public static boolean holdsAtLeastOneItem(Player player, int... itemIds) {
         // Inventory.
         final PlayerInventory inventory = player.getInventory();
         for (int itemId : itemIds) {
@@ -4339,6 +4349,13 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return true;
     }
 
+    /** Takes the whole of this item, off the player when they wear it. */
+    public static void takeItem(Player player, Item item) {
+        final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
+        plan.put(item, item.getCount());
+        takePlanned(player, plan);
+    }
+
     private static void takePlanned(Player player, Reference2LongMap<Item> plan) {
         for (Reference2LongMap.Entry<Item> taken : plan.reference2LongEntrySet()) {
             final Item item = taken.getKey();
@@ -4696,7 +4713,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param target the target of the attack
      * @param desire the desire to perform the attack
      */
-    protected void addAttackDesire(Npc npc, Creature target, int desire) {
+    public static void addAttackDesire(Npc npc, Creature target, int desire) {
         if (npc.isAttackable()) {
             npc.asAttackable().addDamageHate(target, 0, desire);
         }
@@ -4755,7 +4772,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param skill the skill to cast
      * @param desire the desire to cast the skill
      */
-    protected void addSkillCastDesire(Npc npc, Creature target, Skill skill, int desire) {
+    public static void addSkillCastDesire(Npc npc, Creature target, Skill skill, int desire) {
         if (npc.isAttackable()) {
             npc.asAttackable().addDamageHate(target, 0, desire);
         }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,248 +23,187 @@
  */
 package app.l2nx.highfive.scripts.events.MasterOfEnchanting;
 
+import static app.l2nx.highfive.item.Items.adena;
+import static app.l2nx.highfive.item.Items.item;
+
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.event.EventRegistration;
+import app.l2nx.highfive.event.Events;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.MessageParam.Numeric;
+import app.l2nx.highfive.script.CharacterValue;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Messages;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author Gnacik
  */
-public class MasterOfEnchanting extends LongTimeEvent {
+@RequiredArgsConstructor
+public final class MasterOfEnchanting implements Script {
     private static final int MASTER_YOGI = 32599;
 
-    private static final int MASTER_YOGI_STAFF = 13539;
-    private static final int MASTER_YOGI_SCROLL = 13540;
+    private static final int STAFF = 13539;
+    private static final int SCROLL = 13540;
 
-    private static final int STAFF_PRICE = 1000000;
-    private static final int SCROLL_24_PRICE = 5000000;
-    private static final int SCROLL_24_TIME = 6;
-    private static final int SCROLL_1_PRICE = 500000;
-    private static final int SCROLL_10_PRICE = 5000000;
+    private static final int STAFF_PRICE = 1_000_000;
+    private static final int SCROLL_PRICE = 500_000;
+    private static final int SCROLL_24_PRICE = 5_000_000;
+    private static final Duration SCROLL_24_PAUSE = Duration.ofHours(6);
+    private static final CharacterValue SCROLL_24_AGAIN_AT = CharacterValue.named("MasterOfEnchanting");
 
-    private static final int[] HAT_SHADOW_REWARD = {13074, 13075, 13076};
-    private static final int[] HAT_EVENT_REWARD = {13518, 13519, 13522};
-    private static final int[] CRYSTAL_REWARD = {9570, 9571, 9572};
+    private static final int FIREWORK = 6406;
+    private static final int LARGE_FIREWORK = 6407;
+    private static final int[] SHADOW_HATS = {13074, 13075, 13076};
+    private static final int[] EVENT_HATS = {13518, 13519, 13522};
+    private static final int[] SOUL_CRYSTALS_14 = {9570, 9571, 9572};
+    private static final int ENCHANT_WEAPON_D = 955;
+    private static final int ENCHANT_ARMOR_D = 956;
+    private static final int ENCHANT_WEAPON_C = 951;
+    private static final int ENCHANT_ARMOR_C = 952;
+    private static final int ENCHANT_ARMOR_B = 948;
+    private static final int ENCHANT_WEAPON_A = 729;
+    private static final int ENCHANT_WEAPON_S = 959;
+    private static final int S_ACCESSORY_CHEST = 13992;
+    private static final int S_ARMOR_CHEST = 13991;
+    private static final int S_WEAPON_CHEST = 13990;
+    private static final int S80_ARMOR_CHEST = 13989;
+    private static final int S80_WEAPON_CHEST = 13988;
+    private static final int TOP_LIFE_STONE_76 = 8762;
+    private static final int HIGH_LIFE_STONE_76 = 8752;
 
-    private MasterOfEnchanting() {
-        addStartNpc(MASTER_YOGI);
-        addFirstTalkId(MASTER_YOGI);
-        addTalkId(MASTER_YOGI);
+    private static final int LOWEST_REWARDED = 4;
+    private static final int HIGHEST_REWARDED = 23;
+    /** By the enchantment of the staff. */
+    private static final Map<Integer, Reward> REWARDS = Map.ofEntries(
+            Map.entry(4, Reward.of(item(FIREWORK, 1))),
+            Map.entry(5, Reward.of(item(FIREWORK, 2), item(LARGE_FIREWORK, 1))),
+            Map.entry(6, Reward.of(item(FIREWORK, 3), item(LARGE_FIREWORK, 2))),
+            Map.entry(7, Reward.oneOf(SHADOW_HATS)),
+            Map.entry(8, Reward.of(item(ENCHANT_WEAPON_D, 1))),
+            Map.entry(9, Reward.of(item(ENCHANT_WEAPON_D, 1), item(ENCHANT_ARMOR_D, 1))),
+            Map.entry(10, Reward.of(item(ENCHANT_WEAPON_C, 1))),
+            Map.entry(11, Reward.of(item(ENCHANT_WEAPON_C, 1), item(ENCHANT_ARMOR_C, 1))),
+            Map.entry(12, Reward.of(item(ENCHANT_ARMOR_B, 1))),
+            Map.entry(13, Reward.of(item(ENCHANT_WEAPON_A, 1))),
+            Map.entry(14, Reward.oneOf(EVENT_HATS)),
+            Map.entry(15, Reward.of(item(S_ACCESSORY_CHEST, 1))),
+            Map.entry(16, Reward.of(item(TOP_LIFE_STONE_76, 1))),
+            Map.entry(17, Reward.of(item(ENCHANT_WEAPON_S, 1))),
+            Map.entry(18, Reward.of(item(S_ARMOR_CHEST, 1))),
+            Map.entry(19, Reward.of(item(S_WEAPON_CHEST, 1))),
+            Map.entry(20, Reward.oneOf(SOUL_CRYSTALS_14)),
+            Map.entry(21, Reward.oneOf(SOUL_CRYSTALS_14, item(TOP_LIFE_STONE_76, 1), item(HIGH_LIFE_STONE_76, 1))),
+            Map.entry(22, Reward.of(item(S80_ARMOR_CHEST, 1))),
+            Map.entry(HIGHEST_REWARDED, Reward.of(item(S80_WEAPON_CHEST, 1))));
+
+    private final Events events;
+    private final Items items;
+    private final WorldMail mail;
+    private final Messages messages;
+
+    private EventRegistration event;
+
+    /** @param drawn one of these comes on top; empty when there is no choice */
+    private record Reward(List<ItemHolder> sure, int[] drawn) {
+        static Reward of(ItemHolder... sure) {
+            return new Reward(List.of(sure), new int[0]);
+        }
+
+        static Reward oneOf(int[] drawn, ItemHolder... sure) {
+            return new Reward(List.of(sure), drawn);
+        }
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        if (event.equalsIgnoreCase("buy_staff")) {
-            if (!canBuyStaff(player)) {
-                return "32599-staffcant.htm";
-            }
+    public void register(ScriptRegistration on) {
+        event = events.define(on);
+        event.npc(MASTER_YOGI)
+                .firstTalk("32599.htm")
+                .pages("32599.htm", "32599-1.htm", "32599-2.htm", "32599-participate.htm")
+                .link("buy_staff", this::sellStaff)
+                .link("buy_scroll_1", click -> sellScrolls(click, 1, "32599-s1-no.htm"))
+                .link("buy_scroll_10", click -> sellScrolls(click, 10, "32599-s10-no.htm"))
+                .link("buy_scroll_24", this::sellTheDailyScrolls)
+                .link("receive_reward", this::reward);
+    }
 
-            // Mailboxes answer on a later pass; a second click may have bought the staff meanwhile.
-            hasMailAttachment(
-                    player, attached -> showHtmlFile(player, buyStaff(player, attached), npc), MASTER_YOGI_STAFF);
-            htmltext = null;
-        } else if (event.equalsIgnoreCase("buy_scroll_24")) {
-            if (player.getCreateDate().after(getStartDate())) {
-                return "32599-birth.htm";
-            }
-
-            final String value = player.getVariables().getString("MasterOfEnchanting", "");
-            final long reuse = value.isEmpty() ? 0 : Long.parseLong(value);
-            final long curTime = ClockBridge.wallMillis();
-            if (curTime > reuse) {
-                if (getQuestItemsCount(player, Inventory.ADENA_ID) > SCROLL_24_PRICE) {
-                    takeItems(player, Inventory.ADENA_ID, SCROLL_24_PRICE);
-                    giveItems(player, MASTER_YOGI_SCROLL, 24);
-                    player.getVariables()
-                            .set(
-                                    "MasterOfEnchanting",
-                                    Long.toString(ClockBridge.wallMillis() + (SCROLL_24_TIME * 3600000)));
-                    htmltext = "32599-scroll24.htm";
-                } else {
-                    htmltext = "32599-s24-no.htm";
-                }
-            } else {
-                final long remainingTime = (reuse - curTime) / 1000;
-                final int hours = (int) remainingTime / 3600;
-                final int minutes = ((int) remainingTime % 3600) / 60;
-                if (hours > 0) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
-                                    .THERE_ARE_S1_HOURS_S_AND_S2_MINUTE_S_REMAINING_UNTIL_THE_ITEM_CAN_BE_PURCHASED_AGAIN);
-                    sm.addInt(hours);
-                    sm.addInt(minutes);
-                    player.sendPacket(sm);
-                    htmltext = "32599-scroll24.htm";
-                } else if (minutes > 0) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.THERE_ARE_S1_MINUTE_S_REMAINING_UNTIL_THE_ITEM_CAN_BE_PURCHASED_AGAIN);
-                    sm.addInt(minutes);
-                    player.sendPacket(sm);
-                    htmltext = "32599-scroll24.htm";
-                }
-
-                // No SystemMessage exists for seconds only, so under a minute the player may buy scrolls.
-                else if (getQuestItemsCount(player, Inventory.ADENA_ID) > SCROLL_24_PRICE) {
-                    takeItems(player, Inventory.ADENA_ID, SCROLL_24_PRICE);
-                    giveItems(player, MASTER_YOGI_SCROLL, 24);
-                    player.getVariables()
-                            .set(
-                                    "MasterOfEnchanting",
-                                    Long.toString(ClockBridge.wallMillis() + (SCROLL_24_TIME * 3600000)));
-                    htmltext = "32599-scroll24.htm";
-                } else {
-                    htmltext = "32599-s24-no.htm";
-                }
-            }
-        } else if (event.equalsIgnoreCase("buy_scroll_1")) {
-            if (getQuestItemsCount(player, Inventory.ADENA_ID) > SCROLL_1_PRICE) {
-                takeItems(player, Inventory.ADENA_ID, SCROLL_1_PRICE);
-                giveItems(player, MASTER_YOGI_SCROLL, 1);
-                htmltext = "32599-scroll-ok.htm";
-            } else {
-                htmltext = "32599-s1-no.htm";
-            }
-        } else if (event.equalsIgnoreCase("buy_scroll_10")) {
-            if (getQuestItemsCount(player, Inventory.ADENA_ID) > SCROLL_10_PRICE) {
-                takeItems(player, Inventory.ADENA_ID, SCROLL_10_PRICE);
-                giveItems(player, MASTER_YOGI_SCROLL, 10);
-                htmltext = "32599-scroll-ok.htm";
-            } else {
-                htmltext = "32599-s10-no.htm";
-            }
-        } else if (event.equalsIgnoreCase("receive_reward")) {
-            if ((getItemEquipped(player, Inventory.PAPERDOLL_RHAND) == MASTER_YOGI_STAFF)
-                    && (getEnchantLevel(player, MASTER_YOGI_STAFF) > 3)) {
-                switch (getEnchantLevel(player, MASTER_YOGI_STAFF)) {
-                    case 4: {
-                        giveItems(player, 6406, 1); // Firework
-                        break;
-                    }
-                    case 5: {
-                        giveItems(player, 6406, 2); // Firework
-                        giveItems(player, 6407, 1); // Large Firework
-                        break;
-                    }
-                    case 6: {
-                        giveItems(player, 6406, 3); // Firework
-                        giveItems(player, 6407, 2); // Large Firework
-                        break;
-                    }
-                    case 7: {
-                        giveItems(player, HAT_SHADOW_REWARD[getRandom(3)], 1);
-                        break;
-                    }
-                    case 8: {
-                        giveItems(player, 955, 1); // Scroll: Enchant Weapon (D)
-                        break;
-                    }
-                    case 9: {
-                        giveItems(player, 955, 1); // Scroll: Enchant Weapon (D)
-                        giveItems(player, 956, 1); // Scroll: Enchant Armor (D)
-                        break;
-                    }
-                    case 10: {
-                        giveItems(player, 951, 1); // Scroll: Enchant Weapon (C)
-                        break;
-                    }
-                    case 11: {
-                        giveItems(player, 951, 1); // Scroll: Enchant Weapon (C)
-                        giveItems(player, 952, 1); // Scroll: Enchant Armor (C)
-                        break;
-                    }
-                    case 12: {
-                        giveItems(player, 948, 1); // Scroll: Enchant Armor (B)
-                        break;
-                    }
-                    case 13: {
-                        giveItems(player, 729, 1); // Scroll: Enchant Weapon (A)
-                        break;
-                    }
-                    case 14: {
-                        giveItems(player, HAT_EVENT_REWARD[getRandom(3)], 1);
-                        break;
-                    }
-                    case 15: {
-                        giveItems(player, 13992, 1); // Grade S Accessory Chest (Event)
-                        break;
-                    }
-                    case 16: {
-                        giveItems(player, 8762, 1); // Top-Grade Life Stone: level 76
-                        break;
-                    }
-                    case 17: {
-                        giveItems(player, 959, 1); // Scroll: Enchant Weapon (S)
-                        break;
-                    }
-                    case 18: {
-                        giveItems(player, 13991, 1); // Grade S Armor Chest (Event)
-                        break;
-                    }
-                    case 19: {
-                        giveItems(player, 13990, 1); // Grade S Weapon Chest (Event)
-                        break;
-                    }
-                    case 20: {
-                        giveItems(player, CRYSTAL_REWARD[getRandom(3)], 1); // Red/Blue/Green Soul Crystal - Stage 14
-                        break;
-                    }
-                    case 21: {
-                        giveItems(player, 8762, 1); // Top-Grade Life Stone: level 76
-                        giveItems(player, 8752, 1); // High-Grade Life Stone: level 76
-                        giveItems(player, CRYSTAL_REWARD[getRandom(3)], 1); // Red/Blue/Green Soul Crystal - Stage 14
-                        break;
-                    }
-                    case 22: {
-                        giveItems(player, 13989, 1); // S80 Grade Armor Chest (Event)
-                        break;
-                    }
-                    case 23: {
-                        giveItems(player, 13988, 1); // S80 Grade Weapon Chest (Event)
-                        break;
-                    }
-                    default: {
-                        if (getEnchantLevel(player, MASTER_YOGI_STAFF) > 23) {
-                            giveItems(player, 13988, 1); // S80 Grade Weapon Chest (Event)
-                        }
-                    }
-                }
-
-                takeItems(player, MASTER_YOGI_STAFF, 1);
-                htmltext = "32599-rewardok.htm";
-            } else {
-                htmltext = "32599-rewardnostaff.htm";
-            }
+    private void sellStaff(Click click) {
+        final Player player = click.player();
+        if (items.owns(player, STAFF)) {
+            click.open("32599-staffcant.htm");
+            return;
         }
 
-        return htmltext;
+        // The mailboxes answer on a later pass; a second click may have bought the staff meanwhile.
+        mail.hasAttached(player, new int[] {STAFF}, inMail -> {
+            final boolean sold =
+                    !inMail && !items.owns(player, STAFF) && items.exchange(player, adena(STAFF_PRICE), item(STAFF, 1));
+            click.open(sold ? "32599-staffbuyed.htm" : "32599-staffcant.htm");
+        });
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".htm";
+    private void sellScrolls(Click click, int count, String tooPoor) {
+        final boolean sold = items.exchange(click.player(), adena((long) count * SCROLL_PRICE), item(SCROLL, count));
+        click.open(sold ? "32599-scroll-ok.htm" : tooPoor);
     }
 
-    private boolean canBuyStaff(Player player) {
-        return !holdsAtLeastOneItem(player, MASTER_YOGI_STAFF)
-                && (getQuestItemsCount(player, Inventory.ADENA_ID) > STAFF_PRICE);
-    }
-
-    private String buyStaff(Player player, boolean staffInMail) {
-        if (staffInMail || !canBuyStaff(player)) {
-            return "32599-staffcant.htm";
+    /** 24 scrolls for the price of ten, once in six hours. */
+    private void sellTheDailyScrolls(Click click) {
+        final Player player = click.player();
+        if (player.getCreateDate().toInstant().isAfter(event.begin())) {
+            click.open("32599-birth.htm");
+            return;
         }
 
-        takeItems(player, Inventory.ADENA_ID, STAFF_PRICE);
-        giveItems(player, MASTER_YOGI_STAFF, 1);
-        return "32599-staffbuyed.htm";
+        final long now = ClockBridge.wallMillis();
+        final Duration pause = Duration.ofMillis(SCROLL_24_AGAIN_AT.of(player) - now);
+        // The client has no message for seconds, so the last minute is given.
+        if (pause.toMinutes() > 0) {
+            tellThePause(player, pause);
+            click.open("32599-scroll24.htm");
+        } else if (items.exchange(player, adena(SCROLL_24_PRICE), item(SCROLL, 24))) {
+            SCROLL_24_AGAIN_AT.set(player, now + SCROLL_24_PAUSE.toMillis());
+            click.open("32599-scroll24.htm");
+        } else {
+            click.open("32599-s24-no.htm");
+        }
     }
 
-    public static void main(String[] args) {
-        new MasterOfEnchanting();
+    private void tellThePause(Player player, Duration pause) {
+        final Numeric minutes = new Numeric(pause.toMinutesPart());
+        if (pause.toHours() > 0) {
+            messages.show(
+                    player, MessageKey.PURCHASE_AGAIN_IN_HOURS_AND_MINUTES, new Numeric(pause.toHours()), minutes);
+        } else {
+            messages.show(player, MessageKey.PURCHASE_AGAIN_IN_MINUTES, minutes);
+        }
+    }
+
+    private void reward(Click click) {
+        final Player player = click.player();
+        final Item staff = player.getActiveWeaponInstance();
+        if ((staff == null) || (staff.getId() != STAFF) || (staff.getEnchantLevel() < LOWEST_REWARDED)) {
+            click.open("32599-rewardnostaff.htm");
+            return;
+        }
+
+        final Reward reward = REWARDS.get(Math.min(staff.getEnchantLevel(), HIGHEST_REWARDED));
+        items.take(player, staff);
+        reward.sure().forEach(given -> items.give(player, given.getId(), given.getCount()));
+        if (reward.drawn().length > 0) {
+            items.give(player, reward.drawn()[ClockBridge.random().nextInt(reward.drawn().length)], 1);
+        }
+        click.open("32599-rewardok.htm");
     }
 }

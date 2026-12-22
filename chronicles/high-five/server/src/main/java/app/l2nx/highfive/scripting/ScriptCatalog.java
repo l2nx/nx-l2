@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.scripting;
 
+import app.l2nx.highfive.script.Script;
 import io.github.classgraph.ClassGraph;
 import io.github.classgraph.ClassInfo;
 import io.github.classgraph.MethodInfo;
@@ -14,14 +15,20 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.Builder;
 
 /**
- * Finds the compiled scripts under a root package. A script is a top-level class with {@code public static void main(String[])}; it is named
- * relative to the root package ({@code quests.QuestMasterHandler}), the way Mobius named script files relative to the scripts folder.
+ * Finds the compiled scripts under a root package: top-level classes with {@code public static void main(String[])}
+ * or implementing {@link Script}. Names are relative to the package ({@code quests.QuestMasterHandler}).
  */
 public class ScriptCatalog {
     private final String rootPackage;
     private final Map<String, Set<String>> exclusions;
+    /** {@code null} until somebody asks. */
+    private Found found;
+
+    @Builder(toBuilder = true)
+    private record Found(List<String> old, List<String> ofTheNewApi) {}
 
     /**
      * @param exclusions {@code config/Scripts.xml}: an excluded folder or file name mapped to the names re-included under it
@@ -31,8 +38,26 @@ public class ScriptCatalog {
         this.exclusions = exclusions;
     }
 
+    /** The scripts that build on {@code Quest}, each started by its main method. */
     public List<String> scripts() {
-        final List<String> scripts = new ArrayList<>();
+        return found().old();
+    }
+
+    /** The classes that implement {@link Script}. */
+    public List<String> newScripts() {
+        return found().ofTheNewApi();
+    }
+
+    private Found found() {
+        if (found == null) {
+            found = scan();
+        }
+        return found;
+    }
+
+    private Found scan() {
+        final List<String> old = new ArrayList<>();
+        final List<String> ofTheNewApi = new ArrayList<>();
         try (ScanResult scan = new ClassGraph()
                 .enableClasspath()
                 .enableClassInfo()
@@ -40,19 +65,22 @@ public class ScriptCatalog {
                 .acceptPackages(rootPackage)
                 .scan()) {
             for (ClassInfo classInfo : scan.getAllClasses()) {
-                if (classInfo.isNestedClass() || !hasMain(classInfo)) {
+                final String script = classInfo.getName().substring(rootPackage.length() + 1);
+                if (classInfo.isNestedClass() || isExcluded(script)) {
                     continue;
                 }
 
-                final String script = classInfo.getName().substring(rootPackage.length() + 1);
-                if (!isExcluded(script)) {
-                    scripts.add(script);
+                if (hasMain(classInfo)) {
+                    old.add(script);
+                } else if (implementsScript(classInfo)) {
+                    ofTheNewApi.add(script);
                 }
             }
         }
 
-        Collections.sort(scripts);
-        return scripts;
+        Collections.sort(old);
+        Collections.sort(ofTheNewApi);
+        return Found.builder().old(old).ofTheNewApi(ofTheNewApi).build();
     }
 
     /**
@@ -87,6 +115,10 @@ public class ScriptCatalog {
                 className.startsWith(rootPackage + ".") ? className.substring(rootPackage.length() + 1) : className;
         final int lastDot = relative.lastIndexOf('.');
         return lastDot < 0 ? "" : relative.substring(0, lastDot).replace('.', '/');
+    }
+
+    private static boolean implementsScript(ClassInfo classInfo) {
+        return !classInfo.isAbstract() && classInfo.implementsInterface(Script.class);
     }
 
     private static boolean hasMain(ClassInfo classInfo) {

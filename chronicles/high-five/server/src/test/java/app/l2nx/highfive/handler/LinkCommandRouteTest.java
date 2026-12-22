@@ -9,14 +9,10 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CaptchaManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -100,19 +96,5 @@ class LinkCommandRouteTest {
         }
 
         verify(captcha).answer(player, null);
-    }
-
-    @Test
-    void follow_shouldTellTheListeners_onlyWhenThePageHasNoNpc() {
-        try (MockedStatic<EventDispatcher> dispatchers = mockStatic(EventDispatcher.class)) {
-            final EventDispatcher dispatcher = mock(EventDispatcher.class);
-            dispatchers.when(EventDispatcher::getInstance).thenReturn(dispatcher);
-
-            route.follow(player, mock(Npc.class), "no_such_command 1");
-            verifyNoInteractions(dispatcher);
-
-            route.follow(player, null, "no_such_command 2");
-            verify(dispatcher).notifyEventAsync(new OnPlayerBypass(player, "no_such_command 2"), player);
-        }
     }
 }

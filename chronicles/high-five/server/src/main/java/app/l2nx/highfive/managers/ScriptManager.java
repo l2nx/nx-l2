@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -30,6 +34,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,10 +68,16 @@ public class ScriptManager {
         scripts.values().forEach(action);
     }
 
-    public void loadAllScripts() {
+    /**
+     * @param newScripts registers the scripts that do not build on {@link Quest}: after the old ones are constructed and
+     *     before one of them activates. It gets the names the old ones took, each with its class
+     */
+    public void loadAllScripts(Consumer<Map<String, String>> newScripts) {
         WorldPartition.assertOwner();
         log.info("Loading all server scripts.");
-        activate(stage());
+        final Staged loaded = stage();
+        newScripts.accept(loaded.classesByName());
+        activate(loaded);
         report();
     }
 
@@ -164,6 +175,12 @@ public class ScriptManager {
         return null;
     }
 
+    /** What stands for the quest of a new script wherever the old code asks for a {@link Quest}. */
+    public void addNewQuest(Quest quest) {
+        WorldPartition.assertOwner();
+        quests.put(quest.getName(), quest);
+    }
+
     public void addQuest(Quest quest) {
         WorldPartition.assertOwner();
         if (quest == null) {
@@ -206,6 +223,12 @@ public class ScriptManager {
                 order.remove(earlier);
             }
             order.add(quest);
+        }
+
+        Map<String, String> classesByName() {
+            final Map<String, String> classes = new HashMap<>();
+            order.forEach(quest -> classes.put(quest.getName(), quest.getClass().getName()));
+            return classes;
         }
     }
 

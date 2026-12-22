@@ -135,6 +135,17 @@ public class ScriptEngine implements IXmlReader {
         }
     }
 
+    /** Class names of the scripts that implement {@code Script}; {@code ScriptLoader} creates them. */
+    public List<String> newScripts() {
+        if (DevelopmentConfig.NO_QUESTS) {
+            return List.of();
+        }
+
+        return catalog.newScripts().stream()
+                .map(script -> SCRIPTS_PACKAGE + "." + script)
+                .toList();
+    }
+
     public String getScriptFolder(Class<?> scriptClass) {
         return catalog.folderOf(scriptClass.getName());
     }

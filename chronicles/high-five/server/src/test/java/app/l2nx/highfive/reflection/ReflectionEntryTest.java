@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.mechanics.script;
+package app.l2nx.highfive.reflection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
-class InstanceScriptTest {
+class ReflectionEntryTest {
     @Nested
     class NextReset {
         // The clock of the extension stands at noon of Monday, 5 January 2026, UTC.
@@ -43,7 +43,7 @@ class InstanceScriptTest {
                     "daily,     18,  0, 2026-01-05T18:00:00Z"
                 })
         void nextReset_shouldBeTheFirstOneAhead(DayOfWeek day, int hour, int minute, Instant expected) {
-            final long actual = InstanceScript.nextReset(new InstanceReenterTimeHolder(day, hour, minute));
+            final long actual = ReflectionEntry.nextReset(new InstanceReenterTimeHolder(day, hour, minute));
 
             assertThat(Instant.ofEpochMilli(actual)).isEqualTo(expected);
         }

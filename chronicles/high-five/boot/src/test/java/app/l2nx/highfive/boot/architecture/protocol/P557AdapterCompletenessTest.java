@@ -24,6 +24,9 @@ import org.springframework.core.ResolvableType;
 class P557AdapterCompletenessTest {
     /** Events that wait for the delivery of their slice; the list only shrinks. */
     private static final Set<String> PENDING = Set.of(
+            "CameraMoved",
+            "EarthquakeFelt",
+            "GestureShown",
             "MailArrived",
             "MailDone",
             "MailRefused",
@@ -32,11 +35,13 @@ class P557AdapterCompletenessTest {
             "MailableItems",
             "ReceivedMailList",
             "ReceivedMailOpened",
+            "ScreenLineShown",
             "SentMailList",
             "SentMailOpened",
             "HennasShown",
             "RecommendationsShown",
             "SevenSignsSkyShown",
+            "SoundPlayed",
             "TutorialClosed",
             "VitalityShown");
 

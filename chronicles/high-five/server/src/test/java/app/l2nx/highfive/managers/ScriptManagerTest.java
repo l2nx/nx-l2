@@ -31,10 +31,12 @@ import app.l2nx.highfive.repository.world.GlobalVariableRepository;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -96,8 +98,12 @@ class ScriptManagerTest {
     }
 
     private void loadAll(Runnable list) {
+        loadAll(list, _ -> {});
+    }
+
+    private void loadAll(Runnable list, Consumer<Map<String, String>> newScripts) {
         scriptList = list;
-        WorldLoopExtension.runInPass(manager::loadAllScripts);
+        WorldLoopExtension.runInPass(() -> manager.loadAllScripts(newScripts));
     }
 
     private static List<Object> globalListenerOwners() {
@@ -220,6 +226,25 @@ class ScriptManagerTest {
             loadAll(Handling::new);
 
             verify(Handling.registry).registerHandler(Handling.handler);
+        }
+
+        @Test
+        void loadAllScripts_shouldGiveTheNamesOfTheOldScripts_beforeOneOfThemActivates() {
+            final Map<String, String> names = new HashMap<>();
+            final boolean[] activated = new boolean[1];
+
+            loadAll(
+                    () -> {
+                        new Early();
+                        new Staged();
+                    },
+                    oldNames -> {
+                        names.putAll(oldNames);
+                        activated[0] = Early.sawLate;
+                    });
+
+            assertThat(names).isEqualTo(Map.of("Early", Early.class.getName(), "Staged", Staged.class.getName()));
+            assertThat(activated[0]).isFalse();
         }
 
         @Test

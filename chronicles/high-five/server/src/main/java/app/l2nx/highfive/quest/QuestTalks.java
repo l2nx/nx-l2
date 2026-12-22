@@ -1,0 +1,67 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.quest;
+
+import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+final class QuestTalks {
+    private final QuestRegistration quest;
+    private final ScriptRegistration on;
+    private final int npcId;
+    private final List<StepTalk> talks = new ArrayList<>();
+
+    /** {@code null} when the quest does not start here. */
+    private QuestStart start;
+
+    @Builder(toBuilder = true)
+    private record StepTalk(Steps steps, Consumer<QuestTalk> handler) {}
+
+    void startWith(QuestStart start) {
+        if (this.start != null) {
+            on.mistake("two starts at the NPC " + npcId);
+        }
+        this.start = start;
+    }
+
+    void add(Steps steps, Consumer<QuestTalk> handler) {
+        if (talks.stream().anyMatch(talk -> talk.steps().overlap(steps))) {
+            on.mistake("two handlers for a talk with the NPC " + npcId + " at the same step");
+        }
+        talks.add(new StepTalk(steps, handler));
+    }
+
+    void answer(Talk talk) {
+        final QuestProgress progress = quest.progressOf(talk.player());
+        if (progress.isCompleted()) {
+            show(talk, Quest.getAlreadyCompletedMsg(talk.player()));
+        } else if (progress.isStarted()) {
+            talks.stream()
+                    .filter(step -> step.steps().include(progress))
+                    .findFirst()
+                    .ifPresentOrElse(
+                            step -> step.handler().accept(new QuestTalk(talk, progress)), () -> showNothingHere(talk));
+        } else if (start != null) {
+            start.offerTo(talk);
+        } else {
+            showNothingHere(talk);
+        }
+    }
+
+    private static void showNothingHere(Talk talk) {
+        show(talk, Quest.getNoQuestMsg(talk.player()));
+    }
+
+    private static void show(Talk talk, String html) {
+        talk.npc().insertObjectIdAndShowChatWindow(talk.player(), html);
+    }
+}

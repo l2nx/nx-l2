@@ -47,7 +47,6 @@ import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -131,11 +130,6 @@ class LinkCommandRoute implements UntypedLinks {
     @Override
     public void follow(Player player, Npc npc, String command) {
         try {
-            if (npc == null) {
-                // The class master opens its popup without an NPC and learns of a click in it only here.
-                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerBypass(player, command), player);
-            }
-
             if (command.equals("come_here") && player.isGM()) {
                 comeHere(player);
             } else if (command.startsWith("npc_")) {

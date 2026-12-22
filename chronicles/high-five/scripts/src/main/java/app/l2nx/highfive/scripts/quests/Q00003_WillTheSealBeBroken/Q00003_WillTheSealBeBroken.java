@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,19 +23,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00003_WillTheSealBeBroken;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Will the Seal be Broken? (3)
  * @author malyelfik
  */
-public class Q00003_WillTheSealBeBroken extends Quest {
+@RequiredArgsConstructor
+public final class Q00003_WillTheSealBeBroken implements Script {
     // NPC
     private static final int TALLOTH = 30141;
 
@@ -49,112 +56,53 @@ public class Q00003_WillTheSealBeBroken extends Quest {
     private static final int SUCCUBUS_BLOOD = 1083;
     private static final int ENCHANT = 956;
 
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
     // Misc
     private static final int MIN_LEVEL = 16;
 
-    public Q00003_WillTheSealBeBroken() {
-        super(3);
-        addStartNpc(TALLOTH);
-        addTalkId(TALLOTH);
-        addKillId(
-                OMEN_BEAST,
-                TAINTED_ZOMBIE,
-                STINK_ZOMBIE,
-                LESSER_SUCCUBUS,
-                LESSER_SUCCUBUS_TILFO,
-                LESSER_SUCCUBUS_TUREN);
-        registerQuestItems(OMEN_BEAST_EYE, TAINT_STONE, SUCCUBUS_BLOOD);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 3).items(OMEN_BEAST_EYE, TAINT_STONE, SUCCUBUS_BLOOD);
 
-        String htmltext = event;
-        switch (event) {
-            case "30141-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30141-05.html": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
+        quest.start(TALLOTH)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30141-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30141-01.html")
+                .offer("30141-02.htm")
+                .accept("30141-03.htm");
+        quest.talk(TALLOTH).atStep(COLLECT).open("30141-04.html");
+        quest.link(TALLOTH, "30141-05.html").atStep(COLLECT).open();
+        quest.talk(TALLOTH).atStep(RETURN).run(this::reward);
 
-        return htmltext;
+        quest.kill(OMEN_BEAST).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, OMEN_BEAST_EYE));
+        quest.kill(STINK_ZOMBIE, TAINTED_ZOMBIE)
+                .atStep(COLLECT)
+                .byRandomMember()
+                .run(kill -> collect(kill, TAINT_STONE));
+        quest.kill(LESSER_SUCCUBUS, LESSER_SUCCUBUS_TILFO, LESSER_SUCCUBUS_TUREN)
+                .atStep(COLLECT)
+                .byRandomMember()
+                .run(kill -> collect(kill, SUCCUBUS_BLOOD));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player member = getRandomPartyMember(player, 1);
-        if (member == null) {
+    private void collect(QuestKill kill, int item) {
+        if (items.has(kill.player(), item)) {
             return;
         }
 
-        final QuestState qs = getQuestState(member, false);
-        switch (npc.getId()) {
-            case OMEN_BEAST: {
-                giveItem(member, qs, OMEN_BEAST_EYE, getRegisteredItemIds());
-                break;
-            }
-            case STINK_ZOMBIE:
-            case TAINTED_ZOMBIE: {
-                giveItem(member, qs, TAINT_STONE, getRegisteredItemIds());
-                break;
-            }
-            case LESSER_SUCCUBUS:
-            case LESSER_SUCCUBUS_TILFO:
-            case LESSER_SUCCUBUS_TUREN: {
-                giveItem(member, qs, SUCCUBUS_BLOOD, getRegisteredItemIds());
-                break;
-            }
+        items.giveQuestItem(kill.player(), item, 1);
+        if (items.hasAll(kill.player(), OMEN_BEAST_EYE, TAINT_STONE, SUCCUBUS_BLOOD)) {
+            kill.progress().advanceTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() != Race.DARK_ELF)
-                        ? "30141-00.htm"
-                        : (player.getLevel() >= MIN_LEVEL) ? "30141-02.htm" : "30141-01.html";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "30141-04.html";
-                } else {
-                    giveItems(player, ENCHANT, 1);
-                    qs.exitQuest(false, true);
-                    htmltext = "30141-06.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    private void giveItem(Player player, QuestState qs, int item, int... items) {
-        if (!hasQuestItems(player, item)) {
-            giveItems(player, item, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            if (hasQuestItems(player, items)) {
-                qs.setCond(2, true);
-            }
-        }
+    private void reward(QuestTalk talk) {
+        items.give(talk.player(), ENCHANT, 1);
+        talk.progress().finish();
+        talk.open("30141-06.html");
     }
 }
