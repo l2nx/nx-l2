@@ -637,13 +637,18 @@ public class Castle extends AbstractResidence {
     }
 
     private void applyOwner(Clan clan) {
+        final Clan loser = getOwner();
+        if (loser != null) {
+            loser.saveWithResidence(persistentId);
+        }
+
         if (clan != null) {
+            clan.saveWithResidence(persistentId);
             final Castle held = CastleManager.getInstance().getCastleByOwner(clan);
             if ((held != null) && (held != this)) {
-                // A clan holds one castle: winning another frees the one it held, in the same transaction, since the
-                // owner column is unique.
+                // A clan holds one castle: winning another frees the one it held.
                 held.ownerId = 0;
-                WorldPartition.writeBehind().link(List.of(held.persistentId, persistentId), List.of());
+                clan.saveWithResidence(held.persistentId);
             }
 
             if (clan.getId() != ownerId) {

@@ -360,14 +360,12 @@ public class Fort extends AbstractResidence {
         spawnSpecialEnvoys();
 
         if (clan.getFortId() > 0) {
-            final Fort held = FortManager.getInstance().getFortByOwner(clan);
-            held.removeOwner();
-            // A clan holds one fort: the owner column is unique, so the release commits with the new owner.
-            WorldPartition.writeBehind().link(List.of(held.persistentId, persistentId), List.of());
+            FortManager.getInstance().getFortByOwner(clan).removeOwner();
         }
 
         setSupplyLeveL(0);
         setOwnerClan(clan);
+        clan.saveWithResidence(persistentId);
         applyOwner();
 
         if (getSiege().isInProgress()) {
@@ -394,6 +392,7 @@ public class Fort extends AbstractResidence {
             clan.setFortId(0);
             clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
             setOwnerClan(null);
+            clan.saveWithResidence(persistentId);
             setSupplyLeveL(0);
             removeAllFunctions();
             applyOwner();

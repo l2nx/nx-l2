@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -639,6 +640,8 @@ class CastleTest {
             final UUID winnerId = EntityIds.next();
             final Clan winner = mock(Clan.class);
             when(winner.getId()).thenReturn(registry.handleOf(winnerId));
+            when(winner.getPersistentId()).thenReturn(winnerId);
+            doCallRealMethod().when(winner).saveWithResidence(any());
             when(territories.getTerritory(CASTLE_ID)).thenReturn(mock(TerritoryWarManager.Territory.class));
 
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
