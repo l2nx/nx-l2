@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleStarted;
+import java.util.Collection;
 
 /**
  * @author DS, Mobius
@@ -69,12 +70,12 @@ public class BoatAI extends CreatureAI {
     }
 
     @Override
-    public void describeStateToPlayer(Player player) {
+    public void describeStateTo(Collection<Player> viewers) {
         if (!actor.isMoving()) {
             return;
         }
 
-        player.sendPacket(new VehicleDeparture(getActor()));
+        new VehicleDeparture(getActor()).sendToAll(viewers);
     }
 
     @Override

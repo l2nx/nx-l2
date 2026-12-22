@@ -4,42 +4,59 @@
  */
 package app.l2nx.highfive.entity.actor;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.Crowd;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.SummonInfo;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.view.OwnSummonShown;
+import app.l2nx.highfive.replication.view.SummonShown;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.util.List;
 import java.util.function.Consumer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.MockedConstruction;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class SummonInCrowdTest {
-    /** 0 is a summon that appears: everybody has to know it. */
-    @ParameterizedTest(name = "value {0}: a far viewer gets it {1}")
-    @CsvSource({"0, true", "1, false"})
-    void broadcastNpcInfo_shouldKeepAChangedLookFromFarViewers_andRememberThem(int value, boolean farToo) {
-        final Summon summon = mock(Summon.class);
-        final Crowd crowd = mock(Crowd.class);
-        final Player near = mock(Player.class);
-        final Player far = mock(Player.class);
+    private final Summon summon = mock(Summon.class);
+    private final Crowd crowd = mock(Crowd.class);
+    private final Player near = viewer();
+    private final Player far = viewer();
+
+    private static Player viewer() {
+        final Player viewer = mock(Player.class);
+        final RecordingPort port = new RecordingPort();
+        when(viewer.getPort()).thenReturn(port);
+        doCallRealMethod().when(viewer).tell(any(ViewEvent.class));
+        return viewer;
+    }
+
+    private static List<ViewEvent> toldTo(Player viewer) {
+        return ((RecordingPort) viewer.getPort()).events();
+    }
+
+    private static void assertTold(Player viewer, Class<? extends ViewEvent> event) {
+        assertThat(toldTo(viewer)).singleElement().isInstanceOf(event);
+    }
+
+    @BeforeEach
+    void setUp() {
         when(summon.crowd()).thenReturn(crowd);
         when(crowd.isFar(far)).thenReturn(true);
         doAnswer(call -> {
@@ -48,14 +65,42 @@ class SummonInCrowdTest {
                 })
                 .when(summon)
                 .forEachViewer(any());
-        doCallRealMethod().when(summon).broadcastNpcInfo(anyInt());
+        doCallRealMethod().when(summon).showChanged();
+        doCallRealMethod().when(summon).showTo(any());
+        doCallRealMethod().when(summon).setOwner(any());
+    }
 
-        try (MockedConstruction<SummonInfo> _ = mockConstruction(SummonInfo.class)) {
-            WorldLoopExtension.runInPass(() -> summon.broadcastNpcInfo(value));
+    private static void run(Runnable step) {
+        try (MockedStatic<Hostility> _ = mockStatic(Hostility.class)) {
+            WorldLoopExtension.runInPass(step);
         }
+    }
 
-        verify(near).sendPacket(any(SummonInfo.class));
-        verify(far, times(farToo ? 1 : 0)).sendPacket(any(SummonInfo.class));
-        verify(crowd, farToo ? never() : times(1)).appearanceSentToWhole();
+    @Test
+    void showChanged_shouldKeepTheChangeFromFarViewers_andRememberThem() {
+        run(summon::showChanged);
+
+        assertTold(near, SummonShown.class);
+        assertThat(toldTo(far)).isEmpty();
+        verify(crowd).appearanceSentToWhole();
+    }
+
+    @Test
+    void showTo_shouldReachFarViewersToo() {
+        run(() -> summon.showTo(List.of(near, far)));
+
+        assertTold(near, SummonShown.class);
+        assertTold(far, SummonShown.class);
+    }
+
+    @Test
+    void showTo_shouldGiveTheOwnerItsWindow_andTheOthersTheCreature() {
+        run(() -> {
+            summon.setOwner(near);
+            summon.showTo(List.of(near, far));
+        });
+
+        assertTold(near, OwnSummonShown.class);
+        assertTold(far, SummonShown.class);
     }
 }

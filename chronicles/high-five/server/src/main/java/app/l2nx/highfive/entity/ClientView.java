@@ -51,7 +51,7 @@ public final class ClientView {
         if (!take(object)) {
             return false;
         }
-        send(object);
+        send(object, List.of(viewer));
         return true;
     }
 
@@ -110,19 +110,23 @@ public final class ClientView {
             for (int i = 0; i < shown.size(); i++) {
                 final WorldObject object = shown.get(i);
                 if (objects.contains(object)) {
-                    send(object);
+                    send(object, List.of(viewer));
                 }
             }
         }
     }
 
-    private void send(WorldObject object) {
-        object.sendInfo(viewer);
+    static void send(WorldObject object, List<Player> viewers) {
+        if (viewers.size() == 1) {
+            object.sendInfo(viewers.getFirst());
+        } else {
+            object.showTo(viewers);
+        }
         if (object.isCreature()) {
             object.asCreature().getStats().shownMeanwhile();
             final CreatureAI ai = object.asCreature().getAI();
             if (ai != null) {
-                ai.describeStateToPlayer(viewer);
+                ai.describeStateTo(viewers);
             }
         }
     }

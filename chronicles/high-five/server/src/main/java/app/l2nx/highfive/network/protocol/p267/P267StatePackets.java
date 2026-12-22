@@ -45,7 +45,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         if (shown instanceof Player player) {
             Replication.tell(viewers, PlayerShown.of(player));
         } else {
-            viewers.forEach(shown::sendInfo);
+            shown.showTo(viewers);
         }
     }
 
@@ -83,7 +83,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
             case Player player -> sendAppearance(player);
             case Door door -> door.showToViewers();
             case Decoy decoy -> Audience.emit(PlayerShown.of(decoy), decoy::forEachViewerPort);
-            case Summon summon -> summon.broadcastNpcInfo(Summon.UPDATED);
+            case Summon summon -> summon.showChanged();
             case Npc npc -> npc.broadcastInfo();
             default -> {}
         }
@@ -110,7 +110,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
             case Player player -> sendStatus(player);
             case Summon summon -> {
                 sendHp(summon);
-                summon.sendToOwner(Summon.UPDATED);
+                summon.showToOwner(false);
             }
             default -> sendHp(creature);
         }

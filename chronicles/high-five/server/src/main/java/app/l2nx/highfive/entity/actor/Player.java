@@ -6413,7 +6413,7 @@ public class Player extends Playable {
 
                 // A dead pet is not unsummoned: broadcast its npcinfo so it shows without the (offline) owner name.
                 if (hasSummon()) {
-                    summon.broadcastNpcInfo(0);
+                    summon.broadcastInfo();
                 }
             }
         });
@@ -7062,7 +7062,8 @@ public class Player extends Playable {
     }
 
     /** All viewers get the same frame: who teleports into a crowd is new to thousands at once. */
-    public void showTo(List<Player> viewers) {
+    @Override
+    public void showTo(Collection<Player> viewers) {
         WorldPartition.assertOwner();
         final boolean inBoat = isInBoat() && vehicle.isWith(this);
         if (inBoat) {

@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMoveToLocationAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStopMoveAirShip;
+import java.util.Collection;
 
 /**
  * @author DS, Mobius
@@ -62,12 +63,12 @@ public class AirShipAI extends CreatureAI {
     }
 
     @Override
-    public void describeStateToPlayer(Player player) {
+    public void describeStateTo(Collection<Player> viewers) {
         if (!actor.isMoving()) {
             return;
         }
 
-        player.sendPacket(new ExMoveToLocationAirShip(getActor()));
+        new ExMoveToLocationAirShip(getActor()).sendToAll(viewers);
     }
 
     @Override

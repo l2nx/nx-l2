@@ -124,10 +124,10 @@ class CreatureViewsTest {
         @Test
         void attackElement_shouldBeNull_whenTheAttackHasNone() {
             when(player.getAttackElement()).thenReturn((byte) -2);
-            assertThat(new PlayerCombatStats(player).attackElement()).isNull();
+            assertThat(new CreatureCombatStats(player).attackElement()).isNull();
 
             when(player.getAttackElement()).thenReturn((byte) 0);
-            assertThat(new PlayerCombatStats(player).attackElement()).isZero();
+            assertThat(new CreatureCombatStats(player).attackElement()).isZero();
         }
 
         @Test
