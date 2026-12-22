@@ -27,6 +27,11 @@ public final class Radar {
         show(player, Change.ARROW_SHOWN, marker);
     }
 
+    /** A flag on the map, without an arrow; nothing remembers it. */
+    public static void flag(Player player, int x, int y, int z) {
+        show(player, Change.FLAG_SHOWN, Marker.builder().x(x).y(y).z(z).build());
+    }
+
     /** The client is told in any case, also of a place that was never marked. */
     public static void unmark(Player player, int x, int y, int z) {
         final Marker marker = Marker.builder().x(x).y(y).z(z).build();

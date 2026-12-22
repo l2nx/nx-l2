@@ -94,6 +94,7 @@ class SceneAndVitalityMappersTest {
                 argumentSet("music", new MusicPlayed("A"), new SPlaySound(1, "A")),
                 argumentSet("arrow", radar(RadarChanged.Change.ARROW_SHOWN), new SRadarControl(0, 1, 7, 8, 9)),
                 argumentSet("no arrow", radar(RadarChanged.Change.ARROW_REMOVED), new SRadarControl(1, 1, 7, 8, 9)),
+                argumentSet("flag", radar(RadarChanged.Change.FLAG_SHOWN), new SRadarControl(0, 2, 7, 8, 9)),
                 argumentSet("no flags", radar(RadarChanged.Change.FLAGS_REMOVED), new SRadarControl(2, 2, 7, 8, 9)),
                 argumentSet("ordinary sky", new SevenSignsSkyShown(SevenSignsSky.NORMAL), new SSsqInfo(0x100)),
                 argumentSet("sky of the dawn", new SevenSignsSkyShown(SevenSignsSky.DAWN), new SSsqInfo(0x102)),

@@ -32,8 +32,8 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -302,7 +302,7 @@ public class Q00211_TrialOfTheChallenger extends Quest {
                         break;
                     }
                     case 9: {
-                        talker.sendPacket(new RadarControl(0, 2, 151589, -174823, -1776));
+                        Radar.flag(talker, 151589, -174823, -1776);
                         htmltext = "30535-02.html";
                         break;
                     }

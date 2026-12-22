@@ -40,7 +40,6 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
 import app.l2nx.highfive.message.Radar;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
@@ -308,8 +307,7 @@ public class DropSearchBoard implements IParseBoardHandler {
                             .schedule(
                                     () -> {
                                         Radar.mark(player, spawn.getX(), spawn.getY(), spawn.getZ());
-                                        player.sendPacket(
-                                                new RadarControl(0, 2, spawn.getX(), spawn.getY(), spawn.getZ()));
+                                        Radar.flag(player, spawn.getX(), spawn.getY(), spawn.getZ());
                                     },
                                     500,
                                     TimeUnit.MILLISECONDS);

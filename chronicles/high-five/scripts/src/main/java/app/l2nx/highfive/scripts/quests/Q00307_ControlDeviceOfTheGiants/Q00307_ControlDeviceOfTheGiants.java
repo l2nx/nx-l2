@@ -28,7 +28,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
+import app.l2nx.highfive.message.Radar;
 
 /**
  * Control Device of the Giants (307)
@@ -80,15 +80,15 @@ public class Q00307_ControlDeviceOfTheGiants extends Quest {
                 break;
             }
             case "32711-05a.html": {
-                player.sendPacket(new RadarControl(0, 2, 186214, 61591, -4152));
+                Radar.flag(player, 186214, 61591, -4152);
                 break;
             }
             case "32711-05b.html": {
-                player.sendPacket(new RadarControl(0, 2, 187554, 60800, -4984));
+                Radar.flag(player, 187554, 60800, -4984);
                 break;
             }
             case "32711-05c.html": {
-                player.sendPacket(new RadarControl(0, 2, 193432, 53922, -4368));
+                Radar.flag(player, 193432, 53922, -4368);
                 break;
             }
             case "spawn": {

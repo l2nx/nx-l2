@@ -28,9 +28,9 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -80,32 +80,32 @@ public class Q00508_AClansReputation extends Quest {
             }
             case "30868-1.html": {
                 qs.set("raid", "1");
-                player.sendPacket(new RadarControl(0, 2, 192376, 22087, -3608));
+                Radar.flag(player, 192376, 22087, -3608);
                 break;
             }
             case "30868-2.html": {
                 qs.set("raid", "2");
-                player.sendPacket(new RadarControl(0, 2, 168288, 28368, -3632));
+                Radar.flag(player, 168288, 28368, -3632);
                 break;
             }
             case "30868-3.html": {
                 qs.set("raid", "3");
-                player.sendPacket(new RadarControl(0, 2, 170048, -24896, -3440));
+                Radar.flag(player, 170048, -24896, -3440);
                 break;
             }
             case "30868-4.html": {
                 qs.set("raid", "4");
-                player.sendPacket(new RadarControl(0, 2, 188809, 47780, -5968));
+                Radar.flag(player, 188809, 47780, -5968);
                 break;
             }
             case "30868-5.html": {
                 qs.set("raid", "5");
-                player.sendPacket(new RadarControl(0, 2, 117760, -9072, -3264));
+                Radar.flag(player, 117760, -9072, -3264);
                 break;
             }
             case "30868-6.html": {
                 qs.set("raid", "6");
-                player.sendPacket(new RadarControl(0, 2, 144600, -5500, -4100));
+                Radar.flag(player, 144600, -5500, -4100);
                 break;
             }
             case "30868-7.html": {
