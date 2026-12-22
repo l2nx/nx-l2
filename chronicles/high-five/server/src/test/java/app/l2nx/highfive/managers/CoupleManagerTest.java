@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -17,6 +18,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.Couple;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -35,6 +37,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.scheduling.TaskScheduler;
 
@@ -122,6 +125,28 @@ class CoupleManagerTest {
 
             verify(template, times(1)).insert(any(CoupleRow.class));
             assertThat(WorldLoopExtension.callInPass(manager::getCouples)).hasSize(2);
+        }
+    }
+
+    @Nested
+    class DeleteCouple {
+        @Test
+        void deleteCouple_shouldEndTheConsentToMarry_soThatTheNextEngagementStartsAnew() {
+            final Player first = single();
+            final Player second = single();
+            WorldLoopExtension.runInPass(() -> manager.createCouple(first, second));
+            WorldLoopExtension.drain(executor);
+
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<World> world = mockStatic(World.class)) {
+                    world.when(() -> World.getPlayer(first.getObjectId())).thenReturn(first);
+                    world.when(() -> World.getPlayer(second.getObjectId())).thenReturn(second);
+                    manager.deleteCouple(2);
+                }
+            });
+
+            verify(first).setMarryAccepted(false);
+            verify(second).setMarryAccepted(false);
         }
     }
 }

@@ -194,12 +194,16 @@ public class CoupleManager implements CharacterRowHolder {
             player1.setPartnerId(0);
             player1.setMarried(false);
             player1.setCoupleId(0);
+            player1.setMarryRequest(false);
+            player1.setMarryAccepted(false);
         }
 
         if (player2 != null) {
             player2.setPartnerId(0);
             player2.setMarried(false);
             player2.setCoupleId(0);
+            player2.setMarryRequest(false);
+            player2.setMarryAccepted(false);
         }
 
         couples.remove(index);
