@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.residences.ClanHall.ClanHallFunction;
 import app.l2nx.highfive.entity.teleporter.TeleportHolder;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -1765,7 +1766,7 @@ public class ClanHallManager extends Merchant {
     private void sendHtmlMessage(Player player, HtmlDialog html) {
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcId%", String.valueOf(getId()));
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     @Override
@@ -1789,7 +1790,7 @@ public class ClanHallManager extends Merchant {
         html.setFile(player, fileName);
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcId%", String.valueOf(getId()));
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     protected int validateCondition(Player player) {

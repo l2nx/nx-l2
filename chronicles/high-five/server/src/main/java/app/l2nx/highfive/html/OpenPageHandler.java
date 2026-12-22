@@ -27,6 +27,6 @@ class OpenPageHandler implements DialogActionHandler<OpenPage> {
         final HtmlDialog dialog = new HtmlDialog(npcHandle);
         dialog.setFile(player, "data/html/" + action.path());
         dialog.replace("%objectId%", npcHandle);
-        player.showHtml(dialog);
+        DialogWindows.show(player, dialog);
     }
 }

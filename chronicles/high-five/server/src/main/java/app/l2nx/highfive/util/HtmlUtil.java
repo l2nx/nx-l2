@@ -307,7 +307,7 @@ public class HtmlUtil {
     public static void sendHtml(Player player, String html) {
         final HtmlDialog message = new HtmlDialog();
         message.setHtml(html);
-        player.showHtml(message);
+        DialogWindows.show(player, message);
     }
 
     /**

@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.html.DialogAction.LearnSkills;
 import app.l2nx.highfive.html.DialogActionHandler;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -101,6 +102,6 @@ class LearnSkillsHandler implements DialogActionHandler<LearnSkills> {
 
         text += "</body></html>";
 
-        player.showHtml(new HtmlDialog(teacher.getObjectId(), text));
+        DialogWindows.show(player, new HtmlDialog(teacher.getObjectId(), text));
     }
 }

@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.ClanHall;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -91,7 +92,7 @@ public class ClanHallDoorman extends Doorman {
                 html.setFile(player, "data/html/clanHallDoorman/evolve-no.htm");
             }
 
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             return;
         }
 
@@ -129,7 +130,7 @@ public class ClanHallDoorman extends Doorman {
         }
 
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     @Override
@@ -138,7 +139,7 @@ public class ClanHallDoorman extends Doorman {
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, "data/html/clanHallDoorman/doorman-opened.htm");
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     @Override
@@ -147,7 +148,7 @@ public class ClanHallDoorman extends Doorman {
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, "data/html/clanHallDoorman/doorman-closed.htm");
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     private ClanHall getClanHall() {

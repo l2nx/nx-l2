@@ -62,6 +62,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mail.WorldMail;
@@ -456,11 +457,11 @@ public final class PlayerWorldEntry {
             final String text = player.getClan().getNotice();
             notice.replace("%notice_text%", text == null ? null : text.replaceAll("(\r\n|\n)", "<br>"));
             notice.refuseActions();
-            player.showHtml(notice);
+            DialogWindows.show(player, notice);
         } else if (GeneralConfig.SERVER_NEWS) {
             final String serverNews = HtmCache.getInstance().getHtm(player, "data/html/servnews.htm");
             if (serverNews != null) {
-                player.showHtml(new HtmlDialog(serverNews));
+                DialogWindows.show(player, new HtmlDialog(serverNews));
             }
         }
 

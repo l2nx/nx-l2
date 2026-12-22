@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
@@ -575,7 +576,7 @@ public final class RebirthManager {
         htmlBuilder.append("</center></body></html>");
 
         html.setHtml(htmlBuilder.toString());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     public void displaySkillPreviewWindow(Player player, int objectId, int skillId) {
@@ -1177,7 +1178,7 @@ public final class RebirthManager {
         htmlBuilder.append("</center></body></html>");
 
         html.setHtml(htmlBuilder.toString());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     private void displayMainWindow(
@@ -1206,7 +1207,7 @@ public final class RebirthManager {
             html.replace("%rebirth_button%", "<font color=AAAAAA>Max Rebirth reached.</font>");
         }
 
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     // TODO: callers receive the bean through their constructor (#41).

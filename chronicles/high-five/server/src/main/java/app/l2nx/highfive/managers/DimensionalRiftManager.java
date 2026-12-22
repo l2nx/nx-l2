@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRiftRoom;
@@ -167,7 +168,7 @@ public class DimensionalRiftManager {
             html.setFile(player, "data/html/seven_signs/rift/SmallParty.htm");
             html.replace("%npc_name%", npc.getName());
             html.replace("%count%", Integer.toString(GeneralConfig.RIFT_MIN_PARTY_SIZE));
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             return;
         }
 
@@ -219,7 +220,7 @@ public class DimensionalRiftManager {
             html.setFile(player, "data/html/seven_signs/rift/NoFragments.htm");
             html.replace("%npc_name%", npc.getName());
             html.replace("%count%", Integer.toString(count));
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             return;
         }
 
@@ -232,7 +233,7 @@ public class DimensionalRiftManager {
                     html.setFile(player, "data/html/seven_signs/rift/NoFragments.htm");
                     html.replace("%npc_name%", npc.getName());
                     html.replace("%count%", Integer.toString(count));
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                     return;
                 }
             }
@@ -278,7 +279,7 @@ public class DimensionalRiftManager {
         final HtmlDialog html = new HtmlDialog(npc.getObjectId());
         html.setFile(player, file);
         html.replace("%npc_name%", npc.getName());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     public void handleCheat(Player player, Npc npc) {

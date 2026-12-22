@@ -10708,12 +10708,13 @@ public class Player extends Playable {
         sendPacket(new ExQuestItemList(this));
     }
 
-    public void showHtml(HtmlDialog dialog) {
+    // TODO: delete both when the last script calls DialogWindows itself.
+    public final void showHtml(HtmlDialog dialog) {
         WorldPartition.assertOwner();
         DialogWindows.show(this, dialog);
     }
 
-    public void closeTutorialHtml() {
+    public final void closeTutorialHtml() {
         WorldPartition.assertOwner();
         DialogWindows.closeTutorial(this);
     }

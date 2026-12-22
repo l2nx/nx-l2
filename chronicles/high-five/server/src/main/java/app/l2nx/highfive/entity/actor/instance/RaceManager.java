@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.games.MonsterRaceManager;
@@ -151,7 +152,7 @@ public class RaceManager extends Npc {
 
             html.replace("1race", MonsterRaceManager.getInstance().getRaceNumber());
             html.replace("%objectId%", getObjectId());
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             player.sendPacket(ActionFailed.STATIC_PACKET);
         } else if (command.equals("ShowOdds")) {
             if (!GeneralConfig.ALLOW_RACE
@@ -179,7 +180,7 @@ public class RaceManager extends Npc {
 
             html.replace("1race", MonsterRaceManager.getInstance().getRaceNumber());
             html.replace("%objectId%", getObjectId());
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             player.sendPacket(ActionFailed.STATIC_PACKET);
         } else if (command.equals("ShowInfo")) {
             if (!GeneralConfig.ALLOW_RACE) {
@@ -200,7 +201,7 @@ public class RaceManager extends Npc {
             }
 
             html.replace("%objectId%", getObjectId());
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             player.sendPacket(ActionFailed.STATIC_PACKET);
         } else if (command.equals("ShowTickets")) {
             if (!GeneralConfig.ALLOW_RACE) {
@@ -230,7 +231,7 @@ public class RaceManager extends Npc {
             html.setFile(player, getHtmlPath(getId(), 7));
             html.replace("%tickets%", sb.toString());
             html.replace("%objectId%", getObjectId());
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             player.sendPacket(ActionFailed.STATIC_PACKET);
         } else if (command.startsWith("ShowTicket")) {
             final int val = Integer.parseInt(command.substring(11));
@@ -268,7 +269,7 @@ public class RaceManager extends Npc {
                             : "0.01");
             html.replace("%objectId%", getObjectId());
             html.replace("%ticketObjectId%", val);
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             player.sendPacket(ActionFailed.STATIC_PACKET);
         } else if (command.startsWith("CalculateWin")) {
             final int val = Integer.parseInt(command.substring(13));
@@ -327,7 +328,7 @@ public class RaceManager extends Npc {
             html.setFile(player, getHtmlPath(getId(), 9));
             html.replace("%infos%", sb.toString());
             html.replace("%objectId%", getObjectId());
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             player.sendPacket(ActionFailed.STATIC_PACKET);
         } else {
             super.onBypassFeedback(player, command);

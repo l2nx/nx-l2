@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -87,7 +88,7 @@ public class PetManager extends Merchant {
 
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcname%", getName());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     @Override
@@ -140,7 +141,7 @@ public class PetManager extends Merchant {
             if (!ok) {
                 final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, "data/html/petmanager/evolve_no.htm");
-                player.showHtml(html);
+                DialogWindows.show(player, html);
             }
         } else if (command.startsWith("restore")) {
             final String[] params = command.split(" ");
@@ -172,7 +173,7 @@ public class PetManager extends Merchant {
             if (!ok) {
                 final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, "data/html/petmanager/restore_no.htm");
-                player.showHtml(html);
+                DialogWindows.show(player, html);
             }
         } else {
             super.onBypassFeedback(player, command);
@@ -185,10 +186,10 @@ public class PetManager extends Merchant {
         if (player.destroyItemByItemId(null, itemIdtake, 1, this, true)) {
             player.addItem(ItemProcessType.NONE, itemIdgive, 1, this, true);
             html.setFile(player, "data/html/petmanager/" + getId() + ".htm");
-            player.showHtml(html);
+            DialogWindows.show(player, html);
         } else {
             html.setFile(player, "data/html/petmanager/exchange_no.htm");
-            player.showHtml(html);
+            DialogWindows.show(player, html);
         }
     }
 

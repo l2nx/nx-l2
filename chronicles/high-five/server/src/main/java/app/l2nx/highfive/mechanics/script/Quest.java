@@ -70,6 +70,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.handler.IHandler;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.interfaces.IPositionable;
 import app.l2nx.highfive.mail.WorldMail;
@@ -946,7 +947,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         } else if (res.startsWith("<html")) {
             final HtmlDialog npcReply = new HtmlDialog(npc != null ? npc.getObjectId() : 0, res);
             npcReply.replace("%playername%", player.getName());
-            player.showHtml(npcReply);
+            DialogWindows.show(player, npcReply);
             player.sendPacket(ActionFailed.STATIC_PACKET);
         } else {
             player.sendMessage(res);
@@ -1811,11 +1812,11 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                 final HtmlDialog npcReply = HtmlDialog.ofQuest(npc != null ? npc.getObjectId() : 0, id);
                 npcReply.setHtml(content);
                 npcReply.replace("%playername%", player.getName());
-                player.showHtml(npcReply);
+                DialogWindows.show(player, npcReply);
             } else {
                 final HtmlDialog npcReply = new HtmlDialog(npc != null ? npc.getObjectId() : 0, content);
                 npcReply.replace("%playername%", player.getName());
-                player.showHtml(npcReply);
+                DialogWindows.show(player, npcReply);
             }
 
             player.sendPacket(ActionFailed.STATIC_PACKET);

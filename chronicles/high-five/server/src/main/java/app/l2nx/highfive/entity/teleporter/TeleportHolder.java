@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportType;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -124,7 +125,7 @@ public class TeleportHolder {
         final HtmlDialog msg = new HtmlDialog(npc.getObjectId());
         msg.setFile(player, "data/html/teleporter/teleports.htm");
         msg.replace("%locations%", sbF.toString());
-        player.showHtml(msg);
+        DialogWindows.show(player, msg);
     }
 
     /**
@@ -170,7 +171,7 @@ public class TeleportHolder {
                 final HtmlDialog msg = new HtmlDialog(npc.getObjectId());
                 msg.setFile(player, "data/html/teleporter/castleteleporter-busy.htm");
                 msg.replace("%npcname%", npc.getName());
-                player.showHtml(msg);
+                DialogWindows.show(player, msg);
                 return;
             } else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK && (player.getKarma() > 0)) {
                 player.sendMessage("Go away, you're not welcome here.");

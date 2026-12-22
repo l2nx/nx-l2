@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.FishingChampionshipManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -129,6 +130,6 @@ public class Fisherman extends Merchant {
     private void sendHtml(Player player, Npc npc, String htmlName) {
         final HtmlDialog html = new HtmlDialog(npc.getObjectId());
         html.setFile(player, "data/html/fisherman/championship/" + htmlName);
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 }

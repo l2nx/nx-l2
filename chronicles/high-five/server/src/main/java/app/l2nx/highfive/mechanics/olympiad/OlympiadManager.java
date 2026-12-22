@@ -622,7 +622,7 @@ public class OlympiadManager {
             final HtmlDialog message = new HtmlDialog(DialogWindows.lastNpcHandle(player));
             message.setFile(player, "data/html/olympiad/noble_nopoints1.htm");
             message.replace("%objectId%", String.valueOf(DialogWindows.lastNpcHandle(noble)));
-            player.showHtml(message);
+            DialogWindows.show(player, message);
             return false;
         }
 
@@ -638,7 +638,7 @@ public class OlympiadManager {
                     "%max%",
                     String.valueOf(AntiFeedManager.getInstance()
                             .getLimit(player, DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP)));
-            player.showHtml(message);
+            DialogWindows.show(player, message);
             return false;
         }
 

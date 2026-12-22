@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -100,7 +101,7 @@ public class Auctioneer extends Npc {
             final HtmlDialog html = new HtmlDialog(getObjectId());
             html.setFile(player, filename);
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             return;
         } else if (condition == COND_REGULAR) {
             final StringTokenizer st = new StringTokenizer(command, " ");
@@ -116,7 +117,7 @@ public class Auctioneer extends Npc {
                     && ((clan == null) || !player.hasAccess(ClanAccess.HALL_AUCTION))) {
                 final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, "data/html/auction/not_authorized.htm");
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             }
 
@@ -147,7 +148,7 @@ public class Auctioneer extends Npc {
                                 .getDesc());
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_sale2");
                 html.replace("%objectId%", String.valueOf((getObjectId())));
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("confirmAuction")) {
                 final ClanHallAuction a = pendingAuctions.remove(clan.getHideoutId());
@@ -214,7 +215,7 @@ public class Auctioneer extends Npc {
                         log.warn("Auctioneer Auction null for AuctionId : {}", auctionId);
                     }
 
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                 } catch (Exception e) {
                     player.sendMessage("Invalid auction!");
                 }
@@ -250,7 +251,7 @@ public class Auctioneer extends Npc {
                         "%PLEDGE_ADENA%", String.valueOf(clan.getWarehouse().getAdena()));
                 html.replace("%AGIT_AUCTION_MINBID%", String.valueOf(minimumBid));
                 html.replace("npc_%objectId%_bid", "npc_" + getObjectId() + "_bid " + val);
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("list")) {
                 final List<ClanHallAuction> auctions =
@@ -324,7 +325,7 @@ public class Auctioneer extends Npc {
                 html.setFile(player, filename);
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_start");
                 html.replace("%itemsField%", items.toString());
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("bidlist")) {
                 final int ownBidAt = clan == null ? 0 : clan.getAuctionBiddedAt();
@@ -353,7 +354,7 @@ public class Auctioneer extends Npc {
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_selectedItems");
                 html.replace("%x%", val);
                 html.replace("%objectId%", String.valueOf(getObjectId()));
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("selectedItems")) {
                 if ((clan != null) && (clan.getHideoutId() == 0) && (clan.getAuctionBiddedAt() > 0)) {
@@ -406,7 +407,7 @@ public class Auctioneer extends Npc {
                         log.warn("Auctioneer Auction null for AuctionBiddedAt : {}", clan.getAuctionBiddedAt());
                     }
 
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                     return;
                 } else if ((clan != null)
                         && (ClanHallAuctionManager.getInstance().getAuction(clan.getHideoutId()) != null)) {
@@ -458,7 +459,7 @@ public class Auctioneer extends Npc {
                         log.warn("Auctioneer Auction null for getHideoutId : {}", clan.getHideoutId());
                     }
 
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                     return;
                 } else if ((clan != null) && (clan.getHideoutId() != 0)) {
                     final int itemId = clan.getHideoutId();
@@ -495,7 +496,7 @@ public class Auctioneer extends Npc {
                         log.warn("Clan Hall ID NULL : {} Can be caused by concurent write in ClanHallManager", itemId);
                     }
 
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                     return;
                 } else if ((clan != null) && (clan.getHideoutId() == 0)) {
                     player.sendPacket(SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
@@ -518,7 +519,7 @@ public class Auctioneer extends Npc {
                 html.replace("%AGIT_BID_REMAIN%", String.valueOf((long) (bid * 0.9)));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_selectedItems");
                 html.replace("%objectId%", String.valueOf(getObjectId()));
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("doCancelBid")) {
                 final ClanHallAuction a = findSale(player, clan.getAuctionBiddedAt());
@@ -542,7 +543,7 @@ public class Auctioneer extends Npc {
                                 .getLease()));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_selectedItems");
                 html.replace("%objectId%", String.valueOf(getObjectId()));
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("doCancelAuction")) {
                 final ClanHallAuction a = findSale(player, clan.getHideoutId());
@@ -562,7 +563,7 @@ public class Auctioneer extends Npc {
                 html.replace("%AGIT_LAST_PRICE%", String.valueOf(hall.getLease()));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_sale");
                 html.replace("%objectId%", String.valueOf(getObjectId()));
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("sale")) {
                 final AuctionableHall hall = findOwnHall(player);
@@ -579,7 +580,7 @@ public class Auctioneer extends Npc {
                         String.valueOf(clan.getWarehouse().getAdena()));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_selectedItems");
                 html.replace("%objectId%", String.valueOf(getObjectId()));
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("rebid")) {
                 final ClanHallAuction a = findSale(player, clan.getAuctionBiddedAt());
@@ -601,7 +602,7 @@ public class Auctioneer extends Npc {
                                 .format(DATE_FORMAT));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_selectedItems");
                 html.replace("npc_%objectId%_bid1", "npc_" + getObjectId() + "_bid1 " + a.getId());
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("location")) {
                 final HtmlDialog html = new HtmlDialog(getObjectId());
@@ -609,7 +610,7 @@ public class Auctioneer extends Npc {
                 html.replace("%location%", MapRegionData.getInstance().getClosestTownName(player));
                 html.replace("%LOCATION%", getPictureName(player));
                 html.replace("%AGIT_LINK_BACK%", "bypass -h npc_" + getObjectId() + "_start");
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("start")) {
                 showChatWindow(player);
@@ -660,7 +661,7 @@ public class Auctioneer extends Npc {
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcId%", String.valueOf(getId()));
         html.replace("%npcname%", getName());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     private int validateCondition() {

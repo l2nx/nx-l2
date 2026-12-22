@@ -50,6 +50,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CastleManager;
@@ -500,7 +501,7 @@ public class Hero implements CharacterRowHolder {
                     diaryReply.replace("%buttnext%", "");
                 }
 
-                player.showHtml(diaryReply);
+                DialogWindows.show(player, diaryReply);
             }
         }
     }
@@ -592,7 +593,7 @@ public class Hero implements CharacterRowHolder {
                 fightReply.replace("%win%", String.valueOf(win));
                 fightReply.replace("%draw%", String.valueOf(draw));
                 fightReply.replace("%loos%", String.valueOf(loss));
-                player.showHtml(fightReply);
+                DialogWindows.show(player, fightReply);
             }
         }
     }

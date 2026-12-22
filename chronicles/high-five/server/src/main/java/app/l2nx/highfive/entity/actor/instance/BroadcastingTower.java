@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.partition.WorldPartition;
 
@@ -61,6 +62,6 @@ public class BroadcastingTower extends Npc {
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 }

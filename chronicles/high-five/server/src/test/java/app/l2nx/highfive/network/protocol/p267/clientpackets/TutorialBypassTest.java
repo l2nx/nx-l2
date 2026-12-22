@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -66,7 +67,7 @@ class TutorialBypassTest {
         @Test
         void run_shouldNotReachTheScripts_whenOnlyAnNpcDialogOfferedTheBypass() {
             WorldLoopExtension.runInPass(() -> {
-                player.showHtml(new HtmlDialog(7, PAGE));
+                DialogWindows.show(player, new HtmlDialog(7, PAGE));
                 pass(BYPASS);
             });
 
@@ -78,7 +79,7 @@ class TutorialBypassTest {
             when(flood.canUseServerBypass()).thenReturn(false);
 
             WorldLoopExtension.runInPass(() -> {
-                player.showHtml(HtmlDialog.tutorial(PAGE));
+                DialogWindows.show(player, HtmlDialog.tutorial(PAGE));
                 pass(BYPASS);
             });
 
@@ -88,7 +89,7 @@ class TutorialBypassTest {
         @Test
         void run_shouldReachTheScripts_whenTheTutorialPageOfferedTheBypass() {
             WorldLoopExtension.runInPass(() -> {
-                player.showHtml(HtmlDialog.tutorial(PAGE));
+                DialogWindows.show(player, HtmlDialog.tutorial(PAGE));
                 pass(BYPASS);
             });
 
@@ -101,7 +102,7 @@ class TutorialBypassTest {
         @Test
         void run_shouldNotReachTheScripts_whenOnlyAnNpcDialogOfferedTheLink() {
             WorldLoopExtension.runInPass(() -> {
-                player.showHtml(new HtmlDialog(7, LINK_PAGE));
+                DialogWindows.show(player, new HtmlDialog(7, LINK_PAGE));
                 link(LINK);
             });
 
@@ -113,7 +114,7 @@ class TutorialBypassTest {
             when(flood.canUseServerBypass()).thenReturn(false);
 
             WorldLoopExtension.runInPass(() -> {
-                player.showHtml(HtmlDialog.tutorial(LINK_PAGE));
+                DialogWindows.show(player, HtmlDialog.tutorial(LINK_PAGE));
                 link(LINK);
             });
 
@@ -123,7 +124,7 @@ class TutorialBypassTest {
         @Test
         void run_shouldReachTheScripts_whenTheTutorialPageOfferedTheLink() {
             WorldLoopExtension.runInPass(() -> {
-                player.showHtml(HtmlDialog.tutorial(LINK_PAGE));
+                DialogWindows.show(player, HtmlDialog.tutorial(LINK_PAGE));
                 link(LINK);
             });
 

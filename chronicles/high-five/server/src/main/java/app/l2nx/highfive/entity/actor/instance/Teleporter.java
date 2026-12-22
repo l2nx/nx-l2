@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.teleporter.TeleportHolder;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
@@ -160,6 +161,6 @@ public class Teleporter extends Merchant {
         html.setFile(player, filename);
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcname%", getName());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 }

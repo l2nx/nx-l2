@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -250,7 +251,7 @@ public class VillageMaster extends Folk {
                     msg.setFile(player, "data/scripts/village_master/ClanMaster/9000-07-in-progress.htm");
                 }
 
-                player.showHtml(msg);
+                DialogWindows.show(player, msg);
             }
         } else if (actualCommand.equalsIgnoreCase("cancel_clan_leader_change")) {
             if (!player.isClanLeader()) {
@@ -268,7 +269,7 @@ public class VillageMaster extends Folk {
                         "<html><body>You don't have clan leader delegation applications submitted yet!</body></html>");
             }
 
-            player.showHtml(msg);
+            DialogWindows.show(player, msg);
         } else if (actualCommand.equalsIgnoreCase("recover_clan")) {
             recoverClan(player, player.getClanId());
         } else if (actualCommand.equalsIgnoreCase("increase_clan_level")) {
@@ -293,13 +294,13 @@ public class VillageMaster extends Folk {
 
             if (player.getTransformation() != null) {
                 html.setFile(player, "data/html/villagemaster/SubClass_NoTransformed.htm");
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             }
 
             if (player.hasSummon()) {
                 html.setFile(player, "data/html/villagemaster/SubClass_NoSummon.htm");
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 return;
             }
 
@@ -367,10 +368,10 @@ public class VillageMaster extends Folk {
                     } else {
                         if ((player.getRace() == Race.ELF) || (player.getRace() == Race.DARK_ELF)) {
                             html.setFile(player, "data/html/villagemaster/SubClass_Fail_Elves.htm");
-                            player.showHtml(html);
+                            DialogWindows.show(player, html);
                         } else if (player.getRace() == Race.KAMAEL) {
                             html.setFile(player, "data/html/villagemaster/SubClass_Fail_Kamael.htm");
-                            player.showHtml(html);
+                            DialogWindows.show(player, html);
                         } else {
                             // TODO: Retail message
                             player.sendMessage("There are no sub classes available at this time.");
@@ -614,7 +615,7 @@ public class VillageMaster extends Folk {
             }
 
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.showHtml(html);
+            DialogWindows.show(player, html);
         } else {
             super.onBypassFeedback(player, command);
         }
@@ -1060,7 +1061,7 @@ public class VillageMaster extends Folk {
         if (!player.isClanLeader()) {
             final HtmlDialog html = new HtmlDialog();
             html.setFile(player, "data/html/villagemaster/NotClanLeader.htm");
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
@@ -1094,7 +1095,7 @@ public class VillageMaster extends Folk {
             } else {
                 final HtmlDialog html = new HtmlDialog();
                 html.setFile(player, "data/html/villagemaster/NoMoreSkills.htm");
-                player.showHtml(html);
+                DialogWindows.show(player, html);
             }
         } else {
             player.sendPacket(asl);

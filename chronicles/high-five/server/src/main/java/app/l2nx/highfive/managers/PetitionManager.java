@@ -31,6 +31,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.petition.Petition;
 import app.l2nx.highfive.mechanics.petition.PetitionState;
@@ -341,7 +342,7 @@ public class PetitionManager {
 
         final HtmlDialog htmlMsg = new HtmlDialog();
         htmlMsg.setHtml(htmlContent.toString());
-        player.showHtml(htmlMsg);
+        DialogWindows.show(player, htmlMsg);
     }
 
     public int submitPetition(Player petitioner, String petitionText, int petitionType) {
@@ -375,7 +376,7 @@ public class PetitionManager {
         html.replace("%petitioner%", currPetition.getPetitioner().getName());
         html.replace("%online%", currPetition.getPetitioner().isOnline() ? "00FF00" : "999999");
         html.replace("%text%", HtmlUtil.playerText(currPetition.getContent()));
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     public static PetitionManager getInstance() {

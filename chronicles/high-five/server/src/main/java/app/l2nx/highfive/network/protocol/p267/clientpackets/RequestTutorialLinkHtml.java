@@ -50,7 +50,7 @@ public class RequestTutorialLinkHtml extends ClientPacket {
 
         // The window's own button, on no page.
         if (bypass.equalsIgnoreCase("close")) {
-            player.closeTutorialHtml();
+            DialogWindows.closeTutorial(player);
             return;
         }
 

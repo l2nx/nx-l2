@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -31,7 +32,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
-import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -67,6 +68,7 @@ class AuctioneerTest {
     private static final long MAX_ADENA = 1_000_000;
 
     private final Player member = mock(Player.class);
+    private final ClientPort port = mock(ClientPort.class);
     private final Clan clan = mock(Clan.class);
     private final ItemContainer warehouse = mock(ItemContainer.class);
     private final AuctionableHall hall = mock(AuctionableHall.class);
@@ -81,6 +83,7 @@ class AuctioneerTest {
 
     @BeforeEach
     void memberFacesTheAuctioneer() {
+        when(member.getPort()).thenReturn(port);
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
         auctioneer = spy(TestNpcs.builtOnTheLoop(() -> new Auctioneer(TestNpcs.template())));
         final Castle castle = mock(Castle.class);
@@ -232,7 +235,7 @@ class AuctioneerTest {
 
             say("bid1 22");
 
-            verify(member, never()).showHtml(any());
+            verify(port, never()).emit(any());
         }
 
         @Test
@@ -277,8 +280,8 @@ class AuctioneerTest {
     }
 
     private String shownPage() {
-        final ArgumentCaptor<HtmlDialog> page = ArgumentCaptor.forClass(HtmlDialog.class);
-        verify(member).showHtml(page.capture());
-        return page.getValue().getHtml();
+        final ArgumentCaptor<HtmlDialogShown> page = ArgumentCaptor.forClass(HtmlDialogShown.class);
+        verify(port).emit(page.capture());
+        return page.getValue().html();
     }
 }

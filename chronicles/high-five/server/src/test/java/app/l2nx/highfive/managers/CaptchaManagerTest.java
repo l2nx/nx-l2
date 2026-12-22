@@ -10,9 +10,12 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.mechanics.captcha.ImageData;
 import app.l2nx.highfive.partition.BackgroundTasksExtension;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -122,11 +125,14 @@ class CaptchaManagerTest {
         @NullSource
         @ValueSource(strings = "continue")
         void answer_shouldAskAgain_whenTheCodeIsWrongOrMissing(String code) {
+            final ClientPort port = mock(ClientPort.class);
+            when(player.getPort()).thenReturn(port);
+
             WorldLoopExtension.runInPass(() -> manager.answer(player, code));
 
             assertThat(pending).hasSize(1);
             verify(player).sendMessage("Incorrect code. You have 2 more attempt(s) left.");
-            verify(player).showHtml(any());
+            verify(port).emit(any(HtmlDialogShown.class));
         }
 
         @Test

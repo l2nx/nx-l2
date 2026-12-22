@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
@@ -208,7 +209,7 @@ public class FestivalGuide extends Npc {
             html.replace("%redStoneNeeded%", String.valueOf(redStonesNeeded));
         }
 
-        player.showHtml(html);
+        DialogWindows.show(player, html);
 
         // ActionFailed stops the client waiting for another packet
         player.sendPacket(ActionFailed.STATIC_PACKET);

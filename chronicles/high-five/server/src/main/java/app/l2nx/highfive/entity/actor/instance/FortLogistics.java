@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -66,7 +67,7 @@ public class FortLogistics extends Merchant {
             }
 
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.showHtml(html);
+            DialogWindows.show(player, html);
         } else if (actualCommand.equalsIgnoreCase("blood")) {
             if (isMyLord(player)) {
                 final Clan clan = player.getClan();
@@ -85,7 +86,7 @@ public class FortLogistics extends Merchant {
             }
 
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.showHtml(html);
+            DialogWindows.show(player, html);
         } else if (actualCommand.equalsIgnoreCase("supplylvl")) {
             if (getFort().getFortState() == 2) {
                 if (player.isClanLeader()) {
@@ -99,7 +100,7 @@ public class FortLogistics extends Merchant {
             }
 
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.showHtml(html);
+            DialogWindows.show(player, html);
         } else if (actualCommand.equalsIgnoreCase("supply")) {
             if (isMyLord(player)) {
                 if (getFort().getSiege().isInProgress()) {
@@ -125,7 +126,7 @@ public class FortLogistics extends Merchant {
             }
 
             html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.showHtml(html);
+            DialogWindows.show(player, html);
         } else {
             super.onBypassFeedback(player, command);
         }
@@ -157,7 +158,7 @@ public class FortLogistics extends Merchant {
             html.replace("%clanname%", "NPC");
         }
 
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     @Override

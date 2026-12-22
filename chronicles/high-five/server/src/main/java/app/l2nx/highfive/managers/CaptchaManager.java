@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.captcha.Captcha;
 import app.l2nx.highfive.mechanics.captcha.ImageData;
@@ -168,7 +169,7 @@ public class CaptchaManager {
         sb.append("</center></body>");
         sb.append("</html>");
         html.setHtml(sb.toString());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     private void validationWindow(Player player) {
@@ -191,7 +192,7 @@ public class CaptchaManager {
         sb.append("</html>");
 
         html.setHtml(sb.toString());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
         QuestSound soundToPlay = QuestSound.SKILLSOUND_HORROR_1;
         player.sendPacket(soundToPlay.getPacket());
     }
@@ -209,7 +210,7 @@ public class CaptchaManager {
         sb.append("</center></body>");
         sb.append("</html>");
         html.setHtml(sb.toString());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     public void validationTasks(Player player) {

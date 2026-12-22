@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.teleporter.TeleportHolder;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -78,7 +79,7 @@ public class FortManager extends Merchant {
     private void sendHtmlMessage(Player player, HtmlDialog html) {
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcId%", String.valueOf(getId()));
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     @Override
@@ -106,12 +107,12 @@ public class FortManager extends Merchant {
                     final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-expel.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                 } else {
                     final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("banish_foreigner")) {
@@ -120,12 +121,12 @@ public class FortManager extends Merchant {
                     final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-expeled.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                 } else {
                     final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("receive_report")) {
@@ -145,7 +146,7 @@ public class FortManager extends Merchant {
                         html.replace("%min%", String.valueOf(minutes));
                     }
 
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                 } else {
                     final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-castlereport.htm");
@@ -169,7 +170,7 @@ public class FortManager extends Merchant {
                     html.replace("%castle%", getFort().getContractedCastle().getName());
                     html.replace("%hr2%", String.valueOf(hour));
                     html.replace("%min2%", String.valueOf(minutes));
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("operate_door")) {
@@ -184,12 +185,12 @@ public class FortManager extends Merchant {
                             final HtmlDialog html = new HtmlDialog(getObjectId());
                             html.setFile(player, "data/html/fortress/foreman-opened.htm");
                             html.replace("%objectId%", String.valueOf(getObjectId()));
-                            player.showHtml(html);
+                            DialogWindows.show(player, html);
                         } else {
                             final HtmlDialog html = new HtmlDialog(getObjectId());
                             html.setFile(player, "data/html/fortress/foreman-closed.htm");
                             html.replace("%objectId%", String.valueOf(getObjectId()));
-                            player.showHtml(html);
+                            DialogWindows.show(player, html);
                         }
                     } else {
                         final HtmlDialog html = new HtmlDialog(getObjectId());
@@ -197,13 +198,13 @@ public class FortManager extends Merchant {
                                 player, "data/html/fortress/" + getTemplate().getId() + "-d.htm");
                         html.replace("%objectId%", String.valueOf(getObjectId()));
                         html.replace("%npcname%", getName());
-                        player.showHtml(html);
+                        DialogWindows.show(player, html);
                     }
                 } else {
                     final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
                     html.replace("%objectId%", String.valueOf(getObjectId()));
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("manage_vault")) {
@@ -219,7 +220,7 @@ public class FortManager extends Merchant {
                                 final HtmlDialog npcHtmlMessage = new HtmlDialog(getObjectId());
                                 npcHtmlMessage.setHtml(htmContent);
                                 npcHtmlMessage.replace("%objectId%", String.valueOf(getObjectId()));
-                                player.showHtml(npcHtmlMessage);
+                                DialogWindows.show(player, npcHtmlMessage);
                             } else {
                                 log.warn("Missing htm: {} !", htmFile);
                             }
@@ -1042,7 +1043,7 @@ public class FortManager extends Merchant {
         html.setFile(player, filename);
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcname%", getName());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     protected int validateCondition(Player player) {

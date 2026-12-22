@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.teleporter.TeleportHolder;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -97,7 +98,7 @@ public class Doorman extends Folk {
         }
 
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     protected void openDoors(Player player, String command) {
@@ -123,7 +124,7 @@ public class Doorman extends Folk {
 
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, "data/html/doorman/" + getTemplate().getId() + "-busy.htm");
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     protected boolean isOwnerClan(Player player) {

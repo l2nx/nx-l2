@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -470,7 +471,7 @@ public class SignsPriest extends Npc {
 
                             final HtmlDialog html = new HtmlDialog(getObjectId());
                             html.setHtml(contentContr);
-                            player.showHtml(html);
+                            DialogWindows.show(player, html);
                         } else {
                             log.warn("Problem with HTML text {}", path);
                         }
@@ -651,7 +652,7 @@ public class SignsPriest extends Npc {
 
                         final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setHtml(content);
-                        player.showHtml(html);
+                        DialogWindows.show(player, html);
                     } else {
                         log.warn("Problem with HTML text {}signs_17.htm: {}", SevenSigns.SEVEN_SIGNS_HTML_PATH, path);
                     }
@@ -755,7 +756,7 @@ public class SignsPriest extends Npc {
 
                     final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setHtml(contentBuffer.toString());
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                     break;
                 }
                 default: {

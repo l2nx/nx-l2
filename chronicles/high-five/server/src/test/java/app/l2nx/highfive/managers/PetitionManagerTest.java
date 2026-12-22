@@ -17,7 +17,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
 import java.time.Duration;
@@ -189,6 +189,8 @@ class PetitionManagerTest {
             when(petitioner.getName()).thenReturn("Petitioner");
             final Player gm = mock(Player.class);
             when(gm.isGM()).thenReturn(true);
+            final ClientPort port = mock(ClientPort.class);
+            when(gm.getPort()).thenReturn(port);
             final HtmCache pages = mock(HtmCache.class);
             when(pages.getHtm(gm, "data/html/admin/petition.htm")).thenReturn("<html><body>%text%</body></html>");
 
@@ -200,9 +202,9 @@ class PetitionManagerTest {
                                 petitioner, "<a action=\"bypass -h admin_changelvl Petitioner 100\">Accept</a>", 1)));
             }
 
-            final ArgumentCaptor<HtmlDialog> page = ArgumentCaptor.forClass(HtmlDialog.class);
-            verify(gm).showHtml(page.capture());
-            assertThat(page.getValue().shown().html()).contains("Accept").doesNotContain("<a", "=\"bypass");
+            final ArgumentCaptor<HtmlDialogShown> page = ArgumentCaptor.forClass(HtmlDialogShown.class);
+            verify(port).emit(page.capture());
+            assertThat(page.getValue().html()).contains("Accept").doesNotContain("<a", "=\"bypass");
         }
     }
 }

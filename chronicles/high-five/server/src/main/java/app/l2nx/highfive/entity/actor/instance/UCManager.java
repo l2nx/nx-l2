@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -60,7 +61,7 @@ public class UCManager extends Folk {
             try {
                 if (!player.isInParty()) {
                     html.setFile(player, "data/html/undergroundColiseum/noTeam.htm");
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                     return;
                 }
 
@@ -81,20 +82,20 @@ public class UCManager extends Folk {
 
                 if (!UndergroundColiseumManager.getInstance().isStarted()) {
                     html.setFile(player, "data/html/undergroundColiseum/notStarted.htm");
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                     return;
                 }
 
                 final Party party = player.getParty();
                 if (!party.isLeader(player)) {
                     html.setFile(player, "data/html/undergroundColiseum/notPartyLeader.htm");
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                     return;
                 }
 
                 if (party.getUCState() instanceof UCWaiting) {
                     html.setFile(player, "data/html/undergroundColiseum/alreadyRegistered.htm");
-                    player.showHtml(html);
+                    DialogWindows.show(player, html);
                     return;
                 }
 
@@ -109,7 +110,7 @@ public class UCManager extends Folk {
                     if ((arena.getTeam(0).getParty() == party)
                             || (arena.getTeam(1).getParty() == party)) {
                         html.setFile(player, "data/html/undergroundColiseum/alreadyRegistered.htm");
-                        player.showHtml(html);
+                        DialogWindows.show(player, html);
                         return;
                     }
                 }
@@ -126,7 +127,7 @@ public class UCManager extends Folk {
                             final HtmlDialog packet = new HtmlDialog(getObjectId());
                             packet.setFile(member, "data/html/undergroundColiseum/wrongLevel.htm");
                             packet.replace("%name%", member.getName());
-                            player.showHtml(packet);
+                            DialogWindows.show(player, packet);
                             return;
                         }
 
@@ -135,7 +136,7 @@ public class UCManager extends Folk {
                             final HtmlDialog packet = new HtmlDialog(getObjectId());
                             packet.setFile(member, "data/html/undergroundColiseum/wrongLevel.htm");
                             packet.replace("%name%", member.getName());
-                            player.showHtml(packet);
+                            DialogWindows.show(player, packet);
                             return;
                         }
 
@@ -146,14 +147,14 @@ public class UCManager extends Folk {
                 if (realCount < UndergroundColiseumConfig.UC_PARTY_SIZE) {
                     final HtmlDialog packet = new HtmlDialog(getObjectId());
                     packet.setFile(player, "data/html/undergroundColiseum/notEnoughMembers.htm");
-                    player.showHtml(packet);
+                    DialogWindows.show(player, packet);
                     return;
                 }
 
                 if (arena.getWaitingCount() >= 5) {
                     final HtmlDialog packet = new HtmlDialog(getObjectId());
                     packet.setFile(player, "data/html/undergroundColiseum/arenaFull.htm");
-                    player.showHtml(packet);
+                    DialogWindows.show(player, packet);
                     return;
                 }
 
@@ -162,7 +163,7 @@ public class UCManager extends Folk {
                 waiting.setParty(true);
                 waiting.hasRegisterdNow();
                 html.setFile(player, "data/html/undergroundColiseum/registered.htm");
-                player.showHtml(html);
+                DialogWindows.show(player, html);
                 if ((arena.getWaitingCount() >= 2) && !arena.isBattleNow()) {
                     arena.runTaskNow();
                 }
@@ -183,7 +184,7 @@ public class UCManager extends Folk {
                 waiting.clean();
                 waiting.getBaseArena().removeWaiting(waiting);
                 packet.setFile(player, "data/html/undergroundColiseum/registrantionCanceled.htm");
-                player.showHtml(packet);
+                DialogWindows.show(player, packet);
             }
         } else if (actualCommand.equalsIgnoreCase("bestTeam")) {
             final int val = Integer.parseInt(token.nextToken());
@@ -194,11 +195,11 @@ public class UCManager extends Folk {
                 packet.setFile(player, "data/html/undergroundColiseum/bestTeam.htm");
                 packet.replace("%name%", bestTeam.getLeaderName());
                 packet.replace("%best%", String.valueOf(bestTeam.getWins()));
-                player.showHtml(packet);
+                DialogWindows.show(player, packet);
             } else {
                 final HtmlDialog packet = new HtmlDialog(getObjectId());
                 packet.setFile(player, "data/html/undergroundColiseum/view-most-wins.htm");
-                player.showHtml(packet);
+                DialogWindows.show(player, packet);
             }
         } else if (actualCommand.equalsIgnoreCase("listTeams")) {
             final int val = Integer.parseInt(token.nextToken());
@@ -239,7 +240,7 @@ public class UCManager extends Folk {
             }
 
             packet.replace("%list%", list);
-            player.showHtml(packet);
+            DialogWindows.show(player, packet);
         } else {
             super.onBypassFeedback(player, command);
         }

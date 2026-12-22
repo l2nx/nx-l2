@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.holders.npc.BuffSkillHolder;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -350,7 +351,7 @@ public class SchemeBuffer extends Npc {
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, getHtmlPath(getId(), 0));
         html.replace("%objectId%", getObjectId());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     private void showGiveBuffsWindow(Player player) {
@@ -405,7 +406,7 @@ public class SchemeBuffer extends Npc {
         html.replace("%schemes%", htmlBuilder.toString());
         html.replace("%max_schemes%", SchemeBufferConfig.BUFFER_MAX_SCHEMES);
         html.replace("%objectId%", getObjectId());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     private void showEditSchemeWindow(Player player, String groupType, String schemeName, int page) {
@@ -421,7 +422,7 @@ public class SchemeBuffer extends Npc {
         html.replace("%typesframe%", getTypesFrame(groupType, schemeName));
         html.replace("%skilllistframe%", getGroupSkillList(player, groupType, schemeName, page));
         html.replace("%objectId%", getObjectId());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     private void showManualWindow(Player player, String category, int pageValue, String targetType) {
@@ -604,7 +605,7 @@ public class SchemeBuffer extends Npc {
         html.replace("%category%", category);
         html.replace("%skills%", htmlBuilder.toString());
         html.replace("%objectId%", getObjectId());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
     }
 
     private void applyAutoBuff(Player player, String targetType) {

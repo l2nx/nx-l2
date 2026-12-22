@@ -76,6 +76,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
@@ -651,7 +652,7 @@ public class Npc extends Creature {
             html.replace("%busymessage%", busyMessage);
             html.replace("%npcname%", getName());
             html.replace("%playername%", player.getName());
-            player.showHtml(html);
+            DialogWindows.show(player, html);
             return false;
         }
         return true;
@@ -729,7 +730,8 @@ public class Npc extends Creature {
 
     public void insertObjectIdAndShowChatWindow(Player player, String content) {
         WorldPartition.assertOwner();
-        player.showHtml(new HtmlDialog(getObjectId(), content.replaceAll("%objectId%", String.valueOf(getObjectId()))));
+        DialogWindows.show(
+                player, new HtmlDialog(getObjectId(), content.replaceAll("%objectId%", String.valueOf(getObjectId()))));
     }
 
     /** Resolves {@code data/html/default/<npcId>[-<page>].htm}, else {@code data/html/npcdefault.htm}. */
@@ -990,7 +992,7 @@ public class Npc extends Creature {
         html.replace("%npcname%", String.valueOf(getName()));
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%festivalMins%", SevenSignsFestival.getInstance().getTimeToNextFestivalStr());
-        player.showHtml(html);
+        DialogWindows.show(player, html);
 
         player.sendPacket(ActionFailed.STATIC_PACKET);
     }
@@ -1000,7 +1002,7 @@ public class Npc extends Creature {
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.showHtml(html);
+        DialogWindows.show(player, html);
 
         player.sendPacket(ActionFailed.STATIC_PACKET);
     }
@@ -1309,7 +1311,7 @@ public class Npc extends Creature {
             noTeachMsg.replace("%objectId%", String.valueOf(getObjectId()));
         }
 
-        player.showHtml(noTeachMsg);
+        DialogWindows.show(player, noTeachMsg);
     }
 
     public Npc scheduleDespawn(long delay) {

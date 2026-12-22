@@ -522,7 +522,7 @@ class PlayerTest {
                     .when(port)
                     .emit(dialog.shown());
 
-            WorldLoopExtension.runInPass(() -> player.showHtml(dialog));
+            WorldLoopExtension.runInPass(() -> DialogWindows.show(player, dialog));
 
             assertThat(offeredAtOpening)
                     .singleElement()
@@ -533,8 +533,8 @@ class PlayerTest {
         @Test
         void showHtml_shouldDropTheActionsOfTheDialogItReplaces() {
             final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
-                player.showHtml(new HtmlDialog("<a action=\"bypass -h buy 1\">Buy</a>"));
-                player.showHtml(new HtmlDialog("nothing to click"));
+                DialogWindows.show(player, new HtmlDialog("<a action=\"bypass -h buy 1\">Buy</a>"));
+                DialogWindows.show(player, new HtmlDialog("nothing to click"));
                 return DialogWindows.follow(player, "buy 1");
             });
 
@@ -547,7 +547,7 @@ class PlayerTest {
             dialog.refuseActions();
 
             final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
-                player.showHtml(dialog);
+                DialogWindows.show(player, dialog);
                 return DialogWindows.follow(player, "buy 1");
             });
 
@@ -558,8 +558,10 @@ class PlayerTest {
         @Test
         void showHtml_shouldSkipALinkItRefuses_andAllowTheNext() {
             final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
-                player.showHtml(new HtmlDialog(
-                        "<a action=\"link \">x</a><a action=\"link ../up.htm\">x</a><a action=\"link ok.htm\">x</a>"));
+                DialogWindows.show(
+                        player,
+                        new HtmlDialog(
+                                "<a action=\"link \">x</a><a action=\"link ../up.htm\">x</a><a action=\"link ok.htm\">x</a>"));
                 return DialogWindows.follow(player, "link ok.htm");
             });
 
@@ -569,8 +571,8 @@ class PlayerTest {
         @Test
         void closeTutorialHtml_shouldDropItsActionsAndCloseTheWindow() {
             final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
-                player.showHtml(HtmlDialog.tutorial("<a action=\"link tutorial_close\">Close</a>"));
-                player.closeTutorialHtml();
+                DialogWindows.show(player, HtmlDialog.tutorial("<a action=\"link tutorial_close\">Close</a>"));
+                DialogWindows.closeTutorial(player);
                 return DialogWindows.follow(player, "link tutorial_close");
             });
 

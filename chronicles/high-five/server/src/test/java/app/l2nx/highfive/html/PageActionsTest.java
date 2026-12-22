@@ -93,7 +93,8 @@ class PageActionsTest {
     @Test
     void aPage_shouldTakeTheInputApart_whenThePlayerTypesIntoItsLink() {
         final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
-            player.showHtml(new HtmlDialog(7, "<a action=\"bypass -h Script Vault withdraw $amount\">Take</a>"));
+            DialogWindows.show(
+                    player, new HtmlDialog(7, "<a action=\"bypass -h Script Vault withdraw $amount\">Take</a>"));
             return DialogWindows.follow(player, "Script Vault withdraw -5");
         });
 
@@ -125,7 +126,7 @@ class PageActionsTest {
         dialog.replace("%list%", "x".repeat(17_200));
 
         final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
-            player.showHtml(dialog);
+            DialogWindows.show(player, dialog);
             return DialogWindows.follow(player, "Chat 1");
         });
 
@@ -144,7 +145,7 @@ class PageActionsTest {
             })
     void aPage_shouldKeepAnAdminCommandAsTheClientSentIt(String offered, String sent) {
         final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
-            player.showHtml(new HtmlDialog("<a action=\"bypass " + offered + "\">"));
+            DialogWindows.show(player, new HtmlDialog("<a action=\"bypass " + offered + "\">"));
             return DialogWindows.follow(player, sent);
         });
 
