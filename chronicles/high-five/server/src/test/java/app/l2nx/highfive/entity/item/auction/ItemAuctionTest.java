@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -58,6 +59,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ItemAuctionTest {
@@ -74,8 +76,11 @@ class ItemAuctionTest {
     private final Player first = player(0x7ffe_3001);
     private final Player second = player(0x7ffe_3002);
 
+    private final long maxAdena = PlayerConfig.MAX_ADENA;
+
     @BeforeEach
     void bindManager() {
+        PlayerConfig.MAX_ADENA = 1_000_000;
         new ItemAuctionManager(repository, mock(BackgroundQueries.class));
         when(item.createNewItemInstance()).thenReturn(mock(Item.class));
         when(item.getAuctionInitBid()).thenReturn(INIT_BID);
@@ -88,6 +93,7 @@ class ItemAuctionTest {
 
     @AfterEach
     void releaseTheItems() {
+        PlayerConfig.MAX_ADENA = maxAdena;
         WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }

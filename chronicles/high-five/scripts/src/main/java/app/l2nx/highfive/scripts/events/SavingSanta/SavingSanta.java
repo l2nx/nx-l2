@@ -78,9 +78,8 @@ public class SavingSanta extends LongTimeEvent {
     // Use Santa's Helpers Auto Buff?
     private static boolean SANTAS_HELPER_AUTOBUFF = false;
 
-    private static final ItemHolder[] TREE_REQUIRED_ITEMS = {
-        new ItemHolder(5556, 4), new ItemHolder(5557, 4), new ItemHolder(5558, 10), new ItemHolder(5559, 1)
-    };
+    private static final List<ItemHolder> TREE_REQUIRED_ITEMS = List.of(
+            new ItemHolder(5556, 4), new ItemHolder(5557, 4), new ItemHolder(5558, 10), new ItemHolder(5559, 1));
 
     // @formatter:off
     private static final int SANTA_TRAINEE_ID = 31863;
