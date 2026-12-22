@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
@@ -54,6 +55,16 @@ public class RequestAnswerJoinParty extends ClientPacket {
             return;
         }
 
+        // Everybody in the party fights, and who fights in a duel cannot be killed: nobody joins one.
+        if ((response == 1) && (Duels.isEngaged(requestor) || Duels.isEngaged(player))) {
+            final SystemMessage sm =
+                    new SystemMessage(SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_ALREADY_ENGAGED_IN_A_DUEL);
+            sm.addString((Duels.isEngaged(requestor) ? requestor : player).getName());
+            player.sendPacket(sm);
+            requestor.sendPacket(sm);
+            response = 0;
+        }
+
         requestor.sendPacket(new JoinParty(response));
 
         switch (response) {
@@ -77,7 +88,7 @@ public class RequestAnswerJoinParty extends ClientPacket {
                         final SystemMessage sm = new SystemMessage(SystemMessageId.THE_PARTY_IS_FULL);
                         player.sendPacket(sm);
                         requestor.sendPacket(sm);
-                        return;
+                        break;
                     }
 
                     player.joinParty(requestor.getParty());
