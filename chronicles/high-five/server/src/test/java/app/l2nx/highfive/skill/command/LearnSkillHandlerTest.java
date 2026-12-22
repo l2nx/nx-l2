@@ -36,9 +36,11 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.skill.SkillLearning;
+import app.l2nx.highfive.skill.SkillTaught;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -167,6 +169,15 @@ class LearnSkillHandlerTest {
 
             verify(player).addSkill(skill, true);
             verify(learning).show(player, kind);
+        }
+
+        @Test
+        void handle_shouldPublishThatTheSkillIsTaught() {
+            try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
+                learn(SkillTreeKind.CLASS, null);
+
+                events.verify(() -> DomainEvents.publish(new SkillTaught(player, skill)));
+            }
         }
 
         @Test
