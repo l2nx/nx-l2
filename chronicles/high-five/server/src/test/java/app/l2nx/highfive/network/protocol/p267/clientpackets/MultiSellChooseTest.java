@@ -9,8 +9,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
@@ -21,6 +23,8 @@ import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.MultisellData;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -35,6 +39,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.shop.MultisellWindows;
 import app.l2nx.highfive.util.FloodProtectors;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
@@ -53,6 +58,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
@@ -67,11 +73,15 @@ class MultiSellChooseTest {
     private static final int TOKEN_ID = 20_000_060;
     private static final int TOKEN_OBJECT_ID = 268_435_600;
     private static final int CLAN_ID = 268_435_601;
+    private static final int NPC_HANDLE = 268_435_603;
+    private static final int NPC_ID = 30_001;
 
-    private final Player player = mock(Player.class);
+    private final Player player = WorldTestObjects.player(268_435_602);
     private final GameClient client = mock(GameClient.class);
     private final Castle castle = mock(Castle.class);
     private final Entry entry = mock(Entry.class);
+    private final PreparedListContainer list = mock(PreparedListContainer.class);
+    private final Npc npc = mock(Npc.class);
     private final List<String> actual = new ArrayList<>();
     private long amountLimit;
 
@@ -85,15 +95,12 @@ class MultiSellChooseTest {
         when(entry.getEntryId()).thenReturn(ENTRY_ID);
         when(entry.isStackable()).thenReturn(true);
         when(entry.getProducts()).thenReturn(List.of());
-        final PreparedListContainer list = mock(PreparedListContainer.class);
         when(list.getListId()).thenReturn(LIST_ID);
         when(list.isNpcAllowed(-1)).thenReturn(true);
         when(list.getEntries()).thenReturn(List.of(entry));
-        when(player.getMultiSell()).thenReturn(list);
-
-        final Npc npc = mock(Npc.class);
+        when(list.getNpcObjectId()).thenReturn(NPC_HANDLE);
         when(npc.getCastle()).thenReturn(castle);
-        when(player.getLastFolkNPC()).thenReturn(npc);
+        WorldLoopExtension.runInPass(() -> MultisellWindows.open(player, list));
         final Item held = mock(Item.class);
         when(held.isStackable()).thenReturn(true);
         when(held.getObjectId()).thenReturn(TOKEN_OBJECT_ID);
@@ -191,6 +198,38 @@ class MultiSellChooseTest {
         }
     }
 
+    @Nested
+    class Reach {
+        @BeforeEach
+        void theListBelongsToOneNpc() {
+            final List<Ingredient> ingredients = List.of(ingredient(TOKEN_ID, 5));
+            when(entry.getIngredients()).thenReturn(ingredients);
+            when(player.destroyItem(eq(ItemProcessType.FEE), eq(TOKEN_OBJECT_ID), eq(5L), any(), anyBoolean()))
+                    .thenAnswer(_ -> actual.add("ingredients taken"));
+            when(list.isNpcAllowed(-1)).thenReturn(false);
+            when(list.isNpcAllowed(NPC_ID)).thenReturn(true);
+            when(npc.getId()).thenReturn(NPC_ID);
+        }
+
+        @Test
+        void run_shouldExchange_whileTheNpcThatOpenedTheWindowIsNear() {
+            when(player.isInsideRadius3D(npc, Npc.INTERACTION_DISTANCE)).thenReturn(true);
+
+            WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
+
+            assertThat(actual).containsExactly("ingredients taken");
+        }
+
+        @Test
+        void run_shouldCloseTheWindow_whenTheNpcThatOpenedItIsFar() {
+            WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
+
+            assertThat(actual).isEmpty();
+            assertThat(WorldLoopExtension.<PreparedListContainer>callInPass(() -> MultisellWindows.listOf(player)))
+                    .isNull();
+        }
+    }
+
     private record Character(UUID id, List<AggregatePart<?, ?>> parts) implements Aggregate {
         @Override
         public String type() {
@@ -236,6 +275,9 @@ class MultiSellChooseTest {
         } finally {
             frame.release();
         }
-        packet.run();
+        try (MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
+            world.when(() -> World.findObject(NPC_HANDLE)).thenReturn(npc);
+            packet.run();
+        }
     }
 }

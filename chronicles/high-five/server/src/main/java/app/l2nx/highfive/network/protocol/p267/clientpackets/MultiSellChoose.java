@@ -40,6 +40,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.shop.MultisellWindows;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -126,21 +127,20 @@ public class MultiSellChoose extends ClientPacket {
         }
 
         if ((amount < 1) || (amount > GeneralConfig.MULTISELL_AMOUNT_LIMIT)) {
-            player.setMultiSell(null);
+            MultisellWindows.close(player);
             return;
         }
 
-        final PreparedListContainer list = player.getMultiSell();
+        final PreparedListContainer list = MultisellWindows.listOf(player);
         if ((list == null) || (list.getListId() != listId)) {
-            player.setMultiSell(null);
+            MultisellWindows.close(player);
             return;
         }
 
-        final Npc npc = player.getLastFolkNPC();
+        final Npc npc = MultisellWindows.npcOf(player);
         if (!list.isNpcAllowed(-1)) {
             if ((npc == null) //
                     || !list.isNpcAllowed(npc.getId()) //
-                    || !list.checkNpcObjectId(npc.getObjectId()) //
                     || (player.getInstanceId() != npc.getInstanceId()) //
                     || !player.isInsideRadius3D(npc, Npc.INTERACTION_DISTANCE)) {
                 if (player.isGM()) {
@@ -148,7 +148,7 @@ public class MultiSellChoose extends ClientPacket {
                             + " is restricted. Under current conditions cannot be used. Only GMs are allowed"
                             + " to use it.");
                 } else {
-                    player.setMultiSell(null);
+                    MultisellWindows.close(player);
                     return;
                 }
             }
@@ -162,7 +162,7 @@ public class MultiSellChoose extends ClientPacket {
                             player.getName(),
                             listId,
                             entryId);
-                    player.setMultiSell(null);
+                    MultisellWindows.close(player);
                     return;
                 }
 
@@ -285,19 +285,9 @@ public class MultiSellChoose extends ClientPacket {
                                     player.getName(),
                                     listId,
                                     entryId);
-                            player.setMultiSell(null);
+                            MultisellWindows.close(player);
                             return;
                         }
-
-                        // if (itemToTake.isEquipped())
-                        // {
-                        // this is a cheat, transaction will be aborted and if any items already taken will not be
-                        // returned back to inventory!
-                        // LOGGER.severe("Character: " + player.getName() + " is trying to cheat in multisell,
-                        // exchanging equipped item, merchatnt id:" + merchant.getNpcId());
-                        // player.setMultiSell(null);
-                        // return;
-                        // }
 
                         if (PlayerConfig.ALT_BLACKSMITH_USE_RECIPES || !e.getMaintainIngredient()) {
                             // if it's a stackable item, just reduce the amount from the first (only) instance that is
@@ -309,7 +299,7 @@ public class MultiSellChoose extends ClientPacket {
                                         (e.getItemCount() * amount),
                                         player.getTarget(),
                                         true)) {
-                                    player.setMultiSell(null);
+                                    MultisellWindows.close(player);
                                     return;
                                 }
                             } else {
@@ -343,7 +333,7 @@ public class MultiSellChoose extends ClientPacket {
                                                 1,
                                                 player.getTarget(),
                                                 true)) {
-                                            player.setMultiSell(null);
+                                            MultisellWindows.close(player);
                                             return;
                                         }
                                     }
@@ -423,7 +413,7 @@ public class MultiSellChoose extends ClientPacket {
                                                 1,
                                                 player.getTarget(),
                                                 true)) {
-                                            player.setMultiSell(null);
+                                            MultisellWindows.close(player);
                                             return;
                                         }
                                     }

@@ -36,6 +36,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MultiSellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.shop.MultisellWindows;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.HashMap;
@@ -288,7 +289,7 @@ public class MultisellData implements IXmlReader {
             player.sendPacket(new MultiSellList(list, index));
             index += PAGE_SIZE;
         } while (index < list.getEntries().size());
-        player.setMultiSell(list);
+        MultisellWindows.open(player, list);
     }
 
     public void separateAndSend(int listId, Player player, Npc npc, boolean inventoryOnly) {

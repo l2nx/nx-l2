@@ -247,7 +247,6 @@ import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.mechanics.fishing.FishGroup;
 import app.l2nx.highfive.mechanics.fishing.Fishing;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
-import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -655,8 +654,6 @@ public class Player extends Playable {
 
     private TradeList sellList;
     private TradeList buyList;
-
-    private PreparedListContainer multiSell = null;
 
     /** Bitmask used to keep track of one-time/newbie quest rewards */
     private int newbie;
@@ -1402,16 +1399,6 @@ public class Player extends Playable {
     public String getStoreName() {
         WorldPartition.assertOwner();
         return storeName;
-    }
-
-    public PreparedListContainer getMultiSell() {
-        WorldPartition.assertOwner();
-        return multiSell;
-    }
-
-    public void setMultiSell(PreparedListContainer multiSell) {
-        WorldPartition.assertOwner();
-        this.multiSell = multiSell;
     }
 
     public void setNewbie(int newbie) {

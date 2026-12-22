@@ -27,8 +27,11 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import java.util.ArrayList;
 import java.util.Collection;
+import lombok.Getter;
 
 public class PreparedListContainer extends ListContainer {
+    /** The NPC that offers the list, 0 for none. */
+    @Getter
     private int npcObjectId = 0;
 
     public PreparedListContainer(ListContainer template, boolean inventoryOnly, Player player, Npc npc) {
@@ -77,9 +80,5 @@ public class PreparedListContainer extends ListContainer {
         }
 
         npcsAllowed = template.npcsAllowed;
-    }
-
-    public boolean checkNpcObjectId(int npcObjectId) {
-        return (this.npcObjectId == 0) || (this.npcObjectId == npcObjectId);
     }
 }
