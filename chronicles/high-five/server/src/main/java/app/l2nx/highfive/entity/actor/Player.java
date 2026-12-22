@@ -1712,7 +1712,11 @@ public class Player extends Playable {
         }
 
         super.setKarma(karma);
-        broadcastKarma();
+        final StatusUpdate su = new StatusUpdate(this);
+        su.addAttribute(StatusUpdate.KARMA, getKarma());
+        sendPacket(su);
+
+        RelationUpdates.tellViewers(this);
     }
 
     public int getWeightPenalty() {
@@ -3613,15 +3617,6 @@ public class Player extends Playable {
                             50,
                             TimeUnit.MILLISECONDS);
         }
-    }
-
-    public void broadcastKarma() {
-        WorldPartition.assertOwner();
-        final StatusUpdate su = new StatusUpdate(this);
-        su.addAttribute(StatusUpdate.KARMA, getKarma());
-        sendPacket(su);
-
-        RelationUpdates.tellViewers(this);
     }
 
     /** Whether it is in the game, with a client or without; the last saves of a server that stops say that it is not. */
@@ -7143,29 +7138,43 @@ public class Player extends Playable {
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        if (isInBoat() && vehicle.isWith(this)) {
+        showTo(List.of(player));
+    }
+
+    /** All viewers get the same frame: who teleports into a crowd is new to thousands at once. */
+    public void showTo(List<Player> viewers) {
+        WorldPartition.assertOwner();
+        final boolean inBoat = isInBoat() && vehicle.isWith(this);
+        if (inBoat) {
             setXYZ(getBoat().getLocation());
-            player.tell(PlayerShown.of(this));
-            player.sendPacket(new GetOnVehicle(getObjectId(), getBoat().getObjectId(), inVehiclePosition));
         } else if (isInAirShip()) {
             setXYZ(getAirShip().getLocation());
-            player.tell(PlayerShown.of(this));
-            player.sendPacket(new ExGetOnAirShip(this, getAirShip()));
-        } else {
-            player.tell(PlayerShown.of(this));
+        }
+        // The way here, to its vehicle too, may have taken it out of a view.
+        final List<Player> seeing = new ArrayList<>(viewers);
+        seeing.removeIf(viewer -> !viewer.clientView().contains(this));
+        if (seeing.isEmpty()) {
+            return;
         }
 
-        RelationUpdates.tellIfChanged(this, player);
+        Replication.tell(seeing, PlayerShown.of(this));
+        if (inBoat) {
+            new GetOnVehicle(getObjectId(), getBoat().getObjectId(), inVehiclePosition).sendToAll(seeing);
+        } else if (isInAirShip()) {
+            new ExGetOnAirShip(this, getAirShip()).sendToAll(seeing);
+        }
+
+        seeing.forEach(viewer -> RelationUpdates.tellIfChanged(this, viewer));
 
         if (PrivateStores.kindOf(this) == PrivateStoreType.MANUFACTURE) {
-            player.sendPacket(new RecipeShopMsg(this));
+            new RecipeShopMsg(this).sendToAll(seeing);
         } else {
-            StoreWindows.showSign(this, player);
+            StoreWindows.showSign(this, seeing);
         }
 
         // Required for showing mount transformations to players that just entered the game.
         if (isTransformed()) {
-            player.tell(PlayerShown.of(this));
+            Replication.tell(seeing, PlayerShown.of(this));
         }
     }
 

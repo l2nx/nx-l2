@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.ItemView;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.trade.view.BuyListEditorShown;
 import app.l2nx.highfive.trade.view.BuyListShown;
 import app.l2nx.highfive.trade.view.PricedItem;
@@ -110,10 +111,10 @@ public final class StoreWindows {
     }
 
     /** Nothing without a store, or while the owner still fills the list. */
-    public static void showSign(Player owner, Player viewer) {
+    public static void showSign(Player owner, List<Player> viewers) {
         final StoreSignShown sign = signOf(owner);
         if (sign != null) {
-            viewer.tell(sign);
+            Replication.tell(viewers, sign);
         }
     }
 

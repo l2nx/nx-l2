@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
@@ -315,12 +316,16 @@ public abstract class AbstractAI {
 
     public void describeStateToPlayer(Player player) {
         if (actor.isVisibleFor(player) && actor.isMoving()) {
-            if ((clientMovingToPawnOffset != 0) && isFollowing()) {
-                player.getPort().emit(MovementStarted.toward(actor, followTarget, clientMovingToPawnOffset));
-            } else {
-                player.getPort().emit(MovementStarted.of(actor));
-            }
+            player.getPort().emit(movementUnderWay());
         }
+    }
+
+    /** Only for one that moves. */
+    public MovementStarted movementUnderWay() {
+        WorldPartition.assertOwner();
+        return (clientMovingToPawnOffset != 0) && isFollowing()
+                ? MovementStarted.toward(actor, followTarget, clientMovingToPawnOffset)
+                : MovementStarted.of(actor);
     }
 
     public boolean isFollowing() {
