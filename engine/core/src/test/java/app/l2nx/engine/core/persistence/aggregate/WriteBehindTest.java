@@ -1299,6 +1299,28 @@ class WriteBehindTest {
         }
 
         @Test
+        void linkedMembers_shouldCountTheMembersOfEachTry() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            failing = true;
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            runPass();
+            runWrites();
+            failing = false;
+            tickAt(1_500);
+
+            assertThat(linkedMembers(false)).isEqualTo(2);
+            assertThat(linkedMembers(true)).isEqualTo(2);
+        }
+
+        private double linkedMembers(boolean repeated) {
+            return registry.get(WriteBehind.LINKED_MEMBERS)
+                    .tag(WriteBehind.REPEATED_TAG, Boolean.toString(repeated))
+                    .summary()
+                    .max();
+        }
+
+        @Test
         void unsavedAge_shouldCountAFailingGroup_withoutRegisteredMembers() {
             failing = true;
             writeBehind.link(List.of(), List.of(unheld));
