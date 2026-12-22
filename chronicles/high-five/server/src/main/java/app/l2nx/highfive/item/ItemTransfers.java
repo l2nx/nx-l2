@@ -1,0 +1,296 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.item;
+
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2LongMap;
+import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ReferenceLinkedOpenHashMap;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Items that change hands: all transfers of a deal or none. A reward is no deal, {@link Items#give} never refuses it.
+ * Everything is checked before the first item moves; there is no way back from an exception after that.
+ */
+public final class ItemTransfers {
+    private ItemTransfers() {}
+
+    /**
+     * @param from {@code null} for items that come into being
+     * @param to {@code null} for items that are used up
+     * @param item {@code null} for any of the template, the worn ones last
+     */
+    public record Transfer(ItemContainer from, ItemContainer to, Item item, int itemTemplateId, long count) {
+        public Transfer {
+            if ((count <= 0) || (from == to)) {
+                throw new IllegalArgumentException(
+                        "A transfer of " + count + " of the item " + itemTemplateId + " from " + from + " to " + to);
+            }
+        }
+
+        /** @param to {@code null} when the item is used up */
+        public static Transfer of(Item item, long count, ItemContainer from, ItemContainer to) {
+            return new Transfer(from, to, item, item.getId(), count);
+        }
+
+        public static Transfer take(int itemTemplateId, long count, ItemContainer from) {
+            return new Transfer(from, null, null, itemTemplateId, count);
+        }
+
+        public static Transfer give(int itemTemplateId, long count, ItemContainer to) {
+            return new Transfer(null, to, null, itemTemplateId, count);
+        }
+    }
+
+    /** Why a deal did not happen, with what the player reads about it. */
+    @RequiredArgsConstructor
+    public enum Refusal {
+        /** Too few, or held back by a letter or another transaction that is still being written. */
+        NOT_HELD(MessageKey.INCORRECT_ITEM_COUNT),
+        NO_SLOTS(MessageKey.YOUR_INVENTORY_IS_FULL),
+        TOO_HEAVY(MessageKey.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT),
+        ADENA_LIMIT(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+
+        private final MessageKey message;
+
+        public MessageKey message() {
+            return message;
+        }
+
+        /** @param tooFew what the player reads when it was the price that is missing */
+        public MessageKey message(MessageKey tooFew) {
+            return this == NOT_HELD ? tooFew : message;
+        }
+    }
+
+    /**
+     * Room is counted on the result of the whole deal: the last stack paid leaves its slot to what is bought. Adena needs
+     * no free slot.
+     *
+     * @return {@code null} when it is done
+     */
+    public static Refusal transfer(ItemProcessType process, List<Transfer> deal, Player actor, Object reference) {
+        WorldPartition.assertOwner();
+        final Reference2LongMap<Item> leaving = new Reference2LongLinkedOpenHashMap<>();
+        final List<Transfer> steps = steps(deal, leaving);
+        if (steps == null) {
+            return Refusal.NOT_HELD;
+        }
+
+        final Collection<Room> rooms = rooms(steps, leaving);
+        for (Room room : rooms) {
+            final Refusal refusal = room.refusal();
+            if (refusal != null) {
+                return refusal;
+            }
+        }
+        WorldPartition.writeBehind().move(() -> apply(process, steps, rooms, actor, reference));
+        return null;
+    }
+
+    /** The deal with an item in every take, {@code null} when something is missing. */
+    private static List<Transfer> steps(List<Transfer> deal, Reference2LongMap<Item> leaving) {
+        final List<Transfer> steps = new ArrayList<>(deal.size());
+        // The named items first, so that a take of any of a template leaves them alone.
+        for (Transfer transfer : deal) {
+            final Item item = transfer.item();
+            if (item == null) {
+                continue;
+            }
+
+            if ((transfer.from().getItemByObjectId(item.getObjectId()) != item)
+                    || ((item.getCount() - leaving.getLong(item)) < transfer.count())) {
+                return null;
+            }
+            leaving.mergeLong(item, transfer.count(), Long::sum);
+            steps.add(transfer);
+        }
+
+        for (Transfer transfer : deal) {
+            if (transfer.item() != null) {
+                continue;
+            }
+
+            if (transfer.from() == null) {
+                steps.add(transfer);
+                continue;
+            }
+
+            final Reference2LongMap<Item> before = new Reference2LongOpenHashMap<>(leaving);
+            if (transfer.from().planTake(transfer.itemTemplateId(), transfer.count(), true, leaving) > 0) {
+                return null;
+            }
+            for (Reference2LongMap.Entry<Item> planned : leaving.reference2LongEntrySet()) {
+                final long part = planned.getLongValue() - before.getLong(planned.getKey());
+                if (part > 0) {
+                    steps.add(Transfer.of(planned.getKey(), part, transfer.from(), transfer.to()));
+                }
+            }
+        }
+        return steps;
+    }
+
+    private static Collection<Room> rooms(List<Transfer> steps, Reference2LongMap<Item> leaving) {
+        final Map<ItemContainer, Room> rooms = new Reference2ReferenceLinkedOpenHashMap<>();
+        for (Transfer step : steps) {
+            final ItemTemplate template = ItemData.getInstance().getTemplate(step.itemTemplateId());
+            if (step.from() != null) {
+                rooms.computeIfAbsent(step.from(), Room::new).leaves(step, template, leaving);
+            }
+            if (step.to() != null) {
+                rooms.computeIfAbsent(step.to(), Room::new).comes(step, template, leaving);
+            }
+        }
+        return rooms.values();
+    }
+
+    /** What the deal changes in one container. The sums are exact: one that overflows fails before anything is done. */
+    @RequiredArgsConstructor
+    private static final class Room {
+        private final ItemContainer container;
+        private final IntSet newStacks = new IntOpenHashSet();
+        private final IntSet emptied = new IntOpenHashSet();
+        private long weight;
+        private long slots;
+        private long questSlots;
+        private long adena;
+
+        private void leaves(Transfer step, ItemTemplate template, Reference2LongMap<Item> leaving) {
+            final Item item = step.item();
+            count(template, -step.count());
+            if ((template.getId() != Inventory.ADENA_ID)
+                    && (leaving.getLong(item) == item.getCount())
+                    && emptied.add(item.getObjectId())) {
+                occupy(template, -1);
+            }
+        }
+
+        private void comes(Transfer step, ItemTemplate template, Reference2LongMap<Item> leaving) {
+            count(template, step.count());
+            if (template.getId() == Inventory.ADENA_ID) {
+                return;
+            }
+
+            if (!template.isStackable()) {
+                occupy(template, step.count());
+                return;
+            }
+
+            final Item stack = container.getItemByItemIdIncludingPending(template.getId());
+            final boolean merges = (stack != null) && (leaving.getLong(stack) < stack.getCount());
+            if (!merges && newStacks.add(template.getId())) {
+                occupy(template, 1);
+            }
+        }
+
+        private void count(ItemTemplate template, long count) {
+            weight = Math.addExact(weight, Math.multiplyExact(count, (long) template.getWeight()));
+            if (template.getId() == Inventory.ADENA_ID) {
+                adena = Math.addExact(adena, count);
+            }
+        }
+
+        private void occupy(ItemTemplate template, long count) {
+            if (template.isQuestItem()) {
+                questSlots = Math.addExact(questSlots, count);
+            } else {
+                slots = Math.addExact(slots, count);
+            }
+        }
+
+        // What gets no worse is let through: a player above a limit may still trade down.
+        private Refusal refusal() {
+            if (!container.hasRoomForAdena(adena)) {
+                return Refusal.ADENA_LIMIT;
+            }
+            if ((weight > 0) && !container.validateWeight(weight)) {
+                return Refusal.TOO_HEAVY;
+            }
+            return container.hasSlots(spendsAllAdena() ? slots - 1 : slots, questSlots) ? null : Refusal.NO_SLOTS;
+        }
+
+        private boolean spendsAllAdena() {
+            final Item held = container.getItemByItemIdIncludingPending(Inventory.ADENA_ID);
+            return (held != null) && ((held.getCount() + adena) == 0);
+        }
+    }
+
+    private static void apply(
+            ItemProcessType process, List<Transfer> steps, Collection<Room> rooms, Player actor, Object reference) {
+        for (Transfer step : steps) {
+            if (step.itemTemplateId() == Inventory.ADENA_ID) {
+                continue;
+            }
+
+            if (step.item() == null) {
+                create(process, step, actor, reference);
+            } else {
+                leave(process, step, actor, reference);
+            }
+        }
+
+        // One change for each container, first where it gets less: a stack is cut at the limit, also on the way.
+        for (Room room : rooms) {
+            if (room.adena < 0) {
+                done(room.container.destroyItemByItemId(process, Inventory.ADENA_ID, -room.adena, actor, reference));
+            }
+        }
+        for (Room room : rooms) {
+            if (room.adena > 0) {
+                room.container.addItem(process, Inventory.ADENA_ID, room.adena, actor, reference);
+            }
+        }
+    }
+
+    private static void create(ItemProcessType process, Transfer step, Player actor, Object reference) {
+        if (ItemData.getInstance().getTemplate(step.itemTemplateId()).isStackable()) {
+            step.to().addItem(process, step.itemTemplateId(), step.count(), actor, reference);
+            return;
+        }
+
+        // One by one: without MultipleItemDrop the container makes a single one of any count.
+        for (long i = 0; i < step.count(); i++) {
+            step.to().addItem(process, step.itemTemplateId(), 1, actor, reference);
+        }
+    }
+
+    private static void leave(ItemProcessType process, Transfer step, Player actor, Object reference) {
+        final Item item = step.item();
+        if (item.isEquipped()
+                && (step.count() == item.getCount())
+                && (step.from() instanceof PlayerInventory inventory)) {
+            inventory.takeOff(item);
+            // The client leaves a used up item in the paperdoll.
+            inventory.show(false);
+        }
+        done(
+                step.to() == null
+                        ? step.from().destroyItem(process, item, step.count(), actor, reference)
+                        : step.from()
+                                .transferItem(process, item.getObjectId(), step.count(), step.to(), actor, reference));
+    }
+
+    private static void done(Item item) {
+        if (item == null) {
+            throw new IllegalStateException("A container refused a planned transfer");
+        }
+    }
+}

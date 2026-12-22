@@ -2977,40 +2977,6 @@ public class Player extends Playable {
         return newItem;
     }
 
-    /** Validates slots and weight limit before exchanging, which separate add and destroy calls do not. */
-    public boolean exchangeItemsById(
-            ItemProcessType process,
-            WorldObject reference,
-            int coinId,
-            long cost,
-            int rewardId,
-            long count,
-            boolean sendMessage) {
-        WorldPartition.assertOwner();
-        if (!inventory.validateCapacityByItemId(rewardId, count)) {
-            if (sendMessage) {
-                sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
-            }
-
-            return false;
-        }
-
-        if (!inventory.validateWeightByItemId(rewardId, count)) {
-            if (sendMessage) {
-                sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
-            }
-
-            return false;
-        }
-
-        if (destroyItemByItemId(process, coinId, cost, reference, sendMessage)) {
-            addItem(process, rewardId, count, reference, sendMessage);
-            return true;
-        }
-
-        return false;
-    }
-
     public boolean dropItem(
             ItemProcessType process, Item item, WorldObject reference, boolean sendMessage, boolean protectItem) {
         WorldPartition.assertOwner();

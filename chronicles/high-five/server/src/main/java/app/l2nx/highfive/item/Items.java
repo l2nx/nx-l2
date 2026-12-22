@@ -35,12 +35,16 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
@@ -101,7 +105,7 @@ public class Items {
         if (template == null) {
             return null;
         }
-        return add(player, itemId, template.isQuestItem() ? atQuestItemRate(count) : count);
+        return add(player, itemId, atRate(template, count));
     }
 
     /** Gives with the sound of a quest item found. */
@@ -144,6 +148,10 @@ public class Items {
         return count > 1
                 ? MessageShown.of(MessageKey.ITEMS_EARNED, item, number)
                 : MessageShown.of(MessageKey.ITEM_EARNED, item);
+    }
+
+    private static long atRate(ItemTemplate template, long count) {
+        return template.isQuestItem() ? atQuestItemRate(count) : count;
     }
 
     private static long atQuestItemRate(long count) {
@@ -283,20 +291,45 @@ public class Items {
     }
 
     /**
-     * Gives the goods when the whole cost was taken, and nothing otherwise.
+     * Gives the goods for the whole cost, or does nothing. A player without room for them reads why; what they see when
+     * they cannot pay is up to the script.
      *
-     * @return whether the player could pay
+     * @return whether it happened
      */
     public boolean exchange(Player player, ItemHolder cost, ItemHolder... goods) {
         return exchange(player, cost, List.of(goods));
     }
 
     public boolean exchange(Player player, ItemHolder cost, List<ItemHolder> goods) {
-        if (!take(player, cost.getId(), cost.getCount())) {
+        final PlayerInventory inventory = player.getInventory();
+        final List<Transfer> deal = new ArrayList<>(goods.size() + 1);
+        deal.add(Transfer.take(cost.getId(), cost.getCount(), inventory));
+        for (ItemHolder item : goods) {
+            final long count = atRate(ItemData.getInstance().getTemplate(item.getId()), item.getCount());
+            if (count > 0) {
+                deal.add(Transfer.give(item.getId(), count, inventory));
+            }
+        }
+
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.QUEST, deal, player, player.getTarget());
+        if (refusal != null) {
+            if (refusal != Refusal.NOT_HELD) {
+                player.getPort().emit(MessageShown.of(refusal.message()));
+            }
             return false;
         }
 
-        goods.forEach(item -> give(player, item.getId(), item.getCount()));
+        player.getPort().emit(lost(cost.getId(), cost.getCount()));
+        for (Transfer given : deal.subList(1, deal.size())) {
+            player.getPort().emit(earned(given.itemTemplateId(), given.count()));
+        }
         return true;
+    }
+
+    private static MessageShown lost(int itemId, long count) {
+        final MessageParam item = new MessageParam.ItemTemplate(itemId);
+        return count > 1
+                ? MessageShown.of(MessageKey.S2_S1_HAS_DISAPPEARED, item, new MessageParam.Numeric(count))
+                : MessageShown.of(MessageKey.S1_HAS_DISAPPEARED, item);
     }
 }

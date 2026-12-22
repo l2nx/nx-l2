@@ -1,0 +1,121 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.item;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
+
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerRefund;
+import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.util.StatSet;
+import java.lang.reflect.Field;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.mockito.MockedStatic;
+
+/** Players with real inventories and the item templates of a test, for tests that move items. */
+public final class HeldItems implements AutoCloseable {
+    private final IdentityRegistry registry =
+            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
+    private final Map<Integer, EtcItem> templates = new HashMap<>();
+    private final List<Item> created = new ArrayList<>();
+    private final MockedStatic<ItemData> itemData;
+
+    public HeldItems() {
+        new IdManager(registry);
+        new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
+        final ItemData data = mock(ItemData.class, withSettings().stubOnly());
+        when(data.getTemplate(anyInt())).thenAnswer(call -> templates.get(call.<Integer>getArgument(0)));
+        itemData = mockStatic(ItemData.class, withSettings().stubOnly());
+        itemData.when(ItemData::getInstance).thenReturn(data);
+    }
+
+    public EtcItem template(int id, Object... stats) {
+        final Map<String, Object> values = new HashMap<>(Map.of("item_id", id, "name", "Item " + id));
+        for (int i = 0; i < stats.length; i += 2) {
+            values.put((String) stats[i], stats[i + 1]);
+        }
+        final EtcItem template = new EtcItem(new StatSet(values));
+        templates.put(id, template);
+        return template;
+    }
+
+    public Player player(int slots, int questSlots, int load) {
+        final Player player = mock(Player.class);
+        final PlayerInventory inventory = new PlayerInventory(player);
+        try {
+            // Final methods read the field.
+            final Field field = Player.class.getDeclaredField("inventory");
+            field.setAccessible(true);
+            field.set(player, inventory);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        final UUID characterId = EntityIds.next();
+        final int handle = registry.handleOf(characterId);
+        final PlayerRefund refund = new PlayerRefund(player);
+        final ClientPort port = mock(ClientPort.class);
+        when(player.getObjectId()).thenReturn(handle);
+        when(player.getInventory()).thenReturn(inventory);
+        when(player.getRefund()).thenReturn(refund);
+        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
+        when(player.getPort()).thenReturn(port);
+        when(player.changedState(any())).thenReturn(new ChangedState());
+        when(player.getInventoryLimit()).thenReturn(slots);
+        when(player.getWareHouseLimit()).thenReturn(slots);
+        when(player.getQuestInventoryLimit()).thenReturn(questSlots);
+        when(player.getMaxLoad()).thenReturn(load);
+        when(player.checkItemManipulation(anyInt(), anyLong(), anyString())).thenCallRealMethod();
+        return player;
+    }
+
+    public Item hold(ItemContainer container, EtcItem template, long count) {
+        final Item item = new Item(registry.handleOf(EntityIds.next()), template);
+        item.setCount(count);
+        World.addObject(item);
+        created.add(item);
+        return container.addItem(ItemProcessType.NONE, item, null, null);
+    }
+
+    /** On the world loop. */
+    public void forgetTheItems() {
+        created.forEach(World::removeObject);
+        created.clear();
+    }
+
+    @Override
+    public void close() {
+        itemData.close();
+    }
+}
