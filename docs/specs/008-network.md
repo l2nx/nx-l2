@@ -657,6 +657,9 @@ Scene and vitality, for `p557`: every event of the slices `message`, `vitality` 
 - **A turn of the camera, a sound of an object, a voice and the place and style of a line on the screen** have the layout of High Five. By no recorded session either.
 - **A line on the screen** follows the rule of an NPC's speech: the id of the client's string, or our English text where this client has another text under the id.
 
+Summons, for `p557`: `SummonShown` is `S_EX_PET_INFO` (FE:161), whose layout behind the opcode is that of the recorded `S_NPC_INFO`; `OwnSummonShown` is `S_PET_INFO`, the window of the owner; `OwnSummonLeft` is
+`S_PET_DELETE`. A stranger is told the HP as a share of 100. No recorded session has any of the three.
+
 Items on the ground, for `p557`: `GroundItemShown` is `S_SPAWN_ITEM`, `GroundItemFell` is `S_DROP_ITEM`, `GroundItemTaken` is `S_GET_ITEM`. The event carries the enchant and the
 augmentation of the item too; the High Five client has no field for them. No recorded session has any of the three.
 
