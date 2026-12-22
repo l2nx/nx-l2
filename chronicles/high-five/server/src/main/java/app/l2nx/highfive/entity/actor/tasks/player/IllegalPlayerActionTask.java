@@ -58,11 +58,6 @@ public class IllegalPlayerActionTask implements Runnable {
                 break;
             }
             case KICKBAN: {
-                if (!this.actor.isGM()) {
-                    this.actor.setAccessLevel(-1);
-                    this.actor.setAccountAccesslevel(-1);
-                }
-
                 this.actor.sendMessage("You are banned for illegal action, GM informed.");
                 break;
             }
@@ -98,8 +93,8 @@ public class IllegalPlayerActionTask implements Runnable {
                 case KICKBAN: {
                     PunishmentManager.getInstance()
                             .startPunishment(new PunishmentTask(
-                                    actor.getObjectId(),
-                                    PunishmentAffect.CHARACTER,
+                                    actor.getAccountId(),
+                                    PunishmentAffect.ACCOUNT,
                                     PunishmentType.BAN,
                                     ClockBridge.wallMillis() + (GeneralConfig.DEFAULT_PUNISH_PARAM * 1000),
                                     message,

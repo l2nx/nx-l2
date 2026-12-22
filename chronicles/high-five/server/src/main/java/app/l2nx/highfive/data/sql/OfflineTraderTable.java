@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
@@ -66,10 +67,15 @@ public class OfflineTraderTable {
 
     private final OfflineTradeRepository offlineTradeRepository;
     private final CharacterLoader characterLoader;
+    private final PunishmentManager punishments;
 
-    public OfflineTraderTable(OfflineTradeRepository offlineTradeRepository, CharacterLoader characterLoader) {
+    public OfflineTraderTable(
+            OfflineTradeRepository offlineTradeRepository,
+            CharacterLoader characterLoader,
+            PunishmentManager punishments) {
         this.offlineTradeRepository = offlineTradeRepository;
         this.characterLoader = characterLoader;
+        this.punishments = punishments;
         instance = this;
     }
 
@@ -98,6 +104,10 @@ public class OfflineTraderTable {
                             .read(trade.characterId())
                             .orElseThrow(() ->
                                     new IllegalStateException("Character " + trade.characterId() + " has no row"));
+                    if (isBanned(stored)) {
+                        continue;
+                    }
+
                     player = characterLoader.build(stored);
                     player.setOnlineStatus(true, false);
                     player.setOfflineStartTime(time);
@@ -185,6 +195,12 @@ public class OfflineTraderTable {
         } catch (DataAccessException e) {
             log.warn("Error while loading offline traders: ", e);
         }
+    }
+
+    private boolean isBanned(StoredCharacter stored) {
+        return (stored.character().accessLevel() < 0)
+                || punishments.isBanned(
+                        stored.character().accountId(), IdManager.getInstance().handleOf(stored.characterId()));
     }
 
     public static boolean isStoreKept(PrivateStoreType type) {

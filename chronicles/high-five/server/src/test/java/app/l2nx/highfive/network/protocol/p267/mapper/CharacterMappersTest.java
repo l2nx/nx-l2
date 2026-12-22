@@ -122,7 +122,7 @@ class CharacterMappersTest {
                             .plus(Duration.ofSeconds(90))
                             .toEpochMilli())
                     .build();
-            final CharacterSummary banned = summary().accessLevel(-1).build();
+            final CharacterSummary banned = summary().banned(true).build();
             final CharacterListShown event = CharacterListShown.builder()
                     .login("alice")
                     .playOk1(7)

@@ -5,26 +5,42 @@
 package app.l2nx.highfive.data.sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
+import app.l2nx.highfive.repository.offline.model.OfflineTrade;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -43,8 +59,41 @@ class OfflineTraderTableTest {
     private static final long STARTED_AT = 1_760_000_000_000L;
 
     private final OfflineTradeRepository trades = mock(OfflineTradeRepository.class);
-    private final OfflineTraderTable table = new OfflineTraderTable(trades, mock(CharacterLoader.class));
+    private final CharacterLoader loader = mock(CharacterLoader.class);
+    private final PunishmentManager punishments = mock(PunishmentManager.class);
+    private final OfflineTraderTable table = new OfflineTraderTable(trades, loader, punishments);
     private final Player trader = WorldTestObjects.player(1);
+
+    @Nested
+    class RestoreOfflineTraders {
+        @Test
+        void restoreOfflineTraders_shouldLeaveOutABannedOne() {
+            final IdentityRegistry registry =
+                    new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
+            new IdManager(registry);
+            final UUID characterId = EntityIds.next();
+            final UUID accountId = EntityIds.next();
+            final CharacterEntity character = mock(CharacterEntity.class);
+            when(character.accountId()).thenReturn(accountId);
+            final StoredCharacter stored = mock(StoredCharacter.class);
+            when(stored.characterId()).thenReturn(characterId);
+            when(stored.character()).thenReturn(character);
+            when(loader.read(characterId)).thenReturn(Optional.of(stored));
+            when(trades.findAll())
+                    .thenReturn(List.of(OfflineTrade.builder()
+                            .characterId(characterId)
+                            .startedAt(Instant.ofEpochMilli(STARTED_AT))
+                            .storeType(PrivateStoreType.SELL)
+                            .build()));
+            when(punishments.isBanned(accountId, registry.handleOf(characterId)))
+                    .thenReturn(true);
+
+            WorldLoopExtension.runInPass(table::restoreOfflineTraders);
+
+            verify(loader).read(characterId);
+            verify(loader, never()).build(any());
+        }
+    }
 
     @Nested
     class EnteredOfflineMode {

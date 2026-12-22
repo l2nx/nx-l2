@@ -47,9 +47,8 @@ public class BanHandler implements IPunishmentHandler {
         if ((client != null) && (client.getPlayer() == null)) {
             // At the character selection the account has no player yet.
             Disconnection.of(client).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
-        } else {
-            task.forEachOnlinePlayer(this::applyToPlayer);
         }
+        task.forEachOnlinePlayer(this::applyToPlayer);
     }
 
     @Override

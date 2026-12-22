@@ -5,14 +5,10 @@
 package app.l2nx.highfive.login;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -25,12 +21,8 @@ import app.l2nx.highfive.login.view.AuthenticationFailed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.SessionKey;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,9 +33,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.mockito.ArgumentCaptor;
-import org.springframework.dao.QueryTimeoutException;
-import org.springframework.scheduling.TaskScheduler;
 
 @ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -63,10 +52,7 @@ class LoginServiceTest {
     private final FakeLoginPort port = new FakeLoginPort();
     private final OnlineAccounts accounts = new OnlineAccounts();
     private final LoginCommandRepository commands = mock(LoginCommandRepository.class);
-    private final Deque<Runnable> executor = new ArrayDeque<>();
-    private final TaskScheduler scheduler = mock(TaskScheduler.class);
-    private final LoginService service = new LoginService(
-            port, accounts, new ServerListing(), commands, new BackgroundQueries(executor::add, scheduler));
+    private final LoginService service = new LoginService(port, accounts, new ServerListing(), commands);
     private final GameClient client = mock(GameClient.class);
 
     @Nested
@@ -304,38 +290,6 @@ class LoginServiceTest {
             WorldLoopExtension.runInPass(service::loadCommands);
 
             assertThat(port.getCalls()).containsExactly(Call.of("sendCommand", ban), Call.of("sendCommand", lift));
-        }
-    }
-
-    @Nested
-    class IssueCommand {
-        @Test
-        void issueCommand_shouldStoreTheCommandAgainAfterAPause_andSendItOnlyOnceStored_whenTheStoreFails() {
-            final UUID accountId = UUID.randomUUID();
-            when(scheduler.getClock()).thenReturn(Clock.fixed(ISSUED_AT, ZoneOffset.UTC));
-            when(commands.save(any()))
-                    .thenThrow(new QueryTimeoutException("refused by the test"))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            final LoginCommand issued = WorldLoopExtension.callInPass(() -> {
-                final LoginCommand command = service.accessLevel(accountId, -1);
-                service.issueCommand(command);
-                return command;
-            });
-            WorldLoopExtension.settle(executor);
-            assertThat(port.getCalls())
-                    .as("nothing goes out before it is stored")
-                    .isEmpty();
-            final ArgumentCaptor<Runnable> retry = ArgumentCaptor.captor();
-            verify(scheduler).schedule(retry.capture(), eq(ISSUED_AT.plusSeconds(1)));
-            retry.getValue().run();
-            WorldLoopExtension.settle(executor);
-
-            final ArgumentCaptor<LoginCommand> saved = ArgumentCaptor.captor();
-            verify(commands, times(2)).save(saved.capture());
-            final LoginCommand stored = saved.getAllValues().getLast();
-            assertThat(stored.toBuilder().commandId(null).build()).isEqualTo(issued);
-            assertThat(port.getCalls()).containsExactly(Call.of("sendCommand", stored));
         }
     }
 

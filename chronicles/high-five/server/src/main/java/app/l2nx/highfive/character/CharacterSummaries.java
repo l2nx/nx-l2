@@ -13,6 +13,9 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
+import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
@@ -36,6 +39,7 @@ public class CharacterSummaries {
             .build();
 
     private final IdentityRegistry registry;
+    private final PunishmentManager punishments;
 
     public CharacterSummary summarize(StoredCharacterSlot slot) {
         WorldPartition.assertOwner();
@@ -57,10 +61,13 @@ public class CharacterSummaries {
                 augmentationId = item.augmentation().augmentationId();
             }
         }
+        final int handle = registry.handleOf(row.id());
         final CharacterSummary.CharacterSummaryBuilder summary = CharacterSummary.builder()
-                .objectId(registry.handleOf(row.id()))
+                .objectId(handle)
                 .name(row.name())
                 .accessLevel(row.accessLevel())
+                .banned((row.accessLevel() < 0)
+                        || punishments.hasPunishment(handle, PunishmentAffect.CHARACTER, PunishmentType.BAN))
                 .level(row.level())
                 .exp(row.exp())
                 .sp(row.sp())

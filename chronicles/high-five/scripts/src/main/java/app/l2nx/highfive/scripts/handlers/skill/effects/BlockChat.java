@@ -20,13 +20,10 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
-import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
-import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
-import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
 
@@ -50,19 +47,7 @@ public class BlockChat extends AbstractEffect {
     }
 
     @Override
-    public void onExit(Creature effector, Creature effected, Skill skill) {
-        PunishmentManager.getInstance()
-                .stopInMemory(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.CHAT_BAN);
-    }
-
-    @Override
-    public void onStart(Creature effector, Creature effected, Skill skill) {
-        PunishmentManager.getInstance()
-                .startPunishment(PunishmentTask.inMemory(
-                        effected.getObjectId(),
-                        PunishmentAffect.CHARACTER,
-                        PunishmentType.CHAT_BAN,
-                        "Chat banned bot report",
-                        "system"));
+    public int getEffectFlags() {
+        return EffectFlag.CHAT_BLOCKED.getMask();
     }
 }

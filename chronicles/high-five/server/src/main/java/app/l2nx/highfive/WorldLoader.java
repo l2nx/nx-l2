@@ -386,8 +386,9 @@ public class WorldLoader {
             AntiFeedManager.getInstance().registerEvent(AntiFeedManager.OFFLINE_PLAY);
         }
 
-        PunishmentManager.getInstance().load();
+        // First: a command the punishments issue is dated after those still stored.
         LoginService.getInstance().loadCommands();
+        PunishmentManager.getInstance().load();
 
         log.info("Object ids in use: {}", IdManager.getInstance().getAllocatedIdCount());
 

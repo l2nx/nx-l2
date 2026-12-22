@@ -28,7 +28,6 @@ package app.l2nx.highfive.login;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.StartupPass;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.login.repository.LoginCommandRepository;
 import app.l2nx.highfive.login.system.OnlineAccounts;
@@ -56,21 +55,15 @@ public class LoginService {
     private final OnlineAccounts accounts;
     private final ServerListing listing;
     private final LoginCommandRepository commands;
-    private final BackgroundQueries queries;
     // World loop only: the issue time of the last command built or loaded, null before the first.
     private Instant lastIssuedAt;
 
     public LoginService(
-            LoginPort port,
-            OnlineAccounts accounts,
-            ServerListing listing,
-            LoginCommandRepository commands,
-            BackgroundQueries queries) {
+            LoginPort port, OnlineAccounts accounts, ServerListing listing, LoginCommandRepository commands) {
         this.port = port;
         this.accounts = accounts;
         this.listing = listing;
         this.commands = commands;
-        this.queries = queries;
         instance = this;
     }
 
@@ -222,15 +215,6 @@ public class LoginService {
     /** After the commit of {@link #storeCommand}. */
     public void sendCommand(LoginCommand command) {
         port.sendCommand(command);
-    }
-
-    /** For a command that belongs to no game record: stored on its own, tried again until stored, then sent. */
-    public void issueCommand(LoginCommand command) {
-        queries.runUntilCommitted(
-                "Store of the " + command.kind() + " command of account " + command.accountId(),
-                () -> storeCommand(command),
-                WorldPartition::offer,
-                port::sendCommand);
     }
 
     public boolean changePassword(GameClient client, String characterName, String oldPassword, String newPassword) {

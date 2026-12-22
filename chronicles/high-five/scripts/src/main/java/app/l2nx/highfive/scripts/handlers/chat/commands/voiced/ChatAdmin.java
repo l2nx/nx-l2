@@ -142,7 +142,8 @@ public class ChatAdmin implements IVoicedCommandHandler {
                             return false;
                         }
 
-                        if (!player.isChatBanned()) {
+                        if (!PunishmentManager.getInstance()
+                                .hasPunishment(objId, PunishmentAffect.CHARACTER, PunishmentType.CHAT_BAN)) {
                             activeChar.sendSysMessage("Player is not chat banned!");
                             return false;
                         }

@@ -80,6 +80,7 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
+import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.RecipeManager;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -342,8 +343,8 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         final UUID characterId = storedCharacter();
         final Player player = login(characterId);
         final GameClient client = client(characterId);
-        final CharacterService characters =
-                new CharacterService(slots(), new CharacterSummaries(registry), queries, registry);
+        final CharacterService characters = new CharacterService(
+                slots(), new CharacterSummaries(registry, mock(PunishmentManager.class)), queries, registry);
 
         WorldLoopExtension.runInPass(() -> {
             player.setPvpKills(7);

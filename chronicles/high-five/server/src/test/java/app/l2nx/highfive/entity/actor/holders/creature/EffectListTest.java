@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,8 +19,10 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -209,6 +212,32 @@ class EffectListTest {
                 assertThat(actual.getDebuffs()).isEmpty();
                 assertThat(actual.isAffectedByAbnormalType(AbnormalType.ROOT_MAGICALLY))
                         .isFalse();
+            });
+        }
+    }
+
+    @Nested
+    class BlockedChat {
+        @Test
+        void isAffected_shouldLastAsLongAsTheEffect_andRefreshTheIconOncePerChange() {
+            final Player player = WorldTestObjects.player(1);
+            when(player.isPlayable()).thenReturn(false);
+            final AbstractEffect block = mock(AbstractEffect.class);
+            when(block.getEffectFlags()).thenReturn(EffectFlag.CHAT_BLOCKED.getMask());
+
+            WorldLoopExtension.runInPass(() -> {
+                final EffectList effects = new EffectList(player);
+                when(player.getEffectList()).thenReturn(effects);
+                final Skill skill = debuff(1, AbnormalType.STUN, 1);
+
+                effects.add(withEffect(player, skill, block));
+                effects.updateEffectIcons(false);
+                assertThat(effects.isAffected(EffectFlag.CHAT_BLOCKED)).isTrue();
+                verify(player).refreshStatusIcons();
+
+                effects.stopSkillEffects(SkillFinishType.REMOVED, skill);
+                assertThat(effects.isAffected(EffectFlag.CHAT_BLOCKED)).isFalse();
+                verify(player, times(2)).refreshStatusIcons();
             });
         }
     }

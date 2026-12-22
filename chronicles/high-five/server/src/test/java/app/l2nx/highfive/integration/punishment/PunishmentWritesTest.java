@@ -17,8 +17,6 @@ import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.data.sql.CharInfoTable;
-import app.l2nx.highfive.data.sql.CharacterAccessTable;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.LoginCommand;
@@ -26,21 +24,13 @@ import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.login.repository.LoginCommandRepository;
 import app.l2nx.highfive.login.system.OnlineAccounts;
 import app.l2nx.highfive.login.system.ServerListing;
-import app.l2nx.highfive.mail.WorldMail;
-import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
-import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
-import app.l2nx.highfive.repository.character.model.CharacterAccess;
-import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.world.PunishmentRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -91,30 +81,13 @@ class PunishmentWritesTest extends RepositoryTest {
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
     private final BackgroundQueries queries = new BackgroundQueries(executor::add, scheduler);
     private final CharacterRepository characterRows = new CharacterRepository(jdbc, registry, data.template());
-    private final CharInfoTable characterInfo = new CharInfoTable(characterRows);
     private final TransactionTemplate transactions =
             new TransactionTemplate(new DataSourceTransactionManager(dataSource));
     private final FakeLoginPort loginPort = new FakeLoginPort();
-    private CharacterAccessTable characterAccess;
     private PunishmentManager punishments;
 
     @BeforeEach
     void setUp() {
-        final ItemRepository itemRows =
-                new ItemRepository(jdbc, registry, data.template(), new PetRepository(jdbc, registry));
-        final PlayerPersistenceManager persistence = new PlayerPersistenceManager(
-                characterRows,
-                data.repository(CharacterSkillSaveRepository.class),
-                data.repository(CharacterInstanceTimeRepository.class),
-                itemRows,
-                mock(WorldMail.class),
-                new IdManager(registry),
-                registry,
-                transactions,
-                queries,
-                characterInfo,
-                List.of());
-        characterAccess = new CharacterAccessTable(characterRows, characterInfo, persistence);
         punishments = punishments(data.repository(LoginCommandRepository.class));
     }
 
@@ -122,10 +95,9 @@ class PunishmentWritesTest extends RepositoryTest {
         return new PunishmentManager(
                 new PunishmentRepository(jdbc, registry),
                 characterRows,
-                characterAccess,
                 queries,
                 transactions,
-                new LoginService(loginPort, new OnlineAccounts(), new ServerListing(), loginCommands, queries));
+                new LoginService(loginPort, new OnlineAccounts(), new ServerListing(), loginCommands));
     }
 
     @Nested
@@ -146,14 +118,9 @@ class PunishmentWritesTest extends RepositoryTest {
         }
 
         @Test
-        void startPunishment_shouldWriteTheAccessLevelOffTheLoop_whenAnAbsentCharacterIsBanned() {
+        void startPunishment_shouldLeaveTheAccessLevel_whenACharacterIsBanned() {
             final UUID characterId = insertCharacter();
             final int handle = registry.handleOf(characterId);
-            WorldLoopExtension.runInPass(() -> characterInfo.add(CharacterAccess.builder()
-                    .objectId(handle)
-                    .name("Banned")
-                    .accessLevel(0)
-                    .build()));
 
             WorldLoopExtension.runInPass(() -> punishments.startPunishment(
                     new PunishmentTask(handle, PunishmentAffect.CHARACTER, PunishmentType.BAN, 0, null, PUNISHED_BY)));
@@ -163,13 +130,45 @@ class PunishmentWritesTest extends RepositoryTest {
                             .param(characterId)
                             .query(Integer.class)
                             .single())
-                    .isEqualTo(-1);
+                    .isZero();
             assertThat(JDBC.sql("SELECT count(*) FROM punishments WHERE character_id = ?")
                             .param(characterId)
                             .query(Integer.class)
                             .single())
                     .isOne();
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
+        }
+    }
+
+    @Nested
+    class Load {
+        @ParameterizedTest(name = "the timed one is the older row: {0}")
+        @ValueSource(booleans = {true, false})
+        void load_shouldKeepTheLastingBanOfTwo_andEndTheOther_atTheLoginServerToo(boolean timedFirst) {
+            final UUID accountId = EntityIds.next();
+            WorldLoopExtension.runInPass(() -> {
+                final long end = ClockBridge.wallMillis() + HOUR_MILLIS;
+                punishments.store(AccountBan.accountBan(accountId, timedFirst ? end : 0));
+                punishments.store(AccountBan.accountBan(accountId, timedFirst ? 0 : end));
+            });
+            WorldLoopExtension.settle(executor);
+
+            final PunishmentManager restarted = punishments(data.repository(LoginCommandRepository.class));
+            final Instant ended = WorldLoopExtension.callInPass(() -> {
+                restarted.load();
+                return Instant.ofEpochMilli(ClockBridge.wallMillis());
+            });
+            WorldLoopExtension.settle(executor);
+
+            assertThat(WorldLoopExtension.callInPass(() -> restarted
+                            .getPunishment(accountId, PunishmentAffect.ACCOUNT, PunishmentType.BAN)
+                            .getExpirationTime()))
+                    .isZero();
+            assertThat(expirations(accountId)).containsExactlyInAnyOrder(Optional.empty(), Optional.of(ended));
+            assertThat(AccountBan.loginCommands(accountId))
+                    .extracting(AccountBan::withoutIdentity)
+                    .last()
+                    .isEqualTo(AccountBan.command(accountId, LoginCommand.Kind.BANNED_UNTIL, null, null));
         }
     }
 
@@ -189,24 +188,6 @@ class PunishmentWritesTest extends RepositoryTest {
 
             assertThat(expirations(accountId)).containsExactly(Optional.of(expected));
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
-        }
-
-        @Test
-        void stopPunishment_shouldTouchNoDatabase_whenThePunishmentIsKeptInMemoryOnly() {
-            final UUID accountId = EntityIds.next();
-
-            final boolean punished = WorldLoopExtension.callInPass(() -> {
-                punishments.startPunishment(PunishmentTask.inMemory(
-                        accountId, PunishmentAffect.ACCOUNT, PunishmentType.CHAT_BAN, "block", PUNISHED_BY));
-                final boolean active =
-                        punishments.hasPunishment(accountId, PunishmentAffect.ACCOUNT, PunishmentType.CHAT_BAN);
-                punishments.stopPunishment(accountId, PunishmentAffect.ACCOUNT, PunishmentType.CHAT_BAN);
-                return active;
-            });
-
-            assertThat(punished).isTrue();
-            assertThat(executor).isEmpty();
-            assertThat(expirations(accountId)).isEmpty();
         }
 
         @Test

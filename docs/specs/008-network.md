@@ -767,16 +767,16 @@ service GsLink {
     server closes its login session and sends `KickAccount` to every linked game server. The same check runs once a
     login opened its session and once a game server reports accounts (`AccountsEntered`, `Register`), so a ban stored
     in between, or while that game server's link was down, still ends them;
-  - **The game server's outbox:** it writes each such command to `login_commands` in the transaction of the game
-    record it belongs to (a punishment and its end; a lone kick-ban or a second-password ban in a transaction of its
-    own) and sends it after the commit; it sends every row it still holds right after `Register` on each new stream,
-    in their order, and loads them at start, so a command outlives a link down, a lost stream, a login database
-    error and a game server restart; `CommandApplied` deletes the row. A game record that fails to store is retried
-    until it commits (`BackgroundQueries.runUntilCommitted`; the punishment's id is set before the first attempt, so a
-    retry after a lost commit answer inserts nothing twice), and its command goes out only then; a write the database
-    refuses for good (a CHECK, foreign key or unique violation) is not retried but logged as an error, as is every
-    retry the shutdown leaves unrun. A temporary account ban travels as its end, so the login
-    server lifts it itself, also while the game server is down; only an explicit lift (an admin unban) sends one;
+  - **The game server's outbox:** it writes each such command to `login_commands` in the transaction of the game record
+    it belongs to (a punishment and its end; a second-password ban in a transaction of its own) and sends it after the
+    commit; it sends every row it still holds right after `Register` on each new stream, in their order, and loads them
+    at start, so a command outlives a link down, a lost stream, a login database error and a game server restart;
+    `CommandApplied` deletes the row. A game record that fails to store is retried until it commits
+    (`BackgroundQueries.runUntilCommitted`; the punishment's id is set before the first attempt, so a retry after a lost
+    commit answer inserts nothing twice), and its command goes out only then; a write the database refuses for good (a
+    CHECK, foreign key or unique violation) is not retried but logged as an error, as is every retry the shutdown leaves
+    unrun. A temporary account ban travels as its end, so the login server lifts it itself, also while the game server
+    is down; only an explicit lift (an admin unban) sends one;
   - `ReportRoute` and `ChangePassword` act for the player itself, so they apply only to an account on the game server
     that sent them; another one is refused with a warning (rate-limited for the route), and a refused password change
     answers with the failure text; a new password the client cannot send (§9) is refused with a warning and the

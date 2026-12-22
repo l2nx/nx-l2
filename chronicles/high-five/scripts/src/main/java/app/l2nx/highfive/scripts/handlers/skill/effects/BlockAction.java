@@ -21,12 +21,9 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
-import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
-import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
-import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
 import java.util.HashSet;
@@ -59,38 +56,14 @@ public class BlockAction extends AbstractEffect {
     }
 
     @Override
-    public void onExit(Creature effector, Creature effected, Skill skill) {
+    public int getEffectFlags() {
+        int flags = super.getEffectFlags();
         if (blockedActions.contains(BotReportTable.PARTY_ACTION_BLOCK_ID)) {
-            PunishmentManager.getInstance()
-                    .stopInMemory(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN);
+            flags |= EffectFlag.PARTY_BLOCKED.getMask();
         }
-
         if (blockedActions.contains(BotReportTable.CHAT_BLOCK_ID)) {
-            PunishmentManager.getInstance()
-                    .stopInMemory(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.CHAT_BAN);
+            flags |= EffectFlag.CHAT_BLOCKED.getMask();
         }
-    }
-
-    @Override
-    public void onStart(Creature effector, Creature effected, Skill skill) {
-        if (blockedActions.contains(BotReportTable.PARTY_ACTION_BLOCK_ID)) {
-            PunishmentManager.getInstance()
-                    .startPunishment(PunishmentTask.inMemory(
-                            effected.getObjectId(),
-                            PunishmentAffect.CHARACTER,
-                            PunishmentType.PARTY_BAN,
-                            "block action debuff",
-                            "system"));
-        }
-
-        if (blockedActions.contains(BotReportTable.CHAT_BLOCK_ID)) {
-            PunishmentManager.getInstance()
-                    .startPunishment(PunishmentTask.inMemory(
-                            effected.getObjectId(),
-                            PunishmentAffect.CHARACTER,
-                            PunishmentType.CHAT_BAN,
-                            "block action debuff",
-                            "system"));
-        }
+        return flags;
     }
 }

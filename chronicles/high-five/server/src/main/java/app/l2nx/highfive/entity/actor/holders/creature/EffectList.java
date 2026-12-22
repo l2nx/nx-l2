@@ -987,7 +987,11 @@ public class EffectList {
 
     /** TODO: update in real time to avoid iterations. */
     private void computeEffectFlags() {
+        final boolean chatWasBlocked = isAffected(EffectFlag.CHAT_BLOCKED);
         effectFlags = flagsOf(buffs) | flagsOf(triggered) | flagsOf(debuffs) | flagsOf(dances) | flagsOf(toggles);
+        if ((chatWasBlocked != isAffected(EffectFlag.CHAT_BLOCKED)) && owner.isPlayer()) {
+            owner.asPlayer().refreshStatusIcons();
+        }
     }
 
     private static int flagsOf(ObjectArrayList<BuffInfo> effects) {

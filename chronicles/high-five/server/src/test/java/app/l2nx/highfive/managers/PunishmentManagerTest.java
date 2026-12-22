@@ -11,7 +11,6 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.data.sql.CharacterAccessTable;
 import app.l2nx.highfive.handler.PunishmentHandler;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
@@ -100,13 +99,8 @@ class PunishmentManagerTest {
         private static final UUID ACCOUNT = UUID.randomUUID();
         private static final String ADDRESS = "10.0.0.1";
 
-        private final PunishmentManager punishments = new PunishmentManager(
-                null,
-                null,
-                mock(CharacterAccessTable.class),
-                mock(BackgroundQueries.class),
-                null,
-                mock(LoginService.class));
+        private final PunishmentManager punishments =
+                new PunishmentManager(null, null, mock(BackgroundQueries.class), null, mock(LoginService.class));
         private final GameClient client = mock(GameClient.class);
 
         @BeforeEach

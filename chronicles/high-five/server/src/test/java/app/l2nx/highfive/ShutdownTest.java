@@ -13,7 +13,6 @@ import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.ListingStatus;
@@ -59,12 +58,7 @@ class ShutdownTest {
     @BeforeEach
     void setUp(Loop world) {
         Shutdown.bind(exit);
-        new LoginService(
-                new FakeLoginPort(),
-                new OnlineAccounts(),
-                listing,
-                mock(LoginCommandRepository.class),
-                mock(BackgroundQueries.class));
+        new LoginService(new FakeLoginPort(), new OnlineAccounts(), listing, mock(LoginCommandRepository.class));
         listing.setStatus(ListingStatus.AUTO);
         shutdown = new RecordingShutdown(world);
         clock = (ManualGameClock) world.getClock();
