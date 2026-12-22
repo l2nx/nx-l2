@@ -28,9 +28,9 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TeleporterData;
@@ -52,7 +52,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.Shops;
-import java.io.File;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.StringTokenizer;
@@ -1720,13 +1719,7 @@ public class ClanHallManager extends Merchant {
                 return;
             } else if (actualCommand.equalsIgnoreCase("list_back")) {
                 final HtmlDialog html = new HtmlDialog(getObjectId());
-                String fileName = "data/html/clanHallManager/chamberlain-" + getId() + ".htm";
-                final File file = new File(ServerConfig.DATAPACK_ROOT, fileName);
-                if (!file.isFile()) {
-                    fileName = "data/html/clanHallManager/chamberlain.htm";
-                }
-
-                html.setFile(player, fileName);
+                html.setFile(player, pageForTheOwner());
                 html.replace("%objectId%", String.valueOf(getObjectId()));
                 html.replace("%npcname%", getName());
                 sendHtmlMessage(player, html);
@@ -1780,11 +1773,7 @@ public class ClanHallManager extends Merchant {
 
         final int condition = validateCondition(player);
         if (condition == COND_OWNER) {
-            fileName = "data/html/clanHallManager/chamberlain-" + getId() + ".htm";
-            final File file = new File(ServerConfig.DATAPACK_ROOT, fileName);
-            if (!file.isFile()) {
-                fileName = "data/html/clanHallManager/chamberlain.htm";
-            }
+            fileName = pageForTheOwner();
         } else if (condition == COND_OWNER_FALSE) {
             fileName = "data/html/clanHallManager/chamberlain-of.htm";
         }
@@ -1794,6 +1783,11 @@ public class ClanHallManager extends Merchant {
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcId%", String.valueOf(getId()));
         player.showHtml(html);
+    }
+
+    private String pageForTheOwner() {
+        final String own = "data/html/clanHallManager/chamberlain-" + getId() + ".htm";
+        return HtmCache.getInstance().contains(own) ? own : "data/html/clanHallManager/chamberlain.htm";
     }
 
     public boolean isOwner(Player player) {
