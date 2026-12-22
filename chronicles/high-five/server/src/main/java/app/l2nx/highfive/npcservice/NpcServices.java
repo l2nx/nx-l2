@@ -65,6 +65,13 @@ public final class NpcServices {
         return served;
     }
 
+    /** @return the NPC that opened the service; {@code null} when none did or it left the world */
+    public static Npc npcOf(Player player, NpcService service) {
+        final OpenServices open = OpenServices.KEY.get(player);
+        final NpcRef opener = open == null ? null : open.get(service);
+        return opener == null ? null : opener.find();
+    }
+
     public static void closeAll(Player player) {
         OpenServices.KEY.detach(player);
     }

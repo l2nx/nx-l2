@@ -38,6 +38,8 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collection;
 import java.util.List;
@@ -70,6 +72,7 @@ public class Folk extends Npc {
 
     public static void showSkillList(Player player, Npc npc, PlayerClass playerClass) {
         WorldPartition.assertOwner();
+        NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
         final int npcId = npc.getTemplate().getId();
         if (npcId == 32611) // Tolonis (Officer)
         {

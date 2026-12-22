@@ -58,6 +58,7 @@ class NpcServicePacketsTest {
         PlayerConfig.MAX_ADENA = Long.MAX_VALUE;
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.canPerformTransaction()).thenReturn(true);
+        when(floodProtectors.canPerformPlayerAction()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(client.getPlayer()).thenReturn(player);
         when(player.getInventory()).thenReturn(inventory);
@@ -81,7 +82,8 @@ class NpcServicePacketsTest {
                 Arguments.of(Named.of("send freight", new RequestPackageSend()), 5),
                 Arguments.of(Named.of("bid for an item", new RequestBidItemAuction()), 3),
                 Arguments.of(Named.of("take a premium item", new RequestWithDrawPremiumItem()), 4),
-                Arguments.of(Named.of("register for a siege", new RequestJoinSiege()), 3));
+                Arguments.of(Named.of("register for a siege", new RequestJoinSiege()), 3),
+                Arguments.of(Named.of("learn a skill", new RequestAcquireSkill()), 3));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -107,6 +109,7 @@ class NpcServicePacketsTest {
         verify(hennas, never()).drawnOn(any());
         verify(hennas, never()).freeSlots(any());
         verify(player, never()).hasPremiumItems();
+        verify(player, never()).getSkillLevel(anyInt());
         verify(player, never()).hasAccess(any());
         verify(auctions, never()).getManagerInstance(anyInt());
     }

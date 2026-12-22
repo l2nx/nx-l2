@@ -27,6 +27,8 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestAcquireSkill;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.scripts.handlers.skill.effects.CallPc;
 
 /**
@@ -208,6 +210,7 @@ public class CastleCourtMagician extends Script {
             }
             case "squadSkill": {
                 if (player.isClanLeader() || player.hasAccess(ClanAccess.MEMBER_FAME)) {
+                    NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
                     RequestAcquireSkill.showSubUnitSkillList(player);
                 } else {
                     htmltext = "courtmagician-05.html";

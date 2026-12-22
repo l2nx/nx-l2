@@ -58,6 +58,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -275,6 +277,7 @@ public class VillageMaster extends Folk {
                 player.broadcastSkillPacket(new MagicSkillLaunched(player, 5103, 1), player);
             }
         } else if (actualCommand.equalsIgnoreCase("learn_clan_skills")) {
+            NpcServices.open(player, NpcService.SKILL_LEARNING, this);
             showPledgeSkillList(player);
         } else if (command.startsWith("Subclass")) {
             if (player.isCastingNow() || player.isAllSkillsDisabled()) {

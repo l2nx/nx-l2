@@ -32,6 +32,7 @@ class NpcServiceArchitectureTest {
     private static final String PACKETS = "app.l2nx.highfive.network.protocol.p267.serverpackets";
 
     private static final Map<String, NpcService> SERVICES = Map.of(
+            "AcquireSkillList", NpcService.SKILL_LEARNING,
             "HennaEquipList", NpcService.HENNA_DRAW,
             "HennaRemoveList", NpcService.HENNA_ERASE,
             "ExShowVariationMakeWindow", NpcService.AUGMENT,
@@ -43,7 +44,6 @@ class NpcServiceArchitectureTest {
 
     /** Their answers check the NPC by themselves; the set only gets smaller. */
     private static final Set<String> NOT_YET_SERVICES = Set.of(
-            "AcquireSkillList",
             "BuyList",
             "ExBuySellList",
             "ShopPreviewList",
