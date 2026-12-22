@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.repository.character.model;
 
-/** Stored as text; the order matches the legacy {@code Player.isOnlineInt()} values 0, 1, 2. */
+/** Stored as text. */
 public enum OnlineStatus {
     OFFLINE,
     ONLINE,

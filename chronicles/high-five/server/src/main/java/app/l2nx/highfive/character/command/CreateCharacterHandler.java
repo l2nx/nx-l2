@@ -32,6 +32,7 @@ import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterNames;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.CreateFailure;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -201,7 +202,8 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
             PlayerLifecycles.current().loaded(newChar, SavedRows.NONE);
             LearnedSkills.load(newChar, Map.of());
             Shortcuts.load(newChar, Map.of());
-            row = newChar.insertRow();
+            PlayTimes.startWith(newChar, 0, null);
+            row = newChar.characterRow();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Character {} could not be created", name, e);
             refuse(client, newChar, CreateFailure.CREATION_FAILED);
@@ -302,7 +304,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
 
         InitialShortcutData.getInstance().registerAllShortcuts(newChar);
 
-        newChar.setOnlineStatus(true, false);
+        newChar.setOnline(true);
         Disconnection.of(client, newChar).storeAndDelete();
 
         characters.refreshSlots(client);

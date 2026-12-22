@@ -145,7 +145,7 @@ class WorldLifecycle implements SmartLifecycle {
         }
     }
 
-    // The shutdown's own writes (offline marks) run off the loop; they commit before the stop returns.
+    // The shutdown's own writes run off the loop; they commit before the stop returns.
     private void shutDownWorldThen(CompletableFuture<Void> done) {
         shutDownWorld();
         whenNoneInFlight(WorldPartition.inFlightAggregates(), () -> done.complete(null));

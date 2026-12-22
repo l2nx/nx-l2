@@ -6,22 +6,26 @@ package app.l2nx.highfive.character;
 
 import app.l2nx.highfive.character.model.PlayTime;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.actor.Player;
+import java.time.Instant;
+import org.springframework.stereotype.Component;
 
-/** How long a character is played. A new one counts from its first login. */
-public final class PlayTimes {
+/** How long a character is played, and when it was in the game last. */
+@Component
+public class PlayTimes implements PlayerLifecycle {
     private static final int MILLIS_OF_A_SECOND = 1_000;
 
-    private PlayTimes() {}
-
     /** The character is in memory from now on. */
-    public static void startWith(Player player, long storedSeconds) {
+    public static void startWith(Player player, long storedSeconds, Instant lastAccessAt) {
         PlayTime.KEY.attach(
                 player,
                 PlayTime.builder()
                         .storedSeconds(storedSeconds)
                         .loadedAt(ClockBridge.gameMillis())
                         .countedUntil(PlayTime.RUNNING)
+                        .previousAccessAt(lastAccessAt)
+                        .lastAccessAt(now())
                         .build());
     }
 
@@ -34,12 +38,29 @@ public final class PlayTimes {
                         .build());
     }
 
+    @Override
+    public void leaving(Player player) {
+        PlayTime.KEY.attach(
+                player, PlayTime.KEY.get(player).toBuilder().lastAccessAt(now()).build());
+    }
+
+    // As exact as the database keeps it, so a save finds it unchanged.
+    private static Instant now() {
+        return Instant.ofEpochMilli(ClockBridge.wallMillis());
+    }
+
+    public static Instant lastAccessOf(Player player) {
+        return PlayTime.KEY.get(player).lastAccessAt();
+    }
+
+    /** In milliseconds. */
+    public static long previousAccessOf(Player player) {
+        return PlayTime.KEY.get(player).previousAccessAt().toEpochMilli();
+    }
+
     /** @param until game time in milliseconds */
     public static long secondsOf(Player player, long until) {
         final PlayTime time = PlayTime.KEY.get(player);
-        if (time == null) {
-            return 0;
-        }
         return time.storedSeconds() + ((Math.min(until, time.countedUntil()) - time.loadedAt()) / MILLIS_OF_A_SECOND);
     }
 

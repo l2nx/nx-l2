@@ -32,11 +32,11 @@ final class LateCommits {
 
     /**
      * The first save of an exchange loses its answer, and two more wait for its rows in vain, each after a pause of the
-     * server, of one second and of two. The offline mark of who left waits just as long before the second one. The next save
-     * starts after four more seconds, when this commit is through.
+     * server, of one second and of two. The next save starts after four more seconds; this commit is through two seconds
+     * before that.
      */
     static final Duration EXCHANGE_COMMIT =
-            PATIENCE.multipliedBy(4).plusSeconds(1 + 2).plusSeconds(1);
+            PATIENCE.multipliedBy(3).plusSeconds(1 + 2).plusSeconds(2);
 
     /** Leaves the server time to save what piled up; without it every retry would fail. */
     private static final Duration BETWEEN = Duration.ofSeconds(12);

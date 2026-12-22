@@ -28,7 +28,6 @@ import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterVariable;
-import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
@@ -90,10 +89,6 @@ public class StoredCharacterRepository {
 
     public Optional<StoredCharacter> find(UUID characterId) {
         return characters.findById(characterId).map(character -> read(characterId, character));
-    }
-
-    public void updateOnlineStatus(UUID characterId, OnlineStatus status, Instant at) {
-        characters.updateOnlineStatus(characterId, status, at);
     }
 
     private StoredCharacter read(UUID characterId, CharacterEntity character) {

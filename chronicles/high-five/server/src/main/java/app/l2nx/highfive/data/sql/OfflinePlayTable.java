@@ -98,7 +98,6 @@ public class OfflinePlayTable {
                     }
 
                     player = characterLoader.restore(stored);
-                    player.setOnlineStatus(true, false);
                     player.spawnMe(player.getX(), player.getY(), player.getZ());
 
                     final AutoUseSettingsHolder settings = player.getAutoUseSettings();
@@ -121,7 +120,6 @@ public class OfflinePlayTable {
                     }
 
                     player.setOfflinePlay(true);
-                    player.setOnlineStatus(true, true);
                     player.restoreEffects();
                     player.setRunning();
 

@@ -14,7 +14,6 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
@@ -151,7 +150,6 @@ import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -181,6 +179,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.transaction.TransactionSystemException;
+import org.springframework.transaction.support.DefaultTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -230,7 +230,20 @@ class CharacterLoopJdbcTest extends RepositoryTest {
     private final JdbcClient jdbc = JdbcClient.create(dataSource);
     private final JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
     private final SpringDataJdbc data = SpringDataJdbc.over(dataSource);
-    private final DataSourceTransactionManager transactions = new DataSourceTransactionManager(dataSource);
+    private final DataSourceTransactionManager transactions = new DataSourceTransactionManager(dataSource) {
+        @Override
+        protected void doCommit(DefaultTransactionStatus status) {
+            if (unanswered == 0) {
+                super.doCommit(status);
+                return;
+            }
+            unanswered--;
+            super.doRollback(status);
+            throw new TransactionSystemException("no answer to the commit");
+        }
+    };
+    // How many commits from now on the database does not take.
+    private int unanswered;
     private final Deque<Runnable> executor = new ArrayDeque<>();
     private final BackgroundQueries queries = new BackgroundQueries(executor::add, mock(TaskScheduler.class));
     private final CharacterRepository characterRows = new CharacterRepository(jdbc, registry, data.template());
@@ -315,8 +328,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 registry,
                 characterInfo,
                 queries,
-                transactions,
-                new ManualGameClock(WorldLoopExtension.WALL_START, ZoneOffset.UTC));
+                transactions);
     }
 
     // A failed test may leave its players in the static world, where the next test's would collide with them.
@@ -362,9 +374,30 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         WorldLoopExtension.settle(executor);
         logout(player);
 
-        assertThat(onlineStatus(player)).as("online status after the logout").isEqualTo("OFFLINE");
         assertThat(probe.statementsOnLoop()).as("statements on the loop").isEmpty();
         assertThat(probe.callsOnLoop()).as("JDBC calls on the loop").isZero();
+    }
+
+    /** The status is no write of its own: it is repeated with the last save, whatever the database does. */
+    @Test
+    void logout_shouldLeaveTheCharacterOffline_thoughTheDatabaseDidNotAnswer() {
+        final Player player = login(storedCharacter());
+        WorldLoopExtension.runInPass(
+                () -> WorldPartition.writeBehind().save(player.getCharacterId(), CommitMode.SYNCHRONOUS, _ -> {}));
+        WorldLoopExtension.settle(executor);
+        assertThat(onlineStatus(player))
+                .as("online status in the game, without a client")
+                .isEqualTo("DETACHED");
+
+        unanswered = 2;
+        logout(player);
+        for (int second = 0; second < 5; second++) {
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            WorldLoopExtension.settle(executor);
+        }
+
+        assertThat(unanswered).isZero();
+        assertThat(onlineStatus(player)).as("online status after the logout").isEqualTo("OFFLINE");
     }
 
     @Test

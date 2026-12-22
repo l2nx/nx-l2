@@ -23,6 +23,7 @@
 package app.l2nx.highfive.vitality;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -184,7 +185,8 @@ public class Nevit implements PlayerLifecycle {
     private static boolean wasAwayAtTheReset(Player player) {
         final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
         final ZonedDateTime reset = now.with(LocalTime.of(6, 30));
-        return now.isAfter(reset) && (player.getLastAccess() < reset.toInstant().toEpochMilli());
+        return now.isAfter(reset)
+                && (PlayTimes.previousAccessOf(player) < reset.toInstant().toEpochMilli());
     }
 
     private static boolean hasHuntingTime(Player player) {

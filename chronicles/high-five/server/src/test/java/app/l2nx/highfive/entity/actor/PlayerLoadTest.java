@@ -26,6 +26,7 @@ import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
@@ -94,6 +95,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.recipe.Workshops;
@@ -111,6 +113,7 @@ import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.CharacterVariable;
+import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
@@ -135,6 +138,7 @@ import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.trade.StoreTestObjects;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -162,6 +166,8 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.invocation.Invocation;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -386,7 +392,8 @@ class PlayerLoadTest {
                         new PlayerAppearance((byte) 0, (byte) 0, (byte) 0, false));
                 new Vitality().loaded(created, SavedRows.NONE);
                 Bookmarks.startWith(created, 0);
-                return created.insertRow().vitalityPoints();
+                PlayTimes.startWith(created, 0, null);
+                return created.characterRow().vitalityPoints();
             });
 
             assertThat(actual).isEqualTo(Vitality.MIN_POINTS);
@@ -939,14 +946,66 @@ class PlayerLoadTest {
                             "clanId",
                             "powerGrade",
                             "academyJoinLevel",
-                            "apprenticeId",
-                            "onlineStatus",
-                            "lastAccessAt")
-                    .isEqualTo(stored(null).character().toBuilder()
-                            .karma(5)
-                            .onlineStatus(null)
-                            .lastAccessAt(null)
-                            .build());
+                            "apprenticeId")
+                    .isEqualTo(stored(null).character().toBuilder().karma(5).build());
+        }
+
+        @Test
+        void characterRow_shouldTellWhetherThePlayerIsInTheGame() {
+            final GameClient client = mock(GameClient.class);
+
+            final List<OnlineStatus> actual = inWorld(() -> {
+                final Player player = Player.load(stored(null));
+                final OnlineStatus withoutClient = player.characterRow().onlineStatus();
+                player.setClient(client);
+                final OnlineStatus playing = player.characterRow().onlineStatus();
+                when(client.isDetached()).thenReturn(true);
+                final OnlineStatus detached = player.characterRow().onlineStatus();
+                player.leaveWorld();
+                return List.of(
+                        withoutClient, playing, detached, player.characterRow().onlineStatus());
+            });
+
+            assertThat(actual)
+                    .containsExactly(
+                            OnlineStatus.DETACHED, OnlineStatus.ONLINE, OnlineStatus.DETACHED, OnlineStatus.OFFLINE);
+        }
+
+        /** The players are still in the world then; nothing of them is written later. */
+        @Test
+        void characterRow_shouldTellThatThePlayerIsNotInTheGame_inTheLastSavesOfTheServer() {
+            try {
+                final List<OnlineStatus> actual = inWorld(() -> {
+                    final Player player = Player.load(stored(null));
+                    final OnlineStatus before = player.characterRow().onlineStatus();
+                    WorldPartition.writeBehind().saveAll(() -> {});
+                    return List.of(before, player.characterRow().onlineStatus());
+                });
+
+                assertThat(actual).containsExactly(OnlineStatus.DETACHED, OnlineStatus.OFFLINE);
+            } finally {
+                // The tests share one write-behind, which is stopping now.
+                WorldLoopExtension.installWriteBehind(new AggregateWriter(
+                        mock(JdbcTemplate.class),
+                        mock(PlatformTransactionManager.class),
+                        Runnable::run,
+                        new SimpleMeterRegistry()));
+            }
+        }
+
+        @Test
+        void characterRow_shouldKeepTheTimeOfTheLogin_whileTheCharacterPlays(ManualGameClock clock) {
+            final List<Instant> actual = withSingletons(() -> {
+                final Player player = WorldLoopExtension.callInPass(() -> Player.load(stored(null)));
+                final Instant atLogin = WorldLoopExtension.callInPass(
+                        () -> player.characterRow().lastAccessAt());
+                clock.advance(Duration.ofSeconds(40));
+                final Instant later = WorldLoopExtension.callInPass(
+                        () -> player.characterRow().lastAccessAt());
+                return List.of(atLogin, later);
+            });
+
+            assertThat(actual.get(1)).isEqualTo(actual.get(0));
         }
     }
 
@@ -1702,8 +1761,6 @@ class PlayerLoadTest {
                                 .skillSaves(Map.of(0, List.of(effectSave(0))))
                                 .build());
                         loaded.restoreEffects();
-                        loaded.setOnlineStatus(true, false);
-                        PlayTimes.startWith(loaded, 0);
                         StatChanges.put(loaded, this, List.of(Modifier.always(Stat.MAX_HP, Op.ADD, 1_000)));
                         loaded.setSpawned(true);
                         loaded.setCurrentHp(1);
@@ -1730,7 +1787,6 @@ class PlayerLoadTest {
         void leaveWorld_shouldTakeThePlayerOutAndGoOn_whenStepsFail() {
             final List<Boolean> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                player.setOnlineStatus(true, false);
                 World.addObject(player);
                 final PlayerAI ai = mock(PlayerAI.class);
                 doThrow(new IllegalStateException("the AI")).when(ai).stopAITask();

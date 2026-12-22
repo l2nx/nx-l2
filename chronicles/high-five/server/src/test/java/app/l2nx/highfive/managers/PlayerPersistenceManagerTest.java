@@ -33,7 +33,6 @@ import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -269,76 +268,6 @@ class PlayerPersistenceManagerTest {
                     })
                     .when(mail)
                     .onCharacterDeleted(eq(CHARACTER_ID), any());
-        }
-    }
-
-    @Nested
-    class MarkOnlineStatus {
-        private static final Instant LOGOUT = Instant.parse("2026-10-20T10:00:00Z");
-        private static final Instant LOGIN = LOGOUT.plusSeconds(1);
-
-        private final List<Runnable> pending = new ArrayList<>();
-
-        @BeforeEach
-        void holdQueries() {
-            doAnswer(invocation -> {
-                        final Supplier<?> query = invocation.getArgument(0);
-                        final Consumer<Object> onResult = invocation.getArgument(2);
-                        pending.add(() -> onResult.accept(query.get()));
-                        return null;
-                    })
-                    .when(queries)
-                    .run(any(), any(Executor.class), any(), any());
-        }
-
-        @Test
-        void markOnlineStatus_shouldWriteOffTheLoop_afterTheWriteInFlight() {
-            WorldLoopExtension.runInPass(
-                    () -> WorldPartition.inFlightAggregates().tryBegin(CHARACTER_ID));
-
-            WorldLoopExtension.runInPass(() -> manager.markOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT));
-            assertThat(pending).isEmpty();
-            WorldLoopExtension.runInPass(
-                    () -> WorldPartition.inFlightAggregates().end(CHARACTER_ID));
-            WorldLoopExtension.runInPass(() -> pending.remove(0).run());
-
-            verify(characters).updateOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT);
-        }
-
-        @Test
-        void markOnlineStatus_shouldHoldTheCharacter_untilTheMarkCommitted() {
-            WorldLoopExtension.runInPass(() -> {
-                manager.markOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT);
-                manager.markOnlineStatus(CHARACTER_ID, OnlineStatus.ONLINE, LOGIN);
-            });
-
-            assertThat(pending).hasSize(1);
-            assertThat(inFlight()).isTrue();
-
-            WorldLoopExtension.runInPass(() -> pending.remove(0).run());
-            WorldLoopExtension.runInPass(() -> pending.remove(0).run());
-
-            final InOrder order = inOrder(characters);
-            order.verify(characters).updateOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT);
-            order.verify(characters).updateOnlineStatus(CHARACTER_ID, OnlineStatus.ONLINE, LOGIN);
-            assertThat(inFlight()).isFalse();
-        }
-
-        @Test
-        void markOnlineStatus_shouldReleaseTheCharacter_whenTheWriteFails() {
-            answerQueriesAtOnce();
-            doThrow(new DataIntegrityViolationException("characters"))
-                    .when(characters)
-                    .updateOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT);
-
-            WorldLoopExtension.runInPass(() -> manager.markOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT));
-
-            assertThat(inFlight()).isFalse();
-        }
-
-        private boolean inFlight() {
-            return WorldLoopExtension.callInPass(
-                    () -> WorldPartition.inFlightAggregates().isInFlight(CHARACTER_ID));
         }
     }
 
