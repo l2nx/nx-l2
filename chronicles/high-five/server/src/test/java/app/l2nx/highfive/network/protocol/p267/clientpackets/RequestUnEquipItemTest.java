@@ -31,7 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class RequestUnEquipItemTest {
-    private static final int RIGHT_HAND = 5;
+    private static final int RIGHT_HAND = 0x80;
 
     @ParameterizedTest(name = "holds a cursed weapon: {0}")
     @ValueSource(booleans = {true, false})

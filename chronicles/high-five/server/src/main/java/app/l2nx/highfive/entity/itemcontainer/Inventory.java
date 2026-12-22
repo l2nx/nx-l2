@@ -658,18 +658,9 @@ public abstract class Inventory extends ItemContainer {
         return paperdoll[slot] == null;
     }
 
-    public static int getPaperdollIndex(BodyPart bodyPart) {
-        WorldPartition.assertOwner();
-        return paperdollIndex(bodyPart);
-    }
-
-    private static int paperdollIndex(BodyPart bodyPart) {
-        return bodyPart == null ? -1 : bodyPart.getPaperdollSlot();
-    }
-
     public Item getPaperdollItemByBodyPart(BodyPart bodyPart) {
         WorldPartition.assertOwner();
-        final int index = paperdollIndex(bodyPart);
+        final int index = BodyPart.getPaperdollIndex(bodyPart);
         return index == -1 ? null : paperdoll[index];
     }
 
