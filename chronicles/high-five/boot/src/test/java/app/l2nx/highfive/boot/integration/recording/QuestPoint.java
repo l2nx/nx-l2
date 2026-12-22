@@ -17,6 +17,7 @@ import lombok.Builder;
  * @param completed the other quests it is done with
  * @param variables the rows of the quest besides its state
  * @param items the count by template
+ * @param member the other one of a party of two, {@code null} for a player alone
  */
 @Builder(toBuilder = true)
 record QuestPoint(
@@ -25,4 +26,5 @@ record QuestPoint(
         Byte state,
         Set<String> completed,
         Map<String, String> variables,
-        SortedMap<Integer, Long> items) {}
+        SortedMap<Integer, Long> items,
+        QuestPoint member) {}

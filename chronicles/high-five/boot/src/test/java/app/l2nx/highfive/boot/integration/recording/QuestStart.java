@@ -27,6 +27,7 @@ import lombok.Builder;
  * @param completed the other quests it is done with: all the quest asks about, or none
  * @param items the quest items it holds many of
  * @param holds the name of that choice of items
+ * @param member the other one of a party of two, {@code null} for a player alone
  */
 @Builder(toBuilder = true)
 record QuestStart(
@@ -37,7 +38,8 @@ record QuestStart(
         Integer memoState,
         Set<String> completed,
         SortedSet<Integer> items,
-        String holds) {
+        String holds,
+        QuestStart member) {
     static final PlayerClass USUAL_CLASS = PlayerClass.DUELIST;
     static final int HIGHEST_LEVEL = 85;
 
@@ -71,6 +73,48 @@ record QuestStart(
         return starts;
     }
 
+    /** One of the two has no quest or both are at the same step. The script chooses among them. */
+    static Set<QuestStart> inPartyOf(QuestPlan plan) {
+        final Set<QuestStart> starts = new LinkedHashSet<>();
+        if (plan.party() == null) {
+            return starts;
+        }
+        final QuestStart without = builder()
+                .playerClass(USUAL_CLASS)
+                .level(HIGHEST_LEVEL)
+                .state(State.CREATED)
+                .completed(Set.of())
+                .items(new TreeSet<>())
+                .holds(NOTHING)
+                .build();
+        final QuestStart started = without.toBuilder().state(State.STARTED).build();
+        for (int step : plan.steps()) {
+            final QuestStart atStep = started.toBuilder().step(step).build();
+            addInParty(starts, plan, without, atStep);
+            if (isPaired(plan) || (step == plan.steps().getFirst())) {
+                plan.memoStates()
+                        .forEach(memoState -> addInParty(
+                                starts,
+                                plan,
+                                without,
+                                atStep.toBuilder().memoState(memoState).build()));
+            }
+        }
+        return starts;
+    }
+
+    private static void addInParty(Set<QuestStart> starts, QuestPlan plan, QuestStart without, QuestStart atStep) {
+        for (QuestStart start : List.of(atStep, atStep.withAll(plan))) {
+            starts.add(without.toBuilder().member(start).build());
+            starts.add(start.toBuilder().member(start).build());
+        }
+        starts.add(atStep.withAll(plan).toBuilder().member(without).build());
+    }
+
+    private static boolean isPaired(QuestPlan plan) {
+        return (plan.steps().size() * plan.memoStates().size()) <= MAX_PAIRS;
+    }
+
     private static void addCreated(Set<QuestStart> starts, QuestPlan plan, QuestStart created) {
         final SortedSet<Integer> levels = new TreeSet<>(plan.levels());
         levels.add(HIGHEST_LEVEL);
@@ -86,7 +130,7 @@ record QuestStart(
     }
 
     private static void addStarted(Set<QuestStart> starts, QuestPlan plan, QuestStart started) {
-        final boolean paired = (plan.steps().size() * plan.memoStates().size()) <= MAX_PAIRS;
+        final boolean paired = isPaired(plan);
         for (int step : plan.steps()) {
             final QuestStart atStep = started.toBuilder().step(step).build();
             for (PlayerClass playerClass : classesOf(plan)) {
@@ -144,6 +188,7 @@ record QuestStart(
                 .completed(completed)
                 .variables(variables)
                 .items(NOTHING.equals(holds) ? new TreeMap<>() : manyOf(items))
+                .member(member == null ? null : member.point())
                 .build();
     }
 
@@ -179,7 +224,17 @@ record QuestStart(
         if (level != HIGHEST_LEVEL) {
             parts.add("level " + level);
         }
+        if (member != null) {
+            parts.add("member " + member.asMember());
+        }
         return String.join(", ", parts);
+    }
+
+    private String asMember() {
+        if (state == State.CREATED) {
+            return "without the quest";
+        }
+        return "at step " + step + (memoState == null ? "" : ", memo " + memoState) + ", holds " + holds;
     }
 
     static String nameOf(byte state) {

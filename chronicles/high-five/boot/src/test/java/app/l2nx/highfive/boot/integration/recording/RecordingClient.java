@@ -10,6 +10,7 @@ import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.network.channel.outbound.OutboundQueue;
@@ -22,7 +23,7 @@ import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-/** A client without a session or a network: it keeps the pages and messages it is shown and drops everything else. */
+/** A client without a session or a network: it keeps the pages, messages and sounds it gets and drops everything else. */
 final class RecordingClient extends GameClient {
     private final List<HtmlDialogShown> pages = new ArrayList<>();
     private final SortedMap<String, Integer> messages = new TreeMap<>();
@@ -32,6 +33,7 @@ final class RecordingClient extends GameClient {
             switch (event) {
                 case HtmlDialogShown page -> pages.add(page);
                 case MessageShown message -> messages.merge(message.key() + " " + message.params(), 1, Integer::sum);
+                case SoundPlayed sound -> messages.merge("sound " + sound.file(), 1, Integer::sum);
                 default -> {}
             }
         }
@@ -77,7 +79,7 @@ final class RecordingClient extends GameClient {
         return shown;
     }
 
-    /** The messages and how often each was told: a hunt repeats the same one for every trophy. */
+    /** The messages and sounds and how often each came: a hunt repeats the same one for every trophy. */
     SortedMap<String, Integer> takeMessages() {
         final SortedMap<String, Integer> told = new TreeMap<>(messages);
         messages.clear();

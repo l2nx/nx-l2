@@ -17,6 +17,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.managers.IdManager;
@@ -67,6 +69,7 @@ import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -103,6 +106,9 @@ final class QuestRecorder {
     private final Clock wallClock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final Map<PlayerClass, QuestCharacter> characters = new EnumMap<>(PlayerClass.class);
     private final Set<String> questNames = new HashSet<>();
+    /** {@code null} until a quest is played in a party. */
+    private QuestCharacter member;
+
     private GameClock clock;
     private DrawnRandom random = generator("start");
     private long deadline;
@@ -172,6 +178,12 @@ final class QuestRecorder {
         final Set<QuestStart> starts = QuestStart.allOf(plan);
         for (QuestStart start : starts) {
             firstMoves.forEach(move -> explore(recording, start.toString(), start.point(), move));
+        }
+        final List<QuestMove> movesInParty = plan.party() == PartyMoves.ALL
+                ? firstMoves
+                : firstMoves.stream().filter(move -> move.kind() == Kind.KILL).toList();
+        for (QuestStart start : QuestStart.inPartyOf(plan)) {
+            movesInParty.forEach(move -> explore(recording, start.toString(), start.point(), move));
         }
         follow(recording, starts, firstMoves);
 
@@ -290,6 +302,7 @@ final class QuestRecorder {
                 point.playerClass(), playerClass -> new QuestCharacter(playerClass, questNames, NOW));
         final Player player = character.getPlayer();
         character.reset(quest, point);
+        final Party party = point.member() == null ? null : partyWithMember(quest, point.member(), player);
         final Npc npc = npcOf(path.getFirst().move().npcId());
         npc.setXYZInvisible(player.getX(), player.getY(), player.getZ());
         final Set<Object> timers = timersOf(quest);
@@ -300,6 +313,9 @@ final class QuestRecorder {
             }
             return lastAnswer(recording, start, path, character, npc);
         } finally {
+            if (party != null) {
+                end(party, player);
+            }
             // Before the NPCs go, whose removal ends their timers.
             endTimers(quest, timers);
             arrived(recording.world()).forEach(QuestRecorder::remove);
@@ -307,6 +323,26 @@ final class QuestRecorder {
             npc.deleteMe();
             IdManager.getInstance().releaseId(npc.getObjectId());
             worldTimers.cancelWhenMany();
+        }
+    }
+
+    /** The member stands where the player does. */
+    private Party partyWithMember(Quest quest, QuestPoint point, Player player) {
+        if (member == null) {
+            member = QuestCharacter.member(QuestStart.USUAL_CLASS, questNames, NOW);
+        }
+        member.reset(quest, point);
+        final Party party = new Party(player, PartyDistributionType.FINDERS_KEEPERS);
+        player.setParty(party);
+        member.getPlayer().joinParty(party);
+        return party;
+    }
+
+    /** The timer of a party holds both players, and nobody would end it. */
+    private void end(Party party, Player player) {
+        party.disbandParty();
+        if (player.isInParty() || member.getPlayer().isInParty()) {
+            throw new IllegalStateException("The party has outlived its case");
         }
     }
 
@@ -319,6 +355,7 @@ final class QuestRecorder {
         final long exp = player.getExp();
         final long sp = player.getSp();
         final Location place = player.getLocation();
+        final Gains gainsOfMember = player.isInParty() ? new Gains(quest, member) : null;
         final Set<Object> timers = timersOf(quest);
         final SortedMap<Integer, Integer> npcs = npcsOf(arrived(recording.world()));
         final Play last = path.getLast();
@@ -353,6 +390,7 @@ final class QuestRecorder {
         final QuestPoint end = character.point(quest);
         final String progress = progressOf(end);
         parts.add(progress);
+        final String afterMember = gainsOfMember == null ? "" : gainsOfMember.addTo(parts, recording.pages());
         startedTimers(quest, timers).forEach(timer -> parts.add("timer " + timer));
         npcsOf(arrived(recording.world())).forEach((npcId, count) -> {
             final int more = count - npcs.getOrDefault(npcId, 0);
@@ -369,7 +407,7 @@ final class QuestRecorder {
         return Answer.builder()
                 .path(path)
                 .text(String.join("; ", parts))
-                .after(progress + " " + end.items())
+                .after(progress + " " + end.items() + afterMember)
                 .events(events)
                 .end(end)
                 .drew(drew)
@@ -525,8 +563,7 @@ final class QuestRecorder {
     /** The registry of the world holds the items of the characters too. */
     private Set<Integer> heldItems() {
         final Set<Integer> held = new HashSet<>();
-        characters
-                .values()
+        Stream.concat(characters.values().stream(), Stream.ofNullable(member))
                 .forEach(character ->
                         character.getPlayer().getInventory().getItems().forEach(item -> held.add(item.getObjectId())));
         return held;
@@ -635,6 +672,46 @@ final class QuestRecorder {
         public long nextLong() {
             drew = true;
             return generator.nextLong();
+        }
+    }
+
+    /** What a move brings the second one of a party. */
+    private static final class Gains {
+        private static final String PREFIX = "member ";
+
+        private final Quest quest;
+        private final QuestCharacter member;
+        private final SortedMap<Integer, Long> items;
+        private final long exp;
+        private final long sp;
+        private final String progress;
+
+        private Gains(Quest quest, QuestCharacter member) {
+            this.quest = quest;
+            this.member = member;
+            member.getClient().takePages();
+            member.getClient().takeMessages();
+            items = member.items();
+            exp = member.getPlayer().getExp();
+            sp = member.getPlayer().getSp();
+            progress = progressOf(member.point(quest));
+        }
+
+        /** @return what decides the next answer besides the player */
+        private String addTo(List<String> parts, QuestPages pages) {
+            final List<String> gained = new ArrayList<>();
+            member.getClient().takePages().forEach(page -> gained.add("page " + pages.nameOf(page)));
+            member.getClient().takeMessages().forEach((message, times) -> gained.add("told " + message + " x" + times));
+            addItems(gained, items, member.items());
+            addChange(gained, "exp", member.getPlayer().getExp() - exp);
+            addChange(gained, "sp", member.getPlayer().getSp() - sp);
+            gained.addAll(member.changes());
+            final String now = progressOf(member.point(quest));
+            if (!now.equals(progress)) {
+                gained.add(now);
+            }
+            gained.forEach(gain -> parts.add(PREFIX + gain));
+            return " " + PREFIX + now + " " + member.items();
         }
     }
 
