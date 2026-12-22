@@ -19,10 +19,15 @@ import java.util.List;
  */
 @SingleWriter
 public final class ClientView {
+    private static final ViewerNumbers NUMBERS = new ViewerNumbers();
+    private static final int NO_NUMBER = -1;
+
     private final Player viewer;
     private final ReferenceLinkedOpenHashSet<WorldObject> objects = new ReferenceLinkedOpenHashSet<>();
     // Of the one client a player has in its life: it loses that client before its view is emptied.
     private Lane lane;
+    // Only while the client has something in view.
+    private int number = NO_NUMBER;
 
     public ClientView(Player viewer) {
         this.viewer = viewer;
@@ -48,9 +53,20 @@ public final class ClientView {
         if (lane == null) {
             lane = GameClientGroup.laneOf(viewer.getPort());
         }
+        if (number == NO_NUMBER) {
+            number = NUMBERS.take();
+        }
         object.addViewer(viewer, lane);
         send(object);
         return true;
+    }
+
+    int number() {
+        return number;
+    }
+
+    Lane lane() {
+        return lane;
     }
 
     public List<WorldObject> objects() {
@@ -124,6 +140,10 @@ public final class ClientView {
             for (int i = 0; i < shown.size(); i++) {
                 hide(shown.get(i));
             }
+        }
+        if (objects.isEmpty() && number != NO_NUMBER) {
+            NUMBERS.giveBack(number);
+            number = NO_NUMBER;
         }
     }
 }

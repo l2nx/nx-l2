@@ -20,6 +20,8 @@ final class Viewers {
     private static final Group[] NONE = {};
 
     private Group[] groups = NONE;
+    // Null while everybody sees the object whole.
+    private Crowd crowd;
     // While one runs, a change leaves the groups it reads alone and puts others in their place.
     private int walks;
 
@@ -29,6 +31,9 @@ final class Viewers {
 
     /** @param lane {@code null} for a client that joins no group */
     void add(Player viewer, Lane lane) {
+        if (crowd != null) {
+            crowd.add(viewer);
+        }
         final int at = groupOf(lane);
         if (at < 0) {
             groups = ArrayUtils.add(groups, new Group(lane, new Player[] {viewer}, 1));
@@ -39,6 +44,9 @@ final class Viewers {
 
     /** @param lane the one the viewer was added with: a player that leaves has no client to ask any more */
     void remove(Player viewer, Lane lane) {
+        if (crowd != null) {
+            crowd.remove(viewer);
+        }
         final int known = groupOf(lane);
         if (known >= 0) {
             removeFrom(known, viewer);
@@ -49,6 +57,26 @@ final class Viewers {
                 return;
             }
         }
+    }
+
+    int size() {
+        int size = 0;
+        for (Group group : groups) {
+            size += group.size;
+        }
+        return size;
+    }
+
+    Crowd crowd() {
+        return crowd;
+    }
+
+    void becomeCrowd() {
+        crowd = new Crowd(this);
+    }
+
+    void endCrowd() {
+        crowd = null;
     }
 
     void forEach(Consumer<Player> action) {
