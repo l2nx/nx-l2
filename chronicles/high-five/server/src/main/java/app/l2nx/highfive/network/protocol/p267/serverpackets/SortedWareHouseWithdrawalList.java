@@ -39,6 +39,8 @@ import app.l2nx.highfive.entity.item.type.MaterialType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.enums.WarehouseListType;
+import app.l2nx.highfive.warehouse.WarehouseKind;
+import app.l2nx.highfive.warehouse.Warehouses;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -50,10 +52,6 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class SortedWareHouseWithdrawalList extends ServerPacket {
-    public static final int PRIVATE = 1;
-    public static final int CLAN = 2;
-    public static final int CASTLE = 3;
-    public static final int FREIGHT = 4;
 
     public static final byte A2Z = 1;
     public static final byte Z2A = -1;
@@ -67,16 +65,12 @@ public class SortedWareHouseWithdrawalList extends ServerPacket {
     private List<WarehouseItem> objects = new ArrayList<>();
     private int whType;
 
-    public SortedWareHouseWithdrawalList(Player player, int type, WarehouseListType itemtype, byte sortorder) {
-        whType = type;
+    public SortedWareHouseWithdrawalList(
+            Player player, WarehouseKind kind, WarehouseListType itemtype, byte sortorder) {
+        whType = WareHouseWithdrawalList.typeOf(kind);
         playerAdena = player.getAdena();
-        if (player.getActiveWarehouse() == null) {
-            log.warn("Error while sending withdraw request to: {}", player.getName());
-            return;
-        }
-
         try (Snapshot<Item> accepted = ScratchBuffers.empty()) {
-            player.getActiveWarehouse().collectItems(accepted, filterOf(itemtype));
+            Warehouses.containerOf(player, kind).collectItems(accepted, filterOf(itemtype));
             for (Item item : accepted) {
                 if (objects.size() == MAX_SORT_LIST_ITEMS) {
                     break;

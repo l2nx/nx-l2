@@ -56,8 +56,7 @@ class NpcServiceArchitectureTest {
             Map.entry("ExBuySellList", Set.of(NpcService.SHOP)));
 
     /** Their answers check the NPC by themselves; the set only gets smaller. */
-    private static final Set<String> NOT_YET_SERVICES =
-            Set.of("SortedWareHouseWithdrawalList", "WareHouseDepositList", "WareHouseWithdrawalList");
+    private static final Set<String> NOT_YET_SERVICES = Set.of("SortedWareHouseWithdrawalList");
 
     /** They only show something, or what answers them belongs to no NPC. */
     private static final Set<String> NO_SERVICES = Set.of(

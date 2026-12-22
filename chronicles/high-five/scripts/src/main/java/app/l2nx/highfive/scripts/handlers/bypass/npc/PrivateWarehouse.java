@@ -23,17 +23,14 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
-import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.WarehouseListType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList;
+import app.l2nx.highfive.warehouse.WarehouseKind;
+import app.l2nx.highfive.warehouse.Warehouses;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -43,10 +40,6 @@ public class PrivateWarehouse implements IBypassHandler {
     @Override
     public boolean onCommand(String command, Player player, Creature target) {
         if (!target.isNpc()) {
-            return false;
-        }
-
-        if (EnchantWindows.isEnchanting(player)) {
             return false;
         }
 
@@ -80,10 +73,7 @@ public class PrivateWarehouse implements IBypassHandler {
                 return true;
             } else if (command.toLowerCase().startsWith(COMMANDS[2])) // DepositP
             {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
-                player.setActiveWarehouse(player.getWarehouse());
-                player.setInventoryBlockingStatus(true);
-                player.sendPacket(new WareHouseDepositList(player, WareHouseDepositList.PRIVATE));
+                Warehouses.showDeposit(player, WarehouseKind.OWN);
                 return true;
             }
 
@@ -95,20 +85,11 @@ public class PrivateWarehouse implements IBypassHandler {
         return false;
     }
 
-    private void showWithdrawWindow(Player player, WarehouseListType itemtype, byte sortorder) {
-        player.sendPacket(ActionFailed.STATIC_PACKET);
-        player.setActiveWarehouse(player.getWarehouse());
-
-        if (player.getActiveWarehouse().getSize() == 0) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_NOT_DEPOSITED_ANY_ITEMS_IN_YOUR_WAREHOUSE);
-            return;
-        }
-
-        if (itemtype != null) {
-            player.sendPacket(
-                    new SortedWareHouseWithdrawalList(player, WareHouseWithdrawalList.PRIVATE, itemtype, sortorder));
-        } else {
-            player.sendPacket(new WareHouseWithdrawalList(player, WareHouseWithdrawalList.PRIVATE));
+    private static void showWithdrawWindow(Player player, WarehouseListType itemtype, byte sortorder) {
+        if (itemtype == null) {
+            Warehouses.showWithdrawal(player, WarehouseKind.OWN);
+        } else if (Warehouses.openForWithdrawal(player, WarehouseKind.OWN)) {
+            player.sendPacket(new SortedWareHouseWithdrawalList(player, WarehouseKind.OWN, itemtype, sortorder));
         }
     }
 

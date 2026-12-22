@@ -17,10 +17,10 @@
 
 ## 3. Warehouse
 
-- [ ] 3.1 `warehouse`: the component, one entry for the four places that open a window, the commands and the event, a test for each refusal.
-- [ ] 3.2 #479 as a commit of its own, with its test.
-- [ ] 3.3 A member dismissed with an open window can neither deposit nor withdraw: test.
-- [ ] 3.4 The packets become commands, the dialogs and the fort use the entry; fields and methods leave `Player`.
+- [x] 3.1 `warehouse`: the component, one entry for the four places that open a window, the commands and the event, a test for each refusal.
+- [x] 3.2 #479 as a commit of its own, with its test.
+- [x] 3.3 A member dismissed with an open window can neither deposit nor withdraw: test.
+- [x] 3.4 The packets become commands, the dialogs and the fort use the entry; fields and methods leave `Player`.
 
 ## 4. Proof
 

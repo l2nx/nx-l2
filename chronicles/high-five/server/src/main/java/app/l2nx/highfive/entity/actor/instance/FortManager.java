@@ -43,9 +43,9 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.enums.WarehouseListType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.warehouse.WarehouseKind;
+import app.l2nx.highfive.warehouse.Warehouses;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.StringTokenizer;
@@ -210,7 +210,7 @@ public class FortManager extends Merchant {
                 final HtmlDialog html = new HtmlDialog(getObjectId());
                 if (player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
                     if (val.equalsIgnoreCase("deposit")) {
-                        showVaultWindowDeposit(player);
+                        Warehouses.showDeposit(player, WarehouseKind.CLAN);
                     } else if (val.equalsIgnoreCase("withdraw")) {
                         if (WarehouseSortingConfig.ENABLE_WAREHOUSESORTING_CLAN) {
                             final String htmFile = "data/html/mods/WhSortedC.htm";
@@ -1058,26 +1058,15 @@ public class FortManager extends Merchant {
         return COND_ALL_FALSE;
     }
 
-    private void showVaultWindowDeposit(Player player) {
-        player.sendPacket(ActionFailed.STATIC_PACKET);
-        player.setActiveWarehouse(player.getClan().getWarehouse());
-        player.sendPacket(new WareHouseDepositList(player, WareHouseDepositList.CLAN));
-    }
-
     private void showVaultWindowWithdraw(Player player, WarehouseListType itemtype, byte sortorder) {
-        if (player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
-            player.setActiveWarehouse(player.getClan().getWarehouse());
-            if (itemtype != null) {
-                player.sendPacket(
-                        new SortedWareHouseWithdrawalList(player, WareHouseWithdrawalList.CLAN, itemtype, sortorder));
-            } else {
-                player.sendPacket(new WareHouseWithdrawalList(player, WareHouseWithdrawalList.CLAN));
-            }
-        } else {
+        if (!player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
             final HtmlDialog html = new HtmlDialog(getObjectId());
             html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
             sendHtmlMessage(player, html);
+        } else if (itemtype == null) {
+            Warehouses.showWithdrawal(player, WarehouseKind.CLAN);
+        } else if (Warehouses.openForWithdrawal(player, WarehouseKind.CLAN)) {
+            player.sendPacket(new SortedWareHouseWithdrawalList(player, WarehouseKind.CLAN, itemtype, sortorder));
         }
     }
 }

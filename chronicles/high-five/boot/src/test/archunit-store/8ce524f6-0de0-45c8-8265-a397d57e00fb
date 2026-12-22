@@ -182,8 +182,6 @@ app.l2nx.highfive.entity.actor.instance.FortDoorman references app.l2nx.highfive
 app.l2nx.highfive.entity.actor.instance.FortLogistics references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.FortManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.FortManager references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
-app.l2nx.highfive.entity.actor.instance.FortManager references app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList
-app.l2nx.highfive.entity.actor.instance.FortManager references app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList
 app.l2nx.highfive.entity.actor.instance.GrandBoss references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.instance.KrateisMatchManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire
 app.l2nx.highfive.entity.actor.instance.Merchant references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
@@ -540,13 +538,9 @@ app.l2nx.highfive.scripts.handlers.bypass.communityboard.HomeBoard references ap
 app.l2nx.highfive.scripts.handlers.bypass.communityboard.HomeBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard
 app.l2nx.highfive.scripts.handlers.bypass.npc.Augment references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowVariationCancelWindow
 app.l2nx.highfive.scripts.handlers.bypass.npc.Augment references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowVariationMakeWindow
-app.l2nx.highfive.scripts.handlers.bypass.npc.ClanWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.bypass.npc.ClanWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
-app.l2nx.highfive.scripts.handlers.bypass.npc.ClanWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList
-app.l2nx.highfive.scripts.handlers.bypass.npc.ClanWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList
 app.l2nx.highfive.scripts.handlers.bypass.npc.Festival references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.scripts.handlers.bypass.npc.Freight references app.l2nx.highfive.network.protocol.p267.serverpackets.PackageToList
-app.l2nx.highfive.scripts.handlers.bypass.npc.Freight references app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList
 app.l2nx.highfive.scripts.handlers.bypass.npc.ItemAuctionLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket
 app.l2nx.highfive.scripts.handlers.bypass.npc.Loto references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.bypass.npc.Loto references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
@@ -554,10 +548,7 @@ app.l2nx.highfive.scripts.handlers.bypass.npc.Observation references app.l2nx.hi
 app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadManagerLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ExHeroList
 app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadManagerLink references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadObservation references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchList
-app.l2nx.highfive.scripts.handlers.bypass.npc.PrivateWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.bypass.npc.PrivateWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
-app.l2nx.highfive.scripts.handlers.bypass.npc.PrivateWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList
-app.l2nx.highfive.scripts.handlers.bypass.npc.PrivateWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList
 app.l2nx.highfive.scripts.handlers.bypass.npc.QuestList references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestInfo
 app.l2nx.highfive.scripts.handlers.bypass.npc.ReceivePremium references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList
 app.l2nx.highfive.scripts.handlers.bypass.npc.ReleaseAttribute references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowBaseAttributeCancelWindow

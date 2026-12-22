@@ -1,0 +1,650 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.warehouse.command;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.enchant.EnchantWindows;
+import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
+import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.warehouse.ItemAmount;
+import app.l2nx.highfive.warehouse.WarehouseKind;
+import app.l2nx.highfive.warehouse.Warehouses;
+import app.l2nx.highfive.warehouse.view.DepositShown;
+import app.l2nx.highfive.warehouse.view.WithdrawalShown;
+import it.unimi.dsi.fastutil.ints.IntList;
+import java.lang.reflect.Field;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
+@ResourceLock(WorldLoopExtension.LOCK)
+class WarehouseTest {
+    private static final int PLAYER = 268_435_501;
+    private static final int ARROW_ID = 20_000_051;
+    private static final int SWORD_ID = 20_000_052;
+
+    private final IdentityRegistry registry =
+            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
+    private final EtcItem arrows = template(ARROW_ID, "Arrow", true, 1);
+    private final EtcItem sword = template(SWORD_ID, "Sword", false, 10);
+    private final EtcItem adena = template(Inventory.ADENA_ID, "Adena", true, 0);
+    private final Player player = mock(Player.class);
+    private final Clan clan = mock(Clan.class);
+    private final Npc keeper = mock(Npc.class);
+    private final PlayerInventory inventory = new PlayerInventory(player);
+    private final PlayerWarehouse own = new PlayerWarehouse(player);
+    private final ClanWarehouse clans = new ClanWarehouse(clan);
+    private final PlayerFreight freight = new PlayerFreight(player);
+    private final List<ViewEvent> shown = new ArrayList<>();
+    private final List<Item> items = new ArrayList<>();
+    private final List<MockedStatic<?>> statics = new ArrayList<>();
+    private int slotsOfClan;
+    private int slotsOfFreight;
+    private long maxAdena;
+    private boolean membersWithdraw;
+    private boolean karma;
+
+    private static EtcItem template(int id, String name, boolean stackable, int weight) {
+        return new EtcItem(
+                new StatSet(Map.of("item_id", id, "name", name, "is_stackable", stackable, "weight", weight)));
+    }
+
+    @BeforeEach
+    void aLeaderAtTheKeeper() throws ReflectiveOperationException {
+        slotsOfClan = PlayerConfig.WAREHOUSE_SLOTS_CLAN;
+        slotsOfFreight = PlayerConfig.ALT_FREIGHT_SLOTS;
+        maxAdena = PlayerConfig.MAX_ADENA;
+        membersWithdraw = PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH;
+        karma = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE;
+        PlayerConfig.WAREHOUSE_SLOTS_CLAN = 100;
+        PlayerConfig.ALT_FREIGHT_SLOTS = 100;
+        PlayerConfig.MAX_ADENA = 1_000_000;
+        PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH = false;
+        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = true;
+        new IdManager(registry);
+        new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
+        final ItemData data = mock(ItemData.class);
+        for (EtcItem template : List.of(arrows, sword, adena)) {
+            when(data.getTemplate(template.getId())).thenReturn(template);
+        }
+        bind(ItemData.class, ItemData::getInstance, data);
+        bind(EnchantItemOptionsData.class, EnchantItemOptionsData::getInstance, mock(EnchantItemOptionsData.class));
+        final MockedStatic<Talks> talks = mockStatic(Talks.class);
+        statics.add(talks);
+        talks.when(() -> Talks.npcOf(player)).thenReturn(keeper);
+
+        final Field field = Player.class.getDeclaredField("inventory");
+        field.setAccessible(true);
+        field.set(player, inventory);
+        final GameClient client = mock(GameClient.class);
+        final FloodProtectors limits = mock(FloodProtectors.class);
+        final ClientPort port = mock(ClientPort.class);
+        final AccessLevel level = mock(AccessLevel.class);
+        when(client.getFloodProtectors()).thenReturn(limits);
+        when(limits.canPerformTransaction()).thenReturn(true);
+        doAnswer(call -> shown.add(call.getArgument(0))).when(port).emit(any());
+        when(level.allowTransaction()).thenReturn(true);
+        when(keeper.isWarehouse()).thenReturn(true);
+        when(keeper.canInteract(player)).thenReturn(true);
+        when(clan.getLevel()).thenReturn(1);
+        when(clan.getWarehouse()).thenReturn(clans);
+        when(player.getObjectId()).thenReturn(PLAYER);
+        when(player.getClient()).thenReturn(client);
+        when(player.getPort()).thenReturn(port);
+        when(player.getAccessLevel()).thenReturn(level);
+        when(player.getInventory()).thenReturn(inventory);
+        when(player.getWarehouse()).thenReturn(own);
+        when(player.getFreight()).thenReturn(freight);
+        when(player.getWareHouseLimit()).thenReturn(100);
+        when(player.getInventoryLimit()).thenReturn(80);
+        when(player.getMaxLoad()).thenReturn(1_000);
+        when(player.getClan()).thenReturn(clan);
+        when(player.isClanLeader()).thenReturn(true);
+        when(player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)).thenReturn(true);
+        when(player.checkItemManipulation(anyInt(), anyLong(), anyString())).thenCallRealMethod();
+        when(player.getAdena()).thenAnswer(_ -> inventory.getAdena());
+        when(player.reduceAdena(any(), anyLong(), any(), anyBoolean()))
+                .thenAnswer(call -> inventory.destroyItemByItemId(
+                                call.getArgument(0), Inventory.ADENA_ID, call.<Long>getArgument(1), null, null)
+                        != null);
+    }
+
+    private <T> void bind(Class<T> type, MockedStatic.Verification accessor, T instance) {
+        final MockedStatic<T> mocked = mockStatic(type);
+        statics.add(mocked);
+        mocked.when(accessor).thenReturn(instance);
+    }
+
+    @AfterEach
+    void tearDown() {
+        WorldLoopExtension.runInPass(() -> items.forEach(World::removeObject));
+        statics.forEach(MockedStatic::close);
+        PlayerConfig.WAREHOUSE_SLOTS_CLAN = slotsOfClan;
+        PlayerConfig.ALT_FREIGHT_SLOTS = slotsOfFreight;
+        PlayerConfig.MAX_ADENA = maxAdena;
+        PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH = membersWithdraw;
+        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = karma;
+    }
+
+    private Item held(ItemContainer container, EtcItem template, long count) {
+        final Item item = new Item(registry.allocateTransient(), template);
+        item.setCount(count);
+        World.addObject(item);
+        items.add(item);
+        container.addItem(ItemProcessType.NONE, item, null, null);
+        return item;
+    }
+
+    private static List<ItemAmount> amounts(long count, Item... stacks) {
+        return Stream.of(stacks)
+                .map(item -> new ItemAmount(item.getObjectId(), count))
+                .toList();
+    }
+
+    private void deposit(long count, Item... stacks) {
+        new DepositItemsHandler().handle(player, new DepositItems(amounts(count, stacks)));
+    }
+
+    private void withdraw(long count, Item... stacks) {
+        new WithdrawItemsHandler().handle(player, new WithdrawItems(amounts(count, stacks)));
+    }
+
+    /** Adena, arrows and swords. */
+    private static long[] stock(ItemContainer container) {
+        return new long[] {
+            container.getInventoryItemCount(Inventory.ADENA_ID, -1),
+            container.getInventoryItemCount(ARROW_ID, -1),
+            container.getInventoryItemCount(SWORD_ID, -1)
+        };
+    }
+
+    private void inPass(Runnable body) {
+        WorldLoopExtension.runInPass(body);
+    }
+
+    private void assertTold(MessageKey message) {
+        assertThat(shown.getLast()).isEqualTo(MessageShown.of(message));
+    }
+
+    @Nested
+    class Show {
+        @Test
+        void showDeposit_shouldShowWhatThePlayerMayDeposit() {
+            inPass(() -> {
+                held(inventory, adena, 100);
+                held(inventory, arrows, 10);
+                Warehouses.showDeposit(player, WarehouseKind.CLAN);
+            });
+
+            assertThat(shown).first().isEqualTo(ActionCancelled.INSTANCE);
+            assertThat(shown.getLast()).isInstanceOfSatisfying(DepositShown.class, window -> {
+                assertThat(window.kind()).isEqualTo(WarehouseKind.CLAN);
+                assertThat(window.adena()).isEqualTo(100);
+                assertThat(window.items()).hasSize(2);
+            });
+        }
+
+        @Test
+        void showWithdrawal_shouldShowWhatTheWarehouseHolds() {
+            inPass(() -> {
+                held(freight, sword, 1);
+                Warehouses.showWithdrawal(player, WarehouseKind.FREIGHT);
+            });
+
+            assertThat(shown.getLast())
+                    .isInstanceOfSatisfying(
+                            WithdrawalShown.class,
+                            window -> assertThat(window.items()).hasSize(1));
+        }
+
+        @Test
+        void showWithdrawal_shouldOnlyTell_whenTheWarehouseIsEmpty() {
+            inPass(() -> Warehouses.showWithdrawal(player, WarehouseKind.OWN));
+
+            assertTold(MessageKey.YOU_HAVE_NOT_DEPOSITED_ANY_ITEMS_IN_YOUR_WAREHOUSE);
+        }
+
+        // The fort and the own warehouse used to show them.
+        @Test
+        void showWithdrawal_shouldRemoveWhatHasRunOut() {
+            inPass(() -> {
+                final Item expired = spy(new Item(registry.allocateTransient(), sword));
+                doReturn(true).when(expired).isTimeLimitedItem();
+                doReturn(-1L).when(expired).getRemainingTime();
+                World.addObject(expired);
+                items.add(expired);
+                own.addItem(ItemProcessType.NONE, expired, null, null);
+                held(own, arrows, 10);
+                Warehouses.showWithdrawal(player, WarehouseKind.OWN);
+
+                assertThat(stock(own)).containsExactly(0, 10, 0);
+            });
+
+            assertThat(shown.getLast())
+                    .isInstanceOfSatisfying(
+                            WithdrawalShown.class,
+                            window -> assertThat(window.items()).hasSize(1));
+        }
+
+        @Test
+        void show_shouldEndAnOpenExchange() {
+            try (MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class)) {
+                inPass(() -> Warehouses.showDeposit(player, WarehouseKind.OWN));
+
+                exchanges.verify(() -> Exchanges.cancel(player));
+            }
+        }
+
+        @Test
+        void show_shouldRefuseTheWarehouseOfAClan_toWhoHasNone() {
+            when(player.getClan()).thenReturn(null);
+
+            inPass(() -> Warehouses.showDeposit(player, WarehouseKind.CLAN));
+
+            assertTold(MessageKey.YOU_DO_NOT_HAVE_THE_RIGHT_TO_USE_THE_CLAN_WAREHOUSE);
+        }
+
+        @Test
+        void show_shouldRefuseTheWarehouseOfAClan_beforeItsFirstLevel() {
+            when(clan.getLevel()).thenReturn(0);
+
+            inPass(() -> Warehouses.showDeposit(player, WarehouseKind.CLAN));
+
+            assertTold(MessageKey.ONLY_CLANS_OF_CLAN_LEVEL_1_OR_HIGHER_CAN_USE_A_CLAN_WAREHOUSE);
+        }
+    }
+
+    @Nested
+    class Deposit {
+        @Test
+        void deposit_shouldMoveTheItemsAndTakeTheFee() {
+            inPass(() -> {
+                held(inventory, adena, 100);
+                final Item stack = held(inventory, arrows, 10);
+                final Item blade = held(inventory, sword, 1);
+                Warehouses.showDeposit(player, WarehouseKind.OWN);
+                new DepositItemsHandler()
+                        .handle(
+                                player,
+                                new DepositItems(List.of(
+                                        new ItemAmount(stack.getObjectId(), 4),
+                                        new ItemAmount(blade.getObjectId(), 1))));
+
+                assertThat(stock(inventory)).containsExactly(40, 6, 0);
+                assertThat(stock(own)).containsExactly(0, 4, 1);
+            });
+        }
+
+        @Test
+        void deposit_shouldMoveNothing_whenTheFeeIsNotLeft() {
+            inPass(() -> {
+                final Item coins = held(inventory, adena, 100);
+                Warehouses.showDeposit(player, WarehouseKind.OWN);
+                deposit(71, coins);
+
+                assertThat(stock(inventory)).containsExactly(100, 0, 0);
+            });
+
+            assertTold(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        }
+
+        @Test
+        void deposit_shouldMoveNothing_whenTheWarehouseIsFull() {
+            when(player.getWareHouseLimit()).thenReturn(1);
+            inPass(() -> {
+                held(inventory, adena, 100);
+                final Item stack = held(inventory, arrows, 10);
+                final Item blade = held(inventory, sword, 1);
+                Warehouses.showDeposit(player, WarehouseKind.OWN);
+                deposit(1, stack, blade);
+
+                assertThat(stock(inventory)).containsExactly(100, 10, 1);
+            });
+
+            assertTold(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+        }
+
+        @Test
+        void deposit_shouldMoveNothing_whenAnItemIsNamedTwice() {
+            inPass(() -> {
+                held(inventory, adena, 100);
+                final Item stack = held(inventory, arrows, 10);
+                Warehouses.showDeposit(player, WarehouseKind.OWN);
+                deposit(6, stack, stack);
+
+                assertThat(stock(inventory)).containsExactly(100, 10, 0);
+            });
+
+            assertTold(MessageKey.INCORRECT_ITEM_COUNT);
+        }
+
+        @Test
+        void deposit_shouldTakeNoFee_whenAMailInFlightReservedTheItem() {
+            inPass(() -> {
+                held(inventory, adena, 100);
+                final Item stack = held(inventory, arrows, 10);
+                Warehouses.showDeposit(player, WarehouseKind.OWN);
+                final IntList handle = IntList.of(stack.getObjectId());
+                WorldPartition.pendingItems().reserve(handle);
+                try {
+                    deposit(4, stack);
+                } finally {
+                    WorldPartition.pendingItems().release(handle);
+                }
+
+                assertThat(stock(inventory)).containsExactly(100, 10, 0);
+            });
+        }
+
+        @Test
+        void deposit_shouldMoveTheRest_whenOneItemIsAStoneInAnOpenWindow() {
+            inPass(() -> {
+                held(inventory, adena, 100);
+                final Item stone = held(inventory, arrows, 10);
+                final Item free = held(inventory, sword, 1);
+                Warehouses.showDeposit(player, WarehouseKind.OWN);
+                EnchantWindows.openWithStone(player, stone);
+                deposit(1, stone, free);
+                EnchantWindows.closeStone(player);
+
+                assertThat(stock(own)).containsExactly(0, 0, 1);
+                assertThat(stock(inventory)).containsExactly(70, 10, 0);
+            });
+        }
+
+        @Test
+        void deposit_shouldMoveNothing_whileAnExchangeIsOpen() {
+            inPass(() -> {
+                held(inventory, adena, 100);
+                final Item stack = held(inventory, arrows, 10);
+                Warehouses.showDeposit(player, WarehouseKind.OWN);
+                try (MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class)) {
+                    exchanges.when(() -> Exchanges.isOpen(player)).thenReturn(true);
+                    deposit(1, stack);
+                }
+
+                assertThat(stock(inventory)).containsExactly(100, 10, 0);
+            });
+
+            assertTold(MessageKey.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
+        }
+
+        @Test
+        void deposit_shouldMoveNothing_whenTheWarehouseWouldHoldTooMuchAdena() {
+            inPass(() -> {
+                held(own, adena, PlayerConfig.MAX_ADENA - 10);
+                final Item coins = held(inventory, adena, 100);
+                Warehouses.showDeposit(player, WarehouseKind.OWN);
+                deposit(11, coins);
+
+                assertThat(stock(inventory)).containsExactly(100, 0, 0);
+            });
+        }
+
+        @Test
+        void deposit_shouldMoveNothingIntoFreight() {
+            inPass(() -> {
+                held(inventory, adena, 100);
+                final Item stack = held(inventory, arrows, 10);
+                held(freight, sword, 1);
+                Warehouses.showWithdrawal(player, WarehouseKind.FREIGHT);
+                deposit(1, stack);
+
+                assertThat(stock(freight)).containsExactly(0, 0, 1);
+            });
+        }
+    }
+
+    @Nested
+    class Withdraw {
+        @Test
+        void withdraw_shouldMoveTheAmount() {
+            inPass(() -> {
+                final Item stack = held(clans, arrows, 10);
+                Warehouses.showWithdrawal(player, WarehouseKind.CLAN);
+                withdraw(4, stack);
+
+                assertThat(stock(clans)).containsExactly(0, 6, 0);
+                assertThat(stock(inventory)).containsExactly(0, 4, 0);
+            });
+        }
+
+        // The fee of a clan hall is taken while the leader looks at the window.
+        @Test
+        void withdraw_shouldTellAndMoveNothing_whenTheWarehouseHoldsLessThanTheWindowShows() {
+            inPass(() -> {
+                final Item coins = held(clans, adena, 1_000);
+                Warehouses.showWithdrawal(player, WarehouseKind.CLAN);
+                clans.destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, 400, null, null);
+                withdraw(1_000, coins);
+
+                assertThat(stock(clans)).containsExactly(600, 0, 0);
+                assertThat(stock(inventory)).containsExactly(0, 0, 0);
+            });
+
+            assertTold(MessageKey.INCORRECT_ITEM_COUNT);
+        }
+
+        @Test
+        void withdraw_shouldMoveNothing_whenAnItemIsNamedTwice() {
+            inPass(() -> {
+                final Item stack = held(own, arrows, 10);
+                Warehouses.showWithdrawal(player, WarehouseKind.OWN);
+                withdraw(10, stack, stack);
+
+                assertThat(stock(own)).containsExactly(0, 10, 0);
+            });
+
+            assertTold(MessageKey.INCORRECT_ITEM_COUNT);
+        }
+
+        @Test
+        void withdraw_shouldMoveNothing_whenAllOfItIsTooHeavy() {
+            when(player.getMaxLoad()).thenReturn(15);
+            inPass(() -> {
+                final Item one = held(own, sword, 1);
+                final Item other = held(own, sword, 1);
+                Warehouses.showWithdrawal(player, WarehouseKind.OWN);
+                withdraw(1, one, other);
+
+                assertThat(stock(own)).containsExactly(0, 0, 2);
+            });
+
+            assertTold(MessageKey.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
+        }
+
+        @Test
+        void withdraw_shouldMoveNothing_whenThereAreNotEnoughSlots() {
+            when(player.getInventoryLimit()).thenReturn(1);
+            inPass(() -> {
+                final Item one = held(own, sword, 1);
+                final Item other = held(own, sword, 1);
+                Warehouses.showWithdrawal(player, WarehouseKind.OWN);
+                withdraw(1, one, other);
+
+                assertThat(stock(own)).containsExactly(0, 0, 2);
+            });
+
+            assertTold(MessageKey.YOUR_INVENTORY_IS_FULL);
+        }
+
+        @Test
+        void withdraw_shouldMoveNothing_whenThePlayerWouldHoldTooMuchAdena() {
+            inPass(() -> {
+                held(inventory, adena, PlayerConfig.MAX_ADENA - 10);
+                final Item coins = held(own, adena, 11);
+                Warehouses.showWithdrawal(player, WarehouseKind.OWN);
+                withdraw(11, coins);
+
+                assertThat(stock(own)).containsExactly(11, 0, 0);
+            });
+
+            assertTold(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+        }
+    }
+
+    /** The right is asked at each deposit and withdrawal: the window of the client stays open as long as it likes. */
+    @Nested
+    class RightLostWithAnOpenWindow {
+        private void assertNothingLeavesTheClan(Runnable loss) {
+            inPass(() -> {
+                final Item stack = held(clans, arrows, 10);
+                Warehouses.showWithdrawal(player, WarehouseKind.CLAN);
+                loss.run();
+                withdraw(4, stack);
+
+                assertThat(stock(clans)).containsExactly(0, 10, 0);
+            });
+        }
+
+        @Test
+        void withdraw_shouldBeRefused_afterTheDismissal() {
+            assertNothingLeavesTheClan(() -> when(player.getClan()).thenReturn(null));
+
+            assertTold(MessageKey.YOU_DO_NOT_HAVE_THE_RIGHT_TO_USE_THE_CLAN_WAREHOUSE);
+        }
+
+        @Test
+        void withdraw_shouldBeRefused_whenTheRightIsTakenAway() {
+            PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH = true;
+
+            assertNothingLeavesTheClan(
+                    () -> when(player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)).thenReturn(false));
+
+            assertTold(MessageKey.YOU_DO_NOT_HAVE_THE_RIGHT_TO_USE_THE_CLAN_WAREHOUSE);
+        }
+
+        @Test
+        void withdraw_shouldBeRefused_toAMemberWhoIsNotTheLeader() {
+            assertNothingLeavesTheClan(() -> when(player.isClanLeader()).thenReturn(false));
+
+            assertTold(
+                    MessageKey
+                            .ITEMS_LEFT_AT_THE_CLAN_HALL_WAREHOUSE_CAN_ONLY_BE_RETRIEVED_BY_THE_CLAN_LEADER_DO_YOU_WANT_TO_CONTINUE);
+        }
+
+        @Test
+        void withdraw_shouldBeRefused_farFromTheKeeper() {
+            assertNothingLeavesTheClan(() -> when(keeper.canInteract(player)).thenReturn(false));
+
+            assertTold(MessageKey.YOU_FAILED_AT_SENDING_THE_PACKAGE_BECAUSE_YOU_ARE_TOO_FAR_FROM_THE_WAREHOUSE);
+        }
+
+        @Test
+        void withdraw_shouldBeRefused_withKarma_whenTheSettingForbidsIt() {
+            PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = false;
+
+            assertNothingLeavesTheClan(() -> when(player.getKarma()).thenReturn(1));
+        }
+
+        @Test
+        void withdraw_shouldCancelAnOpenScroll() {
+            assertNothingLeavesTheClan(() -> EnchantWindows.openWithScroll(player, mock(Item.class)));
+
+            assertThat(shown.getLast()).isEqualTo(new ScrollEnchantCancelled());
+        }
+
+        @Test
+        void withdraw_shouldBeRefused_toAnAccessLevelWithoutTransactions() {
+            assertNothingLeavesTheClan(
+                    () -> when(player.getAccessLevel().allowTransaction()).thenReturn(false));
+        }
+
+        @Test
+        void withdraw_shouldBeIgnored_whenThePlayerAsksTooOften() {
+            assertNothingLeavesTheClan(
+                    () -> when(player.getClient().getFloodProtectors().canPerformTransaction())
+                            .thenReturn(false));
+        }
+
+        @Test
+        void deposit_shouldBeRefused_afterTheDismissal() {
+            inPass(() -> {
+                held(inventory, adena, 100);
+                final Item stack = held(inventory, arrows, 10);
+                Warehouses.showDeposit(player, WarehouseKind.CLAN);
+                when(player.getClan()).thenReturn(null);
+                deposit(1, stack);
+
+                assertThat(stock(inventory)).containsExactly(100, 10, 0);
+            });
+
+            assertTold(MessageKey.YOU_DO_NOT_HAVE_THE_RIGHT_TO_USE_THE_CLAN_WAREHOUSE);
+        }
+
+        @Test
+        void deposit_shouldMoveNothing_beforeAnyWindowWasOpened() {
+            inPass(() -> {
+                held(inventory, adena, 100);
+                deposit(1, held(inventory, arrows, 10));
+
+                assertThat(stock(inventory)).containsExactly(100, 10, 0);
+            });
+        }
+    }
+}
