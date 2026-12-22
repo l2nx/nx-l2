@@ -62,7 +62,6 @@ import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.FreeMountsConfig;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
@@ -401,8 +400,6 @@ public class Player extends Playable {
     private Calendar createDate = ClockBridge.calendar();
 
     private String lang = null;
-
-    private String htmlPrefix = "";
 
     private boolean online = false;
 
@@ -755,6 +752,7 @@ public class Player extends Playable {
         this.createDate = createDate;
     }
 
+    /** @return the language the player chose, {@code null} before a choice; the server may no longer have it */
     public String getLang() {
         WorldPartition.assertOwner();
         return lang;
@@ -8457,29 +8455,9 @@ public class Player extends Playable {
         return super.isMovementDisabled() || (movieHolder != null);
     }
 
-    public String getHtmlPrefix() {
+    public void setLang(String lang) {
         WorldPartition.assertOwner();
-        return MultilingualSupportConfig.MULTILANG_ENABLE ? htmlPrefix : "";
-    }
-
-    public boolean setLang(String lang) {
-        WorldPartition.assertOwner();
-        boolean result = false;
-        if (MultilingualSupportConfig.MULTILANG_ENABLE) {
-            if (MultilingualSupportConfig.MULTILANG_ALLOWED.contains(lang)) {
-                this.lang = lang;
-                result = true;
-            } else {
-                this.lang = MultilingualSupportConfig.MULTILANG_DEFAULT;
-            }
-
-            htmlPrefix = this.lang.equals("en") ? "" : "data/lang/" + this.lang + "/";
-        } else {
-            this.lang = null;
-            htmlPrefix = "";
-        }
-
-        return result;
+        this.lang = lang;
     }
 
     public void setPcCafePoints(int count) {

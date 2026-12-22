@@ -23,8 +23,7 @@ What players, NPCs and the server say, who hears it, and how a GM listens in. Sl
   client maps the id to its own table.
   - **Rejected: a domain key per line,** as `MessageKey` is for system messages. The table has 5,694 strings and the
     code uses 593 of them; a second set of names would have no consumer.
-- **D4. The mapper localizes.** With `MultilingualSupport` a viewer with another language gets the translated text
-  instead of the id, as the legacy packet did. The event is the same for every viewer.
+- **D4. The client localizes.** Every viewer gets the id, in one shared frame; the server replaces no string of the client ([008](008-network.md)).
 - **What a client of another protocol gets.** `NpcSpoke` carries the handle, the template and a line with its id, its
   parameters and, through `NpcStringId.getText`, the English text: an adapter whose client lacks the string sends the
   text. Channel codes and the NPC id offset live in the mapper of each protocol.
@@ -53,8 +52,6 @@ Differences from the packets that were replaced, kept on purpose:
 - Lines of a petition, the capture-the-flag event and other notices carry no object id of a sender.
 - Quest Lost and Found: the escort's lines are heard by everybody near; they went to the NPC itself before.
 - The new beast of the Beast Farm is heard; its line was sent after the old one had lost its viewers.
-- With another language on, lines sent as `CreatureSay` are translated too, and `$s1`, `$s2` are filled with the values
-  (the list was printed into `$s1` before).
 - The starter of the custom race speaks as the NPC it is, not under the name "Start".
 - `//targetsay` works on players and NPCs, no longer on summons and doors.
 - The chat of fake players is gone (canned answers of an NPC that looks like a player, off by default). A whisper to one

@@ -7,7 +7,6 @@ package app.l2nx.highfive.scripts.handlers.bypass.communityboard;
 import static app.l2nx.highfive.scripts.handlers.bypass.communityboard.BoardPackets.page;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -48,7 +47,6 @@ class MailBoardTest {
         boardEnabled = GeneralConfig.ENABLE_COMMUNITY_BOARD;
         GeneralConfig.ENABLE_COMMUNITY_BOARD = true;
         // The prefix of a player without a language of their own.
-        when(player.getHtmlPrefix()).thenReturn("");
         WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance().registerHandler(board));
     }
 
