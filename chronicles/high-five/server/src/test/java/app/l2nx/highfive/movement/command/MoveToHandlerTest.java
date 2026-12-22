@@ -159,6 +159,7 @@ class MoveToHandlerTest {
             when(player.getTeleMode()).thenReturn(3);
             final GeoEngine engine = mock(GeoEngine.class);
             when(engine.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
+            when(engine.covers(anyInt(), anyInt())).thenReturn(true);
             when(engine.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                     .thenAnswer(call -> new GeoPoint(call.getArgument(open ? 3 : 0), 0, 0));
             final MoveTo move = MOUSE_MOVE.toBuilder()

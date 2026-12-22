@@ -54,6 +54,7 @@ class PlayerWalkTest {
         doReturn(false).when(player).isInsideZone(any());
         doNothing().when(player).setLastServerPosition(anyInt(), anyInt(), anyInt());
         doNothing().when(player).broadcastMoveToLocation(anyBoolean());
+        doNothing().when(player).setHeading(anyInt());
         WorldLoopExtension.runInPass(() -> Movement.bind(mock(MovementSystems.class)));
     }
 
