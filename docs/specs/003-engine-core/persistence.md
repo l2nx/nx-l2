@@ -497,7 +497,8 @@ flowchart TB
 - **Meters** (Micrometer, tag `aggregate` = type): `l2nx.persistence.save` (timer of the transaction, tag
   `outcome`), `l2nx.persistence.rows` (counter, tag `op` = `upsert` | `delete`), `l2nx.persistence.diff` (timer of the
   diff on the loop) and `l2nx.persistence.unsaved.age` (gauge: age of the oldest change not yet committed, the
-  signal that saves fail). `l2nx.persistence.refused` (counter, tags `table` and `constraint`) counts repeated saves the
+  signal that saves fail). `l2nx.persistence.linked.members` (histogram, tag `repeated`) counts the aggregates of a linked
+  save, whose rows one pass takes at once. `l2nx.persistence.refused` (counter, tags `table` and `constraint`) counts repeated saves the
   database refused for a value in them: a check before memory is missing.
 - **A refused value costs only itself** (`RefusedRows`). A save that fails is repeated against the rows of the database; refused
   again for a value (SQLState class 22 or 23), it is written row by row with a savepoint for each.
