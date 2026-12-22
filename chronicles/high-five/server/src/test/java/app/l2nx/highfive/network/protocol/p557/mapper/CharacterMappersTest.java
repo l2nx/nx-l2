@@ -30,8 +30,6 @@ import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.html.HtmlActionScope;
-import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.login.view.Authenticated;
 import app.l2nx.highfive.login.view.AuthenticationFailed;
 import app.l2nx.highfive.network.GameClient;
@@ -72,7 +70,6 @@ class CharacterMappersTest {
             new CharacterDeletedMapper(),
             new CharacterDeleteFailedMapper(),
             new CharacterNameCheckedMapper(),
-            new HtmlDialogShownMapper(),
             new RestartAnsweredMapper(),
             new ServerClosedMapper(),
             new WorldLeftMapper()));
@@ -109,14 +106,7 @@ class CharacterMappersTest {
                 Arguments.of(RestartAnswered.ACCEPTED, "7101000000"),
                 Arguments.of(RestartAnswered.REFUSED, "7100000000"),
                 Arguments.of(ServerClosed.INSTANCE, "20"),
-                Arguments.of(WorldLeft.INSTANCE, "84"),
-                Arguments.of(
-                        HtmlDialogShown.builder()
-                                .scope(HtmlActionScope.NPC_HTML)
-                                .npcHandle(5)
-                                .html("no")
-                                .build(),
-                        "19050000006e006f000000000000000000000000"));
+                Arguments.of(WorldLeft.INSTANCE, "84"));
     }
 
     @Test

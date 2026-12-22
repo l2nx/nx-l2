@@ -38,12 +38,10 @@ class HtmlMappersTest {
 
     @Nested
     class HtmlDialogShownMapping {
-        private final HtmlDialogShownMapper mapper = new HtmlDialogShownMapper();
-
         @ParameterizedTest
         @MethodSource("dialogs")
         void map_shouldBeThePacketOfTheWindow(HtmlDialog dialog, WirePacket expected) {
-            assertThat(mapper.map(dialog.shown())).isEqualTo(expected);
+            assertThat(Rows.packet(new HtmlMappers().rows(), dialog.shown())).isEqualTo(expected);
         }
 
         static Stream<Arguments> dialogs() {
@@ -62,7 +60,7 @@ class HtmlMappersTest {
 
         @Test
         void serialize_shouldWriteAServerSideRecordThroughTheAdapterTable() {
-            final ByteBuf frame = new P267Mappers(List.of(mapper))
+            final ByteBuf frame = new P267Mappers(List.of(), List.of(new HtmlMappers()))
                     .serialize(new HtmlDialog(NPC, HTML).shown(), null, UnpooledByteBufAllocator.DEFAULT)
                     .getFirst();
             try {
