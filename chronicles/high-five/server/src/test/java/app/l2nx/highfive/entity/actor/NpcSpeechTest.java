@@ -58,6 +58,14 @@ class NpcSpeechTest {
                 })
                 .when(npc)
                 .forEachViewer(any());
+        doAnswer(call -> {
+                    final Consumer<ClientPort> action = call.getArgument(0);
+                    action.accept(near);
+                    action.accept(far);
+                    return null;
+                })
+                .when(npc)
+                .forEachViewerPort(any());
     }
 
     @Test
@@ -95,11 +103,11 @@ class NpcSpeechTest {
         doReturn(HANDLE).when(summon).getObjectId();
         doReturn(SHOWN_AS).when(summon).getId();
         doAnswer(call -> {
-                    call.<Consumer<Player>>getArgument(0).accept(nearPlayer);
+                    call.<Consumer<ClientPort>>getArgument(0).accept(near);
                     return null;
                 })
                 .when(summon)
-                .forEachViewer(any());
+                .forEachViewerPort(any());
 
         WorldLoopExtension.runInPass(() -> summon.say(ChatType.NPC_GENERAL, NpcStringId.STAGE));
 

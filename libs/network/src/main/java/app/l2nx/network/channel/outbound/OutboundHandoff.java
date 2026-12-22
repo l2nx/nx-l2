@@ -63,17 +63,17 @@ public final class OutboundHandoff {
     }
 
     /** Takes over the reference to the frame. */
-    void add(EventExecutor executor, Receiver receiver, ByteBuf frame, boolean last) {
+    void add(EventExecutor executor, Receiver[] receivers, ByteBuf frame, boolean last) {
         Lane lane = lanes.get(executor);
         if (lane == null) {
             final AtomicLong backlog = new AtomicLong();
-            lane = new Lane(executor, limitOf(executor), backlog, receiver.watch(backlog));
+            lane = new Lane(executor, limitOf(executor), backlog, receivers[0].watch(backlog));
             lanes.put(executor, lane);
         }
         if (lane.batch == null) {
             lane.batch = new OutboundBatch(lane.capacity, lane.backlog);
         }
-        lane.batch.add(receiver, frame, last);
+        lane.batch.add(receivers, frame, last);
     }
 
     private long limitOf(EventExecutor executor) {

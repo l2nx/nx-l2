@@ -314,7 +314,12 @@ public class World {
     }
 
     private static void leaveViews(WorldObject object) {
-        hideFrom(object, _ -> true);
+        // All at once: one despawn per event loop, and nobody searched for among the viewers of a crowd.
+        final Viewers viewers = object.dropViewers();
+        if (viewers != null) {
+            object.sendDespawn(viewers::forEachPort);
+            viewers.forEach(viewer -> viewer.clientView().forget(object));
+        }
         if (object instanceof Player player) {
             player.clientView().clear();
         }

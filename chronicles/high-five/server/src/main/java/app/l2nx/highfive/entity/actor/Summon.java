@@ -1116,6 +1116,6 @@ public abstract class Summon extends Playable {
                 .type(type)
                 .line(NpcLine.localized(string))
                 .build();
-        Audience.emit(speech, send -> forEachViewer(player -> send.accept(player.getPort())));
+        Audience.emit(speech, this::forEachViewerPort);
     }
 }

@@ -46,7 +46,7 @@ public final class Replication {
             if (creature instanceof Player player) {
                 send.accept(player.getPort());
             }
-            creature.forEachViewer(viewer -> send.accept(viewer.getPort()));
+            creature.forEachViewerPort(send);
         });
     }
 

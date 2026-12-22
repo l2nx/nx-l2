@@ -822,7 +822,7 @@ public abstract class Creature extends WorldObject {
 
     public void broadcastPacket(ServerPacket packet) {
         WorldPartition.assertOwner();
-        packet.sendTo(this::forEachViewer);
+        packet.sendToPorts(this::forEachViewerPort);
     }
 
     public void broadcastSkillPacket(ServerPacket packet, WorldObject target) {

@@ -20,6 +20,7 @@ import app.l2nx.engine.core.loop.LoopSettings;
 import app.l2nx.engine.core.loop.PassPhase;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.highfive.network.protocol.StubAdapter;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.outbound.OutboundQueue;
@@ -34,10 +35,12 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.util.concurrent.EventExecutor;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -83,19 +86,34 @@ class GameClientAdapterTest {
         }
 
         private ClientPort viewer(StubAdapter adapter) {
+            return viewer(adapter, null);
+        }
+
+        /** @param eventLoop {@code null} for the channel's own */
+        private ClientPort viewer(StubAdapter adapter, EventExecutor eventLoop) {
             final EmbeddedChannel viewer = TestChannels.embedded();
             channels.add(viewer);
             final NetworkMetrics metrics = Connections.metrics(viewer);
             final GameFrameCipher cipher = GameFrameCipher.server();
             final OutboundQueue outbound = new OutboundQueue(cipher, NetworkProperties.defaults(), metrics);
-            viewer.pipeline().addLast(outbound);
+            viewer.pipeline().addLast(eventLoop, outbound);
             final GameConnection connection =
                     new GameConnection(viewer, cipher, outbound, metrics, NetworkProperties.defaults());
             connection.accept(adapter, 273);
             return new GameClientAdapter(connection);
         }
 
+        /** All on the event loop of the adapter test: only then are they one group. */
+        private ClientPort group(int size) {
+            final ClientPort[] ports = new ClientPort[size];
+            for (int i = 0; i < size; i++) {
+                ports[i] = viewer(shared, executor);
+            }
+            return GameClientGroup.of(GameClientGroup.laneOf(ports[0]), ports);
+        }
+
         private List<String> received() {
+            executor.runAll();
             return channels.stream()
                     .map(viewer -> {
                         viewer.runPendingTasks();
@@ -122,6 +140,52 @@ class GameClientAdapterTest {
             assertThat(received()).hasSize(4).containsOnly(expected);
             verify(shared).serialize(any(), any(), any());
             verify(other).serialize(any(), any(), any());
+        }
+
+        @Test
+        void emit_shouldReachEveryMember_whenThePortIsAGroup() {
+            final ClientPort group = group(3);
+
+            inPass(() -> Audience.emit(new StubAdapter.Shown(1), send -> send.accept(group)));
+
+            final List<String> actual = received();
+            assertThat(actual).hasSize(3);
+            assertThat(Set.copyOf(actual)).as("the same frame").hasSize(1);
+            verify(shared).serialize(any(), any(), any());
+        }
+
+        @Test
+        void emit_shouldReachEveryMember_whenNoPassIsRunning() {
+            final ClientPort group = group(2);
+
+            Audience.emit(new StubAdapter.Shown(1), send -> send.accept(group));
+
+            assertThat(received()).hasSize(2);
+        }
+
+        @Test
+        void emit_shouldSerializeForEachMember_whenTheProtocolSaysTheBytesDiffer() {
+            when(shared.sharesFrames(any())).thenReturn(false);
+            final ClientPort group = group(2);
+
+            inPass(() -> Audience.emit(new StubAdapter.Shown(1), send -> send.accept(group)));
+
+            assertThat(received()).hasSize(2);
+            verify(shared, times(2)).serialize(any(), any(), any());
+        }
+
+        @Test
+        void legacy_shouldReachEveryMember_whenThePacketIsShared() {
+            final ByteBuf frame =
+                    Frames.allocate(UnpooledByteBufAllocator.DEFAULT, 1).writeByte(0x77);
+            // Nothing for the first: its client is on its way out.
+            doReturn(null, frame).when(shared).serializeLegacy(any(), any(), any());
+            final ClientPort group = group(2);
+
+            inPass(() -> group.legacy(new LegacyPacket() {}));
+
+            assertThat(received()).hasSize(2).allSatisfy(hex -> assertThat(hex).endsWith("77"));
+            assertThat(frame.refCnt()).isZero();
         }
 
         @Test
@@ -223,12 +287,7 @@ class GameClientAdapterTest {
     class Emit {
         @Test
         void emit_shouldWakeTheEventLoopInTheFlush_whenCalledInALivePass() {
-            final Loop loop = new Loop(
-                    "world",
-                    new ManualGameClock(Instant.parse("2026-11-08T12:00:00Z"), ZoneOffset.UTC),
-                    1L,
-                    LoopSettings.unhurried(),
-                    new SimpleMeterRegistry());
+            final Loop loop = loop();
             final List<Integer> wakeUpsBeforeFlush = new ArrayList<>();
             loop.addHook(PassPhase.FLUSH, (l, now) -> wakeUpsBeforeFlush.add(executor.immediate()));
             loop.offer(l -> port.emit(new StubAdapter.Shown(1)));
@@ -245,5 +304,20 @@ class GameClientAdapterTest {
 
             assertThat(executor.immediate()).isEqualTo(1);
         }
+    }
+
+    private static void inPass(Runnable body) {
+        final Loop loop = loop();
+        loop.offer(l -> body.run());
+        loop.runPass(loop.getPassTime());
+    }
+
+    private static Loop loop() {
+        return new Loop(
+                "world",
+                new ManualGameClock(Instant.parse("2026-11-08T12:00:00Z"), ZoneOffset.UTC),
+                1L,
+                LoopSettings.unhurried(),
+                new SimpleMeterRegistry());
     }
 }

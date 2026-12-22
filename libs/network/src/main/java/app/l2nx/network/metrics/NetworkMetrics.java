@@ -157,7 +157,11 @@ public final class NetworkMetrics {
     }
 
     public void legacyPacket(Class<?> type, Direction direction) {
-        legacyPackets.get(type).get(direction).increment();
+        legacyPackets(type, direction, 1);
+    }
+
+    public void legacyPackets(Class<?> type, Direction direction, int count) {
+        legacyPackets.get(type).get(direction).increment(count);
     }
 
     /**

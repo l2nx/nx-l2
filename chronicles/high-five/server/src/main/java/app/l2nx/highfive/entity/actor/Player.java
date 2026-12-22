@@ -3889,9 +3889,9 @@ public class Player extends Playable {
     @Override
     public void broadcastPacket(ServerPacket packet) {
         WorldPartition.assertOwner();
-        packet.<Player>sendTo(send -> {
-            send.accept(this);
-            forEachViewer(send);
+        packet.sendToPorts(send -> {
+            send.accept(getPort());
+            forEachViewerPort(send);
         });
     }
 
@@ -4351,7 +4351,7 @@ public class Player extends Playable {
             sendPacket(su);
 
             new TargetSelected(getObjectId(), newTarget.getObjectId(), getX(), getY(), getZ())
-                    .sendTo(this::forEachViewer);
+                    .sendToPorts(this::forEachViewerPort);
         }
 
         if ((newTarget == null) && (getTarget() != null)) {

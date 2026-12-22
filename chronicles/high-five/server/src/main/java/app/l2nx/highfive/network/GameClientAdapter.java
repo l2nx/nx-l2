@@ -37,21 +37,30 @@ public final class GameClientAdapter implements ClientPort {
 
     @Override
     public void emitShared(Broadcast broadcast) {
-        final GameProtocolAdapter adapter = connection.adapter();
-        List<ByteBuf> frames = broadcast.frames(adapter);
+        final List<ByteBuf> frames = sharedFrames(broadcast);
         if (frames == null) {
-            if ((adapter == null) || !adapter.sharesFrames(broadcast.event())) {
-                emit(broadcast.event());
-                return;
-            }
-            frames = serialize(broadcast.event());
-            broadcast.keep(adapter, frames);
+            emit(broadcast.event());
+            return;
         }
         final OutboundHandoff handoff = handoff();
         // By index: an iterator per receiver would be garbage.
         for (int i = 0; i < frames.size(); i++) {
             connection.outbound().send(Frames.share(frames.get(i)), handoff);
         }
+    }
+
+    /** Kept by the broadcast; {@code null} when each client of this protocol gets frames of its own. */
+    List<ByteBuf> sharedFrames(Broadcast broadcast) {
+        final GameProtocolAdapter adapter = connection.adapter();
+        List<ByteBuf> frames = broadcast.frames(adapter);
+        if (frames == null) {
+            if ((adapter == null) || !adapter.sharesFrames(broadcast.event())) {
+                return null;
+            }
+            frames = serialize(broadcast.event());
+            broadcast.keep(adapter, frames);
+        }
+        return frames;
     }
 
     @Override
@@ -82,6 +91,10 @@ public final class GameClientAdapter implements ClientPort {
             return;
         }
         connection.outbound().sendAndClose(frame, handoff());
+    }
+
+    GameConnection connection() {
+        return connection;
     }
 
     static OutboundHandoff handoff() {

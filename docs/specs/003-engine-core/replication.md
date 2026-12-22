@@ -23,9 +23,11 @@ knows, plus the routing of events to the clients that know the object.
   ([#307](https://github.com/l2nx/nx-l2/issues/307)).
 - **A character without a client has an empty view** and is nobody's viewer: an offline shop or a character playing
   offline would only cost the broadcasts of a town. It still wakes the monsters around it.
-- **Memory** (computed): the pair of sets grows with the square of a crowd. A linked identity set of n entries takes 16
-  bytes per slot under ZGC, which has no compressed references: 1,000 players who all see each other take 62 MB, 2,000 take
-  250 MB, of a 3 GB heap. An unlinked set would halve it and lose the deterministic order
+- **The viewers of an object are kept by the event loop of their clients,** in arrays, for the broadcast
+  ([spec 008 §6](../008-network.md)). A walk goes group by group, in the order the groups came up.
+- **Memory** (computed): view and viewers grow with the square of a crowd. The view is a linked identity set, 16
+  bytes per slot under ZGC, which has no compressed references; the viewers take 24 to 32 bytes each. 2,000 players who all see each
+  other take about 240 MB of a 3 GB heap. An unlinked set for the view would save about 60 MB and lose the deterministic order
   ([execution.md §7.2](execution.md#72-locks-removed-from-game-state-e6)); taken only if a run at 2,000 shows the heap or
   the garbage collector as the limit.
 - **Whatever changes who may see an object says so** (`World.updateVisibility`): the view does not ask again on each
