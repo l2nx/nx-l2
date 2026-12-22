@@ -5,7 +5,7 @@
 package app.l2nx.highfive.shortcut.command;
 
 import app.l2nx.engine.core.session.command.Command;
-import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
+import app.l2nx.highfive.shortcut.ShortcutType;
 import lombok.Builder;
 
 /** @param position counted over all pages */

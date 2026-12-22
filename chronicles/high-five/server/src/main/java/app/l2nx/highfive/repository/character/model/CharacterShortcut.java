@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.repository.character.model;
 
-import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
+import app.l2nx.highfive.shortcut.ShortcutType;
 import java.util.UUID;
 import lombok.Builder;
 import org.springframework.data.annotation.Id;

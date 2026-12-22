@@ -5,7 +5,7 @@
 package app.l2nx.highfive.shortcut.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
+import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShownShortcut;
 
 /** One shortcut, new or changed. */

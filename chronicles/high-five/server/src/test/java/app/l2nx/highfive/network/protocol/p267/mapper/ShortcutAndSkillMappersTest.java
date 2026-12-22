@@ -8,10 +8,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.MacroType;
+import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;

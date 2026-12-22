@@ -14,8 +14,6 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
-import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.shortcut.repository.CharacterMacro;
 import app.l2nx.highfive.shortcut.repository.CharacterMacroRepository;

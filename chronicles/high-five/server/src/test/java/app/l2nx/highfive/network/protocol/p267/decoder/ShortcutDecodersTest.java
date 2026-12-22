@@ -7,7 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
+import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.protocol.codec.PacketDecodeException;

@@ -16,10 +16,10 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
-import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shortcut.Shortcut;
+import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import org.junit.jupiter.api.BeforeEach;

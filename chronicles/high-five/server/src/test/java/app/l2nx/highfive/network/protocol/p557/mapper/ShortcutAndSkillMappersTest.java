@@ -9,8 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.network.protocol.Rows;
+import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;

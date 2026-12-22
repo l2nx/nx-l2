@@ -23,7 +23,7 @@ Sub-features: register · delete · initial shortcuts per class · per-bar limit
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/Shortcuts.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialShortcutData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestShortcutDel.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/initialShortcuts.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shortcut/Shortcuts.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialShortcutData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestShortcutDel.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/initialShortcuts.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/holders/player/Shortcuts.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/autoplay/ExRequestActivateAutoShortcut.java`
 
