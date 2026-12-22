@@ -665,7 +665,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Order(3)
     class Fights {
         static Stream<String> scenes() {
-            return FightScenes.all().keySet().stream();
+            return new java.util.ArrayList<>(FightScenes.all().keySet()).reversed().stream();
         }
 
         @ParameterizedTest(name = "{0}")
@@ -681,6 +681,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final Path written = Path.of(System.getProperty("java.io.tmpdir"), "fights", file);
             Files.createDirectories(written.getParent());
             Files.write(written, actual);
+            actual.forEach(line -> System.out.println("FIGHT " + scene + "|" + line));
             try (InputStream recorded = getClass().getResourceAsStream("/fights/" + file)) {
                 assertThat(recorded).as("a record of the scene").isNotNull();
                 assertThat(actual)

@@ -147,6 +147,7 @@ public final class RecordedFight {
         adapter = server.getBean(P267Adapter.class);
         final boolean[] night = new boolean[1];
         // A timer of the server turns day and night, whatever the clock of the scene says; by night fewer blows land.
+        act(() -> night(true));
         act(() -> night[0] = night(false));
         nightOfTheServer = night[0];
     }
