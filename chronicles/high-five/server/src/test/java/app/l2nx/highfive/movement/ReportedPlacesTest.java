@@ -309,8 +309,8 @@ class ReportedPlacesTest {
             when(player.isMoving()).thenReturn(false);
             WorldLoopExtension.passAfter(Duration.ofMinutes(1));
 
-            assertThat(reports(START + 250, 0, 0)).isFalse();
-            assertThat(reports(START + 190, 0, 0)).isTrue();
+            assertThat(reports(START + 300, 0, 0)).isFalse();
+            assertThat(reports(START + 240, 0, 0)).isTrue();
         }
 
         /** One click with the mouse made a walker of who had stood, before its claim was judged. */
@@ -321,7 +321,7 @@ class ReportedPlacesTest {
             setOff();
             when(player.isMoving()).thenReturn(true);
 
-            assertThat(reports(START + 250, 0, 0)).isFalse();
+            assertThat(reports(START + 300, 0, 0)).isFalse();
         }
 
         @Test
@@ -608,6 +608,21 @@ class ReportedPlacesTest {
             WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 80, 0));
 
             assertThat(x).isEqualTo(led);
+        }
+
+        @Test
+        void fallBack_shouldStayOnTheFloorItWalkedOn_underABalcony() {
+            when(geo.height(anyInt(), anyInt(), anyInt()))
+                    .thenAnswer(call -> call.<Integer>getArgument(2) > 60 ? 120 : 0);
+            serverLeads(1);
+            WorldLoopExtension.passAfter(Duration.ofMillis(900));
+            serverMovesTo(x + 180, 0, 100);
+            final int led = x;
+
+            WorldLoopExtension.runInPass(() -> places.fallBack(player, led - 170, 0));
+
+            assertThat(x).isEqualTo(led - 170);
+            assertThat(z).isZero();
         }
 
         @Test
