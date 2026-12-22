@@ -54,8 +54,12 @@ three to four minutes for a long one (23,000). One run per quest would pay the t
 | `sendPacket(SystemMessageId.X)`, `new SystemMessage(SystemMessageId.X)` with `addInt`, `addItemName` … | `player.tell(MessageKey.X)`, `MessageShown.builder(MessageKey.X)` with `number`, `item` … and `build()` |
 | `sendPacket(ActionFailed.STATIC_PACKET)` | `player.tell(ActionCancelled.INSTANCE)` |
 | `broadcastPacket(new PlaySound(file))` | `scenes.in(zone).sound(file)` |
-| `new PlaySound(1, file, 0, ...)`: music | the event `MusicPlayed`, not `sound`; the API has no method for it yet (section 5) |
-| `new PlaySound(.., file, 1, id, x, y, z)`: a sound at a place | nothing yet (section 5): `sound(file)` would play it at the same volume everywhere |
+| the first number of `PlaySound` is 1: music | the event `MusicPlayed` |
+| `new PlaySound(.., file, 1, id, x, y, z)`: a sound of an object | `SoundPlayedAt.musicFrom(npc, file)`, `effectFrom` when the first number is 0 |
+| `new SocialAction(id, n)` | `GestureShown.of(npc, n)`, to the viewers with `Replication.emit(npc, event)` |
+| `new ExShowScreenMessage(..)`, `showOnScreenMsg` | `ScreenLineShown.of(line, duration)`, with `.at(position)`, `.fading()` |
+| `new SpecialCamera(..)` | `CameraMoved.of(npc, distance, yaw, pitch, travel, stay)`, with `.turning(turn, rise)`, `.inWidescreen()` |
+| `new RadarControl(0, 2, x, y, z)` | `Radar.flag(player, x, y, z)`; with an arrow `Radar.mark` |
 | code in `onActivate` | `on.whenLoaded(this::...)` |
 
 ## 3. Mistakes made with the first five
