@@ -5,6 +5,7 @@
 package app.l2nx.highfive.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -17,7 +18,10 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -158,6 +162,54 @@ class PlayerAITest {
 
             assertThat(ai.getNextIntention()).isNull();
             verify(player, never()).moveToLocation(anyInt(), anyInt(), anyInt(), anyInt());
+        }
+    }
+
+    /** An item skill with a cast time, beside whatever else the player does. */
+    @Nested
+    class SideCast {
+        private final Creature target = mock(Creature.class);
+
+        @BeforeEach
+        void attackDuringASideCast() {
+            when(player.isCastingSimultaneouslyNow()).thenReturn(true);
+            when(player.getTemplate()).thenReturn(mock(PlayerTemplate.class));
+            when(player.isInsideRadius2D(any(ILocational.class), anyInt())).thenReturn(true);
+            ai.intention = Intention.ATTACK;
+            ai.setAttackTarget(target);
+        }
+
+        @Test
+        void notifyActionReadyToAct_shouldGoOnAttacking() {
+            WorldLoopExtension.runInPass(ai::notifyActionReadyToAct);
+
+            verify(player).doAttack(target);
+        }
+
+        @Test
+        void notifyActionReadyToAct_shouldNotAttack_duringAMainCast() {
+            when(player.isCastingNow()).thenReturn(true);
+
+            WorldLoopExtension.runInPass(ai::notifyActionReadyToAct);
+
+            verify(player, never()).doAttack(any());
+        }
+
+        @Test
+        void notifyActionArrived_shouldAttackTheTargetItWalkedTo() {
+            WorldLoopExtension.runInPass(ai::notifyActionArrived);
+
+            verify(player).doAttack(target);
+        }
+
+        @Test
+        void notifyActionArrived_shouldGoOnRoundTheNextCorner() {
+            when(player.moveToNextRoutePoint()).thenReturn(true);
+
+            WorldLoopExtension.runInPass(ai::notifyActionArrived);
+
+            verify(player).moveToNextRoutePoint();
+            verify(player, never()).doAttack(any());
         }
     }
 }
