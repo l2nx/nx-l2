@@ -553,6 +553,29 @@ class ItemContainerTest {
             assertThat(actual).containsExactly(10, 5);
         }
 
+        @ParameterizedTest(name = "{0} of 10")
+        @ValueSource(longs = {4, 10})
+        void transferItem_shouldLeaveTheSourceAlone_whenTheTargetCannotMakeTheItem(long count) {
+            final Bag source = new Bag();
+            final Bag target = new Bag();
+            final Item[] transferred = new Item[1];
+            final long[] actual;
+            try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
+                // Of no template at all.
+                itemData.when(ItemData::getInstance).thenReturn(mock(ItemData.class));
+                actual = WorldLoopExtension.callInPass(() -> {
+                    final Item arrows = stack(10);
+                    source.put(arrows);
+                    transferred[0] =
+                            source.transferItem(ItemProcessType.NONE, arrows.getObjectId(), count, target, null, null);
+                    return new long[] {source.getInventoryItemCount(ARROW_ID, -1), target.getSize()};
+                });
+            }
+
+            assertThat(transferred[0]).isNull();
+            assertThat(actual).containsExactly(10, 0);
+        }
+
         /** The stack of the receiver ends at the limit; the rest would be gone. */
         @ParameterizedTest(name = "the receiver holds {0} of 100: moved {1}")
         @CsvSource({"90, true", "91, false"})
