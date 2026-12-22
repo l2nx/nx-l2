@@ -22,43 +22,22 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-public class ChangeWaitType extends ServerPacket implements CrowdEvent {
-    public static final int WT_SITTING = 0;
-    public static final int WT_STANDING = 1;
-    public static final int WT_START_FAKEDEATH = 2;
-    public static final int WT_STOP_FAKEDEATH = 3;
-
-    private final int objectId;
-    private final int moveType;
-    private final int x;
-    private final int y;
-    private final int z;
-
-    public ChangeWaitType(Creature creature, int newMoveType) {
-        objectId = creature.getObjectId();
-        moveType = newMoveType;
-        x = creature.getX();
-        y = creature.getY();
-        z = creature.getZ();
-    }
+@RequiredArgsConstructor
+public class ChangeWaitType extends ServerPacket {
+    private final PostureChanged event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.CHANGE_WAIT_TYPE.writeId(this, buffer);
-        buffer.writeInt(objectId);
-        buffer.writeInt(moveType);
-        buffer.writeInt(x);
-        buffer.writeInt(y);
-        buffer.writeInt(z);
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.LIFE;
+        buffer.writeInt(event.handle());
+        buffer.writeInt(event.posture().ordinal());
+        buffer.writeInt(event.place().x());
+        buffer.writeInt(event.place().y());
+        buffer.writeInt(event.place().z());
     }
 }

@@ -263,13 +263,14 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
+import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.SitAnimation;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.RequestPartner;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
@@ -686,10 +687,6 @@ public class Player extends Playable {
     private long fallingTimestamp = 0;
     private int fallingDamage = 0;
     private ScheduledFuture<?> fallingDamageTask = null;
-
-    private int multiSocialTarget = 0;
-
-    private int multiSociaAction = 0;
 
     private MovieHolder movieHolder = null;
 
@@ -1436,16 +1433,6 @@ public class Player extends Playable {
     public void setClientHeading(int clientHeading) {
         WorldPartition.assertOwner();
         this.clientHeading = clientHeading;
-    }
-
-    public int getMultiSocialTarget() {
-        WorldPartition.assertOwner();
-        return multiSocialTarget;
-    }
-
-    public int getMultiSociaAction() {
-        WorldPartition.assertOwner();
-        return multiSociaAction;
     }
 
     public MovieHolder getMovieHolder() {
@@ -2425,7 +2412,7 @@ public class Player extends Playable {
         setSitting(true);
         SitAnimation.begin(this, true);
         getAI().setIntentionRest();
-        broadcastPacket(new ChangeWaitType(this, ChangeWaitType.WT_SITTING));
+        Replication.emit(this, PostureChanged.of(this, Posture.SITS));
 
         // 2500 ms: the sit animation must finish first.
         WorldPartition.loop().schedule(new SitDownTask(this), 2500, TimeUnit.MILLISECONDS);
@@ -2444,7 +2431,7 @@ public class Player extends Playable {
                 stopEffects(EffectType.RELAXING);
             }
 
-            broadcastPacket(new ChangeWaitType(this, ChangeWaitType.WT_STANDING));
+            Replication.emit(this, PostureChanged.of(this, Posture.STANDS));
 
             // 2500 ms: the stand animation must finish first.
             WorldPartition.loop().schedule(new StandUpTask(this), 2500, TimeUnit.MILLISECONDS);
@@ -8385,12 +8372,6 @@ public class Player extends Playable {
                 && !isCastingNow()
                 && !isCastingSimultaneouslyNow()
                 && (getAI().getIntention() == Intention.IDLE);
-    }
-
-    public void setMultiSocialAction(int id, int targetId) {
-        WorldPartition.assertOwner();
-        multiSociaAction = id;
-        multiSocialTarget = targetId;
     }
 
     public int getQuestInventoryLimit() {

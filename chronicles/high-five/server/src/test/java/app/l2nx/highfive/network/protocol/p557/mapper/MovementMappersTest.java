@@ -8,18 +8,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.movement.Destination;
+import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.movement.view.RunningChanged;
+import app.l2nx.highfive.movement.view.SeatTaken;
 import app.l2nx.highfive.movement.view.Teleported;
+import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p557.serverpackets.SMoveToLocation;
 import app.l2nx.protocol.game.p557.serverpackets.SStopMove;
 import app.l2nx.protocol.game.p557.serverpackets.STeleportToLocation;
 import app.l2nx.protocol.game.p557.serverpackets.SValidateLocation;
+import app.l2nx.protocol.game.p557.wire.SChairSit;
 import app.l2nx.protocol.game.p557.wire.SChangeMoveType;
+import app.l2nx.protocol.game.p557.wire.SChangeWaitType;
+import app.l2nx.protocol.game.p557.wire.SExRotation;
 import app.l2nx.protocol.game.p557.wire.SMoveToPawn;
 import org.junit.jupiter.api.Test;
 
@@ -104,6 +111,20 @@ class MovementMappersTest {
                         .z(9)
                         .heading(4)
                         .build());
+    }
+
+    @Test
+    void posture_shouldBeTheNumberAndThePlace() {
+        assertThat(packet(new PostureChanged(HANDLE, Posture.GETS_UP, new Place(1, -2, 3, 4))))
+                .isEqualTo(SChangeWaitType.builder()
+                        .objectId(HANDLE)
+                        .type(3)
+                        .x(1)
+                        .y(-2)
+                        .z(3)
+                        .build());
+        assertThat(packet(new SeatTaken(HANDLE, 24_190_101))).isEqualTo(new SChairSit(HANDLE, 24_190_101));
+        assertThat(packet(new Turned(HANDLE, 4))).isEqualTo(new SExRotation(HANDLE, 4));
     }
 
     @Test

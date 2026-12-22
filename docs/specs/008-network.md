@@ -654,6 +654,16 @@ The window of a quest (`S_EX_NPC_QUEST_HTML_MESSAGE`) and of the tutorial (`S_TU
 kind of its window before the page. A click in the tutorial is `FollowTutorialLink` for both protocols: `C_TUTORIAL_LINK_HTML` (a number, then the link; also the button that closes
 the window) and `C_TUTORIAL_PASS_CMD_TO_SERVER`. No recorded session has any of the four.
 
+Actions of a character, for both protocols: the command `UseAction` of the slice `character`, by the number of the action.
+
+- **The numbers belong to the content,** not to a protocol: transformations of the datapack allow actions by them, the penalty of a reported player forbids them, and both clients use the same ones. `CharacterAction` names those that
+  are handled: sitting, walking, the three windows of a store, the report of a bot, 14 gestures and three that take two players. The orders to a pet, the workshops, the mount and the airship are still
+  behind the packet of High Five; from the 557 client they are refused.
+- **One rule for all of them stands before the action:** who is dead, out of control, feigns death or is transformed is refused in one place, and every refusal frees the client.
+- **A gesture of two is a request between players** like an invitation to a party: one at a time, 15 seconds to answer, not from somebody on the block list.
+- `PostureChanged` (sits, stands, feigns death, gets up), `SeatTaken`, `Turned`, `ActionsListed` and `CoupleGestureAsked` are mapped in both protocols. Recorded sessions have the list of actions and the turn, by none are
+  confirmed the posture, the seat, the question to the partner and the two client packets.
+
 Mail and hennas, for `p557`. Every view event has a mapper, and `P557AdapterCompletenessTest` keeps it so.
 
 - **Both boxes work both ways:** the eleven packets of mail the client sends are the commands High Five has. The numbers of the mails, the messages about them and the cut of long subjects
@@ -671,7 +681,7 @@ Exchange and warehouse, for `p557`: the same commands as High Five. The lists co
 Private stores, for `p557`: the two lists a customer sees, the two windows of the owner and the sign.
 
 - **A row of a buying store** names the enchant, the augmentation and the attributes the owner wants. A store does not keep them, so the adapter drops them, and the owner may be sold a plain item, as in High Five.
-- **How the owner opens the two windows** is an action of the character, which `p557` does not send yet: until then a 557 player can use the stores of others but not open one.
+- **The owner opens the two windows** by an action of the character (below).
 - **No layout here is checked against a recorded session or a real client.**
 
 The bag, for both protocols: `ShowInventory`, `UseItem`, `TakeOffItem`, `DropItem`, `DestroyItem` and `SwitchAutoShots` of the slice `inventory`; `AutoShotsSwitched` tells which shots are used by themselves, `GroupReuseShown` how long items that share a reuse wait.

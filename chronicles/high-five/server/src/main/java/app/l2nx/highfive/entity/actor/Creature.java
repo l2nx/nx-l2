@@ -138,17 +138,18 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.Movement;
+import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.Route;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
+import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.Teleported;
+import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Attack;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
@@ -1834,10 +1835,10 @@ public abstract class Creature extends WorldObject {
 
         if (target != this) {
             setHeading(LocationUtil.calculateHeadingFrom(this, target));
-            broadcastPacket(new ExRotation(getObjectId(), getHeading()));
+            Replication.emit(this, Turned.of(this));
         } else if ((skill.getTargetType() == TargetType.GROUND) && (this instanceof Player player)) {
             setHeading(LocationUtil.calculateHeadingFrom(this, player.getCurrentSkillWorldPosition()));
-            broadcastPacket(new ExRotation(getObjectId(), getHeading()));
+            Replication.emit(this, Turned.of(this));
         }
 
         if (isPlayable()) {
@@ -2674,7 +2675,7 @@ public abstract class Creature extends WorldObject {
         abortCast();
         stopMove(null);
         getAI().notifyActionFakeDeath();
-        broadcastPacket(new ChangeWaitType(this, ChangeWaitType.WT_START_FAKEDEATH));
+        Replication.emit(this, PostureChanged.of(this, Posture.FEIGNS_DEATH));
 
         if (PlayerConfig.FAKE_DEATH_UNTARGET) {
             World.forEachVisibleObject(this, Creature.class, c -> {
@@ -2750,7 +2751,7 @@ public abstract class Creature extends WorldObject {
             player.setRecentFakeDeath(true);
         }
 
-        broadcastPacket(new ChangeWaitType(this, ChangeWaitType.WT_STOP_FAKEDEATH));
+        Replication.emit(this, PostureChanged.of(this, Posture.GETS_UP));
 
         // TODO: drop this Revive when remote clients stop showing a moving fake-death player fall again after getting
         // up.

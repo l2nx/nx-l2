@@ -729,7 +729,7 @@ Sub-features: sit/stand · walk/run · social actions · action list.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestActionUse.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/SitDownTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/StandUpTask.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/UseActionHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/SitDownTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/StandUpTask.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestSocialAction.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/SitDownTask.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/StandUpTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/ActionData.java`, `mobius-ess:dist/game/data/scripts/handlers/actions/user/SocialAction.java`, `mobius-ess:dist/game/data/scripts/handlers/actions/user/RunWalk.java`, `mobius-ess:dist/game/data/scripts/handlers/actions/user/SitStand.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/SitDownTask.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/StandUpTask.java`
 
