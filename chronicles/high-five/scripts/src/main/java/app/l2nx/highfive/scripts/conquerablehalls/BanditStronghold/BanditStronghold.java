@@ -437,14 +437,7 @@ public class BanditStronghold extends ClanHallSiegeEngine {
     public void startSiege() {
         WorldPartition.assertOwner();
         if (getAttackerCount() < 2) {
-            onSiegeEnds();
-            clearAttackers();
-            hall.updateNextSiege();
-            scheduleNextSiege();
-            final MessageShownBuilder sm =
-                    MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
-            sm.text(ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
-            World.broadcastToAllOnlinePlayers(sm.build());
+            cancelSiege();
             return;
         }
 
