@@ -577,24 +577,22 @@ public class PlayerInventory extends Inventory {
 
     public boolean validateCapacity(Item item) {
         WorldPartition.assertOwner();
-        int slots = 0;
-        if (!item.isStackable()
-                || ((getInventoryItemCount(item.getId(), -1) <= 0)
-                        && !item.getTemplate().hasExImmediateEffect())) {
-            slots++;
-        }
-
-        return validateCapacity(slots, item.isQuestItem());
+        // A herb acts at once and never enters the bag.
+        return item.getTemplate().hasExImmediateEffect() || hasRoomForOne(item.getTemplate());
     }
 
-    /** Whether one more fits. What joins a stack always does: a reward may have filled the bag above its limit. */
     public boolean validateCapacityByItemId(int itemId) {
         WorldPartition.assertOwner();
+        return hasRoomForOne(ItemData.getInstance().getTemplate(itemId));
+    }
+
+    /** What joins a stack always has room: a reward may have filled the bag above its limit. */
+    private boolean hasRoomForOne(ItemTemplate template) {
         // The walk over the bag comes last: auto loot asks this of every member of a party.
-        if (validateCapacity(1, ItemData.getInstance().getTemplate(itemId).isQuestItem())) {
+        if (validateCapacity(1, template.isQuestItem())) {
             return true;
         }
-        final Item held = getItemByItemIdIncludingPending(itemId);
+        final Item held = getItemByItemIdIncludingPending(template.getId());
         return (held != null) && held.isStackable();
     }
 
