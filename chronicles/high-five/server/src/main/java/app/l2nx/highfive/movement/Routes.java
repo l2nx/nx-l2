@@ -105,11 +105,6 @@ public final class Routes {
                 && Geo.obstructed(placeOf(creature), ahead, creature.getInstanceId());
     }
 
-    /** Whether a short way leads down a drop, which the geodata would refuse. The depth is that of the ground, not a claim. */
-    public static boolean isFall(int fromZ, int x, int y, int z, double distance) {
-        return (distance < 300) && ((fromZ - z) > 300) && ((fromZ - Geo.height(x, y, z)) > 300);
-    }
-
     /**
      * Whether it stands where the last search found no place nearer to the target, or a closed door before the next one,
      * and neither end has moved since. Asks for no search.
