@@ -145,7 +145,7 @@ class PartStateTest {
             if (frozen == null) {
                 part.committed(running);
             } else {
-                part.reconciled(frozen.rows(), running);
+                part.reconciled(frozen, running);
             }
         }
         frozen = null;
