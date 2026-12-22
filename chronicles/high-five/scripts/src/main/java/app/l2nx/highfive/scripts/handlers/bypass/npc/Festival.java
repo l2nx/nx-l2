@@ -72,43 +72,11 @@ public class Festival implements IBypassHandler {
             switch (val) {
                 case 1: // Become a Participant
                 {
-                    // Check if the festival period is active, if not then don't allow registration.
-                    if (SevenSigns.getInstance().isSealValidationPeriod()) {
-                        npc.showChatWindow(player, 2, "a", false);
-                        return true;
-                    }
-
-                    // Check if a festival is in progress, then don't allow registration yet.
-                    if (SevenSignsFestival.getInstance().isFestivalInitialized()) {
-                        player.sendMessage("You cannot sign up while a festival is in progress.");
-                        return true;
-                    }
-
-                    // Check if the player is in a formed party already.
-                    if (!player.isInParty()) {
-                        npc.showChatWindow(player, 2, "b", false);
+                    if (!maySignUp(player, npc)) {
                         return true;
                     }
 
                     party = player.getParty();
-
-                    // Check if the player is the party leader.
-                    if (!party.isLeader(player)) {
-                        npc.showChatWindow(player, 2, "c", false);
-                        return true;
-                    }
-
-                    // Check to see if the party has at least 5 members.
-                    if (party.getMemberCount() < FeatureConfig.ALT_FESTIVAL_MIN_PLAYER) {
-                        npc.showChatWindow(player, 2, "b", false);
-                        return true;
-                    }
-
-                    // Check if all the party members are in the required level range.
-                    if (party.getLevel() > SevenSignsFestival.getMaxLevelForFestival(npc.getFestivalType())) {
-                        npc.showChatWindow(player, 2, "d", false);
-                        return true;
-                    }
 
                     // Check to see if the player has already signed up
                     if (player.isFestivalParticipant()) {
@@ -123,6 +91,11 @@ public class Festival implements IBypassHandler {
                 }
                 case 2: // Seal Stones
                 {
+                    // The party and the period may have changed since the page of the stones was shown.
+                    if (!maySignUp(player, npc)) {
+                        return true;
+                    }
+
                     final int stoneType = Integer.parseInt(command.substring(11));
                     final int stoneCount = npc.getStoneCount(stoneType);
                     if (stoneCount <= 0) {
@@ -350,6 +323,49 @@ public class Festival implements IBypassHandler {
         calCalc.setTimeInMillis(numMillis);
         return calCalc.get(Calendar.YEAR) + "/" + calCalc.get(Calendar.MONTH) + "/"
                 + calCalc.get(Calendar.DAY_OF_MONTH);
+    }
+
+    /** Whether the player may enter a party for the next festival; the page of the guide says why not. */
+    private static boolean maySignUp(Player player, FestivalGuide npc) {
+        // Check if the festival period is active, if not then don't allow registration.
+        if (SevenSigns.getInstance().isSealValidationPeriod()) {
+            npc.showChatWindow(player, 2, "a", false);
+            return false;
+        }
+
+        // Check if a festival is in progress, then don't allow registration yet.
+        if (SevenSignsFestival.getInstance().isFestivalInitialized()) {
+            player.sendMessage("You cannot sign up while a festival is in progress.");
+            return false;
+        }
+
+        // Check if the player is in a formed party already.
+        if (!player.isInParty()) {
+            npc.showChatWindow(player, 2, "b", false);
+            return false;
+        }
+
+        final Party party = player.getParty();
+
+        // Check if the player is the party leader.
+        if (!party.isLeader(player)) {
+            npc.showChatWindow(player, 2, "c", false);
+            return false;
+        }
+
+        // Check to see if the party has at least 5 members.
+        if (party.getMemberCount() < FeatureConfig.ALT_FESTIVAL_MIN_PLAYER) {
+            npc.showChatWindow(player, 2, "b", false);
+            return false;
+        }
+
+        // Check if all the party members are in the required level range.
+        if (party.getLevel() > SevenSignsFestival.getMaxLevelForFestival(npc.getFestivalType())) {
+            npc.showChatWindow(player, 2, "d", false);
+            return false;
+        }
+
+        return true;
     }
 
     @Override
