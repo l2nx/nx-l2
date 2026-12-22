@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClientGroup;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.function.Consumer;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -20,6 +21,10 @@ final class Viewers {
     private static final Group[] NONE = {};
 
     private Group[] groups = NONE;
+    // Of the lane of each group. A server has twice as many event loops as threads, and every pair of a crowd that
+    // comes or goes looks for its own:
+    // to visit the groups for it was a third of the time (JFR).
+    private int[] hashes = ArrayUtils.EMPTY_INT_ARRAY;
     // Null while everybody sees the object whole.
     private Crowd crowd;
     // While one runs, a change leaves the groups it reads alone and puts others in their place.
@@ -52,6 +57,7 @@ final class Viewers {
         final int at = groupOf(lane);
         if (at < 0) {
             groups = ArrayUtils.add(groups, new Group(lane, new Player[] {viewer}, 1));
+            hashes = ArrayUtils.add(hashes, Objects.hashCode(lane));
         } else {
             groups[at] = groups[at].with(viewer);
         }
@@ -116,8 +122,12 @@ final class Viewers {
     }
 
     private int groupOf(Lane lane) {
-        for (int at = 0; (lane != null) && (at < groups.length); at++) {
-            if (lane.equals(groups[at].lane)) {
+        if (lane == null) {
+            return -1;
+        }
+        final int hash = lane.hashCode();
+        for (int at = 0; at < hashes.length; at++) {
+            if (hashes[at] == hash && lane.equals(groups[at].lane)) {
                 return at;
             }
         }
@@ -132,6 +142,7 @@ final class Viewers {
         }
         if (group.size == 1) {
             groups = ArrayUtils.remove(groups, at);
+            hashes = ArrayUtils.remove(hashes, at);
         } else {
             groups[at] = group.without(index);
         }

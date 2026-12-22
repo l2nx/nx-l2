@@ -146,6 +146,26 @@ class ViewersTest {
 
             assertThat(visited).containsExactly(first, second);
         }
+
+        @Test
+        void remove_shouldFindEveryGroup_whenOneBeforeItIsGone() {
+            final List<Player> all = new ArrayList<>();
+            for (int i = 0; i < 5; i++) {
+                all.add(viewer(new RecordingExecutor(), protocol));
+            }
+            all.forEach(ViewersTest.this::add);
+            remove(all.get(1));
+            final Player late = viewer(one, protocol);
+            add(late);
+            final Player beside = viewer(one, protocol);
+            add(beside);
+
+            assertThat(ports()).hasSize(5);
+            assertThat(players()).containsExactly(all.get(0), all.get(2), all.get(3), all.get(4), late, beside);
+
+            players().forEach(ViewersTest.this::remove);
+            assertThat(viewers.isEmpty()).isTrue();
+        }
     }
 
     private void add(Player viewer) {

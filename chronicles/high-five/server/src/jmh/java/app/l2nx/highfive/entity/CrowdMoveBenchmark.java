@@ -58,7 +58,7 @@ import org.springframework.util.unit.DataSize;
 import sun.reflect.ReflectionFactory;
 
 /**
- * One of a crowd goes, and one comes while so many come that it is shown in turns. Everybody sees everybody, on eight event loops.
+ * One of a crowd goes, and one comes while so many come that it is shown in turns. Everybody sees everybody.
  * Without the hand-over to the sockets; the first look itself is measured by {@code NewcomerBenchmark}.
  */
 @BenchmarkMode(Mode.AverageTime)
@@ -69,7 +69,6 @@ import sun.reflect.ReflectionFactory;
 @State(Scope.Thread)
 public class CrowdMoveBenchmark {
     private static final int SIDE = 2_000;
-    private static final int EVENT_LOOPS = 8;
 
     public enum Move {
         DEPART,
@@ -78,6 +77,10 @@ public class CrowdMoveBenchmark {
 
     @Param({"500", "2500"})
     private int crowd;
+
+    // Each has a group of viewers of its own. 64 is the default of Netty on 32 threads.
+    @Param({"8", "64"})
+    private int eventLoops;
 
     @Param
     private Move move;
@@ -141,7 +144,7 @@ public class CrowdMoveBenchmark {
         for (int i = 0; i < 200; i++) {
             MassWork.run(Kind.PLAYER, () -> {});
         }
-        for (int i = 0; i < EVENT_LOOPS; i++) {
+        for (int i = 0; i < eventLoops; i++) {
             final OutboundLane eventLoop = bare(OutboundLane.class);
             set(OutboundLane.class, eventLoop, "eventLoop", new DefaultEventLoop());
             lanes.add(new Lane(eventLoop, adapter));
