@@ -41,12 +41,12 @@ public class RequestExCubeGameChangeTeam extends ClientPacket {
 
     @Override
     protected void runImpl() {
+        final Player player = getPlayer();
         // do not remove players after start
-        if (HandysBlockCheckerManager.getInstance().arenaIsBeingUsed(arena)) {
+        if (!HandysBlockCheckerManager.getInstance().isParticipant(player, arena)
+                || HandysBlockCheckerManager.getInstance().arenaIsBeingUsed(arena)) {
             return;
         }
-
-        final Player player = getPlayer();
 
         switch (this.team) {
             case 0:

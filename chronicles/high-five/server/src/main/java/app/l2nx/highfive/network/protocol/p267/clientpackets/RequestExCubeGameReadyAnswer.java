@@ -44,7 +44,7 @@ public class RequestExCubeGameReadyAnswer extends ClientPacket {
     @Override
     protected void runImpl() {
         final Player player = getPlayer();
-        if (player == null) {
+        if ((player == null) || !HandysBlockCheckerManager.getInstance().isParticipant(player, arena)) {
             return;
         }
 
@@ -55,7 +55,7 @@ public class RequestExCubeGameReadyAnswer extends ClientPacket {
             }
             case 1: {
                 // OK or Time Over
-                HandysBlockCheckerManager.getInstance().increaseArenaVotes(arena);
+                HandysBlockCheckerManager.getInstance().vote(player, arena);
                 break;
             }
             default: {
