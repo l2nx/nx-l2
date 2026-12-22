@@ -55,7 +55,7 @@ public final class ClanRules {
             return false;
         }
 
-        if ((subunit != 0) && (clan.getSubPledge(subunit) == null)) {
+        if ((subunit != 0) && (clan.getSubunits().get(subunit) == null)) {
             inviter.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
             return false;
         }
@@ -71,7 +71,10 @@ public final class ClanRules {
             return false;
         }
 
-        if (clan.getSubPledgeMembersCount(subunit) >= clan.getMaxNrOfMembers(subunit)) {
+        final long members = clan.getMembers().stream()
+                .filter(member -> member.getPledgeType() == subunit)
+                .count();
+        if (members >= mostMembers(clan.getLevel(), subunit)) {
             if (subunit == 0) {
                 final MessageShownBuilder sm = MessageShown.builder(
                         MessageKey.S1_IS_FULL_AND_CANNOT_ACCEPT_ADDITIONAL_CLAN_MEMBERS_AT_THIS_TIME);
@@ -87,6 +90,22 @@ public final class ClanRules {
         }
 
         return true;
+    }
+
+    private static int mostMembers(int clanLevel, int subunit) {
+        return switch (subunit) {
+            case 0 ->
+                switch (clanLevel) {
+                    case 0 -> 10;
+                    case 1 -> 15;
+                    case 2 -> 20;
+                    case 3 -> 30;
+                    default -> 40;
+                };
+            case Clan.SUBUNIT_ACADEMY -> 20;
+            case Clan.SUBUNIT_ROYAL1, Clan.SUBUNIT_ROYAL2 -> clanLevel >= 11 ? 30 : 20;
+            default -> clanLevel >= 9 ? 25 : 10;
+        };
     }
 
     /** @return {@code null} when the player may leave their clan */

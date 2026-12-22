@@ -34,6 +34,9 @@ import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clan.ClanRanks;
+import app.l2nx.highfive.clan.ClanSubunit;
+import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.clan.view.ClanClosed;
@@ -73,7 +76,6 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSubPledgeSkillAdd;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeReceiveSubPledgeCreated;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
@@ -88,8 +90,6 @@ import app.l2nx.highfive.repository.clan.model.ClanNotice;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.repository.clan.model.ClanSkill;
 import app.l2nx.highfive.repository.clan.model.ClanWar;
-import app.l2nx.highfive.repository.clan.model.RankPrivilege;
-import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.ClanSkillsShown;
 import app.l2nx.highfive.skill.view.ClanSkillsShown.SquadSkill;
@@ -191,10 +191,9 @@ public class Clan {
 
     private final Int2ObjectLinkedOpenHashMap<Skill> skills = new Int2ObjectLinkedOpenHashMap<>();
 
-    /** A rank without rights is not there. */
-    private final Int2ObjectLinkedOpenHashMap<ClanPrivileges> privilegesByRank = new Int2ObjectLinkedOpenHashMap<>();
+    private final ClanRanks ranks = new ClanRanks();
 
-    private final Int2ObjectLinkedOpenHashMap<SubPledge> subPledges = new Int2ObjectLinkedOpenHashMap<>();
+    private final ClanSubunits subunits = new ClanSubunits();
     private final Int2ObjectLinkedOpenHashMap<Skill> subPledgeSkills = new Int2ObjectLinkedOpenHashMap<>();
 
     private int reputationScore = 0;
@@ -206,8 +205,6 @@ public class Clan {
     private boolean noticeEnabled = false;
 
     private static final int MAX_NOTICE_LENGTH = 8192;
-    public static final int MIN_POWER_GRADE = 1;
-    public static final int MAX_POWER_GRADE = 9;
 
     private int newLeaderId;
 
@@ -385,6 +382,16 @@ public class Clan {
     public int getBloodOathCount() {
         WorldPartition.assertOwner();
         return bloodOathCount;
+    }
+
+    public ClanRanks getRanks() {
+        WorldPartition.assertOwner();
+        return ranks;
+    }
+
+    public ClanSubunits getSubunits() {
+        WorldPartition.assertOwner();
+        return subunits;
     }
 
     public ItemContainer getWarehouse() {
@@ -574,9 +581,9 @@ public class Clan {
             newLeaderId = 0;
         }
 
-        final int leadssubpledge = getLeaderSubPledge(exMember.getObjectId());
-        if (leadssubpledge != 0) {
-            getSubPledge(leadssubpledge).setLeaderId(0);
+        final ClanSubunit led = subunits.get(subunits.getLedBy(exMember.getObjectId()));
+        if (led != null) {
+            led.setLeaderId(0);
         }
 
         if (exMember.getApprentice() != 0) {
@@ -659,92 +666,6 @@ public class Clan {
     public int getMembersCount() {
         WorldPartition.assertOwner();
         return members.size();
-    }
-
-    public int getSubPledgeMembersCount(int subpl) {
-        WorldPartition.assertOwner();
-        int result = 0;
-        for (ClanMember temp : members.values()) {
-            if (temp.getPledgeType() == subpl) {
-                result++;
-            }
-        }
-
-        return result;
-    }
-
-    public int getMaxNrOfMembers(int pledgeType) {
-        WorldPartition.assertOwner();
-        int limit = 0;
-
-        switch (pledgeType) {
-            case 0: {
-                switch (level) {
-                    case 3: {
-                        limit = 30;
-                        break;
-                    }
-                    case 2: {
-                        limit = 20;
-                        break;
-                    }
-                    case 1: {
-                        limit = 15;
-                        break;
-                    }
-                    case 0: {
-                        limit = 10;
-                        break;
-                    }
-                    default: {
-                        limit = 40;
-                        break;
-                    }
-                }
-                break;
-            }
-            case -1: {
-                limit = 20;
-                break;
-            }
-            case 100:
-            case 200: {
-                switch (level) {
-                    case 11: {
-                        limit = 30;
-                        break;
-                    }
-                    default: {
-                        limit = 20;
-                        break;
-                    }
-                }
-                break;
-            }
-            case 1001:
-            case 1002:
-            case 2001:
-            case 2002: {
-                switch (level) {
-                    case 9:
-                    case 10:
-                    case 11: {
-                        limit = 25;
-                        break;
-                    }
-                    default: {
-                        limit = 10;
-                        break;
-                    }
-                }
-                break;
-            }
-            default: {
-                break;
-            }
-        }
-
-        return limit;
     }
 
     public List<Player> getOnlineMembers(int exclude) {
@@ -858,35 +779,14 @@ public class Clan {
                 .build());
     }
 
-    /** A rank without privileges has no row: the load reads it as none. */
-    public List<RankPrivilege> privilegeRows() {
-        WorldPartition.assertOwner();
-        final List<RankPrivilege> rows = new ArrayList<>();
-        privilegesByRank.forEach((rank, privileges) -> rows.add(RankPrivilege.builder()
-                .id(new RankPrivilege.Key(persistentId, rank))
-                .privilegeMask(privileges.mask())
-                .build()));
-        return rows;
-    }
-
-    public List<SubPledgeRow> subPledgeRows() {
-        WorldPartition.assertOwner();
-        final List<SubPledgeRow> rows = new ArrayList<>(subPledges.size());
-        subPledges.forEach((type, subPledge) -> rows.add(SubPledgeRow.builder()
-                .id(new SubPledgeRow.Key(persistentId, type))
-                .name(subPledge.name)
-                .leaderCharacterId(idOrNull(subPledge.leaderId))
-                .build()));
-        return rows;
-    }
-
     public List<ClanSkill> skillRows() {
         WorldPartition.assertOwner();
         final List<ClanSkill> rows = new ArrayList<>(unplacedSkills);
         skills.values().forEach(skill -> rows.add(skillRow(skill, ClanSkillRepository.CLAN_WIDE)));
         subPledgeSkills.values().forEach(skill -> rows.add(skillRow(skill, 0)));
-        subPledges.forEach((type, subPledge) ->
-                subPledge.subPledgeSkills.values().forEach(skill -> rows.add(skillRow(skill, type))));
+        for (ClanSubunit subunit : subunits.getAll()) {
+            subunit.getSkills().forEach(skill -> rows.add(skillRow(skill, subunit.getType())));
+        }
         return rows;
     }
 
@@ -955,8 +855,8 @@ public class Clan {
         }
         members.values().forEach(ClanMember::forgetBrokenLinks);
 
-        restoreSubPledges(stored.subPledges());
-        restoreRankPrivs(stored.privileges());
+        subunits.restore(stored.subPledges());
+        ranks.restore(stored.privileges());
         restoreSkills(stored.skills());
         if (stored.notice() != null) {
             noticeEnabled = stored.notice().enabled();
@@ -1027,9 +927,9 @@ public class Clan {
             } else if (subType == 0) {
                 subPledgeSkills.put(skill.getId(), skill);
             } else {
-                final SubPledge subunit = subPledges.get(subType);
+                final ClanSubunit subunit = subunits.get(subType);
                 if (subunit != null) {
-                    subunit.addNewSkill(skill);
+                    subunit.addSkill(skill);
                 } else {
                     log.info("Missing subpledge {} for clan {}, skill skipped.", subType, this);
                     unplaced.add(row);
@@ -1074,13 +974,13 @@ public class Clan {
             } else if (subType == 0) {
                 oldSkill = subPledgeSkills.put(newSkill.getId(), newSkill);
             } else {
-                final SubPledge subunit = subPledges.get(subType);
+                final ClanSubunit subunit = subunits.get(subType);
                 if (subunit == null) {
                     log.warn("Subpledge {} does not exist for clan {}", subType, this);
                     return oldSkill;
                 }
 
-                oldSkill = subunit.subPledgeSkills.put(newSkill.getId(), newSkill);
+                oldSkill = subunit.addSkill(newSkill);
             }
 
             WorldPartition.writeBehind().join(persistentId);
@@ -1158,15 +1058,13 @@ public class Clan {
                 }
             }
         } else {
-            final SubPledge subunit = subPledges.get(ClanMemberships.subunitOf(player));
+            final ClanSubunit subunit = subunits.get(ClanMemberships.subunitOf(player));
             if (subunit == null) {
                 return;
             }
 
-            try (Snapshot<Skill> unitSkills = ScratchBuffers.snapshot(subunit.subPledgeSkills.values())) {
-                for (Skill skill : unitSkills) {
-                    player.addSkill(skill, false); // Skill is not saved to player DB.
-                }
+            for (Skill skill : subunit.getSkills()) {
+                player.addSkill(skill, false); // Skill is not saved to player DB.
             }
         }
 
@@ -1187,15 +1085,8 @@ public class Clan {
             }
         }
 
-        final Int2ObjectLinkedOpenHashMap<Skill> unitSkills = unitSkillsOf(pledgeType);
-        if (unitSkills == null) {
-            return;
-        }
-
-        try (Snapshot<Skill> removed = ScratchBuffers.snapshot(unitSkills.values())) {
-            for (Skill skill : removed) {
-                player.removeSkill(skill, false); // Skill is not saved to player DB.
-            }
+        for (Skill skill : unitSkillsOf(pledgeType)) {
+            player.removeSkill(skill, false); // Skill is not saved to player DB.
         }
     }
 
@@ -1209,22 +1100,17 @@ public class Clan {
             switchSkills(player, clanSkills, disable);
         }
 
-        final Int2ObjectLinkedOpenHashMap<Skill> unitSkills = unitSkillsOf(ClanMemberships.subunitOf(player));
-        if (unitSkills != null) {
-            try (Snapshot<Skill> switched = ScratchBuffers.snapshot(unitSkills.values())) {
-                switchSkills(player, switched, disable);
-            }
-        }
+        switchSkills(player, unitSkillsOf(ClanMemberships.subunitOf(player)), disable);
     }
 
-    /** The skills of the main clan's own unit for type 0, else of the sub-unit, or {@code null} for no sub-unit. */
-    private Int2ObjectLinkedOpenHashMap<Skill> unitSkillsOf(int pledgeType) {
+    /** A copy of the skills of the main unit for type 0, else of the subunit; empty when there is none. */
+    private List<Skill> unitSkillsOf(int pledgeType) {
         if (pledgeType == 0) {
-            return subPledgeSkills;
+            return List.copyOf(subPledgeSkills.values());
         }
 
-        final SubPledge subunit = subPledges.get(pledgeType);
-        return subunit == null ? null : subunit.subPledgeSkills;
+        final ClanSubunit subunit = subunits.get(pledgeType);
+        return subunit == null ? List.of() : subunit.getSkills();
     }
 
     private static void switchSkills(Player player, List<Skill> skills, boolean disable) {
@@ -1370,227 +1256,6 @@ public class Clan {
                 member.broadcastUserInfo();
             }
         }
-    }
-
-    @SingleWriter
-    public static class SubPledge {
-        private final int id;
-
-        private String name;
-
-        private int leaderId;
-
-        private final Int2ObjectLinkedOpenHashMap<Skill> subPledgeSkills = new Int2ObjectLinkedOpenHashMap<>();
-
-        public SubPledge(int id, String name, int leaderId) {
-            this.id = id;
-            this.name = name;
-            this.leaderId = leaderId;
-        }
-
-        public int getId() {
-            WorldPartition.assertOwner();
-            return id;
-        }
-
-        public String getName() {
-            WorldPartition.assertOwner();
-            return name;
-        }
-
-        public void setName(String name) {
-            WorldPartition.assertOwner();
-            this.name = name;
-        }
-
-        public int getLeaderId() {
-            WorldPartition.assertOwner();
-            return leaderId;
-        }
-
-        public void setLeaderId(int leaderId) {
-            WorldPartition.assertOwner();
-            this.leaderId = leaderId;
-        }
-
-        public Skill addNewSkill(Skill skill) {
-            WorldPartition.assertOwner();
-            return subPledgeSkills.put(skill.getId(), skill);
-        }
-
-        /** A read-only snapshot in the order the skills were learned. */
-        public List<Skill> getSkills() {
-            WorldPartition.assertOwner();
-            return subPledgeSkills.isEmpty()
-                    ? ObjectLists.emptyList()
-                    : ObjectLists.unmodifiable(new ObjectArrayList<>(subPledgeSkills.values()));
-        }
-
-        public Skill getSkill(int id) {
-            WorldPartition.assertOwner();
-            return subPledgeSkills.get(id);
-        }
-    }
-
-    private void restoreSubPledges(List<SubPledgeRow> stored) {
-        for (SubPledgeRow row : stored) {
-            subPledges.put(
-                    row.id().pledgeType(),
-                    new SubPledge(row.id().pledgeType(), row.name(), handleOrZero(row.leaderCharacterId())));
-        }
-    }
-
-    public SubPledge getSubPledge(int pledgeType) {
-        WorldPartition.assertOwner();
-        return subPledges.get(pledgeType);
-    }
-
-    public SubPledge getSubPledge(String pledgeName) {
-        WorldPartition.assertOwner();
-        for (SubPledge sp : subPledges.values()) {
-            if (sp.name.equalsIgnoreCase(pledgeName)) {
-                return sp;
-            }
-        }
-
-        return null;
-    }
-
-    /** A read-only snapshot in the order the sub-units were created. */
-    public List<SubPledge> getAllSubPledges() {
-        WorldPartition.assertOwner();
-        return subPledges.isEmpty()
-                ? ObjectLists.emptyList()
-                : ObjectLists.unmodifiable(new ObjectArrayList<>(subPledges.values()));
-    }
-
-    public SubPledge createSubPledge(Player player, int pledgeTypeValue, int leaderId, String subPledgeName) {
-        WorldPartition.assertOwner();
-        final int pledgeType = getAvailablePledgeTypes(pledgeTypeValue);
-        if (pledgeType == 0) {
-            if (pledgeTypeValue == SUBUNIT_ACADEMY) {
-                player.tell(MessageKey.YOUR_CLAN_HAS_ALREADY_ESTABLISHED_A_CLAN_ACADEMY);
-            } else {
-                player.tell(ServerText.SUBPLEDGES_FULL);
-            }
-
-            return null;
-        }
-
-        if (leader.getObjectId() == leaderId) {
-            player.tell(ServerText.CLAN_LEADER_NOT_CORRECT);
-            return null;
-        }
-
-        if ((pledgeType != SUBUNIT_ACADEMY)
-                && (((reputationScore < FeatureConfig.ROYAL_GUARD_COST) && (pledgeType < SUBUNIT_KNIGHT1))
-                        || ((reputationScore < FeatureConfig.KNIGHT_UNIT_COST) && (pledgeType > SUBUNIT_ROYAL2)))) {
-            player.tell(MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
-            return null;
-        }
-
-        // The academy has no captain; 0 means leaderless.
-        final int subPledgeLeaderId = pledgeType != SUBUNIT_ACADEMY ? leaderId : 0;
-        final SubPledge subPledge = new SubPledge(pledgeType, subPledgeName, subPledgeLeaderId);
-        subPledges.put(pledgeType, subPledge);
-
-        if (pledgeType != SUBUNIT_ACADEMY) {
-            if (pledgeType < SUBUNIT_KNIGHT1) {
-                setReputationScore(reputationScore - FeatureConfig.ROYAL_GUARD_COST);
-            } else {
-                setReputationScore(reputationScore - FeatureConfig.KNIGHT_UNIT_COST);
-                // TODO: charge KNIGHT_REINFORCE_COST when the clan is level 9+ and the first knight unit exists
-            }
-        }
-
-        ClanWindows.tellChanged(leader.getClan());
-        broadcastToOnlineMembers(new PledgeReceiveSubPledgeCreated(ClanWindows.viewOf(leader.getClan(), subPledge)));
-        return subPledge;
-    }
-
-    public int getAvailablePledgeTypes(int pledgeType) {
-        WorldPartition.assertOwner();
-        if (subPledges.get(pledgeType) != null) {
-            switch (pledgeType) {
-                case SUBUNIT_ACADEMY: {
-                    return 0;
-                }
-                case SUBUNIT_ROYAL1: {
-                    return getAvailablePledgeTypes(SUBUNIT_ROYAL2);
-                }
-                case SUBUNIT_ROYAL2: {
-                    return 0;
-                }
-                case SUBUNIT_KNIGHT1: {
-                    return getAvailablePledgeTypes(SUBUNIT_KNIGHT2);
-                }
-                case SUBUNIT_KNIGHT2: {
-                    return getAvailablePledgeTypes(SUBUNIT_KNIGHT3);
-                }
-                case SUBUNIT_KNIGHT3: {
-                    return getAvailablePledgeTypes(SUBUNIT_KNIGHT4);
-                }
-                case SUBUNIT_KNIGHT4: {
-                    return 0;
-                }
-            }
-        }
-
-        return pledgeType;
-    }
-
-    private void restoreRankPrivs(List<RankPrivilege> stored) {
-        for (RankPrivilege row : stored) {
-            putRankPrivs(row.id().powerGrade(), row.privilegeMask());
-        }
-    }
-
-    private void putRankPrivs(int rank, int mask) {
-        if (mask == 0) {
-            privilegesByRank.remove(rank);
-        } else {
-            privilegesByRank.put(rank, new ClanPrivileges(mask));
-        }
-    }
-
-    public ClanPrivileges getRankPrivs(int rank) {
-        WorldPartition.assertOwner();
-        return privilegesByRank.getOrDefault(rank, ClanPrivileges.NONE);
-    }
-
-    /** A member stored with any other grade can no longer be saved. */
-    public static boolean isPowerGrade(int rank) {
-        WorldPartition.assertOwner();
-        return (rank >= MIN_POWER_GRADE) && (rank <= MAX_POWER_GRADE);
-    }
-
-    /**
-     * @param rank the power grade from the client; any value outside 1 to 9 is ignored
-     */
-    public void setRankPrivs(int rank, int mask) {
-        WorldPartition.assertOwner();
-        if (!isPowerGrade(rank)) {
-            return;
-        }
-
-        putRankPrivs(rank, mask);
-        broadcastClanStatus();
-    }
-
-    public int getLeaderSubPledge(int leaderId) {
-        WorldPartition.assertOwner();
-        int id = 0;
-        for (SubPledge sp : subPledges.values()) {
-            if (sp.leaderId == 0) {
-                continue;
-            }
-
-            if (sp.leaderId == leaderId) {
-                id = sp.id;
-            }
-        }
-
-        return id;
     }
 
     public void addReputationScore(int value) {
@@ -2092,13 +1757,13 @@ public class Clan {
             return true;
         }
 
-        for (SubPledge subunit : subPledges.values()) {
+        for (ClanSubunit subunit : subunits.getAll()) {
             // The academy cannot learn sub-unit skills.
-            if (subunit.getId() == -1) {
+            if (subunit.getType() == SUBUNIT_ACADEMY) {
                 continue;
             }
 
-            current = subunit.subPledgeSkills.get(skillId);
+            current = subunit.getSkill(skillId);
 
             if ((current != null) && ((current.getLevel() + 1) == skillLevel)) {
                 return true;
@@ -2124,12 +1789,12 @@ public class Clan {
             current = subPledgeSkills.get(id);
         } else {
             // The sub-unit type comes from the client, so a clan may have no such unit.
-            final SubPledge subunit = subPledges.get(subType);
+            final ClanSubunit subunit = subunits.get(subType);
             if (subunit == null) {
                 return false;
             }
 
-            current = subunit.subPledgeSkills.get(id);
+            current = subunit.getSkill(id);
         }
 
         if ((current != null) && ((current.getLevel() + 1) == skill.getLevel())) {
@@ -2150,9 +1815,9 @@ public class Clan {
             list.add(new SquadSkill(0, skill.getId(), skill.getLevel()));
         }
 
-        for (SubPledge subunit : subPledges.values()) {
-            for (Skill skill : subunit.subPledgeSkills.values()) {
-                list.add(new SquadSkill(subunit.id, skill.getId(), skill.getLevel()));
+        for (ClanSubunit subunit : subunits.getAll()) {
+            for (Skill skill : subunit.getSkills()) {
+                list.add(new SquadSkill(subunit.getType(), skill.getId(), skill.getLevel()));
             }
         }
 

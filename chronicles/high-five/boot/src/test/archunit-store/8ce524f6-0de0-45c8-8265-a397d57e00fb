@@ -68,7 +68,6 @@ app.l2nx.highfive.entity.actor.stat.PetStat references app.l2nx.highfive.network
 app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.entity.actor.tasks.player.IllegalPlayerActionTask references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.entity.clan.Clan references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSubPledgeSkillAdd
-app.l2nx.highfive.entity.clan.Clan references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeReceiveSubPledgeCreated
 app.l2nx.highfive.entity.clan.Clan references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillListAdd
 app.l2nx.highfive.entity.clan.Clan references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.clan.Clan references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
