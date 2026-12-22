@@ -2,14 +2,15 @@
 
 ## 1. Exchange: new files
 
-- [ ] 1.1 `exchange`: `Exchange`, `Exchanges`, the commands and view events of the design, a test for each command and each refusal.
-- [ ] 1.2 The one question "may it go on?", with a test for every reason of the three requirements about the end of an exchange.
-- [ ] 1.3 The property test: random offers, confirmations and interruptions of two players; the sum of items and adena stays, and nobody gets what was not shown before the confirmation.
+- [x] 1.1 `exchange`: `Exchange`, `Exchanges`, the commands and view events of the design, a test for each command and each refusal.
+- [x] 1.2 The one question "may it go on?", with a test for every reason of the three requirements about the end of an exchange.
+- [x] 1.3 The property test: random offers, confirmations and interruptions of two players; the sum of items and adena stays, and nobody gets what was not shown before the confirmation.
 
 ## 2. Exchange: into the game (after train 29)
 
 - [ ] 2.1 #480 as a commit of its own, with its test.
-- [ ] 2.2 The four packets become commands, `P267` gets its mappers; the packets sent are the ones of today: golden tests.
+- [ ] 2.2 The four packets become commands, `P267` gets its mappers; the packets sent are the ones of today: golden tests. After a finished exchange both
+  clients are shown their whole inventory (`showLater`, #467), as today: a test that both are told.
 - [ ] 2.3 Fields and methods leave `Player`; every reader asks `Exchanges`. `TradeList` loses partner, confirmation and lock.
 - [ ] 2.4 `RequestKind` requests no longer ask about an open exchange.
 

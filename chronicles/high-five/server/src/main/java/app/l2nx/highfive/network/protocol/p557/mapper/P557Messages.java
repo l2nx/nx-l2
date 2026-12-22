@@ -79,6 +79,26 @@ final class P557Messages {
             case BOOKMARK_FLAG_MISSING -> 6_501;
             case INCORRECT_ITEM_COUNT -> 351;
             case PRIVATE_STORE_NOT_HERE -> 1_296;
+            case EXCHANGE_REQUESTED -> 118;
+            case EXCHANGE_DENIED -> 119;
+            case EXCHANGE_BEGINS -> 120;
+            case EXCHANGE_PARTNER_CONFIRMED -> 121;
+            case EXCHANGE_CONFIRMED_ALREADY -> 122;
+            case EXCHANGE_DONE -> 123;
+            case EXCHANGE_CANCELLED -> 124;
+            case EXCHANGING_ALREADY -> 142;
+            case EXCHANGES_WITH_ANOTHER -> 143;
+            case OTHER_REPORTED_AS_ILLEGAL_PROGRAM -> 2_481;
+            case PRIVATE_STORE_FORBIDS_EXCHANGE -> 1_065;
+            case ON_IGNORE_LIST -> 619;
+            case NOT_AUTHORIZED -> 794;
+            case INCORRECT_TARGET -> 144;
+            case INVALID_TARGET -> 109;
+            case TARGET_OUT_OF_RANGE -> 22;
+            case NOTHING_HAPPENED -> 61;
+            case WEIGHT_LIMIT_EXCEEDED -> 422;
+            case INVENTORY_FULL -> 129;
+            case ADENA_LIMIT_EXCEEDED -> 403;
         };
     }
 }

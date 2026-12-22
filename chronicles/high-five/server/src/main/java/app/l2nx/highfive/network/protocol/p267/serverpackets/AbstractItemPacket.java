@@ -33,7 +33,7 @@ public abstract class AbstractItemPacket extends ServerPacket {
         writeItem(new ItemInfo(item), buffer);
     }
 
-    protected void writeTradeItem(TradeItem item, PacketWriter buffer) {
+    protected void writeTradeItem(ItemInfo item, PacketWriter buffer) {
         buffer.writeShort(item.getItem().getType1());
         buffer.writeInt(item.getObjectId());
         buffer.writeInt(item.getItem().getDisplayId());
@@ -44,7 +44,7 @@ public abstract class AbstractItemPacket extends ServerPacket {
         buffer.writeShort(item.getEnchant());
         buffer.writeShort(0);
         buffer.writeShort(item.getCustomType2());
-        writeItemElementalAndEnchant(new ItemInfo(item), buffer);
+        writeItemElementalAndEnchant(item, buffer);
     }
 
     protected void writeItem(ItemInfo item, PacketWriter buffer) {

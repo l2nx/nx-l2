@@ -79,5 +79,33 @@ public enum MessageKey {
     BOOKMARK_TELEPORT_ITEM_MISSING,
     BOOKMARK_FLAG_MISSING,
     INCORRECT_ITEM_COUNT,
-    PRIVATE_STORE_NOT_HERE
+    PRIVATE_STORE_NOT_HERE,
+    /** {@code PlayerName}: who is asked. */
+    EXCHANGE_REQUESTED,
+    /** {@code PlayerName}: who has denied it. */
+    EXCHANGE_DENIED,
+    /** {@code PlayerName}: with whom. */
+    EXCHANGE_BEGINS,
+    /** {@code PlayerName}: who has confirmed. */
+    EXCHANGE_PARTNER_CONFIRMED,
+    EXCHANGE_CONFIRMED_ALREADY,
+    EXCHANGE_DONE,
+    /** {@code PlayerName}: who has cancelled it. */
+    EXCHANGE_CANCELLED,
+    EXCHANGING_ALREADY,
+    /** {@code PlayerName}. */
+    EXCHANGES_WITH_ANOTHER,
+    /** {@code PlayerName}. */
+    OTHER_REPORTED_AS_ILLEGAL_PROGRAM,
+    PRIVATE_STORE_FORBIDS_EXCHANGE,
+    /** {@code Text}: whose list. */
+    ON_IGNORE_LIST,
+    NOT_AUTHORIZED,
+    INCORRECT_TARGET,
+    INVALID_TARGET,
+    TARGET_OUT_OF_RANGE,
+    NOTHING_HAPPENED,
+    WEIGHT_LIMIT_EXCEEDED,
+    INVENTORY_FULL,
+    ADENA_LIMIT_EXCEEDED
 }

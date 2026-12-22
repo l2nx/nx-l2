@@ -147,6 +147,35 @@ public final class P267Messages {
                 SystemMessageId.YOU_CANNOT_BOOKMARK_THIS_LOCATION_BECAUSE_YOU_DO_NOT_HAVE_A_MY_TELEPORT_FLAG);
         table.put(MessageKey.INCORRECT_ITEM_COUNT, SystemMessageId.INCORRECT_ITEM_COUNT_2);
         table.put(MessageKey.PRIVATE_STORE_NOT_HERE, SystemMessageId.YOU_CANNOT_OPEN_A_PRIVATE_STORE_HERE);
+        table.put(MessageKey.EXCHANGE_REQUESTED, SystemMessageId.YOU_HAVE_REQUESTED_A_TRADE_WITH_C1);
+        table.put(MessageKey.EXCHANGE_DENIED, SystemMessageId.C1_HAS_DENIED_YOUR_REQUEST_TO_TRADE);
+        table.put(MessageKey.EXCHANGE_BEGINS, SystemMessageId.YOU_BEGIN_TRADING_WITH_C1);
+        table.put(MessageKey.EXCHANGE_PARTNER_CONFIRMED, SystemMessageId.C1_HAS_CONFIRMED_THE_TRADE);
+        table.put(
+                MessageKey.EXCHANGE_CONFIRMED_ALREADY,
+                SystemMessageId.YOU_MAY_NO_LONGER_ADJUST_ITEMS_IN_THE_TRADE_BECAUSE_THE_TRADE_HAS_BEEN_CONFIRMED);
+        table.put(MessageKey.EXCHANGE_DONE, SystemMessageId.YOUR_TRADE_WAS_SUCCESSFUL);
+        table.put(MessageKey.EXCHANGE_CANCELLED, SystemMessageId.C1_HAS_CANCELLED_THE_TRADE);
+        table.put(MessageKey.EXCHANGING_ALREADY, SystemMessageId.YOU_ARE_ALREADY_TRADING_WITH_SOMEONE);
+        table.put(
+                MessageKey.EXCHANGES_WITH_ANOTHER,
+                SystemMessageId.C1_IS_ALREADY_TRADING_WITH_ANOTHER_PERSON_PLEASE_TRY_AGAIN_LATER);
+        table.put(
+                MessageKey.OTHER_REPORTED_AS_ILLEGAL_PROGRAM,
+                SystemMessageId.C1_HAS_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_AND_IS_CURRENTLY_BEING_INVESTIGATED);
+        table.put(
+                MessageKey.PRIVATE_STORE_FORBIDS_EXCHANGE,
+                SystemMessageId
+                        .WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
+        table.put(MessageKey.ON_IGNORE_LIST, SystemMessageId.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST);
+        table.put(MessageKey.NOT_AUTHORIZED, SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+        table.put(MessageKey.INCORRECT_TARGET, SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+        table.put(MessageKey.INVALID_TARGET, SystemMessageId.INVALID_TARGET);
+        table.put(MessageKey.TARGET_OUT_OF_RANGE, SystemMessageId.YOUR_TARGET_IS_OUT_OF_RANGE);
+        table.put(MessageKey.NOTHING_HAPPENED, SystemMessageId.NOTHING_HAPPENED);
+        table.put(MessageKey.WEIGHT_LIMIT_EXCEEDED, SystemMessageId.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
+        table.put(MessageKey.INVENTORY_FULL, SystemMessageId.YOUR_INVENTORY_IS_FULL);
+        table.put(MessageKey.ADENA_LIMIT_EXCEEDED, SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
         for (MessageKey key : MessageKey.values()) {
             if (table.get(key) == null) {
                 throw new IllegalStateException("No High Five message for " + key);
