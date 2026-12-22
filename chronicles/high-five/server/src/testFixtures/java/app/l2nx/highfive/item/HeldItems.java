@@ -24,6 +24,8 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
@@ -52,7 +54,7 @@ import org.mockito.MockedStatic;
 public final class HeldItems implements AutoCloseable {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
-    private final Map<Integer, EtcItem> templates = new HashMap<>();
+    private final Map<Integer, ItemTemplate> templates = new HashMap<>();
     private final MockedStatic<ItemData> itemData;
 
     public HeldItems() {
@@ -71,13 +73,23 @@ public final class HeldItems implements AutoCloseable {
     }
 
     public EtcItem template(int id, Object... stats) {
+        final EtcItem template = new EtcItem(statsOf(id, stats));
+        templates.put(id, template);
+        return template;
+    }
+
+    public Weapon weapon(int id, Object... stats) {
+        final Weapon template = new Weapon(statsOf(id, stats));
+        templates.put(id, template);
+        return template;
+    }
+
+    private static StatSet statsOf(int id, Object... stats) {
         final Map<String, Object> values = new HashMap<>(Map.of("item_id", id, "name", "Item " + id));
         for (int i = 0; i < stats.length; i += 2) {
             values.put((String) stats[i], stats[i + 1]);
         }
-        final EtcItem template = new EtcItem(new StatSet(values));
-        templates.put(id, template);
-        return template;
+        return new StatSet(values);
     }
 
     public Player player(int slots, int questSlots, int load) {
@@ -121,7 +133,7 @@ public final class HeldItems implements AutoCloseable {
         return warehouse;
     }
 
-    public Item hold(ItemContainer container, EtcItem template, long count) {
+    public Item hold(ItemContainer container, ItemTemplate template, long count) {
         final Item item = new Item(registry.handleOf(EntityIds.next()), template);
         item.setCount(count);
         World.addObject(item);

@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.shop.command.BuyFromShop;
+import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
 import app.l2nx.highfive.shop.command.TakeRefund;
 import app.l2nx.protocol.codec.PacketDecodeException;
@@ -62,6 +63,23 @@ class ShopDecodersTest {
         assertThatThrownBy(() ->
                         ShopDecoders.refund(list(3).writeIntLE(0).writeIntLE(1).writeIntLE(2), null))
                 .isInstanceOf(PacketDecodeException.class);
+    }
+
+    @Test
+    void exchange_shouldReadTheLineAndTheAmount() {
+        assertThat(ShopDecoders.exchange(line(200_004, 3), null)).isEqualTo(new ExchangeByList(9, 200_004, 3));
+        assertThatThrownBy(() -> ShopDecoders.exchange(line(200_004, 0), null))
+                .isInstanceOf(PacketDecodeException.class);
+        assertThatThrownBy(() -> ShopDecoders.exchange(list(1), null)).isInstanceOf(PacketDecodeException.class);
+    }
+
+    private static ByteBuf line(int entry, long amount) {
+        return Unpooled.buffer()
+                .writeIntLE(9)
+                .writeIntLE(entry)
+                .writeLongLE(amount)
+                .writeShortLE(4)
+                .writeZero(24);
     }
 
     private static ByteBuf list(int rows) {

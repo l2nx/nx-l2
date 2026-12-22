@@ -14,8 +14,6 @@ app.l2nx.highfive.data.sql.ClanTable references app.l2nx.highfive.network.protoc
 app.l2nx.highfive.data.sql.OfflinePlayTable references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.data.sql.OfflineTraderTable references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.data.sql.OfflineTraderTable references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose
-app.l2nx.highfive.data.xml.MultisellData references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
-app.l2nx.highfive.data.xml.MultisellData references app.l2nx.highfive.network.protocol.p267.serverpackets.MultiSellList
 app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent

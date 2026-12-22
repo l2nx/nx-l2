@@ -25,9 +25,9 @@ public sealed interface DialogAction {
 
     record OpenShop(int list) implements DialogAction {}
 
-    /** @param keepsEnchantment whether the bought item takes over the enchantment of the item given for it */
+    /** @param onlyOwnItems whether only the lines are shown the player holds the first ingredient of */
     @Builder(toBuilder = true)
-    record OpenMultisell(int list, boolean keepsEnchantment) implements DialogAction {}
+    record OpenMultisell(int list, boolean onlyOwnItems) implements DialogAction {}
 
     /** @param playerClass the class the player picked, on a server that teaches any class; {@code null} for none */
     record LearnSkills(PlayerClass playerClass) implements DialogAction {}

@@ -81,6 +81,7 @@ import app.l2nx.highfive.party.command.ProposePartyDistribution;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.shop.command.BuyFromShop;
+import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
 import app.l2nx.highfive.shop.command.TakeRefund;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
@@ -165,6 +166,7 @@ final class P557Inbound {
     private static final int ANSWER_COUPLE_ACTION = 0x07A;
     private static final int LEAVE_PARTY = 0x44;
     private static final int QUEST_LIST = 0x62;
+    private static final int MULTI_SELL_CHOOSE = 0xB0;
     private static final int CLOSE_SELL_STORE = 0x96;
     private static final int CLOSE_BUY_STORE = 0x9C;
 
@@ -291,6 +293,7 @@ final class P557Inbound {
     }
 
     private static void deals(OpcodeTable.Builder table) {
+        table.command(MULTI_SELL_CHOOSE, ExchangeByList.class, ShopDecoders::exchange);
         table.command(CBuyList.OPCODE, BuyFromShop.class, ShopDecoders::buy);
         table.command(CSellList.OPCODE, SellToShop.class, ShopDecoders::sell);
         table.exCommand(CExRefundReq.EX_OPCODE, TakeRefund.class, ShopDecoders::refund);

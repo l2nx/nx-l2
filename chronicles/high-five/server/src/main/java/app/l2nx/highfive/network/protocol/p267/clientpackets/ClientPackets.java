@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -118,7 +122,6 @@ public enum ClientPackets {
     REQUEST_JOIN_SIEGE(0xAD, RequestJoinSiege::new),
     REQUEST_CONFIRM_SIEGE_WAITING_LIST(0xAE, RequestConfirmSiegeWaitingList::new),
     REQUEST_SET_CASTLE_SIEGE_TIME(0xAF, RequestSetCastleSiegeTime::new),
-    MULTI_SELL_CHOOSE(0xB0, MultiSellChoose::new),
     REQUEST_REMAIN_TIME(0xB2, null),
     BYPASS_USER_CMD(0xB3, BypassUserCmd::new),
     REQUEST_RECIPE_BOOK_OPEN(0xB5, RequestRecipeBookOpen::new),

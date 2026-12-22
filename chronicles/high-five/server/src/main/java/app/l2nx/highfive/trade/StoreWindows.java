@@ -101,7 +101,7 @@ public final class StoreWindows {
         owner.tell(new BuyListEditorShown(
                 owner.getObjectId(),
                 owner.getAdena(),
-                owner.getInventory().getUniqueItems(false, true, true, false).stream()
+                owner.getInventory().getUniqueItems(false, true, true).stream()
                         .map(ItemViews::of)
                         .toList(),
                 StoreLists.buyListOf(owner).getRows().stream()

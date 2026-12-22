@@ -132,8 +132,8 @@ app.l2nx.highfive
   duel        the part of a player in a duel; the duels are still in `managers` and `entity/actor/holders`
   recipe      the recipe books and the private workshops of players, their rows; crafting is still in `managers`
   warehouse   the window of a warehouse: own, of the clan, freight; who may use it, deposit and withdrawal; the containers are in `entity/itemcontainer`
-  shop        the shops of NPCs, of the board and of game masters: who may buy, the window shown last, prices with tax, deals, refund; which multisell list is open. The exchange of
-              a multisell is still in a client packet, the lists are in `data/xml`
+  shop        the shops of NPCs, of the board and of game masters: who may buy, the window shown last, prices with tax, deals, refund; the exchange by a list
+              (multisell) and the points it takes and gives. The lists are still in `data/xml` and `mechanics`
   trade       private stores and the sale of buffs; the lists of a store are still in `network/holders`
   exchange    the hand-to-hand exchange of two characters: who may have one, what both offer, how it ends
   teleport    the bookmarks of a player (My Teleports) and their rows; gatekeepers and scrolls of escape are still in the scripts

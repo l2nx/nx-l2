@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,7 +24,6 @@
 package app.l2nx.highfive.scripts.ai.others.TerritoryManagers;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -36,6 +39,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.shop.Multisells;
 import java.util.List;
 
 /**
@@ -83,7 +87,7 @@ public class TerritoryManagers extends Script {
             case "BuyProducts": {
                 if (player.getInventory().getItemByItemId(itemId) != null) {
                     final int multiSellId = 364900001 + ((npcId - 36490) * 10000);
-                    MultisellData.getInstance().separateAndSend(multiSellId, player, npc, false);
+                    Multisells.getInstance().open(npc, player, multiSellId);
                 } else {
                     htmltext = "36490-02.html";
                 }

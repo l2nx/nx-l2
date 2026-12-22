@@ -9,7 +9,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 
-/** Who may buy in a shop. The pages of its NPC ask the same question, so that a page and its shop agree. */
+/** Who may deal at a shop or a multisell. The pages of its NPC ask the same question, so that both agree. */
 public enum ShopTerms {
     MERCHANT,
     /** The chamberlain of a castle. */
@@ -20,7 +20,7 @@ public enum ShopTerms {
     CLAN_HALL,
     /** The shop of the community board, which no NPC opens. */
     BOARD,
-    /** Any list, opened by a command. */
+    /** Any list, without an NPC. */
     GAME_MASTER;
 
     /** The player as they are now: a castle, a clan and a rank may be lost while a window is open. */

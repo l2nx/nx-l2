@@ -91,6 +91,7 @@ import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.session.GameContext;
 import app.l2nx.highfive.shop.command.BuyFromShop;
+import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
 import app.l2nx.highfive.shop.command.TakeRefund;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
@@ -148,6 +149,7 @@ public final class P267Inbound {
     private static final int REQUEST_TUTORIAL_PASS_CMD_TO_SERVER = 0x86;
     private static final int REQUEST_GOTO_LOBBY = 0x36;
     private static final int REQUEST_BUY_ITEM = 0x40;
+    private static final int MULTI_SELL_CHOOSE = 0xB0;
     private static final int REQUEST_SELL_ITEM = 0x37;
     private static final int REQUEST_REFUND_ITEM = 0x75;
     private static final int TRADE_REQUEST = 0x1A;
@@ -236,7 +238,7 @@ public final class P267Inbound {
             REQUEST_PRIVATE_STORE_QUIT_BUY,
             SET_PRIVATE_STORE_MSG_BUY,
             REQUEST_PRIVATE_STORE_SELL,
-            ClientPackets.MULTI_SELL_CHOOSE.getPacketId()
+            MULTI_SELL_CHOOSE
         }) {
             table.extraCost(deal, COSTLY);
         }
@@ -309,6 +311,7 @@ public final class P267Inbound {
                 REQUEST_PARTY_LOOT_MODIFICATION, ProposePartyDistribution.class, PartyDecoders::proposeDistribution);
         table.exCommand(
                 ANSWER_PARTY_LOOT_MODIFICATION, AnswerPartyDistribution.class, PartyDecoders::answerDistribution);
+        table.command(MULTI_SELL_CHOOSE, ExchangeByList.class, ShopDecoders::exchange);
         table.command(REQUEST_BUY_ITEM, BuyFromShop.class, ShopDecoders::buy);
         table.command(REQUEST_SELL_ITEM, SellToShop.class, ShopDecoders::sell);
         table.exCommand(REQUEST_REFUND_ITEM, TakeRefund.class, ShopDecoders::refund);

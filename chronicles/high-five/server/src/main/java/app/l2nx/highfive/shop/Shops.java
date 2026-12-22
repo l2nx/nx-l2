@@ -8,7 +8,6 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.BuyListData;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
@@ -146,7 +145,7 @@ public class Shops {
             refuse(player, ServerText.TALK_TO_THE_NPC_AGAIN);
             return null;
         }
-        if (!admitsKarma(player) || !admitsNow(player, window)) {
+        if (!admitsKarma(player) || !admitsNow(player, window.terms())) {
             player.tell(ActionCancelled.INSTANCE);
             return null;
         }
@@ -160,23 +159,9 @@ public class Shops {
     /** The player has left the merchant or lost the right to buy there. */
     private static boolean isLost(Player player, ShopWindow window) {
         final Merchant merchant = merchantOf(player, window);
-        if (window.terms().hasNpc()
-                && ((merchant == null)
-                        || (merchant.getInstanceId() != player.getInstanceId())
-                        || !merchant.isInsideRadius3D(player, Npc.INTERACTION_DISTANCE)
-                        || !sellsNow(merchant, window.list().getListId(), window.terms()))) {
-            return true;
-        }
-        return !window.terms().admit(player, merchant);
-    }
-
-    /** What stands against a deal only for a while: a cast, a seat, an exchange; it is told. */
-    private static boolean admitsNow(Player player, ShopWindow window) {
-        return switch (window.terms()) {
-            case BOARD -> BoardAccess.admitsDeal(player);
-            case GAME_MASTER -> true;
-            default -> NpcServices.admits(player, NpcService.SHOP);
-        };
+        return NpcVisits.hasLeft(player, merchant, window.terms())
+                || !window.terms().admit(player, merchant)
+                || !sellsNow(merchant, window.list().getListId(), window.terms());
     }
 
     private static boolean admitsKarma(Player player) {
@@ -202,6 +187,11 @@ public class Shops {
     private boolean isCurrent(Player player, ShopWindow window) {
         return (lists.getBuyList(window.list().getListId()) == window.list())
                 && (window.taxPercent() == taxPercent(merchantOf(player, window), window.terms()));
+    }
+
+    /** What stands against a deal only for a while: a cast, a seat, an exchange; it is told. */
+    private static boolean admitsNow(Player player, ShopTerms terms) {
+        return terms.hasNpc() ? NpcServices.admits(player, NpcService.SHOP) : NpcVisits.admitWithoutNpc(player, terms);
     }
 
     /** For a window that no longer shows what the shop offers. */
@@ -234,7 +224,7 @@ public class Shops {
         player.tell(ActionCancelled.INSTANCE);
     }
 
-    private static void refuse(Player player, ServerText reason) {
+    static void refuse(Player player, ServerText reason) {
         player.tell(reason);
         player.tell(ActionCancelled.INSTANCE);
     }
