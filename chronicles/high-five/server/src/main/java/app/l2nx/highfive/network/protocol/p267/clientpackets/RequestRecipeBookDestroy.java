@@ -26,6 +26,7 @@ import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeBookItemList;
+import app.l2nx.highfive.recipe.RecipeBooks;
 
 public class RequestRecipeBookDestroy extends ClientPacket {
     private int recipeID;
@@ -51,13 +52,13 @@ public class RequestRecipeBookDestroy extends ClientPacket {
             return;
         }
 
-        player.unregisterRecipeList(recipeID);
+        RecipeBooks.forget(player, recipeID);
 
         final RecipeBookItemList response = new RecipeBookItemList(rp.isDwarvenRecipe(), player.getMaxMp());
         if (rp.isDwarvenRecipe()) {
-            response.addRecipes(player.getDwarvenRecipeBook());
+            response.addRecipes(RecipeBooks.dwarvenOf(player));
         } else {
-            response.addRecipes(player.getCommonRecipeBook());
+            response.addRecipes(RecipeBooks.commonOf(player));
         }
 
         player.sendPacket(response);

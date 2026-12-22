@@ -62,7 +62,6 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.geo.Geo;
@@ -94,7 +93,6 @@ import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
@@ -389,42 +387,6 @@ class PlayerLoadTest {
             });
 
             assertThat(actual).containsExactly(skillRow(0, 3, 2));
-            assertThat(persistenceWrites()).isEmpty();
-        }
-    }
-
-    @Nested
-    class RegisterCommonRecipeList {
-        @Test
-        void registerCommonRecipeList_shouldKeepTheRecipesInTheRows_withoutAWrite() {
-            final List<CharacterRecipe> actual = inWorld(() -> {
-                final Player player = Player.load(stored(null));
-                clearInvocations(stores.get(PlayerPersistenceManager.class));
-                player.registerCommonRecipeList(recipe(10));
-                player.registerCommonRecipeList(recipe(12));
-                player.registerDwarvenRecipeList(recipe(11));
-                player.unregisterRecipeList(10);
-                return player.recipeRows();
-            });
-
-            assertThat(actual)
-                    .containsExactlyInAnyOrder(
-                            CharacterRecipe.builder()
-                                    .id(CharacterRecipe.Key.builder()
-                                            .characterId(characterId)
-                                            .classIndex(0)
-                                            .recipeId(12)
-                                            .build())
-                                    .dwarven(false)
-                                    .build(),
-                            CharacterRecipe.builder()
-                                    .id(CharacterRecipe.Key.builder()
-                                            .characterId(characterId)
-                                            .classIndex(0)
-                                            .recipeId(11)
-                                            .build())
-                                    .dwarven(true)
-                                    .build());
             assertThat(persistenceWrites()).isEmpty();
         }
     }
@@ -1690,7 +1652,6 @@ class PlayerLoadTest {
                 .macros(List.of())
                 .shortcuts(Map.of())
                 .ofSlices(SavedRows.NONE)
-                .recipes(List.of())
                 .recipeShop(List.of())
                 .premiumItems(List.of())
                 .petItems(List.of())
@@ -1789,12 +1750,6 @@ class PlayerLoadTest {
         return writes().stream()
                 .filter(call -> call.startsWith("PlayerPersistenceManager."))
                 .toList();
-    }
-
-    private static RecipeList recipe(int id) {
-        final RecipeList recipe = mock(RecipeList.class);
-        when(recipe.getId()).thenReturn(id);
-        return recipe;
     }
 
     private List<String> calls(boolean writes) {

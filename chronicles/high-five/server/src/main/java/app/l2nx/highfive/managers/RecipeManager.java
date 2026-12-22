@@ -54,6 +54,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.recipe.RecipeBooks;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
@@ -74,7 +75,7 @@ public class RecipeManager {
         WorldPartition.assertOwner();
         if (!activeMakers.containsKey(player.getObjectId())) {
             final RecipeBookItemList response = new RecipeBookItemList(isDwarvenCraft, player.getMaxMp());
-            response.addRecipes(isDwarvenCraft ? player.getDwarvenRecipeBook() : player.getCommonRecipeBook());
+            response.addRecipes(isDwarvenCraft ? RecipeBooks.dwarvenOf(player) : RecipeBooks.commonOf(player));
             player.sendPacket(response);
             return;
         }
@@ -96,7 +97,9 @@ public class RecipeManager {
 
         // No punishment: the owner may have changed the store or destroyed the recipe since the customer opened it.
         final ManufactureItem listed = manufacturer.getManufactureItem(recipeList.getId());
-        if ((listed == null) || (listed.getCost() != shownPrice) || !manufacturer.hasRecipeList(recipeList.getId())) {
+        if ((listed == null)
+                || (listed.getCost() != shownPrice)
+                || !RecipeBooks.holds(manufacturer, recipeList.getId())) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
@@ -133,7 +136,7 @@ public class RecipeManager {
             return;
         }
 
-        if (!player.hasRecipeList(recipeList.getId())) {
+        if (!RecipeBooks.holds(player, recipeList.getId())) {
             PunishmentManager.handleIllegalPlayerAction(
                     player,
                     "Warning!! Character " + player.getName() + " of account " + player.getAccountName()

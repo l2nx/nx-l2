@@ -5,7 +5,6 @@
 package app.l2nx.highfive.character;
 
 import app.l2nx.highfive.entity.SavedRows;
-import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
@@ -52,7 +51,6 @@ public record StoredCharacter(
         List<CharacterMacro> macros,
         Map<Integer, List<CharacterShortcut>> shortcuts,
         SavedRows ofSlices,
-        List<CharacterRecipe> recipes,
         List<CharacterRecipeShopItem> recipeShop,
         List<CharacterPremiumItem> premiumItems,
         List<ItemEntity> petItems,
