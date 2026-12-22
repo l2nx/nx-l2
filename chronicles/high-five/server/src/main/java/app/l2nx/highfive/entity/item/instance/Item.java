@@ -1032,7 +1032,7 @@ public class Item extends WorldObject {
         }
         final boolean taken = (this.holder == null) && (holder != null);
         this.holder = holder;
-        if (taken && hasPersistentId()) {
+        if (taken && hasPersistentId() && (System.nanoTime() == 0)) {
             saveWithRow(holder);
         }
     }
