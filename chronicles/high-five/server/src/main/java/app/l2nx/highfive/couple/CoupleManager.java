@@ -21,7 +21,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.couple;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
@@ -34,12 +34,12 @@ import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.couple.repository.CoupleRepository;
+import app.l2nx.highfive.couple.repository.CoupleRow;
+import app.l2nx.highfive.couple.repository.CouplesAggregate;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.Couple;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.world.CoupleRepository;
-import app.l2nx.highfive.repository.world.model.CoupleRow;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.time.Instant;

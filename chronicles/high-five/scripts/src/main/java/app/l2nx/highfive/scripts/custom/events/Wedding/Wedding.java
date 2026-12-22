@@ -20,10 +20,11 @@
 package app.l2nx.highfive.scripts.custom.events.Wedding;
 
 import app.l2nx.highfive.config.custom.WeddingConfig;
+import app.l2nx.highfive.couple.Couple;
+import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.Couple;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;

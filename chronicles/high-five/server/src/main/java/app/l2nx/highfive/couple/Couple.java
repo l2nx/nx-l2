@@ -21,15 +21,15 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.entity.actor.holders.player;
+package app.l2nx.highfive.couple;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.couple.repository.CoupleRow;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.world.model.CoupleRow;
 import java.time.Instant;
 import java.util.Calendar;
 import java.util.UUID;
