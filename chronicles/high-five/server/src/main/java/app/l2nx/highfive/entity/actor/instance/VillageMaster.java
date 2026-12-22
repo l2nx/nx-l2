@@ -66,6 +66,7 @@ import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
@@ -866,12 +867,13 @@ public class VillageMaster extends Folk {
             return;
         }
 
-        if (clan.getDissolvingExpiryTime() > ClockBridge.wallMillis()) {
+        if (clan.getDissolvingExpiryTime() != 0) {
             player.tell(MessageKey.YOU_HAVE_ALREADY_REQUESTED_THE_DISSOLUTION_OF_YOUR_CLAN);
             return;
         }
 
-        clan.setDissolvingExpiryTime(ClockBridge.wallMillis() + (PlayerConfig.ALT_CLAN_DISSOLVE_DAYS * 86400000));
+        clan.setDissolvingExpiryTime(
+                ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_DISSOLVE_DAYS));
 
         // The clan leader should take the XP penalty of a full death.
         player.calculateDeathExpPenalty(null, false);
@@ -885,7 +887,10 @@ public class VillageMaster extends Folk {
         }
 
         final Clan clan = player.getClan();
-        clan.setDissolvingExpiryTime(0);
+        // Too late: it is being dissolved.
+        if (clan.getDissolvingExpiryTime() > ClockBridge.wallMillis()) {
+            clan.setDissolvingExpiryTime(0);
+        }
     }
 
     private void createSubPledge(Player player, String clanName, String leaderName, int pledgeType, int minClanLvl) {

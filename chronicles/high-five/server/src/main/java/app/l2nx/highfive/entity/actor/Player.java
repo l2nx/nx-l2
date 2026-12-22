@@ -2129,7 +2129,7 @@ public class Player extends Playable {
 
     public boolean isCastleLord(int castleId) {
         WorldPartition.assertOwner();
-        if ((clan != null) && (clan.getLeader().getPlayer() == this)) {
+        if ((clan != null) && (clan.getLeaderPlayer() == this)) {
             final Castle castle = CastleManager.getInstance().getCastleByOwner(clan);
             if ((castle != null) && (castle == CastleManager.getInstance().getCastleById(castleId))) {
                 return true;
@@ -5007,7 +5007,7 @@ public class Player extends Playable {
                 && ((getClan() == null)
                         || (CastleManager.getInstance().getCastle(this)
                                 != CastleManager.getInstance().getCastleByOwner(getClan()))
-                        || (this != getClan().getLeader().getPlayer()))) {
+                        || (this != getClan().getLeaderPlayer()))) {
             return true;
         }
 

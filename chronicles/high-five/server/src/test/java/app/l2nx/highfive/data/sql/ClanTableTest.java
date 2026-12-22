@@ -6,6 +6,7 @@ package app.l2nx.highfive.data.sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyIterable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -16,7 +17,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
-import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
@@ -28,11 +28,9 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
-import app.l2nx.highfive.entity.residences.ClanHallAggregate;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -65,7 +63,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -103,8 +100,7 @@ class ClanTableTest {
     private final SiegeManager castleSieges = mock(SiegeManager.class);
     private final FortSiegeManager fortSieges = mock(FortSiegeManager.class);
     private final ClanHallStateRepository hallStates = mock(ClanHallStateRepository.class);
-    private final ClanHallTable halls =
-            new ClanHallTable(hallStates, mock(ClanHallFunctionRepository.class), mock(JdbcAggregateOperations.class));
+    private final ClanHallTable halls = new ClanHallTable(hallStates, mock(ClanHallFunctionRepository.class), template);
     private final ClanTable table = new ClanTable(
             clanRepository,
             mock(ClanNoticeRepository.class),
@@ -193,6 +189,16 @@ class ClanTableTest {
 
     @Nested
     class DestroyClan {
+        private void destroy() {
+            when(template.updateAll(anyIterable())).thenAnswer(call -> call.getArgument(0));
+            WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
+            // The saves and the pieces of the mass work each take a pass.
+            for (int pass = 0; pass < 10; pass++) {
+                WorldLoopExtension.drain(executor);
+                WorldLoopExtension.passAfter(Duration.ZERO);
+            }
+        }
+
         @Test
         void destroyClan_shouldEndWarsOfOtherClans_whenTheyFoughtTheClan() {
             final Clan other = WorldLoopExtension.callInPass(() -> {
@@ -202,8 +208,8 @@ class ClanTableTest {
                 return fought;
             });
 
+            destroy();
             final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                table.destroyClan(CLAN_ID);
                 return List.of(other.isAtWarWith(CLAN_ID), other.isAtWarAttacker(CLAN_ID), other.isAtWar());
             });
 
@@ -212,7 +218,7 @@ class ClanTableTest {
 
         @Test
         void destroyClan_shouldReleaseTheAirshipLicenseOfTheClan() {
-            WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
+            destroy();
 
             verify(airShips).releaseClan(CLAN_ID);
         }
@@ -223,8 +229,7 @@ class ClanTableTest {
             WorldLoopExtension.runInPass(() -> clan.setCastleId(CASTLE));
             when(castles.getCastleByOwner(clan)).thenReturn(castle);
 
-            WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            WorldLoopExtension.drain(executor);
+            destroy();
 
             final InOrder order = inOrder(castle, clanRepository);
             order.verify(castle).removeOwner(clan);
@@ -236,8 +241,8 @@ class ClanTableTest {
         void destroyClan_shouldFreeHallForNpcAuction_whenClanOwnsAuctionableHall() {
             final AuctionableHall hall = hallOwnedByClan();
 
+            destroy();
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                table.destroyClan(CLAN_ID);
                 return List.of(hall.getOwnerId(), hall.isFree());
             });
 
@@ -251,8 +256,7 @@ class ClanTableTest {
         void destroyClan_shouldReplaceTheSaleBeforeClanRowIsDeleted_whenClanSellsItsHall() {
             hallOwnedByClan();
 
-            WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            WorldLoopExtension.drain(executor);
+            destroy();
 
             final InOrder order = inOrder(auctions, clanRepository);
             order.verify(auctions).initNPC(HALL);
@@ -262,22 +266,14 @@ class ClanTableTest {
         @Test
         void destroyClan_shouldFreeTheHallAndStartTheNpcSale_inOneMove() {
             hallOwnedByClan();
-            final UUID saleId = AggregateIds.named(ClanHallAuctionAggregate.TYPE, HALL);
-            doAnswer(_ -> {
-                        WorldPartition.writeBehind().join(saleId);
-                        return null;
-                    })
+            final List<Boolean> moving = new ArrayList<>();
+            doAnswer(_ -> moving.add(WorldPartition.writeBehind().isMoving()))
                     .when(auctions)
                     .initNPC(HALL);
 
-            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                table.destroyClan(CLAN_ID);
-                return Stream.of(AggregateIds.named(ClanHallAggregate.TYPE, HALL), saleId)
-                        .map(WorldPartition.writeBehind()::isLinked)
-                        .toList();
-            });
+            destroy();
 
-            assertThat(actual).as("hall and sale in one move").containsExactly(true, true);
+            assertThat(moving).as("the sale begins inside the move").containsExactly(true);
         }
 
         @Test
@@ -286,8 +282,7 @@ class ClanTableTest {
             WorldLoopExtension.runInPass(() -> clan.setFortId(FORT));
             when(forts.getFortByOwner(clan)).thenReturn(fort);
 
-            WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            WorldLoopExtension.drain(executor);
+            destroy();
 
             final InOrder order = inOrder(fort, clanRepository);
             order.verify(fort).removeOwner();
@@ -302,8 +297,7 @@ class ClanTableTest {
             WorldLoopExtension.runInPass(() -> clan.setHideoutId(HALL));
             when(siegableHalls.getConquerableHalls()).thenReturn(Map.of(HALL, hall));
 
-            WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            WorldLoopExtension.drain(executor);
+            destroy();
 
             final InOrder order = inOrder(hall, clanRepository);
             order.verify(hall).free();
@@ -318,8 +312,7 @@ class ClanTableTest {
             when(castles.getCastleByOwner(clan)).thenReturn(castle);
             when(castleSieges.getSieges()).thenReturn(List.of(siege));
 
-            WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            WorldLoopExtension.drain(executor);
+            destroy();
 
             final InOrder order = inOrder(castle, siege);
             order.verify(castle).removeOwner(clan);
@@ -334,8 +327,7 @@ class ClanTableTest {
             when(forts.getFortByOwner(clan)).thenReturn(fort);
             when(fortSieges.getSieges()).thenReturn(List.of(siege));
 
-            WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            WorldLoopExtension.drain(executor);
+            destroy();
 
             final InOrder order = inOrder(fort, siege);
             order.verify(fort).removeOwner();
@@ -350,8 +342,7 @@ class ClanTableTest {
             WorldLoopExtension.runInPass(() -> clan.setHideoutId(HALL));
             when(siegableHalls.getConquerableHalls()).thenReturn(Map.of(HALL, hall));
 
-            WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            WorldLoopExtension.drain(executor);
+            destroy();
 
             final InOrder order = inOrder(hall);
             order.verify(hall).free();

@@ -131,10 +131,10 @@ public class SiegeManager {
         return getSiegeClans(castleid).containsKey(clan.getId());
     }
 
-    public void removeSiegeSkills(Player character) {
+    /** @param castleOwner whether the clan of the leader owns a castle: the player may have left it already */
+    public void removeSiegeSkills(Player character, boolean castleOwner) {
         WorldPartition.assertOwner();
-        for (Skill sk : SkillData.getInstance()
-                .getSiegeSkills(character.isNoble(), character.getClan().getCastleId() > 0)) {
+        for (Skill sk : SkillData.getInstance().getSiegeSkills(character.isNoble(), castleOwner)) {
             character.removeSkill(sk);
         }
     }

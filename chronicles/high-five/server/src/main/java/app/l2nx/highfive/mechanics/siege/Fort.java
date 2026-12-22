@@ -326,7 +326,7 @@ public class Fort extends AbstractResidence {
         if ((oldowner != null) && (clan != oldowner)) {
             updateClansReputation(oldowner, true);
             try {
-                final Player oldleader = oldowner.getLeader().getPlayer();
+                final Player oldleader = oldowner.getLeaderPlayer();
                 if ((oldleader != null) && (oldleader.getMountType() == MountType.WYVERN)) {
                     oldleader.dismount();
                 }

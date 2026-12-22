@@ -117,15 +117,8 @@ public class AdminPledge implements IAdminCommandHandler {
                     }
                     case "dismiss": {
                         ClanTable.getInstance().destroyClan(player.getClanId());
-                        final Clan clan = player.getClan();
-                        if (clan == null) {
-                            activeChar.sendSysMessage("Clan disbanded.");
-                            return true;
-                        }
-
-                        activeChar.sendSysMessage("There was a problem while destroying the clan.");
-                        showMainPage(activeChar);
-                        return false;
+                        activeChar.sendSysMessage("The clan is being disbanded.");
+                        return true;
                     }
                     case "info": {
                         final Clan clan;

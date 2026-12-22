@@ -540,8 +540,7 @@ public class ClanHallAuction {
         final Bidder existing = bidders.get(clanId);
         if (existing == null) {
             final Clan outbid = clanOf(highestBidderId);
-            final Player outbidLeader =
-                    outbid == null ? null : outbid.getLeader().getPlayer();
+            final Player outbidLeader = outbid == null ? null : outbid.getLeaderPlayer();
             if (outbidLeader != null) {
                 outbidLeader.tell(ServerText.CLAN_HALL_OUTBID);
             }
@@ -644,7 +643,7 @@ public class ClanHallAuction {
             clan.setAuctionBiddedAt(0);
             removeBids();
             ClanHallTable.getInstance().setOwner(id, clan);
-            final Player leader = clan.getLeader().getPlayer();
+            final Player leader = clan.getLeaderPlayer();
             if (leader != null) {
                 leader.tell(ServerText.CLAN_HALL_WON);
             }
