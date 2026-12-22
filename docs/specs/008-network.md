@@ -636,6 +636,7 @@ Shortcuts and skills, for both protocols:
 | `C_DEL_SHORTCUT` | `RemoveShortcut` | `ShortcutsShown` | every shortcut of the active class                                   | `S_INIT_SHORTCUT`  |
 | -                | -                | `SkillsShown`    | every skill the player can use now, with those of its form           | `S_SKILL_LIST`     |
 | `C_REQUEST_SKILL_COOL_TIME` | `ShowCooldowns` | `CooldownsShown` | the skills on cooldown, whole and remaining time in seconds | `S_SKILL_COOL_TIME` |
+| `C_MAGIC_SKILL_USE`, `C_EX_MAGIC_SKILL_USE_GROUND` | `UseSkill` | `CastStarted`, `CastLaunched`, `CastCancelled` | the cast of a skill, at a target or at a point on the ground | `S_MAGIC_SKILL_USE`, `S_MAGIC_SKILL_LAUNCHED`, `S_MAGIC_SKILL_CANCELED` |
 
 - **A shortcut has a position,** counted over all pages. The game keeps 11 pages of 12; what the client places beyond them is not kept, as before.
 - **Macros** are saved and deleted by `SaveMacro` and `DeleteMacro` from either protocol. The 557 client is told `MacroDeleted` before the new list; that it keeps a macro missing in the list otherwise is
