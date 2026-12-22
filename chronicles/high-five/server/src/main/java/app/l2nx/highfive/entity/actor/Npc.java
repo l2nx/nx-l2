@@ -130,6 +130,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -1230,22 +1231,7 @@ public class Npc extends Creature {
         WorldPartition.assertOwner();
         if (isVisibleFor(player)) {
             if (fakePlayer) {
-                player.tell(PlayerShown.of(this));
-
-                final FakePlayerHolder fakePlayerInfo = getTemplate().getFakePlayerInfo();
-                final int storeType = fakePlayerInfo.getPrivateStoreType();
-                if (storeType > 0) {
-                    final String message = fakePlayerInfo.getPrivateStoreMessage();
-                    if (!message.isEmpty()) {
-                        final PrivateStoreType kind = PrivateStoreType.findById(storeType);
-                        switch (kind) {
-                            case SELL, PACKAGE_SELL, BUY ->
-                                player.tell(new StoreSignShown(getObjectId(), kind, message));
-                            case MANUFACTURE -> player.sendPacket(new RecipeShopMsg(getObjectId(), message));
-                            case null, default -> {}
-                        }
-                    }
-                }
+                showTo(List.of(player));
             } else {
                 player.tell(NpcShown.of(this, Hostility.attacksOnClick(player, this)));
             }
@@ -1253,6 +1239,32 @@ public class Npc extends Creature {
     }
 
     /** The viewers are up to two groups, those whose click attacks it and the others, each with a frame of its own. */
+    @Override
+    public void showTo(Collection<Player> viewers) {
+        WorldPartition.assertOwner();
+        if (!fakePlayer) {
+            Replication.tellByClick(this, viewers, attackable -> NpcShown.of(this, attackable));
+            return;
+        }
+
+        Replication.tell(viewers, PlayerShown.of(this));
+
+        final FakePlayerHolder fakePlayerInfo = getTemplate().getFakePlayerInfo();
+        final int storeType = fakePlayerInfo.getPrivateStoreType();
+        if (storeType > 0) {
+            final String message = fakePlayerInfo.getPrivateStoreMessage();
+            if (!message.isEmpty()) {
+                final PrivateStoreType kind = PrivateStoreType.findById(storeType);
+                switch (kind) {
+                    case SELL, PACKAGE_SELL, BUY ->
+                        Replication.tell(viewers, new StoreSignShown(getObjectId(), kind, message));
+                    case MANUFACTURE -> new RecipeShopMsg(getObjectId(), message).sendToAll(viewers);
+                    case null, default -> {}
+                }
+            }
+        }
+    }
+
     @Override
     public void broadcastInfo() {
         WorldPartition.assertOwner();

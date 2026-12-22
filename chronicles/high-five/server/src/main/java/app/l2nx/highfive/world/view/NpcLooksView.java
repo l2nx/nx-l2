@@ -26,6 +26,9 @@ public interface NpcLooksView {
 
     Integer leftHand();
 
+    /** The armour a pet wears. */
+    Integer chest();
+
     /** The glow of the weapon. */
     int enchantEffect();
 

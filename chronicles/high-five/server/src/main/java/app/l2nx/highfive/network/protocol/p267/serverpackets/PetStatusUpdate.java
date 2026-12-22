@@ -22,51 +22,26 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.view.OwnSummonShown;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @version $Revision: 1.5.2.3.2.5 $ $Date: 2005/03/29 23:15:10 $
- */
+@RequiredArgsConstructor
 public class PetStatusUpdate extends ServerPacket {
-    private final Summon summon;
-    private int maxFed;
-    private int curFed;
-
-    public PetStatusUpdate(Summon summon) {
-        this.summon = summon;
-        if (this.summon.isPet()) {
-            final Pet pet = this.summon.asPet();
-            curFed = pet.getCurrentFed(); // how fed it is
-            maxFed = pet.getMaxFed(); // max fed it can be
-        } else if (this.summon.isServitor()) {
-            final Servitor sum = this.summon.asServitor();
-            curFed = sum.getLifeTimeRemaining();
-            maxFed = sum.getLifeTime();
-        }
-    }
+    private final OwnSummonShown summon;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PET_STATUS_UPDATE.writeId(this, buffer);
-        buffer.writeInt(summon.getSummonType());
-        buffer.writeInt(summon.getObjectId());
-        buffer.writeInt(summon.getX());
-        buffer.writeInt(summon.getY());
-        buffer.writeInt(summon.getZ());
-        buffer.writeString(summon.getTitle());
-        buffer.writeInt(curFed);
-        buffer.writeInt(maxFed);
-        buffer.writeInt((int) summon.getCurrentHp());
-        buffer.writeInt(summon.getMaxHp());
-        buffer.writeInt((int) summon.getCurrentMp());
-        buffer.writeInt(summon.getMaxMp());
-        buffer.writeInt(summon.getLevel());
-        buffer.writeLong(summon.getStat().getExp());
-        buffer.writeLong(summon.getExpForThisLevel()); // 0% absolute value
-        buffer.writeLong(summon.getExpForNextLevel()); // 100% absolute value
+        buffer.writeInt(PetInfo.kind(summon.pet()));
+        buffer.writeInt(summon.handle());
+        buffer.writeInt(summon.place().x());
+        buffer.writeInt(summon.place().y());
+        buffer.writeInt(summon.place().z());
+        buffer.writeString(summon.looks().title());
+        PetInfo.writeFeedAndVitals(summon, buffer);
+        buffer.writeInt(summon.state().level());
+        PetInfo.writeExperience(summon.state(), buffer);
     }
 }

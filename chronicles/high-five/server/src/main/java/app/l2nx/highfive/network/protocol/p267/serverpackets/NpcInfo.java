@@ -26,24 +26,65 @@ import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
 
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.replication.view.NpcShown;
+import app.l2nx.highfive.replication.view.SummonShown;
+import app.l2nx.highfive.world.view.ActivityView;
 import app.l2nx.highfive.world.view.ClanCrests;
+import app.l2nx.highfive.world.view.HealthView;
 import app.l2nx.highfive.world.view.NpcLooksView;
+import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.highfive.world.view.SpeedView;
 import app.l2nx.network.codec.PacketWriter;
-import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
+/** An NPC, and a pet or a servitor of somebody else. */
 public class NpcInfo extends ServerPacket {
     static final int NPC_ID_OFFSET = 1_000_000;
     private static final int NO_CLIENT_STRING = -1;
+    private static final int ALREADY_THERE = 1;
     private static final int WITH_SUMMON_ANIMATION = 2;
+    private static final int TITLE_OF_A_SUMMON = 1;
     private static final int SWIMMING = 1;
     private static final int FLYING = 2;
 
     /** 210 bytes, a name and a title. */
     private static final int SIZE_HINT = 256;
 
-    private final NpcShown npc;
+    private final int handle;
+    private final boolean attackable;
+    private final PlaceView place;
+    private final SpeedView speed;
+    private final HealthView health;
+    private final NpcLooksView looks;
+    private final ActivityView activity;
+    private final int arrival;
+    private final int titleColor;
+
+    public NpcInfo(NpcShown npc) {
+        handle = npc.handle();
+        attackable = npc.attackable();
+        place = npc.place();
+        speed = npc.speed();
+        health = npc.vitals();
+        looks = npc.looks();
+        activity = npc.activity();
+        arrival = arrival(looks, true);
+        titleColor = 0;
+    }
+
+    public NpcInfo(SummonShown summon) {
+        handle = summon.handle();
+        attackable = summon.attackable();
+        place = summon.place();
+        speed = summon.speed();
+        health = summon.health();
+        looks = summon.looks();
+        activity = summon.activity();
+        arrival = arrival(looks, summon.appears());
+        titleColor = TITLE_OF_A_SUMMON;
+    }
+
+    static int arrival(NpcLooksView looks, boolean appears) {
+        return looks.summoned() ? WITH_SUMMON_ANIMATION : appears ? 0 : ALREADY_THERE;
+    }
 
     @Override
     protected int sizeHint() {
@@ -52,38 +93,36 @@ public class NpcInfo extends ServerPacket {
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
-        final NpcLooksView looks = npc.looks();
-        final SpeedView speed = npc.speed();
         ServerPackets.NPC_INFO.writeId(this, buffer);
-        buffer.writeInt(npc.handle());
+        buffer.writeInt(handle);
         buffer.writeInt(looks.displayId() + NPC_ID_OFFSET);
-        buffer.writeInt(npc.attackable());
-        buffer.writeInt(npc.place().x());
-        buffer.writeInt(npc.place().y());
-        buffer.writeInt(npc.place().z());
-        buffer.writeInt(npc.place().heading());
+        buffer.writeInt(attackable);
+        buffer.writeInt(place.x());
+        buffer.writeInt(place.y());
+        buffer.writeInt(place.z());
+        buffer.writeInt(place.heading());
         buffer.writeInt(0);
         writeSpeed(speed, buffer);
         buffer.writeDouble(looks.collisionRadius());
         buffer.writeDouble(looks.collisionHeight());
         buffer.writeInt(zeroIfNull(looks.rightHand()));
-        buffer.writeInt(0); // chest
+        buffer.writeInt(zeroIfNull(looks.chest()));
         buffer.writeInt(zeroIfNull(looks.leftHand()));
         buffer.writeByte(1); // name above the head
         buffer.writeByte(speed.running());
-        buffer.writeByte(npc.activity().inCombat());
-        buffer.writeByte(npc.vitals().looksDead());
-        buffer.writeByte(looks.summoned() ? WITH_SUMMON_ANIMATION : 0);
+        buffer.writeByte(activity.inCombat());
+        buffer.writeByte(health.looksDead());
+        buffer.writeByte(arrival);
         buffer.writeInt(NO_CLIENT_STRING);
         buffer.writeString(looks.name());
         buffer.writeInt(NO_CLIENT_STRING);
         buffer.writeString(looks.title());
-        buffer.writeInt(0); // title color, 0 is the client's own
+        buffer.writeInt(titleColor); // 0 is the client's own
         buffer.writeInt(looks.pvpFlag());
         buffer.writeInt(looks.karma());
         buffer.writeInt(looks.visualEffects());
         writeCrests(looks.crests(), buffer);
-        buffer.writeByte(speed.inWater() ? SWIMMING : speed.flying() ? FLYING : 0);
+        buffer.writeByte(medium(speed));
         buffer.writeByte(looks.team().getId());
         buffer.writeDouble(looks.collisionRadius());
         buffer.writeDouble(looks.collisionHeight());
@@ -97,7 +136,11 @@ public class NpcInfo extends ServerPacket {
         buffer.writeInt(looks.displayEffect());
     }
 
-    private static void writeSpeed(SpeedView speed, PacketWriter buffer) {
+    static int medium(SpeedView speed) {
+        return speed.inWater() ? SWIMMING : speed.flying() ? FLYING : 0;
+    }
+
+    static void writeSpeed(SpeedView speed, PacketWriter buffer) {
         final int run = (int) Math.round(speed.run());
         final int walk = (int) Math.round(speed.walk());
         final int flyRun = speed.flying() ? run : 0;

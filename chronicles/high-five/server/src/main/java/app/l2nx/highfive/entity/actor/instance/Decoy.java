@@ -39,6 +39,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
+import java.util.Collection;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -219,6 +220,12 @@ public class Decoy extends Creature {
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
         player.tell(PlayerShown.of(this));
+    }
+
+    @Override
+    public void showTo(Collection<Player> viewers) {
+        WorldPartition.assertOwner();
+        Replication.tell(viewers, PlayerShown.of(this));
     }
 
     @Override
