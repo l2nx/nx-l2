@@ -54,8 +54,6 @@ dependencies {
 tasks.withType<Test>().configureEach {
     maxHeapSize = "2g"
     workingDir = layout.projectDirectory.dir("../datapack").asFile
-    // jqwik keeps its failure database in the working directory by default.
-    systemProperty("jqwik.database", layout.buildDirectory.file("jqwik-database").get().asFile.path)
 }
 
 jmh {

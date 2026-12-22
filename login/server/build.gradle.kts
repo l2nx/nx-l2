@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.spring.boot.starter.validation)
     implementation(libs.uuid.creator)
 
+    testImplementation(libs.jqwik)
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(testFixtures(project(":libs:database")))
     testImplementation(testFixtures(project(":libs:network")))

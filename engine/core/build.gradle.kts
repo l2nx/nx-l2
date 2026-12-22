@@ -36,8 +36,6 @@ dependencies {
 tasks.test {
     // The inbox must never fall back to sun.misc.Unsafe (JEP 471/498): any use fails the tests here.
     jvmArgs("--sun-misc-unsafe-memory-access=deny")
-    // jqwik keeps its failure database in the working directory by default; the build directory keeps it out of git.
-    systemProperty("jqwik.database", layout.buildDirectory.file("jqwik-database").get().asFile.path)
 }
 
 jmh {

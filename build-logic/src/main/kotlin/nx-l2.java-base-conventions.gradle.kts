@@ -52,11 +52,20 @@ class MockitoAgent(@get:Internal val testClasspath: FileCollection) : CommandLin
         .map { "-javaagent:$it" }
 }
 
+/**
+ * Moves jqwik's failure database out of the working directory, where git would see it. The path is internal, or no
+ * checkout could reuse the cached test results of another.
+ */
+class JqwikDatabase(@get:Internal val file: Provider<RegularFile>) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Djqwik.database=${file.get().asFile.path}")
+}
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     // Without the agent Mockito attaches to its own JVM, which puts an .attach_pid file into the working directory for
     // a moment: a task that copies this directory meanwhile (installDist, the datapack) fails.
     jvmArgumentProviders.add(MockitoAgent(files({ classpath })))
+    jvmArgumentProviders.add(JqwikDatabase(layout.buildDirectory.file("jqwik-database")))
     systemProperty("junit.jupiter.execution.parallel.enabled", "true")
     systemProperty("junit.jupiter.execution.parallel.mode.default", "concurrent")
     systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
