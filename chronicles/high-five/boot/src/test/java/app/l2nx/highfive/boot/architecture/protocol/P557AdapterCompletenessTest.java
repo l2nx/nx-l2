@@ -40,6 +40,7 @@ class P557AdapterCompletenessTest {
             "ScreenLineShown",
             "SentMailList",
             "SentMailOpened",
+            "BookmarksShown",
             "FishFought",
             "FishHooked",
             "HennasShown",

@@ -124,7 +124,7 @@ import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmark;
+import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
 import java.time.Clock;
@@ -341,6 +341,7 @@ class PlayerLoadTest {
                         "Newbie",
                         new PlayerAppearance((byte) 0, (byte) 0, (byte) 0, false));
                 new Vitality().loaded(created, SavedRows.NONE);
+                Bookmarks.startWith(created, 0);
                 return created.insertRow().vitalityPoints();
             });
 
@@ -425,29 +426,6 @@ class PlayerLoadTest {
                                             .build())
                                     .dwarven(true)
                                     .build());
-            assertThat(persistenceWrites()).isEmpty();
-        }
-    }
-
-    @Nested
-    class TeleportBookmarkModify {
-        @Test
-        void teleportBookmarkModify_shouldKeepTheBookmarksInTheRows_withoutAWrite() {
-            final List<List<CharacterTeleportBookmark>> actual = inWorld(() -> {
-                final Player player = Player.load(stored(null).toBuilder()
-                        .bookmarks(List.of(bookmarkRow(1, "Gate"), bookmarkRow(2, "Town")))
-                        .build());
-                clearInvocations(stores.get(PlayerPersistenceManager.class));
-                player.teleportBookmarkModify(1, 2, "", "Field");
-                final List<CharacterTeleportBookmark> modified = player.bookmarkRows();
-                player.teleportBookmarkDelete(1);
-                return List.of(modified, player.bookmarkRows());
-            });
-
-            assertThat(actual)
-                    .containsExactly(
-                            List.of(bookmarkRow(1, "Field").toBuilder().icon(2).build(), bookmarkRow(2, "Town")),
-                            List.of(bookmarkRow(2, "Town")));
             assertThat(persistenceWrites()).isEmpty();
         }
     }
@@ -702,6 +680,19 @@ class PlayerLoadTest {
 
     @Nested
     class CharacterRow {
+        @Test
+        void characterRow_shouldKeepTheStoredBookmarkSlots() {
+            final StoredCharacter stored = stored(null);
+            final StoredCharacter withSlots = stored.toBuilder()
+                    .character(stored.character().toBuilder().bookmarkSlots(3).build())
+                    .build();
+
+            final int actual =
+                    inWorld(() -> Player.load(withSlots).characterRow().bookmarkSlots());
+
+            assertThat(actual).isEqualTo(3);
+        }
+
         @Test
         void characterRow_shouldCarryTheMemoryOfThePlayer() {
             final CharacterEntity actual = inWorld(() -> {
@@ -1692,14 +1683,6 @@ class PlayerLoadTest {
                 .build();
     }
 
-    private CharacterTeleportBookmark bookmarkRow(int bookmarkId, String name) {
-        return CharacterTeleportBookmark.builder()
-                .id(new CharacterTeleportBookmark.Key(characterId, bookmarkId))
-                .icon(1)
-                .name(name)
-                .build();
-    }
-
     private StoredCharacter stored(StoredCharacter.WorldEntry worldEntry) {
         registry.handleOf(characterId);
         final CharacterEntity character = CharacterEntity.builder()
@@ -1732,7 +1715,6 @@ class PlayerLoadTest {
                 .macros(List.of())
                 .shortcuts(Map.of())
                 .ofSlices(SavedRows.NONE)
-                .bookmarks(List.of())
                 .recipes(List.of())
                 .recipeShop(List.of())
                 .premiumItems(List.of())

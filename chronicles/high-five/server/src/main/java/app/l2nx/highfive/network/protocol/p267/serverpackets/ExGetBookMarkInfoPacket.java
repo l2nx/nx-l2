@@ -19,34 +19,34 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.TeleportBookmark;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.teleport.view.Bookmark;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
+import java.util.List;
 
 public class ExGetBookMarkInfoPacket extends ServerPacket {
-    private final Player player;
+    private final int slots;
+    private final List<Bookmark> bookmarks;
 
-    public ExGetBookMarkInfoPacket(Player player) {
-        this.player = player;
+    public ExGetBookMarkInfoPacket(int slots, List<Bookmark> bookmarks) {
+        this.slots = slots;
+        this.bookmarks = bookmarks;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_GET_BOOKMARK_INFO.writeId(this, buffer);
         buffer.writeInt(0);
-        buffer.writeInt(player.getBookmarkSlot());
-        final Collection<TeleportBookmark> bookmarks = player.getTeleportBookmarks();
+        buffer.writeInt(slots);
         buffer.writeInt(bookmarks.size());
-        for (TeleportBookmark tpbm : bookmarks) {
-            buffer.writeInt(tpbm.getId());
-            buffer.writeInt(tpbm.getX());
-            buffer.writeInt(tpbm.getY());
-            buffer.writeInt(tpbm.getZ());
-            buffer.writeString(tpbm.getName());
-            buffer.writeInt(tpbm.getIcon());
-            buffer.writeString(tpbm.getTag());
+        for (Bookmark bookmark : bookmarks) {
+            buffer.writeInt(bookmark.id());
+            buffer.writeInt(bookmark.x());
+            buffer.writeInt(bookmark.y());
+            buffer.writeInt(bookmark.z());
+            buffer.writeString(bookmark.name());
+            buffer.writeInt(bookmark.icon());
+            buffer.writeString(bookmark.tag());
         }
     }
 }

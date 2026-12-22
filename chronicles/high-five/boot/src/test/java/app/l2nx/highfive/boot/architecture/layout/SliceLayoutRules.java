@@ -52,6 +52,7 @@ public final class SliceLayoutRules {
             "duel",
             "fishing",
             "party",
+            "teleport",
             "vitality",
             "chat",
             "manor",

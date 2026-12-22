@@ -106,7 +106,6 @@ import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmarkRepository;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -392,7 +391,6 @@ public class CharacterDiffBenchmark {
                 .macros(macros(characterId))
                 .shortcuts(shortcuts)
                 .ofSlices(SavedRows.NONE)
-                .bookmarks(List.of())
                 .recipes(List.of())
                 .recipeShop(List.of())
                 .premiumItems(List.of())
@@ -540,7 +538,6 @@ public class CharacterDiffBenchmark {
                 mock(CharacterMacroRepository.class),
                 mock(CharacterRecipeRepository.class),
                 mock(CharacterRecipeShopRepository.class),
-                mock(CharacterTeleportBookmarkRepository.class),
                 mock(CharacterQuestRepository.class),
                 mock(CharacterVariableRepository.class),
                 mock(CharacterContactRepository.class),

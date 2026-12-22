@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.teleport.Bookmarks;
 
 /**
  * Teleport Bookmark Slot Handler
@@ -40,13 +41,13 @@ public class TeleportBookmark implements IItemHandler {
         }
 
         final Player player = playable.asPlayer();
-        if (player.getBookmarkSlot() >= 9) {
+        if (Bookmarks.slotsOf(player) >= 9) {
             player.sendPacket(SystemMessageId.YOUR_NUMBER_OF_MY_TELEPORTS_SLOTS_HAS_REACHED_ITS_MAXIMUM_LIMIT);
             return false;
         }
 
         player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false);
-        player.setBookmarkSlot(player.getBookmarkSlot() + 3);
+        Bookmarks.addSlots(player, 3);
         player.sendPacket(SystemMessageId.THE_NUMBER_OF_MY_TELEPORTS_SLOTS_HAS_BEEN_INCREASED);
 
         final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
