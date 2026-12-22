@@ -142,6 +142,11 @@ public class Items {
         }
 
         if (given < count) {
+            if (given == 0) {
+                player.getPort()
+                        .emit(MessageShown.of(
+                                MessageKey.YOU_HAVE_FAILED_TO_EARN_S1_ADENA, new MessageParam.Numeric(count)));
+            }
             player.getPort().emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT));
         } else if ((item != null) && !adena && tookTheLastSlot(player, item, count)) {
             player.getPort().emit(MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));

@@ -137,6 +137,12 @@ public class PlayerInventory extends Inventory {
         return adenaInstance != null ? adenaInstance.getCount() : 0;
     }
 
+    @Override
+    public long adenaRoom() {
+        WorldPartition.assertOwner();
+        return Math.max(0, PlayerConfig.MAX_ADENA - getAdenaIncludingPending());
+    }
+
     /**
      * @return read-only, in inventory order
      */
@@ -515,6 +521,12 @@ public class PlayerInventory extends Inventory {
         return sizeOf(false);
     }
 
+    public int freeSlots(boolean questInventory) {
+        WorldPartition.assertOwner();
+        final int limit = questInventory ? owner.getQuestInventoryLimit() : owner.getInventoryLimit();
+        return Math.max(limit - sizeOf(questInventory), 0);
+    }
+
     private int sizeOf(boolean questInventory) {
         return questInventory ? questItemSize : liveItems().size() - questItemSize;
     }
@@ -575,16 +587,15 @@ public class PlayerInventory extends Inventory {
         return validateCapacity(slots, item.isQuestItem());
     }
 
+    /** Whether one more fits. What joins a stack always does: a reward may have filled the bag above its limit. */
     public boolean validateCapacityByItemId(int itemId) {
         WorldPartition.assertOwner();
-        int slots = 0;
-        final Item invItem = getItemByItemId(itemId);
-        if ((invItem == null) || !invItem.isStackable()) {
-            slots++;
+        // The walk over the bag comes last: auto loot asks this of every member of a party.
+        if (validateCapacity(1, ItemData.getInstance().getTemplate(itemId).isQuestItem())) {
+            return true;
         }
-
-        return validateCapacity(
-                slots, ItemData.getInstance().getTemplate(itemId).isQuestItem());
+        final Item held = getItemByItemIdIncludingPending(itemId);
+        return (held != null) && held.isStackable();
     }
 
     @Override

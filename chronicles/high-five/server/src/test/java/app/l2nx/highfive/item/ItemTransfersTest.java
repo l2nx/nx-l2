@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -515,6 +516,8 @@ class ItemTransfersTest {
             });
 
             verify(player.getPort(), times(fits > 0 ? 1 : 0)).emit(Items.earned(Inventory.ADENA_ID, fits));
+            verify(player.getPort(), times(fits > 0 ? 0 : 1))
+                    .emit(MessageShown.of(MessageKey.YOU_HAVE_FAILED_TO_EARN_S1_ADENA, new MessageParam.Numeric(400)));
             verify(player.getPort()).emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT));
         }
 

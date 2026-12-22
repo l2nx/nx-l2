@@ -59,6 +59,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.loot.Loot;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.EventDropManager;
 import app.l2nx.highfive.managers.PcCafePointsManager;
@@ -1206,7 +1207,7 @@ public class Attackable extends Npc {
                         || (!item.hasExImmediateEffect()
                                 && ((!raid && PlayerConfig.AUTO_LOOT) || (raid && PlayerConfig.AUTO_LOOT_RAIDS)))
                         || (item.hasExImmediateEffect() && PlayerConfig.AUTO_LOOT_HERBS)) {
-                    player.doAutoLoot(this, drop);
+                    Loot.autoLoot(player, drop.getId(), drop.getCount(), this);
                 } else {
                     dropItem(player, drop);
                 }

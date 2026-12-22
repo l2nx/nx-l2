@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -111,13 +112,13 @@ public class TerritoryWard extends Attackable {
             return false;
         }
 
+        final app.l2nx.highfive.mechanics.siege.TerritoryWard ward =
+                TerritoryWarManager.getInstance().getTerritoryWard(getId() - 36491);
         if (killer instanceof Player player) {
             if ((player.getSiegeSide() > 0) && !player.isCombatFlagEquipped()) {
-                player.addItem(ItemProcessType.PICKUP, getId() - 23012, 1, null, false);
+                ward.activate(player, ItemTransfers.give(ItemProcessType.PICKUP, player, getId() - 23012, 1, null));
             } else {
-                TerritoryWarManager.getInstance()
-                        .getTerritoryWard(getId() - 36491)
-                        .spawnMe();
+                ward.spawnMe();
             }
 
             final MessageShownBuilder sm =
@@ -126,7 +127,7 @@ public class TerritoryWard extends Attackable {
             sm.player(player.getAppearance().getVisibleName());
             TerritoryWarManager.getInstance().announceToParticipants(sm.build(), 0, 0);
         } else {
-            TerritoryWarManager.getInstance().getTerritoryWard(getId() - 36491).spawnMe();
+            ward.spawnMe();
         }
 
         decayMe();

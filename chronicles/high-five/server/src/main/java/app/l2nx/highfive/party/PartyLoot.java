@@ -1,0 +1,116 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.party;
+
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.util.LocationUtil;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Who of a party gets what one of them found, and how much of it. It changes no bag. */
+public final class PartyLoot {
+    public record Share(Player player, long count) {}
+
+    private PartyLoot() {}
+
+    /** To be asked once for an item: a party that takes turns goes on to the next member. */
+    public static List<Share> shares(
+            Party party, Player finder, int itemTemplateId, long count, boolean spoil, WorldObject at) {
+        if (itemTemplateId == Inventory.ADENA_ID) {
+            return sharesOfAdena(party, count, at);
+        }
+        final Player chosen = chosen(party, itemTemplateId, spoil, at);
+        return List.of(new Share(chosen == null ? finder : chosen, count));
+    }
+
+    /** Of adena every member hears of its own share. */
+    public static void tellTheOthers(Party party, Share share, int itemTemplateId, boolean spoil) {
+        if (itemTemplateId == Inventory.ADENA_ID) {
+            return;
+        }
+        final MessageShownBuilder message;
+        if (share.count() > 1) {
+            message = MessageShown.builder(
+                            spoil
+                                    ? MessageKey.C1_HAS_OBTAINED_S3_S2_BY_USING_SWEEPER
+                                    : MessageKey.C1_HAS_OBTAINED_S3_S2)
+                    .text(share.player().getName())
+                    .item(itemTemplateId)
+                    .number(share.count());
+        } else {
+            message = MessageShown.builder(
+                            spoil ? MessageKey.C1_HAS_OBTAINED_S2_BY_USING_SWEEPER : MessageKey.C1_HAS_OBTAINED_S2)
+                    .text(share.player().getName())
+                    .item(itemTemplateId);
+        }
+        party.broadcastToPartyMembers(share.player(), message.build());
+    }
+
+    private static List<Share> sharesOfAdena(Party party, long count, WorldObject at) {
+        final List<Player> near = new ArrayList<>(party.getMemberCount());
+        party.collectMembers(near);
+        near.removeIf(member -> !isNear(member, at));
+        if (near.isEmpty()) {
+            return List.of();
+        }
+
+        final long base = count / near.size();
+        final long remainder = count % near.size();
+        // The remainder goes one adena each to the members from a random one on, wrapping around the list.
+        final int first = remainder > 0 ? ClockBridge.random().nextInt(near.size()) : 0;
+        final List<Share> shares = new ArrayList<>(near.size());
+        for (int i = 0; i < near.size(); i++) {
+            final long part = base + (Math.floorMod(i - first, near.size()) < remainder ? 1 : 0);
+            if (part > 0) {
+                shares.add(new Share(near.get(i), part));
+            }
+        }
+        return shares;
+    }
+
+    /** @return {@code null} when it stays with who found it */
+    private static Player chosen(Party party, int itemTemplateId, boolean spoil, WorldObject at) {
+        return switch (party.getDistributionType()) {
+            case FINDERS_KEEPERS -> null;
+            case RANDOM -> spoil ? null : random(party, itemTemplateId, at);
+            case RANDOM_INCLUDING_SPOIL -> random(party, itemTemplateId, at);
+            case BY_TURN -> spoil ? null : next(party, itemTemplateId, at);
+            case BY_TURN_INCLUDING_SPOIL -> next(party, itemTemplateId, at);
+        };
+    }
+
+    private static Player random(Party party, int itemTemplateId, WorldObject at) {
+        final List<Player> able = new ArrayList<>(party.getMemberCount());
+        party.collectMembers(able);
+        able.removeIf(member -> !mayTake(member, itemTemplateId, at));
+        return able.isEmpty() ? null : able.get(ClockBridge.random().nextInt(able.size()));
+    }
+
+    private static Player next(Party party, int itemTemplateId, WorldObject at) {
+        for (int i = 0; i < party.getMemberCount(); i++) {
+            final Player member = party.passLootTurn();
+            if (mayTake(member, itemTemplateId, at)) {
+                return member;
+            }
+        }
+        return null;
+    }
+
+    private static boolean mayTake(Player member, int itemTemplateId, WorldObject at) {
+        return member.getInventory().validateCapacityByItemId(itemTemplateId) && isNear(member, at);
+    }
+
+    private static boolean isNear(Player member, WorldObject at) {
+        return LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, at, member, true);
+    }
+}

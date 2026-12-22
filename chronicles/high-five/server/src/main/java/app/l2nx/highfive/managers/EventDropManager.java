@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.npc.EventDropHolder;
+import app.l2nx.highfive.loot.Loot;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.LinkedHashMap;
@@ -101,7 +102,7 @@ public class EventDropManager {
                 if (PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(itemId)
                         || PlayerConfig.AUTO_LOOT
                         || attackable.isFlying()) {
-                    player.doAutoLoot(attackable, itemId, itemCount);
+                    Loot.autoLoot(player, itemId, itemCount, attackable);
                 } else {
                     attackable.dropItem(player, itemId, itemCount);
                 }
