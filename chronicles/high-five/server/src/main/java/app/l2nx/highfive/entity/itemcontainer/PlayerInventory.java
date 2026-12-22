@@ -146,8 +146,7 @@ public class PlayerInventory extends Inventory {
     /**
      * @return read-only, in inventory order
      */
-    public List<Item> getUniqueItems(
-            boolean allowAdena, boolean allowAncientAdena, boolean onlyAvailable, boolean checkSellable) {
+    public List<Item> getUniqueItems(boolean allowAdena, boolean allowAncientAdena, boolean onlyAvailable) {
         WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>();
         for (Item item : freeItems(item -> (allowAdena || (item.getId() != ADENA_ID))
@@ -160,34 +159,7 @@ public class PlayerInventory extends Inventory {
                 }
             }
 
-            if (!isDuplicate
-                    && (!onlyAvailable
-                            || ((!checkSellable || item.isSellable()) && item.isAvailable(owner, false, false)))) {
-                result.add(item);
-            }
-        }
-
-        return ObjectLists.unmodifiable(result);
-    }
-
-    /**
-     * @return read-only, in inventory order
-     */
-    public List<Item> getUniqueItemsByEnchantLevel(
-            boolean allowAdena, boolean allowAncientAdena, boolean onlyAvailable) {
-        WorldPartition.assertOwner();
-        final ObjectArrayList<Item> result = new ObjectArrayList<>();
-        for (Item item : freeItems(item -> (allowAdena || (item.getId() != ADENA_ID))
-                && (allowAncientAdena || (item.getId() != ANCIENT_ADENA_ID)))) {
-            boolean isDuplicate = false;
-            for (Item addedItem : result) {
-                if ((addedItem.getId() == item.getId()) && (addedItem.getEnchantLevel() == item.getEnchantLevel())) {
-                    isDuplicate = true;
-                    break;
-                }
-            }
-
-            if (!isDuplicate && (!onlyAvailable || (item.isSellable() && item.isAvailable(owner, false, false)))) {
+            if (!isDuplicate && (!onlyAvailable || item.isAvailable(owner, false, false))) {
                 result.add(item);
             }
         }

@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.shop.command.BuyFromShop;
+import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
 import app.l2nx.highfive.shop.command.TakeRefund;
 import app.l2nx.protocol.codec.Bodies;
@@ -16,6 +17,8 @@ public final class ShopDecoders {
     private static final int BYTES_PER_PURCHASE = 12;
     private static final int BYTES_PER_SALE = 16;
     private static final int BYTES_PER_REFUND = 4;
+    /** Enchant, augmentation and attributes of the line, which the server knows. */
+    private static final int BYTES_OF_THE_SHOWN_ENCHANT = 26;
 
     private ShopDecoders() {}
 
@@ -39,6 +42,19 @@ public final class ShopDecoders {
                 "RequestRefundItem",
                 frame,
                 in -> new TakeRefund(in.readIntLE(), StoreDecoders.rows(in, 1, BYTES_PER_REFUND, ByteBuf::readIntLE)));
+    }
+
+    public static Object exchange(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("MultiSellChoose", frame, in -> {
+            final ExchangeByList command = ExchangeByList.builder()
+                    .listId(in.readIntLE())
+                    .entryId(in.readIntLE())
+                    .amount(in.readLongLE())
+                    .build();
+            in.skipBytes(BYTES_OF_THE_SHOWN_ENCHANT);
+            check(command.entryId(), command.amount());
+            return command;
+        });
     }
 
     private static BuyFromShop.Line purchase(ByteBuf in) {

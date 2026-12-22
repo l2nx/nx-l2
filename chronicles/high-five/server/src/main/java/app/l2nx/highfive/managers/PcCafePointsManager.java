@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -150,6 +154,13 @@ public class PcCafePointsManager {
         player.tell(message.build());
         player.setPcCafePoints(player.getPcCafePoints() + points);
         player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), points, 0));
+    }
+
+    /** Up to the maximum; the client shows the change. */
+    public static void change(Player player, long change) {
+        player.setPcCafePoints(
+                (int) Math.min(PremiumSystemConfig.PC_CAFE_MAX_POINTS, player.getPcCafePoints() + change));
+        player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), (int) change, 0));
     }
 
     /**

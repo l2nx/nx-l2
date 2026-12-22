@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -24,7 +28,6 @@ package app.l2nx.highfive.scripts.ai.others.NewbieGuide;
 
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -36,6 +39,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
+import app.l2nx.highfive.shop.Multisells;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -375,7 +379,7 @@ public final class NewbieGuide extends Script {
                         if (talker.getLevel() > 5) {
                             if ((talker.getLevel() < 20)
                                     && (talker.getPlayerClass().level() == 0)) {
-                                MultisellData.getInstance().separateAndSend(WEAPON_MULTISELL, talker, npc, false);
+                                Multisells.getInstance().open(npc, talker, WEAPON_MULTISELL);
                             } else {
                                 htmltext = "newbie-guide-005.htm";
                             }
@@ -388,7 +392,7 @@ public final class NewbieGuide extends Script {
                         if (talker.getLevel() > 5) {
                             if ((talker.getLevel() < 40)
                                     && (talker.getPlayerClass().level() == 1)) {
-                                MultisellData.getInstance().separateAndSend(ACCESORIES_MULTISELL, talker, npc, false);
+                                Multisells.getInstance().open(npc, talker, ACCESORIES_MULTISELL);
                             } else {
                                 htmltext = "newbie-guide-014.htm";
                             }

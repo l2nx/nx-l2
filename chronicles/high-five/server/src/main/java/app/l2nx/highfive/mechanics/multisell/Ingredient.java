@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -23,7 +27,6 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.util.StatSet;
 import lombok.Getter;
 import lombok.Setter;
@@ -33,8 +36,7 @@ import lombok.Setter;
  */
 public class Ingredient {
     @Getter
-    @Setter
-    private int itemId;
+    private final int itemId;
 
     @Getter
     @Setter
@@ -43,17 +45,12 @@ public class Ingredient {
     private final int enchantmentLevel;
 
     @Getter
-    @Setter
-    private boolean taxIngredient;
+    private final boolean taxIngredient;
 
-    @Setter
-    private boolean maintainIngredient;
+    private final boolean maintainIngredient;
 
     @Getter
     private ItemTemplate template = null;
-
-    @Getter
-    private ItemInfo itemInfo = null;
 
     public Ingredient(StatSet set) {
         this(
@@ -76,23 +73,8 @@ public class Ingredient {
         }
     }
 
-    /**
-     * @return a new Ingredient instance with the same values as this.
-     */
-    public Ingredient getCopy() {
-        return new Ingredient(itemId, itemCount, enchantmentLevel, taxIngredient, maintainIngredient);
-    }
-
-    public void setItemInfo(Item item) {
-        itemInfo = new ItemInfo(item);
-    }
-
-    public void setItemInfo(ItemInfo info) {
-        itemInfo = info;
-    }
-
     public int getEnchantLevel() {
-        return itemInfo == null ? enchantmentLevel : itemInfo.getEnchantLevel();
+        return enchantmentLevel;
     }
 
     public boolean getMaintainIngredient() {

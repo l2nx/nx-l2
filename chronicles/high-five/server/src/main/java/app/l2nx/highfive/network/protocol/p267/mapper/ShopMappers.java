@@ -10,6 +10,8 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.MultiSellList;
+import app.l2nx.highfive.shop.view.MultisellShown;
 import app.l2nx.highfive.shop.view.ShopOffersShown;
 import app.l2nx.highfive.shop.view.ShopSellListShown;
 import java.util.List;
@@ -25,6 +27,7 @@ final class ShopMappers implements P267Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(ShopOffersShown.class, event -> new BuyList(event, items)),
-                shared(ShopSellListShown.class, event -> new ExBuySellList(event, items)));
+                shared(ShopSellListShown.class, event -> new ExBuySellList(event, items)),
+                shared(MultisellShown.class, event -> MultiSellList.pages(event, items)));
     }
 }

@@ -24,7 +24,6 @@
 package app.l2nx.highfive.scripts.ai.others.AvantGarde;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -39,6 +38,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.scripts.custom.Validators.SubClassSkills;
+import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import java.util.UUID;
@@ -94,7 +94,7 @@ public class AvantGarde extends Script {
             }
             case "BuyTransformationItems": {
                 if (SkillLearning.mayTransform(player)) {
-                    MultisellData.getInstance().separateAndSend(32323001, player, npc, false);
+                    Multisells.getInstance().open(npc, player, 32323001);
                 } else {
                     htmltext = "32323-04.html";
                 }

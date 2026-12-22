@@ -66,6 +66,7 @@ import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.shop.command.BuyFromShop;
+import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
 import app.l2nx.highfive.shop.command.TakeRefund;
 import app.l2nx.highfive.shortcut.Macro;
@@ -106,6 +107,7 @@ import app.l2nx.protocol.game.p557.clientpackets.CExRequestSentPostList;
 import app.l2nx.protocol.game.p557.clientpackets.CExSendPost;
 import app.l2nx.protocol.game.p557.clientpackets.CLogin;
 import app.l2nx.protocol.game.p557.clientpackets.CLogout;
+import app.l2nx.protocol.game.p557.clientpackets.CMultiSellChoose;
 import app.l2nx.protocol.game.p557.clientpackets.CPassCmdToServer;
 import app.l2nx.protocol.game.p557.clientpackets.CRequestSkillCoolTime;
 import app.l2nx.protocol.game.p557.clientpackets.CRestartPoint;
@@ -273,6 +275,13 @@ class P557AdapterTest {
                 command(
                         new SellToShop(9, List.of(new SellToShop.Line(7, 3))),
                         new CSellList(9, List.of(new CSellList.Row(7, 57, 3)))::write),
+                command(
+                        new ExchangeByList(9, 200_004, 3),
+                        CMultiSellChoose.builder()
+                                .listId(9)
+                                .entryId(200_004)
+                                .amount(3)
+                                .build()::encode),
                 command(new TakeRefund(9, List.of(1, 0)), new CExRefundReq(9, List.of(1, 0))::write),
                 command(
                         new SaveMacro(new Macro(
