@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -64,7 +65,7 @@ public class CharmOfCourage implements IItemHandler {
             return false;
         }
 
-        if (player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false)) {
+        if (ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null) == null) {
             player.setCharmOfCourage(true);
             player.getPort().emit(StatusIconsShown.of(player));
             return true;

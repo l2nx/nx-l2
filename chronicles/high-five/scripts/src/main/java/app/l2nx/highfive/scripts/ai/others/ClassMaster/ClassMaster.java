@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
@@ -369,7 +370,7 @@ public class ClassMaster extends Script implements IXmlReader {
                             }
 
                             for (ItemHolder ri : data.getItemsRequired()) {
-                                player.destroyItemByItemId(ItemProcessType.FEE, ri.getId(), ri.getCount(), npc, true);
+                                Items.charge(ItemProcessType.FEE, player, ri.getId(), ri.getCount(), npc);
                             }
                         }
 
@@ -680,7 +681,7 @@ public class ClassMaster extends Script implements IXmlReader {
                     }
 
                     for (ItemHolder ri : data.getItemsRequired()) {
-                        player.destroyItemByItemId(ItemProcessType.FEE, ri.getId(), ri.getCount(), player, true);
+                        Items.charge(ItemProcessType.FEE, player, ri.getId(), ri.getCount(), player);
                     }
                 }
 

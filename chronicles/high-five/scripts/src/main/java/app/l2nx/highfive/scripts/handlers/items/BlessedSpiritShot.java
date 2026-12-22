@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
@@ -86,8 +87,7 @@ public class BlessedSpiritShot implements IItemHandler {
             return false;
         }
 
-        if (!player.destroyItem(
-                ItemProcessType.NONE, item.getObjectId(), weaponItem.getSpiritShotCount(), null, false)) {
+        if (ItemTransfers.take(ItemProcessType.NONE, player, item, weaponItem.getSpiritShotCount(), null) != null) {
             if (!player.disableAutoShot(itemId)) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SPIRITSHOT_FOR_THAT);
             }

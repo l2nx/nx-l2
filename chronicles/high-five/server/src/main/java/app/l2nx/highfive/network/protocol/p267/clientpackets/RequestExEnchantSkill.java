@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
@@ -138,10 +139,10 @@ public class RequestExEnchantSkill extends ClientPacket {
 
             boolean check = player.getStat().removeExpAndSp(0, requiredSp, false);
             if (PlayerConfig.ES_SP_BOOK_NEEDED && usesBook) {
-                check &= player.destroyItem(ItemProcessType.NONE, spb.getObjectId(), 1, player, true);
+                check &= Items.charge(ItemProcessType.NONE, player, spb, 1, player);
             }
 
-            check &= player.destroyItemByItemId(null, Inventory.ADENA_ID, requiredAdena, player, true);
+            check &= Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, requiredAdena, player);
             if (!check) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
                 return;

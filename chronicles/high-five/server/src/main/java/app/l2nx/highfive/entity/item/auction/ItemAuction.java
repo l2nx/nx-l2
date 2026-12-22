@@ -37,6 +37,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ItemAuctionAggregate;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -478,7 +480,7 @@ public class ItemAuction {
     }
 
     private boolean reduceItemCount(Player player, long count) {
-        if (player.reduceAdena(ItemProcessType.FEE, count, player, true)) {
+        if (Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, count, player)) {
             return true;
         }
 

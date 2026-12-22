@@ -23,6 +23,8 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.script.QuestSound;
@@ -64,7 +66,7 @@ public class Sow extends AbstractEffect {
 
         // Consuming used seed
         final Seed seed = target.getSeed();
-        if (!player.destroyItemByItemId(null, seed.getSeedId(), 1, target, false)) {
+        if (ItemTransfers.take(ItemProcessType.FEE, player, seed.getSeedId(), 1, target) != null) {
             return;
         }
 

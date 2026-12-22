@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.CastleAggregate;
@@ -306,7 +307,7 @@ public class CastleManager {
                 player.getInventory().unEquipItemInSlot(circlet.getLocationSlot());
             }
 
-            player.destroyItemByItemId(ItemProcessType.DESTROY, circletId, 1, player, true);
+            Items.charge(ItemProcessType.DESTROY, player, circletId, 1, player);
         }
     }
 

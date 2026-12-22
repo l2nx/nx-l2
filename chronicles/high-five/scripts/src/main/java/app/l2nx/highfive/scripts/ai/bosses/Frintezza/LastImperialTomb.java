@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -744,12 +745,12 @@ public class LastImperialTomb extends InstanceScript {
             final Party party = player.getParty();
             if ((party == null) || (party.getCommandChannel() == null)) {
                 if (player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1) > 0) {
-                    player.destroyItemByItemId(
+                    Items.charge(
                             ItemProcessType.FEE,
+                            player,
                             DEWDROP_OF_DESTRUCTION_ITEM_ID,
                             player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1),
-                            null,
-                            true);
+                            null);
                 }
 
                 world.addAllowed(player);
@@ -759,14 +760,14 @@ public class LastImperialTomb extends InstanceScript {
                     party.getCommandChannel().collectMembers(members);
                     for (Player channelMember : members) {
                         if (player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1) > 0) {
-                            channelMember.destroyItemByItemId(
+                            Items.charge(
                                     ItemProcessType.FEE,
+                                    channelMember,
                                     DEWDROP_OF_DESTRUCTION_ITEM_ID,
                                     channelMember
                                             .getInventory()
                                             .getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1),
-                                    null,
-                                    true);
+                                    null);
                         }
 
                         world.addAllowed(channelMember);

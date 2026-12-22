@@ -107,7 +107,12 @@ public class SignsPriest extends Npc {
                         break;
                     }
 
-                    if (!player.reduceAdena(ItemProcessType.FEE, SevenSigns.RECORD_SEVEN_SIGNS_COST, this, true)) {
+                    if (!Items.charge(
+                            ItemProcessType.FEE,
+                            player,
+                            Inventory.ADENA_ID,
+                            SevenSigns.RECORD_SEVEN_SIGNS_COST,
+                            this)) {
                         player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                         break;
                     }
@@ -713,8 +718,7 @@ public class SignsPriest extends Npc {
                                 }
                             }
 
-                            if (player.destroyItemByItemId(
-                                    ItemProcessType.FEE, convertStoneId, convertCount, this, true)) {
+                            if (Items.charge(ItemProcessType.FEE, player, convertStoneId, convertCount, this)) {
                                 player.addAncientAdena(ItemProcessType.REWARD, ancientAdenaReward, this, true);
                                 if (this instanceof DawnPriest) {
                                     showChatWindow(player, 18, "dawn", false);
@@ -789,7 +793,7 @@ public class SignsPriest extends Npc {
     }
 
     private long takeStones(Player player, int stoneId, long count) {
-        return (count > 0) && player.destroyItemByItemId(ItemProcessType.FEE, stoneId, count, this, true) ? count : 0;
+        return (count > 0) && Items.charge(ItemProcessType.FEE, player, stoneId, count, this) ? count : 0;
     }
 
     /** The fee applies only after the second class transfer, and not to a castle owner (retail). */
@@ -802,8 +806,9 @@ public class SignsPriest extends Npc {
 
         final Clan clan = player.getClan();
         return ((clan != null) && (clan.getCastleId() > 0))
-                || player.destroyItemByItemId(ItemProcessType.FEE, FeatureConfig.SSQ_MANORS_AGREEMENT_ID, 1, this, true)
-                || player.reduceAdena(ItemProcessType.FEE, FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE, this, true);
+                || Items.charge(ItemProcessType.FEE, player, FeatureConfig.SSQ_MANORS_AGREEMENT_ID, 1, this)
+                || Items.charge(
+                        ItemProcessType.FEE, player, Inventory.ADENA_ID, FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE, this);
     }
 
     /**
@@ -824,7 +829,7 @@ public class SignsPriest extends Npc {
     }
 
     private boolean destroyStone(Player player, int stoneId, long count) {
-        if ((count <= 0) || !player.destroyItemByItemId(ItemProcessType.FEE, stoneId, count, this, false)) {
+        if ((count <= 0) || ItemTransfers.take(ItemProcessType.FEE, player, stoneId, count, this) != null) {
             return false;
         }
 

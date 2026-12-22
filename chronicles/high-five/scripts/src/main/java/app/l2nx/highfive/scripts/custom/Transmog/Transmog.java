@@ -39,6 +39,8 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.TransmogManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
@@ -101,8 +103,12 @@ public class Transmog extends Script {
                     if (transmogId > 0) {
                         if (TransmogConfig.TRANSMOG_REMOVE_COST > 0) {
                             if ((player.getAdena() < TransmogConfig.TRANSMOG_REMOVE_COST)
-                                    || !player.reduceAdena(
-                                            ItemProcessType.FEE, TransmogConfig.TRANSMOG_REMOVE_COST, player, true)) {
+                                    || !Items.charge(
+                                            ItemProcessType.FEE,
+                                            player,
+                                            Inventory.ADENA_ID,
+                                            TransmogConfig.TRANSMOG_REMOVE_COST,
+                                            player)) {
                                 player.getInventory().equipItem(item);
                                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                                 onEvent(slot + "!" + page, npc, player);
@@ -141,11 +147,12 @@ public class Transmog extends Script {
                         if (itemIds.contains(transmogId)) {
                             if (TransmogConfig.TRANSMOG_APPLY_COST > 0) {
                                 if ((player.getAdena() < TransmogConfig.TRANSMOG_APPLY_COST)
-                                        || !player.reduceAdena(
+                                        || !Items.charge(
                                                 ItemProcessType.FEE,
-                                                TransmogConfig.TRANSMOG_APPLY_COST,
                                                 player,
-                                                true)) {
+                                                Inventory.ADENA_ID,
+                                                TransmogConfig.TRANSMOG_APPLY_COST,
+                                                player)) {
                                     player.getInventory().equipItem(item);
                                     player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                                     onEvent(slot + "!" + page, npc, player);

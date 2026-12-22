@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -179,12 +180,12 @@ public class HomeBoard implements IParseBoardHandler {
             } else if (CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass) != null) {
                 player.disableAllSkills();
                 player.sendPacket(new ShowBoard());
-                player.destroyItemByItemId(
+                Items.charge(
                         ItemProcessType.FEE,
+                        player,
                         CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
                         CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE,
-                        player,
-                        true);
+                        player);
                 player.setIn7sDungeon(false);
                 player.setInstanceId(0);
                 player.teleToLocation(CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass), 0);
@@ -229,12 +230,12 @@ public class HomeBoard implements IParseBoardHandler {
             // Free buffs (the default price) destroy nothing: a zero count fails for every currency but adena.
             if ((player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < price)
                     || ((price > 0)
-                            && !player.destroyItemByItemId(
+                            && !Items.charge(
                                     ItemProcessType.FEE,
+                                    player,
                                     CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
                                     price,
-                                    player,
-                                    true))) {
+                                    player))) {
                 player.sendMessage("Not enough currency!");
             } else {
                 final Summon pet = player.getSummon();
@@ -271,12 +272,12 @@ public class HomeBoard implements IParseBoardHandler {
                     < (CommunityBoardConfig.COMMUNITYBOARD_HEAL_PRICE)) {
                 player.sendMessage("Not enough currency!");
             } else {
-                player.destroyItemByItemId(
+                Items.charge(
                         ItemProcessType.FEE,
+                        player,
                         CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
                         CommunityBoardConfig.COMMUNITYBOARD_HEAL_PRICE,
-                        player,
-                        true);
+                        player);
                 player.setCurrentHp(player.getMaxHp());
                 player.setCurrentMp(player.getMaxMp());
                 player.setCurrentCp(player.getMaxCp());
@@ -298,12 +299,12 @@ public class HomeBoard implements IParseBoardHandler {
             } else if (player.getLevel() == 1) {
                 player.sendMessage("You are at minimum level!");
             } else {
-                player.destroyItemByItemId(
+                Items.charge(
                         ItemProcessType.FEE,
+                        player,
                         CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
                         CommunityBoardConfig.COMMUNITYBOARD_DELEVEL_PRICE,
-                        player,
-                        true);
+                        player);
                 final int newLevel = player.getLevel() - 1;
                 player.setExp(ExperienceData.getInstance().getExpForLevel(newLevel));
                 player.getStat().setLevel((byte) newLevel);
@@ -325,12 +326,12 @@ public class HomeBoard implements IParseBoardHandler {
                 player.sendMessage("Not enough currency!");
             } else {
                 WorldPartition.writeBehind().move(() -> {
-                    if (player.destroyItemByItemId(
+                    if (Items.charge(
                             ItemProcessType.FEE,
+                            player,
                             CommunityBoardConfig.COMMUNITY_PREMIUM_COIN_ID,
                             CommunityBoardConfig.COMMUNITY_PREMIUM_PRICE_PER_DAY * premiumDays,
-                            player,
-                            true)) {
+                            player)) {
                         PremiumManager.getInstance()
                                 .addPremiumTime(
                                         player.getObjectId(),

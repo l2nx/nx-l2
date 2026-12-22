@@ -38,6 +38,8 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -199,7 +201,8 @@ public class RequestAcquireSkill extends ClientPacket {
                 if (clan.getReputationScore() >= repCost) {
                     if (PlayerConfig.LIFE_CRYSTAL_NEEDED) {
                         for (ItemHolder item : s.getRequiredItems()) {
-                            if (!player.destroyItemByItemId(null, item.getId(), item.getCount(), trainer, false)) {
+                            if (ItemTransfers.take(ItemProcessType.FEE, player, item.getId(), item.getCount(), trainer)
+                                    != null) {
                                 // Doesn't have required item.
                                 player.tell(
                                         MessageKey
@@ -265,8 +268,8 @@ public class RequestAcquireSkill extends ClientPacket {
                 }
 
                 for (ItemHolder item : s.getRequiredItems()) {
-                    if (!player.destroyItemByItemId(
-                            ItemProcessType.FEE, item.getId(), item.getCount(), trainer, false)) {
+                    if (ItemTransfers.take(ItemProcessType.FEE, player, item.getId(), item.getCount(), trainer)
+                            != null) {
                         player.tell(
                                 MessageKey
                                         .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
@@ -466,8 +469,7 @@ public class RequestAcquireSkill extends ClientPacket {
 
             // If the player has all required items, they are consumed.
             for (ItemHolder itemIdCount : skillLearn.getRequiredItems()) {
-                if (!player.destroyItemByItemId(
-                        ItemProcessType.FEE, itemIdCount.getId(), itemIdCount.getCount(), trainer, true)) {
+                if (!Items.charge(ItemProcessType.FEE, player, itemIdCount.getId(), itemIdCount.getCount(), trainer)) {
                     PunishmentManager.handleIllegalPlayerAction(
                             player,
                             "Somehow " + player + ", level " + player.getLevel() + " lose required item Id: "

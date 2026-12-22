@@ -37,6 +37,8 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.message.MessageKey;
@@ -105,7 +107,7 @@ public class Festival implements IBypassHandler {
 
                     // The stones and the bonus they add commit together.
                     final boolean offered = WorldPartition.writeBehind().move(() -> {
-                        if (!player.destroyItemByItemId(ItemProcessType.FEE, stoneType, stoneCount, npc, true)) {
+                        if (!Items.charge(ItemProcessType.FEE, player, stoneType, stoneCount, npc)) {
                             return false;
                         }
                         SevenSignsFestival.getInstance()
@@ -171,7 +173,13 @@ public class Festival implements IBypassHandler {
                     // The offerings and the score they register commit together.
                     final Optional<Boolean> highestScore = WorldPartition.writeBehind()
                             .move(() -> {
-                                if (!player.destroyItem(ItemProcessType.FEE, bloodOfferings, npc, false)) {
+                                if (ItemTransfers.take(
+                                                ItemProcessType.FEE,
+                                                player,
+                                                bloodOfferings,
+                                                bloodOfferings.getCount(),
+                                                npc)
+                                        != null) {
                                     return Optional.<Boolean>empty();
                                 }
                                 return Optional.of(SevenSignsFestival.getInstance()

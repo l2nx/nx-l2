@@ -36,6 +36,7 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -204,8 +205,8 @@ public class AuctionableHall extends ClanHall {
     private boolean payLease(Clan clan, long time) {
         // The data may set no lease; a warehouse refuses to take zero.
         if ((lease > 0)
-                && (clan.getWarehouse().destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, lease, null, null)
-                        == null)) {
+                && (ItemTransfers.take(ItemProcessType.FEE, clan.getWarehouse(), Inventory.ADENA_ID, lease, null, null)
+                        != null)) {
             return false;
         }
 

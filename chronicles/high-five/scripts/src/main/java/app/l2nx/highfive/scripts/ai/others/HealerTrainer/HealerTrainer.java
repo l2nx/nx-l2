@@ -26,6 +26,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
@@ -135,8 +137,12 @@ public class HealerTrainer extends Script {
                     final boolean hasSkills = skills.stream()
                             .anyMatch(skillLearn -> player.getKnownSkill(skillLearn.getSkillId()) != null);
                     if (!hasSkills
-                            || !player.reduceAdena(
-                                    ItemProcessType.FEE, PlayerConfig.FEE_DELETE_TRANSFER_SKILLS, npc, true)) {
+                            || !Items.charge(
+                                    ItemProcessType.FEE,
+                                    player,
+                                    Inventory.ADENA_ID,
+                                    PlayerConfig.FEE_DELETE_TRANSFER_SKILLS,
+                                    npc)) {
                         break;
                     }
 

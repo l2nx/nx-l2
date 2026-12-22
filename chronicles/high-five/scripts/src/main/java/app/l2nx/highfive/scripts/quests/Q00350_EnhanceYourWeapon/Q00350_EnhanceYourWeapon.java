@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.holders.npc.AbsorberInfo;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -169,7 +170,7 @@ public class Q00350_EnhanceYourWeapon extends Quest {
     }
 
     private static void exchangeCrystal(Player player, Attackable mob, int takeId, int giveId, boolean broke) {
-        if (player.getInventory().destroyItemByItemId(ItemProcessType.FEE, takeId, 1, player, mob) != null) {
+        if (ItemTransfers.take(ItemProcessType.FEE, player, takeId, 1, mob) == null) {
             // Add new crystal to the killer's inventory.
             player.getInventory().addItem(ItemProcessType.REWARD, giveId, 1, player, mob);
 

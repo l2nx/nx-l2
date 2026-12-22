@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
@@ -297,7 +298,8 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                                 final long count = warDecrees.getCount();
                                 // One move: the registration, held by the hall, commits with the destroyed decrees.
                                 WorldPartition.writeBehind().move(() -> {
-                                    if (player.destroyItem(ItemProcessType.DESTROY, warDecrees, npc, true)) {
+                                    if (Items.charge(
+                                            ItemProcessType.DESTROY, player, warDecrees, warDecrees.getCount(), npc)) {
                                         registerClan(clan, count, true);
                                         WorldPartition.writeBehind().join(hall.getPersistentId());
                                     }
@@ -492,7 +494,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
                 if (has) {
                     for (int[] itemInfo : word.getItems()) {
-                        player.destroyItemByItemId(ItemProcessType.DESTROY, itemInfo[0], itemInfo[1], player, true);
+                        Items.charge(ItemProcessType.DESTROY, player, itemInfo[0], itemInfo[1], player);
                     }
 
                     final int rnd = ClockBridge.random().nextInt(100);

@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -630,7 +631,7 @@ public class HeartInfinityAttack extends Script {
 
                 notifyEchmusEntrance(world);
             } else if (event.startsWith("reenterechmus")) {
-                if (!player.destroyItemByItemId(ItemProcessType.FEE, 13797, 3, player, true)) {
+                if (!Items.charge(ItemProcessType.FEE, player, 13797, 3, player)) {
                     return null;
                 }
 
@@ -645,8 +646,7 @@ public class HeartInfinityAttack extends Script {
                 }
             } else if (event.startsWith("warp")) {
                 // The dialog of a dead tumor stays open after it revived, with no other tumor dead.
-                if ((world.getDeadTumorsCount() == 0)
-                        || !player.destroyItemByItemId(ItemProcessType.FEE, 13797, 1, player, true)) {
+                if ((world.getDeadTumorsCount() == 0) || !Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
                     return null;
                 }
 

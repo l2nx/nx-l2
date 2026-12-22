@@ -23,6 +23,7 @@ import app.l2nx.highfive.data.AugmentationData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationResult;
@@ -107,12 +108,12 @@ public class RequestRefine extends AbstractRefinePacket {
         }
 
         // consume the life stone
-        if (!player.destroyItem(ItemProcessType.FEE, refinerItem, 1, null, false)) {
+        if (ItemTransfers.take(ItemProcessType.FEE, player, refinerItem, 1, null) != null) {
             return;
         }
 
         // consume the gemstones
-        if (!player.destroyItem(ItemProcessType.FEE, gemStoneItem, gemStoneCount, null, false)) {
+        if (ItemTransfers.take(ItemProcessType.FEE, player, gemStoneItem, gemStoneCount, null) != null) {
             return;
         }
 

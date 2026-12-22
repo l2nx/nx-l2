@@ -44,8 +44,10 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.type.ResidenceHallTeleportZone;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -178,14 +180,14 @@ public class BanditStronghold extends ClanHallSiegeEngine {
                 final String[] arg = event.split(" ");
                 if (arg.length >= 2) {
                     if (arg[1].equals("wQuest")) {
-                        if (player.destroyItemByItemId(ItemProcessType.QUEST, QUEST_REWARD, 1, player, true)) {
+                        if (Items.charge(ItemProcessType.QUEST, player, QUEST_REWARD, 1, player)) {
                             registerClan(clan);
                             htmltext = getFlagHtml(BanditStronghold.data.get(clan.getId()).flag);
                         } else {
                             htmltext = "35437-07.htm";
                         }
                     } else if (arg[1].equals("wFee") && canPayRegistration()) {
-                        if (player.reduceAdena(ItemProcessType.FEE, 200000, player, true)) {
+                        if (Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 200000, player)) {
                             registerClan(clan);
                             htmltext = getFlagHtml(BanditStronghold.data.get(clan.getId()).flag);
                         } else {

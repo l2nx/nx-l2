@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -47,7 +48,7 @@ public class TeleportBookmark implements IItemHandler {
             return false;
         }
 
-        player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false);
+        ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null);
         Bookmarks.addSlots(player, 3);
         player.tell(MessageKey.THE_NUMBER_OF_MY_TELEPORTS_SLOTS_HAS_BEEN_INCREASED);
 

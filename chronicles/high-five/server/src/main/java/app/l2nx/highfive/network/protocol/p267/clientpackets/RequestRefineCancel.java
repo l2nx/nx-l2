@@ -23,6 +23,8 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationCancelResult;
@@ -131,7 +133,7 @@ public class RequestRefineCancel extends ClientPacket {
         }
 
         // try to reduce the players adena
-        if (!player.reduceAdena(ItemProcessType.FEE, price, null, true)) {
+        if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, price, null)) {
             player.sendPacket(new ExVariationCancelResult(0));
             player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return;

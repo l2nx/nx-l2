@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.message.MessageKey;
@@ -165,14 +166,14 @@ public class RankuFloor extends InstanceScript {
             final Party party = player.getParty();
             if (party == null) {
                 teleportPlayer(player, ENTRY_POINT, world.getInstanceId());
-                player.destroyItemByItemId(ItemProcessType.QUEST, SEAL_BREAKER_10, 1, null, true);
+                Items.charge(ItemProcessType.QUEST, player, SEAL_BREAKER_10, 1, null);
                 world.addAllowed(player);
             } else {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player partyMember : members) {
                         teleportPlayer(partyMember, ENTRY_POINT, world.getInstanceId());
-                        partyMember.destroyItemByItemId(ItemProcessType.QUEST, SEAL_BREAKER_10, 1, null, true);
+                        Items.charge(ItemProcessType.QUEST, partyMember, SEAL_BREAKER_10, 1, null);
                         world.addAllowed(partyMember);
                     }
                 }

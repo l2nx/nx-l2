@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -146,7 +147,7 @@ public abstract class AirShipController extends Script {
                 return null;
             }
 
-            if (!player.destroyItemByItemId(ItemProcessType.FEE, STARSTONE, SUMMON_COST, npc, true)) {
+            if (!Items.charge(ItemProcessType.FEE, player, STARSTONE, SUMMON_COST, npc)) {
                 player.tell(SM_NEED_MORE);
                 return null;
             }
@@ -228,7 +229,7 @@ public abstract class AirShipController extends Script {
                 return null;
             }
 
-            if (!player.destroyItemByItemId(ItemProcessType.FEE, LICENSE, 1, npc, true)) {
+            if (!Items.charge(ItemProcessType.FEE, player, LICENSE, 1, npc)) {
                 player.tell(SM_NEED_MORE);
                 return null;
             }

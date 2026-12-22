@@ -26,8 +26,10 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -96,11 +98,19 @@ public class Wedding extends Script {
                 } else if ((player.getAdena() < WeddingConfig.WEDDING_PRICE)
                         || (partner.getAdena() < WeddingConfig.WEDDING_PRICE)) {
                     htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
-                } else if (!player.reduceAdena(
-                        ItemProcessType.FEE, WeddingConfig.WEDDING_PRICE, Talks.npcOf(player), true)) {
+                } else if (!Items.charge(
+                        ItemProcessType.FEE,
+                        player,
+                        Inventory.ADENA_ID,
+                        WeddingConfig.WEDDING_PRICE,
+                        Talks.npcOf(player))) {
                     htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
-                } else if (!partner.reduceAdena(
-                        ItemProcessType.FEE, WeddingConfig.WEDDING_PRICE, Talks.npcOf(player), true)) {
+                } else if (!Items.charge(
+                        ItemProcessType.FEE,
+                        partner,
+                        Inventory.ADENA_ID,
+                        WeddingConfig.WEDDING_PRICE,
+                        Talks.npcOf(player))) {
                     player.addAdena(ItemProcessType.REFUND, WeddingConfig.WEDDING_PRICE, Talks.npcOf(player), true);
                     htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
                 } else {

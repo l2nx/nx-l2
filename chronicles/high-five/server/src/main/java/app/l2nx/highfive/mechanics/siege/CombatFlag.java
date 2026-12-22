@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -113,7 +114,7 @@ public class CombatFlag {
         player.setCombatFlagEquipped(false);
         final BodyPart bodyPart = BodyPart.fromItem(item);
         player.getInventory().unEquipItemInBodySlot(bodyPart);
-        player.destroyItem(ItemProcessType.DESTROY, item, null, true);
+        Items.charge(ItemProcessType.DESTROY, player, item, item.getCount(), null);
         item = null;
         player.broadcastUserInfo();
         player = null;

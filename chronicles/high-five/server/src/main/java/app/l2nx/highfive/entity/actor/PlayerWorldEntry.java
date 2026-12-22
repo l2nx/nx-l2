@@ -66,6 +66,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -541,7 +542,7 @@ public final class PlayerWorldEntry {
                 player.getInventory().collectItems(overEnchanted, PlayerWorldEntry::isOverEnchanted);
                 for (Item item : overEnchanted) {
                     log.info("Over-enchanted (+{}) {} has been removed from {}", item.getEnchantLevel(), item, player);
-                    player.getInventory().destroyItem(ItemProcessType.DESTROY, item, player, null);
+                    ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), null);
                     punish = true;
                 }
             }

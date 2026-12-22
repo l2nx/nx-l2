@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
@@ -1014,7 +1015,7 @@ public final class RebirthManager {
             return false;
         }
 
-        return player.getInventory().destroyItem(processType, item, amount, player, null) != null;
+        return ItemTransfers.take(processType, player, item, amount, null) == null;
     }
 
     public void grantRebirthSkills(Player player) {

@@ -34,8 +34,11 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -89,7 +92,7 @@ public class Wedding implements IVoicedCommandHandler {
         if (Couples.isMarried(activeChar)) {
             activeChar.sendMessage("You are now divorced.");
             adenaAmount = (activeChar.getAdena() / 100) * WeddingConfig.WEDDING_DIVORCE_COSTS;
-            activeChar.getInventory().reduceAdena(ItemProcessType.FEE, adenaAmount, activeChar, null);
+            ItemTransfers.take(ItemProcessType.FEE, activeChar, Inventory.ADENA_ID, adenaAmount, null);
         } else {
             activeChar.sendMessage("You have broken up as a couple.");
         }
@@ -355,7 +358,8 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (!activeChar.reduceAdena(ItemProcessType.FEE, WeddingConfig.WEDDING_TELEPORT_PRICE, null, true)) {
+        if (!Items.charge(
+                ItemProcessType.FEE, activeChar, Inventory.ADENA_ID, WeddingConfig.WEDDING_TELEPORT_PRICE, null)) {
             return false; // Player already informed by system message inside reduceAdena.
         }
 

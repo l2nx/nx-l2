@@ -36,11 +36,13 @@ import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.function.AbstractResidenceFunction;
 import app.l2nx.highfive.entity.residences.function.ResidenceFunctions;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -345,7 +347,7 @@ public abstract class ClanHall {
     public boolean updateFunctions(Player player, int type, int level, int lease, long rate, boolean addNew) {
         WorldPartition.assertOwner();
         if ((player == null)
-                || ((lease > 0) && !player.destroyItemByItemId(null, Inventory.ADENA_ID, lease, null, true))) {
+                || ((lease > 0) && !Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, lease, null))) {
             return false;
         }
 

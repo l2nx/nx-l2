@@ -31,6 +31,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
@@ -151,7 +152,7 @@ public abstract class AbstractResidenceFunction {
         final ItemContainer warehouse = ownerWarehouse();
         final long before = warehouse.getAdena();
         try {
-            return warehouse.destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, fee, null, null) != null;
+            return ItemTransfers.take(ItemProcessType.FEE, warehouse, Inventory.ADENA_ID, fee, null, null) == null;
         } catch (RuntimeException e) {
             if (warehouse.getAdena() == before) {
                 throw e;

@@ -25,7 +25,9 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.SummonRequestHolder;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -77,7 +79,7 @@ public class CallPc extends AbstractEffect {
                         return;
                     }
 
-                    target.getInventory().destroyItemByItemId(null, itemId, itemCount, player, target);
+                    ItemTransfers.take(ItemProcessType.FEE, target.getInventory(), itemId, itemCount, player, target);
                     final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
                     sm.item(itemId);
                     target.tell(sm.build());
