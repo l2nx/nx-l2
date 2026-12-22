@@ -6,11 +6,11 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
+import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 
 /**
  * Called for each viewer of the event unless it {@link #sharesFrames}. Runs on the emitting thread and must be free of
- * side effects, except recording the session-local mail numbers it issues ({@link P267MailNumbers}).
+ * side effects, except recording the session-local mail numbers it issues ({@link MailNumbers}).
  */
 public interface OutboundMapper<E extends ViewEvent> {
     Class<E> eventType();

@@ -594,7 +594,7 @@ are left for [#241](https://github.com/l2nx/nx-l2/issues/241).
 game port lifecycles, `BackgroundTasks`; `ClockBridge`, which answers any thread), the published meter values
 (`OnlinePlayersGauge`, the unsaved age of `WriteBehindSystem`), the Netty and GS-link side of a connection
 (`GameConnection`, `GameClient`, `LoginServerLink`, the login side under `login`) with the packets it encodes or
-decodes on IO threads (`ServerPacket` broadcast serialization, `P267MailNumbers`), and the static data parse pool of
+decodes on IO threads (`ServerPacket` broadcast serialization, `MailNumbers`), and the static data parse pool of
 `IXmlReader`: sixteen types at D1, eighteen since D9 with the game port (`GameServer`, which the Spring lifecycle
 starts and stops) and the shutdown (`Shutdown`, whose final steps run on the stopping thread), both missed at D1.
 It is a list of types in the rules, pinned by size, that changes only by a decision recorded here; a type earns its place by a thread other
