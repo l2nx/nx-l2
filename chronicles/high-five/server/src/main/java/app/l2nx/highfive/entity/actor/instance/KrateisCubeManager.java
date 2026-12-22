@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
+import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
 
@@ -52,7 +53,7 @@ public class KrateisCubeManager extends Folk {
                 return;
             }
 
-            if ((player.getKrateiArena() == null)
+            if ((KrateiCube.arenaOf(player) == null)
                     && (OlympiadManager.getInstance().isRegistered(player)
                             || player.isInOlympiadMode()
                             || player.isOnEvent()

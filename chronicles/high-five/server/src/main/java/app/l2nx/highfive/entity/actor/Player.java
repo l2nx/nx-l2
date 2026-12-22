@@ -280,6 +280,7 @@ import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.minigame.BlockChecker;
+import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -814,8 +815,6 @@ public class Player extends Playable {
     private boolean onSoloEvent = false;
 
     private boolean onEvent = false;
-
-    private KrateiArena krateiArena = null;
 
     private int ucKills = 0;
     private int ucDeaths = 0;
@@ -1800,16 +1799,6 @@ public class Player extends Playable {
     public void setOnEvent(boolean onEvent) {
         WorldPartition.assertOwner();
         this.onEvent = onEvent;
-    }
-
-    public KrateiArena getKrateiArena() {
-        WorldPartition.assertOwner();
-        return krateiArena;
-    }
-
-    public void setKrateiArena(KrateiArena krateiArena) {
-        WorldPartition.assertOwner();
-        this.krateiArena = krateiArena;
     }
 
     public BlockList getBlockList() {
@@ -4710,13 +4699,13 @@ public class Player extends Playable {
             stopFakeDeath(true);
         }
 
-        final KrateiArena arena = getKrateiArena();
+        final KrateiArena arena = KrateiCube.arenaOf(this);
         if (arena != null) {
             arena.setRespawnTask(this);
             if ((killer != null) && killer.isPlayable()) {
                 final Player player = killer.controller();
                 if (player != null) {
-                    final KrateiArena killerArena = player.getKrateiArena();
+                    final KrateiArena killerArena = KrateiCube.arenaOf(player);
                     if (killerArena != null) {
                         killerArena.addPoints(player, true);
                     }
@@ -9262,8 +9251,9 @@ public class Player extends Playable {
         }
 
         try {
-            if (krateiArena != null) {
-                krateiArena.removePlayer(this);
+            final KrateiArena arena = KrateiCube.arenaOf(this);
+            if (arena != null) {
+                arena.removePlayer(this);
             }
         } catch (Exception e) {
             log.error("leaveWorld()", e);
