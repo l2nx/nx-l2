@@ -644,10 +644,13 @@ Scene and vitality, for `p557`: every event of the slices `message`, `vitality` 
 - **Recommendations** whose bonus time is over are told as in the recorded sessions, state 0, where High Five has a state of its own, 10.
 - **A line on the screen** follows the rule of an NPC's speech: the id of the client's string, or our English text where this client has another text under the id.
 
+The window of a quest (`S_EX_NPC_QUEST_HTML_MESSAGE`) and of the tutorial (`S_TUTORIAL_SHOW_HTML`), for `p557`: `HtmlDialogShown` as in High Five, the tutorial with the
+kind of its window before the page. No recorded session has either.
+
 Fishing and bookmarks, for `p557`:
 
 - **`BookmarksShown`** is `S_EX_USER_BOOKMARK`; a recorded session has it for a player without bookmarks.
-- **The four events of fishing** have the packets of High Five under their names, the group of the fish in one byte. No recorded session has any: whether the window of the fight
+- **The four events of fishing** have the packets of High Five under their names, the group of the fish in one byte and without the button of the ranking. No recorded session has any: whether the window of the fight
   still exists in this client is not known. The rod in the player's own hands (`S_EX_USER_INFO_FISHING`) is own state and comes with the view of the group activity.
 
 The inventory, for `p557` (the events are those of the slice `item`):

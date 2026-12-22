@@ -76,6 +76,11 @@ class SceneVitalityAndFishingPacketsTest {
                         new SExFishingHpRegen(7, 30, 500, false, 1, 2, 6, true),
                         "fe2800" + "07000000" + "1e000000" + "f4010000" + "00" + "01" + "02" + "06000000" + "01"),
                 argumentSet("sky", new SSsqInfo(0x102), "73" + "0201"),
-                argumentSet("tutorial", STutorialCloseHtml.INSTANCE, "a9"));
+                argumentSet(
+                        "page of a quest",
+                        new SExNpcQuestHtmlMessage(7, "A", 255),
+                        "fe8e00" + "07000000" + "41000000" + "ff000000"),
+                argumentSet("tutorial opened", new STutorialShowHtml("A"), "a6" + "01000000" + "41000000"),
+                argumentSet("tutorial closed", STutorialCloseHtml.INSTANCE, "a9"));
     }
 }
