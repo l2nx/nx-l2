@@ -430,7 +430,9 @@ public class Hero implements CharacterRowHolder {
         WorldPartition.assertOwner();
         final int perpage = 10;
         final List<StatSet> mainList = heroDiary.get(charid);
-        if (mainList != null) {
+        // A client may name any page.
+        final int first = (page - 1) * perpage;
+        if ((mainList != null) && (first >= 0)) {
             final HtmlDialog diaryReply = new HtmlDialog();
             final String htmContent = HtmCache.getInstance().getHtm(player, "data/html/olympiad/herodiary.htm");
             final String heroMessage = heroMessages.get(charid);
@@ -448,7 +450,7 @@ public class Hero implements CharacterRowHolder {
                     final StringBuilder fList = new StringBuilder(500);
                     int counter = 0;
                     int breakat = 0;
-                    for (int i = (page - 1) * perpage; i < list.size(); i++) {
+                    for (int i = first; i < list.size(); i++) {
                         breakat = i;
                         final StatSet diaryEntry = list.get(i);
                         fList.append("<tr><td>");
@@ -511,7 +513,9 @@ public class Hero implements CharacterRowHolder {
         int draw = 0;
 
         final List<StatSet> heroFights = fightHistory.get(charid);
-        if (heroFights != null) {
+        // A client may name any page.
+        final int first = (page - 1) * perpage;
+        if ((heroFights != null) && (first >= 0)) {
             final HtmlDialog fightReply = new HtmlDialog();
             final String htmContent = HtmCache.getInstance().getHtm(player, "data/html/olympiad/herohistory.htm");
             if (htmContent != null) {
@@ -529,7 +533,7 @@ public class Hero implements CharacterRowHolder {
                     final StringBuilder fList = new StringBuilder(500);
                     int counter = 0;
                     int breakat = 0;
-                    for (int i = (page - 1) * perpage; i < heroFights.size(); i++) {
+                    for (int i = first; i < heroFights.size(); i++) {
                         breakat = i;
                         final StatSet fight = heroFights.get(i);
                         fList.append("<tr><td>");

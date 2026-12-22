@@ -41,7 +41,8 @@ public sealed interface DialogAction {
 ```
 
 - **D1. One parser.** `DialogLinks.parse(link)` turns a link into an action and never throws: what it does not know is
-  `Unparsed`.
+  `Unparsed`. It stands on `CommandLine`, the parser of names and arguments that dot commands and admin commands are
+  to use too.
 - **D2. The window keeps `link -> offered action`** (`DialogWindows`, one per player). The client's string is a key and
   nothing else. An offered action has the action and whether the link ends in typed input; the window has the NPC
   whose page it is. A page offers at most 500 links (the largest page of the datapack has 209); the
@@ -55,7 +56,8 @@ public sealed interface DialogAction {
     and a handle is given out again after its NPC is gone.
   - **The right to an admin command is checked at the click** too: it may be gone since the page was shown.
   - The hero lists, the arena switch, the manor window, the captcha and the tabs of the community board are commands the
-    client builds itself. No page offers them, so they pass without a lookup and check their own arguments.
+    client builds itself. They pass without a lookup, parsed into a `ClientCommand`, also when a page holds one;
+    one with a missing or wrong value does nothing.
 - **D4. An action is data, the module that owns the meaning runs it.** `html` knows no shop and no script: `shop`
   registers the handler of `OpenShop`, the script API that of `ScriptEvent`. Two handlers for one type fail the start.
   A type without a handler goes the old way by its text (`UntypedLinks`), until delivery 3 empties it.
@@ -88,7 +90,8 @@ public sealed interface DialogAction {
 - An empty link does nothing; before, it disconnected the client.
 - A handler that throws is logged; before, a game master also got a page with the stack trace.
 - The listeners of `ON_PLAYER_BYPASS` hear a click only on a page of no NPC and in the tutorial. On the page of an NPC
-  the class master ran twice, once as the script and once as the listener (#347).
+  the class master ran twice, once as the script and once as the listener (#347). Its popup still does when the NPC
+  clicked last is in reach; the second run finds the class changed and gives nothing.
 - A link to a page by its path counts towards the flood limit of clicks, like every other link.
 
 ## 6. Cost

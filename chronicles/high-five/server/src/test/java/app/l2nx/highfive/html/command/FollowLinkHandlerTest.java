@@ -115,11 +115,12 @@ class FollowLinkHandlerTest {
 
     @Test
     void handle_shouldRunACommandTheClientBuilds_withoutAPage() {
-        when(untyped.isBuiltByClient("_diary?class=88&page=1")).thenReturn(true);
+        when(untyped.followBuiltByClient(player, "_diary?class=88&page=1")).thenReturn(true);
 
         follow("_diary?class=88&page=1");
 
-        verify(untyped).follow(player, null, "_diary?class=88&page=1");
+        verify(untyped, never()).follow(any(), any(), any());
+        verify(untyped, never()).refused(any(), any());
     }
 
     static Stream<Named<Consumer<FollowLinkHandlerTest>>> outOfReach() {

@@ -8,8 +8,8 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * A command the client puts together itself, so no page of the server ever offered it. Its values are read by position:
- * the names the client gives them are not verified.
+ * A command a window of the client puts together itself, so it runs without a page that offered it; a page may hold one
+ * too. Its values are read by position: the names the client gives them are not verified.
  */
 public sealed interface ClientCommand {
     /** {@code _match?class=88&page=1} */

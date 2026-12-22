@@ -9,38 +9,76 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 class LinkCommandRouteTest {
     private final LinkCommandRoute route = new LinkCommandRoute();
 
-    @ParameterizedTest(name = "{0}: {1}")
-    @CsvSource({
-        "_bbshome, true",
-        "_friendlist, true",
-        "bbs_add_fav, true",
-        "_match?class=88&page=1, true",
-        "manor_menu_select?ask=1&state=2&time=0, true",
-        "_bbsloc;5, false",
-        "_bbsteleport;Giran, false",
-        "item_268435456_Script Q00464_Oath, false",
-        "admin_kill, false"
-    })
-    void isBuiltByClient_shouldNameTheCommandsNoPageOffers(String link, boolean expected) {
-        assertThat(route.isBuiltByClient(link)).isEqualTo(expected);
+    private final Player player = mock(Player.class);
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+            strings = {
+                "_bbsloc;5",
+                "_bbsteleport;Giran",
+                "_match?class=x&page=1",
+                "item_268435456_Script Q00464_Oath",
+                "admin_kill"
+            })
+    void followBuiltByClient_shouldLeaveAnyOtherLinkToThePages(String link) {
+        assertThat(route.followBuiltByClient(player, link)).isFalse();
+    }
+
+    @Test
+    void followBuiltByClient_shouldOpenTheTabOfTheBoard() {
+        final CommunityBoardHandler boards = mock(CommunityBoardHandler.class);
+        try (MockedStatic<CommunityBoardHandler> handlers = mockStatic(CommunityBoardHandler.class)) {
+            handlers.when(CommunityBoardHandler::getInstance).thenReturn(boards);
+
+            assertThat(route.followBuiltByClient(player, "_friendlist")).isTrue();
+        }
+
+        verify(boards).handleParseCommand("_friendlist", player);
+    }
+
+    @Test
+    void followBuiltByClient_shouldCountTheArenasFromZero() {
+        final IBypassHandler arenas = mock(IBypassHandler.class);
+        final BypassHandler registry = mock(BypassHandler.class);
+        when(registry.getHandler("arenachange")).thenReturn(arenas);
+        try (MockedStatic<BypassHandler> handlers = mockStatic(BypassHandler.class)) {
+            handlers.when(BypassHandler::getInstance).thenReturn(registry);
+
+            route.followBuiltByClient(player, "_olympiad?command=move_op_field&field=3");
+        }
+
+        verify(arenas).onCommand("arenachange 2", player, null);
+    }
+
+    @Test
+    void followBuiltByClient_shouldTakeAnEmptyCaptchaFieldForAnAnswer() {
+        final CaptchaManager captcha = mock(CaptchaManager.class);
+        try (MockedStatic<CaptchaManager> managers = mockStatic(CaptchaManager.class)) {
+            managers.when(CaptchaManager::getInstance).thenReturn(captcha);
+
+            route.followBuiltByClient(player, "report_ ");
+        }
+
+        verify(captcha).answer(player, null);
     }
 
     @Test
     void follow_shouldTellTheListeners_onlyWhenThePageHasNoNpc() {
-        final Player player = mock(Player.class);
         try (MockedStatic<EventDispatcher> dispatchers = mockStatic(EventDispatcher.class)) {
             final EventDispatcher dispatcher = mock(EventDispatcher.class);
             dispatchers.when(EventDispatcher::getInstance).thenReturn(dispatcher);

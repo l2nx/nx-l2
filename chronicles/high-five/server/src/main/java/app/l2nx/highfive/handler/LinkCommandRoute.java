@@ -29,6 +29,13 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.ClientCommand;
+import app.l2nx.highfive.html.ClientCommand.AnswerCaptcha;
+import app.l2nx.highfive.html.ClientCommand.OpenCaptcha;
+import app.l2nx.highfive.html.ClientCommand.SelectManorMenu;
+import app.l2nx.highfive.html.ClientCommand.ShowHeroDiary;
+import app.l2nx.highfive.html.ClientCommand.ShowHeroFights;
+import app.l2nx.highfive.html.ClientCommand.WatchOlympiadArena;
 import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -36,9 +43,6 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -49,14 +53,69 @@ import org.springframework.stereotype.Component;
 class LinkCommandRoute implements UntypedLinks {
     private static final int LOGGED_COMMAND_LENGTH = 100;
 
-    // The hero lists, the arena switch, the manor and the captcha: windows of the client that build their command.
-    private static final List<String> BUILT_BY_CLIENT =
-            List.of("_match", "_diary", "_olympiad?command", "manor_menu_select", "report");
-
     @Override
-    public boolean isBuiltByClient(String link) {
-        return CommunityBoardHandler.TABS.contains(link)
-                || BUILT_BY_CLIENT.stream().anyMatch(link::startsWith);
+    public boolean followBuiltByClient(Player player, String link) {
+        try {
+            return run(player, link);
+        } catch (Exception e) {
+            log.warn("The command [{}] of {} failed", printable(link), player, e);
+            return true;
+        }
+    }
+
+    /** @return {@code false} when the client builds no such command */
+    private static boolean run(Player player, String link) {
+        if (CommunityBoardHandler.TABS.contains(link)) {
+            CommunityBoardHandler.getInstance().handleParseCommand(link, player);
+            return true;
+        }
+
+        switch (ClientCommand.parse(link)) {
+            case null -> {
+                return false;
+            }
+            case ShowHeroFights(int classId, int page) -> {
+                final int hero = Hero.getInstance().getHeroByClass(classId);
+                if (hero > 0) {
+                    Hero.getInstance().showHeroFights(player, classId, hero, page);
+                }
+            }
+            case ShowHeroDiary(int classId, int page) -> {
+                final int hero = Hero.getInstance().getHeroByClass(classId);
+                if (hero > 0) {
+                    Hero.getInstance().showHeroDiary(player, classId, hero, page);
+                }
+            }
+            case WatchOlympiadArena(int arena) -> {
+                final IBypassHandler handler = BypassHandler.getInstance().getHandler("arenachange");
+                if (handler != null) {
+                    handler.onCommand("arenachange " + (arena - 1), player, null);
+                }
+            }
+            case SelectManorMenu menu -> selectManorMenu(player, menu);
+            case OpenCaptcha() -> CaptchaManager.getInstance().open(player);
+            case AnswerCaptcha(String code) -> CaptchaManager.getInstance().answer(player, code);
+        }
+        return true;
+    }
+
+    private static void selectManorMenu(Player player, SelectManorMenu menu) {
+        final Npc manager = player.getLastFolkNPC();
+        if (GeneralConfig.ALLOW_MANOR
+                && (manager != null)
+                && manager.canInteract(player)
+                && EventDispatcher.getInstance().hasListener(EventType.ON_NPC_MANOR_BYPASS, manager)) {
+            EventDispatcher.getInstance()
+                    .notifyEventAsync(
+                            OnNpcManorBypass.builder()
+                                    .player(player)
+                                    .target(manager)
+                                    .request(menu.request())
+                                    .manorId(menu.castleId())
+                                    .nextPeriod(menu.nextPeriod())
+                                    .build(),
+                            manager);
+        }
     }
 
     @Override
@@ -120,54 +179,6 @@ class LinkCommandRoute implements UntypedLinks {
                 } catch (NumberFormatException nfe) {
                     log.warn("NFE for command [{}] {}", printable(command), nfe.getMessage());
                 }
-            } else if (command.startsWith("_match")) {
-                final String params = command.substring(command.indexOf('?') + 1);
-                final StringTokenizer st = new StringTokenizer(params, "&");
-                final int heroclass = Integer.parseInt(st.nextToken().split("=")[1]);
-                final int heropage = Integer.parseInt(st.nextToken().split("=")[1]);
-                final int heroid = Hero.getInstance().getHeroByClass(heroclass);
-                if (heroid > 0) {
-                    Hero.getInstance().showHeroFights(player, heroclass, heroid, heropage);
-                }
-            } else if (command.startsWith("_diary")) {
-                final String params = command.substring(command.indexOf('?') + 1);
-                final StringTokenizer st = new StringTokenizer(params, "&");
-                final int heroclass = Integer.parseInt(st.nextToken().split("=")[1]);
-                final int heropage = Integer.parseInt(st.nextToken().split("=")[1]);
-                final int heroid = Hero.getInstance().getHeroByClass(heroclass);
-                if (heroid > 0) {
-                    Hero.getInstance().showHeroDiary(player, heroclass, heroid, heropage);
-                }
-            } else if (command.startsWith("_olympiad?command")) {
-                final int arenaId = Integer.parseInt(command.split("=")[2]);
-                final IBypassHandler handler = BypassHandler.getInstance().getHandler("arenachange");
-                if (handler != null) {
-                    handler.onCommand("arenachange " + (arenaId - 1), player, null);
-                }
-            } else if (command.startsWith("manor_menu_select")) {
-                final Npc lastNpc = player.getLastFolkNPC();
-                if (GeneralConfig.ALLOW_MANOR
-                        && (lastNpc != null)
-                        && lastNpc.canInteract(player)
-                        && EventDispatcher.getInstance().hasListener(EventType.ON_NPC_MANOR_BYPASS, lastNpc)) {
-                    final String[] split =
-                            command.substring(command.indexOf('?') + 1).split("&");
-                    final int ask = Integer.parseInt(split[0].split("=")[1]);
-                    final int state = Integer.parseInt(split[1].split("=")[1]);
-                    final boolean time = split[2].split("=")[1].equals("1");
-                    EventDispatcher.getInstance()
-                            .notifyEventAsync(
-                                    OnNpcManorBypass.builder()
-                                            .player(player)
-                                            .target(lastNpc)
-                                            .request(ask)
-                                            .manorId(state)
-                                            .nextPeriod(time)
-                                            .build(),
-                                    lastNpc);
-                }
-            } else if (command.startsWith("report")) {
-                CaptchaManager.getInstance().analyseBypass(command, player);
             } else {
                 final IBypassHandler handler = BypassHandler.getInstance().getHandler(command);
                 if (handler != null) {
@@ -177,15 +188,7 @@ class LinkCommandRoute implements UntypedLinks {
                 }
             }
         } catch (Exception e) {
-            final boolean wrongArguments = (e instanceof NumberFormatException)
-                    || (e instanceof IndexOutOfBoundsException)
-                    || (e instanceof NoSuchElementException);
-            if (wrongArguments && isBuiltByClient(command)) {
-                // Without the exception: its message repeats the arguments as the client sent them.
-                log.warn("{} sent a command with wrong arguments: [{}]", player, printable(command));
-            } else {
-                log.warn("The link [{}] of {} failed", printable(command), player, e);
-            }
+            log.warn("The link [{}] of {} failed", printable(command), player, e);
         }
     }
 

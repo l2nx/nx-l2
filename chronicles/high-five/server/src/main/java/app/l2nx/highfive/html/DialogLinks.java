@@ -15,10 +15,10 @@ import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogAction.TalkToScript;
 import app.l2nx.highfive.html.DialogAction.Unparsed;
 import java.util.Locale;
+import java.util.OptionalInt;
 import java.util.function.IntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
 
 /** The only place that reads the text of a link. */
@@ -32,16 +32,21 @@ public final class DialogLinks {
     public static DialogAction parse(String link) {
         final Matcher npc = NPC.matcher(link);
         final String command = npc.lookingAt() ? link.substring(npc.end()) : link;
-        final String name = StringUtils.substringBefore(command, " ");
-        final String rest = StringUtils.substringAfter(command, " ").trim();
+        final CommandLine line = CommandLine.parse(command);
+        if (line == null) {
+            return new Unparsed(link);
+        }
+
+        final String name = line.name();
+        final String rest = line.rest();
         return switch (name.toLowerCase(Locale.ROOT)) {
             case "script" -> script(rest);
-            case "chat" -> rest.isEmpty() ? new OpenTalk(0) : numbered(link, rest, OpenTalk::new);
-            case "link" -> rest.isEmpty() ? new Unparsed(link) : new OpenPage(rest);
-            case "buy" -> numbered(link, rest, OpenShop::new);
-            case "multisell" -> numbered(link, rest, list -> new OpenMultisell(list, false));
-            case "exc_multisell" -> numbered(link, rest, list -> new OpenMultisell(list, true));
-            case "skilllist" -> rest.isEmpty() ? new LearnSkills() : new Unparsed(link);
+            case "chat" -> rest == null ? new OpenTalk(0) : numbered(link, line, OpenTalk::new);
+            case "link" -> rest == null ? new Unparsed(link) : new OpenPage(rest);
+            case "buy" -> numbered(link, line, OpenShop::new);
+            case "multisell" -> numbered(link, line, list -> new OpenMultisell(list, false));
+            case "exc_multisell" -> numbered(link, line, list -> new OpenMultisell(list, true));
+            case "skilllist" -> rest == null ? new LearnSkills() : new Unparsed(link);
             default -> name.startsWith("admin_") ? new AdminCommand(command) : new Unparsed(link);
         };
     }
@@ -53,22 +58,23 @@ public final class DialogLinks {
     }
 
     private static DialogAction script(String rest) {
-        if (rest.isEmpty()) {
+        if (rest == null) {
             return new ListQuests();
         }
 
-        final String script = StringUtils.substringBefore(rest, " ");
-        final String event = StringUtils.substringAfter(rest, " ").trim();
-        return event.isEmpty()
-                ? new TalkToScript(script)
-                : ScriptEvent.builder().script(script).event(event).build();
+        final CommandLine script = CommandLine.parse(rest);
+        return script.rest() == null
+                ? new TalkToScript(script.name())
+                : ScriptEvent.builder()
+                        .script(script.name())
+                        .event(script.rest())
+                        .build();
     }
 
-    private static DialogAction numbered(String link, String number, IntFunction<DialogAction> action) {
-        try {
-            return action.apply(Integer.parseInt(number));
-        } catch (NumberFormatException e) {
-            return new Unparsed(link);
-        }
+    private static DialogAction numbered(String link, CommandLine line, IntFunction<DialogAction> action) {
+        final OptionalInt number = line.number(0);
+        return number.isPresent() && (line.arguments().size() == 1)
+                ? action.apply(number.getAsInt())
+                : new Unparsed(link);
     }
 }

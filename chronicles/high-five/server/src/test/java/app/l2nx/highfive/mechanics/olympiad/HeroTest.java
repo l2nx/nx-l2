@@ -16,6 +16,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
@@ -36,11 +37,13 @@ import app.l2nx.highfive.repository.olympiad.HeroRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.repository.olympiad.model.HeroRow;
 import app.l2nx.highfive.util.StatSet;
+import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -57,6 +60,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -293,6 +297,28 @@ class HeroTest {
             assertThatThrownBy(() ->
                             WorldLoopExtension.runInPass(() -> hero.getHeroes().put(CHARACTER_ID, new StatSet())))
                     .isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class Pages {
+        // The first row of the last one overflows.
+        @ParameterizedTest(name = "page {0}")
+        @ValueSource(ints = {0, -5, 350_000_000})
+        void show_shouldDoNothing_whenTheClientNamesAPageThatCannotExist(int page) throws ReflectiveOperationException {
+            final Player player = mock(Player.class);
+            for (String history : List.of("heroDiary", "fightHistory")) {
+                final Field field = Hero.class.getDeclaredField(history);
+                field.setAccessible(true);
+                field.set(hero, Map.of(CHARACTER_ID, List.of(new StatSet())));
+            }
+
+            WorldLoopExtension.runInPass(() -> {
+                hero.showHeroDiary(player, 88, CHARACTER_ID, page);
+                hero.showHeroFights(player, 88, CHARACTER_ID, page);
+            });
+
+            verifyNoInteractions(player);
         }
     }
 }

@@ -46,8 +46,7 @@ class FollowLinkHandler implements ContextCommandHandler<Player, FollowLink> {
             return;
         }
 
-        if (untyped.isBuiltByClient(link)) {
-            untyped.follow(player, null, link);
+        if (untyped.followBuiltByClient(player, link)) {
             return;
         }
 

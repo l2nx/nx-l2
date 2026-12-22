@@ -395,21 +395,23 @@ public class CaptchaManager {
         }
     }
 
-    public void analyseBypass(String command, Player player) {
+    public void open(Player player) {
         WorldPartition.assertOwner();
-        if (!validation.containsKey(player.getObjectId())) {
-            return;
-        }
-
-        final String params = command.substring(command.indexOf("_") + 1);
-        if (params.startsWith("continue")) {
+        if (validation.containsKey(player.getObjectId())) {
             validationWindow(player);
             validation.get(player.getObjectId()).firstWindow = false;
+        }
+    }
+
+    /** @param code as typed, {@code null} for an empty answer */
+    public void answer(Player player, String code) {
+        WorldPartition.assertOwner();
+        final PlayerData data = validation.get(player.getObjectId());
+        if (data == null) {
             return;
         }
 
-        final PlayerData data = validation.get(player.getObjectId());
-        if (!params.trim().equalsIgnoreCase(data.captchaText)) {
+        if ((code == null) || !code.equalsIgnoreCase(data.captchaText)) {
             int retries = retryCounts.getOrDefault(player.getObjectId(), 0) + 1;
             retryCounts.put(player.getObjectId(), retries);
 
