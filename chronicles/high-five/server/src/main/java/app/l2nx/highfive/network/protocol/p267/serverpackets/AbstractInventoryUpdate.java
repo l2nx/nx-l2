@@ -63,7 +63,5 @@ public abstract class AbstractInventoryUpdate extends AbstractItemPacket {
             buffer.writeShort(item.getChange()); // Update type : 01-add, 02-modify, 03-remove
             writeItem(item, buffer);
         }
-
-        itemEntries.clear();
     }
 }

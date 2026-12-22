@@ -26,8 +26,6 @@ import app.l2nx.network.codec.PacketWriter;
  * @author Yme, Advi
  */
 public class PetInventoryUpdate extends AbstractInventoryUpdate {
-    public PetInventoryUpdate() {}
-
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PET_INVENTORY_UPDATE.writeId(this, buffer);

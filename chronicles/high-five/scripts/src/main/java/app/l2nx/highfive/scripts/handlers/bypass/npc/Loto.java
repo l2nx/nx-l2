@@ -40,7 +40,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.MathUtil;
 import it.unimi.dsi.fastutil.ints.IntSortedSet;
 import java.text.DateFormat;
-import java.util.Optional;
 
 public class Loto implements IBypassHandler {
     private static final String[] COMMANDS = {"Loto"};
@@ -171,9 +170,9 @@ public class Loto implements IBypassHandler {
             // The price, the prize it raises and the ticket commit together.
             final int ticketEnchant = enchant;
             final int ticketType2 = type2;
-            final Optional<Item> bought = WorldPartition.writeBehind().move(() -> {
+            final boolean bought = WorldPartition.writeBehind().move(() -> {
                 if (!player.reduceAdena(ItemProcessType.FEE, price, npc, true)) {
-                    return Optional.<Item>empty();
+                    return false;
                 }
 
                 LotteryManager.getInstance().increasePrize(price);
@@ -183,9 +182,9 @@ public class Loto implements IBypassHandler {
                 ticket.setEnchantLevel(ticketEnchant);
                 ticket.setCustomType2(ticketType2);
                 player.getInventory().addItem(ItemProcessType.QUEST, ticket, player, npc);
-                return Optional.of(ticket);
+                return true;
             });
-            if (bought.isEmpty()) {
+            if (!bought) {
                 return;
             }
 

@@ -1023,24 +1023,9 @@ public class Item extends WorldObject {
             sm.addItemName(template);
             player.sendPacket(sm);
 
-            if (isEquipped()) {
-                for (Item item : player.getInventory().unEquipItemInSlotAndRecord(getLocationSlot())) {
-                    item.unChargeAllShots();
-                }
-
-                player.broadcastUserInfo();
-            }
-
-            if (itemLocation != ItemLocation.WAREHOUSE) {
-                player.getInventory().destroyItem(ItemProcessType.DESTROY, this, player, null);
-
-            } else {
-                player.getWarehouse().destroyItem(ItemProcessType.DESTROY, this, player, null);
-            }
-        } else {
-            if (!consumingMana && isEquipped()) {
-                scheduleConsumeManaTask();
-            }
+            wearOut(player);
+        } else if (!consumingMana && isEquipped()) {
+            scheduleConsumeManaTask();
         }
     }
 
@@ -1448,6 +1433,12 @@ public class Item extends WorldObject {
             return;
         }
 
+        wearOut(player);
+
+        player.sendPacket(SystemMessageId.THE_LIMITED_TIME_ITEM_HAS_DISAPPEARED_BECAUSE_THE_REMAINING_TIME_RAN_OUT);
+    }
+
+    private void wearOut(Player player) {
         if (isEquipped()) {
             for (Item item : player.getInventory().unEquipItemInSlotAndRecord(getLocationSlot())) {
                 item.unChargeAllShots();
@@ -1458,12 +1449,9 @@ public class Item extends WorldObject {
 
         if (itemLocation != ItemLocation.WAREHOUSE) {
             player.getInventory().destroyItem(ItemProcessType.DESTROY, this, player, null);
-
         } else {
             player.getWarehouse().destroyItem(ItemProcessType.DESTROY, this, player, null);
         }
-
-        player.sendPacket(SystemMessageId.THE_LIMITED_TIME_ITEM_HAS_DISAPPEARED_BECAUSE_THE_REMAINING_TIME_RAN_OUT);
     }
 
     public void scheduleLifeTimeTask() {

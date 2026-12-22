@@ -2143,7 +2143,6 @@ public class Player extends Playable {
             return;
         }
 
-        Collection<Item> items = null;
         final boolean isEquiped = item.isEquipped();
         final int oldInvLimit = getInventoryLimit();
         SystemMessage sm = null;
@@ -2161,12 +2160,12 @@ public class Player extends Playable {
 
             // We can't unequip talisman by body slot.
             if (bodyPart == BodyPart.DECO) {
-                items = inventory.unEquipItemInSlotAndRecord(item.getLocationSlot());
+                inventory.unEquipItemInSlot(item.getLocationSlot());
             } else {
-                items = inventory.unEquipItemInBodySlotAndRecord(bodyPart);
+                inventory.unEquipItemInBodySlot(bodyPart);
             }
         } else {
-            items = inventory.equipItemAndRecord(item);
+            inventory.equipItem(item);
             if (item.isEquipped()) {
                 final BodyPart bodyPart = item.getTemplate().getBodyPart();
                 if (item.isEnchanted()) {

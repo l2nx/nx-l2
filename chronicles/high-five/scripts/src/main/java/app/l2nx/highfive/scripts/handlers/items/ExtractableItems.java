@@ -35,7 +35,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,7 +76,6 @@ public class ExtractableItems implements IItemHandler {
 
         final RandomGenerator random = ClockBridge.random();
         final Map<Item, Long> extractedItems = new HashMap<>();
-        final List<Item> enchantedItems = new ArrayList<>();
         if (etcitem.getExtractableCountMin() > 0) {
             while (extractedItems.size() < etcitem.getExtractableCountMin()) {
                 for (ExtractableProduct expi : exitems) {
@@ -121,7 +119,6 @@ public class ExtractableItems implements IItemHandler {
                                         expi.getMinEnchant() < expi.getMaxEnchant()
                                                 ? random.nextInt(expi.getMinEnchant(), expi.getMaxEnchant() + 1)
                                                 : expi.getMinEnchant());
-                                enchantedItems.add(newItem);
                             }
 
                             addItem(extractedItems, newItem, createItemAmount);
@@ -134,7 +131,6 @@ public class ExtractableItems implements IItemHandler {
                                             expi.getMinEnchant() < expi.getMaxEnchant()
                                                     ? random.nextInt(expi.getMinEnchant(), expi.getMaxEnchant() + 1)
                                                     : expi.getMinEnchant());
-                                    enchantedItems.add(newItem);
                                 }
 
                                 addItem(extractedItems, newItem, 1);
@@ -173,7 +169,6 @@ public class ExtractableItems implements IItemHandler {
                                     expi.getMinEnchant() < expi.getMaxEnchant()
                                             ? random.nextInt(expi.getMinEnchant(), expi.getMaxEnchant() + 1)
                                             : expi.getMinEnchant());
-                            enchantedItems.add(newItem);
                         }
 
                         addItem(extractedItems, newItem, createItemAmount);
@@ -185,7 +180,6 @@ public class ExtractableItems implements IItemHandler {
                                         expi.getMinEnchant() < expi.getMaxEnchant()
                                                 ? random.nextInt(expi.getMinEnchant(), expi.getMaxEnchant() + 1)
                                                 : expi.getMinEnchant());
-                                enchantedItems.add(newItem);
                             }
 
                             addItem(extractedItems, newItem, 1);

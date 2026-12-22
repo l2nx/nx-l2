@@ -174,17 +174,16 @@ public class SendWareHouseDepositList extends ClientPacket {
         }
 
         for (ItemHolder itemHolder : deposits) {
-            final Item newItem = player.getInventory()
-                    .transferItem(
-                            ItemProcessType.TRANSFER,
-                            itemHolder.getId(),
-                            itemHolder.getCount(),
-                            warehouse,
-                            player,
-                            manager);
-            if (newItem == null) {
+            if (player.getInventory()
+                            .transferItem(
+                                    ItemProcessType.TRANSFER,
+                                    itemHolder.getId(),
+                                    itemHolder.getCount(),
+                                    warehouse,
+                                    player,
+                                    manager)
+                    == null) {
                 log.error("Paid deposit of item {} for char {} moved nothing", itemHolder.getId(), player.getName());
-                continue;
             }
         }
     }

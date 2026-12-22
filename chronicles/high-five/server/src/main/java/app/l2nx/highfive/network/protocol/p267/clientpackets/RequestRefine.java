@@ -103,9 +103,7 @@ public class RequestRefine extends AbstractRefinePacket {
 
         // unequip item
         if (targetItem.isEquipped()) {
-            player.getInventory().unEquipItemInSlotAndRecord(targetItem.getLocationSlot());
-
-            player.broadcastUserInfo();
+            player.getInventory().takeOff(targetItem);
         }
 
         // consume the life stone
