@@ -11,7 +11,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -40,10 +39,13 @@ import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.util.LocationUtil;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 /** Two players with small bags: what reaches them from the ground or from a monster, and what they are told. */
 final class LootScene implements AutoCloseable {
@@ -68,7 +70,7 @@ final class LootScene implements AutoCloseable {
     private final Set<Integer> autoLootItems = PlayerConfig.AUTO_LOOT_ITEM_IDS;
     private final boolean multipleItemDrop = GeneralConfig.MULTIPLE_ITEM_DROP;
     private final Set<Integer> protectedItems = GeneralConfig.LIST_PROTECTED_ITEMS;
-    private final List<MockedStatic<?>> bridges = new ArrayList<>();
+    private final Map<Class<?>, MockedStatic<?>> bridges = new HashMap<>();
 
     LootScene() {
         PlayerConfig.MAX_ADENA = MAX_ADENA;
@@ -91,10 +93,9 @@ final class LootScene implements AutoCloseable {
         prepare(member, "Member", "member: ");
     }
 
+    @SuppressWarnings("unchecked")
     <T> MockedStatic<T> bridge(Class<T> type) {
-        final MockedStatic<T> bridge = mockStatic(type);
-        bridges.add(bridge);
-        return bridge;
+        return (MockedStatic<T>) bridges.computeIfAbsent(type, Mockito::mockStatic);
     }
 
     <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -104,7 +105,7 @@ final class LootScene implements AutoCloseable {
     @Override
     public void close() {
         WorldLoopExtension.runInPass(() -> onTheGround().forEach(Item::decayMe));
-        bridges.forEach(MockedStatic::close);
+        bridges.values().forEach(MockedStatic::close);
         held.close();
         PlayerConfig.MAX_ADENA = maxAdena;
         PlayerConfig.AUTO_LOOT_SLOT_LIMIT = autoLootSlotLimit;

@@ -18,6 +18,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -28,10 +29,19 @@ import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.FortSiegeManager;
+import app.l2nx.highfive.mechanics.siege.CombatFlag;
+import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.mechanics.siege.FortSiege;
+import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -48,6 +58,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 /** One table of cases, played by a player and by a pet: where the item ends up, and what everybody is told. */
 @ExtendWith(WorldLoopExtension.class)
@@ -118,6 +129,51 @@ class PickUpFromTheGroundTest {
 
             WorldLoopExtension.runInPass(
                     () -> assertThat(player.getInventory().getItems()).containsExactly(item));
+        }
+    }
+
+    @Nested
+    class PickUpAFlagOfAFort {
+        private static final int FORT_ID = 101;
+
+        private final CombatFlag flag = new CombatFlag(FORT_ID, 10, 20, 30, 0, 9819);
+
+        @BeforeEach
+        void aSiegeOfAFort() {
+            scene.held.template(9819, "is_dropable", false);
+            final Clan clan = mock(Clan.class);
+            when(player.isClanLeader()).thenReturn(true);
+            when(player.getClan()).thenReturn(clan);
+            final FortSiege siege = mock(FortSiege.class);
+            when(siege.isInProgress()).thenReturn(true);
+            when(siege.getAttackerClan(clan)).thenReturn(mock(SiegeClan.class));
+            final Fort fort = mock(Fort.class);
+            when(fort.getResidenceId()).thenReturn(FORT_ID);
+            when(fort.getSiege()).thenReturn(siege);
+            final FortManager forts = mock(FortManager.class);
+            when(forts.getFort(player)).thenReturn(fort);
+            scene.bind(FortManager.class, FortManager::getInstance, forts);
+
+            final FortSiegeManager sieges =
+                    new FortSiegeManager(mock(FortSiegeClanRepository.class), mock(JdbcAggregateOperations.class));
+            LootScene.set(
+                    FortSiegeManager.class, "flagList", sieges, Int2ObjectMaps.singleton(FORT_ID, List.of(flag)));
+            scene.bind(FortSiegeManager.class, FortSiegeManager::getInstance, sieges);
+        }
+
+        /** In the bag nobody would find it again, and the fort would be without a flag. */
+        @Test
+        void pickUp_shouldLeaveTheFlagOnTheGround_whenTheLeaderIsMounted() {
+            when(player.isMounted()).thenReturn(true);
+
+            final String outcome = WorldLoopExtension.callInPass(() -> {
+                flag.spawnMe();
+                player.doPickupItem(flag.getCombatFlagInstance());
+                return scene.outcome(9819, player.getInventory());
+            });
+
+            assertThat(outcome)
+                    .isEqualTo("ground 1: YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM");
         }
     }
 
