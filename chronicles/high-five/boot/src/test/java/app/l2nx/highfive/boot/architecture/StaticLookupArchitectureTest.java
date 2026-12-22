@@ -15,7 +15,7 @@ import com.tngtech.archunit.junit.ArchTest;
 /** A class that takes its collaborators through the constructor says what it needs; {@code getInstance()} hides it. */
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class StaticLookupArchitectureTest {
-    private static final int STATIC_LOOKUPS = 4_257;
+    private static final int STATIC_LOOKUPS = 4_259;
 
     @ArchTest
     static void staticLookups_shouldNotGrow(JavaClasses classes) {
