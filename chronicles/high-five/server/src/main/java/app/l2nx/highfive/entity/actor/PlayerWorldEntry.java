@@ -28,6 +28,7 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
@@ -113,7 +114,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
@@ -185,7 +185,7 @@ public final class PlayerWorldEntry {
         client.setClientTracert(tracert);
 
         player.getPort().emit(new WorldEntered(ZonedDateTime.now(ClockBridge.wallClock())));
-        player.sendPacket(new UserInfo(player));
+        player.getPort().emit(OwnStateShown.of(player));
 
         if (GeneralConfig.RESTORE_PLAYER_INSTANCE) {
             player.setInstanceId(InstanceManager.getInstance().getPlayer(player.getObjectId()));

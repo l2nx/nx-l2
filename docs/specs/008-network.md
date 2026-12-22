@@ -612,6 +612,17 @@ Delivery 2e, for both protocols: click, target, links of a dialog, leaving from 
 - **Restart and logout share what a leaving character has to end** (boss zone, Olympiad registration, instance, offline trade) in
   `CharacterService`; what each of them refuses and answers stays its own.
 
+Own state, for both protocols: `OwnStateShown` in the slice `character`, for the player alone.
+
+- **It is always the whole state.** `OWN_STATE` is one change of the replication queue and does not tell which part changed. The client also takes
+  single components, as recorded servers send them for HP and exp; parts come when their traffic is measured to matter. Entering the world sends the
+  event at once, everything else waits for its turn in the queue ([replication.md §3.1](003-engine-core/replication.md#31-changed-state)).
+- **The event carries the read-only views** of `world.view`, one per group of [entities.md §1.6](003-engine-core/entities.md#16-contact-with-the-other-parts), and no copy: it is mapped while it is sent, on the world loop.
+- **`p557`:** `S_USER_INFO` with the 22 components a recorded server sends, `S_EX_USER_INFO_INVENWEIGHT`, `S_EX_USER_INFO_EQUIPSLOT`, `S_EX_USER_INFO_CUBIC` and
+  `S_EX_USER_INFO_ABNORMALVISUALEFFECT`. The store and the party room are sent as zeros until the group activity has its view. `S_EX_USER_INFO_EQUIPSLOT` tells empty slots too, or the client would keep an item that was taken off.
+- **`p267`:** its two packets as before, read from the character of the viewer and not from the views.
+- **A stranger never gets `VitalsView`,** which has HP, MP and CP as numbers, but `HealthView` with the shares and the pose: a feigned death looks like a real one.
+
 The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot
 that reads only frame headers is planned for the largest runs. It has to run by the thousand, so its memory per bot and
 its threads are measured from delivery 1: 4.6 KB of heap per bot between 50 and 200 bots that hold a selected character

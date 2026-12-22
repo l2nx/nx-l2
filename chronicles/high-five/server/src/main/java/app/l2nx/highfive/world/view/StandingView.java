@@ -19,4 +19,14 @@ public interface StandingView {
 
     /** {@code null} without a cursed weapon. */
     Integer cursedWeaponLevel();
+
+    /** {@code null} when it takes no part in a siege or a territory war. */
+    SiegeSide siegeSide();
+
+    enum SiegeSide {
+        ATTACKER,
+        DEFENDER,
+        /** The attacker of a territory war. */
+        TERRITORY_ATTACKER
+    }
 }
