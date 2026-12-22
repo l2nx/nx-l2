@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.Collection;
 import java.util.Map;
@@ -38,15 +39,15 @@ public class RecipeShopManageList extends ServerPacket {
     public RecipeShopManageList(Player seller, boolean isDwarven) {
         this.seller = seller;
         dwarven = isDwarven;
-        if (dwarven && this.seller.hasDwarvenCraft()) {
-            recipes = this.seller.getDwarvenRecipeBook();
+        if (dwarven && (RecipeBooks.dwarvenCraftLevelOf(seller) > 0)) {
+            recipes = RecipeBooks.dwarvenOf(seller);
         } else {
-            recipes = this.seller.getCommonRecipeBook();
+            recipes = RecipeBooks.commonOf(seller);
         }
 
         if (this.seller.hasManufactureShop()) {
             this.seller.removeManufactureItemsIf(
-                    item -> (item.isDwarven() != dwarven) || !seller.hasRecipeList(item.getRecipeId()));
+                    item -> (item.isDwarven() != dwarven) || !RecipeBooks.holds(seller, item.getRecipeId()));
         }
     }
 

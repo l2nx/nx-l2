@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.network.codec.PacketWriter;
@@ -178,7 +179,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt(relation);
         buffer.writeByte(player.getMountType().ordinal());
         buffer.writeByte(player.getPrivateStoreType().getId());
-        buffer.writeByte(player.hasDwarvenCraft());
+        buffer.writeByte(RecipeBooks.dwarvenCraftLevelOf(player) > 0);
         buffer.writeInt(player.getPkKills());
         buffer.writeInt(player.getPvpKills());
 

@@ -34,6 +34,7 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
+import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 
 public class RequestRecipeShopListSet extends ClientPacket {
@@ -95,7 +96,7 @@ public class RequestRecipeShopListSet extends ClientPacket {
 
         player.clearManufactureItems();
         for (ManufactureItem i : items) {
-            if (!player.hasRecipeList(i.getRecipeId())) {
+            if (!RecipeBooks.holds(player, i.getRecipeId())) {
                 PunishmentManager.handleIllegalPlayerAction(
                         player,
                         "Warning!! " + player + " of account " + player.getAccountName()

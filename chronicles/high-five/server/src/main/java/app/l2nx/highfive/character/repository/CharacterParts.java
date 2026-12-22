@@ -14,8 +14,6 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.recipe.repository.CharacterRecipe;
-import app.l2nx.highfive.recipe.repository.CharacterRecipeRepository;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
@@ -90,7 +88,6 @@ public class CharacterParts {
     private final CharacterSkillSaveRepository skillSaves;
     private final List<PlayerTable<?, ?>> tables;
     private final CharacterMacroRepository macros;
-    private final CharacterRecipeRepository recipes;
     private final CharacterRecipeShopRepository recipeShop;
     private final CharacterQuestRepository quests;
     private final CharacterVariableRepository variables;
@@ -143,12 +140,6 @@ public class CharacterParts {
                         () -> player.getMacros().rows(characterId),
                         CharacterMacro::id,
                         () -> macros.findAllByCharacterId(characterId)),
-                part(
-                        "character_recipes",
-                        stored.recipes(),
-                        player::recipeRows,
-                        CharacterRecipe::id,
-                        () -> recipes.findAllByCharacterId(characterId)),
                 part(
                         "character_recipe_shop_items",
                         stored.recipeShop(),

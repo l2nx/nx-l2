@@ -23,6 +23,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.network.codec.PacketWriter;
 
 public class ExStorageMaxCount extends ServerPacket {
@@ -42,8 +43,8 @@ public class ExStorageMaxCount extends ServerPacket {
         privateSell = player.getPrivateSellStoreLimit();
         privateBuy = player.getPrivateBuyStoreLimit();
         clan = PlayerConfig.WAREHOUSE_SLOTS_CLAN;
-        receipeD = player.getDwarfRecipeLimit();
-        recipe = player.getCommonRecipeLimit();
+        receipeD = RecipeBooks.dwarvenLimitOf(player);
+        recipe = RecipeBooks.commonLimitOf(player);
         inventoryExtraSlots = (int) player.calcStat(Stat.INV_LIM, 0, null, null);
         inventoryQuestItems = PlayerConfig.INVENTORY_MAXIMUM_QUEST_ITEMS;
     }
