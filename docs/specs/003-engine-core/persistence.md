@@ -340,8 +340,28 @@ flowchart TB
     only an item created in memory (version 0) is inserted.
   - **A dropped item stays held by its dropper** while the dropper is loaded, written as owner `NULL`, location
     `VOID`; the row is kept, not deleted, so the character who picks the item up writes it with a version-checked
-    update. Server start deletes the `VOID` rows without a `ground_items` row; `SaveDroppedItem` restores the
-    others: count, enchant level and attributes from the item's row, position and drop time from the ground row.
+    update.
+  - **Where an item lies is a part of its row** ([#381](https://github.com/l2nx/nx-l2/issues/381)): with
+    `SaveDroppedItem` an item on the ground has a `ground_items` child (place, drop time, protection), written with the
+    item by whoever writes the item, so no crash finds it on the ground and in a bag, or in neither. A start puts the
+    items with a place back and deletes the other `VOID` rows; with saving off it deletes them all. Before, the ground
+    was an aggregate with copies of the items: one `kill -9` in the crash test cost seven whole items, dropped but not
+    yet copied. Rejected: joining that aggregate to every drop and pickup, which compares the whole ground each time.
+  - **Without a holder** (a monster's drop, or the dropper has left) the item is an unheld row. A monster's drop is
+    written once it has lain for 30 s, since most are picked up sooner and never reach the database; a crash loses the
+    fresher ones, a clean stop writes them. Herbs are never written, they are gone within a minute. A pickup joins the row to its move, so it waits for a first write still
+    running and takes its version.
+  - **The last saves of a stop wait for the moves timers make meanwhile,** as the characters are unregistered next and a
+    move written after that would delete the row of the loot without the picker's gain. Pickups stop with the last
+    saves, or the auto-players would keep the stop waiting.
+  - **No place** for what nobody dropped, a mercenary ticket or a combat flag: its own mechanic puts it back, so it
+    would come back twice ([#377](https://github.com/l2nx/nx-l2/issues/377)). None for a cursed weapon: it is gone
+    after a restart and free to appear with a monster again. None for what a monster drops in an instance, as the
+    instance does not survive a restart either; what a player drops in one is his property and comes back in the common
+    world, at the same coordinates.
+  - **"An item with an owner has no place" is not a constraint of the schema.** A foreign key could say it only over
+    `(id, location)`, a second unique index paid by every write of an item. The writes, their test and the crash test
+    hold the rule.
 - **Items move between aggregates** when one changes owner between loaded characters (trade, warehouse, drop and
   pickup): the giver's part drops it from its current and saved rows, the receiver's part gains it as current with
   its version. Two saves of the moved item in flight at once cannot both win: the stale one fails with
@@ -503,7 +523,7 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
 - **Items no loaded character holds** (a clan warehouse, an unloaded owner, a ground item that vanishes) join the
   running move or linked save and otherwise get a linked save of their own row through the write-behind; they are
   never written on the loop. An item loads with its children (augmentation, elementals, variables, pet), so no read
-  is left for its first use. Ground items, buy list stock, cursed weapons, the lottery (all of it in memory, so the
+  is left for its first use. Buy list stock, cursed weapons, the lottery (all of it in memory, so the
   next number comes from memory), monster race bets and the coliseum's best teams are aggregates of their managers
   (E4 group G5); race results are append-only.
 - **Auctions** (E4 group G7) are one aggregate per item auctioneer and per clan hall sale, bids included; a bid or a

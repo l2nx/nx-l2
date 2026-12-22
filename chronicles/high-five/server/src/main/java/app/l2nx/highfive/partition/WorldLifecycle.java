@@ -11,6 +11,7 @@ import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
@@ -43,6 +44,7 @@ class WorldLifecycle implements SmartLifecycle {
     private final WorldLoader loader;
     private final WorldShutdown shutdown;
     private final OnlinePlayersGauge onlinePlayers;
+    private final ItemsOnGroundManager groundItems;
     private final List<WorldSystem> systems;
     private volatile boolean running;
     // The stop's own passes, which save and disconnect everyone, may take longer than any limit for a hung one.
@@ -102,7 +104,7 @@ class WorldLifecycle implements SmartLifecycle {
      * The saves write every character's memory, so they wait for the value transactions in flight; the disconnects
      * come only after every commit, since a party member leaving changes the rows of the others.
      */
-    private static void saveAllThen(Runnable afterAllCommitted) {
+    private void saveAllThen(Runnable afterAllCommitted) {
         whenNoneInFlight(WorldPartition.inFlightAggregates(), () -> {
             leaveAll();
             WorldPartition.writeBehind().saveAll(afterAllCommitted);
@@ -110,7 +112,8 @@ class WorldLifecycle implements SmartLifecycle {
     }
 
     // Before the saves, which are the last ones: the disconnects that follow save nobody again.
-    private static void leaveAll() {
+    private void leaveAll() {
+        groundItems.saveAll();
         World.getPlayers().forEach(PlayerLifecycles.current()::leaving);
     }
 

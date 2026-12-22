@@ -749,6 +749,24 @@ class WriteBehindTest {
             assertThat(transactions).containsExactly(List.of(), List.of(UNHELD));
         }
 
+        /** Its caller unregisters the aggregates next: the move would then be written without this end. */
+        @Test
+        void saveAll_shouldWaitForAMoveMadeMeanwhile_beforeItTellsThatAllIsSaved() {
+            registerChanged(FIRST);
+            final List<String> done = new ArrayList<>();
+            writeBehind.saveAll(() -> done.add("all saved"));
+            registerChanged(SECOND);
+
+            writeBehind.link(List.of(FIRST, SECOND), List.of(unheld));
+            runWrites();
+            assertThat(written).as("the last save itself").containsExactly(FIRST);
+            assertThat(done).isEmpty();
+
+            runWrites();
+            assertThat(transactions).last().isEqualTo(List.of(SECOND, UNHELD));
+            assertThat(done).containsExactly("all saved");
+        }
+
         @Test
         void linkUnheld_shouldLeaveTheRowToItsPendingGroup_insteadOfWritingIt() {
             registerChanged(FIRST);

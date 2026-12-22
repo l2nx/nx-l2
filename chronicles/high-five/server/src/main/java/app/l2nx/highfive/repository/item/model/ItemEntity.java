@@ -17,11 +17,12 @@ import org.springframework.data.relational.core.mapping.MappedCollection;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * An {@code items} row with its augmentation, elementals and variables, which a save rewrites whole under the row
+ * An {@code items} row with its augmentation, elementals, variables and place on the ground, which a save rewrites whole under the row
  * version.
  *
  * @param ownerId {@code null} for an item in a mail or on the ground
  * @param locationSlot {@code null} outside the inventory, the paperdoll and the pet's equipment
+ * @param ground {@code null} unless the item lies where a restart brings it back
  * @param version {@code 0} for an item created in memory, which saves as an insert; a stored row has 1 or more
  */
 @Table("items")
@@ -43,7 +44,8 @@ public record ItemEntity(
         @MappedCollection(idColumn = "item_id") ItemAugmentation augmentation,
         @MappedCollection(idColumn = "item_id") Set<ItemElemental> elementals,
         @MappedCollection(idColumn = "item_id") Set<ItemVariable> variables,
-        @MappedCollection(idColumn = "item_id") PetEntity pet) {
+        @MappedCollection(idColumn = "item_id") PetEntity pet,
+        @MappedCollection(idColumn = "item_id") GroundItem ground) {
     public ItemEntity {
         elementals = elementals == null ? Set.of() : Set.copyOf(elementals);
         variables = variables == null ? Set.of() : Set.copyOf(variables);

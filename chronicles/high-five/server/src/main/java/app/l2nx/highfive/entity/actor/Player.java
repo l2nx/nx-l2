@@ -217,7 +217,6 @@ import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -4074,6 +4073,11 @@ public class Player extends Playable {
     @Override
     public void doPickupItem(WorldObject object) {
         WorldPartition.assertOwner();
+        // Timers of a stopping server still play for those who left theirs to auto-play.
+        if (WorldPartition.writeBehind().isLastSaves()) {
+            return;
+        }
+
         if ((object instanceof Item item)
                 && (ItemHolding.hasHolderOrRow(item)
                         || CursedWeaponsManager.getInstance().isCursed(item.getId()))) {
@@ -4163,9 +4167,6 @@ public class Player extends Playable {
         }
 
         target.pickupMe(this);
-        if (GeneralConfig.SAVE_DROPPED_ITEM) {
-            ItemsOnGroundManager.getInstance().removeObject(target);
-        }
 
         if (target.getTemplate().hasExImmediateEffect()) {
             final IItemHandler handler = ItemHandler.getInstance().getHandler(target.getEtcItem());
