@@ -38,6 +38,9 @@ import lombok.Getter;
 public class PlayerAI extends PlayableAI {
     private boolean thinking; // To prevent recursive thinking.
 
+    /** One intention to cast begins one cast. */
+    private boolean castBegun;
+
     // Saved intention to replay after a CAST completes (typed fields — no IntentionCommand).
     @Getter
     private Intention nextIntention = null;
@@ -293,6 +296,17 @@ public class PlayerAI extends PlayableAI {
         super.setIntentionCast(skill, target);
     }
 
+    /** It walks to the target of a skill, or the skill has not begun for another reason. */
+    public boolean isAboutToCast() {
+        return (getIntention() == Intention.CAST) && !castBegun;
+    }
+
+    @Override
+    protected void changeIntentionToCast(Skill skill, WorldObject target) {
+        castBegun = false;
+        super.changeIntentionToCast(skill, target);
+    }
+
     @Override
     protected void clientNotifyDead() {
         clientMovingToPawnOffset = 0;
@@ -320,10 +334,14 @@ public class PlayerAI extends PlayableAI {
     }
 
     private void thinkCast() {
+        // The end of a cast is told a moment later; until then the end of a swing would begin it again.
+        if (castBegun) {
+            return;
+        }
+
         final Creature target = getCastTarget();
         if ((skill.getTargetType() == TargetType.GROUND) && (actor instanceof Player player)) {
             if (maybeMoveToPosition(player.getCurrentSkillWorldPosition(), actor.getMagicalAttackRange(skill))) {
-                actor.setCastingNow(false);
                 return;
             }
         } else {
@@ -333,12 +351,10 @@ public class PlayerAI extends PlayableAI {
                     setCastTarget(null);
                 }
 
-                actor.setCastingNow(false);
                 return;
             }
 
             if ((target != null) && maybeMoveToPawn(target, actor.getMagicalAttackRange(skill))) {
-                actor.setCastingNow(false);
                 return;
             }
         }
@@ -347,6 +363,7 @@ public class PlayerAI extends PlayableAI {
             clientStopMoving(null);
         }
 
+        castBegun = true;
         // Check if target has changed.
         final WorldObject currentTarget = actor.getTarget();
         if ((currentTarget != target) && (currentTarget != null) && (target != null)) {

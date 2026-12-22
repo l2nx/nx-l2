@@ -36,7 +36,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -44,6 +43,7 @@ import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.lang.reflect.RecordComponent;
@@ -152,19 +152,20 @@ class ItemTest {
 
     @Nested
     class IsAvailable {
-        // A refused cast leaves its skill behind: only a cast that goes on uses the item.
         @ParameterizedTest(name = "casting {0}")
         @ValueSource(booleans = {true, false})
         void isAvailable_shouldKeepBackWhatACastUsesUp_onlyWhileItGoesOn(boolean casting) {
             final Skill skill = mock(Skill.class);
             when(skill.getItemConsumeId()).thenReturn(ITEM_ID);
-            final SkillUseHolder cast = new SkillUseHolder(skill, false, false);
             final Player player = mock(Player.class);
-            when(player.isCastingNow()).thenReturn(casting);
-            when(player.getCurrentSkill()).thenReturn(cast);
 
-            final boolean available = WorldLoopExtension.callInPass(
-                    () -> new Item(registry.allocateTransient(), template).isAvailable(player, false, true));
+            final boolean available = WorldLoopExtension.callInPass(() -> {
+                Casts.waitFor(player, skill, 1_000, () -> {});
+                if (!casting) {
+                    Casts.breakOff(player);
+                }
+                return new Item(registry.allocateTransient(), template).isAvailable(player, false, true);
+            });
 
             assertThat(available).isEqualTo(!casting);
         }

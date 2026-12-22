@@ -20,7 +20,6 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
-import app.l2nx.highfive.inventory.Casts;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -28,6 +27,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.GMAudit;
 import lombok.extern.slf4j.Slf4j;
@@ -143,7 +143,7 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
     }
 
     private static boolean isLeftAloneByCasts(Player player, Item item, DropItem command) {
-        for (Skill skill : Casts.of(player).toList()) {
+        for (Skill skill : Casts.skillsOf(player)) {
             final long left =
                     player.getInventory().getInventoryItemCount(item.getId(), -1) - skill.getItemConsumeCount();
             if ((skill.getItemConsumeId() == item.getId()) && (left < command.count())) {

@@ -745,12 +745,10 @@ public class Valakas extends Script {
         final int effectiveRange = (baseRange < 600) ? 600 : baseRange;
         if (LocationUtil.checkIfInRange(effectiveRange, npc, currentTarget, true)) {
             npc.getAI().setIntentionIdle();
-            npc.setCastingNow(true);
             npc.setTarget(currentTarget);
             npc.doCast(chosenSkill);
         } else {
             npc.getAI().setIntentionFollow(currentTarget);
-            npc.setCastingNow(false);
         }
     }
 

@@ -14,7 +14,6 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
-import app.l2nx.highfive.inventory.Casts;
 import app.l2nx.highfive.inventory.WornItems;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -22,6 +21,7 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
 import org.springframework.stereotype.Component;
 
@@ -76,7 +76,9 @@ class DestroyItemHandler implements ContextCommandHandler<Player, DestroyItem> {
 
     /** @return {@code null} when nothing keeps the item from being destroyed */
     private static MessageKey refusalOf(Player player, Item item) {
-        if ((item == null) || EnchantWindows.holds(player, item.getObjectId()) || Casts.areUsingUp(player, item)) {
+        if ((item == null)
+                || EnchantWindows.holds(player, item.getObjectId())
+                || Casts.areUsingUp(player, item.getId())) {
             return MessageKey.ITEM_CANNOT_BE_DESTROYED;
         }
         if (GeneralConfig.DESTROY_ALL_ITEMS || !isIndestructible(player, item)) {

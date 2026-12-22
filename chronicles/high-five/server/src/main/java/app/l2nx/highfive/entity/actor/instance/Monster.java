@@ -158,8 +158,6 @@ public class Monster extends Attackable {
         WorldPartition.assertOwner();
         // Monsters must not buff the player they target.
         if (!skill.hasNegativeEffect() && (getTarget() != null) && getTarget().isPlayer()) {
-            setCastingNow(false);
-            setCastingSimultaneouslyNow(false);
             return;
         }
 
