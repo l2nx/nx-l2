@@ -24,7 +24,18 @@ import org.springframework.stereotype.Component;
 public class TextFiles {
     private static final Pattern FILE = Pattern.compile("(\\w+)_([a-z]{2})\\.properties");
 
+    private static TextFiles instance;
+
     private Map<String, ReloadableResourceBundleMessageSource> bundles = Map.of();
+
+    TextFiles() {
+        instance = this;
+    }
+
+    // TODO: the command that reads the files again receives the bean (#41).
+    public static TextFiles getInstance() {
+        return instance;
+    }
 
     public void load() {
         load(ServerConfig.DATAPACK_ROOT.toPath().resolve("data/lang"));

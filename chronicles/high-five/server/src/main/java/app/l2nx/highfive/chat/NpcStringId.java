@@ -22,29 +22,19 @@
  */
 package app.l2nx.highfive.chat;
 
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
-import app.l2nx.highfive.mechanics.clientstrings.Builder;
 import app.l2nx.highfive.message.ClientString;
-import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.w3c.dom.Document;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
 
 @Slf4j
 public class NpcStringId {
 
-    private static final NSLocalisation[] EMPTY_NSL_ARRAY = new NSLocalisation[0];
     private static final Map<Integer, NpcStringId> VALUES = new HashMap<>();
 
     @ClientString(id = 1, message = "Hello! I am $s1. You are $s2, right? Hehehe")
@@ -19624,79 +19614,6 @@ public class NpcStringId {
         }
     }
 
-    public static void loadLocalisations() {
-        for (NpcStringId nsId : VALUES.values()) {
-            if (nsId != null) {
-                nsId.removeAllLocalisations();
-            }
-        }
-
-        if (!MultilingualSupportConfig.MULTILANG_ENABLE) {
-            log.info("MultiLanguage disabled.");
-            return;
-        }
-
-        final List<String> languages = MultilingualSupportConfig.MULTILANG_ALLOWED;
-        final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setValidating(false);
-        factory.setIgnoringComments(true);
-
-        File file;
-        Node node;
-        Document document;
-        NamedNodeMap nnmb;
-        NpcStringId nsId;
-        String text;
-        for (String lang : languages) {
-            file = new File("data/lang/" + lang + "/NpcStringLocalisation.xml");
-            if (!file.isFile()) {
-                continue;
-            }
-
-            try {
-                document = factory.newDocumentBuilder().parse(file);
-                for (Node na = document.getFirstChild(); na != null; na = na.getNextSibling()) {
-                    if ("list".equals(na.getNodeName())) {
-                        for (Node nb = na.getFirstChild(); nb != null; nb = nb.getNextSibling()) {
-                            if ("localisation".equals(nb.getNodeName())) {
-                                nnmb = nb.getAttributes();
-                                node = nnmb.getNamedItem("id");
-                                if (node != null) {
-                                    nsId = getNpcStringId(Integer.parseInt(node.getNodeValue()));
-                                    if (nsId == null) {
-                                        log.warn("Unknown NSID '{}', lang '{}'.", node.getNodeValue(), lang);
-                                        continue;
-                                    }
-
-                                    node = nnmb.getNamedItem("translation");
-                                    if (node == null) {
-                                        log.warn("No text defined for NSID '{}', lang '{}'.", nsId, lang);
-                                        continue;
-                                    }
-
-                                    text = node.getNodeValue();
-                                    if (text.isEmpty() || (text.length() > 255)) {
-                                        log.warn(
-                                                "Invalid text defined for NSID '{}' (to long or empty), lang '{}'.",
-                                                nsId,
-                                                lang);
-                                        continue;
-                                    }
-
-                                    nsId.attachLocalizedText(lang, text);
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                log.error("Failed loading '{}'", file, e);
-            }
-
-            log.info("Loaded localisations for [{}].", lang);
-        }
-    }
-
     @Getter
     private final int id;
 
@@ -19705,11 +19622,9 @@ public class NpcStringId {
     private String name;
 
     private byte paramCount;
-    private NSLocalisation[] localisations;
 
     protected NpcStringId(int id) {
         this.id = id;
-        localisations = EMPTY_NSL_ARRAY;
     }
 
     public String getText() {
@@ -19739,51 +19654,8 @@ public class NpcStringId {
         paramCount = (byte) params;
     }
 
-    public NSLocalisation getLocalisation(String lang) {
-        if (localisations == null) {
-            return null;
-        }
-
-        NSLocalisation nsl;
-        for (int i = localisations.length; i-- > 0; ) {
-            nsl = localisations[i];
-            if (nsl.getLanguage().hashCode() == lang.hashCode()) {
-                return nsl;
-            }
-        }
-
-        return null;
-    }
-
-    public void attachLocalizedText(String lang, String text) {
-        final int length = this.localisations.length;
-        final NSLocalisation[] localisations = Arrays.copyOf(this.localisations, length + 1);
-        localisations[length] = new NSLocalisation(lang, text);
-        this.localisations = localisations;
-    }
-
-    public void removeAllLocalisations() {
-        localisations = EMPTY_NSL_ARRAY;
-    }
-
     @Override
     public String toString() {
         return "NS[" + getId() + ":" + getName() + "]";
-    }
-
-    public static class NSLocalisation {
-        @Getter
-        private final String language;
-
-        private final Builder builder;
-
-        public NSLocalisation(String lang, String text) {
-            language = lang;
-            builder = Builder.newBuilder(text);
-        }
-
-        public String getLocalisation(Object... params) {
-            return builder.toString(params);
-        }
     }
 }

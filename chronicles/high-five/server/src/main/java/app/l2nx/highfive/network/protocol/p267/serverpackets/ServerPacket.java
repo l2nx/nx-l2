@@ -85,16 +85,12 @@ public abstract class ServerPacket implements LegacyPacket {
     private volatile boolean broadcast;
     private ByteBuf broadcastFrame;
 
-    protected boolean receiverDependent() {
-        return false;
-    }
-
     /**
      * Serialized on the thread that sends it, the owner of the state it reads; {@code null} when nothing is to be sent.
      * A broadcast ({@link #sendTo}) serializes for its first recipient and hands every recipient {@link Frames#share}.
      */
     public ByteBuf serialize(GameClient client, ByteBufAllocator alloc) {
-        if (!broadcast || receiverDependent()) {
+        if (!broadcast) {
             return frame(client, alloc);
         }
         synchronized (this) {
@@ -117,7 +113,7 @@ public abstract class ServerPacket implements LegacyPacket {
     }
 
     /**
-     * The one way to send a packet to many: it is serialized once, unless it is {@link #receiverDependent}.
+     * The one way to send a packet to many: it is serialized once.
      *
      * @param receivers hands every receiver to the consumer it is given, such as {@code creature::forEachViewer}
      */
@@ -142,7 +138,7 @@ public abstract class ServerPacket implements LegacyPacket {
 
     /** Whether the packet is being sent to many who all get the same frame. */
     public final boolean shared() {
-        return broadcast && !receiverDependent();
+        return broadcast;
     }
 
     /** {@link #sendTo} for a list, which may hold {@code null}. */
