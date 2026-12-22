@@ -33,7 +33,9 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -428,6 +430,7 @@ public class SellBuffsManager implements IXmlReader {
         return sb.toString();
     }
 
+    /** Tells the player why not. */
     public boolean canStartSellBuffs(Player player) {
         if (player.isAlikeDead()) {
             player.sendMessage("You can't sell buffs in fake death!");
@@ -458,7 +461,23 @@ public class SellBuffsManager implements IXmlReader {
             return false;
         }
 
-        return true;
+        if (!player.getAccessLevel().allowTransaction()) {
+            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            return false;
+        }
+
+        if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(player)) {
+            player.sendMessage("You can't sell buffs in combat!");
+            return false;
+        }
+
+        if (player.isCastingNow()) {
+            player.sendMessage("You can't sell buffs while casting!");
+            return false;
+        }
+
+        // It is a private store too, and keeps the same distance to others.
+        return PrivateStores.mayOpen(player);
     }
 
     public static SellBuffsManager getInstance() {

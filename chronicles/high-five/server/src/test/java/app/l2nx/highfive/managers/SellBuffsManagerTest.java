@@ -8,16 +8,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,6 +86,78 @@ class SellBuffsManagerTest {
             });
 
             assertThat(actual).isTrue();
+        }
+    }
+
+    @Nested
+    class CanStartSellBuffs {
+        private final AttackStanceTaskManager stances = mock(AttackStanceTaskManager.class);
+        private final ClientPort port = mock(ClientPort.class);
+        private final AccessLevel access = mock(AccessLevel.class);
+        private MockedStatic<World> world;
+
+        @BeforeEach
+        void nothingIsInTheWay() {
+            final MockedStatic<OlympiadManager> olympiad = mockStatic(OlympiadManager.class);
+            statics.add(olympiad);
+            olympiad.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
+            final MockedStatic<AttackStanceTaskManager> fights = mockStatic(AttackStanceTaskManager.class);
+            statics.add(fights);
+            fights.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
+            world = mockStatic(World.class);
+            statics.add(world);
+            when(seller.isInsideZone(ZoneId.PEACE)).thenReturn(true);
+            when(seller.getPort()).thenReturn(port);
+            when(access.allowTransaction()).thenReturn(true);
+            when(seller.getAccessLevel()).thenReturn(access);
+        }
+
+        private boolean canStart() {
+            return WorldLoopExtension.callInPass(() -> manager.canStartSellBuffs(seller));
+        }
+
+        @Test
+        void canStartSellBuffs_shouldAllowIt_whereAPrivateStoreMayOpen() {
+            assertThat(canStart()).isTrue();
+        }
+
+        @Test
+        void canStartSellBuffs_shouldRefuse_tooCloseToANeighbour() {
+            world.when(() -> World.getFirstVisibleObject(any(), any(), any())).thenReturn(mock(Npc.class));
+
+            assertThat(canStart()).isFalse();
+            verify(port).emit(MessageShown.of(MessageKey.PRIVATE_STORE_NOT_HERE));
+        }
+
+        @Test
+        void canStartSellBuffs_shouldRefuse_inCombat() {
+            when(stances.hasAttackStanceTask(seller)).thenReturn(true);
+
+            assertThat(canStart()).isFalse();
+            verify(seller).sendMessage("You can't sell buffs in combat!");
+        }
+
+        @Test
+        void canStartSellBuffs_shouldRefuse_duringACast() {
+            when(seller.isCastingNow()).thenReturn(true);
+
+            assertThat(canStart()).isFalse();
+            verify(seller).sendMessage("You can't sell buffs while casting!");
+        }
+
+        @Test
+        void canStartSellBuffs_shouldRefuse_whomTheAccessLevelForbidsToTrade() {
+            when(access.allowTransaction()).thenReturn(false);
+
+            assertThat(canStart()).isFalse();
+            verify(seller).sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+        }
+
+        @Test
+        void canStartSellBuffs_shouldRefuse_outsideAPeaceZone() {
+            when(seller.isInsideZone(ZoneId.PEACE)).thenReturn(false);
+
+            assertThat(canStart()).isFalse();
         }
     }
 

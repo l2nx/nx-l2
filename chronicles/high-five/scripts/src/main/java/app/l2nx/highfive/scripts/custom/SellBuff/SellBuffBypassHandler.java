@@ -117,7 +117,12 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                         return false;
                     }
 
-                    SellBuffsManager.getInstance().startSellBuffs(player, title.toString());
+                    final SellBuffsManager manager = SellBuffsManager.getInstance();
+                    if (!manager.canStartSellBuffs(player)) {
+                        return false;
+                    }
+
+                    manager.startSellBuffs(player, title.toString());
                 }
                 break;
             }
