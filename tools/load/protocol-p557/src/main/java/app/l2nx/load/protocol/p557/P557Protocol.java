@@ -12,6 +12,7 @@ import app.l2nx.load.protocol.ClientSession;
 import app.l2nx.load.protocol.SessionListener;
 import app.l2nx.load.protocol.c621.C621Session;
 import app.l2nx.load.protocol.c621.C621Settings;
+import app.l2nx.load.protocol.c621.GameFrames;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.config.Transport;
 import app.l2nx.network.transport.ResolvedTransport;
@@ -72,11 +73,15 @@ public final class P557Protocol implements ClientProtocol {
         C621Session.checkIdentity(identity);
     }
 
-    /** {@code loop} must come from a group built on {@link #ioHandlerFactory()}. */
     @Override
     public ClientSession open(LoadBotIdentity identity, EventLoop loop, SessionListener listener) {
+        return open(loop, listener, GameFrames.NONE);
+    }
+
+    /** {@code loop} must come from a group built on {@link #ioHandlerFactory()}. */
+    public ClientSession open(EventLoop loop, SessionListener listener, GameFrames frames) {
         final C621Session session = new C621Session(
-                settings, transport, network, loop, listener, ticket -> new GameExchange(ticket, listener));
+                settings, transport, network, loop, listener, ticket -> new GameExchange(ticket, listener, frames));
         session.start();
         return session;
     }

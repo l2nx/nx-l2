@@ -11,6 +11,7 @@ import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.SelectCharacter;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.protocol.SessionListener;
+import app.l2nx.load.protocol.c621.GameFrames;
 import app.l2nx.load.protocol.c621.GameLink;
 import app.l2nx.load.protocol.c621.GameTicket;
 import app.l2nx.load.protocol.c621.ReadClock;
@@ -69,15 +70,17 @@ final class GameExchange extends ChannelInboundHandlerAdapter implements GameLin
     private final GameFrameCipher cipher = GameFrameCipher.client();
     private final GameTicket ticket;
     private final SessionListener listener;
+    private final GameFrames frames;
     private final ReadClock readClock;
     private Channel channel;
     private Phase phase = Phase.CONNECTING;
     private int characters;
     private boolean detached;
 
-    GameExchange(GameTicket ticket, SessionListener listener) {
+    GameExchange(GameTicket ticket, SessionListener listener, GameFrames frames) {
         this.ticket = ticket;
         this.listener = listener;
+        this.frames = frames;
         readClock = new ReadClock(System::nanoTime);
     }
 
@@ -159,6 +162,7 @@ final class GameExchange extends ChannelInboundHandlerAdapter implements GameLin
     }
 
     private void read(ByteBuf frame) {
+        frames.received(frame);
         final int start = frame.readerIndex();
         try {
             handle(frame.readUnsignedByte(), frame);
@@ -247,6 +251,7 @@ final class GameExchange extends ChannelInboundHandlerAdapter implements GameLin
     private void listed(SCharacterSelectionInfo list) {
         characters = list.slots().size();
         phase = Phase.CHARACTERS;
+        frames.opened(this::write);
         listener.stateChanged(LoadBotState.CHARACTER_SELECT);
     }
 

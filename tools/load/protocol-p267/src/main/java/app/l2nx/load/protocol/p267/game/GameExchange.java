@@ -14,6 +14,7 @@ import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.Entered;
 import app.l2nx.load.bot.observation.StatusChanged;
 import app.l2nx.load.protocol.SessionListener;
+import app.l2nx.load.protocol.c621.GameFrames;
 import app.l2nx.load.protocol.c621.GameLink;
 import app.l2nx.load.protocol.c621.GameTicket;
 import app.l2nx.load.protocol.c621.ReadClock;
