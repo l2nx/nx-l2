@@ -17,6 +17,7 @@ import app.l2nx.highfive.exchange.view.ExchangeOpened;
 import app.l2nx.highfive.exchange.view.ItemOffered;
 import app.l2nx.highfive.exchange.view.PartnerConfirmed;
 import app.l2nx.highfive.exchange.view.PartnerOfferedItem;
+import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
@@ -233,7 +234,7 @@ public class Exchanges implements PlayerLifecycle {
         return ExchangeOpened.Partner.builder()
                 .handle(partner.getObjectId())
                 .level(partner.getLevel())
-                .friend(player.isFriend(partner.getObjectId()))
+                .friend(FriendLists.isFriend(player, partner.getObjectId()))
                 .clanMate((player.getClanId() != 0) && (player.getClanId() == partner.getClanId()))
                 .ally((player.getAllyId() != 0) && (player.getAllyId() == partner.getAllyId()))
                 .build();

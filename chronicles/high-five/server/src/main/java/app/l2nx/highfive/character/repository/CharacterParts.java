@@ -145,7 +145,7 @@ public class CharacterParts {
                         CharacterContact::id,
                         () -> contacts.findAllByCharacterId(characterId)),
                 part(
-                        "character_relations",
+                        CharacterAggregate.RELATIONS,
                         relationRows(characterId, stored),
                         player::relationRows,
                         CharacterRelation::id,

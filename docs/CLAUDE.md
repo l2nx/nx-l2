@@ -39,3 +39,4 @@ The numbered specs above move there when a task touches their feature.
 | `combat-death` | What a death ends, where a dead character may get up, resurrection. The window that asks for the consent is `player-question`. | the same change |
 | `skill-cast` | Using a skill: start, launch, end and interruption of a main and a side cast, cooldowns. Whom a skill hits and what it does are not part of it. | the same change |
 | `player-question` | The yes-or-no window by which the server asks a player: which answer counts, for how long, for whom. What one player asks of another is `player-request`. | the same change |
+| `friend` | Two players who are friends: how it begins and ends, what each sees of the other, private messages. The invitation is `player-request`; the address book of the mail is not part of it. | [change nx-l2-friends](../openspec/changes/nx-l2-friends/proposal.md) |

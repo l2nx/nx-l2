@@ -30,6 +30,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -158,7 +159,7 @@ public class BlockList {
             return;
         }
 
-        if (listOwner.isFriend(targetId)) {
+        if (FriendLists.isFriend(listOwner, targetId)) {
             listOwner.tell(MessageKey.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
             return;
         }

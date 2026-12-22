@@ -5,12 +5,9 @@
 package app.l2nx.highfive.scripts.handlers.bypass.communityboard;
 
 import static app.l2nx.highfive.scripts.handlers.bypass.communityboard.BoardPackets.page;
-import static app.l2nx.highfive.scripts.handlers.bypass.communityboard.BoardPackets.sent;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
@@ -18,38 +15,32 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
+import app.l2nx.highfive.friend.FriendLists;
+import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.html.ClientCommand;
 import app.l2nx.highfive.html.ClientCommand.OpenBoard;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.character.CharacterRepository;
-import app.l2nx.highfive.repository.social.CharacterRelationRepository;
-import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
@@ -79,11 +70,12 @@ class FriendsBoardTest {
     private static final int CAROL = 268_300_003;
 
     private final Player player = mock(Player.class, CALLS_REAL_METHODS);
-    private final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
+    private final Friendships friendships = mock(Friendships.class);
+    private final List<Integer> ended = new ArrayList<>();
     private final CharInfoTable names = mock(CharInfoTable.class);
     private final FriendsBoard board = new FriendsBoard();
     private MockedStatic<CharInfoTable> namesInstance;
-    private MockedStatic<PlayerPersistenceManager> persistenceInstance;
+    private MockedStatic<Friendships> friendshipsInstance;
     private File datapackRoot;
     private boolean boardEnabled;
 
@@ -93,17 +85,14 @@ class FriendsBoardTest {
         // The tests run in the datapack folder, the way the server reads its html.
         ServerConfig.DATAPACK_ROOT = new File(".").getCanonicalFile();
 
-        install("friendList", new IntLinkedOpenHashSet());
         install("blockList", new BlockList(player));
         doReturn(OWNER).when(player).getObjectId();
         doReturn(false).when(player).isGM();
 
-        new CharacterRelationsManager(
-                mock(CharacterRelationRepository.class),
-                mock(CharacterRepository.class),
-                mock(BackgroundQueries.class));
-        persistenceInstance = mockStatic(PlayerPersistenceManager.class);
-        persistenceInstance.when(PlayerPersistenceManager::getInstance).thenReturn(persistence);
+        when(friendships.isEnding(any(), anyInt())).thenAnswer(call -> ended.contains(call.<Integer>getArgument(1)));
+        doAnswer(call -> ended.add(call.getArgument(1))).when(friendships).end(any(), anyInt());
+        friendshipsInstance = mockStatic(Friendships.class);
+        friendshipsInstance.when(Friendships::getInstance).thenReturn(friendships);
         namesInstance = mockStatic(CharInfoTable.class);
         namesInstance.when(CharInfoTable::getInstance).thenReturn(names);
         when(names.getNameById(anyInt())).thenAnswer(invocation -> "Player" + invocation.getArgument(0));
@@ -112,7 +101,7 @@ class FriendsBoardTest {
     @AfterEach
     void tearDown() {
         namesInstance.close();
-        persistenceInstance.close();
+        friendshipsInstance.close();
         ServerConfig.DATAPACK_ROOT = datapackRoot;
     }
 
@@ -214,20 +203,9 @@ class FriendsBoardTest {
         @Test
         void onCommand_shouldEndThePickedFriendshipOnBothSides() {
             addFriends(ALICE, BOB);
-            final Player alice = inWorld(ALICE);
-
             final String actual = command("_frienddelete_" + ALICE);
 
-            assertThat(friends()).containsExactly(BOB);
-            assertThat(sent(player))
-                    .filteredOn(FriendPacket.class::isInstance)
-                    .extracting("action", "objid")
-                    .containsExactly(tuple(false, ALICE));
-            verify(alice).removeFriend(OWNER);
-            assertThat(sent(alice))
-                    .filteredOn(FriendPacket.class::isInstance)
-                    .extracting("action", "objid")
-                    .containsExactly(tuple(false, OWNER));
+            assertThat(ended).containsExactly(ALICE);
             assertThat(actual).contains(link(BOB, "_friendlist_" + BOB)).doesNotContain("Player" + ALICE);
         }
 
@@ -237,8 +215,7 @@ class FriendsBoardTest {
 
             command("_frienddelete_" + CAROL);
 
-            assertThat(friends()).containsExactly(ALICE);
-            verify(persistence, never()).applyToCharacter(anyInt(), any(), any());
+            assertThat(ended).isEmpty();
         }
     }
 
@@ -262,11 +239,7 @@ class FriendsBoardTest {
 
             final String actual = command("_frienddeleteall_");
 
-            assertThat(friends()).isEmpty();
-            assertThat(sent(player))
-                    .filteredOn(FriendPacket.class::isInstance)
-                    .extracting("action", "objid")
-                    .containsExactly(tuple(false, ALICE), tuple(false, BOB));
+            assertThat(ended).containsExactly(ALICE, BOB);
             assertThat(actual).doesNotContain("Player" + ALICE, "Player" + BOB);
         }
     }
@@ -419,7 +392,13 @@ class FriendsBoardTest {
     }
 
     private void addFriends(int... friends) {
-        WorldLoopExtension.runInPass(() -> IntStream.of(friends).forEach(player::addFriend));
+        WorldLoopExtension.runInPass(() -> IntStream.of(friends).forEach(friend -> befriend(player, friend)));
+    }
+
+    private static void befriend(Player owner, int friend) {
+        final List<Integer> friends = new ArrayList<>(FriendLists.of(owner));
+        friends.add(friend);
+        FriendLists.restore(owner, friends);
     }
 
     private void block(Integer... targets) {
@@ -427,23 +406,12 @@ class FriendsBoardTest {
     }
 
     private List<Integer> friends() {
-        return WorldLoopExtension.callInPass(() -> List.copyOf(player.getFriendList()));
+        return WorldLoopExtension.callInPass(() -> List.copyOf(FriendLists.of(player)));
     }
 
     private List<Integer> blocked() {
         return WorldLoopExtension.callInPass(
                 () -> List.copyOf(player.getBlockList().handles()));
-    }
-
-    private Player inWorld(int friendId) {
-        final Player friend = mock(Player.class);
-        doAnswer(invocation -> {
-                    invocation.<Consumer<Player>>getArgument(1).accept(friend);
-                    return null;
-                })
-                .when(persistence)
-                .applyToCharacter(eq(friendId), any(), any());
-        return friend;
     }
 
     private static String link(int characterId, String bypass) {

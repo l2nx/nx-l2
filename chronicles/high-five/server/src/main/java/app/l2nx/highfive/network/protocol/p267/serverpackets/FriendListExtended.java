@@ -23,75 +23,28 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.sql.CharInfoTable;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.friend.view.FriendView;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
+/** The friends to choose from when a mail is written. */
+@RequiredArgsConstructor
 public class FriendListExtended extends ServerPacket {
-    private final List<FriendInfo> info;
-
-    private static class FriendInfo {
-        int objId;
-        String name;
-        boolean online;
-        int classid;
-        int level;
-
-        public FriendInfo(int objId, String name, boolean online, int classid, int level) {
-            this.objId = objId;
-            this.name = name;
-            this.online = online;
-            this.classid = classid;
-            this.level = level;
-        }
-    }
-
-    /** @param stored the rows of the friends by handle, taken for a friend not in the world */
-    public FriendListExtended(Player player, Map<Integer, CharacterSummaryRow> stored) {
-        final Set<Integer> friends = player.getFriendList();
-        info = new ArrayList<>(friends.size());
-        for (int objId : friends) {
-            final String name = CharInfoTable.getInstance().getNameById(objId);
-            final Player player1 = World.getPlayer(objId);
-            boolean online = false;
-            int classid = 0;
-            int level = 0;
-            if (player1 == null) {
-                final CharacterSummaryRow friend = stored.get(objId);
-                if (friend != null) {
-                    info.add(new FriendInfo(objId, friend.name(), false, friend.classId(), friend.level()));
-                }
-                continue;
-            }
-
-            if (player1.isOnline()) {
-                online = true;
-            }
-
-            classid = player1.getPlayerClass().getId();
-            level = player1.getLevel();
-            info.add(new FriendInfo(objId, name, online, classid, level));
-        }
-    }
+    private final List<FriendView> friends;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.FRIEND_LIST.writeId(this, buffer);
-        buffer.writeInt(this.info.size());
-        for (FriendInfo info : this.info) {
-            buffer.writeInt(info.objId);
-            buffer.writeString(info.name);
-            buffer.writeInt(info.online);
-            buffer.writeInt(info.online ? info.objId : 0);
-            buffer.writeInt(info.classid);
-            buffer.writeInt(info.level);
+        buffer.writeInt(friends.size());
+        for (FriendView friend : friends) {
+            buffer.writeInt(friend.handle());
+            buffer.writeString(friend.name());
+            buffer.writeInt(friend.online());
+            buffer.writeInt(friend.online() ? friend.handle() : 0);
+            buffer.writeInt(friend.classId());
+            buffer.writeInt(friend.level());
         }
     }
 }

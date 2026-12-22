@@ -26,7 +26,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -60,7 +59,6 @@ class RequestBlockTest {
 
     @BeforeEach
     void setUp() {
-        install("friendList", new IntLinkedOpenHashSet());
         install("blockList", new BlockList(player));
         doReturn(OWNER).when(player).getObjectId();
         doReturn(null).when(player).getName();

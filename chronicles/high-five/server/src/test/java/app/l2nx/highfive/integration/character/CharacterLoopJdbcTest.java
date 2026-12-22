@@ -29,11 +29,14 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.friend.FriendLists;
+import app.l2nx.highfive.friend.Friendships;
+import app.l2nx.highfive.friend.view.FriendView;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mail.WorldMailItemsAccess;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -42,13 +45,11 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendListExtended;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
-import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.Shortcut;
@@ -58,11 +59,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -84,7 +86,7 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
                 Named.of("macro", CharacterLoopJdbcTest::registerMacro),
                 Named.of("quest progress", CharacterLoopJdbcTest::progressQuest),
                 Named.of("class switch", CharacterLoopJdbcTest::switchClass),
-                Named.of("friend add", CharacterLoopJdbcTest::addFriend),
+                Named.of("friend add", CharacterLoopJdbcTest::offlineFriend),
                 Named.of("friend delete (offline friend)", CharacterLoopJdbcTest::deleteOfflineFriend),
                 Named.of("friend list", CharacterLoopJdbcTest::listFriends),
                 Named.of("block list", CharacterLoopJdbcTest::blockAndUnblock),
@@ -220,18 +222,9 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
         });
     }
 
-    private void addFriend(Player player) {
-        final Player friend = login(storedCharacter());
-        WorldLoopExtension.runInPass(
-                () -> CharacterRelationsManager.getInstance().addFriendship(player, friend));
-        WorldLoopExtension.settle(executor);
-        logout(friend);
-    }
-
     private void deleteOfflineFriend(Player player) {
         final Player friend = offlineFriend(player);
-        WorldLoopExtension.runInPass(() ->
-                CharacterRelationsManager.getInstance().removeFriendship(player, friend.getObjectId(), notified -> {}));
+        WorldLoopExtension.runInPass(() -> Friendships.getInstance().end(player, friend.getObjectId()));
         WorldLoopExtension.settle(executor);
 
         assertThat(relations(WorldLoopExtension.callInPass(friend::getCharacterId)))
@@ -239,20 +232,163 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
                 .isZero();
     }
 
+    @Test
+    void deletedCharacter_shouldLeaveTheFriendsOfWhoIsInTheWorld() {
+        final Player player = login(storedCharacter());
+        final Player friend = offlineFriend(player);
+        final List<Boolean> deleted = new ArrayList<>();
+
+        WorldLoopExtension.runInPass(
+                () -> PlayerPersistenceManager.getInstance().deleteCharacter(friend.getObjectId(), deleted::add));
+        WorldLoopExtension.settle(executor);
+
+        assertThat(deleted).containsExactly(true);
+        assertThat(WorldLoopExtension.callInPass(() -> FriendLists.of(player))).isEmpty();
+        logout(player);
+        assertThat(relations(WorldLoopExtension.callInPass(player::getCharacterId)))
+                .isZero();
+    }
+
+    @Nested
+    class AKillBetweenTwoWrites {
+        /** After each write the server could die: what the database holds then is what both have after the start. */
+        private void writeOneByOne(UUID player, UUID friend) {
+            for (int pass = 0; pass < 20; pass++) {
+                WorldLoopExtension.runInPass(() -> {});
+                while (!executor.isEmpty()) {
+                    executor.poll().run();
+                    assertThat(isStored(player, friend))
+                            .as("both sides or none")
+                            .isEqualTo(isStored(friend, player));
+                }
+            }
+        }
+
+        private static boolean isStored(UUID player, UUID friend) {
+            return JDBC.sql("""
+                    SELECT EXISTS (SELECT 1 FROM character_relations
+                    WHERE character_id = ? AND target_character_id = ? AND relation = 'FRIEND')\
+                    """)
+                    .param(player)
+                    .param(friend)
+                    .query(Boolean.class)
+                    .single();
+        }
+
+        @Test
+        void friendship_shouldBeginAndEndForBoth_whenBothAreInTheWorld() {
+            final Player player = login(storedCharacter());
+            final Player friend = login(storedCharacter());
+            final UUID playerId = WorldLoopExtension.callInPass(player::getCharacterId);
+            final UUID friendId = WorldLoopExtension.callInPass(friend::getCharacterId);
+
+            WorldLoopExtension.runInPass(() -> Friendships.getInstance().begin(player, friend));
+            writeOneByOne(playerId, friendId);
+            assertThat(isStored(playerId, friendId)).isTrue();
+
+            WorldLoopExtension.runInPass(() -> Friendships.getInstance().end(player, friend.getObjectId()));
+            writeOneByOne(playerId, friendId);
+            assertThat(isStored(playerId, friendId)).isFalse();
+        }
+
+        @Test
+        void friendship_shouldEndForBoth_whenTheFriendIsNotInTheWorld() {
+            final Player player = login(storedCharacter());
+            final Player friend = offlineFriend(player);
+            final UUID playerId = WorldLoopExtension.callInPass(player::getCharacterId);
+            final UUID friendId = WorldLoopExtension.callInPass(friend::getCharacterId);
+            assertThat(isStored(playerId, friendId)).isTrue();
+
+            WorldLoopExtension.runInPass(() -> Friendships.getInstance().end(player, friend.getObjectId()));
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> WorldPartition.inFlightAggregates().isInFlight(friendId)))
+                    .as("the friend waits with entering")
+                    .isTrue();
+            writeOneByOne(playerId, friendId);
+
+            assertThat(isStored(playerId, friendId)).isFalse();
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> WorldPartition.inFlightAggregates().isInFlight(friendId)))
+                    .isFalse();
+        }
+
+        // The rows were deleted beside the saves of the two, which would take the new friendship for stored.
+        @Test
+        void friendship_shouldBeginForBoth_rightAfterItHasEnded() {
+            final Player player = login(storedCharacter());
+            final Player friend = login(storedCharacter());
+            final UUID playerId = WorldLoopExtension.callInPass(player::getCharacterId);
+            final UUID friendId = WorldLoopExtension.callInPass(friend::getCharacterId);
+            WorldLoopExtension.runInPass(() -> Friendships.getInstance().begin(player, friend));
+            WorldLoopExtension.settle(executor);
+            WorldLoopExtension.runInPass(() -> Friendships.getInstance().end(player, friend.getObjectId()));
+            writeOneByOne(playerId, friendId);
+            assertThat(isStored(playerId, friendId)).isFalse();
+
+            WorldLoopExtension.runInPass(() -> Friendships.getInstance().begin(player, friend));
+            writeOneByOne(playerId, friendId);
+
+            assertThat(isStored(playerId, friendId)).isTrue();
+            assertThat(isStored(friendId, playerId)).isTrue();
+        }
+
+        // Each end waits for the one before, which holds the player, and no longer.
+        @Test
+        void friendships_shouldAllEnd_withoutAPause() {
+            final Player player = login(storedCharacter());
+            final List<Player> friends =
+                    IntStream.range(0, 3).mapToObj(_ -> offlineFriend(player)).toList();
+
+            WorldLoopExtension.runInPass(
+                    () -> friends.forEach(friend -> Friendships.getInstance().end(player, friend.getObjectId())));
+            WorldLoopExtension.settle(executor);
+
+            assertThat(WorldLoopExtension.callInPass(() -> FriendLists.of(player)))
+                    .isEmpty();
+            assertThat(relations(WorldLoopExtension.callInPass(player::getCharacterId)))
+                    .isZero();
+        }
+
+        // The player leaves and the friend enters while the end is on its way.
+        @Test
+        void friendship_shouldEndForBoth_whenTheFriendIsLoadedOnly_andThePlayerLeaves() {
+            final Player player = login(storedCharacter());
+            final Player friend = login(storedCharacter());
+            final UUID playerId = WorldLoopExtension.callInPass(player::getCharacterId);
+            final UUID friendId = WorldLoopExtension.callInPass(friend::getCharacterId);
+            WorldLoopExtension.runInPass(() -> Friendships.getInstance().begin(player, friend));
+            WorldLoopExtension.settle(executor);
+            assertThat(isStored(playerId, friendId)).isTrue();
+
+            WorldLoopExtension.runInPass(() -> {
+                Friendships.getInstance().end(player, friend.getObjectId());
+                Friendships.getInstance().end(player, friend.getObjectId());
+                Disconnection.of(player).storeAndDelete();
+            });
+            writeOneByOne(playerId, friendId);
+            WorldLoopExtension.settle(executor);
+
+            assertThat(isStored(playerId, friendId)).isFalse();
+            assertThat(WorldLoopExtension.callInPass(() -> FriendLists.of(friend)))
+                    .isEmpty();
+            logout(friend);
+            assertThat(isStored(friendId, playerId)).isFalse();
+        }
+    }
+
     private void listFriends(Player player) {
         final Player friend = offlineFriend(player);
         final int friendHandle = WorldLoopExtension.callInPass(friend::getObjectId);
-        final List<Map<Integer, CharacterSummaryRow>> answers = new ArrayList<>();
-        WorldLoopExtension.runInPass(() -> CharacterRelationsManager.getInstance()
-                .findSummaries(player.getFriendList(), stored -> {
-                    new FriendListExtended(player, stored);
-                    answers.add(stored);
-                }));
+        final List<List<FriendView>> answers = new ArrayList<>();
+        WorldLoopExtension.runInPass(() -> Friendships.getInstance().read(player, answers::add));
         WorldLoopExtension.settle(executor);
 
         assertThat(answers)
                 .singleElement()
-                .satisfies(stored -> assertThat(stored).containsOnlyKeys(friendHandle));
+                .satisfies(friends -> assertThat(friends).singleElement().satisfies(view -> {
+                    assertThat(view.handle()).isEqualTo(friendHandle);
+                    assertThat(view.level()).isPositive();
+                }));
     }
 
     private void blockAndUnblock(Player player) {
@@ -268,8 +404,7 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
 
     private Player offlineFriend(Player player) {
         final Player friend = login(storedCharacter());
-        WorldLoopExtension.runInPass(
-                () -> CharacterRelationsManager.getInstance().addFriendship(player, friend));
+        WorldLoopExtension.runInPass(() -> Friendships.getInstance().begin(player, friend));
         WorldLoopExtension.settle(executor);
         logout(friend);
         return friend;
