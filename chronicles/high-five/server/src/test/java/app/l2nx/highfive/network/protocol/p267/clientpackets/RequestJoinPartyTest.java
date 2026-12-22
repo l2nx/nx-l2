@@ -5,11 +5,14 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
@@ -64,6 +67,20 @@ class RequestJoinPartyTest {
         });
 
         assertThat(actual).isEqualTo(PartyDistributionType.BY_TURN);
+    }
+
+    /** Everybody in the party of a duelist fights, and a duelist cannot be killed. */
+    @Test
+    void run_shouldLetNobodyJoin_whenThePartyWaitsForADuel() {
+        when(invited.getActiveRequester(RequestKind.PARTY)).thenReturn(leader);
+
+        WorldLoopExtension.runInPass(() -> {
+            Duels.agree(leader);
+            accept();
+        });
+
+        verify(leader, never()).setParty(any());
+        verify(invited, never()).joinParty(any());
     }
 
     private void invite(PartyDistributionType asked) {

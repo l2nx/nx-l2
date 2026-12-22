@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.duel.DuelRefusal;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
@@ -26,6 +27,8 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Format:(ch) ddd
@@ -55,19 +58,13 @@ public class RequestDuelAnswerStart extends ClientPacket {
             return;
         }
 
-        if (response == 1) {
-            SystemMessage msg1 = null;
-            SystemMessage msg2 = null;
-            if (Duels.isInDuel(requestor)) {
-                msg1 = new SystemMessage(SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_ALREADY_ENGAGED_IN_A_DUEL);
-                msg1.addString(requestor.getName());
-                player.sendPacket(msg1);
-                return;
-            } else if (Duels.isInDuel(player) || (partyDuel && !leadTwoParties(requestor, player))) {
-                player.sendPacket(SystemMessageId.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
-                return;
-            }
-
+        final SystemMessage refusal = response == 1 ? refusalOf(requestor, player, partyDuel) : null;
+        if (refusal != null) {
+            player.sendPacket(refusal);
+            requestor.sendPacket(refusal);
+        } else if (response == 1) {
+            final SystemMessage msg1;
+            final SystemMessage msg2;
             if (partyDuel) {
                 msg1 = new SystemMessage(
                         SystemMessageId
@@ -111,6 +108,29 @@ public class RequestDuelAnswerStart extends ClientPacket {
 
         player.setActiveRequester(null);
         requestor.onTransactionResponse();
+    }
+
+    /**
+     * The challenge was checked when it was made; a fight or a store may have begun since.
+     *
+     * @return {@code null} when the duel can start
+     */
+    private static SystemMessage refusalOf(Player requestor, Player player, boolean partyDuel) {
+        if (partyDuel && !leadTwoParties(requestor, player)) {
+            return new SystemMessage(SystemMessageId.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
+        }
+
+        final List<Player> duelists = new ArrayList<>();
+        for (Player side : List.of(requestor, player)) {
+            duelists.addAll(partyDuel ? side.getParty().getMembers() : List.of(side));
+        }
+        for (Player duelist : duelists) {
+            final DuelRefusal refusal = Duels.refusalOf(duelist);
+            if (refusal != null) {
+                return new SystemMessage(RequestDuelStart.messageOf(refusal)).addPcName(duelist);
+            }
+        }
+        return null;
     }
 
     /** A party may have changed since the challenge. */
