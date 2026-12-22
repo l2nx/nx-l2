@@ -941,6 +941,22 @@ class WriteBehindTest {
                     .satisfies(rows -> assertThat(rows).containsExactlyInAnyOrder(FIRST, SECOND, UNHELD));
         }
 
+        /** A logout that fails must not keep the others who wait for the same save. */
+        @Test
+        void save_shouldAnswerEveryoneWhoWaitsForTheGroup_whenOneOfThemThrows() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            writeBehind.save(FIRST, CommitMode.SYNCHRONOUS, _ -> {
+                throw new IllegalStateException("a logout failed");
+            });
+            writeBehind.save(SECOND, CommitMode.SYNCHRONOUS, outcomes::add);
+            runPass();
+            runWrites();
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+        }
+
         @Test
         void link_shouldLetGoOfEveryMember_whenWaitingWorkLinksOneOfThemAfterTheFailure() {
             registerChanged(FIRST);
