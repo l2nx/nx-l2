@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.request;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
@@ -11,7 +12,12 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.util.PacketLimit;
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import java.time.Duration;
 import org.springframework.stereotype.Component;
 
@@ -19,40 +25,48 @@ import org.springframework.stereotype.Component;
 @Component
 public class PlayerRequests implements PlayerLifecycle {
     private static final ComponentKey<OpenRequest> OPEN_REQUEST = ComponentKey.of(OpenRequest.class);
+    private static final ComponentKey<Declined> DECLINED = ComponentKey.of(Declined.class);
     private static final Duration TIME_TO_ANSWER = Duration.ofSeconds(15);
-
-    /**
-     * For a request that has to ask for more before it is sent. Tells the asking player why not. Who is on the block list
-     * of the other one is turned away first, so that they cannot keep them busy.
-     */
-    public static boolean mayAsk(Player asking, Player asked) {
-        final MessageShown refusal;
-        if (BlockList.isBlocked(asked, asking)) {
-            refusal = MessageShown.builder(MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST)
-                    .text(asked.getName())
-                    .build();
-        } else if (isOpen(asking)) {
-            refusal = MessageShown.of(MessageKey.WAITING_FOR_ANOTHER_REPLY);
-        } else if (isOpen(asked)) {
-            refusal = MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER)
-                    .text(asked.getName())
-                    .build();
-        } else {
-            return true;
-        }
-        asking.tell(refusal);
-        return false;
-    }
+    private static final Duration REST_AFTER_A_REFUSAL = Duration.ofSeconds(10);
 
     /** @return {@code false} when it is not possible now; the asking player knows why */
     public static boolean ask(Player asking, Player asked, PlayerRequest request) {
-        if (!mayAsk(asking, asked)) {
+        final ViewEvent refusal = refusal(asking, asked);
+        if (refusal != null) {
+            asking.tell(refusal);
             return false;
         }
-        final long expiresAt = GameTime.ticks() + (TIME_TO_ANSWER.toSeconds() * GameTime.TICKS_PER_SECOND);
+        // Last: it counts the questions that are really asked.
+        if (!asking.getClient().getFloodProtectors().admits(PacketLimit.QUESTION)) {
+            asking.tell(ServerText.ASKING_TOO_FAST);
+            return false;
+        }
+        final long expiresAt = in(TIME_TO_ANSWER);
         OPEN_REQUEST.attach(asking, new OpenRequest(asked.getObjectId(), false, request, expiresAt));
         OPEN_REQUEST.attach(asked, new OpenRequest(asking.getObjectId(), true, request, expiresAt));
         return true;
+    }
+
+    /** Who is on the block list of the other one is turned away first, so that they cannot keep them busy. */
+    private static ViewEvent refusal(Player asking, Player asked) {
+        if (BlockList.isBlocked(asked, asking)) {
+            return MessageShown.builder(MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST)
+                    .text(asked.getName())
+                    .build();
+        }
+        if (hasJustDeclined(asked, asking)) {
+            return ServerTextShown.builder(ServerText.DECLINED_JUST_NOW)
+                    .text(asked.getName())
+                    .build();
+        }
+        if (isOpen(asking)) {
+            return MessageShown.of(MessageKey.WAITING_FOR_ANOTHER_REPLY);
+        }
+        return isOpen(asked)
+                ? MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER)
+                        .text(asked.getName())
+                        .build()
+                : null;
     }
 
     /** Has asked another player for something, or is asked, whatever it is. */
@@ -61,17 +75,21 @@ public class PlayerRequests implements PlayerLifecycle {
     }
 
     /**
-     * The asked player answers, whatever the answer is: both are free again.
+     * The asked player answers, whatever the answer is: both are free again. Who was declined cannot ask this player again
+     * at once, for whatever it is.
      *
      * @return {@code null} when nobody asks for this, or the answer comes too late
      */
-    public static <R extends PlayerRequest> ReceivedRequest<R> take(Player asked, Class<R> kind) {
+    public static <R extends PlayerRequest> ReceivedRequest<R> take(Player asked, Class<R> kind, boolean accepted) {
         final OpenRequest open = openOf(asked);
         if ((open == null) || !open.answers() || !kind.isInstance(open.request())) {
             return null;
         }
         final Player asking = World.getPlayer(open.partner());
         end(asked);
+        if (!accepted) {
+            decline(asked, open.partner());
+        }
         return asking == null ? null : new ReceivedRequest<>(asking, kind.cast(open.request()));
     }
 
@@ -94,6 +112,25 @@ public class PlayerRequests implements PlayerLifecycle {
         }
     }
 
+    private static void decline(Player asked, int asking) {
+        Declined declined = DECLINED.get(asked);
+        if (declined == null) {
+            declined = new Declined(new Int2LongOpenHashMap());
+            DECLINED.attach(asked, declined);
+        }
+        declined.until().values().removeIf((long until) -> until <= GameTime.ticks());
+        declined.until().put(asking, in(REST_AFTER_A_REFUSAL));
+    }
+
+    private static boolean hasJustDeclined(Player asked, Player asking) {
+        final Declined declined = DECLINED.get(asked);
+        return (declined != null) && (declined.until().get(asking.getObjectId()) > GameTime.ticks());
+    }
+
+    private static long in(Duration time) {
+        return GameTime.ticks() + (time.toSeconds() * GameTime.TICKS_PER_SECOND);
+    }
+
     private static OpenRequest openOf(Player player) {
         final OpenRequest open = OPEN_REQUEST.get(player);
         return (open != null) && (open.expiresAt() > GameTime.ticks()) ? open : null;
@@ -105,4 +142,7 @@ public class PlayerRequests implements PlayerLifecycle {
      * @param expiresAt in ticks of the game time
      */
     private record OpenRequest(int partner, boolean answers, PlayerRequest request, long expiresAt) {}
+
+    /** @param until in ticks of the game time, by the handle of the player who was declined */
+    private record Declined(Int2LongMap until) {}
 }

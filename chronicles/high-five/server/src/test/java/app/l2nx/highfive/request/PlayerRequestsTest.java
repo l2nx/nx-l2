@@ -5,12 +5,20 @@
 package app.l2nx.highfive.request;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
@@ -56,7 +64,7 @@ class PlayerRequestsTest {
         assertThat(busy()).containsExactly(true, true, false);
 
         final ReceivedRequest<Dance> actual =
-                WorldLoopExtension.callInPass(() -> PlayerRequests.take(bob, Dance.class));
+                WorldLoopExtension.callInPass(() -> PlayerRequests.take(bob, Dance.class, true));
 
         assertThat(actual).isEqualTo(new ReceivedRequest<>(ann, new Dance()));
         assertThat(busy()).containsExactly(false, false, false);
@@ -66,8 +74,8 @@ class PlayerRequestsTest {
     void answer_shouldTakeNothing_whenItIsForAnotherRequest_orFromTheOneWhoAsked() {
         asks(ann, bob);
 
-        final List<Object> actual = WorldLoopExtension.callInPass(
-                () -> Arrays.asList(PlayerRequests.take(bob, Song.class), PlayerRequests.take(ann, Dance.class)));
+        final List<Object> actual = WorldLoopExtension.callInPass(() ->
+                Arrays.asList(PlayerRequests.take(bob, Song.class, true), PlayerRequests.take(ann, Dance.class, true)));
 
         assertThat(actual).containsOnlyNulls();
         assertThat(busy()).containsExactly(true, true, false);
@@ -81,7 +89,7 @@ class PlayerRequestsTest {
         WorldLoopExtension.passAfter(Duration.ofSeconds(2));
 
         assertThat(busy()).containsExactly(false, false, false);
-        assertThat(WorldLoopExtension.callInPass(() -> PlayerRequests.take(bob, Dance.class)))
+        assertThat(WorldLoopExtension.callInPass(() -> PlayerRequests.take(bob, Dance.class, true)))
                 .isNull();
     }
 
@@ -119,5 +127,59 @@ class PlayerRequestsTest {
                 .tell(MessageShown.builder(MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST)
                         .text("Bob")
                         .build());
+    }
+
+    @Test
+    void whoWasDeclined_shouldNotAskTheSamePlayerAgainAtOnce() {
+        asks(ann, bob);
+        WorldLoopExtension.runInPass(() -> PlayerRequests.take(bob, Dance.class, false));
+
+        assertThat(asks(ann, bob)).isFalse();
+        verify(ann)
+                .tell(ServerTextShown.builder(ServerText.DECLINED_JUST_NOW)
+                        .text("Bob")
+                        .build());
+        assertThat(busy()).containsExactly(false, false, false);
+
+        assertThat(WorldLoopExtension.callInPass(() -> PlayerRequests.ask(ann, bob, new Song())))
+                .as("for something else")
+                .isFalse();
+
+        WorldLoopExtension.passAfter(Duration.ofSeconds(11));
+        assertThat(asks(ann, bob)).isTrue();
+    }
+
+    @Test
+    void whoWasAccepted_shouldAskTheSamePlayerAgainAtOnce() {
+        asks(ann, bob);
+        WorldLoopExtension.runInPass(() -> PlayerRequests.take(bob, Dance.class, true));
+
+        assertThat(asks(ann, bob)).isTrue();
+    }
+
+    @Test
+    void whoWasDeclined_shouldAskAnotherOne_andBeAskedByTheSamePlayer() {
+        asks(ann, bob);
+        WorldLoopExtension.runInPass(() -> PlayerRequests.take(bob, Dance.class, false));
+
+        assertThat(asks(ann, cid)).isTrue();
+        WorldLoopExtension.runInPass(() -> PlayerRequests.take(cid, Dance.class, true));
+        assertThat(asks(bob, ann)).isTrue();
+    }
+
+    @Test
+    void ask_shouldOpenNoMoreQuestionsThanTheLimitAdmits_andCountOnlyThose() {
+        final FloodProtectors limits = mock(FloodProtectors.class);
+        final GameClient client = ann.getClient();
+        when(client.getFloodProtectors()).thenReturn(limits);
+        when(limits.admits(PacketLimit.QUESTION)).thenReturn(true, false);
+
+        assertThat(asks(ann, bob)).isTrue();
+        assertThat(asks(ann, cid)).isFalse();
+        WorldLoopExtension.runInPass(() -> PlayerRequests.take(bob, Dance.class, true));
+        assertThat(asks(ann, cid)).isFalse();
+
+        verify(limits, times(2)).admits(PacketLimit.QUESTION);
+        verify(ann).tell(ServerText.ASKING_TOO_FAST);
     }
 }

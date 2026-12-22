@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.RequestingPlayers;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -110,6 +111,7 @@ class RequestDuelAnswerStartTest {
     }
 
     private void accept(boolean partyDuel, int answered) {
+        RequestingPlayers.asksWithoutALimit(challenger);
         when(challenged.getBlockList()).thenReturn(new BlockList(challenged));
         WorldLoopExtension.runInPass(() -> {
             World.addObject(challenger);

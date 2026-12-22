@@ -31,7 +31,8 @@ class AnswerPartyInvitationHandler implements ContextCommandHandler<Player, Answ
 
     @Override
     public void handle(Player invited, AnswerPartyInvitation command) {
-        final ReceivedRequest<PartyInvitation> received = PlayerRequests.take(invited, PartyInvitation.class);
+        final ReceivedRequest<PartyInvitation> received =
+                PlayerRequests.take(invited, PartyInvitation.class, command.answer() == PartyAnswer.ACCEPTED);
         if (received == null) {
             return;
         }

@@ -47,7 +47,7 @@ public class RequestExAcceptJoinMPCC extends ClientPacket {
         final Player player = getPlayer();
         if (player != null) {
             final ReceivedRequest<CommandChannelInvitation> received =
-                    PlayerRequests.take(player, CommandChannelInvitation.class);
+                    PlayerRequests.take(player, CommandChannelInvitation.class, response == 1);
             MessageShownBuilder sm;
             if (received == null) {
                 return;

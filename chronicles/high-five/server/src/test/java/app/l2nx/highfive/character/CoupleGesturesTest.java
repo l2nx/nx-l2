@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.ai.NextAction;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.character.view.CoupleGestureAsked;
 import app.l2nx.highfive.entity.actor.Player;
@@ -22,13 +23,10 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.view.Turned;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.RequestingPlayers;
-import app.l2nx.highfive.util.FloodProtectors;
-import app.l2nx.highfive.util.PacketLimit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +36,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -71,11 +70,6 @@ class CoupleGesturesTest {
         final PlayerAI ai = mock(PlayerAI.class);
         when(ai.getIntention()).thenReturn(Intention.IDLE);
         when(player.getAI()).thenReturn(ai);
-        final FloodProtectors limits = mock(FloodProtectors.class);
-        when(limits.admits(PacketLimit.QUESTION)).thenReturn(true);
-        final GameClient client = mock(GameClient.class);
-        when(client.getFloodProtectors()).thenReturn(limits);
-        when(player.getClient()).thenReturn(client);
         return player;
     }
 
@@ -136,6 +130,24 @@ class CoupleGesturesTest {
                         .build());
     }
 
+    // Or both would wait for an answer to a question nobody has seen.
+    @Test
+    void ask_shouldKeepNobodyBusy_untilTheWalkingPlayerArrives() {
+        when(alice.isMoving()).thenReturn(true);
+
+        asks();
+
+        assertThat(isBusy(alice) || isBusy(bob)).isFalse();
+        verify(bob, never()).tell(any(CoupleGestureAsked.class));
+
+        final ArgumentCaptor<NextAction> later = ArgumentCaptor.forClass(NextAction.class);
+        verify(alice.getAI()).setNextAction(later.capture());
+        WorldLoopExtension.runInPass(() -> later.getValue().doAction());
+
+        verify(bob).tell(new CoupleGestureAsked(alice.getObjectId(), HIGH_FIVE));
+        assertThat(isBusy(alice) && isBusy(bob)).isTrue();
+    }
+
     @Test
     void answer_shouldTurnBothAndShowTheGesture() {
         asks();
@@ -158,6 +170,9 @@ class CoupleGesturesTest {
 
         verify(alice).tell(MessageKey.THE_COUPLE_ACTION_WAS_DENIED);
         assertThat(isBusy(alice) || isBusy(bob)).isFalse();
+
+        asks();
+        assertThat(isBusy(bob)).as("asked again at once").isFalse();
     }
 
     @Test

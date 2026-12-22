@@ -36,6 +36,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.request.RequestingPlayers;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import io.netty.buffer.ByteBuf;
@@ -95,6 +96,7 @@ class ClanRightsTest {
         when(member.getClanId()).thenReturn(CLAN);
         when(member.getAllyId()).thenReturn(CLAN);
         when(member.getName()).thenReturn("Alice");
+        RequestingPlayers.asksWithoutALimit(member);
         when(target.getName()).thenReturn("Bob");
         when(target.getLevel()).thenReturn(85);
         when(target.getClan()).thenReturn(enemy);

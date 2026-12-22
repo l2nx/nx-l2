@@ -10,7 +10,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
@@ -27,13 +26,10 @@ import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.RequestingPlayers;
 import app.l2nx.highfive.session.GameContexts;
-import app.l2nx.highfive.util.FloodProtectors;
-import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -59,7 +55,6 @@ class ExchangeRequestTest {
     private final RequestingPlayers players = new RequestingPlayers();
     private final Player asking = player("Asking", shownToAsking);
     private final Player asked = player("Asked", shownToAsked);
-    private final FloodProtectors limits = mock(FloodProtectors.class);
     private final MockedStatic<ExchangeRefusals> refusals = mockStatic(ExchangeRefusals.class);
     private final MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
 
@@ -81,10 +76,6 @@ class ExchangeRequestTest {
 
     @BeforeEach
     void nothingStandsAgainstIt() {
-        final GameClient client = mock(GameClient.class);
-        when(asking.getClient()).thenReturn(client);
-        when(client.getFloodProtectors()).thenReturn(limits);
-        when(limits.admits(PacketLimit.QUESTION)).thenReturn(true);
         refusals.when(() -> ExchangeRefusals.about(any(), any())).thenCallRealMethod();
     }
 
@@ -153,7 +144,7 @@ class ExchangeRequestTest {
         }
 
         @Test
-        void ask_shouldBeRefused_andNotCountForTheLimit_whileTheOtherIsBusy() {
+        void ask_shouldBeRefused_whileTheOtherIsBusy() {
             final Player other = players.enter("Other");
             WorldLoopExtension.runInPass(() -> PlayerRequests.ask(other, asked, new FriendInvitation()));
 
@@ -166,7 +157,6 @@ class ExchangeRequestTest {
                                     new MessageParam.Text("Asked")),
                             ActionCancelled.INSTANCE);
             assertThat(shownToAsked).isEmpty();
-            verify(limits, never()).admits(any());
         }
 
         @Test
@@ -176,18 +166,6 @@ class ExchangeRequestTest {
             ask();
 
             assertRefusedWith(ServerTextShown.of(ServerText.TRADE_PARTNER_REFUSES_TRADES));
-        }
-
-        @Test
-        void ask_shouldOpenNoMoreQuestionsThanTheLimitAdmits() {
-            when(limits.admits(PacketLimit.QUESTION)).thenReturn(true, true, true, false);
-
-            for (int i = 0; i < 10; i++) {
-                ask();
-                answer(false);
-            }
-
-            assertThat(shownToAsked).filteredOn(ExchangeAsked.class::isInstance).hasSize(3);
         }
     }
 
@@ -214,6 +192,9 @@ class ExchangeRequestTest {
             exchanges.verify(() -> Exchanges.open(any(), any()), never());
             assertThat(shownToAsking).containsExactly(about(MessageKey.C1_HAS_DENIED_YOUR_REQUEST_TO_TRADE, "Asked"));
             assertThat(shownToAsked).isEmpty();
+
+            ask(asked.getObjectId());
+            assertThat(isAsked()).as("asked again at once").isFalse();
         }
 
         @Test

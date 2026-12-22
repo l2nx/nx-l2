@@ -19,8 +19,8 @@ public enum PacketLimit {
     /** A step on the deck of a boat or an airship. */
     DECK(20, 10, 1),
     TITLE(5, 1, 1),
-    /** Opens a window in front of another player. */
-    QUESTION(3, 1, 3),
+    /** Opens a window in front of another player: a leader can invite a whole party one after another. */
+    QUESTION(8, 1, 3),
     /** A line of the general, shout and trade chat, or to a whole side of a territory war. */
     CHAT(5, 2, 1),
     /** A whisper or a line to a party or a clan; the 12 commands of a macro may all be lines. */

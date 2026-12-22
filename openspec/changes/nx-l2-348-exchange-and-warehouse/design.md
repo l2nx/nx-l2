@@ -14,7 +14,7 @@
 4. **`exchange` asks `trade` whether a store is open, never the other way round.** Rejected: a store that ends the exchange itself, which would make the two slices know each other.
 5. **A fight does not end an exchange.** The combat stance lasts 15 seconds after each hit, so a party that hunts could hardly exchange anything. The client has a text that refuses a private
    store in a fight and none for an exchange. Death and distance end it anyway.
-6. **The limit of requests is `PacketLimit.QUESTION`,** made for windows that open in front of another player: three at once, then one in 3 seconds.
+6. **The limit of requests is the one of every request between players:** change `nx-l2-player-requests`.
 
 | Commands                                                                                   | View events                                                                                                  |
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |

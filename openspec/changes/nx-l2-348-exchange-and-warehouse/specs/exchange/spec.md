@@ -16,15 +16,6 @@ refuses exchanges or has blocked the asking one is not asked.
 - **WHEN** a character asks for an exchange, opens a private store, and the other one accepts
 - **THEN** no exchange opens, and the one who accepted is told
 
-### Requirement: Requests are limited
-
-The server SHALL let one client ask for an exchange three times at once and then once in 3 seconds. This limit is shared with the other questions that open a window in front of another player.
-
-#### Scenario: A client that keeps asking
-
-- **WHEN** a client asks the same player ten times within a second and is refused each time
-- **THEN** the player sees three requests
-
 ### Requirement: What is confirmed cannot be changed
 
 Once one of the two has confirmed, the server SHALL refuse every further item of either side. Whoever wants something else cancels and starts again.

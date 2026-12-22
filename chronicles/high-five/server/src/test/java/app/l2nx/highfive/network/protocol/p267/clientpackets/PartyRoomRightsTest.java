@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.request.RequestingPlayers;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -176,6 +177,7 @@ class PartyRoomRightsTest {
         final Player player = WorldTestObjects.player(objectId);
         when(player.getBlockList()).thenReturn(new BlockList(player));
         when(player.getName()).thenReturn(name);
+        RequestingPlayers.asksWithoutALimit(player);
         return player;
     }
 

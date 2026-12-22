@@ -29,6 +29,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.RequestingPlayers;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.AfterEach;
@@ -68,6 +69,7 @@ class RequestAnswerFriendInviteTest {
         world.when(() -> World.getPlayer(REQUESTOR)).thenReturn(requestor);
         when(player.getBlockList()).thenReturn(new BlockList(player));
         when(requestor.getBlockList()).thenReturn(new BlockList(requestor));
+        RequestingPlayers.asksWithoutALimit(requestor);
         WorldLoopExtension.runInPass(() -> PlayerRequests.ask(requestor, player, new FriendInvitation()));
         names = mockStatic(CharInfoTable.class);
         names.when(CharInfoTable::getInstance).thenReturn(mock(CharInfoTable.class));

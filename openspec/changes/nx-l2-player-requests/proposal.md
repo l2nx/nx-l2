@@ -11,6 +11,8 @@
 
 - All requests are kept by the slice `request`. `Player` loses four fields and eight methods, `RequestPartner` and `RequestKind` are gone.
 - An open request keeps nobody from anything but another request.
+- One limit holds for all requests: eight at once, then one in 3 seconds. Friend, duel, clan, alliance, matching room and command channel had none.
+- Who was declined cannot ask the same player again for 10 seconds.
 - An answer obeys the rules of the request. A couple gesture asks only about the distance again: it is shown and changes nothing.
 - The recipe book opens at any time but during a cast: crafting asks for itself.
 - Who asks for an exchange while one of the two is busy reads the same messages as for every other request.

@@ -48,7 +48,8 @@ public class AnswerJoinPartyRoom extends ClientPacket {
             return;
         }
 
-        final ReceivedRequest<PartyRoomInvitation> received = PlayerRequests.take(player, PartyRoomInvitation.class);
+        final ReceivedRequest<PartyRoomInvitation> received =
+                PlayerRequests.take(player, PartyRoomInvitation.class, answer == 1);
         if (received == null) {
             player.tell(MessageKey.PLAYER_NOT_ONLINE);
             return;

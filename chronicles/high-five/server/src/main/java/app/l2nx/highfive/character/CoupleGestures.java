@@ -9,10 +9,10 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.NextAction;
 import app.l2nx.highfive.character.view.CoupleGestureAsked;
 import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.view.Turned;
@@ -22,7 +22,6 @@ import app.l2nx.highfive.request.ReceivedRequest;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.LocationUtil;
-import app.l2nx.highfive.util.PacketLimit;
 
 /** Two players make a gesture together when the other one agrees. */
 public final class CoupleGestures {
@@ -36,44 +35,60 @@ public final class CoupleGestures {
             player.tell(MessageKey.INVALID_TARGET);
             return;
         }
-        if (!isInReach(player, partner)) {
-            player.tell(
-                    MessageKey.THE_REQUEST_CANNOT_BE_COMPLETED_BECAUSE_THE_TARGET_DOES_NOT_MEET_LOCATION_REQUIREMENTS);
+        if (!mayAsk(player, partner)) {
             return;
         }
-        if (Angling.isFishing(player)) {
-            player.tell(MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
-            return;
-        }
-        if (isUnfit(player, player) || isUnfit(partner, player)) {
-            return;
-        }
-        if (player.isAllSkillsDisabled() || partner.isAllSkillsDisabled()) {
-            player.tell(MessageKey.THE_COUPLE_ACTION_WAS_CANCELLED);
-            return;
-        }
-        // Last: it counts the questions that are really asked.
-        if (!player.getClient().getFloodProtectors().admits(PacketLimit.QUESTION)) {
-            player.tell(ServerText.DOING_THAT_TOO_FAST);
-            return;
-        }
-        if (!PlayerRequests.ask(player, partner, new CoupleGestureRequest(gesture))) {
-            return;
-        }
-        player.tell(about(MessageKey.YOU_HAVE_REQUESTED_A_COUPLE_ACTION_WITH_C1, partner));
-        final Runnable question = () -> partner.tell(new CoupleGestureAsked(player.getObjectId(), gesture));
-        if ((player.getAI().getIntention() != Intention.IDLE)
-                || (partner.getAI().getIntention() != Intention.IDLE)) {
-            player.getAI().setNextAction(new NextAction(Action.ARRIVED, Intention.MOVE_TO, question::run));
+        // Who walks or casts comes to an end with it first, and may never get there: nobody is asked before.
+        if (player.isMoving()) {
+            player.getAI()
+                    .setNextAction(new NextAction(
+                            Action.ARRIVED, Intention.MOVE_TO, () -> askLater(player, partner, gesture)));
         } else if (player.isCastingNow() || player.isCastingSimultaneouslyNow()) {
-            player.getAI().setNextAction(new NextAction(Action.FINISH_CASTING, Intention.CAST, question::run));
+            player.getAI()
+                    .setNextAction(new NextAction(
+                            Action.FINISH_CASTING, Intention.CAST, () -> askLater(player, partner, gesture)));
         } else {
-            question.run();
+            put(player, partner, gesture);
         }
     }
 
+    private static void askLater(Player player, Player partner, int gesture) {
+        if ((World.getPlayer(partner.getObjectId()) == partner) && mayAsk(player, partner)) {
+            put(player, partner, gesture);
+        }
+    }
+
+    private static void put(Player player, Player partner, int gesture) {
+        if (PlayerRequests.ask(player, partner, new CoupleGestureRequest(gesture))) {
+            player.tell(about(MessageKey.YOU_HAVE_REQUESTED_A_COUPLE_ACTION_WITH_C1, partner));
+            partner.tell(new CoupleGestureAsked(player.getObjectId(), gesture));
+        }
+    }
+
+    /** Tells the asking player why not. */
+    private static boolean mayAsk(Player player, Player partner) {
+        if (!isInReach(player, partner)) {
+            player.tell(
+                    MessageKey.THE_REQUEST_CANNOT_BE_COMPLETED_BECAUSE_THE_TARGET_DOES_NOT_MEET_LOCATION_REQUIREMENTS);
+            return false;
+        }
+        if (Angling.isFishing(player)) {
+            player.tell(MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
+            return false;
+        }
+        if (isUnfit(player, player) || isUnfit(partner, player)) {
+            return false;
+        }
+        if (player.isAllSkillsDisabled() || partner.isAllSkillsDisabled()) {
+            player.tell(MessageKey.THE_COUPLE_ACTION_WAS_CANCELLED);
+            return false;
+        }
+        return true;
+    }
+
     public static void answer(Player asked, CoupleAnswer answer) {
-        final ReceivedRequest<CoupleGestureRequest> received = PlayerRequests.take(asked, CoupleGestureRequest.class);
+        final ReceivedRequest<CoupleGestureRequest> received =
+                PlayerRequests.take(asked, CoupleGestureRequest.class, answer == CoupleAnswer.ACCEPTED);
         if (received == null) {
             return;
         }
