@@ -449,7 +449,7 @@ public class Clan {
             }
 
             if (getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) {
-                SiegeManager.getInstance().removeSiegeSkills(exLeader);
+                SiegeManager.getInstance().removeSiegeSkills(exLeader, getCastleId() > 0);
             }
         }
 
@@ -477,6 +477,12 @@ public class Clan {
         }
 
         newLeader.broadcastUserInfo();
+    }
+
+    /** @return {@code null} when the leader is not in the world, and for a clan restored without its leader */
+    public Player getLeaderPlayer() {
+        WorldPartition.assertOwner();
+        return leader == null ? null : leader.getPlayer();
     }
 
     /**
@@ -532,10 +538,15 @@ public class Clan {
         }
 
         forgetMember(exMember);
+        takeFrom(exMember, joinPenaltyEndsAt);
+    }
+
+    /** What the character has from the clan, after {@link #forgetMember}. */
+    public void takeFrom(ClanMember exMember, long joinPenaltyEndsAt) {
+        WorldPartition.assertOwner();
+        final int objectId = exMember.getObjectId();
         final long penaltyEndsAt = exMember.getPledgeType() == SUBUNIT_ACADEMY ? 0 : joinPenaltyEndsAt;
-        final long createPenaltyEndsAt = getLeaderId() == objectId
-                ? ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_CREATE_DAYS)
-                : 0;
+        final long createPenaltyEndsAt = exMember == leader ? foundingPenaltyFromNow() : 0;
         ClanTable.getInstance()
                 .removeMember(
                         objectId,
@@ -548,6 +559,13 @@ public class Clan {
     public void forgetMember(ClanMember exMember) {
         WorldPartition.assertOwner();
         members.remove(exMember.getObjectId());
+        final Player player = exMember.getPlayer();
+        if (player != null) {
+            player.setClan(null);
+            if (exMember == leader) {
+                player.setClanCreateExpiryTime(foundingPenaltyFromNow());
+            }
+        }
 
         // Back in the clan one day, they would become the leader without being named again.
         if (newLeaderId == exMember.getObjectId()) {
@@ -578,11 +596,14 @@ public class Clan {
         }
     }
 
+    private static long foundingPenaltyFromNow() {
+        return ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_CREATE_DAYS);
+    }
+
     private void leftWhileOnline(Player player, int pledgeType, long joinPenaltyEndsAt) {
-        if (player.isClanLeader()) {
-            SiegeManager.getInstance().removeSiegeSkills(player);
-            player.setClanCreateExpiryTime(
-                    ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_CREATE_DAYS));
+        if (player.getObjectId() == getLeaderId()) {
+            SiegeManager.getInstance().removeSiegeSkills(player, getCastleId() > 0);
+            player.setClanCreateExpiryTime(foundingPenaltyFromNow());
         }
 
         removeSkillEffects(player, pledgeType);
@@ -601,15 +622,19 @@ public class Clan {
             }
         }
 
+        // In another one already, when this clan was dissolved with many members.
+        final Clan next = player.getClan() == this ? null : player.getClan();
+        if (next == null) {
+            player.setClan(null);
+            player.tell(new ClanClosed());
+        } else {
+            next.addSkillEffects(player);
+        }
         player.sendSkillList();
-        player.setClan(null);
-
         player.setClanJoinExpiryTime(joinPenaltyEndsAt);
         // Of the items the clan, its residences and the social class allowed.
         player.checkItemRestriction();
         player.broadcastUserInfo();
-
-        player.tell(new ClanClosed());
     }
 
     /** A read-only snapshot in member order; {@link #getClanMember(int)} and the counts copy nothing. */
@@ -2006,7 +2031,7 @@ public class Clan {
                 leader.tell(
                         MessageKey.NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION_POINTS);
             } else if (level < 5) {
-                SiegeManager.getInstance().removeSiegeSkills(leader);
+                SiegeManager.getInstance().removeSiegeSkills(leader, getCastleId() > 0);
             }
         }
 

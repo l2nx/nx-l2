@@ -431,7 +431,7 @@ public class Castle extends AbstractResidence {
                 }
 
                 try {
-                    final Player oldleader = oldOwner.getLeader().getPlayer();
+                    final Player oldleader = oldOwner.getLeaderPlayer();
                     if ((oldleader != null) && (oldleader.getMountType() == MountType.WYVERN)) {
                         oldleader.dismount();
                     }

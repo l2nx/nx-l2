@@ -44,3 +44,26 @@ The server SHALL show the members their clan and tell them when it or a member c
 
 - **WHEN** the reputation of a clan changes a hundred times in one pass of the world
 - **THEN** each member in the game is told once, with the last value
+
+### Requirement: A dissolved clan has no members at once
+
+A clan that is dissolved SHALL lose all its members in one moment, so that nobody begins anything in its name any more. Nobody gets a penalty for it but the leader, who may not found a clan for the configured number of days.
+
+#### Scenario: A member acts while the clan is dissolved
+
+- **WHEN** a former member invites, declares war, registers for a siege or stores an item for the clan before its rows are deleted
+- **THEN** they are treated as a player without a clan, and nothing is stored
+
+### Requirement: Dissolving a clan does not stop the world
+
+What the members lose with a dissolved clan, skills and the items it allowed, SHALL be worked off within the budget of the mass work. After that its residences are free and the items of its warehouse are destroyed, which nobody gets; its row goes last.
+
+#### Scenario: Many clans at once
+
+- **WHEN** the time of several clans has run out while the server was down
+- **THEN** all of them are dissolved, and no pass of the world takes longer than its budget
+
+#### Scenario: Killed in the middle
+
+- **WHEN** the server dies after some of the members were stored without the clan
+- **THEN** the clan is still to be dissolved after the start, and is

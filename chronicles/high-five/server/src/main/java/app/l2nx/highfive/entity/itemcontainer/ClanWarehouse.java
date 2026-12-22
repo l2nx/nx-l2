@@ -52,7 +52,7 @@ public class ClanWarehouse extends Warehouse {
     @Override
     public Player getOwner() {
         WorldPartition.assertOwner();
-        return clan.getLeader().getPlayer();
+        return clan.getLeaderPlayer();
     }
 
     @Override
