@@ -1,0 +1,90 @@
+# Rewriting a script for the script API
+
+How to move one quest, boss, instanced zone or event from `Quest` and its subclasses to `Script`. The design and its reasons are in
+[spec 015](../specs/015-script-api.md); read §3 once before the first script. Models to copy from, in
+`chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts`:
+
+| Script | Shows |
+| --- | --- |
+| `quests/Q00003_WillTheSealBeBroken` | a short quest: start, talks, kills |
+| `quests/Q00230_TestOfTheSummoner` | a long quest: equal parts as a table, state and timers of an NPC |
+| `instances/MithrilMine` | an instanced zone that belongs to a quest |
+| `events/MasterOfEnchanting` | a shop and an event with a period |
+| `ai/bosses/Antharas` | an epic boss: phases, scene, restart |
+
+## 1. Order of work
+
+1. **Record the old quest** before you touch it, and keep the folder:
+   `./gradlew :chronicles:high-five:boot:recordQuests "-Pquest.names=Q00010_.*"`, result in `chronicles/high-five/boot/build/quest-records`.
+2. **Write down what the quest is,** not what the code does: who gives it, its steps in words, what each step needs, what it pays. The
+   steps become named constants.
+3. **Write the new class** over the old file, same name, same package. Remove it from `QuestMasterHandler`, and its `main`.
+4. **Play the same cases:** the same command with `"-Pquest.plans=<the kept folder>"`, then compare the two folders with `diff`.
+5. **Explain each difference** in one line: was, is, reason. A difference without a reason is a mistake.
+6. **Test what the record does not see** (§4), break the script once to see the test fail.
+
+**Record a whole batch in one run,** before the first rewrite and after the last: `"-Pquest.names=(Q00010|Q00011|Q00012)_.*"`. A run costs about
+two minutes for the build and the start of the server, and then about 100 to 150 cases a second: half a minute for a short quest (2,800 cases),
+three to four minutes for a long one (23,000). One run per quest would pay the two minutes twice for each.
+
+## 2. Old and new
+
+| Old | New |
+| --- | --- |
+| `addStartNpc`, race and level in `onTalk`, `startQuest` in `onEvent` | `quest.start(npc).requires(condition, refusalPage).offer(page).accept(page)` |
+| pages between the offer and the answer | `.pages(...)` between `offer` and `accept` |
+| `case "30141-05.html": htmltext = event` | `quest.link(npc, "30141-05.html").atStep(...).open()` |
+| `switch` over the state and `isCond` in `onTalk` | one `quest.talk(npc).atStep(...)` for each step, with `.open(page)` or `.run(this::...)` |
+| `getNoQuestMsg`, `getAlreadyCompletedMsg` | nothing: the scope answers |
+| `setCond(2, true)`, `exitQuest(false, true)` | `progress().advanceTo(STEP)`, `progress().finish()` |
+| `memoState` that moves with the step | the step |
+| other `memoState`, `getInt("ex")` | `QuestCounter`, read with `progress().get(...)` |
+| `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`; for the killer `.byKiller()`, for all `.byEveryMember()` |
+| `giveItemRandomly(player, npc, item, n, limit, 1, true)` | `items.collect(player, npc, item, n, limit)` |
+| `takeItems(player, id, -1)` | `items.takeAll(player, id)` |
+| count, then take, then give | `items.exchange(player, cost, goods)`, which says whether it was paid |
+| `giveAdena(.., true)`, `addExpAndSp` | `quests.rewardAdena`, `quests.rewardExperience` |
+| `startQuestTimer("NAME", ms, npc, player)` and its `case` | `timers.with(npc, player).after(Duration, code)`, or `every` |
+| `cancelQuestTimer` by name | keep the `TimerScope` of the phase, `cancelAll()` |
+| `scriptValue`, `NpcVariables`, a map by NPC | `ScriptState<T>`, a small class with named fields |
+| `getVariables().getLong(...)` of the player | `CharacterValue` |
+| fields and `static` fields of one fight | one object for the fight, made at its begin |
+| `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.define(...)`; its handlers run only inside |
+| `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
+| `broadcastPacket(new PlaySound(...))` | `scenes.in(zone).sound(...)` |
+| code in `onActivate` | `on.whenLoaded(this::...)` |
+
+## 3. Mistakes made with the first five
+
+- **The step went back.** A task that can be repeated ran after the last step and set an earlier one. Before `advanceTo`, ask whether the
+  player can be further already, and let what they hold decide the reward.
+- **A value with the wrong meaning.** An old call with ten numbers was read by position. Read the constructor, not the call.
+- **A name that lies.** The skills "regeneration" of Antharas slow its recovery down. Look at the data before you describe a change.
+- **`>` for a price.** The old code often asks for one adena more than the price; `exchange` takes the price.
+- **An event object in a timer.** Take the NPC and the player out of it first: `final Player player = talk.player();`.
+- **A world object in a state class.** Keep `getObjectId()`; a test refuses the object.
+- **`.htm` or `.html`.** The ending chooses the window: `.htm` is the quest window. Keep the names of the pages.
+- **A change of the game hidden in the rewrite.** If the old behaviour is a bug, keep it in the rewrite and fix it in a commit of its own.
+
+## 4. What the record does not see
+
+The record plays talks, links and kills. Everything else needs a test with `ScriptPlay` (`server`, test fixtures):
+
+| Part | Test |
+| --- | --- |
+| hits | `play.attack(player, npc, bySummon)` |
+| casts, aggro range, end of a way | `ScriptPlay` cannot play them yet: add the method with the first test that needs it |
+| timers | `play.pass(Duration)`: what runs, and nothing after the owner is gone |
+| state of an NPC | a second NPC of the kind and a respawn begin fresh |
+| boss | entry, begin, idle, death, restart in each status |
+| instanced zone | entry, each stage, the end, a kill outside |
+| shop or event outside a quest | price, one adena less, a second click, outside the period |
+
+`Bag` stands for the items of the one player of a test.
+
+## 5. When the API lacks something
+
+Do not work around it in the script. A comment that explains why the script does something odd marks the place where the API is wrong.
+Ask in [#384](https://github.com/l2nx/nx-l2/issues/384) with the old code and the place; a new method comes with the first script that needs
+it. Known to be missing: a chance below 1 in `items.collect`, input typed into a link, repeatable and daily quests, saved timers, hooks for spawn, zones, sight of a creature
+and sight of a skill, links on a page without an NPC.

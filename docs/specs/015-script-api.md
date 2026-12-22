@@ -621,6 +621,8 @@ login), a converted quest is represented by an empty one of its number and name;
 4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
    `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
 
+**How a conversion is done** step by step: [runbook](../runbooks/script-conversion.md).
+
 **How a conversion is checked.** Before a script is converted, its answers are recorded, and the new version must give the
 same record. Each difference is a line in the commit: a bug that was fixed, or a mistake.
 
