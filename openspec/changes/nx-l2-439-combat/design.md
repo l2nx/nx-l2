@@ -23,6 +23,7 @@ No class over 600 lines.
 4. **`Casts.start` answers why not,** `null` when it has begun, like `ItemTransfers`. `Attacks.start` does not yet: no mind asks, a blow that cannot begin is simply wanted again. Today a refused cast is silent and a monster loses its turn. The reasons are divided by what a mind does next: another
    skill (`NOT_READY`, `NO_MP`, `MUTED`, `OTHER`), no skill now (`DISABLED`, `BUSY`), come closer (`TOO_FAR`, `CANNOT_SEE`), another target (`BAD_TARGET`). `FINISHED` comes when the caster can act again, after the cool time, as
    today. By then it may have died or begun another cast, so whoever listens asks first.
+    As built, `Attacks.start` answers nothing and `Casts.start` whether it has begun: nobody chooses by the reason yet. The reasons come with the first mind that does.
 5. **`CreatureDied` is published right after the creature is marked dead,** no longer after the last step, and `skill` ends the cast on it. So the cast is over before items drop and effects are taken, and a creature whose AI
    was detached is covered too. Its three listeners of today (fishing, Kratei's Cube, Underground Coliseum) take nothing from the later steps. An exception of a listener cuts off neither the others nor the steps that now come after it: `DomainEventMulticaster` holds it already. Rejected: through the AI, which may be detached; a second event for the
    beginning of a death, as nobody needs the end.
@@ -39,6 +40,12 @@ No class over 600 lines.
     without reputation, a boss in prison). `Cooldowns.end` takes away both, for a monster too: one word, one meaning. A change of class ends both before the skills of the new class come, so what these are held back by
     stays. Neither is seen by a player today: the skills of a clan are all passive, the skills of the bosses that use `end` have no cooldown. An item is known by its id, since its handle passes to another one minutes
     after it is used up.
+13. **What the end of a cast tells, and when.** At once: the cast is off the creature, its timer cancelled, the viewers told. The mind learns of it in the same step when a timer has ended the cast, for nobody is thinking then,
+    and as the next task of the loop when the cast ended inside its own start or was broken off. A monster whose cast is broken off is not told: it thinks by its own time, so a stunned one looks for no new target. A
+    skill that has hit counts as finished even when it broke its own gesture off, like a teleport: its scripts and the queued skill go on. One intention to cast begins one cast, or the end of a swing between the two would repeat it. The mind is not told when the next cast has
+    begun or is about to; a press that was refused does not count. An error in a step of a cast ends it, or the creature would cast for ever. A held gesture (an escape) turns the skills off and gives them back at its end,
+    whatever ends it; a cast gives back nothing, so who has lost a duel stays frozen.
+14. **A skill that waits for the end of a swing is a cast already,** without a gesture: a second press is queued, and what breaks a cast breaks it too. Until now it could not be broken off and began after a stun.
 
 ## Events and commands
 

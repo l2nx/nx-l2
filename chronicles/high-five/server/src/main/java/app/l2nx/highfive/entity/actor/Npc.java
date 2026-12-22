@@ -1323,7 +1323,8 @@ public class Npc extends Creature {
     }
 
     @Override
-    protected void notifyQuestEventSkillFinished(Skill skill, WorldObject target) {
+    public void tellScriptsOfTheSkill(Skill skill, WorldObject target) {
+        WorldPartition.assertOwner();
         if ((target != null)
                 && target.isPlayable()
                 && EventDispatcher.getInstance().hasListener(EventType.ON_NPC_SKILL_FINISHED, this)) {
