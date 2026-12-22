@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The target of the load scenario load-boss, in the middle of its ring (docs/specs/009-load-harness.md §5.2). -->
+<list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="load_boss">
+		<npc id="99000" x="149498" y="46045" z="-3400" heading="0" respawnDelay="60" /> <!-- boss-npc.xml -->
+	</spawn>
+</list>
