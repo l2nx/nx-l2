@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
+import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -55,6 +56,6 @@ public class ConditionPlayerPledgeClass extends Condition {
             return false;
         }
 
-        return isClanLeader || (player.getPledgeClass() >= pledgeClass);
+        return isClanLeader || (SocialClasses.of(player) >= pledgeClass);
     }
 }

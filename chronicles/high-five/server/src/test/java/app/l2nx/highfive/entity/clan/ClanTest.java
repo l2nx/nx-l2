@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -83,6 +84,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
@@ -625,7 +627,7 @@ class ClanTest {
         }
 
         @Test
-        void removeClanMember_shouldTakeTheSkillsOfTheOwnSubunit_fromALeavingPlayer() {
+        void removeClanMember_shouldTakeSubunitSkillsAndForbiddenItems_fromALeavingPlayer() {
             final Clan restored = restoredClan(stored(10)
                     .subPledges(List.of(SubPledgeRow.builder()
                             .id(new SubPledgeRow.Key(registry.idOf(RESTORED_ID), Clan.SUBUNIT_ROYAL1))
@@ -653,6 +655,9 @@ class ClanTest {
             });
 
             verify(leaving).removeSkill(ofTheSubunit, false);
+            final InOrder order = inOrder(leaving);
+            order.verify(leaving).setClan(null);
+            order.verify(leaving).checkItemRestriction();
         }
     }
 

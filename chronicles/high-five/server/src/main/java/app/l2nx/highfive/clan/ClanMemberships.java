@@ -9,11 +9,14 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.clan.ClanPrivileges;
 
-/** What a player is in their clan. Kept by the {@link ClanMember}, who stays in the clan while the player is offline. */
+/**
+ * What a player is in their clan. The values live in the {@link ClanMember}, which stays in the clan while the player is
+ * offline.
+ */
 public final class ClanMemberships {
     private ClanMemberships() {}
 
-    /** @return {@code null} without a clan */
+    /** @return {@code null} for a player who is in no clan */
     public static ClanMember memberOf(Player player) {
         final Clan clan = player.getClan();
         return clan == null ? null : clan.getClanMember(player.getObjectId());
@@ -31,7 +34,7 @@ public final class ClanMemberships {
         return member == null ? 0 : member.getPowerGrade();
     }
 
-    /** Those of the rank, all for the leader, none without a clan. */
+    /** The rights the player's rank has; the leader has all, a player without a clan none. */
     public static ClanPrivileges privilegesOf(Player player) {
         final ClanMember member = memberOf(player);
         return member == null ? ClanPrivileges.NONE : member.getPrivileges();

@@ -93,8 +93,7 @@ class ClanMemberTest {
                     Named.of("getPledgeType", ClanMember::getPledgeType),
                     Named.of("setPowerGrade", m -> m.setPowerGrade(1)),
                     Named.of("setApprenticeAndSponsor", m -> m.setApprenticeAndSponsor(0, 0)),
-                    Named.of("getApprenticeOrSponsorName", ClanMember::getApprenticeOrSponsorName),
-                    Named.of("calculatePledgeClass (static)", _ -> ClanMember.calculatePledgeClass(null)));
+                    Named.of("getApprenticeOrSponsorName", ClanMember::getApprenticeOrSponsorName));
         }
     }
 

@@ -419,7 +419,6 @@ public class ClanTable {
         clan.setLeader(leader);
         leader.setPlayer(player);
         player.setClan(clan);
-        player.setPledgeClass(ClanMember.calculatePledgeClass(player));
 
         clans.put(clan.getId(), clan);
         WorldPartition.writeBehind()

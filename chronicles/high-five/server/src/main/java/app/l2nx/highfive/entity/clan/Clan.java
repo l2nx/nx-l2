@@ -32,6 +32,7 @@ import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -455,13 +456,11 @@ public class Clan {
     }
 
     private void lostLeadership(Player exLeader) {
-        exLeader.setPledgeClass(ClanMember.calculatePledgeClass(exLeader));
         exLeader.broadcastUserInfo();
         exLeader.checkItemRestriction();
     }
 
     private void tookLeadership(Player newLeader) {
-        newLeader.setPledgeClass(ClanMember.calculatePledgeClass(newLeader));
         if (getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) {
             SiegeManager.getInstance().addSiegeSkills(newLeader);
         }
@@ -492,7 +491,6 @@ public class Clan {
         addClanMember(member);
 
         player.setClan(this);
-        player.setPledgeClass(ClanMember.calculatePledgeClass(player));
         member.setPlayer(player);
         player.sendPacket(new PledgeShowMemberListUpdate(player));
         player.sendPacket(new PledgeSkillList(this));
@@ -589,7 +587,8 @@ public class Clan {
         player.setClan(null);
 
         player.setClanJoinExpiryTime(joinPenaltyEndsAt);
-        player.setPledgeClass(ClanMember.calculatePledgeClass(player));
+        // Of the items the clan, its residences and the social class allowed.
+        player.checkItemRestriction();
         player.broadcastUserInfo();
 
         player.sendPacket(PledgeShowMemberListDeleteAll.STATIC_PACKET);
@@ -1042,7 +1041,7 @@ public class Clan {
                 collectOnlineMembers(online, 0);
                 for (Player member : online) {
                     if (subType == -2) {
-                        if (newSkill.getMinPledgeClass() <= member.getPledgeClass()) {
+                        if (newSkill.getMinPledgeClass() <= SocialClasses.of(member)) {
                             member.addSkill(newSkill, false); // Skill is not saved to player DB.
                             member.sendPacket(new PledgeSkillListAdd(newSkill.getId(), newSkill.getLevel()));
                             member.sendPacket(sm);
@@ -1068,7 +1067,7 @@ public class Clan {
             collectOnlineMembers(online, 0);
             for (Skill skill : clanSkills) {
                 for (Player member : online) {
-                    if (skill.getMinPledgeClass() <= member.getPledgeClass()) {
+                    if (skill.getMinPledgeClass() <= SocialClasses.of(member)) {
                         member.addSkill(skill, false);
                     }
                 }
@@ -1082,7 +1081,7 @@ public class Clan {
             return;
         }
 
-        final int playerSocialClass = player.getPledgeClass() + 1;
+        final int playerSocialClass = SocialClasses.of(player) + 1;
         try (Snapshot<Skill> clanSkills = ScratchBuffers.snapshot(skills.values())) {
             for (Skill skill : clanSkills) {
                 final SkillLearn skillLearn =
