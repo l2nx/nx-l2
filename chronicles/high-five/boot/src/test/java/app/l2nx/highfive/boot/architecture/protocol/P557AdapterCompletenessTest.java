@@ -26,20 +26,8 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
         packages = {"app.l2nx.highfive", "app.l2nx.engine"},
         importOptions = ImportOption.DoNotIncludeTests.class)
 class P557AdapterCompletenessTest {
-    /** Events that wait for their 557 row. */
-    private static final Set<String> PENDING = Set.of(
-            "DepositShown",
-            "ExchangeAsked",
-            "ExchangeClosed",
-            "ExchangeOpened",
-            "ItemOffered",
-            "MacroShown",
-            "PartnerConfirmed",
-            "PartnerOfferedItem",
-            "ScrollEnchantCancelled",
-            "SoundPlayedAt",
-            "VoicePlayed",
-            "WithdrawalShown");
+    /** Events that wait for the delivery of their slice; the list only shrinks. */
+    private static final Set<String> PENDING = Set.of("MacroShown", "SoundPlayedAt", "VoicePlayed");
 
     @ArchTest
     static void everyViewEvent_shouldHaveAMapperOrBePending(JavaClasses classes) {

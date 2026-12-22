@@ -10,6 +10,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.exchange.view.ExchangeAsked;
 import app.l2nx.highfive.exchange.view.ExchangeClosed;
+import app.l2nx.highfive.exchange.view.ExchangeConfirmed;
 import app.l2nx.highfive.exchange.view.ExchangeOpened;
 import app.l2nx.highfive.exchange.view.ItemOffered;
 import app.l2nx.highfive.exchange.view.PartnerConfirmed;
@@ -43,13 +44,15 @@ final class ExchangeMappers implements P267Table {
                 shared(ExchangeOpened.class, this::opened),
                 shared(ItemOffered.class, this::offered),
                 shared(PartnerOfferedItem.class, event -> new TradeOtherAdd(info(event.item()))),
+                // This client knows by itself that its player has confirmed.
+                shared(ExchangeConfirmed.class, _ -> List.of()),
                 shared(PartnerConfirmed.class, _ -> TradeOtherDone.STATIC_PACKET),
                 shared(ExchangeClosed.class, event -> new TradeDone(event.done() ? 1 : 0)));
     }
 
     private TradeStart opened(ExchangeOpened event) {
         return new TradeStart(
-                event.partner(), event.items().stream().map(this::info).toList());
+                event.partner().handle(), event.items().stream().map(this::info).toList());
     }
 
     /** The window shows the item among the offers and takes it out of the list of what is left. */

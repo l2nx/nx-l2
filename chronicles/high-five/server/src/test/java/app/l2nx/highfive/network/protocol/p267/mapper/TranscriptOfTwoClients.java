@@ -151,6 +151,8 @@ abstract class TranscriptOfTwoClients {
             when(appearance.getVisibleName()).thenReturn(name);
             doReturn(handle).when(player).getObjectId();
             doReturn(name).when(player).getName();
+            doReturn(85).when(player).getLevel();
+            doReturn(false).when(player).isFriend(anyInt());
             doReturn(true).when(player).isOnline();
             doReturn(false).when(player).isInOfflineMode();
             doReturn(false).when(player).isAlikeDead();
