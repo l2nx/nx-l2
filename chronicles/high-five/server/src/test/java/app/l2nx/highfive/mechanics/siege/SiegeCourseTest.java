@@ -158,6 +158,19 @@ class SiegeCourseTest {
         verify(zone, times(2)).setActive(true);
     }
 
+    @Test
+    void removeDissolvedClan_shouldTakeItsFlags() {
+        final Npc flag = mock(Npc.class);
+
+        WorldLoopExtension.runInPass(() -> {
+            siege.startSiege();
+            siege.getAttackerClan(ATTACKER).addFlag(flag);
+            siege.removeDissolvedClan(ATTACKER);
+        });
+
+        verify(flag).decayMe();
+    }
+
     private void verifyOnlyTheStrangerWasSentAway(int times) {
         verify(stranger, times(times)).teleToLocation(TeleportWhereType.TOWN);
         verify(owner, never()).teleToLocation(any(TeleportWhereType.class));

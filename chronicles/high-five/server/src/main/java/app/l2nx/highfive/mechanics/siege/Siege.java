@@ -911,8 +911,18 @@ public class Siege implements Siegable {
     public void removeDissolvedClan(int clanId) {
         WorldPartition.assertOwner();
         SiegeManager.getInstance().deleteSiegeClan(getCastle().getResidenceId(), clanId);
-        removeAttacker(getAttackerClan(clanId));
-        removeDefender(getDefenderClan(clanId));
+        final SiegeClan attacker = getAttackerClan(clanId);
+        if (attacker != null) {
+            attacker.removeFlags();
+            removeAttacker(attacker);
+        }
+
+        final SiegeClan defender = getDefenderClan(clanId);
+        if (defender != null) {
+            defender.removeFlags();
+            removeDefender(defender);
+        }
+
         final SiegeClan waiting = getDefenderWaitingClan(clanId);
         if (waiting != null) {
             defenderWaitingClans.remove(waiting);

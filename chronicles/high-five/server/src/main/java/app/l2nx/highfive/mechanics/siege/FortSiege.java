@@ -742,13 +742,8 @@ public class FortSiege implements Siegable {
      * @param clanId
      */
     private void removeSiegeClan(int clanId) {
-        if (clanId != 0) {
-            FortSiegeManager.getInstance().deleteSiegeClan(fort.getResidenceId(), clanId);
-        } else {
-            FortSiegeManager.getInstance().deleteSiegeClans(fort.getResidenceId(), 0);
-        }
-
-        loadSiegeClan();
+        FortSiegeManager.getInstance().deleteSiegeClan(fort.getResidenceId(), clanId);
+        dropUnregisteredClans();
         if (attackerClans.isEmpty()) {
             if (inProgress) {
                 endSiege();
@@ -921,6 +916,19 @@ public class FortSiege implements Siegable {
         attackerClans.clear();
         for (int clanId : FortSiegeManager.getInstance().findSiegeClanIds(fort.getResidenceId())) {
             addAttacker(clanId);
+        }
+    }
+
+    /** Those who stay registered keep their flags. */
+    private void dropUnregisteredClans() {
+        final List<Integer> registered = FortSiegeManager.getInstance().findSiegeClanIds(fort.getResidenceId());
+        try (ScratchBuffers.Snapshot<SiegeClan> clans = ScratchBuffers.snapshot(attackerClans)) {
+            for (SiegeClan clan : clans) {
+                if (!registered.contains(clan.getClanId())) {
+                    clan.removeFlags();
+                    attackerClans.remove(clan);
+                }
+            }
         }
     }
 
