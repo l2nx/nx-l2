@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.entity.actor;
+package app.l2nx.highfive.loot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -17,6 +17,8 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Playable;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
@@ -109,13 +111,13 @@ class PickUpFromTheGroundTest {
     @Nested
     class PickUp {
         @ParameterizedTest(name = "{0}")
-        @MethodSource("app.l2nx.highfive.entity.actor.PickUpFromTheGroundTest#cases")
+        @MethodSource("app.l2nx.highfive.loot.PickUpFromTheGroundTest#cases")
         void pickUp_shouldEndAsTheTableSays_whenAPlayerTakesIt(Case theCase) {
             assertThat(play(theCase, player, player.getInventory())).isEqualTo(theCase.byPlayer());
         }
 
         @ParameterizedTest(name = "{0}")
-        @MethodSource("app.l2nx.highfive.entity.actor.PickUpFromTheGroundTest#cases")
+        @MethodSource("app.l2nx.highfive.loot.PickUpFromTheGroundTest#cases")
         void pickUp_shouldEndAsTheTableSays_whenAPetTakesIt(Case theCase) {
             assertThat(play(theCase, pet, petBag)).isEqualTo(theCase.byPet());
         }

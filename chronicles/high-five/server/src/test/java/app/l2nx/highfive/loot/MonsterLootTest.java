@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.entity.actor;
+package app.l2nx.highfive.loot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -15,6 +15,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.npc.DropType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
@@ -74,13 +76,13 @@ class MonsterLootTest {
     @Nested
     class DoItemDrop {
         @ParameterizedTest(name = "{0}")
-        @MethodSource("app.l2nx.highfive.entity.actor.MonsterLootTest#cases")
+        @MethodSource("app.l2nx.highfive.loot.MonsterLootTest#cases")
         void doItemDrop_shouldEndAsTheTableSays_whenThePlayerTakesItByAutoLoot(Case theCase) {
             assertThat(play(theCase.before(), theCase.loot(), true)).isEqualTo(theCase.byAutoLoot());
         }
 
         @ParameterizedTest(name = "{0}")
-        @MethodSource("app.l2nx.highfive.entity.actor.MonsterLootTest#cases")
+        @MethodSource("app.l2nx.highfive.loot.MonsterLootTest#cases")
         void doItemDrop_shouldEndAsTheTableSays_whenItIsLaidOnTheGround(Case theCase) {
             assertThat(play(theCase.before(), theCase.loot(), false)).isEqualTo(theCase.onTheGround());
         }
