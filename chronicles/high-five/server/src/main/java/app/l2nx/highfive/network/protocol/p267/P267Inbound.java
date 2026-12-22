@@ -51,6 +51,7 @@ import app.l2nx.highfive.network.protocol.p267.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
 import app.l2nx.highfive.session.GameContext;
+import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientOpcode;
 import io.netty.buffer.ByteBuf;
@@ -214,7 +215,7 @@ public final class P267Inbound {
     }
 
     private static Object bookmark(ByteBuf frame, GameConnection connection) {
-        final ClientPacket packet = switch (frame.readIntLE()) {
+        final ClientPacket packet = switch (Bodies.parse("Bookmark packet", frame, ByteBuf::readIntLE)) {
             case 0 -> new RequestBookMarkSlotInfo();
             case 1 -> new RequestSaveBookMarkSlot();
             case 2 -> new RequestModifyBookMarkSlot();

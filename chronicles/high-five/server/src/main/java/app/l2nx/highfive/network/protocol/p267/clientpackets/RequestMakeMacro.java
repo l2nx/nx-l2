@@ -43,10 +43,7 @@ public class RequestMakeMacro extends ClientPacket {
         final String desc = readString();
         final String acronym = readString();
         final int icon = readByte();
-        int count = readByte();
-        if (count > MAX_MACRO_LENGTH) {
-            count = MAX_MACRO_LENGTH;
-        }
+        final int count = Math.min(readUnsignedByte(), MAX_MACRO_LENGTH);
 
         final List<MacroCmd> commands = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {

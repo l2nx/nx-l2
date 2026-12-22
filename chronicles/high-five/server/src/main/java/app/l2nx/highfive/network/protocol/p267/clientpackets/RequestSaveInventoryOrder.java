@@ -38,8 +38,7 @@ public class RequestSaveInventoryOrder extends ClientPacket {
 
     @Override
     protected void readImpl() {
-        int sz = readInt();
-        sz = Math.min(sz, LIMIT);
+        final int sz = Math.clamp(readInt(), 0, LIMIT);
         this.order = new ArrayList<>(sz);
         for (int i = 0; i < sz; i++) {
             final int objectId = readInt();
