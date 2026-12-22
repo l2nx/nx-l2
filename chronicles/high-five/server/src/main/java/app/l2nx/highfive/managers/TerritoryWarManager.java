@@ -999,6 +999,7 @@ public class TerritoryWarManager implements Siegable {
 
                 if (t.getHQ() != null) {
                     t.getHQ().deleteMe();
+                    t.setHQ(null);
                 }
 
                 for (TerritoryNPCSpawn ward : t.getOwnedWard()) {

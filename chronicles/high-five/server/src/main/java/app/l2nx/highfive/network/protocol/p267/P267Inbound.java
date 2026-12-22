@@ -29,6 +29,7 @@ import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
@@ -64,6 +65,7 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBook
 import app.l2nx.highfive.network.protocol.p267.decoder.ActionDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ChatDecoders;
+import app.l2nx.highfive.network.protocol.p267.decoder.CombatDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ExchangeDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.InventoryDecoders;
@@ -136,6 +138,7 @@ public final class P267Inbound {
     private static final int REQUEST_MAKE_MACRO = 0xCD;
     private static final int REQUEST_DELETE_MACRO = 0xCE;
     private static final int REQUEST_TARGET_CANCEL = 0x48;
+    private static final int REQUEST_RESTART_POINT = 0x7D;
     private static final int REQUEST_TUTORIAL_LINK_HTML = 0x85;
     private static final int REQUEST_TUTORIAL_PASS_CMD_TO_SERVER = 0x86;
     private static final int REQUEST_GOTO_LOBBY = 0x36;
@@ -261,6 +264,7 @@ public final class P267Inbound {
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
         table.command(REQUEST_TARGET_CANCEL, ClearTarget.class, ActionDecoders::targetCancel);
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
+        table.command(REQUEST_RESTART_POINT, ReturnToRestartPoint.class, CombatDecoders::restartPoint);
         table.command(REQUEST_QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
         table.command(REQUEST_QUEST_ABORT, AbandonQuest.class, QuestDecoders::abort);
         table.command(REQUEST_SHORTCUT_REG, PlaceShortcut.class, ShortcutDecoders::register);

@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -28,7 +29,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.view.PostureChanged;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Revive;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 
@@ -76,7 +76,7 @@ public class FakeDeath extends AbstractEffect {
         }
 
         Replication.emit(effected, PostureChanged.of(effected, Posture.GETS_UP));
-        effected.broadcastPacket(new Revive(effected));
+        Replication.emit(effected, new Revived(effected.getObjectId()));
     }
 
     @Override
