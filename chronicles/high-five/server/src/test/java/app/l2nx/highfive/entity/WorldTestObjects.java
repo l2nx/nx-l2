@@ -12,6 +12,7 @@ import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public final class WorldTestObjects {
     private WorldTestObjects() {}
@@ -47,7 +48,16 @@ public final class WorldTestObjects {
         public void legacyAndClose(LegacyPacket packet) {}
     }
 
+    /** For a mock that calls its real methods: its fields are empty. */
+    public static void giveView(Player viewer) {
+        ReflectionTestUtils.setField(viewer, "clientView", new ClientView(viewer));
+    }
+
     public static void show(Player viewer, WorldObject object) {
         viewer.clientView().show(object);
+    }
+
+    public static void forget(Player viewer, WorldObject object) {
+        viewer.clientView().forget(object);
     }
 }

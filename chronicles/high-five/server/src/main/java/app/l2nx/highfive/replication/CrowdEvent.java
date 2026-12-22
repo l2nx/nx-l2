@@ -15,6 +15,8 @@ public interface CrowdEvent {
         CAST(FarViewers.NEVER),
         TURN(FarViewers.NEVER),
         TARGET(FarViewers.NEVER),
+        /** Of a turn or a cast: who has seen it begin may be far by now, and would see it for ever. */
+        END(FarViewers.AT_ONCE),
         /** Equipment, colours, title, visual effects, and the speeds. */
         APPEARANCE(FarViewers.LATER),
         /** A transformation or a mount, begun or ended. */

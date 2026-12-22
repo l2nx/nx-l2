@@ -21,6 +21,7 @@ Which objects a client knows, and how often a changed state is sent, is not deci
 | Equipment, title, visual effects, speed                                 | A far viewer learns a new appearance later                 |
 | Transformation, mount                                                   | A new shape is shown to everybody at once                  |
 | Movement, death, combat stance, PvP flag, appearing and disappearing    | A far viewer knows where a player is and whether it fights |
+| The end of a turn, the cancel of a cast                                 | The end of a turn or a cast is shown to everybody          |
 | Emotes, level up, shop signs, picking up an item                        | Rare gestures and signs are shown to everybody             |
 | An event nobody has thought of                                          | An event without a rule is shown                           |
 | Who sees everything although far away                                   | the five requirements that begin with "Whole at any distance" |
@@ -53,17 +54,17 @@ the near one, but not the same few for every shown player. A setting above the n
 
 ### Requirement: The near viewers are chosen again
 
-The server SHALL choose the near viewers of a player again at least every 2 seconds, by default (setting `l2nx.replication.crowd.near-refresh`), by the distances at that moment.
+The server SHALL choose the near viewers of a player again every 2 seconds, by default (setting `l2nx.replication.crowd.near-refresh`), by where everybody stood at most half a second before. Under load a choice may come later.
 
 #### Scenario: A viewer walks up
 
 - **WHEN** a far viewer walks to a place among the 400 nearest
-- **THEN** it sees the player whole within 2 seconds
+- **THEN** it sees the player whole within 3 seconds
 - **AND** it gets none of the hits and casts it has missed
 
 ### Requirement: A far viewer is not shown the fight of strangers
 
-The server SHALL NOT send a far viewer the hits of the shown player, the start, launch and cancel of its casts, its turning on the spot, and its selecting or leaving a target. What
+The server SHALL NOT send a far viewer the hits of the shown player, the start and launch of its casts, its turning on the spot, and its selecting or leaving a target. What
 the client draws as a cast counts as one: soulshots and spiritshots, potions, the skills of a cubic, the taking of souls.
 
 #### Scenario: Strangers fight far away
@@ -105,6 +106,15 @@ or a knock back; death, feigned death, resurrection, sitting down and getting up
 - **WHEN** a player far from the viewer walks to an enemy, fights and dies
 - **THEN** the viewer sees it walk, stand in combat stance and fall
 
+### Requirement: The end of a turn or a cast is shown to everybody
+
+The server SHALL send every viewer the end of a turn and the cancel of a cast. A viewer may have seen it begin when it was near, or because the cast was aimed at it.
+
+#### Scenario: Near at the start, far at the end
+
+- **WHEN** a near viewer sees a player begin to turn, becomes a far one, and the player stops turning
+- **THEN** the viewer sees it stop
+
 ### Requirement: Rare gestures and signs are shown to everybody
 
 The server SHALL send every viewer the emotes of a player, its level up, the sign of its private store or workshop, its picking up of an item, and the message that it has enchanted
@@ -144,7 +154,7 @@ The server SHALL show the members of a party whole to each other.
 
 ### Requirement: Whole at any distance: the attacker
 
-The server SHALL show a player whole to a viewer whom this player or its summon has attacked, with a hit or a skill, for at least 15 seconds from the last attack, the time of the
+The server SHALL show a player whole to a viewer whom, or whose summon, this player or its summon has attacked, with a hit or a skill, for at least 15 seconds from the last attack, the time of the
 combat stance. Attacks from before the player was in a crowd do not count. It ends when the near viewers are chosen the next time after that.
 
 #### Scenario: An archer far away
@@ -154,8 +164,8 @@ combat stance. Attacks from before the player was in a crowd do not count. It en
 
 ### Requirement: Whole at any distance: what is aimed at the viewer
 
-The server SHALL send a far viewer each hit and cast that is aimed at it, and each cast on an area it stands in, whoever it comes from. For the start of a cast the area is
-the one around its target at that moment; the launch goes to those the skill reaches.
+The server SHALL send a far viewer each hit and cast that is aimed at it, and each cast on an area it stands in, whoever it comes from. Whom an area reaches is what the server
+finds at the start of the cast, and nobody else is hit by it.
 
 #### Scenario: A far healer
 

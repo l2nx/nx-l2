@@ -2812,7 +2812,7 @@ public class Player extends Playable {
                     doSimultaneousCast(skillHolder.getSkill());
                 }
 
-                broadcastInfo();
+                broadcastCharInfo();
             } else {
                 final Item createdItem = inventory.addItem(process, itemId, count, this, reference);
                 if (enchantLevel > -1) {
@@ -3316,7 +3316,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         packet.sendToPorts(send -> {
             send.accept(getPort());
-            forEachViewerPort(send);
+            Replication.toViewers(this, packet.crowdKind(), send);
         });
     }
 

@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -16,6 +17,7 @@ import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.OwnTargetSelected;
 import app.l2nx.highfive.action.view.TargetSelected;
+import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
@@ -75,6 +77,17 @@ class TargetsTest {
             assertThat(event.handle()).isEqualTo(PLAYER);
             assertThat(event.targetHandle()).isEqualTo(TARGET);
         });
+    }
+
+    @Test
+    void show_shouldShowAFarPlayerWhole_whenItIsSelected() {
+        final Player selected = target(Player.class);
+        final Crowd crowd = mock(Crowd.class);
+        when(selected.crowd()).thenReturn(crowd);
+
+        show(selected, false);
+
+        verify(crowd).showWholeTo(player);
     }
 
     @Test

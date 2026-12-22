@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p267;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
 import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -28,14 +29,29 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.AppearanceSender;
+import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.StateSender;
+import java.util.Collection;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /** What clients get for the changed state of a creature, by its kind. */
 @Component
-public final class P267StatePackets implements StateSender {
+public final class P267StatePackets implements StateSender, AppearanceSender {
+    @Override
+    public void send(Creature shown, Collection<Player> viewers) {
+        WorldPartition.assertOwner();
+        if (shown instanceof Player player) {
+            new CharInfo(player, player.isInvisible()).sendToAll(viewers);
+            new ExBrExtraUserInfo(player).sendToAll(viewers);
+        } else {
+            viewers.forEach(shown::sendInfo);
+        }
+    }
+
     @Override
     public void send(Creature creature, Set<StateChange> changes) {
         WorldPartition.assertOwner();
@@ -82,8 +98,11 @@ public final class P267StatePackets implements StateSender {
 
     private static void sendAppearance(Player player) {
         // An invisible character is in the view of GMs only.
-        new CharInfo(player, player.isInvisible()).sendToPorts(player::forEachViewerPort);
-        new ExBrExtraUserInfo(player).sendToPorts(player::forEachViewerPort);
+        final Crowd crowd = player.crowd();
+        final boolean newShape = crowd != null && crowd.changeShape(player);
+        final CrowdEvent.Kind kind = newShape ? CrowdEvent.Kind.SHAPE : CrowdEvent.Kind.APPEARANCE;
+        new CharInfo(player, player.isInvisible()).sendToPorts(send -> Replication.toViewers(player, kind, send));
+        new ExBrExtraUserInfo(player).sendToPorts(send -> Replication.toViewers(player, kind, send));
         player.forEachViewer(player::sendRelationIfChanged);
     }
 
@@ -91,7 +110,7 @@ public final class P267StatePackets implements StateSender {
         final StatusUpdate su = new StatusUpdate(creature);
         su.addAttribute(StatusUpdate.ATK_SPD, (int) creature.getPAtkSpd());
         su.addAttribute(StatusUpdate.CAST_SPD, creature.getMAtkSpd());
-        su.sendToPorts(creature::forEachViewerPort);
+        su.sendToPorts(send -> Replication.toViewers(creature, CrowdEvent.Kind.APPEARANCE, send));
     }
 
     private static void sendStatus(Creature creature) {

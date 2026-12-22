@@ -83,6 +83,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -845,8 +846,12 @@ public abstract class Summon extends Playable {
 
     public void broadcastNpcInfo(int value) {
         WorldPartition.assertOwner();
+        final CrowdEvent.Kind kind = value == UPDATED ? CrowdEvent.Kind.APPEARANCE : CrowdEvent.Kind.OTHER;
+        if (kind == CrowdEvent.Kind.APPEARANCE && crowd() != null) {
+            crowd().appearanceSentToWhole();
+        }
         forEachViewer(player -> {
-            if (player == owner) {
+            if (player == owner || !Replication.reaches(this, kind, player)) {
                 return;
             }
 

@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.util.Collections;
 import lombok.extern.slf4j.Slf4j;
@@ -176,6 +177,9 @@ public class CubicAction implements Runnable {
     }
 
     private void activateSkill(Skill skill, Creature target) {
+        if (skill.hasNegativeEffect()) {
+            Replication.attacked(cubic.getOwner(), target);
+        }
         cubic.getOwner()
                 .broadcastSkillPacket(
                         new MagicSkillUse(cubic.getOwner(), target, skill.getId(), skill.getLevel(), 0, 0), target);

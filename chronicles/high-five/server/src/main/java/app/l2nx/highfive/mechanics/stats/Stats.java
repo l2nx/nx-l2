@@ -30,6 +30,8 @@ public final class Stats {
     /** Changed since the client was told last, {@code null} for none. */
     private Set<Stat> marked;
 
+    private boolean shownMeanwhile;
+
     private record Applied(Object source, Modifier modifier) {}
 
     private static final class Asked {
@@ -202,8 +204,20 @@ public final class Stats {
         return true;
     }
 
+    /** Somebody has been sent the stats as they are in the middle of a change. */
+    public void shownMeanwhile() {
+        WorldPartition.assertOwner();
+        shownMeanwhile = marked != null;
+    }
+
+    public boolean wasShownMeanwhile() {
+        WorldPartition.assertOwner();
+        return shownMeanwhile;
+    }
+
     public Set<Stat> takeMarked() {
         WorldPartition.assertOwner();
+        shownMeanwhile = false;
         final Set<Stat> taken = marked;
         marked = null;
         return taken;

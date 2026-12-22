@@ -106,6 +106,21 @@ class StatChangesTest {
             assertThat(lastTold(creature)).doesNotContain(Stat.MOVE_SPEED);
         }
 
+        /** It has got the speed without the effect, and nobody else would tell it. */
+        @Test
+        void put_shouldTellTheSpeed_whenSomebodyCameIntoViewBetweenTheEndAndTheRenewal() {
+            final Creature creature = running(1.5);
+            clearInvocations(creature);
+
+            WorldLoopExtension.runInPass(() -> {
+                StatChanges.remove(creature, buff);
+                creature.getStats().shownMeanwhile();
+                StatChanges.put(creature, new Object(), faster(1.5));
+            });
+
+            assertThat(lastTold(creature)).contains(Stat.MOVE_SPEED);
+        }
+
         @Test
         void put_shouldTellAChangeOfSpeed_whenTheNewEffectIsStronger() {
             final Creature creature = running(1.2);

@@ -259,6 +259,16 @@ What clients see of a creature's state is throttled: a first change goes out at 
 | `l2nx.replication.appearance-interval` | `100ms` | the same for how others see it, the largest packet                               |
 | `l2nx.replication.pass-budget`         | `10ms`  | time one pass may spend on these updates; the rest waits for the next pass       |
 
+In a crowd a client is not told everything about everybody. Once more players see a character than `near-viewers`, only
+the nearest see each of its hits, casts and turns and a change of its equipment or speed at once. The others see it walk,
+take the combat stance, die and get up, and get its new looks when they come near. Whoever has selected the character,
+is in its party or is under its attack sees all of it from any distance, and so do game masters.
+
+| Key                                   | Default | Meaning                                                                                                    |
+| ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `l2nx.replication.crowd.near-viewers` | `400`   | how many of the nearest see everything; a number above the players online switches the crowd rules off     |
+| `l2nx.replication.crowd.near-refresh` | `2s`    | how often the nearest are chosen again                                                                     |
+
 A watchdog thread checks the running pass every 500 ms. A pass that never ends (an endless loop in a script) freezes
 the world, and the world cannot save from a frozen loop: `blocked-pass-exit` gives up the changes since the last save
 for availability, which is why it is off by default. The exit stops the server in order but without saving the world, and the

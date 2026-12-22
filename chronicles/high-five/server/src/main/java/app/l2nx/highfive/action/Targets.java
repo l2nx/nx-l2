@@ -29,6 +29,10 @@ public final class Targets {
                         .maxHp(target.getMaxHp())
                         .build());
 
+        if (target instanceof Player selected) {
+            Replication.showWhole(selected, player);
+        }
+
         Replication.emitToViewers(
                 player,
                 TargetSelected.builder()

@@ -33,6 +33,8 @@ class ViewerWalkArchitectureTest {
             "app.l2nx.highfive.entity.actor.instance.Door",
             "app.l2nx.highfive.mechanics.siege.Siege",
             "app.l2nx.highfive.network.protocol.p267.P267StatePackets",
+            // When a crowd is over: only those who missed a change of the appearance get it.
+            "app.l2nx.highfive.replication.system.CrowdReplication",
             "app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminTargetSay");
 
     @ArchTest
