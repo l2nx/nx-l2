@@ -24,6 +24,7 @@ public final class ItemViews {
     private ItemViews() {}
 
     public static ItemView of(Item item) {
+        final int mana = item.getMana();
         return ItemView.builder()
                 .handle(item.getObjectId())
                 .itemTemplateId(item.getId())
@@ -33,23 +34,12 @@ public final class ItemViews {
                 .enchantLevel(item.getEnchantLevel())
                 .customType1(item.getCustomType1())
                 .customType2(item.getCustomType2())
-                .manaLeft(manaLeft(item))
-                .expiresAt(expiresAt(item))
+                .manaLeft(mana < 0 ? null : mana)
+                .expiresAt(item.isTimeLimitedItem() ? Instant.ofEpochMilli(item.getTime()) : null)
                 .augmentation(augmentation(item))
                 .elements(elements(item))
                 .enchantOptions(enchantOptions(item.getId(), item.getEnchantLevel()))
                 .build();
-    }
-
-    /** @return {@code null} for an item without mana */
-    public static Integer manaLeft(Item item) {
-        final int mana = item.getMana();
-        return mana < 0 ? null : mana;
-    }
-
-    /** @return {@code null} for an item without a time limit */
-    public static Instant expiresAt(Item item) {
-        return item.isTimeLimitedItem() ? Instant.ofEpochMilli(item.getTime()) : null;
     }
 
     public static List<Integer> enchantOptions(int itemTemplateId, int enchantLevel) {
@@ -60,12 +50,8 @@ public final class ItemViews {
         return Arrays.stream(options.getOptions()).boxed().toList();
     }
 
-    /**
-     * High Five packs both options into one id, the first in the low half.
-     *
-     * @return {@code null} for an item without one
-     */
-    public static Augmentation augmentation(Item item) {
+    // High Five packs both options into one id, the first in the low half.
+    private static Augmentation augmentation(Item item) {
         if (!item.isAugmented()) {
             return null;
         }
@@ -81,8 +67,7 @@ public final class ItemViews {
                         | (augmentation.option1() & AUGMENTATION_OPTION_MASK);
     }
 
-    /** @return {@code null} for an item without attributes */
-    public static Elements elements(Item item) {
+    private static Elements elements(Item item) {
         final byte attackElement = item.getAttackElementType();
         final Elements elements = Elements.builder()
                 .attackElement(attackElement == NO_ATTACK_ELEMENT ? null : (int) attackElement)

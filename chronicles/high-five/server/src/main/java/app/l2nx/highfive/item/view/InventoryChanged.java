@@ -10,9 +10,10 @@ import java.util.List;
 /**
  * What became different in the inventory of a player since it was last told, at most one change per item.
  *
+ * @param player the handle of the player
  * @param load the weight of everything in it now
  */
-public record InventoryChanged(List<Change> changes, int load) implements ViewEvent {
+public record InventoryChanged(int player, List<Change> changes, int load) implements ViewEvent {
     public InventoryChanged {
         changes = List.copyOf(changes);
     }

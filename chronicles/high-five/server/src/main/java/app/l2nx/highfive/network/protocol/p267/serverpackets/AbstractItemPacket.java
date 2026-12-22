@@ -22,7 +22,6 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -76,18 +75,6 @@ public abstract class AbstractItemPacket extends ServerPacket {
 
         for (int op : item.getEnchantOptions()) {
             buffer.writeShort(op);
-        }
-    }
-
-    protected static void writeBlock(InventoryShown.Block block, PacketWriter buffer) {
-        if (block == null) {
-            buffer.writeShort(0);
-            return;
-        }
-        buffer.writeShort(block.itemTemplateIds().size());
-        buffer.writeByte(block.allows() ? 1 : 0);
-        for (int itemTemplateId : block.itemTemplateIds()) {
-            buffer.writeInt(itemTemplateId);
         }
     }
 
