@@ -599,6 +599,18 @@ class GameExchangeTest {
             assertThat(listener.events()).last().isEqualTo("ack MOVE_TO");
         }
 
+        /** It would credit the next order with an answer that has yet to come, and the latency would look too good. */
+        @Test
+        void moveEcho_shouldAcknowledgeNothing_whenItIsTheArrivalOfTheWalkBefore() {
+            inWorld();
+            exchange.send(new MoveTo(position(1_500, 2_500, -300)));
+            sentHex();
+
+            deliver(move(SELF, position(1_200, 2_100, -300), position(1_200, 2_100, -300)));
+
+            assertThat(listener.events()).noneMatch(event -> event.startsWith("ack MOVE_TO"));
+        }
+
         @Test
         void moveEcho_shouldAcknowledgeNothing_whenNoMoveWaits() {
             inWorld();
