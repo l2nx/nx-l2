@@ -108,6 +108,32 @@ public final class Routes {
         return new GeoPoint(creature.getX() + (int) (dx * part), creature.getY() + (int) (dy * part), creature.getZ());
     }
 
+    /** Whether a player moves through water; the moat of a castle is walked. */
+    public static boolean swims(Player player) {
+        return player.isInsideZone(ZoneId.WATER)
+                && !player.isInsideZone(ZoneId.CASTLE)
+                && !player.isFlying()
+                && !player.isInVehicle();
+    }
+
+    /** Whether nothing bars the way of a player to a place next to it. */
+    public static boolean canStep(Player player, GeoPoint ahead) {
+        if (swims(player)) {
+            final GeoPoint reached = swim(player, ahead.x(), ahead.y(), player.getZ());
+            return (reached.x() == ahead.x()) && (reached.y() == ahead.y());
+        }
+        final GeoPoint here = placeOf(player);
+        return Geo.canMove(here.x(), here.y(), here.z(), ahead.x(), ahead.y(), here.z(), player.getInstanceId());
+    }
+
+    /** Where a straight swim gets, not above the water unless the ground is. */
+    public static GeoPoint swim(Player player, int x, int y, int z) {
+        final GeoPoint here = placeOf(player);
+        final WaterZone water = ZoneManager.getInstance().getZone(here.x(), here.y(), here.z(), WaterZone.class);
+        final int depth = water == null ? z : Math.min(z, water.getWaterZ());
+        return Geo.swim(here, new GeoPoint(x, y, depth), player.getInstanceId());
+    }
+
     /**
      * The height of a step on a way that nothing planned: that of the ground, onto which a player may fall and be hurt, or
      * the one it has when the ground lies under water.

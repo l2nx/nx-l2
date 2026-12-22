@@ -137,7 +137,12 @@ public class ReportedPlaces {
         final GeoPoint here = placeOf(player);
         final GeoPoint reported = new GeoPoint(here.x(), here.y(), z);
         final WalkAllowance allowance = grown(player, here);
-        final int height = z < here.z() ? down(here, reported) : z;
+        final int height;
+        if (!player.isFlying() && floats(player)) {
+            height = Routes.swim(player, here.x(), here.y(), z).z();
+        } else {
+            height = z < here.z() ? down(here, reported) : z;
+        }
         final double moved = isFall(here, reported) ? 0 : Math.abs((double) height - here.z());
         final double used = Math.hypot(flatDistance(allowance.place(), here), moved);
         if ((moved > 0) && (used > allowance.units())) {
@@ -296,7 +301,10 @@ public class ReportedPlaces {
             final int height = swimsAt(reported, reached.getZ()) ? Math.min(reported.z(), here.z()) : reached.getZ();
             return new GeoPoint(reached.getX(), reached.getY(), height);
         }
-        // In water and in the air the ground says nothing about the way, doors and fences do.
+        if (!player.isFlying() && floats(player)) {
+            return Routes.swim(player, reported.x(), reported.y(), reported.z());
+        }
+        // In the air the ground says nothing about the way, doors and fences do.
         return Geo.obstructed(here, reported, player.getInstanceId())
                 ? here
                 : new GeoPoint(
