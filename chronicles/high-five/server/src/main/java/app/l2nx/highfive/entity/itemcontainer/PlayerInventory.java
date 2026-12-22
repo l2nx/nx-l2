@@ -593,10 +593,10 @@ public class PlayerInventory extends Inventory {
     /** Tells the client what it does not show yet. */
     public void tellClient() {
         WorldPartition.assertOwner();
+        final List<InventoryChanged.Change> taken = takeChanges();
         final boolean all = shows;
         // Until the events are out, a failure leaves the client behind: the next time it gets everything.
         shows = true;
-        final List<InventoryChanged.Change> taken = changes.take(this::getItemIncludingPending);
         // Ahead of the full list as well, which carries no load in High Five.
         if (!taken.isEmpty()) {
             owner.getPort().emit(new InventoryChanged(owner.getObjectId(), taken, totals()));
@@ -606,6 +606,18 @@ public class PlayerInventory extends Inventory {
         }
         shows = false;
         opens = false;
+    }
+
+    // One bad note must not cost the player every update until the next login.
+    private List<InventoryChanged.Change> takeChanges() {
+        try {
+            return changes.take(this::getItemIncludingPending);
+        } catch (RuntimeException e) {
+            log.error("The changes of the inventory of {} are lost, the client gets all items instead", owner, e);
+            changes.forgetAll();
+            shows = true;
+            return List.of();
+        }
     }
 
     private InventoryShown everything() {

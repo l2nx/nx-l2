@@ -85,13 +85,20 @@ public final class InventoryChanges {
         notes.int2ObjectEntrySet().fastForEach(entry -> {
             final Note note = entry.getValue();
             if (note.gone() == null) {
-                changes.add(new Change(
-                        note.known() ? Kind.MODIFIED : Kind.ADDED, ItemViews.of(held.apply(entry.getIntKey()))));
+                changes.add(new Change(note.known() ? Kind.MODIFIED : Kind.ADDED, view(entry.getIntKey(), held)));
             } else if (note.known()) {
                 changes.add(new Change(Kind.REMOVED, note.gone()));
             }
         });
         notes.clear();
         return changes;
+    }
+
+    private static ItemView view(int handle, IntFunction<Item> held) {
+        try {
+            return ItemViews.of(held.apply(handle));
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("Item " + handle + " has a note and cannot be shown", e);
+        }
     }
 }
