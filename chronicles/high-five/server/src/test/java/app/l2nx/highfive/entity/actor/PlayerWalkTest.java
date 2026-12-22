@@ -15,6 +15,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -24,9 +25,12 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.Movement;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.model.WalkAllowance;
 import app.l2nx.highfive.movement.system.MovementSystems;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -45,6 +49,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -177,6 +182,32 @@ class PlayerWalkTest {
         WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
     }
 
+    /** The ground is 900 lower: the bottom of the sea before a pier, or the foot of a cliff. */
+    @ParameterizedTest(name = "into water: {0}")
+    @ValueSource(booleans = {true, false})
+    void comeDown_shouldFloatOnWater_andFallOntoTheGround(boolean water) {
+        final GeoEngine geo = mock(GeoEngine.class);
+        when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(-900);
+        final WaterZone sea = mock(WaterZone.class);
+        when(sea.getWaterZ()).thenReturn(-20);
+        final ZoneManager zones = mock(ZoneManager.class);
+        when(zones.getZone(110, 0, -900, WaterZone.class)).thenReturn(water ? sea : null);
+        doReturn(true).when(player).isFalling(anyInt());
+
+        final int height = WorldLoopExtension.callInPass(() -> {
+            Geo.bind(geo, null);
+            try (MockedStatic<ZoneManager> bound = mockStatic(ZoneManager.class)) {
+                bound.when(ZoneManager::getInstance).thenReturn(zones);
+                return Routes.comeDown(player, 110, 0);
+            } finally {
+                Geo.bind(null, null);
+            }
+        });
+
+        assertThat(height).isEqualTo(water ? -20 : -900);
+        verify(player, times(water ? 0 : 1)).isFalling(-900);
+    }
+
     /** It passed for a fall, which nothing asked about, so it led through the wall at the edge as well. */
     @Test
     void moveToLocation_shouldAskAboutAWayDown() {
@@ -187,6 +218,7 @@ class PlayerWalkTest {
         final WorldRegion region = mock(WorldRegion.class);
         when(region.areNeighborsActive()).thenReturn(true);
         doReturn(region).when(player).getWorldRegion();
+        doReturn(PathSearchLimit.newBucket()).when(player).getPathSearches();
 
         final int goal = WorldLoopExtension.callInPass(() -> {
             Geo.bind(geo, null);
