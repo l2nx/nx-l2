@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper.mail;
 
-import app.l2nx.engine.core.item.Augmentation;
 import app.l2nx.engine.core.item.Elements;
 import app.l2nx.engine.mail.MailType;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
@@ -14,6 +13,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.ItemBlock;
@@ -26,8 +26,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 final class P267MailWire {
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
-    private static final int AUGMENTATION_OPTION_BITS = 16;
-    private static final int AUGMENTATION_OPTION_MASK = 0xFFFF;
     // Either list frame opens with its length, the extended opcode, the server time and the mail count.
     private static final int LIST_HEAD_BYTES = Frames.HEADER + 3 + (2 * Integer.BYTES);
     private static final int LIST_BUDGET = Frames.MAX_LENGTH - LIST_HEAD_BYTES;
@@ -118,7 +116,7 @@ final class P267MailWire {
                 .bodyPart((template == null) ? 0 : template.getBodyPart().getMask())
                 .enchantLevel(snapshot.enchantLevel())
                 .customType2(snapshot.customType2())
-                .augmentationId(augmentationId(snapshot.augmentation()))
+                .augmentationId(ItemViews.augmentationId(snapshot.augmentation()))
                 .mana((manaLeft == null) ? ItemBlock.NO_MANA : manaLeft)
                 .remainingSeconds(
                         (expiresAt == null)
@@ -172,14 +170,6 @@ final class P267MailWire {
                 .elementDefence(defence)
                 .enchantOptions(enchantOptions(options))
                 .build();
-    }
-
-    private static int augmentationId(Augmentation augmentation) {
-        if (augmentation == null) {
-            return 0;
-        }
-        return (augmentation.option2() << AUGMENTATION_OPTION_BITS)
-                | (augmentation.option1() & AUGMENTATION_OPTION_MASK);
     }
 
     private static List<Integer> enchantOptions(List<Integer> options) {
