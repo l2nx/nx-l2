@@ -38,10 +38,11 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMaps;
@@ -937,7 +938,7 @@ public final class RebirthManager {
 
     private void displayCongrats(Player player, int rebirthCount) {
         if (RebirthConfig.REBIRTH_FINISH_SOCIAL_ID > 0) {
-            player.broadcastPacket(new SocialAction(player.getObjectId(), RebirthConfig.REBIRTH_FINISH_SOCIAL_ID));
+            Replication.emit(player, GestureShown.of(player, RebirthConfig.REBIRTH_FINISH_SOCIAL_ID));
         }
         if (RebirthConfig.REBIRTH_FINISH_EFFECT_SKILL_ID > 0) {
             player.broadcastPacket(new MagicSkillUse(
@@ -980,7 +981,7 @@ public final class RebirthManager {
     public void playRebirthSelectFx(Player player) {
         WorldPartition.assertOwner();
         if (RebirthConfig.REBIRTH_SELECT_SOCIAL_ID > 0) {
-            player.broadcastPacket(new SocialAction(player.getObjectId(), RebirthConfig.REBIRTH_SELECT_SOCIAL_ID));
+            Replication.emit(player, GestureShown.of(player, RebirthConfig.REBIRTH_SELECT_SOCIAL_ID));
         }
         if (RebirthConfig.REBIRTH_SELECT_EFFECT_SKILL_ID > 0) {
             player.broadcastPacket(new MagicSkillUse(

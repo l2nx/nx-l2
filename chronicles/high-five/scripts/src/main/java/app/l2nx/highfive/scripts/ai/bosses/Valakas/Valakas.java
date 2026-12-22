@@ -41,9 +41,9 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -417,7 +417,7 @@ public class Valakas extends Script {
         cancelQuestTimer(EVT_SKILL_TICK, npc, null);
 
         if (lairZone() != null) {
-            lairZone().broadcastPacket(new PlaySound(1, "B03_D", 0, 0, 0, 0, 0));
+            lairZone().tell(new MusicPlayed("B03_D"));
             lairZone().broadcastPacket(new SpecialCamera(npc, 1200, 20, -10, 0, 10000, 13000, 0, 0, 0, 0, 0));
         }
 
@@ -557,8 +557,8 @@ public class Valakas extends Script {
         }
 
         for (Player player : lairZone().getPlayersInside()) {
-            player.sendPacket(new PlaySound(1, "BS03_A", 0, 0, 0, 0, 0));
-            player.sendPacket(new SocialAction(npc.getObjectId(), 3));
+            player.tell(new MusicPlayed("BS03_A"));
+            player.tell(GestureShown.of(npc, 3));
         }
     }
 

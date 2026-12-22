@@ -133,6 +133,7 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
@@ -155,7 +156,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Revive;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -887,11 +887,11 @@ public abstract class Creature extends WorldObject {
     public void broadcastSocialAction(int id) {
         WorldPartition.assertOwner();
         if (isPlayable()) {
-            broadcastPacket(new SocialAction(getObjectId(), id));
+            Replication.emit(this, GestureShown.of(this, id));
         } else {
             final WorldRegion region = getWorldRegion();
             if ((region != null) && region.areNeighborsActive()) {
-                broadcastPacket(new SocialAction(getObjectId(), id));
+                Replication.emit(this, GestureShown.of(this, id));
             }
         }
     }

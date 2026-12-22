@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.quests.Q00261_CollectorsDream;
 
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 
 /**
  * Collector's Dream (261)
@@ -108,8 +110,9 @@ public class Q00261_CollectorsDream extends Quest {
                                 if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
                                     setNRMemo(newbieGuideQs, GUIDE_MISSION);
                                     setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                                    showOnScreenMsg(
-                                            player, NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE, 2, 5000);
+                                    player.tell(ScreenLineShown.of(
+                                            NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
+                                            Duration.ofSeconds(5)));
                                 } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 100000000) / 10000000)
                                         != 1) {
                                     setNRMemo(newbieGuideQs, GUIDE_MISSION);
@@ -117,8 +120,9 @@ public class Q00261_CollectorsDream extends Quest {
                                             newbieGuideQs,
                                             GUIDE_MISSION,
                                             getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 10000000);
-                                    showOnScreenMsg(
-                                            player, NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE, 2, 5000);
+                                    player.tell(ScreenLineShown.of(
+                                            NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
+                                            Duration.ofSeconds(5)));
                                 }
 
                                 newbieGuideQs.setState(State.COMPLETED);

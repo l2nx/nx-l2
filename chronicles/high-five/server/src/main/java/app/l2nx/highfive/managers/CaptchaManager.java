@@ -193,7 +193,7 @@ public class CaptchaManager {
         html.setHtml(sb.toString());
         player.showHtml(html);
         QuestSound soundToPlay = QuestSound.SKILLSOUND_HORROR_1;
-        player.sendPacket(soundToPlay.getPacket());
+        player.tell(soundToPlay.getEvent());
     }
 
     public void punishmentWindow(Player player) {
@@ -277,7 +277,7 @@ public class CaptchaManager {
                 player.teleToLocation(TeleportWhereType.TOWN);
                 punishmentWindow(player);
                 QuestSound soundForTeleport = QuestSound.ITEMSOUND_QUEST_GIVEUP;
-                player.sendPacket(soundForTeleport.getPacket());
+                player.tell(soundForTeleport.getEvent());
                 GmListTable.getInstance()
                         .getAllGms(true)
                         .forEach(gm -> ChatService.notice(
@@ -300,7 +300,7 @@ public class CaptchaManager {
             case 2: {
                 applyJailPunishment(player);
                 QuestSound soundForJail = QuestSound.ETCSOUND_ELROKI_SONG_FULL;
-                player.sendPacket(soundForJail.getPacket());
+                player.tell(soundForJail.getEvent());
                 GmListTable.getInstance()
                         .getAllGms(true)
                         .forEach(gm -> ChatService.notice(
@@ -423,7 +423,7 @@ public class CaptchaManager {
                         + " more attempt(s) left.");
                 validationWindow(player);
 
-                player.sendPacket(QuestSound.ITEMSOUND_BROKEN_KEY.getPacket());
+                player.tell(QuestSound.ITEMSOUND_BROKEN_KEY.getEvent());
             }
         } else {
             player.sendMessage("Congratulations, code matches!");
@@ -431,7 +431,7 @@ public class CaptchaManager {
             beginValidation.get(player.getObjectId()).cancel(true);
             beginValidation.remove(player.getObjectId());
 
-            player.sendPacket(QuestSound.ITEMSOUND_SOW_SUCCESS.getPacket());
+            player.tell(QuestSound.ITEMSOUND_SOW_SUCCESS.getEvent());
         }
     }
 

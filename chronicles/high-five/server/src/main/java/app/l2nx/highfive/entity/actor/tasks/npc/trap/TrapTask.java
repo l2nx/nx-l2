@@ -22,7 +22,8 @@ package app.l2nx.highfive.entity.actor.tasks.npc.trap;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.instance.Trap;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.replication.Replication;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -45,7 +46,7 @@ public class TrapTask implements Runnable {
                 if (trap.hasLifeTime()) {
                     trap.setRemainingTime(trap.getRemainingTime() - TICK);
                     if (trap.getRemainingTime() < (trap.getLifeTime() - 15000)) {
-                        trap.broadcastPacket(new SocialAction(trap.getObjectId(), 2));
+                        Replication.emit(trap, GestureShown.of(trap, 2));
                     }
 
                     if (trap.getRemainingTime() <= 0) {

@@ -30,7 +30,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.Radar;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -126,7 +126,7 @@ public class Q00064_CertifiedBerserker extends Quest {
                     giveItems(player, ORKURUS_RECOMMENDATION, 1);
                     addExpAndSp(player, 349006, 23948);
                     qs.exitQuest(false, true);
-                    player.sendPacket(new SocialAction(player.getObjectId(), 3));
+                    player.tell(GestureShown.of(player, 3));
                     htmltext = event;
                 }
                 break;

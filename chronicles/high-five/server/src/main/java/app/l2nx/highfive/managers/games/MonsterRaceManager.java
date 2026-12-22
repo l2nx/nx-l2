@@ -44,9 +44,10 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MonRaceInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.minigame.MonsterRaceBetRepository;
@@ -91,8 +92,8 @@ public class MonsterRaceManager {
         RACE_END
     }
 
-    protected static final PlaySound SOUND_1 = new PlaySound(1, "S_Race", 0, 0, 0, 0, 0);
-    protected static final PlaySound SOUND_2 = new PlaySound("ItemSound2.race_start");
+    private static final MusicPlayed SOUND_1 = new MusicPlayed("S_Race");
+    private static final SoundPlayed SOUND_2 = new SoundPlayed("ItemSound2.race_start");
 
     protected static final int[][] CODES = {
         {-1, 0},
@@ -352,7 +353,8 @@ public class MonsterRaceManager {
                     currentRaceState = RaceState.STARTING_RACE;
                     racePacket = new MonRaceInfo(CODES[1][0], CODES[1][1], monsters, speeds);
                     broadcastToAllPlayersInDerbyZone(MessageShown.of(MessageKey.THEY_RE_OFF));
-                    broadcastToAllPlayersInDerbyZone(SOUND_1, SOUND_2, racePacket);
+                    broadcastToAllPlayersInDerbyZone(SOUND_1, SOUND_2);
+                    broadcastToAllPlayersInDerbyZone(racePacket);
                     break;
                 }
                 case 1085: {

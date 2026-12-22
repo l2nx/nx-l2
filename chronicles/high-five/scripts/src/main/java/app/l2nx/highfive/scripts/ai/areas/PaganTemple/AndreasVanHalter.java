@@ -30,11 +30,12 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.replication.Replication;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -223,7 +224,7 @@ public class AndreasVanHalter extends Script {
             }
             case "CINEMATIC_2": {
                 if ((ritualVictim != null) && !ritualVictim.isDead()) {
-                    ritualVictim.broadcastPacket(new SocialAction(ritualVictim.getObjectId(), 1));
+                    Replication.emit(ritualVictim, GestureShown.of(ritualVictim, 1));
                     ritualVictim.setCurrentHp(0);
                 }
 

@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.quests.Q00114_ResurrectionOfAnOldManager;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -30,6 +31,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.scripts.quests.Q00121_PavelTheGiant.Q00121_PavelTheGiant;
+import java.time.Duration;
 
 /**
  * Resurrection of an Old Manager (114)<br>
@@ -393,12 +395,10 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
                 takeItems(creature.asPlayer(), DETCTOR, 1);
                 giveItems(creature.asPlayer(), DETCTOR2, 1);
                 qs.setCond(18, true);
-                showOnScreenMsg(
-                        player,
+                player.tell(ScreenLineShown.of(
                         NpcStringId
                                 .THE_RADIO_SIGNAL_DETECTOR_IS_RESPONDING_A_SUSPICIOUS_PILE_OF_STONES_CATCHES_YOUR_EYE,
-                        2,
-                        4500);
+                        Duration.ofMillis(4500)));
             }
         }
     }

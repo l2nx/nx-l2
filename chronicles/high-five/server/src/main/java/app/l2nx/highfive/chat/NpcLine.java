@@ -22,7 +22,7 @@ public sealed interface NpcLine {
     }
 
     /** A {@code null} parameter is left out: many callers have one only for some of the strings they choose from. */
-    static NpcLine localized(NpcStringId string, String... parameters) {
+    static Localized localized(NpcStringId string, String... parameters) {
         return new Localized(
                 string, Arrays.stream(parameters).filter(Objects::nonNull).toList());
     }

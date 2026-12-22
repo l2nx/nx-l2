@@ -44,12 +44,13 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
@@ -238,7 +239,7 @@ public class PlayerStat extends PlayableStat {
             }
 
             player.setCurrentCp(getMaxCp());
-            player.broadcastPacket(new SocialAction(player.getObjectId(), SocialAction.LEVEL_UP));
+            Replication.emit(player, GestureShown.of(player, GestureShown.LEVEL_UP));
             player.tell(MessageKey.YOUR_LEVEL_HAS_INCREASED);
         }
 
@@ -265,7 +266,7 @@ public class PlayerStat extends PlayableStat {
                 pet.getStat().getExpForLevel(availableLevel);
                 pet.setCurrentHp(pet.getMaxHp());
                 pet.setCurrentMp(pet.getMaxMp());
-                pet.broadcastPacket(new SocialAction(player.getObjectId(), SocialAction.LEVEL_UP));
+                Replication.emit(pet, GestureShown.of(player, GestureShown.LEVEL_UP));
                 pet.updateAndBroadcastStatus();
             }
         }

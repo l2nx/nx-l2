@@ -25,7 +25,6 @@ package app.l2nx.highfive.mechanics.script;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -127,10 +126,9 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.Radar;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
@@ -2884,30 +2882,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * Show an on screen message to the player.
-     * @param player the player to display the message to
-     * @param npcString the NPC string to display
-     * @param position the position of the message on the screen
-     * @param time the duration of the message in milliseconds
-     * @param params values of parameters to replace in the NPC String (like S1, C1 etc.)
-     */
-    public static void showOnScreenMsg(Player player, NpcStringId npcString, int position, int time, String... params) {
-        player.sendPacket(new ExShowScreenMessage(npcString, position, time, params));
-    }
-
-    /**
-     * Show an on screen message to the player.
-     * @param player the player to display the message to
-     * @param systemMsg the system message to display
-     * @param position the position of the message on the screen
-     * @param time the duration of the message in milliseconds
-     * @param params values of parameters to replace in the system message (like S1, C1 etc.)
-     */
-    public static void showOnScreenMsg(Player player, MessageKey systemMsg, int position, int time, String... params) {
-        player.sendPacket(new ExShowScreenMessage(systemMsg, position, time, params));
-    }
-
-    /**
      * Add a temporary spawn of the specified NPC.
      * @param npcId the ID of the NPC to spawn
      * @param pos the object containing the spawn location coordinates
@@ -3501,21 +3475,21 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * Send a packet in order to play a sound to the player.
-     * @param player the player whom to send the packet
+     * Plays a sound to the player.
+     * @param player who hears it
      * @param sound the name of the sound to play
      */
     public static void playSound(Player player, String sound) {
-        player.sendPacket(QuestSound.getSound(sound));
+        player.tell(new SoundPlayed(sound));
     }
 
     /**
-     * Send a packet in order to play a sound to the player.
-     * @param player the player whom to send the packet
+     * Plays a sound to the player.
+     * @param player who hears it
      * @param sound the {@link QuestSound} object of the sound to play
      */
     public static void playSound(Player player, QuestSound sound) {
-        player.sendPacket(sound.getPacket());
+        player.tell(sound.getEvent());
     }
 
     /**

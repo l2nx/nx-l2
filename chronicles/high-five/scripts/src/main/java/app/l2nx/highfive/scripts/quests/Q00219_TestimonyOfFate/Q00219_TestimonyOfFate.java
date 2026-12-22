@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -580,7 +580,7 @@ public class Q00219_TestimonyOfFate extends Quest {
                             giveItems(player, MARK_OF_FATE, 1);
                             addExpAndSp(player, 1365470, 91124);
                             qs.exitQuest(false, true);
-                            player.sendPacket(new SocialAction(player.getObjectId(), 3));
+                            player.tell(GestureShown.of(player, 3));
                             htmltext = "30358-04.html";
                         }
                     }

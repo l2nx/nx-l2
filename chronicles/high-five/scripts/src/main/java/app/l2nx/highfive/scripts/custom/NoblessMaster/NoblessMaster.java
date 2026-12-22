@@ -82,7 +82,7 @@ public class NoblessMaster extends Script {
                 }
 
                 player.setNoble(true);
-                player.sendPacket(QuestSound.ITEMSOUND_QUEST_FINISH.getPacket());
+                player.tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
                 return "1003000-1.htm";
             }
         }

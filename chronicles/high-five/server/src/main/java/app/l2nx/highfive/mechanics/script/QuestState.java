@@ -449,7 +449,7 @@ public class QuestState {
 
         set(COND_VAR, String.valueOf(value));
         if (playQuestMiddle) {
-            player.sendPacket(QuestSound.ITEMSOUND_QUEST_MIDDLE.getPacket());
+            player.tell(QuestSound.ITEMSOUND_QUEST_MIDDLE.getEvent());
         }
     }
 
@@ -519,7 +519,7 @@ public class QuestState {
         if (isCreated() && !getQuest().isCustomQuest()) {
             set(COND_VAR, "1");
             setState(State.STARTED);
-            player.sendPacket(QuestSound.ITEMSOUND_QUEST_ACCEPT.getPacket());
+            player.tell(QuestSound.ITEMSOUND_QUEST_ACCEPT.getEvent());
         }
     }
 
@@ -560,7 +560,7 @@ public class QuestState {
     public void exitQuest(QuestType type, boolean playExitQuest) {
         exitQuest(type);
         if (playExitQuest) {
-            player.sendPacket(QuestSound.ITEMSOUND_QUEST_FINISH.getPacket());
+            player.tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
         }
     }
 
@@ -605,7 +605,7 @@ public class QuestState {
     public void exitQuest(boolean repeatable, boolean playExitQuest) {
         exitQuest(repeatable);
         if (playExitQuest) {
-            player.sendPacket(QuestSound.ITEMSOUND_QUEST_FINISH.getPacket());
+            player.tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
         }
     }
 

@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 
 /**
  * Grave Robber Rescue (450)
@@ -152,11 +153,10 @@ public class Q00450_GraveRobberRescue extends Quest {
                 monster.setRunning();
                 monster.addDamageHate(player, 0, 999);
                 monster.getAI().setIntentionAttack(player);
-                showOnScreenMsg(
-                        player,
+                player.sendPacket(new ExShowScreenMessage(
                         NpcStringId.THE_GRAVE_ROBBER_WARRIOR_HAS_BEEN_FILLED_WITH_DARK_ENERGY_AND_IS_ATTACKING_YOU,
                         5,
-                        5000);
+                        5000));
             }
         }
 

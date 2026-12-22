@@ -258,6 +258,7 @@ import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
@@ -298,7 +299,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -7049,7 +7049,7 @@ public class Player extends Playable {
             setExpBeforeDeath(0);
 
             getPort().emit(ShortcutsShown.of(this));
-            broadcastPacket(new SocialAction(getObjectId(), SocialAction.LEVEL_UP));
+            Replication.emit(this, GestureShown.of(this, GestureShown.LEVEL_UP));
             sendPacket(new SkillCoolTime(this));
             sendPacket(new ExStorageMaxCount(this));
             return true;

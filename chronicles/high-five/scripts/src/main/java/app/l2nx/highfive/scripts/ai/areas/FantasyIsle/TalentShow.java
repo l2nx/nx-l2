@@ -27,7 +27,8 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.replication.Replication;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -316,7 +317,7 @@ public class TalentShow extends Script {
             if (event.equalsIgnoreCase("6")) {
                 npc.say(ChatType.NPC_SHOUT, MESSAGES[6]);
                 npc.getAI().setIntentionMoveTo(new Location(-56511, -56647, -2008, 36863));
-                npc.broadcastPacket(new PlaySound(1, "NS22_F", 0, 0, 0, 0, 0));
+                Replication.emit(npc, new MusicPlayed("NS22_F"));
                 addSpawn(SINGERS[0], -56344, -56328, -2008, 32768, false, 224000);
                 addSpawn(SINGERS[1], -56552, -56245, -2008, 36863, false, 224000);
                 addSpawn(SINGERS[1], -56546, -56426, -2008, 28672, false, 224000);
@@ -341,7 +342,7 @@ public class TalentShow extends Script {
                 }
             } else if (event.equalsIgnoreCase("10")) {
                 npc.getAI().setIntentionMoveTo(new Location(-56483, -56665, -2034, 32768));
-                npc.broadcastPacket(new PlaySound(1, "TP05_F", 0, 0, 0, 0, 0));
+                Replication.emit(npc, new MusicPlayed("TP05_F"));
                 startQuestTimer("npc1_1", 3000, addSpawn(CIRCUS[0], -56495, -56375, -2008, 32768, false, 101000), null);
                 startQuestTimer("npc2_1", 3000, addSpawn(CIRCUS[0], -56491, -56289, -2008, 32768, false, 101000), null);
                 startQuestTimer("npc3_1", 3000, addSpawn(CIRCUS[1], -56502, -56246, -2008, 32768, false, 101000), null);

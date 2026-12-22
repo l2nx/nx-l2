@@ -41,10 +41,11 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.MathUtil;
 import java.util.ArrayList;
@@ -279,7 +280,7 @@ public class SavingSanta extends LongTimeEvent {
         public void run() {
             try {
                 sled.getAI().setIntentionIdle();
-                sled.broadcastPacket(new SocialAction(sled.getObjectId(), 1));
+                Replication.emit(sled, GestureShown.of(sled, 1));
             } catch (Exception e) {
                 // Ignore.
             }
@@ -384,10 +385,10 @@ public class SavingSanta extends LongTimeEvent {
             }
         } else if (event.equalsIgnoreCase("SantaRewarding0")) {
             startQuestTimer("SantaRewarding1", 9500, npc, player);
-            npc.broadcastPacket(new SocialAction(npc.getObjectId(), 3));
+            Replication.emit(npc, GestureShown.of(npc, 3));
         } else if (event.equalsIgnoreCase("SantaRewarding1")) {
             startQuestTimer("SantaRewarding2", 5000, npc, player);
-            npc.broadcastPacket(new SocialAction(npc.getObjectId(), 1));
+            Replication.emit(npc, GestureShown.of(npc, 1));
 
             // Merry Christmas~ Thank you for rescuing me from that wretched Turkey.
             npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[21]);
@@ -397,7 +398,7 @@ public class SavingSanta extends LongTimeEvent {
             // I have a gift for $s1.
             npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[23], player.getName());
         } else if (event.equalsIgnoreCase("SantaRewarding3")) {
-            npc.broadcastPacket(new SocialAction(npc.getObjectId(), 2));
+            Replication.emit(npc, GestureShown.of(npc, 2));
             if (jackPot) {
                 // Take a look at the inventory. Perhaps there might be a big present~
                 npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[25]);

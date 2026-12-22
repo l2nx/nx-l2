@@ -22,10 +22,11 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -77,8 +78,8 @@ public class AnswerCoupleAction extends ClientPacket {
             heading = LocationUtil.calculateHeadingFrom(target, player);
             target.setHeading(heading);
             target.broadcastPacket(new ExRotation(target.getObjectId(), heading));
-            player.broadcastPacket(new SocialAction(player.getObjectId(), actionId));
-            target.broadcastPacket(new SocialAction(objectId, actionId));
+            Replication.emit(player, GestureShown.of(player, actionId));
+            Replication.emit(target, GestureShown.of(target, actionId));
         } else if (answer == -1) // refused
         {
             final MessageShownBuilder sm = MessageShown.builder(

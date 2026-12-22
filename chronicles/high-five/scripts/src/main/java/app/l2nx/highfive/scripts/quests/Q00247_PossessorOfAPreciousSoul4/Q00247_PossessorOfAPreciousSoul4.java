@@ -29,7 +29,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3.Q00246_PossessorOfAPreciousSoul3;
 
 /**
@@ -90,7 +90,7 @@ public class Q00247_PossessorOfAPreciousSoul4 extends Quest {
                     giveItems(player, NOBLESS_TIARA, 1);
                     npc.setTarget(player);
                     npc.doCast(MIMIRS_ELIXIR.getSkill());
-                    player.sendPacket(new SocialAction(player.getObjectId(), 3));
+                    player.tell(GestureShown.of(player, 3));
                     st.exitQuest(false, true);
                 }
                 break;

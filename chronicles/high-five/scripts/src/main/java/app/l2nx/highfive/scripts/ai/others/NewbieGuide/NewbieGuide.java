@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.ai.others.NewbieGuide;
 
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -324,13 +326,11 @@ public final class NewbieGuide extends Script {
                                     setOneTimeQuestFlag(talker, 207, 1);
                                     htmltext = "newbie-guide-002.htm";
                                     setNRMemoState(qs, GUIDE_MISSION, getNRMemoState(qs, GUIDE_MISSION) + 100);
-                                    showOnScreenMsg(
-                                            talker,
+                                    talker.tell(ScreenLineShown.of(
                                             NpcStringId
                                                     .ACQUISITION_OF_WEAPON_EXCHANGE_COUPON_FOR_BEGINNERS_COMPLETE_N_GO_SPEAK_WITH_THE_NEWBIE_GUIDE,
-                                            2,
-                                            5000,
-                                            "");
+                                            Duration.ofSeconds(5),
+                                            ""));
 
                                     // Needed for retrieving NewbieGuide quest after playerEnter.
                                     qs.setState(State.STARTED);

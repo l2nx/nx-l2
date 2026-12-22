@@ -27,8 +27,10 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityAttack;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.entity.Location;
@@ -54,11 +56,10 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -502,10 +503,11 @@ public class HeartInfinityAttack extends Script {
                 }
             }
 
-            broadCastPacket(
+            tell(
                     ((HIAWorld) world),
-                    new ExShowScreenMessage(
-                            NpcStringId.YOU_WILL_PARTICIPATE_IN_S1_S2_SHORTLY_BE_PREPARED_FOR_ANYTHING, 2, 8000));
+                    ScreenLineShown.of(
+                            NpcStringId.YOU_WILL_PARTICIPATE_IN_S1_S2_SHORTLY_BE_PREPARED_FOR_ANYTHING,
+                            Duration.ofSeconds(8)));
             final Npc npc = addSpawn(32536, -179376, 206111, -15538, 16384, false, 0, false, world.getInstanceId());
             ((HIAWorld) world).addStartroom(npc);
         }
@@ -565,12 +567,11 @@ public class HeartInfinityAttack extends Script {
                 .getInstance(world.getInstanceId())
                 .getDoor(14240102)
                 .openMe();
-        broadCastPacket(
+        tell(
                 world,
-                new ExShowScreenMessage(
+                ScreenLineShown.of(
                         NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                        2,
-                        8000));
+                        Duration.ofSeconds(8)));
         world.setEkimus(addSpawn(EKIMUS, -179537, 208854, -15504, 16384, false, 0, false, world.getInstanceId()));
         world.getEkimus()
                 .say(
@@ -587,13 +588,12 @@ public class HeartInfinityAttack extends Script {
 
     private void announceIdleLimit(HIAWorld world) {
         restartIdleLimit(world);
-        broadCastPacket(
+        tell(
                 world,
-                new ExShowScreenMessage(
+                ScreenLineShown.of(
                         NpcStringId
                                 .THERE_IS_NO_PARTY_CURRENTLY_CHALLENGING_EKIMUS_N_IF_NO_PARTY_ENTERS_WITHIN_S1_SECONDS_THE_ATTACK_ON_THE_HEART_OF_IMMORTALITY_WILL_FAIL,
-                        2,
-                        8000,
+                        Duration.ofSeconds(8),
                         String.valueOf(EKIMUS_IDLE_LIMIT)));
     }
 
@@ -613,12 +613,11 @@ public class HeartInfinityAttack extends Script {
             final HIAWorld world = (HIAWorld) tmpworld;
 
             if (event.startsWith("warpechmus")) {
-                broadCastPacket(
+                tell(
                         world,
-                        new ExShowScreenMessage(
+                        ScreenLineShown.of(
                                 NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                                2,
-                                8000));
+                                Duration.ofSeconds(8)));
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     player.getParty().collectMembers(members);
                     for (Player partyMember : members) {
@@ -653,13 +652,12 @@ public class HeartInfinityAttack extends Script {
                 final Location loc = world.getDeadTumorsAt(getRandom(world.getDeadTumorsCount()))
                         .getLocation();
                 if (loc != null) {
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
+                            ScreenLineShown.of(
                                     NpcStringId
                                             .S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                                    2,
-                                    8000));
+                                    Duration.ofSeconds(8)));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         player.getParty().collectMembers(members);
                         for (Player partyMember : members) {
@@ -796,20 +794,18 @@ public class HeartInfinityAttack extends Script {
                         hound.startParalyze();
                     }
 
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
+                            ScreenLineShown.of(
                                     NpcStringId
                                             .WITH_ALL_CONNECTIONS_TO_THE_TUMOR_SEVERED_EKIMUS_HAS_LOST_ITS_POWER_TO_CONTROL_THE_FERAL_HOUND,
-                                    2,
-                                    8000));
+                                    Duration.ofSeconds(8)));
                 } else {
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
+                            ScreenLineShown.of(
                                     NpcStringId.THE_TUMOR_INSIDE_S1_THAT_HAS_PROVIDED_ENERGY_N_TO_EKIMUS_IS_DESTROYED,
-                                    2,
-                                    8000));
+                                    Duration.ofSeconds(8)));
                 }
 
                 handleEkimusStats(world);
@@ -893,21 +889,19 @@ public class HeartInfinityAttack extends Script {
                 hound.setParalyzed(false);
             }
 
-            broadCastPacket(
+            tell(
                     world,
-                    new ExShowScreenMessage(
+                    ScreenLineShown.of(
                             NpcStringId
                                     .WITH_THE_CONNECTION_TO_THE_TUMOR_RESTORED_EKIMUS_HAS_REGAINED_CONTROL_OVER_THE_FERAL_HOUND,
-                            2,
-                            8000));
+                            Duration.ofSeconds(8)));
         } else {
-            broadCastPacket(
+            tell(
                     world,
-                    new ExShowScreenMessage(
+                    ScreenLineShown.of(
                             NpcStringId
                                     .THE_TUMOR_INSIDE_S1_HAS_BEEN_COMPLETELY_RESURRECTED_N_AND_STARTED_TO_ENERGIZE_EKIMUS_AGAIN,
-                            2,
-                            8000));
+                            Duration.ofSeconds(8)));
         }
     }
 
@@ -954,13 +948,12 @@ public class HeartInfinityAttack extends Script {
 
         WorldPartition.loop()
                 .schedule(
-                        () -> broadCastPacket(
+                        () -> tell(
                                 world,
-                                new ExShowScreenMessage(
+                                ScreenLineShown.of(
                                         NpcStringId
                                                 .EKIMUS_HAS_SENSED_ABNORMAL_ACTIVITY_NTHE_ADVANCING_PARTY_IS_FORCEFULLY_EXPELLED,
-                                        2,
-                                        8000)),
+                                        Duration.ofSeconds(8))),
                         10000,
                         TimeUnit.MILLISECONDS);
     }
@@ -968,7 +961,7 @@ public class HeartInfinityAttack extends Script {
     private void endConquest(HIAWorld world, NpcStringId result) {
         world.getTimerTask().cancel(false);
         world.getIdleTask().cancel(false);
-        broadCastPacket(world, new ExShowScreenMessage(result, 2, 8000));
+        tell(world, ScreenLineShown.of(result, Duration.ofSeconds(8)));
         world.setConquestEnded(true);
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
         if (inst != null) {
@@ -982,10 +975,10 @@ public class HeartInfinityAttack extends Script {
         }
     }
 
-    protected void broadCastPacket(HIAWorld world, ServerPacket packet) {
+    private void tell(HIAWorld world, ViewEvent event) {
         for (Player player : world.getAllowed()) {
             if ((player != null) && player.isOnline() && (player.getInstanceId() == world.getInstanceId())) {
-                player.sendPacket(packet);
+                player.tell(event);
             }
         }
     }

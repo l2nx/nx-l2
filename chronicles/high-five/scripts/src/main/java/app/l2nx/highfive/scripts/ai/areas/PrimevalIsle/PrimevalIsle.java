@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.ai.areas.PrimevalIsle;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -37,6 +38,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 
 /**
  * Primeval Isle AI.
@@ -400,14 +402,13 @@ public class PrimevalIsle extends Script {
                     handler.onItemUse(player, summonItem, true);
                 }
 
-                showOnScreenMsg(player, NpcStringId.LIFE_STONE_FROM_THE_BEGINNING_ACQUIRED, 2, 6000);
+                player.tell(
+                        ScreenLineShown.of(NpcStringId.LIFE_STONE_FROM_THE_BEGINNING_ACQUIRED, Duration.ofSeconds(6)));
             } else {
-                showOnScreenMsg(
-                        player,
+                player.tell(ScreenLineShown.of(
                         NpcStringId
                                 .WHEN_INVENTORY_WEIGHT_NUMBER_ARE_MORE_THAN_80_THE_LIFE_STONE_FROM_THE_BEGINNING_CANNOT_BE_ACQUIRED,
-                        2,
-                        6000);
+                        Duration.ofSeconds(6)));
             }
         }
     }

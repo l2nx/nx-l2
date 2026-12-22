@@ -31,11 +31,12 @@ import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -88,7 +89,7 @@ public class PetStat extends SummonStat {
         su.addAttribute(StatusUpdate.MAX_MP, getMaxMp());
         pet.broadcastPacket(su);
         if (levelIncreased) {
-            pet.broadcastPacket(new SocialAction(pet.getObjectId(), SocialAction.LEVEL_UP));
+            Replication.emit(pet, GestureShown.of(pet, GestureShown.LEVEL_UP));
         }
 
         pet.updateAndBroadcastStatus();
