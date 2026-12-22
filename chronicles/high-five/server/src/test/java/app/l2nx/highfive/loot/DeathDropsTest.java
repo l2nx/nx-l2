@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -156,8 +157,8 @@ class DeathDropsTest {
                     scene.held.known(new EtcItem(new StatSet(Map.of("item_id", 20_000_083, "name", "Ring"))));
 
             WorldLoopExtension.runInPass(() -> {
-                bag.setPaperdollItem(Inventory.PAPERDOLL_HEAD, scene.held.hold(bag, helmet, 1));
-                bag.setPaperdollItem(Inventory.PAPERDOLL_RHAND, scene.held.hold(bag, sword, 1));
+                scene.held.hold(bag, helmet, 1).setItemLocation(ItemLocation.PAPERDOLL, Inventory.PAPERDOLL_HEAD);
+                scene.held.hold(bag, sword, 1).setItemLocation(ItemLocation.PAPERDOLL, Inventory.PAPERDOLL_RHAND);
                 scene.held.hold(bag, ring, 1);
 
                 DeathDrops.takeFrom(dead, monster);

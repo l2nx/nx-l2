@@ -67,6 +67,10 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     void clearTheGround() {
         GeneralConfig.SAVE_DROPPED_ITEM = saveDroppedItem;
         GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;
+        forgetWhatLies();
+    }
+
+    private void forgetWhatLies() {
         forgetTheWorld();
         JDBC.sql("DELETE FROM items WHERE location = 'VOID'").update();
     }
@@ -308,8 +312,8 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     void items_shouldNeitherBeLostNorDoubled_wheneverTheServerDies() {
         for (long seed = 1; seed <= 40; seed++) {
             new Play(seed).run();
-            clearTheGround();
-            startTheGround();
+            forgetWhatLies();
+            restart();
         }
     }
 
@@ -382,6 +386,8 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
                 final PetInventory bag = new PetInventory(pet);
                 when(pet.controller()).thenReturn(player);
                 when(pet.getOwner()).thenReturn(player);
+                when(pet.isPet()).thenReturn(true);
+                when(pet.asPet()).thenReturn(pet);
                 when(pet.getInventory()).thenReturn(bag);
                 when(pet.getInventoryLimit()).thenReturn(12);
                 when(pet.getMaxLoad()).thenReturn(1_000_000);
