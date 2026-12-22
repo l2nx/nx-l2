@@ -29,11 +29,16 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.system.ReplicationMetrics;
+import app.l2nx.highfive.replication.system.ReplicationProperties;
+import app.l2nx.highfive.replication.system.StateReplication;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.Scripts;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -85,12 +90,15 @@ final class QuestRecorder {
     // Some quests take trophies without a limit.
     private static final int MAX_KILLS_OF_HUNT = 5_000;
     private static final Duration LIMIT_OF_QUEST = Duration.ofMinutes(10);
+    private static final ReplicationProperties REPLICATION =
+            new ReplicationProperties(Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofMillis(10));
     private static final String NPC_CLASSES = "app.l2nx.highfive.entity.actor.instance.";
     private static final String RESTART_TIME = "restartTime";
 
     private final Path sources;
     private final Scripts scripts;
     private final MeterRegistry meters;
+    private final ReplicationMetrics replicationMetrics = new ReplicationMetrics(new SimpleMeterRegistry());
     private final Map<String, Double> failures = new HashMap<>();
     private final Clock wallClock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final Map<PlayerClass, QuestCharacter> characters = new EnumMap<>(PlayerClass.class);
@@ -254,7 +262,21 @@ final class QuestRecorder {
         return answers;
     }
 
+    /**
+     * With a queue of its own for what the clients would be sent: a quest is one pass of the loop, so the queue of the world is not emptied
+     * meanwhile and would hold every NPC of every case.
+     */
     private Answer answerTo(Recording recording, String start, QuestPoint point, List<Play> path) {
+        final StateReplication ofTheWorld = Replication.swap(
+                new StateReplication(REPLICATION, replicationMetrics, System::nanoTime, (creature, changes) -> {}));
+        try {
+            return playedAnswerTo(recording, start, point, path);
+        } finally {
+            Replication.swap(ofTheWorld);
+        }
+    }
+
+    private Answer playedAnswerTo(Recording recording, String start, QuestPoint point, List<Play> path) {
         final Quest quest = recording.quest();
         final QuestCharacter character = characters.computeIfAbsent(
                 point.playerClass(), playerClass -> new QuestCharacter(playerClass, questNames, NOW));
