@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
@@ -53,9 +54,10 @@ import org.mockito.MockedStatic;
  * changes nothing, and with the right, which is the only difference, it does. Left out are the answers to an invitation,
  * leaving a clan, and clan skills, which {@link RequestAcquireSkillTest} covers.
  */
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
+@ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ClanRightsTest {
     private static final int CLAN = 268_439_070;
