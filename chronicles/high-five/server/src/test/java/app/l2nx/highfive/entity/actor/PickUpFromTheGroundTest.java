@@ -156,8 +156,7 @@ class PickUpFromTheGroundTest {
 
             final FortSiegeManager sieges =
                     new FortSiegeManager(mock(FortSiegeClanRepository.class), mock(JdbcAggregateOperations.class));
-            LootScene.set(
-                    FortSiegeManager.class, "flagList", sieges, Int2ObjectMaps.singleton(FORT_ID, List.of(flag)));
+            LootScene.set(FortSiegeManager.class, "flagList", sieges, Int2ObjectMaps.singleton(FORT_ID, List.of(flag)));
             scene.bind(FortSiegeManager.class, FortSiegeManager::getInstance, sieges);
         }
 
@@ -172,8 +171,7 @@ class PickUpFromTheGroundTest {
                 return scene.outcome(9819, player.getInventory());
             });
 
-            assertThat(outcome)
-                    .isEqualTo("ground 1: YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM");
+            assertThat(outcome).isEqualTo("ground 1: YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM");
         }
     }
 
@@ -357,8 +355,17 @@ class PickUpFromTheGroundTest {
                             t.scene.fill(t.bag);
                             return t.onTheGround(t.scene.herb, 1);
                         },
-                        "ground 1: cancelled, YOUR_INVENTORY_IS_FULL",
+                        "nowhere: the herb acts",
                         "nowhere: the herb acts"),
+                row(
+                        "a bag above its limit, more of a stack it holds",
+                        t -> {
+                            t.scene.held.hold(t.bag, t.scene.potion, 1);
+                            t.scene.fill(t.bag);
+                            return t.onTheGround(t.scene.potion, 5);
+                        },
+                        "bag 6: YOU_HAVE_OBTAINED_S2_S1",
+                        "bag 6: YOUR_PET_PICKED_UP_S2_S1_S"),
                 row(
                         "a cursed weapon",
                         t -> t.cursed(t.onTheGround(t.scene.ring, 1)),
