@@ -112,6 +112,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -697,11 +698,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
             Files.write(written, actual);
             try (InputStream recorded = getClass().getResourceAsStream("/fights/" + file)) {
                 assertThat(recorded).as("a record of the scene").isNotNull();
-                assertThat(actual)
-                        .isEqualTo(new String(recorded.readAllBytes(), StandardCharsets.UTF_8)
-                                .lines()
-                                .toList());
+                final List<String> expected = new String(recorded.readAllBytes(), StandardCharsets.UTF_8)
+                        .lines()
+                        .toList();
+                assertThat(byClient(actual)).isEqualTo(byClient(expected));
             }
+        }
+
+        // No client can tell whether another one got its packet before or after.
+        private static Map<String, List<String>> byClient(List<String> lines) {
+            return lines.stream().collect(Collectors.groupingBy(line -> line.split(" ", 3)[1]));
         }
     }
 
