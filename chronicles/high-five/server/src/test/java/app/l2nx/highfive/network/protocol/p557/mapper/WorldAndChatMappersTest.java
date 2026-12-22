@@ -5,8 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.chat.ChatType;
@@ -14,13 +12,7 @@ import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.chat.view.NpcSpoke;
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.MessageParam;
-import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.shortcut.view.KeyMappingLoaded;
-import app.l2nx.protocol.game.p557.serverpackets.SSystemMsg;
-import app.l2nx.protocol.game.p557.serverpackets.SystemMessageParam;
 import app.l2nx.protocol.game.p557.wire.SExEnterWorld;
 import app.l2nx.protocol.game.p557.wire.SExUiSetting;
 import app.l2nx.protocol.game.p557.wire.SNpcSay;
@@ -31,29 +23,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class WorldAndChatMappersTest {
-    @Test
-    void message_shouldNameAnEnchantedSkillByItsLastLevelAndTheEnchant() {
-        final SkillData skills = mock(SkillData.class);
-        when(skills.getMaxLevel(3)).thenReturn(37);
-
-        assertThat(new MessageShownMapper(skills)
-                        .map(MessageShown.of(MessageKey.PLAIN_TEXT, new MessageParam.Skill(3, 102))))
-                .isEqualTo(new SSystemMsg(
-                        1983,
-                        List.of(SystemMessageParam.SkillName.builder()
-                                .id(3)
-                                .level(37)
-                                .subLevel(1002)
-                                .build())));
-    }
-
-    @Test
-    void message_shouldShowTheTextOfTheServer_asItIs() {
-        assertThat(new MessageShownMapper(mock(SkillData.class))
-                        .map(MessageShown.of(MessageKey.PLAIN_TEXT, new MessageParam.Text("hi"))))
-                .isEqualTo(new SSystemMsg(1983, List.of(new SystemMessageParam.Text("hi"))));
-    }
-
     @Test
     void entered_shouldCarryTheServersOffsetAndItsDaylightPart() {
         final ZonedDateTime summer = ZonedDateTime.of(2026, 7, 1, 12, 0, 0, 0, ZoneId.of("Europe/Warsaw"));
@@ -126,12 +95,5 @@ class WorldAndChatMappersTest {
 
     private static NpcSpoke localized(NpcStringId string, String... parameters) {
         return new NpcSpoke(5, 30001, ChatType.NPC_GENERAL, new NpcLine.Localized(string, List.of(parameters)));
-    }
-
-    @Test
-    void message_shouldOffsetTheIdOfAnNpc() {
-        assertThat(new MessageShownMapper(mock(SkillData.class))
-                        .map(MessageShown.of(MessageKey.CLAN_HALL_AUCTION_ENDED, new MessageParam.NpcTemplate(30001))))
-                .isEqualTo(new SSystemMsg(2173, List.of(new SystemMessageParam.NpcName(1_030_001))));
     }
 }

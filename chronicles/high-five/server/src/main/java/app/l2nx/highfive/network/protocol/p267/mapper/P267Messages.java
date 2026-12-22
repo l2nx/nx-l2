@@ -14,10 +14,76 @@ import java.util.Map;
 public final class P267Messages {
     private static final Map<MessageKey, SystemMessageId> IDS = build();
 
+    private static final Map<MessageKey, Integer> FIRST_LONG_NUMBER = firstLongNumbers();
+
     private P267Messages() {}
 
     public static SystemMessageId id(MessageKey key) {
         return IDS.get(key);
+    }
+
+    /** Numbers go out with 32 bits, in the messages listed with 64: amounts of adena, items, experience and SP. */
+    static boolean isLong(MessageKey key, int parameter) {
+        return parameter >= FIRST_LONG_NUMBER.getOrDefault(key, Integer.MAX_VALUE);
+    }
+
+    private static Map<MessageKey, Integer> firstLongNumbers() {
+        final Map<MessageKey, Integer> first = new EnumMap<>(MessageKey.class);
+        first.put(MessageKey.ADENA_EARNED, 0);
+        first.put(MessageKey.C1_HAS_OBTAINED_S3_S2_BY_USING_SWEEPER, 0);
+        first.put(MessageKey.DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT, 0);
+        first.put(MessageKey.ITEMS_EARNED, 0);
+        first.put(MessageKey.RECOMMENDATIONS_OBTAINED, 0);
+        first.put(MessageKey.PURCHASE_AGAIN_IN_HOURS_AND_MINUTES, 0);
+        first.put(MessageKey.PURCHASE_AGAIN_IN_MINUTES, 0);
+        first.put(MessageKey.PUMPING_HURTS_FISH, 0);
+        first.put(MessageKey.PUMPING_HEALS_FISH, 0);
+        first.put(MessageKey.PUMPING_PENALTY, 0);
+        first.put(MessageKey.REELING_HURTS_FISH, 0);
+        first.put(MessageKey.REELING_HEALS_FISH, 0);
+        first.put(MessageKey.REELING_PENALTY, 0);
+        first.put(MessageKey.YOU_HAVE_OBTAINED_S2_S1, 0);
+        first.put(MessageKey.YOU_HAVE_EARNED_S1_EXPERIENCE, 0);
+        first.put(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA, 0);
+        first.put(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S, 0);
+        first.put(MessageKey.YOU_HAVE_FAILED_TO_EARN_S1_ADENA, 0);
+        first.put(MessageKey.YOU_HAVE_EARNED_S1_EXPERIENCE_AND_S2_SP, 0);
+        first.put(MessageKey.C1_HAS_OBTAINED_S3_S2, 0);
+        first.put(MessageKey.S2_S1_HAS_DISAPPEARED, 0);
+        first.put(MessageKey.YOU_HAVE_ACQUIRED_S1_SP, 0);
+        first.put(MessageKey.EQUIPPED_S1_S2, 0);
+        first.put(MessageKey.ACQUIRED_S1_S2, 0);
+        first.put(MessageKey.C1_PURCHASED_S3_S2_S, 0);
+        first.put(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1, 0);
+        first.put(MessageKey.YOUR_EXPERIENCE_HAS_DECREASED_BY_S1, 0);
+        first.put(MessageKey.YOU_HAVE_PURCHASED_S3_S2_S_FROM_C1, 0);
+        first.put(MessageKey.S1_ADENA_DISAPPEARED, 0);
+        first.put(MessageKey.YOU_HAVE_SUBMITTED_A_BID_FOR_THE_AUCTION_OF_S1, 0);
+        first.put(MessageKey.YOU_ARE_MISSING_S2_S1_REQUIRED_TO_CREATE_THAT, 0);
+        first.put(MessageKey.YOUR_PET_GAINED_S1_EXPERIENCE_POINTS, 0);
+        first.put(MessageKey.YOUR_PET_PICKED_UP_S2_S1_S, 0);
+        first.put(MessageKey.YOUR_PET_PICKED_UP_S1_ADENA, 0);
+        first.put(
+                MessageKey.THE_PRIZE_AMOUNT_FOR_THE_WINNER_OF_LOTTERY_S1_IS_S2_ADENA_WE_HAVE_S3_FIRST_PRIZE_WINNERS, 1);
+        first.put(
+                MessageKey
+                        .THE_PRIZE_AMOUNT_FOR_LUCKY_LOTTERY_S1_IS_S2_ADENA_THERE_WAS_NO_FIRST_PRIZE_WINNER_IN_THIS_DRAWING_THEREFORE_THE_JACKPOT_WILL_BE_ADDED_TO_THE_NEXT_DRAWING,
+                1);
+        first.put(MessageKey.C1_HARVESTED_S3_S2_S, 0);
+        first.put(MessageKey.S2_HAS_BEEN_CREATED_FOR_C1_AFTER_THE_PAYMENT_OF_S3_ADENA_WAS_RECEIVED, 0);
+        first.put(MessageKey.C1_CREATED_S2_AFTER_RECEIVING_S3_ADENA, 0);
+        first.put(MessageKey.S2_S3_HAVE_BEEN_CREATED_FOR_C1_AT_THE_PRICE_OF_S4_ADENA, 3);
+        first.put(MessageKey.C1_CREATED_S2_S3_AT_THE_PRICE_OF_S4_ADENA, 3);
+        first.put(MessageKey.YOUR_ATTEMPT_TO_CREATE_S2_FOR_C1_AT_THE_PRICE_OF_S3_ADENA_HAS_FAILED, 0);
+        first.put(MessageKey.C1_HAS_FAILED_TO_CREATE_S2_AT_THE_PRICE_OF_S3_ADENA, 0);
+        first.put(MessageKey.C1_DIED_AND_DROPPED_S3_S2, 0);
+        first.put(MessageKey.YOUR_CONTRIBUTION_SCORE_HAS_INCREASED_BY_S1, 0);
+        first.put(MessageKey.FAILED_IN_TRADING_S2_OF_S1_CROPS, 0);
+        first.put(MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE, 0);
+        first.put(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS, 0);
+        first.put(MessageKey.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED, 0);
+        first.put(MessageKey.YOU_HAVE_ACQUIRED_S1_EXP_BONUS_S2_AND_S3_SP_BONUS_S4, 0);
+        return Collections.unmodifiableMap(first);
     }
 
     private static Map<MessageKey, SystemMessageId> build() {
@@ -147,8 +213,12 @@ public final class P267Messages {
                 SystemMessageId.YOU_CANNOT_BOOKMARK_THIS_LOCATION_BECAUSE_YOU_DO_NOT_HAVE_A_MY_TELEPORT_FLAG);
         table.put(MessageKey.INCORRECT_ITEM_COUNT, SystemMessageId.INCORRECT_ITEM_COUNT_2);
         table.put(MessageKey.PRIVATE_STORE_NOT_HERE, SystemMessageId.YOU_CANNOT_OPEN_A_PRIVATE_STORE_HERE);
+        table.put(MessageKey.ITEM_CANNOT_BE_DESTROYED, SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
+        table.put(MessageKey.IN_MESSAGE_REFUSAL_MODE, SystemMessageId.MESSAGE_REFUSAL_MODE);
+        table.put(MessageKey.WRONG_ITEM_COUNT, SystemMessageId.INCORRECT_ITEM_COUNT);
+        // The other keys carry the names of their messages.
         for (MessageKey key : MessageKey.values()) {
-            if (table.get(key) == null) {
+            if (table.computeIfAbsent(key, named -> SystemMessageId.getSystemMessageId(named.name())) == null) {
                 throw new IllegalStateException("No High Five message for " + key);
             }
         }

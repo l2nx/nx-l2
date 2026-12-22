@@ -4,11 +4,14 @@
  */
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
+import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.SoundPlayed;
@@ -19,10 +22,14 @@ import app.l2nx.protocol.game.p557.wire.SRadarControl;
 import app.l2nx.protocol.game.p557.wire.SSocialAction;
 import app.l2nx.protocol.game.p557.wire.SSpecialCamera;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 final class MessageMappers implements P557Table {
+    private final MessageShownMapper messages;
+
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
@@ -45,6 +52,8 @@ final class MessageMappers implements P557Table {
                                 .intensity(event.intensity())
                                 .seconds(Math.toIntExact(event.duration().toSeconds()))
                                 .build()),
+                perViewer(MessageShown.class, messages::map)
+                        .sharedWhen(() -> !MultilingualSupportConfig.MULTILANG_ENABLE),
                 shared(GestureShown.class, event -> new SSocialAction(event.handle(), event.gesture())),
                 shared(MusicPlayed.class, event -> new SPlaySound(SPlaySound.MUSIC, event.file())),
                 shared(RadarChanged.class, MessageMappers::radar),
