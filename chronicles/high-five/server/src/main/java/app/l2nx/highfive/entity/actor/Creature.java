@@ -3088,6 +3088,18 @@ public abstract class Creature extends WorldObject {
         // Not a step earlier: whoever clicks right ahead of its feet would be put there for nothing, again and again.
         final double walked = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
         final boolean arrived = walked >= delta;
+        if (isSummon() && !flying) {
+            final double step = arrived ? 1 : walked / delta;
+            final GeoPoint next =
+                    new GeoPoint((int) (move.xAccurate + (dx * step)), (int) (move.yAccurate + (dy * step)), zPrev);
+            if (Routes.meetsADoor(this, next)) {
+                // The arrival decides again, as for a monster before a closed door.
+                move.onGeodataPathIndex = -1;
+                stopMove(null);
+                return true;
+            }
+        }
+
         if (arrived) {
             super.setXYZ(
                     move.xDestination,

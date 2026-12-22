@@ -62,6 +62,9 @@ public final class Routes {
         if ((path == null) || !path.complete()) {
             return Route.straight(List.of());
         }
+        if (creature.isSummon()) {
+            return beforeDoors(creature, path, endBefore(creature, path.turns(), goal, distance), goal);
+        }
         if (!creature.isPlayer()) {
             final List<GeoPoint> turns = endBefore(creature, path.turns(), goal, distance);
             return Route.along(turns, turns.size() < path.turns().size());
@@ -87,7 +90,11 @@ public final class Routes {
         final GeoPath path = search(creature, target);
         final List<GeoPoint> wanted =
                 path.complete() ? endBefore(creature, path.turns(), target, distance) : path.turns();
-        final List<GeoPoint> open = openTurns(creature, wanted, target);
+        return beforeDoors(creature, path, wanted, target);
+    }
+
+    private static Route beforeDoors(Creature creature, GeoPath path, List<GeoPoint> wanted, GeoPoint goal) {
+        final List<GeoPoint> open = openTurns(creature, attackedDoor(creature), wanted, goal);
         return open.isEmpty()
                 ? Route.STAND
                 : Route.along(
@@ -129,12 +136,12 @@ public final class Routes {
         return ground;
     }
 
-    /** Whether a closed door or a fence stands before a place next to the creature. */
-    public static boolean meetsADoor(Creature creature, GeoPoint ahead) {
+    /** Whether a closed door or a fence stands on the step it is about to take; a summon passes the door it attacks. */
+    public static boolean meetsADoor(Creature creature, GeoPoint next) {
         final WorldRegion region = creature.getWorldRegion();
         return (region != null)
                 && (region.hasDoors() || region.hasFences())
-                && Geo.obstructed(placeOf(creature), ahead, creature.getInstanceId());
+                && isObstructed(creature, creature.isSummon() ? attackedDoor(creature) : null, placeOf(creature), next);
     }
 
     /**
@@ -144,10 +151,12 @@ public final class Routes {
     public static boolean cannotGetNearer(Creature creature, WorldObject target) {
         final LastPathSearch known = LAST_PATH_SEARCH.get(creature);
         final GeoPoint goal = placeOf(target);
+        // Not the door its AI attacks: in the middle of a swing that is the one before.
+        final Door attacked = hasPendingTargetAction(creature) && (target instanceof Door door) ? door : null;
         return (known != null)
                 && known.from().equals(placeOf(creature))
                 && known.goal().equals(goal)
-                && openTurns(creature, known.path().turns(), goal).isEmpty();
+                && openTurns(creature, attacked, known.path().turns(), goal).isEmpty();
     }
 
     /**
@@ -163,9 +172,21 @@ public final class Routes {
         return (path == null) || path.complete();
     }
 
-    /** A door closed before the next turn of a monster in pursuit. */
+    /** A door closed before the next turn of a monster in pursuit or of a summon. */
     public static boolean isBarred(Creature creature, GeoPoint next) {
-        return isPursuing(creature) && openTurns(creature, List.of(next), next).isEmpty();
+        return (isPursuing(creature) || creature.isSummon())
+                && isObstructed(creature, attackedDoor(creature), placeOf(creature), next);
+    }
+
+    /** A closed door or a fence, but the door the creature attacks: it has to get to that one. */
+    private static boolean isObstructed(Creature creature, Door attacked, GeoPoint from, GeoPoint to) {
+        return creature.isSummon() || (attacked != null)
+                ? Geo.obstructed(from, to, creature.getInstanceId(), attacked)
+                : Geo.obstructed(from, to, creature.getInstanceId());
+    }
+
+    private static Door attackedDoor(Creature creature) {
+        return hasPendingTargetAction(creature) && (creature.getAI().getTarget() instanceof Door door) ? door : null;
     }
 
     /** Remembers an order carried out by a way around; any other order, {@code null} too, forgets the last one. */
@@ -247,16 +268,12 @@ public final class Routes {
      * The turns before the first closed door or fence, as a search knows the terrain only. None when that leaves only a
      * place no nearer than this one: the monster would walk to and fro.
      */
-    private static List<GeoPoint> openTurns(Creature creature, List<GeoPoint> turns, GeoPoint goal) {
-        if (creature.getAI().getTarget() instanceof Door) {
-            return turns;
-        }
-
+    private static List<GeoPoint> openTurns(Creature creature, Door attacked, List<GeoPoint> turns, GeoPoint goal) {
         final GeoPoint start = placeOf(creature);
         GeoPoint from = start;
         for (int i = 0; i < turns.size(); i++) {
             final GeoPoint next = turns.get(i);
-            if (Geo.obstructed(from, next, creature.getInstanceId())) {
+            if (isObstructed(creature, attacked, from, next)) {
                 return (i > 0) && (distance(from, goal) < distance(start, goal)) ? turns.subList(0, i) : List.of();
             }
             from = next;
