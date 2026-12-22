@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -297,7 +301,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
         {BREKA_ORC_SHAMAN, FIRST_CIRCLE_REQUEST_3B, COILED_SERPENT_TOTEM, 1, 50, 93},
         {BREKA_ORC_WARRIOR, FIRST_CIRCLE_REQUEST_3B, COILED_SERPENT_TOTEM, 1, 50, 100},
         {GUARDIAN_BASILISK, TEST_INSTRUCTIONS_1, GUARDIAN_BASILISK_SCALE, 1, 40, 90},
-        {GUARDIAN_BASILISK, FIRST_CIRCLE_REQUEST_6C, GUARDIAN_BASILISK_TALON, (getRandom(100) < 60) ? 2 : 1, 100, 100},
+        {GUARDIAN_BASILISK, FIRST_CIRCLE_REQUEST_6C, GUARDIAN_BASILISK_TALON, 1, 100, 100},
         {FETTERED_SOUL, FIRST_CIRCLE_REQUEST_7C, REVENANTS_CHAINS, 1, 50, 100},
         {WINDSUS, FIRST_CIRCLE_REQUEST_8C, WINDSUS_TUSK, 1, 30, 63},
         {GRANDIS, FIRST_CIRCLE_REQUEST_9C, GRANDISS_SKULL, 2, 100, 100},
@@ -1710,10 +1714,19 @@ public class Q00335_TheSongOfTheHunter extends Quest {
         if (qs != null) {
             for (int i = DROPLIST.length - 1; i >= 0; i--) {
                 final int[] droplist = DROPLIST[i];
-                if ((npc.getId() == droplist[0])
-                        && hasQuestItems(qs.getPlayer(), droplist[1])
-                        && giveItemRandomly(
-                                qs.getPlayer(), npc, droplist[2], droplist[3], droplist[4], droplist[5] / 100d, true)) {
+                if ((npc.getId() != droplist[0]) || !hasQuestItems(qs.getPlayer(), droplist[1])) {
+                    continue;
+                }
+
+                final boolean two = (droplist[2] == GUARDIAN_BASILISK_TALON) && (getRandom(100) < 60);
+                if (giveItemRandomly(
+                        qs.getPlayer(),
+                        npc,
+                        droplist[2],
+                        two ? 2 : droplist[3],
+                        droplist[4],
+                        droplist[5] / 100d,
+                        true)) {
                     playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                 }
             }
