@@ -33,7 +33,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
@@ -121,7 +121,7 @@ class CastleChamberlainTest {
 
             verify(castle, never()).withdraw(anyLong());
             verifyNoAdenaGiven();
-            verify(lord).sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+            verify(lord).tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
         }
 
         @Test
@@ -176,7 +176,7 @@ class CastleChamberlainTest {
 
             verify(castle, never()).deposit(anyLong());
             verify(inventory, never()).planTake(anyInt(), anyLong(), eq(true), any());
-            verify(lord).sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_STORAGE_CAPACITY_OF_THE_CASTLE_S_VAULT);
+            verify(lord).tell(MessageKey.YOU_HAVE_EXCEEDED_THE_STORAGE_CAPACITY_OF_THE_CASTLE_S_VAULT);
         }
 
         @Test

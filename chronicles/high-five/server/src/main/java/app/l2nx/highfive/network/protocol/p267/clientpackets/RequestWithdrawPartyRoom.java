@@ -22,7 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 
@@ -67,7 +67,7 @@ public class RequestWithdrawPartyRoom extends ClientPacket {
             PartyMatchingRooms.leave(player);
             // _activeChar.setPartyMatching(0);
             player.sendPacket(new ExClosePartyRoom());
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXITED_THE_PARTY_ROOM);
+            player.tell(MessageKey.YOU_HAVE_EXITED_THE_PARTY_ROOM);
         }
     }
 }

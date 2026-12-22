@@ -44,8 +44,8 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsParticipantRepository;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsStatusRepository;
@@ -1067,22 +1067,22 @@ public class SevenSigns implements CharacterRowHolder {
         WorldPartition.assertOwner();
         switch (currentPeriod) {
             case PERIOD_COMP_RECRUITING: {
-                player.sendPacket(SystemMessageId.SEVEN_SIGNS_PREPARATIONS_HAVE_BEGUN_FOR_THE_NEXT_QUEST_EVENT);
+                player.tell(MessageKey.SEVEN_SIGNS_PREPARATIONS_HAVE_BEGUN_FOR_THE_NEXT_QUEST_EVENT);
                 break;
             }
             case PERIOD_COMPETITION: {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .SEVEN_SIGNS_THE_QUEST_EVENT_PERIOD_HAS_BEGUN_SPEAK_WITH_A_PRIEST_OF_DAWN_OR_DUSK_PRIESTESS_IF_YOU_WISH_TO_PARTICIPATE_IN_THE_EVENT);
                 break;
             }
             case PERIOD_COMP_RESULTS: {
-                player.sendPacket(SystemMessageId.SEVEN_SIGNS_QUEST_EVENT_HAS_ENDED_RESULTS_ARE_BEING_TALLIED);
+                player.tell(MessageKey.SEVEN_SIGNS_QUEST_EVENT_HAS_ENDED_RESULTS_ARE_BEING_TALLIED);
                 break;
             }
             case PERIOD_SEAL_VALIDATION: {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .SEVEN_SIGNS_THIS_IS_THE_SEAL_VALIDATION_PERIOD_A_NEW_QUEST_EVENT_PERIOD_BEGINS_NEXT_MONDAY);
                 break;
             }
@@ -1093,9 +1093,9 @@ public class SevenSigns implements CharacterRowHolder {
      * Sends the built-in system message specified by sysMsgId to all online players.
      * @param sysMsgId
      */
-    public void sendMessageToAll(SystemMessageId sysMsgId) {
+    public void sendMessageToAll(MessageKey sysMsgId) {
         WorldPartition.assertOwner();
-        World.broadcastToAllOnlinePlayers(new SystemMessage(sysMsgId));
+        World.broadcastToAllOnlinePlayers(MessageShown.of(sysMsgId));
     }
 
     /**
@@ -1249,34 +1249,28 @@ public class SevenSigns implements CharacterRowHolder {
             switch (currSeal) {
                 case SEAL_AVARICE: {
                     if (newSealOwner == CABAL_DAWN) {
-                        sendMessageToAll(
-                                SystemMessageId.SEVEN_SIGNS_THE_LORDS_OF_DAWN_HAVE_OBTAINED_THE_SEAL_OF_AVARICE);
+                        sendMessageToAll(MessageKey.SEVEN_SIGNS_THE_LORDS_OF_DAWN_HAVE_OBTAINED_THE_SEAL_OF_AVARICE);
                     } else if (newSealOwner == CABAL_DUSK) {
                         sendMessageToAll(
-                                SystemMessageId
-                                        .SEVEN_SIGNS_THE_REVOLUTIONARIES_OF_DUSK_HAVE_OBTAINED_THE_SEAL_OF_AVARICE);
+                                MessageKey.SEVEN_SIGNS_THE_REVOLUTIONARIES_OF_DUSK_HAVE_OBTAINED_THE_SEAL_OF_AVARICE);
                     }
                     break;
                 }
                 case SEAL_GNOSIS: {
                     if (newSealOwner == CABAL_DAWN) {
-                        sendMessageToAll(
-                                SystemMessageId.SEVEN_SIGNS_THE_LORDS_OF_DAWN_HAVE_OBTAINED_THE_SEAL_OF_GNOSIS);
+                        sendMessageToAll(MessageKey.SEVEN_SIGNS_THE_LORDS_OF_DAWN_HAVE_OBTAINED_THE_SEAL_OF_GNOSIS);
                     } else if (newSealOwner == CABAL_DUSK) {
                         sendMessageToAll(
-                                SystemMessageId
-                                        .SEVEN_SIGNS_THE_REVOLUTIONARIES_OF_DUSK_HAVE_OBTAINED_THE_SEAL_OF_GNOSIS);
+                                MessageKey.SEVEN_SIGNS_THE_REVOLUTIONARIES_OF_DUSK_HAVE_OBTAINED_THE_SEAL_OF_GNOSIS);
                     }
                     break;
                 }
                 case SEAL_STRIFE: {
                     if (newSealOwner == CABAL_DAWN) {
-                        sendMessageToAll(
-                                SystemMessageId.SEVEN_SIGNS_THE_LORDS_OF_DAWN_HAVE_OBTAINED_THE_SEAL_OF_STRIFE);
+                        sendMessageToAll(MessageKey.SEVEN_SIGNS_THE_LORDS_OF_DAWN_HAVE_OBTAINED_THE_SEAL_OF_STRIFE);
                     } else if (newSealOwner == CABAL_DUSK) {
                         sendMessageToAll(
-                                SystemMessageId
-                                        .SEVEN_SIGNS_THE_REVOLUTIONARIES_OF_DUSK_HAVE_OBTAINED_THE_SEAL_OF_STRIFE);
+                                MessageKey.SEVEN_SIGNS_THE_REVOLUTIONARIES_OF_DUSK_HAVE_OBTAINED_THE_SEAL_OF_STRIFE);
                     }
 
                     CastleManager.getInstance().validateTaxes(newSealOwner);
@@ -1336,7 +1330,7 @@ public class SevenSigns implements CharacterRowHolder {
 
                     // Send message that Competition has begun.
                     sendMessageToAll(
-                            SystemMessageId
+                            MessageKey
                                     .SEVEN_SIGNS_THE_COMPETITION_PERIOD_HAS_BEGUN_VISIT_A_PRIEST_OF_DAWN_OR_PRIESTESS_OF_DUSK_TO_PARTICIPATE_IN_THE_EVENT);
                     break;
                 }
@@ -1344,7 +1338,7 @@ public class SevenSigns implements CharacterRowHolder {
                 {
                     // Send message that Competition has ended.
                     sendMessageToAll(
-                            SystemMessageId
+                            MessageKey
                                     .SEVEN_SIGNS_THE_COMPETITION_PERIOD_HAS_ENDED_THE_NEXT_QUEST_EVENT_WILL_START_IN_ONE_WEEK);
                     final int compWinner = getCabalHighestScore();
 
@@ -1356,11 +1350,11 @@ public class SevenSigns implements CharacterRowHolder {
                     calcNewSealOwners();
                     switch (compWinner) {
                         case CABAL_DAWN: {
-                            sendMessageToAll(SystemMessageId.SEVEN_SIGNS_THE_LORDS_OF_DAWN_HAVE_WON);
+                            sendMessageToAll(MessageKey.SEVEN_SIGNS_THE_LORDS_OF_DAWN_HAVE_WON);
                             break;
                         }
                         case CABAL_DUSK: {
-                            sendMessageToAll(SystemMessageId.SEVEN_SIGNS_THE_REVOLUTIONARIES_OF_DUSK_HAVE_WON);
+                            sendMessageToAll(MessageKey.SEVEN_SIGNS_THE_REVOLUTIONARIES_OF_DUSK_HAVE_WON);
                             break;
                         }
                     }
@@ -1383,7 +1377,7 @@ public class SevenSigns implements CharacterRowHolder {
                     giveCPMult(getSealOwner(SEAL_STRIFE));
 
                     // Send message that Seal Validation has begun.
-                    sendMessageToAll(SystemMessageId.SEVEN_SIGNS_THE_SEAL_VALIDATION_PERIOD_HAS_BEGUN);
+                    sendMessageToAll(MessageKey.SEVEN_SIGNS_THE_SEAL_VALIDATION_PERIOD_HAS_BEGUN);
                     log.info(
                             "The {} have won the competition with {} points!",
                             getCabalName(previousWinner),
@@ -1396,7 +1390,7 @@ public class SevenSigns implements CharacterRowHolder {
                     currentPeriod = PERIOD_COMP_RECRUITING;
 
                     // Send message that Seal Validation has ended.
-                    sendMessageToAll(SystemMessageId.SEVEN_SIGNS_THE_SEAL_VALIDATION_PERIOD_HAS_ENDED);
+                    sendMessageToAll(MessageKey.SEVEN_SIGNS_THE_SEAL_VALIDATION_PERIOD_HAS_ENDED);
 
                     // Clear Seal of Strife influence.
                     removeCPMult();
@@ -1542,8 +1536,7 @@ public class SevenSigns implements CharacterRowHolder {
         if (isSealValidationPeriod()
                 && (getSealOwner(SEAL_STRIFE) == CABAL_DAWN)
                 && (getPlayerCabal(player.getObjectId()) == CABAL_DUSK)) {
-            player.sendPacket(
-                    SystemMessageId.DUE_TO_THE_AFFECTS_OF_THE_SEAL_OF_STRIFE_IT_IS_NOT_POSSIBLE_TO_SUMMON_AT_THIS_TIME);
+            player.tell(MessageKey.DUE_TO_THE_AFFECTS_OF_THE_SEAL_OF_STRIFE_IT_IS_NOT_POSSIBLE_TO_SUMMON_AT_THIS_TIME);
             return true;
         }
 

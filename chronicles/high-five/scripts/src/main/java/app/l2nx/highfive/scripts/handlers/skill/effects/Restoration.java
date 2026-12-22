@@ -29,7 +29,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
 import app.l2nx.highfive.util.StatSet;
 import lombok.extern.slf4j.Slf4j;
@@ -64,7 +64,7 @@ public class Restoration extends AbstractEffect {
         }
 
         if ((itemId <= 0) || (itemCount <= 0)) {
-            effected.sendPacket(SystemMessageId.THERE_WAS_NOTHING_FOUND_INSIDE);
+            effected.tell(MessageKey.THERE_WAS_NOTHING_FOUND_INSIDE);
             log.warn("Effect with wrong item Id/count: {}/{}!", itemId, itemCount);
             return;
         }

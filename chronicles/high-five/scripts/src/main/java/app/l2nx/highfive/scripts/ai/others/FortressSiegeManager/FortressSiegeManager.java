@@ -28,8 +28,9 @@ import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Fortress Siege Manager AI.
@@ -118,10 +119,10 @@ public class FortressSiegeManager extends Script {
                                 break;
                             }
                             case 4: {
-                                final SystemMessage sm = new SystemMessage(
-                                        SystemMessageId.YOUR_CLAN_HAS_BEEN_REGISTERED_TO_S1_S_FORTRESS_BATTLE);
-                                sm.addString(npc.getFort().getName());
-                                player.sendPacket(sm);
+                                final MessageShownBuilder sm = MessageShown.builder(
+                                        MessageKey.YOUR_CLAN_HAS_BEEN_REGISTERED_TO_S1_S_FORTRESS_BATTLE);
+                                sm.text(npc.getFort().getName());
+                                player.tell(sm.build());
                                 htmltext = "FortressSiegeManager-05.html";
                                 break;
                             }

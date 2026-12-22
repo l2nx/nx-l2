@@ -19,12 +19,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 
 /**
  * Format:(ch) dddddc
@@ -58,7 +58,7 @@ public class RequestExMagicSkillUseGround extends ClientPacket {
         final Skill skill = player.getKnownSkill(skillId);
         final Location point = GroundPoint.onTheMap(x, y, z);
         if ((skill == null) || (skill.getTargetType() != TargetType.GROUND) || (point == null)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

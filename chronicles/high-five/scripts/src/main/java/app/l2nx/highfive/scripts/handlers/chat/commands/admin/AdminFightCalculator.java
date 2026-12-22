@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.stats.Formulas;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.List;
 import java.util.StringTokenizer;
 
@@ -151,13 +151,13 @@ public class AdminFightCalculator implements IAdminCommandHandler {
 
             final WorldObject target = activeChar.getTarget();
             if (target == null) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return;
             }
 
             npc2 = target.asCreature();
             if (npc2 == null) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return;
             }
         } else {

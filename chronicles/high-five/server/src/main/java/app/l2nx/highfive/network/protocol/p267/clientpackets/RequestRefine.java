@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.options.Augmentation;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationResult;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -83,7 +83,7 @@ public class RequestRefine extends AbstractRefinePacket {
 
         if (!isValid(player, targetItem, refinerItem, gemStoneItem)) {
             player.sendPacket(new ExVariationResult(0, 0, 0));
-            player.sendPacket(SystemMessageId.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS);
+            player.tell(MessageKey.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS);
             return;
         }
 
@@ -95,7 +95,7 @@ public class RequestRefine extends AbstractRefinePacket {
         final int lifeStoneGrade = ls.getGrade();
         if (gemStoneCount != getGemStoneCount(targetItem.getTemplate().getCrystalType(), lifeStoneGrade)) {
             player.sendPacket(new ExVariationResult(0, 0, 0));
-            player.sendPacket(SystemMessageId.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS);
+            player.tell(MessageKey.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS);
             return;
         }
 

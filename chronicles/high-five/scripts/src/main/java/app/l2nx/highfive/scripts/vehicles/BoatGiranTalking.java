@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import lombok.extern.slf4j.Slf4j;
@@ -117,80 +117,68 @@ public class BoatGiranTalking extends Script implements Runnable {
 
     public BoatGiranTalking() {
 
-        ARRIVED_AT_GIRAN = new CreatureSay(ChatType.BOAT, 801, SystemMessageId.THE_FERRY_HAS_ARRIVED_AT_GIRAN_HARBOR);
+        ARRIVED_AT_GIRAN = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_HAS_ARRIVED_AT_GIRAN_HARBOR);
         ARRIVED_AT_GIRAN_2 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
+                MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
         LEAVE_GIRAN5 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_FIVE_MINUTES);
+                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_FIVE_MINUTES);
         LEAVE_GIRAN1 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_ONE_MINUTE);
+                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_ONE_MINUTE);
         LEAVE_GIRAN0 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_TALKING_ISLAND_HARBOR);
-        LEAVING_GIRAN =
-                new CreatureSay(ChatType.BOAT, 801, SystemMessageId.THE_FERRY_IS_LEAVING_FOR_TALKING_ISLAND_HARBOR);
+                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_TALKING_ISLAND_HARBOR);
+        LEAVING_GIRAN = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_IS_LEAVING_FOR_TALKING_ISLAND_HARBOR);
         ARRIVED_AT_TALKING =
-                new CreatureSay(ChatType.BOAT, 801, SystemMessageId.THE_FERRY_HAS_ARRIVED_AT_TALKING_ISLAND_HARBOR);
+                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_HAS_ARRIVED_AT_TALKING_ISLAND_HARBOR);
         ARRIVED_AT_TALKING_2 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                SystemMessageId.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
-        LEAVE_TALKING5 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_IN_FIVE_MINUTES);
-        LEAVE_TALKING1 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_IN_ONE_MINUTE);
+                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
+        LEAVE_TALKING5 =
+                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_IN_FIVE_MINUTES);
+        LEAVE_TALKING1 =
+                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_IN_ONE_MINUTE);
         LEAVE_TALKING0 =
-                new CreatureSay(ChatType.BOAT, 801, SystemMessageId.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_GIRAN_HARBOR);
-        LEAVING_TALKING = new CreatureSay(ChatType.BOAT, 801, SystemMessageId.THE_FERRY_IS_LEAVING_FOR_GIRAN_HARBOR);
+                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_GIRAN_HARBOR);
+        LEAVING_TALKING = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_IS_LEAVING_FOR_GIRAN_HARBOR);
         BUSY_TALKING = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_FERRY_FROM_GIRAN_HARBOR_TO_TALKING_ISLAND_HAS_BEEN_DELAYED);
+                ChatType.BOAT, 801, MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_TO_TALKING_ISLAND_HAS_BEEN_DELAYED);
 
         ARRIVAL_TALKING15 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId
-                        .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_15_MINUTES);
+                MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_15_MINUTES);
         ARRIVAL_TALKING10 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId
-                        .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_10_MINUTES);
+                MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_10_MINUTES);
         ARRIVAL_TALKING5 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId
-                        .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_5_MINUTES);
+                MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_5_MINUTES);
         ARRIVAL_TALKING1 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId
-                        .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_1_MINUTE);
+                MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_1_MINUTE);
         ARRIVAL_GIRAN20 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId
-                        .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_20_MINUTES);
+                MessageKey.THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_20_MINUTES);
         ARRIVAL_GIRAN15 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId
-                        .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_15_MINUTES);
+                MessageKey.THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_15_MINUTES);
         ARRIVAL_GIRAN10 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId
-                        .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_10_MINUTES);
+                MessageKey.THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_10_MINUTES);
         ARRIVAL_GIRAN5 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId
-                        .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_5_MINUTES);
+                MessageKey.THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_5_MINUTES);
         ARRIVAL_GIRAN1 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId
-                        .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_1_MINUTE);
+                MessageKey.THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_1_MINUTE);
     }
 
     @Override

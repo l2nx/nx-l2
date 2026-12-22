@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.instancezone;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -39,8 +40,9 @@ import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -913,11 +915,11 @@ public class Instance {
     }
 
     private void sendExpiryNotice(int minutesLeft) {
-        final SystemMessage sm = new SystemMessage(
-                SystemMessageId
+        final MessageShownBuilder sm = MessageShown.builder(
+                MessageKey
                         .THIS_DUNGEON_WILL_EXPIRE_IN_S1_MINUTE_S_YOU_WILL_BE_FORCED_OUT_OF_THE_DUNGEON_WHEN_THE_TIME_EXPIRES);
-        sm.addString(Integer.toString(minutesLeft));
-        sm.<Player>sendTo(send -> forEachPlayerInside(true, send));
+        sm.text(Integer.toString(minutesLeft));
+        Audience.emit(sm.build(), send -> forEachPlayerInside(true, player -> send.accept(player.getPort())));
     }
 
     private void forEachPlayerInside(boolean onlineOnly, Consumer<Player> action) {
@@ -954,11 +956,10 @@ public class Instance {
         WorldPartition.assertOwner();
         if (!player.isOnEvent() && (ejectTime > 0)) {
             // Send message
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId
-                            .IF_YOU_ARE_NOT_RESURRECTED_WITHIN_S1_MINUTES_YOU_WILL_BE_EXPELLED_FROM_THE_INSTANT_ZONE);
-            sm.addInt(ejectTime / 60 / 1000);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey.IF_YOU_ARE_NOT_RESURRECTED_WITHIN_S1_MINUTES_YOU_WILL_BE_EXPELLED_FROM_THE_INSTANT_ZONE);
+            sm.number(ejectTime / 60 / 1000);
+            player.tell(sm.build());
 
             // A second death before the first ejection keeps one ejection, timed from the last death.
             cancelEjectDeadPlayer(player);

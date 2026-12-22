@@ -32,7 +32,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -50,7 +50,7 @@ public class Distrust extends AbstractEffect {
                 || (effected instanceof Chest)
                 || effected.isRaid()
                 || effected.isRaidMinion()) {
-            effector.sendPacket(SystemMessageId.INVALID_TARGET);
+            effector.tell(MessageKey.INVALID_TARGET);
             return;
         }
 

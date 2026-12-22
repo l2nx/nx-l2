@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,7 +40,7 @@ public class TargetParty implements ITargetTypeHandler {
 
         // Check for null target or any other invalid target
         if ((target == null) || target.isDead() || (target == creature)) {
-            creature.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            creature.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return targetList;
         }
 

@@ -36,6 +36,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.Targets;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
@@ -262,16 +263,15 @@ import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.highfive.network.holders.TradeList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
@@ -308,7 +308,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
@@ -2112,18 +2111,18 @@ public class Player extends Playable {
 
         final boolean isEquiped = item.isEquipped();
         final int oldInvLimit = getInventoryLimit();
-        SystemMessage sm = null;
+        MessageShownBuilder sm = null;
         if (isEquiped) {
             final BodyPart bodyPart = BodyPart.fromItem(item);
             if (item.isEnchanted()) {
-                sm = new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
-                sm.addInt(item.getEnchantLevel());
+                sm = MessageShown.builder(MessageKey.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
+                sm.number(item.getEnchantLevel());
             } else {
-                sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DISARMED);
+                sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_DISARMED);
             }
 
-            sm.addItemName(item);
-            sendPacket(sm);
+            sm.item(item.getId());
+            tell(sm.build());
 
             // We can't unequip talisman by body slot.
             if (bodyPart == BodyPart.DECO) {
@@ -2136,14 +2135,14 @@ public class Player extends Playable {
             if (item.isEquipped()) {
                 final BodyPart bodyPart = item.getTemplate().getBodyPart();
                 if (item.isEnchanted()) {
-                    sm = new SystemMessage(SystemMessageId.EQUIPPED_S1_S2);
-                    sm.addInt(item.getEnchantLevel());
+                    sm = MessageShown.builder(MessageKey.EQUIPPED_S1_S2);
+                    sm.number(item.getEnchantLevel());
                 } else {
-                    sm = new SystemMessage(SystemMessageId.YOU_HAVE_EQUIPPED_YOUR_S1);
+                    sm = MessageShown.builder(MessageKey.YOU_HAVE_EQUIPPED_YOUR_S1);
                 }
 
-                sm.addItemName(item);
-                sendPacket(sm);
+                sm.item(item.getId());
+                tell(sm.build());
 
                 item.decreaseMana(false);
 
@@ -2151,7 +2150,7 @@ public class Player extends Playable {
                     rechargeShots(true, true);
                 }
             } else {
-                sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
+                tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
             }
         }
 
@@ -2211,13 +2210,13 @@ public class Player extends Playable {
 
                 setLvlJoinedAcademy(0);
 
-                final SystemMessage msg = new SystemMessage(SystemMessageId.CLAN_MEMBER_S1_HAS_BEEN_EXPELLED);
-                msg.addPcName(this);
-                clan.broadcastToOnlineMembers(msg);
+                final MessageShownBuilder msg = MessageShown.builder(MessageKey.CLAN_MEMBER_S1_HAS_BEEN_EXPELLED);
+                msg.player(getAppearance().getVisibleName());
+                clan.broadcastToOnlineMembers(msg.build());
                 clan.broadcastToOnlineMembers(new PledgeShowMemberListDelete(getName()));
                 clan.removeClanMember(getObjectId(), 0);
-                sendPacket(
-                        SystemMessageId
+                tell(
+                        MessageKey
                                 .CONGRATULATIONS_YOU_WILL_NOW_GRADUATE_FROM_THE_CLAN_ACADEMY_AND_LEAVE_YOUR_CURRENT_CLAN_AS_A_GRADUATE_OF_THE_ACADEMY_YOU_CAN_IMMEDIATELY_JOIN_A_CLAN_AS_A_REGULAR_MEMBER_WITHOUT_BEING_SUBJECT_TO_ANY_PENALTIES);
 
                 inventory.addItem(ItemProcessType.REWARD, 8181, 1, this, null);
@@ -2231,9 +2230,9 @@ public class Player extends Playable {
             broadcastSkillPacket(new MagicSkillUse(this, 5103, 1, 0, 0), this);
             setClassTemplate(id);
             if (getPlayerClass().level() == 3) {
-                sendPacket(SystemMessageId.CONGRATULATIONS_YOU_VE_COMPLETED_YOUR_THIRD_CLASS_TRANSFER_QUEST);
+                tell(MessageKey.CONGRATULATIONS_YOU_VE_COMPLETED_YOUR_THIRD_CLASS_TRANSFER_QUEST);
             } else {
-                sendPacket(SystemMessageId.CONGRATULATIONS_YOU_VE_COMPLETED_A_CLASS_TRANSFER);
+                tell(MessageKey.CONGRATULATIONS_YOU_VE_COMPLETED_A_CLASS_TRANSFER);
             }
 
             if (isInParty()) {
@@ -2607,13 +2606,13 @@ public class Player extends Playable {
 
         if (sendMessage) {
             if ((count == 0) && (amountToAdd > 0)) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_EARN_S1_ADENA);
-                sm.addLong(amountToAdd);
-                sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_EARN_S1_ADENA);
+                sm.number(amountToAdd);
+                tell(sm.build());
             } else {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1_ADENA);
-                sm.addLong(count);
-                sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.ADENA_EARNED);
+                sm.number(count);
+                tell(sm.build());
             }
         }
 
@@ -2626,7 +2625,7 @@ public class Player extends Playable {
         }
 
         if ((inventory.getAdenaIncludingPending() == PlayerConfig.MAX_ADENA) && sendMessage) {
-            sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+            tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
         }
     }
 
@@ -2634,7 +2633,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if (count > inventory.getAdena()) {
             if (sendMessage) {
-                sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             }
 
             return false;
@@ -2648,9 +2647,9 @@ public class Player extends Playable {
             }
 
             if (sendMessage) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
-                sm.addLong(count);
-                sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_ADENA_DISAPPEARED);
+                sm.number(count);
+                tell(sm.build());
             }
         }
 
@@ -2660,10 +2659,10 @@ public class Player extends Playable {
     public void addAncientAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage) {
         WorldPartition.assertOwner();
         if (sendMessage) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
-            sm.addItemName(Inventory.ANCIENT_ADENA_ID);
-            sm.addLong(count);
-            sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.ITEMS_EARNED);
+            sm.item(Inventory.ANCIENT_ADENA_ID);
+            sm.number(count);
+            tell(sm.build());
         }
 
         if (count <= 0) {
@@ -2677,7 +2676,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if (count > inventory.getAncientAdena()) {
             if (sendMessage) {
-                sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             }
 
             return false;
@@ -2689,17 +2688,17 @@ public class Player extends Playable {
             }
 
             if (sendMessage) {
-                final SystemMessage sm;
+                final MessageShownBuilder sm;
                 if (count > 1) {
-                    sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                    sm.addItemName(Inventory.ANCIENT_ADENA_ID);
-                    sm.addLong(count);
+                    sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+                    sm.item(Inventory.ANCIENT_ADENA_ID);
+                    sm.number(count);
                 } else {
-                    sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                    sm.addItemName(Inventory.ANCIENT_ADENA_ID);
+                    sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                    sm.item(Inventory.ANCIENT_ADENA_ID);
                 }
 
-                sendPacket(sm);
+                tell(sm.build());
             }
         }
 
@@ -2710,21 +2709,21 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if (item.getCount() > 0) {
             if (sendMessage) {
-                final SystemMessage sm;
+                final MessageShownBuilder sm;
                 if (item.getCount() > 1) {
-                    sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S2_S1);
-                    sm.addItemName(item);
-                    sm.addLong(item.getCount());
+                    sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S2_S1);
+                    sm.item(item.getId());
+                    sm.number(item.getCount());
                 } else if (item.isEnchanted()) {
-                    sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_A_S1_S2);
-                    sm.addInt(item.getEnchantLevel());
-                    sm.addItemName(item);
+                    sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_A_S1_S2);
+                    sm.number(item.getEnchantLevel());
+                    sm.item(item.getId());
                 } else {
-                    sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S1);
-                    sm.addItemName(item);
+                    sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S1);
+                    sm.item(item.getId());
                 }
 
-                sendPacket(sm);
+                tell(sm.build());
             }
 
             final Item newitem = inventory.addItem(process, item, this, reference);
@@ -2740,7 +2739,9 @@ public class Player extends Playable {
                 if (FortSiegeManager.getInstance().activateCombatFlag(this, item)) {
                     final Fort fort = FortManager.getInstance().getFort(this);
                     fort.getSiege()
-                            .announceToPlayer(new SystemMessage(SystemMessageId.C1_HAS_ACQUIRED_THE_FLAG), getName());
+                            .announceToPlayer(MessageShown.builder(MessageKey.C1_HAS_ACQUIRED_THE_FLAG)
+                                    .text(getName())
+                                    .build());
                 }
             } else if ((item.getId() >= 13560) && (item.getId() <= 13568)) {
                 final TerritoryWard ward = TerritoryWarManager.getInstance().getTerritoryWard(item.getId() - 13479);
@@ -2774,24 +2775,24 @@ public class Player extends Playable {
             if (sendMessage && ((!isCastingNow() && item.hasExImmediateEffect()) || !item.hasExImmediateEffect())) {
                 if (count > 1) {
                     if ((process == ItemProcessType.SWEEP) || (process == ItemProcessType.QUEST)) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
-                        sm.addItemName(itemId);
-                        sm.addLong(count);
-                        sendPacket(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.ITEMS_EARNED);
+                        sm.item(itemId);
+                        sm.number(count);
+                        tell(sm.build());
                     } else {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S2_S1);
-                        sm.addItemName(itemId);
-                        sm.addLong(count);
-                        sendPacket(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S2_S1);
+                        sm.item(itemId);
+                        sm.number(count);
+                        tell(sm.build());
                     }
                 } else if ((process == ItemProcessType.SWEEP) || (process == ItemProcessType.QUEST)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
-                    sm.addItemName(itemId);
-                    sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.ITEM_EARNED);
+                    sm.item(itemId);
+                    tell(sm.build());
                 } else {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S1);
-                    sm.addItemName(itemId);
-                    sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S1);
+                    sm.item(itemId);
+                    tell(sm.build());
                 }
             }
 
@@ -2846,7 +2847,7 @@ public class Player extends Playable {
         final Item destoyedItem = inventory.destroyItem(process, item, count, this, reference);
         if (destoyedItem == null) {
             if (sendMessage) {
-                sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                tell(MessageKey.INCORRECT_ITEM_COUNT);
             }
 
             return false;
@@ -2859,17 +2860,17 @@ public class Player extends Playable {
         }
 
         if (sendMessage) {
-            final SystemMessage sm;
+            final MessageShownBuilder sm;
             if (count > 1) {
-                sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                sm.addItemName(destoyedItem);
-                sm.addLong(count);
+                sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+                sm.item(destoyedItem.getId());
+                sm.number(count);
             } else {
-                sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                sm.addItemName(destoyedItem);
+                sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                sm.item(destoyedItem.getId());
             }
 
-            sendPacket(sm);
+            tell(sm.build());
         }
 
         return true;
@@ -2883,7 +2884,7 @@ public class Player extends Playable {
         final Item item = inventory.getItemByObjectId(objectId);
         if ((item == null) || (item.getCount() < count)) {
             if (sendMessage) {
-                sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                tell(MessageKey.INCORRECT_ITEM_COUNT);
             }
 
             return false;
@@ -2903,7 +2904,7 @@ public class Player extends Playable {
         final Item item = inventory.getItemByItemId(itemId);
         if (item == null) {
             if (sendMessage) {
-                sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                tell(MessageKey.INCORRECT_ITEM_COUNT);
             }
 
             return false;
@@ -2915,24 +2916,24 @@ public class Player extends Playable {
                 || (itemCount < removeCount)
                 || (inventory.destroyItemByItemId(process, itemId, removeCount, this, reference) == null)) {
             if (sendMessage) {
-                sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                tell(MessageKey.INCORRECT_ITEM_COUNT);
             }
 
             return false;
         }
 
         if (sendMessage) {
-            final SystemMessage sm;
+            final MessageShownBuilder sm;
             if (removeCount > 1) {
-                sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                sm.addItemName(itemId);
-                sm.addLong(removeCount);
+                sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+                sm.item(itemId);
+                sm.number(removeCount);
             } else {
-                sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                sm.addItemName(itemId);
+                sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                sm.item(itemId);
             }
 
-            sendPacket(sm);
+            tell(sm.build());
         }
 
         return true;
@@ -2971,7 +2972,7 @@ public class Player extends Playable {
         final Item droppedItem = inventory.dropItem(process, item, this, reference);
         if (droppedItem == null) {
             if (sendMessage) {
-                sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                tell(MessageKey.INCORRECT_ITEM_COUNT);
             }
 
             return false;
@@ -3002,9 +3003,9 @@ public class Player extends Playable {
         }
 
         if (sendMessage) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_DROPPED_S1);
-            sm.addItemName(droppedItem);
-            sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_DROPPED_S1);
+            sm.item(droppedItem.getId());
+            tell(sm.build());
         }
 
         return true;
@@ -3029,7 +3030,7 @@ public class Player extends Playable {
         final Item item = inventory.dropItem(process, objectId, count, this, reference);
         if (item == null) {
             if (sendMessage) {
-                sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                tell(MessageKey.INCORRECT_ITEM_COUNT);
             }
 
             return null;
@@ -3055,9 +3056,9 @@ public class Player extends Playable {
         }
 
         if (sendMessage) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_DROPPED_S1);
-            sm.addItemName(item);
-            sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_DROPPED_S1);
+            sm.item(item.getId());
+            tell(sm.build());
         }
 
         return item;
@@ -3170,15 +3171,15 @@ public class Player extends Playable {
         }
 
         if (inOlympiadMode && skill.isBlockedInOlympiad()) {
-            sendPacket(SystemMessageId.YOU_CANNOT_USE_THAT_SKILL_IN_A_GRAND_OLYMPIAD_MATCH);
+            tell(MessageKey.YOU_CANNOT_USE_THAT_SKILL_IN_A_GRAND_OLYMPIAD_MATCH);
             return false;
         }
 
         if ((charges < skill.getChargeConsumeCount())
                 || (isInAirShip() && !skill.hasEffectType(EffectType.REFUEL_AIRSHIP))) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            tell(sm.build());
             return false;
         }
 
@@ -3306,13 +3307,8 @@ public class Player extends Playable {
 
     @Override
     public void tell(ViewEvent event) {
-        getPort().emit(event);
-    }
-
-    @Override
-    public void sendPacket(SystemMessageId id) {
         WorldPartition.assertOwner();
-        sendPacket(new SystemMessage(id));
+        getPort().emit(event);
     }
 
     public void doInteract(Creature target) {
@@ -3322,7 +3318,7 @@ public class Player extends Playable {
         }
 
         if (target instanceof Player temp) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
 
             switch (PrivateStores.kindOf(temp)) {
                 case SELL, PACKAGE_SELL -> sendPacket(new PrivateStoreListSell(this, temp));
@@ -3382,8 +3378,8 @@ public class Player extends Playable {
         }
 
         if (Exchanges.isOpen(this)) {
-            sendPacket(SystemMessageId.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(MessageKey.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
+            tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -3396,24 +3392,24 @@ public class Player extends Playable {
 
         final Item target = (Item) object;
         getPort().emit(MovementStopped.of(this));
-        SystemMessage smsg = null;
+        MessageShownBuilder smsg = null;
         if (!target.isSpawned()) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!target.getDropProtection().tryPickUp(this)) {
-            sendPacket(ActionFailed.STATIC_PACKET);
-            smsg = new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-            smsg.addItemName(target);
-            sendPacket(smsg);
+            tell(ActionCancelled.INSTANCE);
+            smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
+            smsg.item(target.getId());
+            tell(smsg.build());
             return;
         }
 
         if (((isInParty() && (party.getDistributionType() == PartyDistributionType.FINDERS_KEEPERS)) || !isInParty())
                 && !inventory.validateCapacity(target)) {
-            sendPacket(ActionFailed.STATIC_PACKET);
-            sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
+            tell(ActionCancelled.INSTANCE);
+            tell(MessageKey.YOUR_INVENTORY_IS_FULL);
             return;
         }
 
@@ -3425,19 +3421,19 @@ public class Player extends Playable {
                 && (target.getOwnerId() != getObjectId())
                 && !isInLooterParty(target.getOwnerId())) {
             if (target.getId() == Inventory.ADENA_ID) {
-                smsg = new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA);
-                smsg.addLong(target.getCount());
+                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA);
+                smsg.number(target.getCount());
             } else if (target.getCount() > 1) {
-                smsg = new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S);
-                smsg.addItemName(target);
-                smsg.addLong(target.getCount());
+                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S);
+                smsg.item(target.getId());
+                smsg.number(target.getCount());
             } else {
-                smsg = new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-                smsg.addItemName(target);
+                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
+                smsg.item(target.getId());
             }
 
-            sendPacket(ActionFailed.STATIC_PACKET);
-            sendPacket(smsg);
+            tell(ActionCancelled.INSTANCE);
+            tell(smsg.build());
             return;
         }
 
@@ -3472,16 +3468,16 @@ public class Player extends Playable {
         } else {
             if ((target.getItemType() instanceof ArmorType) || (target.getItemType() instanceof WeaponType)) {
                 if (target.isEnchanted()) {
-                    smsg = new SystemMessage(SystemMessageId.ATTENTION_C1_HAS_PICKED_UP_S2_S3);
-                    smsg.addPcName(this);
-                    smsg.addInt(target.getEnchantLevel());
+                    smsg = MessageShown.builder(MessageKey.ATTENTION_C1_HAS_PICKED_UP_S2_S3);
+                    smsg.player(getAppearance().getVisibleName());
+                    smsg.number(target.getEnchantLevel());
                 } else {
-                    smsg = new SystemMessage(SystemMessageId.ATTENTION_C1_HAS_PICKED_UP_S2);
-                    smsg.addPcName(this);
+                    smsg = MessageShown.builder(MessageKey.ATTENTION_C1_HAS_PICKED_UP_S2);
+                    smsg.player(getAppearance().getVisibleName());
                 }
 
-                smsg.addItemName(target.getId());
-                broadcastPacket(smsg);
+                smsg.item(target.getId());
+                Replication.emit(this, smsg.build());
             }
 
             if (isInParty()) {
@@ -3559,7 +3555,7 @@ public class Player extends Playable {
         }
 
         if (this.transformation != null) {
-            sendPacket(new SystemMessage(SystemMessageId.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN));
+            tell(MessageKey.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
             return;
         }
 
@@ -3736,9 +3732,9 @@ public class Player extends Playable {
                                 .replace("$killer", pk != null ? pk.getName() : killer.getName())
                                 .replace("$target", getName());
                         if (PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE) {
-                            final SystemMessage sm = new SystemMessage(SystemMessageId.S1);
-                            sm.addString(msg);
-                            World.broadcastToAllOnlinePlayers(sm);
+                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1);
+                            sm.text(msg);
+                            World.broadcastToAllOnlinePlayers(sm.build());
                         } else {
                             World.broadcastToAllOnlinePlayers(msg, false);
                         }
@@ -3747,9 +3743,9 @@ public class Player extends Playable {
                                 .replace("$killer", killer.getName())
                                 .replace("$target", getName());
                         if (PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE) {
-                            final SystemMessage sm = new SystemMessage(SystemMessageId.S1);
-                            sm.addString(msg);
-                            World.broadcastToAllOnlinePlayers(sm);
+                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1);
+                            sm.text(msg);
+                            World.broadcastToAllOnlinePlayers(sm.build());
                         } else {
                             World.broadcastToAllOnlinePlayers(msg, false);
                         }
@@ -3853,7 +3849,7 @@ public class Player extends Playable {
 
         if (hasSummon()) {
             if (summon.isBetrayed()) {
-                sendPacket(SystemMessageId.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
+                tell(MessageKey.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
             }
 
             summon.cancelAction();
@@ -4429,17 +4425,17 @@ public class Player extends Playable {
 
         // This can be 0 if the user pressed the right mousebutton twice very fast.
         if (!unequipped.isEmpty()) {
-            final SystemMessage sm;
+            final MessageShownBuilder sm;
             final Item unequippedItem = unequipped.iterator().next();
             if (unequippedItem.isEnchanted()) {
-                sm = new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
-                sm.addInt(unequippedItem.getEnchantLevel());
+                sm = MessageShown.builder(MessageKey.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
+                sm.number(unequippedItem.getEnchantLevel());
             } else {
-                sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DISARMED);
+                sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_DISARMED);
             }
 
-            sm.addItemName(unequippedItem);
-            sendPacket(sm);
+            sm.item(unequippedItem.getId());
+            tell(sm.build());
         }
 
         return true;
@@ -4457,17 +4453,17 @@ public class Player extends Playable {
 
             // This can be 0 if the user pressed the right mousebutton twice very fast.
             if (!unequipped.isEmpty()) {
-                SystemMessage sm = null;
+                MessageShownBuilder sm = null;
                 final Item unequippedItem = unequipped.iterator().next();
                 if (unequippedItem.isEnchanted()) {
-                    sm = new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
-                    sm.addInt(unequippedItem.getEnchantLevel());
+                    sm = MessageShown.builder(MessageKey.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
+                    sm.number(unequippedItem.getEnchantLevel());
                 } else {
-                    sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DISARMED);
+                    sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_DISARMED);
                 }
 
-                sm.addItemName(unequippedItem);
-                sendPacket(sm);
+                sm.item(unequippedItem.getId());
+                tell(sm.build());
             }
         }
 
@@ -4530,46 +4526,46 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if ((pet != null) && pet.isMountable() && !isMounted() && !isBetrayed()) {
             if (isDead()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(SystemMessageId.A_STRIDER_CANNOT_BE_RIDDEN_WHEN_DEAD);
+                tell(ActionCancelled.INSTANCE);
+                tell(MessageKey.A_STRIDER_CANNOT_BE_RIDDEN_WHEN_DEAD);
                 return false;
             } else if (pet.isDead()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(SystemMessageId.A_DEAD_STRIDER_CANNOT_BE_RIDDEN);
+                tell(ActionCancelled.INSTANCE);
+                tell(MessageKey.A_DEAD_STRIDER_CANNOT_BE_RIDDEN);
                 return false;
             } else if (pet.isInCombat() || pet.isRooted()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(SystemMessageId.A_STRIDER_IN_BATTLE_CANNOT_BE_RIDDEN);
+                tell(ActionCancelled.INSTANCE);
+                tell(MessageKey.A_STRIDER_IN_BATTLE_CANNOT_BE_RIDDEN);
                 return false;
             } else if (isInCombat()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(SystemMessageId.A_STRIDER_CANNOT_BE_RIDDEN_WHILE_IN_BATTLE);
+                tell(ActionCancelled.INSTANCE);
+                tell(MessageKey.A_STRIDER_CANNOT_BE_RIDDEN_WHILE_IN_BATTLE);
                 return false;
             } else if (sitting) {
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(SystemMessageId.A_STRIDER_CAN_BE_RIDDEN_ONLY_WHEN_STANDING);
+                tell(ActionCancelled.INSTANCE);
+                tell(MessageKey.A_STRIDER_CAN_BE_RIDDEN_ONLY_WHEN_STANDING);
                 return false;
             } else if (Angling.isFishing(this)) {
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_2);
+                tell(ActionCancelled.INSTANCE);
+                tell(MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_2);
                 return false;
             } else if (isTransformed() || isCursedWeaponEquipped()) {
                 // No message needed, player while transformed doesn't have mount action.
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             } else if (inventory.getItemByItemId(9819) != null) {
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
 
                 // TODO: replace with the client system message for mounting while holding a flag
                 sendMessage("You cannot mount a steed while holding a flag.");
                 return false;
             } else if (pet.isHungry()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(SystemMessageId.A_HUNGRY_STRIDER_CANNOT_BE_MOUNTED_OR_DISMOUNTED);
+                tell(ActionCancelled.INSTANCE);
+                tell(MessageKey.A_HUNGRY_STRIDER_CANNOT_BE_MOUNTED_OR_DISMOUNTED);
                 return false;
             } else if (!LocationUtil.checkIfInRange(200, this, pet, true)) {
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(SystemMessageId.YOU_ARE_TOO_FAR_AWAY_FROM_YOUR_MOUNT_TO_RIDE);
+                tell(ActionCancelled.INSTANCE);
+                tell(MessageKey.YOU_ARE_TOO_FAR_AWAY_FROM_YOUR_MOUNT_TO_RIDE);
                 return false;
             } else if (!pet.isDead() && !isMounted()) {
                 mount(pet);
@@ -4578,12 +4574,12 @@ public class Player extends Playable {
             stopRentPet();
         } else if (isMounted()) {
             if ((mountType == MountType.WYVERN) && isInsideZone(ZoneId.NO_LANDING) && !isGM()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(SystemMessageId.YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION);
+                tell(ActionCancelled.INSTANCE);
+                tell(MessageKey.YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION);
                 return false;
             } else if (isHungry()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(SystemMessageId.A_HUNGRY_STRIDER_CANNOT_BE_MOUNTED_OR_DISMOUNTED);
+                tell(ActionCancelled.INSTANCE);
+                tell(MessageKey.A_HUNGRY_STRIDER_CANNOT_BE_MOUNTED_OR_DISMOUNTED);
                 return false;
             } else {
                 dismount();
@@ -4597,15 +4593,15 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if (ZoneManager.getInstance().getZone(getX(), getY(), getZ() - 300, WaterZone.class) == null) {
             if (!isGM() && !isInWater() && (getZ() > 10000)) {
-                sendPacket(SystemMessageId.YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION);
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(MessageKey.YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             // Skip elevation check only in NoLandingZone.
             if (!isInsideZone(ZoneId.NO_LANDING) && ((Geo.height(getX(), getY(), getZ()) + 300) < getZ())) {
-                sendPacket(SystemMessageId.YOU_CANNOT_DISMOUNT_FROM_THIS_ELEVATION);
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(MessageKey.YOU_CANNOT_DISMOUNT_FROM_THIS_ELEVATION);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
         } else {
@@ -5898,7 +5894,9 @@ public class Player extends Playable {
             }
 
             if (isInParty()) {
-                party.broadcastPacket(new SystemMessage(getName() + " has been removed from the upcoming Festival."));
+                party.tell(MessageShown.builder(MessageKey.PLAIN_TEXT)
+                        .text(getName() + " has been removed from the upcoming Festival.")
+                        .build());
             }
         }
 
@@ -5909,21 +5907,21 @@ public class Player extends Playable {
     public boolean useMagic(Skill skill, boolean forceUse, boolean dontMove) {
         WorldPartition.assertOwner();
         if (skill.isPassive()) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (isCastingNow()) {
             if ((currentSkill != null) && (skill.getId() == currentSkill.getSkillId())) {
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             } else if (isSkillDisabled(skill)) {
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             setQueuedSkill(skill, forceUse, dontMove);
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
@@ -5965,62 +5963,62 @@ public class Player extends Playable {
     private boolean checkUseMagicConditions(Skill skill, boolean forceUse, boolean dontMove) {
         // Abnormal effects(ex : Stun, Sleep...) are checked in Creature useMagic().
         if (isOutOfControl() || isParalyzed() || isStunned() || isSleeping()) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (isDead()) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (Angling.isFishing(this) && !skill.hasEffectType(EffectType.FISHING, EffectType.FISHING_START)) {
-            sendPacket(SystemMessageId.ONLY_FISHING_SKILLS_MAY_BE_USED_AT_THIS_TIME);
+            tell(MessageKey.ONLY_FISHING_SKILLS_MAY_BE_USED_AT_THIS_TIME);
             return false;
         }
 
         // Pumping and reeling are refused here, so that no reuse delay is applied when there is no fish to fight.
         if (!Angling.hasHookedFish(this) && skill.hasEffectType(EffectType.FISHING)) {
             if (skill.getId() == CommonSkill.PUMPING.getId()) {
-                sendPacket(SystemMessageId.YOU_MAY_ONLY_USE_THE_PUMPING_SKILL_WHILE_YOU_ARE_FISHING);
+                tell(MessageKey.YOU_MAY_ONLY_USE_THE_PUMPING_SKILL_WHILE_YOU_ARE_FISHING);
             } else {
-                sendPacket(SystemMessageId.YOU_MAY_ONLY_USE_THE_REELING_SKILL_WHILE_YOU_ARE_FISHING);
+                tell(MessageKey.YOU_MAY_ONLY_USE_THE_REELING_SKILL_WHILE_YOU_ARE_FISHING);
             }
 
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (observerMode) {
-            sendPacket(SystemMessageId.OBSERVERS_CANNOT_PARTICIPATE);
+            tell(MessageKey.OBSERVERS_CANNOT_PARTICIPATE);
             abortCast();
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (sitting) {
-            sendPacket(SystemMessageId.YOU_CANNOT_MOVE_WHILE_SITTING);
+            tell(MessageKey.YOU_CANNOT_MOVE_WHILE_SITTING);
 
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (skill.isToggle() && isAffectedBySkill(skill.getId())) {
             stopSkillEffects(SkillFinishType.REMOVED, skill.getId());
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         // Must follow the toggle reset above.
         if (fakeDeath) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         WorldObject target = null;
         final TargetType sklTargetType = skill.getTargetType();
         if ((sklTargetType == TargetType.GROUND) && (currentSkillWorldPosition == null)) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
@@ -6053,7 +6051,7 @@ public class Player extends Playable {
         }
 
         if (target == null) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
@@ -6065,7 +6063,7 @@ public class Player extends Playable {
                 if ((castle != null)
                         && (castle.getResidenceId() > 0)
                         && !castle.getSiege().isInProgress()) {
-                    sendPacket(SystemMessageId.INVALID_TARGET);
+                    tell(MessageKey.INVALID_TARGET);
                     return false;
                 }
 
@@ -6073,11 +6071,11 @@ public class Player extends Playable {
                 if ((fort != null)
                         && (fort.getResidenceId() > 0)
                         && (!fort.getSiege().isInProgress() || !door.isShowHp())) {
-                    sendPacket(SystemMessageId.INVALID_TARGET);
+                    tell(MessageKey.INVALID_TARGET);
                     return false;
                 }
             } else if (skill.getTargetType() != TargetType.UNLOCKABLE) {
-                sendPacket(SystemMessageId.INVALID_TARGET);
+                tell(MessageKey.INVALID_TARGET);
                 return false;
             }
         }
@@ -6086,82 +6084,79 @@ public class Player extends Playable {
             final Player cha = target.controller();
             if (!Duels.areInOneDuel(this, cha)) {
                 sendMessage("You cannot do this while duelling.");
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
         }
 
         if (isSkillDisabled(skill)) {
-            final SystemMessage sm;
+            final MessageShownBuilder sm;
             if (hasSkillReuse(skill.getReuseHashCode())) {
                 final int remainingTime = (int) (getSkillRemainingReuseTime(skill.getReuseHashCode()) / 1000);
                 final int hours = remainingTime / 3600;
                 final int minutes = (remainingTime % 3600) / 60;
                 final int seconds = remainingTime % 60;
                 if (hours > 0) {
-                    sm = new SystemMessage(
-                            SystemMessageId
-                                    .THERE_ARE_S2_HOUR_S_S3_MINUTE_S_AND_S4_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
-                    sm.addSkillName(skill);
-                    sm.addInt(hours);
-                    sm.addInt(minutes);
+                    sm = MessageShown.builder(
+                            MessageKey.THERE_ARE_S2_HOUR_S_S3_MINUTE_S_AND_S4_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
+                    sm.skill(skill.getId(), skill.getLevel());
+                    sm.number(hours);
+                    sm.number(minutes);
                 } else if (minutes > 0) {
-                    sm = new SystemMessage(
-                            SystemMessageId.THERE_ARE_S2_MINUTE_S_S3_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
-                    sm.addSkillName(skill);
-                    sm.addInt(minutes);
+                    sm = MessageShown.builder(
+                            MessageKey.THERE_ARE_S2_MINUTE_S_S3_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
+                    sm.skill(skill.getId(), skill.getLevel());
+                    sm.number(minutes);
                 } else {
-                    sm = new SystemMessage(SystemMessageId.THERE_ARE_S2_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
-                    sm.addSkillName(skill);
+                    sm = MessageShown.builder(MessageKey.THERE_ARE_S2_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
+                    sm.skill(skill.getId(), skill.getLevel());
                 }
 
-                sm.addInt(seconds);
+                sm.number(seconds);
             } else {
-                sm = new SystemMessage(SystemMessageId.S1_IS_NOT_AVAILABLE_AT_THIS_TIME_BEING_PREPARED_FOR_REUSE);
-                sm.addSkillName(skill);
+                sm = MessageShown.builder(MessageKey.S1_IS_NOT_AVAILABLE_AT_THIS_TIME_BEING_PREPARED_FOR_REUSE);
+                sm.skill(skill.getId(), skill.getLevel());
             }
 
-            sendPacket(sm);
+            tell(sm.build());
             return false;
         }
 
         if (!skill.checkCondition(this, target, false)) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (skill.hasNegativeEffect()) {
             if (isInsidePeaceZone(this, target) && !getAccessLevel().allowPeaceAttack()) {
-                sendPacket(SystemMessageId.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(MessageKey.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if (inOlympiadMode && !olympiadStart) {
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if (Hostility.areSiegeAllies(this, target)) {
                 if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                    sendPacket(SystemMessageId.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
+                    tell(MessageKey.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
                 } else {
-                    sendPacket(
-                            SystemMessageId
-                                    .FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
+                    tell(MessageKey.FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
                 }
 
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if (!Hostility.mayAttack(target) && !getAccessLevel().allowPeaceAttack() && !target.isDoor()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if ((target instanceof EventMonster) && ((EventMonster) target).eventSkillAttackBlocked()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
@@ -6181,7 +6176,7 @@ public class Player extends Playable {
                         break;
                     }
                     default: {
-                        sendPacket(ActionFailed.STATIC_PACKET);
+                        tell(ActionCancelled.INSTANCE);
                         return false;
                     }
                 }
@@ -6194,24 +6189,24 @@ public class Player extends Playable {
                             currentSkillWorldPosition.getY(),
                             currentSkillWorldPosition.getZ(),
                             skill.getCastRange() + getTemplate().getCollisionRadius())) {
-                        sendPacket(SystemMessageId.YOUR_TARGET_IS_OUT_OF_RANGE);
+                        tell(MessageKey.YOUR_TARGET_IS_OUT_OF_RANGE);
 
-                        sendPacket(ActionFailed.STATIC_PACKET);
+                        tell(ActionCancelled.INSTANCE);
                         return false;
                     }
                 } else if ((skill.getCastRange() > 0)
                         && !isInsideRadius2D(
                                 target, skill.getCastRange() + getTemplate().getCollisionRadius())) {
-                    sendPacket(SystemMessageId.YOUR_TARGET_IS_OUT_OF_RANGE);
+                    tell(MessageKey.YOUR_TARGET_IS_OUT_OF_RANGE);
 
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(ActionCancelled.INSTANCE);
                     return false;
                 }
             }
         }
 
         if ((skill.getEffectPoint() > 0) && target.isMonster() && !forceUse) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
@@ -6229,9 +6224,9 @@ public class Player extends Playable {
             }
             default: {
                 if (target.isPlayable() && !getAccessLevel().allowPeaceAttack() && !checkPvpSkill(target, skill)) {
-                    sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
 
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(ActionCancelled.INSTANCE);
                     return false;
                 }
             }
@@ -6240,19 +6235,19 @@ public class Player extends Playable {
         if (skill.getCastRange() > 0) {
             if (sklTargetType == TargetType.GROUND) {
                 if (!Geo.canSee(this, currentSkillWorldPosition)) {
-                    sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(MessageKey.CANNOT_SEE_TARGET);
+                    tell(ActionCancelled.INSTANCE);
                     return false;
                 }
             } else if (!Geo.canSee(this, target)) {
-                sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(MessageKey.CANNOT_SEE_TARGET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
         }
 
         if ((skill.getFlyType() == FlyType.CHARGE) && !Geo.canMove(this, target)) {
-            sendPacket(SystemMessageId.THE_TARGET_IS_LOCATED_WHERE_YOU_CANNOT_CHARGE);
+            tell(MessageKey.THE_TARGET_IS_LOCATED_WHERE_YOU_CANNOT_CHARGE);
             return false;
         }
 
@@ -6308,10 +6303,10 @@ public class Player extends Playable {
             }
 
             if (Hostility.areSiegeAllies(this, targetPlayer)) {
-                sendPacket(
+                tell(
                         TerritoryWarManager.getInstance().isTWInProgress()
-                                ? SystemMessageId.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY
-                                : SystemMessageId
+                                ? MessageKey.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY
+                                : MessageKey
                                         .FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
                 return false;
             }
@@ -6623,9 +6618,10 @@ public class Player extends Playable {
             removeAutoSoulShot(itemId);
             sendPacket(new ExAutoSoulShot(itemId, 0));
 
-            final SystemMessage sm = new SystemMessage(SystemMessageId.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED);
-            sm.addItemName(itemId);
-            sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED);
+            sm.item(itemId);
+            tell(sm.build());
             return true;
         }
 
@@ -6638,10 +6634,10 @@ public class Player extends Playable {
             for (int i = 0; i < shots.size(); i++) {
                 final int itemId = shots.getInt(i);
                 sendPacket(new ExAutoSoulShot(itemId, 0));
-                final SystemMessage sm =
-                        new SystemMessage(SystemMessageId.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED);
-                sm.addItemName(itemId);
-                sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED);
+                sm.item(itemId);
+                tell(sm.build());
             }
         }
 
@@ -7469,13 +7465,11 @@ public class Player extends Playable {
 
         if (reviveRequested == 1) {
             if (revivingPet == pet) {
-                reviver.sendPacket(SystemMessageId.RESURRECTION_HAS_ALREADY_BEEN_PROPOSED);
+                reviver.tell(MessageKey.RESURRECTION_HAS_ALREADY_BEEN_PROPOSED);
             } else if (pet) {
-                reviver.sendPacket(
-                        SystemMessageId.A_PET_CANNOT_BE_RESURRECTED_WHILE_IT_S_OWNER_IS_IN_THE_PROCESS_OF_RESURRECTING);
+                reviver.tell(MessageKey.A_PET_CANNOT_BE_RESURRECTED_WHILE_IT_S_OWNER_IS_IN_THE_PROCESS_OF_RESURRECTING);
             } else {
-                reviver.sendPacket(
-                        SystemMessageId.WHILE_A_PET_IS_BEING_RESURRECTED_IT_CANNOT_HELP_IN_RESURRECTING_ITS_MASTER);
+                reviver.tell(MessageKey.WHILE_A_PET_IS_BEING_RESURRECTED_IT_CANNOT_HELP_IN_RESURRECTING_ITS_MASTER);
             }
             return;
         }
@@ -7488,16 +7482,15 @@ public class Player extends Playable {
             revivingPet = pet;
             if (hasCharmOfCourage) {
                 final ConfirmDlg dlg = new ConfirmDlg(
-                        SystemMessageId.YOUR_CHARM_OF_COURAGE_IS_TRYING_TO_RESURRECT_YOU_WOULD_YOU_LIKE_TO_RESURRECT_NOW
-                                .getId());
+                        MessageKey.YOUR_CHARM_OF_COURAGE_IS_TRYING_TO_RESURRECT_YOU_WOULD_YOU_LIKE_TO_RESURRECT_NOW);
                 dlg.addTime(60000);
                 sendPacket(dlg);
                 return;
             }
 
-            final ConfirmDlg dlg = new ConfirmDlg(SystemMessageId
-                    .C1_IS_MAKING_AN_ATTEMPT_TO_RESURRECT_YOU_IF_YOU_CHOOSE_THIS_PATH_S2_EXPERIENCE_POINTS_WILL_BE_RETURNED_TO_YOU_DO_YOU_WANT_TO_BE_RESURRECTED
-                    .getId());
+            final ConfirmDlg dlg = new ConfirmDlg(
+                    MessageKey
+                            .C1_IS_MAKING_AN_ATTEMPT_TO_RESURRECT_YOU_IF_YOU_CHOOSE_THIS_PATH_S2_EXPERIENCE_POINTS_WILL_BE_RETURNED_TO_YOU_DO_YOU_WANT_TO_BE_RESURRECTED);
             dlg.getSystemMessage().addPcName(reviver);
             dlg.getSystemMessage().addString(Integer.toString(restoreExp));
             sendPacket(dlg);
@@ -7547,7 +7540,7 @@ public class Player extends Playable {
         if (isSpawnProtected()) {
             setSpawnProtection(false);
             if (!isInsideZone(ZoneId.PEACE)) {
-                sendPacket(SystemMessageId.YOU_ARE_NO_LONGER_PROTECTED_FROM_AGGRESSIVE_MONSTERS);
+                tell(MessageKey.YOU_ARE_NO_LONGER_PROTECTED_FROM_AGGRESSIVE_MONSTERS);
             }
 
             if (PlayerConfig.RESTORE_SERVITOR_ON_RECONNECT
@@ -8094,10 +8087,11 @@ public class Player extends Playable {
     public void increaseSouls(int count) {
         WorldPartition.assertOwner();
         chargedSouls += count;
-        final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_SOUL_COUNT_HAS_INCREASED_BY_S1_IT_IS_NOW_AT_S2);
-        sm.addInt(count);
-        sm.addInt(chargedSouls);
-        sendPacket(sm);
+        final MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.YOUR_SOUL_COUNT_HAS_INCREASED_BY_S1_IT_IS_NOW_AT_S2);
+        sm.number(count);
+        sm.number(chargedSouls);
+        tell(sm.build());
         restartSoulTask();
         getPort().emit(StatusIconsShown.of(this));
     }
@@ -8192,9 +8186,9 @@ public class Player extends Playable {
         deathPenaltyBuffLevel++;
         addSkill(SkillData.getInstance().getSkill(5076, getDeathPenaltyBuffLevel()), false);
         getPort().emit(StatusIconsShown.of(this));
-        final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1);
-        sm.addInt(deathPenaltyBuffLevel);
-        sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1);
+        sm.number(deathPenaltyBuffLevel);
+        tell(sm.build());
     }
 
     public void reduceDeathPenaltyBuffLevel() {
@@ -8213,12 +8207,12 @@ public class Player extends Playable {
         if (deathPenaltyBuffLevel > 0) {
             addSkill(SkillData.getInstance().getSkill(5076, getDeathPenaltyBuffLevel()), false);
             getPort().emit(StatusIconsShown.of(this));
-            final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1);
-            sm.addInt(deathPenaltyBuffLevel);
-            sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1);
+            sm.number(deathPenaltyBuffLevel);
+            tell(sm.build());
         } else {
             getPort().emit(StatusIconsShown.of(this));
-            sendPacket(SystemMessageId.YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED);
+            tell(MessageKey.YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED);
         }
     }
 
@@ -8234,26 +8228,26 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if (miss) {
             if (target instanceof Player player) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_EVADED_C2_S_ATTACK);
-                sm.addPcName(player);
-                sm.addString(getName());
-                target.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_EVADED_C2_S_ATTACK);
+                sm.player(player.getAppearance().getVisibleName());
+                sm.text(getName());
+                target.tell(sm.build());
             }
 
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_S_ATTACK_WENT_ASTRAY);
-            sm.addPcName(this);
-            sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_S_ATTACK_WENT_ASTRAY);
+            sm.player(getAppearance().getVisibleName());
+            tell(sm.build());
             return;
         }
 
         if (pcrit) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_LANDED_A_CRITICAL_HIT);
-            sm.addPcName(this);
-            sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_LANDED_A_CRITICAL_HIT);
+            sm.player(getAppearance().getVisibleName());
+            tell(sm.build());
         }
 
         if (mcrit) {
-            sendPacket(SystemMessageId.MAGIC_CRITICAL_HIT);
+            tell(MessageKey.MAGIC_CRITICAL_HIT);
         }
 
         if (isInOlympiadMode()
@@ -8264,14 +8258,14 @@ public class Player extends Playable {
         }
 
         if ((target.isInvul() && !target.isNpc()) || !Hostility.takesDamage(target)) {
-            sendPacket(SystemMessageId.THE_ATTACK_HAS_BEEN_BLOCKED);
+            tell(MessageKey.THE_ATTACK_HAS_BEEN_BLOCKED);
         } else if (target.isDoor() || (target instanceof ControlTower)) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HIT_FOR_S1_DAMAGE);
-            sm.addInt(damage);
-            sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HIT_FOR_S1_DAMAGE);
+            sm.number(damage);
+            tell(sm.build());
         } else if (this != target) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_DONE_S3_POINTS_OF_DAMAGE_TO_C2);
-            sm.addPcName(this);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_DONE_S3_POINTS_OF_DAMAGE_TO_C2);
+            sm.player(getAppearance().getVisibleName());
 
             String targetName = target.getName();
             if (MultilingualSupportConfig.MULTILANG_ENABLE && target.isNpc()) {
@@ -8282,9 +8276,9 @@ public class Player extends Playable {
                 }
             }
 
-            sm.addString(targetName);
-            sm.addInt(damage);
-            sendPacket(sm);
+            sm.text(targetName);
+            sm.number(damage);
+            tell(sm.build());
         }
     }
 
@@ -8295,23 +8289,21 @@ public class Player extends Playable {
             if ((equippedItem != null) && !equippedItem.getTemplate().checkCondition(this, this, false)) {
                 inventory.unEquipItemInSlot(i);
 
-                SystemMessage sm = null;
+                MessageShownBuilder sm = null;
                 if (equippedItem.getTemplate().getBodyPart() == BodyPart.BACK) {
-                    sendPacket(
-                            SystemMessageId
-                                    .YOUR_CLOAK_HAS_BEEN_UNEQUIPPED_BECAUSE_YOUR_ARMOR_SET_IS_NO_LONGER_COMPLETE);
+                    tell(MessageKey.YOUR_CLOAK_HAS_BEEN_UNEQUIPPED_BECAUSE_YOUR_ARMOR_SET_IS_NO_LONGER_COMPLETE);
                     return;
                 }
 
                 if (equippedItem.isEnchanted()) {
-                    sm = new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
-                    sm.addInt(equippedItem.getEnchantLevel());
+                    sm = MessageShown.builder(MessageKey.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
+                    sm.number(equippedItem.getEnchantLevel());
                 } else {
-                    sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DISARMED);
+                    sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_DISARMED);
                 }
 
-                sm.addItemName(equippedItem);
-                sendPacket(sm);
+                sm.item(equippedItem.getId());
+                tell(sm.build());
             }
         }
     }
@@ -8466,7 +8458,7 @@ public class Player extends Playable {
     public void increaseCharges(int count, int max) {
         WorldPartition.assertOwner();
         if (charges >= max) {
-            sendPacket(SystemMessageId.YOUR_FORCE_HAS_REACHED_MAXIMUM_CAPACITY);
+            tell(MessageKey.YOUR_FORCE_HAS_REACHED_MAXIMUM_CAPACITY);
             return;
         }
 
@@ -8475,11 +8467,11 @@ public class Player extends Playable {
         charges += count;
         if (charges >= max) {
             charges = max;
-            sendPacket(SystemMessageId.YOUR_FORCE_HAS_REACHED_MAXIMUM_CAPACITY);
+            tell(MessageKey.YOUR_FORCE_HAS_REACHED_MAXIMUM_CAPACITY);
         } else {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_FORCE_HAS_INCREASED_TO_LEVEL_S1);
-            sm.addInt(charges);
-            sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_FORCE_HAS_INCREASED_TO_LEVEL_S1);
+            sm.number(charges);
+            tell(sm.build());
         }
 
         getPort().emit(StatusIconsShown.of(this));
@@ -8788,10 +8780,10 @@ public class Player extends Playable {
                         () -> {
                             if ((fallingDamage > 0) && !isInvul()) {
                                 reduceCurrentHp(Math.min(fallingDamage, getCurrentHp() - 1), null, false, true, null);
-                                final SystemMessage sm =
-                                        new SystemMessage(SystemMessageId.YOU_RECEIVED_S1_FALLING_DAMAGE);
-                                sm.addInt(fallingDamage);
-                                sendPacket(sm);
+                                final MessageShownBuilder sm =
+                                        MessageShown.builder(MessageKey.YOU_RECEIVED_S1_FALLING_DAMAGE);
+                                sm.number(fallingDamage);
+                                tell(sm.build());
                             }
 
                             fallingDamage = 0;

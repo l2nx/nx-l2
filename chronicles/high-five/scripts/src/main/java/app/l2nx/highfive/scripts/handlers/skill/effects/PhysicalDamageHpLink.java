@@ -26,8 +26,9 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -61,9 +62,9 @@ public class PhysicalDamageHpLink extends AbstractEffect {
         }
 
         if (effector.isMovementDisabled()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            effector.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            effector.tell(sm.build());
             return;
         }
 
@@ -86,7 +87,7 @@ public class PhysicalDamageHpLink extends AbstractEffect {
             // Check if damage should be reflected.
             Formulas.calcDamageReflected(effector, effected, skill, crit);
         } else {
-            effector.sendPacket(SystemMessageId.YOUR_ATTACK_HAS_FAILED);
+            effector.tell(MessageKey.YOUR_ATTACK_HAS_FAILED);
         }
     }
 }

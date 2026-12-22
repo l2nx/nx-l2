@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.chat.ChatType;
@@ -68,11 +69,12 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.Teleported;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.SummonInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyPetWindowAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyPetWindowDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyPetWindowUpdate;
@@ -82,7 +84,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
@@ -470,8 +471,8 @@ public abstract class Summon extends Playable {
 
                 if ((getInventory() != null) && (getInventory().getSize() > 0)) {
                     this.owner.setPetInvItems(true);
-                    sendPacket(
-                            SystemMessageId
+                    tell(
+                            MessageKey
                                     .THERE_ARE_ITEMS_IN_YOUR_PET_INVENTORY_RENDERING_YOU_UNABLE_TO_SELL_TRADE_DROP_PET_SUMMONING_ITEMS_PLEASE_EMPTY_YOUR_PET_INVENTORY);
                 } else {
                     this.owner.setPetInvItems(false);
@@ -641,27 +642,27 @@ public abstract class Summon extends Playable {
         }
 
         if (target == null) {
-            sendPacket(SystemMessageId.YOUR_TARGET_CANNOT_BE_FOUND);
+            tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
             return false;
         }
 
         if (isSkillDisabled(skill)) {
-            sendPacket(SystemMessageId.THAT_PET_SERVITOR_SKILL_CANNOT_BE_USED_BECAUSE_IT_IS_RECHARGING);
+            tell(MessageKey.THAT_PET_SERVITOR_SKILL_CANNOT_BE_USED_BECAUSE_IT_IS_RECHARGING);
             return false;
         }
 
         if (getCurrentMp() < (getStat().getMpConsume(skill) + getStat().getMpInitialConsume(skill))) {
-            sendPacket(SystemMessageId.NOT_ENOUGH_MP);
+            tell(MessageKey.NOT_ENOUGH_MP);
             return false;
         }
 
         if (getCurrentHp() <= skill.getHpConsume()) {
-            sendPacket(SystemMessageId.NOT_ENOUGH_HP);
+            tell(MessageKey.NOT_ENOUGH_HP);
             return false;
         }
 
         if ((this != target) && skill.isPhysical() && !Routes.canReach(this, target)) {
-            sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
+            tell(MessageKey.CANNOT_SEE_TARGET);
             return false;
         }
 
@@ -673,25 +674,23 @@ public abstract class Summon extends Playable {
             // Summons can cast skills on NPCs inside peace zones.
             if ((isInsidePeaceZone(this, target) || owner.isInsidePeaceZone(owner, (WorldObject) target))
                     && !owner.getAccessLevel().allowPeaceAttack()) {
-                sendPacket(SystemMessageId.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
+                tell(MessageKey.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
                 return false;
             }
 
             if (owner.isInOlympiadMode() && !owner.isOlympiadStart()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if (Hostility.areSiegeAllies(owner, target)) {
                 if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                    sendPacket(SystemMessageId.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
+                    tell(MessageKey.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
                 } else {
-                    sendPacket(
-                            SystemMessageId
-                                    .FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
+                    tell(MessageKey.FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
                 }
 
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
@@ -749,9 +748,9 @@ public abstract class Summon extends Playable {
         if (target.getObjectId() != owner.getObjectId()) {
             if (pcrit || mcrit) {
                 if (isServitor()) {
-                    sendPacket(SystemMessageId.SUMMONED_MONSTER_S_CRITICAL_HIT);
+                    tell(MessageKey.SUMMONED_MONSTER_S_CRITICAL_HIT);
                 } else {
-                    sendPacket(SystemMessageId.PET_S_CRITICAL_HIT);
+                    tell(MessageKey.PET_S_CRITICAL_HIT);
                 }
             }
 
@@ -762,17 +761,17 @@ public abstract class Summon extends Playable {
                 OlympiadGameManager.getInstance().notifyCompetitorDamage(getOwner(), damage);
             }
 
-            final SystemMessage sm;
+            final MessageShownBuilder sm;
             if (target.isInvul() && !target.isNpc()) {
-                sm = new SystemMessage(SystemMessageId.THE_ATTACK_HAS_BEEN_BLOCKED);
+                sm = MessageShown.builder(MessageKey.THE_ATTACK_HAS_BEEN_BLOCKED);
             } else {
-                sm = new SystemMessage(SystemMessageId.C1_HAS_DONE_S3_POINTS_OF_DAMAGE_TO_C2);
-                sm.addNpcName(this);
-                sm.addString(target.getName());
-                sm.addInt(damage);
+                sm = MessageShown.builder(MessageKey.C1_HAS_DONE_S3_POINTS_OF_DAMAGE_TO_C2);
+                sm.npc(getId());
+                sm.text(target.getName());
+                sm.number(damage);
             }
 
-            sendPacket(sm);
+            tell(sm.build());
         }
     }
 
@@ -781,11 +780,11 @@ public abstract class Summon extends Playable {
         WorldPartition.assertOwner();
         super.reduceCurrentHp(damage, attacker, skill);
         if ((owner != null) && (attacker != null)) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2);
-            sm.addNpcName(this);
-            sm.addString(attacker.getName());
-            sm.addInt((int) damage);
-            sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2);
+            sm.npc(getId());
+            sm.text(attacker.getName());
+            sm.number((int) damage);
+            tell(sm.build());
         }
     }
 
@@ -795,9 +794,9 @@ public abstract class Summon extends Playable {
         final Player actingPlayer = getOwner();
         if (!actingPlayer.checkPvpSkill(getTarget(), skill)
                 && !actingPlayer.getAccessLevel().allowPeaceAttack()) {
-            actingPlayer.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            actingPlayer.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
 
-            actingPlayer.sendPacket(ActionFailed.STATIC_PACKET);
+            actingPlayer.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -949,45 +948,45 @@ public abstract class Summon extends Playable {
         // Sin eater, Big Boom, Wyvern can't attack with attack button.
         final int npcId = getId();
         if (ArrayUtil.contains(PASSIVE_SUMMONS, npcId)) {
-            owner.sendPacket(ActionFailed.STATIC_PACKET);
+            owner.tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (isBetrayed()) {
-            sendPacket(SystemMessageId.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(MessageKey.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (isPet() && ((getLevel() - owner.getLevel()) > 20)) {
-            sendPacket(SystemMessageId.YOUR_PET_IS_TOO_HIGH_LEVEL_TO_CONTROL);
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(MessageKey.YOUR_PET_IS_TOO_HIGH_LEVEL_TO_CONTROL);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (owner.isInOlympiadMode() && !owner.isOlympiadStart()) {
-            owner.sendPacket(ActionFailed.STATIC_PACKET);
+            owner.tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (Hostility.areSiegeAllies(owner, target)) {
             if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                sendPacket(SystemMessageId.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
+                tell(MessageKey.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
             } else {
-                sendPacket(SystemMessageId.FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
+                tell(MessageKey.FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
             }
 
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (!owner.getAccessLevel().allowPeaceAttack() && owner.isInsidePeaceZone(this, target)) {
-            sendPacket(SystemMessageId.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
+            tell(MessageKey.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
             return false;
         }
 
         if (isLockedTarget()) {
-            sendPacket(SystemMessageId.FAILED_TO_CHANGE_ATTACK_TARGET);
+            tell(MessageKey.OTHER_TARGET_LOCKED);
             return false;
         }
 
@@ -995,7 +994,7 @@ public abstract class Summon extends Playable {
         if (!Hostility.attacksOnClick(owner, target) && !ctrlPressed && !target.isNpc()) {
             setFollowStatus(false);
             getAI().setIntentionFollow(target);
-            sendPacket(SystemMessageId.INVALID_TARGET);
+            tell(MessageKey.INVALID_TARGET);
             return false;
         }
 
@@ -1006,13 +1005,13 @@ public abstract class Summon extends Playable {
 
         if (owner.calculateDistance3D(target) > 3000) {
             getAI().setIntentionFollow(owner);
-            sendPacket(SystemMessageId.YOUR_TARGET_IS_OUT_OF_RANGE);
+            tell(MessageKey.YOUR_TARGET_IS_OUT_OF_RANGE);
             return false;
         }
 
         if (!Geo.canSee(this, target)) {
             getAI().setIntentionFollow(owner);
-            sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
+            tell(MessageKey.CANNOT_SEE_TARGET);
             return false;
         }
 
@@ -1032,14 +1031,6 @@ public abstract class Summon extends Playable {
         WorldPartition.assertOwner();
         if (owner != null) {
             owner.tell(event);
-        }
-    }
-
-    @Override
-    public void sendPacket(SystemMessageId id) {
-        WorldPartition.assertOwner();
-        if (owner != null) {
-            owner.sendPacket(id);
         }
     }
 

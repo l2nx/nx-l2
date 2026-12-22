@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.RecipeData;
@@ -30,8 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.recipe.WorkshopOffer;
@@ -85,21 +85,20 @@ public class RequestRecipeShopListSet extends ClientPacket {
         }
 
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(player) || Duels.isInDuel(player)) {
-            player.sendPacket(
-                    SystemMessageId
-                            .WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(
+                    MessageKey.WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (player.isInsideZone(ZoneId.NO_STORE)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_OPEN_A_PRIVATE_WORKSHOP_HERE);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.YOU_CANNOT_OPEN_A_PRIVATE_WORKSHOP_HERE);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!PrivateStores.mayOpen(player)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -129,7 +128,7 @@ public class RequestRecipeShopListSet extends ClientPacket {
                 .allMatch(offer ->
                         RecipeBooks.hasSkillFor(player, RecipeData.getInstance().getRecipeList(offer.recipeId())))) {
             player.sendMessage("Your workshop can only offer what you are able to craft now.");
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

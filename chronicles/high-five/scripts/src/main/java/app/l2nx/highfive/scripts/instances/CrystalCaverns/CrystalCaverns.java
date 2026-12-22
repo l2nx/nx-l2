@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.instances.CrystalCaverns;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
@@ -55,13 +56,13 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
@@ -816,12 +817,12 @@ public class CrystalCaverns extends InstanceScript {
 
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         if (party.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
@@ -829,36 +830,35 @@ public class CrystalCaverns extends InstanceScript {
             party.collectMembers(members);
             for (Player partyMember : members) {
                 if (partyMember.getLevel() < MIN_LEVEL) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
 
                 final Item item = partyMember.getInventory().getItemByItemId(CONTAMINATED_CRYSTAL);
                 if (item == null) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_ITEM_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_ITEM_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
 
                 if (ClockBridge.wallMillis()
                         < InstanceManager.getInstance().getInstanceTime(partyMember, TEMPLATE_ID)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
             }
@@ -874,12 +874,12 @@ public class CrystalCaverns extends InstanceScript {
 
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         if (party.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
@@ -888,19 +888,18 @@ public class CrystalCaverns extends InstanceScript {
             for (Player partyMember : members) {
                 final Item item = partyMember.getInventory().getItemByItemId(RED_CORAL);
                 if (item == null) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_ITEM_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_ITEM_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
             }
@@ -916,12 +915,12 @@ public class CrystalCaverns extends InstanceScript {
 
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         if (party.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
@@ -932,19 +931,18 @@ public class CrystalCaverns extends InstanceScript {
                 final Item item2 = partyMember.getInventory().getItemByItemId(RED_CRYSTAL);
                 final Item item3 = partyMember.getInventory().getItemByItemId(CLEAR_CRYSTAL);
                 if ((item1 == null) || (item2 == null) || (item3 == null)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_ITEM_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_ITEM_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
             }
@@ -1206,7 +1204,7 @@ public class CrystalCaverns extends InstanceScript {
             final QuestState qs = player.getQuestState(Q00131_BirdInACage.class.getSimpleName());
             return (qs != null) && !qs.isCompleted() ? "32279-01.htm" : "32279.htm";
         } else if (npc.getId() == CRYSTALLINE_GOLEM) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
         }
 
         return null;
@@ -1974,9 +1972,7 @@ public class CrystalCaverns extends InstanceScript {
                     return null;
                 }
 
-                player.sendPacket(
-                        SystemMessageId
-                                .YOU_HAVE_ENTERED_ANOTHER_INSTANCE_ZONE_THEREFORE_YOU_CANNOT_ENTER_CORRESPONDING_DUNGEON);
+                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
                 return null;
             }
 

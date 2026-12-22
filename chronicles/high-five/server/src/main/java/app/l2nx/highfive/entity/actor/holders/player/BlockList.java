@@ -30,8 +30,9 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
@@ -137,12 +138,12 @@ public class BlockList {
         final int targetId = names.getIdByName(targetName);
         // can't use block/unblock for locating invisible characters
         if (targetId <= 0) {
-            listOwner.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_REGISTER_THE_USER_TO_YOUR_IGNORE_LIST);
+            listOwner.tell(MessageKey.YOU_HAVE_FAILED_TO_REGISTER_THE_USER_TO_YOUR_IGNORE_LIST);
             return 0;
         }
 
         if (names.getAccessLevelById(targetId) > 0) {
-            listOwner.sendPacket(SystemMessageId.YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM);
+            listOwner.tell(MessageKey.YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM);
             return 0;
         }
 
@@ -156,7 +157,7 @@ public class BlockList {
         }
 
         if (listOwner.isFriend(targetId)) {
-            listOwner.sendPacket(SystemMessageId.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
+            listOwner.tell(MessageKey.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
             return;
         }
 
@@ -166,22 +167,22 @@ public class BlockList {
         }
 
         if (listOwner.getBlockList().blockList.size() >= MAX_BLOCKED) {
-            listOwner.sendPacket(SystemMessageId.YOU_CAN_ONLY_ENTER_UP_TO_128_NAMES_IN_YOUR_BLOCK_LIST);
+            listOwner.tell(MessageKey.YOU_CAN_ONLY_ENTER_UP_TO_128_NAMES_IN_YOUR_BLOCK_LIST);
             return;
         }
 
         listOwner.getBlockList().addToBlockList(targetId);
 
         final String charName = CharInfoTable.getInstance().getNameById(targetId);
-        SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_ADDED_TO_YOUR_IGNORE_LIST);
-        sm.addString(charName);
-        listOwner.sendPacket(sm);
+        MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_ADDED_TO_YOUR_IGNORE_LIST);
+        sm.text(charName);
+        listOwner.tell(sm.build());
 
         final Player player = World.getPlayer(targetId);
         if (player != null) {
-            sm = new SystemMessage(SystemMessageId.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST);
-            sm.addString(listOwner.getName());
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST);
+            sm.text(listOwner.getName());
+            player.tell(sm.build());
         }
     }
 
@@ -191,19 +192,19 @@ public class BlockList {
             return;
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (!listOwner.getBlockList().blockList.contains(targetId)) {
-            sm = new SystemMessage(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
-            listOwner.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
+            listOwner.tell(sm.build());
             return;
         }
 
         listOwner.getBlockList().removeFromBlockList(targetId);
 
         final String charName = CharInfoTable.getInstance().getNameById(targetId);
-        sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_REMOVED_FROM_YOUR_IGNORE_LIST);
-        sm.addString(charName);
-        listOwner.sendPacket(sm);
+        sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_REMOVED_FROM_YOUR_IGNORE_LIST);
+        sm.text(charName);
+        listOwner.tell(sm.build());
     }
 
     public static boolean isInBlockList(Player listOwner, Player target) {
@@ -224,11 +225,11 @@ public class BlockList {
     public static void sendListToOwner(Player listOwner) {
         WorldPartition.assertOwner();
         int i = 1;
-        listOwner.sendPacket(SystemMessageId.IGNORE_LIST);
+        listOwner.tell(MessageKey.IGNORE_LIST);
         for (int playerId : listOwner.getBlockList().blockList.toIntArray()) {
             listOwner.sendMessage((i++) + ". " + CharInfoTable.getInstance().getNameById(playerId));
         }
 
-        listOwner.sendPacket(SystemMessageId.EMPTY_3);
+        listOwner.tell(MessageKey.EMPTY_3);
     }
 }

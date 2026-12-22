@@ -61,11 +61,12 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.clan.ClanNoticeRepository;
@@ -317,31 +318,31 @@ public class ClanTable {
         }
 
         if (10 > player.getLevel()) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_CRITERIA_IN_ORDER_TO_CREATE_A_CLAN);
+            player.tell(MessageKey.YOU_DO_NOT_MEET_THE_CRITERIA_IN_ORDER_TO_CREATE_A_CLAN);
             created.accept(false);
             return;
         }
 
         if ((0 != player.getClanId()) || creators.contains(player.getObjectId())) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_CREATE_A_CLAN);
+            player.tell(MessageKey.YOU_HAVE_FAILED_TO_CREATE_A_CLAN);
             created.accept(false);
             return;
         }
 
         if (ClockBridge.wallMillis() < player.getClanCreateExpiryTime()) {
-            player.sendPacket(SystemMessageId.YOU_MUST_WAIT_10_DAYS_BEFORE_CREATING_A_NEW_CLAN);
+            player.tell(MessageKey.YOU_MUST_WAIT_10_DAYS_BEFORE_CREATING_A_NEW_CLAN);
             created.accept(false);
             return;
         }
 
         if (!Names.isPlain(clanName) || (2 > clanName.length())) {
-            player.sendPacket(SystemMessageId.CLAN_NAME_IS_INVALID);
+            player.tell(MessageKey.CLAN_NAME_IS_INVALID);
             created.accept(false);
             return;
         }
 
         if (16 < clanName.length()) {
-            player.sendPacket(SystemMessageId.CLAN_NAME_S_LENGTH_IS_INCORRECT);
+            player.tell(MessageKey.CLAN_NAME_S_LENGTH_IS_INCORRECT);
             created.accept(false);
             return;
         }
@@ -388,7 +389,7 @@ public class ClanTable {
                     } else {
                         log.error("Clan {} of {} not created", clanName, creatorId, failure);
                         if (creator != null) {
-                            creator.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_CREATE_A_CLAN);
+                            creator.tell(MessageKey.YOU_HAVE_FAILED_TO_CREATE_A_CLAN);
                         }
                     }
                     created.accept(false);
@@ -396,9 +397,9 @@ public class ClanTable {
     }
 
     private static void alreadyExists(Player player, String clanName) {
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ALREADY_EXISTS);
-        sm.addString(clanName);
-        player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_ALREADY_EXISTS);
+        sm.text(clanName);
+        player.tell(sm.build());
     }
 
     // The creator left the world or joined another clan while the row was stored: the row goes again.
@@ -437,7 +438,7 @@ public class ClanTable {
         player.sendPacket(new PledgeShowMemberListAll(clan, player));
         player.updateUserInfo();
         player.sendPacket(new PledgeShowMemberListUpdate(player));
-        player.sendPacket(SystemMessageId.YOUR_CLAN_HAS_BEEN_CREATED);
+        player.tell(MessageKey.YOUR_CLAN_HAS_BEEN_CREATED);
     }
 
     public void destroyClan(int clanId) {
@@ -447,7 +448,7 @@ public class ClanTable {
             return;
         }
 
-        clan.broadcastToOnlineMembers(new SystemMessage(SystemMessageId.CLAN_HAS_DISPERSED));
+        clan.broadcastToOnlineMembers(MessageShown.of(MessageKey.CLAN_HAS_DISPERSED));
         final ClanHallAuction auction = ClanHallAuctionManager.getInstance().getAuction(clan.getAuctionBiddedAt());
         if (auction != null) {
             auction.cancelBid(clan.getId());
@@ -587,15 +588,15 @@ public class ClanTable {
         clan1.broadcastClanStatus();
         clan2.broadcastClanStatus();
 
-        SystemMessage msg = new SystemMessage(
-                SystemMessageId
+        MessageShownBuilder msg = MessageShown.builder(
+                MessageKey
                         .A_CLAN_WAR_HAS_BEEN_DECLARED_AGAINST_THE_CLAN_S1_IF_YOU_ARE_KILLED_DURING_THE_CLAN_WAR_BY_MEMBERS_OF_THE_OPPOSING_CLAN_YOU_WILL_ONLY_LOSE_A_QUARTER_OF_THE_NORMAL_EXPERIENCE_FROM_DEATH);
-        msg.addString(clan2.getName());
-        clan1.broadcastToOnlineMembers(msg);
+        msg.text(clan2.getName());
+        clan1.broadcastToOnlineMembers(msg.build());
 
-        msg = new SystemMessage(SystemMessageId.S1_HAS_DECLARED_A_CLAN_WAR);
-        msg.addString(clan1.getName());
-        clan2.broadcastToOnlineMembers(msg);
+        msg = MessageShown.builder(MessageKey.S1_HAS_DECLARED_A_CLAN_WAR);
+        msg.text(clan1.getName());
+        clan2.broadcastToOnlineMembers(msg.build());
     }
 
     public void deleteClanWars(int clanId1, int clanId2) {
@@ -610,12 +611,12 @@ public class ClanTable {
         clan1.broadcastClanStatus();
         clan2.broadcastClanStatus();
 
-        SystemMessage msg = new SystemMessage(SystemMessageId.THE_WAR_AGAINST_S1_CLAN_HAS_BEEN_STOPPED);
-        msg.addString(clan2.getName());
-        clan1.broadcastToOnlineMembers(msg);
-        msg = new SystemMessage(SystemMessageId.THE_CLAN_S1_HAS_DECIDED_TO_STOP_THE_WAR);
-        msg.addString(clan1.getName());
-        clan2.broadcastToOnlineMembers(msg);
+        MessageShownBuilder msg = MessageShown.builder(MessageKey.THE_WAR_AGAINST_S1_CLAN_HAS_BEEN_STOPPED);
+        msg.text(clan2.getName());
+        clan1.broadcastToOnlineMembers(msg.build());
+        msg = MessageShown.builder(MessageKey.THE_CLAN_S1_HAS_DECIDED_TO_STOP_THE_WAR);
+        msg.text(clan1.getName());
+        clan2.broadcastToOnlineMembers(msg.build());
     }
 
     private void restoreClanWars(List<ClanWar> wars) {

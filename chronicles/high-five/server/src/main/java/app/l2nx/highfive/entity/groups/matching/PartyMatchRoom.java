@@ -23,9 +23,10 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMember;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -150,9 +151,9 @@ public class PartyMatchRoom {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(partyMembers)) {
             for (Player member : walk) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_LEFT_THE_PARTY_ROOM);
-                sm.addString(player.getName());
-                member.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_LEFT_THE_PARTY_ROOM);
+                sm.text(player.getName());
+                member.tell(sm.build());
                 member.sendPacket(new ExManagePartyRoomMember(player, this, 2));
             }
         }
@@ -175,7 +176,7 @@ public class PartyMatchRoom {
             for (Player member : walk) {
                 member.sendPacket(new ExManagePartyRoomMember(newLeader, this, 1));
                 member.sendPacket(new ExManagePartyRoomMember(oldLeader, this, 1));
-                member.sendPacket(SystemMessageId.THE_LEADER_OF_THE_PARTY_ROOM_HAS_CHANGED);
+                member.tell(MessageKey.THE_LEADER_OF_THE_PARTY_ROOM_HAS_CHANGED);
             }
         }
     }

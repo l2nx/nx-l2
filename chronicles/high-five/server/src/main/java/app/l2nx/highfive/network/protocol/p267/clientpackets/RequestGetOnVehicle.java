@@ -22,11 +22,11 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
 
 /**
@@ -50,7 +50,7 @@ public class RequestGetOnVehicle extends ClientPacket {
         }
 
         if (player.isTeleporting()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -58,13 +58,13 @@ public class RequestGetOnVehicle extends ClientPacket {
         if (player.isInBoat()) {
             boat = player.getBoat();
             if ((boat.getObjectId() != boatId) || !boat.isWith(player)) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
         } else {
             boat = BoatManager.getInstance().getBoat(boatId);
             if ((boat == null) || boat.isMoving() || !player.isInsideRadius3D(boat, 1000)) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
         }

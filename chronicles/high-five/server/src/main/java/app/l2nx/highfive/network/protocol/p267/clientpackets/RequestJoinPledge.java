@@ -25,7 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
 import lombok.Getter;
 
@@ -58,7 +58,7 @@ public class RequestJoinPledge extends ClientPacket {
 
         final Player target = World.getPlayer(this.target);
         if (target == null) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_INVITED_THE_WRONG_TARGET);
+            player.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
             return;
         }
 

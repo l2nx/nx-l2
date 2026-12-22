@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -39,9 +40,8 @@ import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import java.util.ArrayList;
 import java.util.List;
@@ -90,18 +90,18 @@ public class RequestSellItem extends ClientPacket {
         }
 
         if (items == null) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         // Alt game - Karma punishment.
         if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (player.getKarma() > 0)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if ((listId == BoardAccess.SHOP_LIST) && !BoardAccess.admitsDeal(player)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -109,7 +109,7 @@ public class RequestSellItem extends ClientPacket {
         if (!player.isGM() && (listId != BoardAccess.SHOP_LIST)) {
             merchant = Merchant.showing(player, listId);
             if (merchant == null) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
         }
@@ -150,11 +150,11 @@ public class RequestSellItem extends ClientPacket {
         }
 
         player.sendPacket(new ExBuySellList(player, true));
-        player.sendPacket(SystemMessageId.THE_TRANSACTION_IS_COMPLETE);
+        player.tell(MessageKey.THE_TRANSACTION_IS_COMPLETE);
     }
 
     private static void refuse(Player player, Refusal refusal) {
         player.getPort().emit(MessageShown.of(refusal.message()));
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
     }
 }

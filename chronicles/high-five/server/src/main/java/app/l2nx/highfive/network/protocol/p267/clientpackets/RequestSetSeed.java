@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -30,7 +31,6 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -75,13 +75,13 @@ public class RequestSetSeed extends ClientPacket {
         }
 
         if (items == null) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final CastleManorManager manor = CastleManorManager.getInstance();
         if (!manor.isModifiablePeriod()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -92,12 +92,12 @@ public class RequestSetSeed extends ClientPacket {
                 || !player.hasAccess(ClanAccess.CASTLE_MANOR)
                 || (chamberlain == null)
                 || !chamberlain.canInteract(player)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!manor.setNextSeedProduction(items, manorId)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
         }
     }
 }

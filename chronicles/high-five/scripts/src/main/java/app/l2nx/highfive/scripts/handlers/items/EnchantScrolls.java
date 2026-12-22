@@ -27,20 +27,20 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChooseInventoryItem;
 
 public class EnchantScrolls implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
         final Player player = playable.asPlayer();
         if (player.isMounted()) {
-            player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
+            player.tell(MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
             return false;
         }
 
@@ -49,15 +49,13 @@ public class EnchantScrolls implements IItemHandler {
         }
 
         if (EnchantWindows.isEnchanting(player)) {
-            player.sendPacket(
-                    SystemMessageId
-                            .ANOTHER_ENCHANTMENT_IS_IN_PROGRESS_PLEASE_COMPLETE_THE_PREVIOUS_TASK_THEN_TRY_AGAIN);
+            player.tell(MessageKey.ANOTHER_ENCHANTMENT_IS_IN_PROGRESS_PLEASE_COMPLETE_THE_PREVIOUS_TASK_THEN_TRY_AGAIN);
             return false;
         }
 
         EnchantWindows.openWithScroll(player, item);
         player.sendPacket(new ChooseInventoryItem(item.getId()));
-        player.sendPacket(SystemMessageId.SELECT_ITEM_TO_ENCHANT);
+        player.tell(MessageKey.SELECT_ITEM_TO_ENCHANT);
         return true;
     }
 }

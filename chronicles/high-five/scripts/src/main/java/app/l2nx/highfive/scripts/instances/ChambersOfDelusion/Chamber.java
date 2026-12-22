@@ -36,9 +36,10 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Calendar;
@@ -119,12 +120,12 @@ public abstract class Chamber extends InstanceScript {
     protected boolean checkConditions(Player player) {
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         if (party.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
@@ -132,28 +133,27 @@ public abstract class Chamber extends InstanceScript {
             party.collectMembers(members);
             for (Player partyMember : members) {
                 if (partyMember.getLevel() < 80) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
 
                 if (isBigChamber()) {
                     final long reentertime = InstanceManager.getInstance().getInstanceTime(partyMember, INSTANCEID);
                     if (ClockBridge.wallMillis() < reentertime) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
-                        sm.addPcName(partyMember);
-                        party.broadcastPacket(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
+                        sm.player(partyMember.getAppearance().getVisibleName());
+                        party.tell(sm.build());
                         return false;
                     }
                 }
@@ -173,17 +173,15 @@ public abstract class Chamber extends InstanceScript {
                 reenter.add(Calendar.DAY_OF_WEEK, 1);
             }
 
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId
-                            .INSTANT_ZONE_S1_S_ENTRY_HAS_BEEN_RESTRICTED_YOU_CAN_CHECK_THE_NEXT_POSSIBLE_ENTRY_TIME_BY_USING_THE_COMMAND_INSTANCEZONE);
-            sm.addString(InstanceManager.getInstance().getInstanceIdName(world.getTemplateId()));
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
+            sm.text(InstanceManager.getInstance().getInstanceIdName(world.getTemplateId()));
 
             // set instance reenter time for all allowed players
             for (Player player : world.getAllowed()) {
                 if ((player != null) && player.isOnline()) {
                     InstanceManager.getInstance()
                             .setInstanceTime(player, world.getTemplateId(), reenter.getTimeInMillis());
-                    player.sendPacket(sm);
+                    player.tell(sm.build());
                 }
             }
         }

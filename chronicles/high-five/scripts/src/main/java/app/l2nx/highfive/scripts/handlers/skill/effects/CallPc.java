@@ -32,9 +32,10 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
 
@@ -70,22 +71,21 @@ public class CallPc extends AbstractEffect {
             if (checkSummonTargetStatus(target, player)) {
                 if ((itemId != 0) && (itemCount != 0)) {
                     if (target.getInventory().getInventoryItemCount(itemId, 0) < itemCount) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_IS_REQUIRED_FOR_SUMMONING);
-                        sm.addItemName(itemId);
-                        target.sendPacket(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_REQUIRED_FOR_SUMMONING);
+                        sm.item(itemId);
+                        target.tell(sm.build());
                         return;
                     }
 
                     target.getInventory().destroyItemByItemId(null, itemId, itemCount, player, target);
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                    sm.addItemName(itemId);
-                    target.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                    sm.item(itemId);
+                    target.tell(sm.build());
                 }
 
                 target.addScript(SummonRequestHolder.of(player, () -> checkSummonTargetStatus(target, player)));
 
-                final ConfirmDlg confirm =
-                        new ConfirmDlg(SystemMessageId.C1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT.getId());
+                final ConfirmDlg confirm = new ConfirmDlg(MessageKey.C1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT);
                 confirm.getSystemMessage().addString(player.getName());
                 confirm.getSystemMessage().addZoneName(player.getX(), player.getY(), player.getZ());
                 confirm.addTime(SummonRequestHolder.ANSWER_MILLIS);
@@ -105,30 +105,31 @@ public class CallPc extends AbstractEffect {
         }
 
         if (target.isAlikeDead()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED);
-            sm.addPcName(target);
-            activeChar.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.C1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED);
+            sm.player(target.getAppearance().getVisibleName());
+            activeChar.tell(sm.build());
             return false;
         }
 
         if (PrivateStores.isOpen(target)) {
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId.C1_IS_CURRENTLY_TRADING_OR_OPERATING_A_PRIVATE_STORE_AND_CANNOT_BE_SUMMONED);
-            sm.addPcName(target);
-            activeChar.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey.C1_IS_CURRENTLY_TRADING_OR_OPERATING_A_PRIVATE_STORE_AND_CANNOT_BE_SUMMONED);
+            sm.player(target.getAppearance().getVisibleName());
+            activeChar.tell(sm.build());
             return false;
         }
 
         if (target.isRooted() || target.isInCombat()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_ENGAGED_IN_COMBAT_AND_CANNOT_BE_SUMMONED);
-            sm.addPcName(target);
-            activeChar.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.C1_IS_ENGAGED_IN_COMBAT_AND_CANNOT_BE_SUMMONED);
+            sm.player(target.getAppearance().getVisibleName());
+            activeChar.tell(sm.build());
             return false;
         }
 
         if (target.isInOlympiadMode() || OlympiadManager.getInstance().isRegisteredInComp(target)) {
-            activeChar.sendPacket(
-                    SystemMessageId.YOU_CANNOT_SUMMON_PLAYERS_WHO_ARE_CURRENTLY_PARTICIPATING_IN_THE_GRAND_OLYMPIAD);
+            activeChar.tell(MessageKey.YOU_CANNOT_SUMMON_PLAYERS_WHO_ARE_CURRENTLY_PARTICIPATING_IN_THE_GRAND_OLYMPIAD);
             return false;
         }
 
@@ -136,28 +137,28 @@ public class CallPc extends AbstractEffect {
                 || target.isFlyingMounted()
                 || target.isCombatFlagEquipped()
                 || target.isOnEvent()) {
-            activeChar.sendPacket(SystemMessageId.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
+            activeChar.tell(MessageKey.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
             return false;
         }
 
         if (target.inObserverMode()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_IN_A_STATE_WHICH_PREVENTS_SUMMONING);
-            sm.addString(target.getName());
-            activeChar.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_IS_IN_A_STATE_WHICH_PREVENTS_SUMMONING);
+            sm.text(target.getName());
+            activeChar.tell(sm.build());
             return false;
         }
 
         if (target.isInsideZone(ZoneId.NO_SUMMON_FRIEND) || target.isInsideZone(ZoneId.JAIL)) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
-            sm.addString(target.getName());
-            activeChar.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
+            sm.text(target.getName());
+            activeChar.tell(sm.build());
             return false;
         }
 
         if (activeChar.isInInstance()) {
             final Instance summonerInstance = InstanceManager.getInstance().getInstance(activeChar.getInstanceId());
             if (!GeneralConfig.ALLOW_SUMMON_IN_INSTANCE || !summonerInstance.isSummonAllowed()) {
-                activeChar.sendPacket(SystemMessageId.YOU_MAY_NOT_SUMMON_FROM_YOUR_CURRENT_LOCATION);
+                activeChar.tell(MessageKey.YOU_MAY_NOT_SUMMON_FROM_YOUR_CURRENT_LOCATION);
                 return false;
             }
         }
@@ -168,11 +169,11 @@ public class CallPc extends AbstractEffect {
             final int targetCabal = SevenSigns.getInstance().getPlayerCabal(target.getObjectId());
             if (SevenSigns.getInstance().isSealValidationPeriod()) {
                 if (targetCabal != SevenSigns.getInstance().getCabalHighestScore()) {
-                    activeChar.sendPacket(SystemMessageId.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
+                    activeChar.tell(MessageKey.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
                     return false;
                 }
             } else if (targetCabal == SevenSigns.CABAL_NULL) {
-                activeChar.sendPacket(SystemMessageId.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
+                activeChar.tell(MessageKey.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
                 return false;
             }
         }

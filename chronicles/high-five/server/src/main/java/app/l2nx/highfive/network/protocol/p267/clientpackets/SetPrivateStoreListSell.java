@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.enchant.EnchantWindows;
@@ -29,9 +30,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.holders.TradeList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageListSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
@@ -77,7 +77,7 @@ public class SetPrivateStoreListSell extends ClientPacket {
         }
 
         if (items == null) {
-            player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT);
+            player.tell(MessageKey.WRONG_ITEM_COUNT);
             PrivateStores.close(player);
             player.broadcastUserInfo();
             return;
@@ -90,36 +90,35 @@ public class SetPrivateStoreListSell extends ClientPacket {
         }
 
         if (!player.getAccessLevel().allowTransaction()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(player) || Duels.isInDuel(player)) {
-            player.sendPacket(
-                    SystemMessageId
-                            .WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
+            player.tell(
+                    MessageKey.WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
             player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (player.isInsideZone(ZoneId.NO_STORE)) {
             player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
-            player.sendPacket(SystemMessageId.YOU_CANNOT_OPEN_A_PRIVATE_STORE_HERE);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.PRIVATE_STORE_NOT_HERE);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!PrivateStores.mayOpen(player)) {
             player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         // Check maximum number of allowed slots for pvt shops.
         if (items.length > player.getPrivateSellStoreLimit()) {
             player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+            player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
             return;
         }
 
@@ -127,7 +126,7 @@ public class SetPrivateStoreListSell extends ClientPacket {
             // The store could not hand it over and would close to every buyer.
             if (EnchantWindows.holds(player, i.itemId)) {
                 player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
         }
@@ -144,20 +143,20 @@ public class SetPrivateStoreListSell extends ClientPacket {
             }
 
             if (!i.addToTradeList(tradeList)) {
-                player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+                player.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 return;
             }
 
             totalCost += i.getPrice();
             if (totalCost > PlayerConfig.MAX_ADENA) {
-                player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+                player.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 return;
             }
         }
 
         if (tradeList.getItemCount() == 0) {
             player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

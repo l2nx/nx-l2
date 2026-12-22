@@ -24,7 +24,8 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.DatapackMessages;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -33,8 +34,8 @@ import app.l2nx.highfive.partition.WorldPartition;
  */
 @SingleWriter
 public class MotherTreeZone extends ZoneType {
-    private int enterMsg;
-    private int leaveMsg;
+    private MessageKey enterMsg;
+    private MessageKey leaveMsg;
 
     private int mpRegenBonus;
 
@@ -58,9 +59,9 @@ public class MotherTreeZone extends ZoneType {
     public void setParameter(String name, String value) {
         WorldPartition.assertOwner();
         if (name.equals("enterMsgId")) {
-            enterMsg = Integer.parseInt(value);
+            enterMsg = DatapackMessages.key(Integer.parseInt(value));
         } else if (name.equals("leaveMsgId")) {
-            leaveMsg = Integer.parseInt(value);
+            leaveMsg = DatapackMessages.key(Integer.parseInt(value));
         } else if (name.equals("MpRegenBonus")) {
             mpRegenBonus = Integer.parseInt(value);
         } else if (name.equals("HpRegenBonus")) {
@@ -74,8 +75,8 @@ public class MotherTreeZone extends ZoneType {
     protected void onEnter(Creature creature) {
         if (creature instanceof Player player) {
             creature.setInsideZone(ZoneId.MOTHER_TREE, true);
-            if (enterMsg != 0) {
-                player.sendPacket(new SystemMessage(enterMsg));
+            if (enterMsg != null) {
+                player.tell(enterMsg);
             }
         }
     }
@@ -84,8 +85,8 @@ public class MotherTreeZone extends ZoneType {
     protected void onExit(Creature creature) {
         if (creature instanceof Player player) {
             player.setInsideZone(ZoneId.MOTHER_TREE, false);
-            if (leaveMsg != 0) {
-                player.sendPacket(new SystemMessage(leaveMsg));
+            if (leaveMsg != null) {
+                player.tell(leaveMsg);
             }
         }
     }

@@ -33,8 +33,9 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -104,7 +105,7 @@ public class RestorationRandom extends AbstractEffect {
 
         final Player player = effected.asPlayer();
         if (creationList.isEmpty()) {
-            player.sendPacket(SystemMessageId.THERE_WAS_NOTHING_FOUND_INSIDE);
+            player.tell(MessageKey.THERE_WAS_NOTHING_FOUND_INSIDE);
             return;
         }
 
@@ -137,20 +138,20 @@ public class RestorationRandom extends AbstractEffect {
     }
 
     private void sendMessage(Player player, Item item, long count) {
-        final SystemMessage sm;
+        final MessageShownBuilder sm;
         if (count > 1) {
-            sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S2_S1);
-            sm.addItemName(item);
-            sm.addLong(count);
+            sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S2_S1);
+            sm.item(item.getId());
+            sm.number(count);
         } else if (item.isEnchanted()) {
-            sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_A_S1_S2);
-            sm.addInt(item.getEnchantLevel());
-            sm.addItemName(item);
+            sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_A_S1_S2);
+            sm.number(item.getEnchantLevel());
+            sm.item(item.getId());
         } else {
-            sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S1);
-            sm.addItemName(item);
+            sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S1);
+            sm.item(item.getId());
         }
 
-        player.sendPacket(sm);
+        player.tell(sm.build());
     }
 }

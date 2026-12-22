@@ -38,10 +38,11 @@ import app.l2nx.highfive.login.ListingStatus;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.PrecautionaryRestartManager;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
@@ -91,10 +92,10 @@ public class Shutdown {
     }
 
     void announce(int seconds) {
-        final SystemMessage sysm = new SystemMessage(
-                SystemMessageId.THE_SERVER_WILL_BE_COMING_DOWN_IN_S1_SECOND_S_PLEASE_FIND_A_SAFE_PLACE_TO_LOG_OUT);
-        sysm.addInt(seconds);
-        World.broadcastToAllOnlinePlayers(sysm);
+        final MessageShownBuilder sysm = MessageShown.builder(
+                MessageKey.THE_SERVER_WILL_BE_COMING_DOWN_IN_S1_SECOND_S_PLEASE_FIND_A_SAFE_PLACE_TO_LOG_OUT);
+        sysm.number(seconds);
+        World.broadcastToAllOnlinePlayers(sysm.build());
     }
 
     private static void onWorldLoop(Runnable work) {

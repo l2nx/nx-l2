@@ -35,7 +35,7 @@ import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Quest 693 - Defeating Dragonkin Remnants
@@ -144,9 +144,7 @@ public class Q00693_DefeatingDragonkinRemnants extends Quest {
                         if ((world.getTemplateId() >= 123) && (world.getTemplateId() <= 126)) {
                             teleportPlayer(player, ENTER_TELEPORT_LOC, world.getInstanceId(), true);
                         } else {
-                            player.sendPacket(
-                                    SystemMessageId
-                                            .YOU_HAVE_ENTERED_ANOTHER_INSTANCE_ZONE_THEREFORE_YOU_CANNOT_ENTER_CORRESPONDING_DUNGEON);
+                            player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
                         }
                     } else {
                         htmltext = "32527-noreward.html";

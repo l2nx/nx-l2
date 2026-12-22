@@ -27,9 +27,9 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -124,10 +124,11 @@ public class Q00510_AClansPrestige extends Quest {
                         takeItems(player, TYRANNOSAURUS_CLAW, -1);
                         clan.addReputationScore(reward);
                     });
-                    player.sendPacket(new SystemMessage(
-                                    SystemMessageId
+                    player.tell(MessageShown.builder(
+                                    MessageKey
                                             .YOU_HAVE_SUCCESSFULLY_COMPLETED_A_CLAN_QUEST_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                            .addInt(reward));
+                            .number(reward)
+                            .build());
                     clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
                     htmltext = "31331-7.html";
                 }

@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -50,13 +51,13 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -113,8 +114,8 @@ public class RequestAcquireSkill extends ClientPacket {
         }
 
         if (player.isTransformed() || player.isMounted()) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_IN_THIS_CLASS_YOU_CAN_USE_THE_SKILL_ENHANCING_FUNCTION_UNDER_OFF_BATTLE_STATUS_AND_CANNOT_USE_THE_FUNCTION_WHILE_TRANSFORMING_BATTLING_AND_ON_BOARD);
             return;
         }
@@ -153,9 +154,8 @@ public class RequestAcquireSkill extends ClientPacket {
                     skillType,
                     id,
                     level);
-            player.sendPacket(
-                    SystemMessageId.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -169,7 +169,7 @@ public class RequestAcquireSkill extends ClientPacket {
             case TRANSFORM: {
                 // Hack check.
                 if (!canTransform(player)) {
-                    player.sendPacket(SystemMessageId.YOU_HAVE_NOT_COMPLETED_THE_NECESSARY_QUEST_FOR_SKILL_ACQUISITION);
+                    player.tell(MessageKey.YOU_HAVE_NOT_COMPLETED_THE_NECESSARY_QUEST_FOR_SKILL_ACQUISITION);
                     PunishmentManager.handleIllegalPlayerAction(
                             player,
                             player + " is requesting skill Id: " + id + " level " + level + " without required quests!",
@@ -200,26 +200,26 @@ public class RequestAcquireSkill extends ClientPacket {
                         for (ItemHolder item : s.getRequiredItems()) {
                             if (!player.destroyItemByItemId(null, item.getId(), item.getCount(), trainer, false)) {
                                 // Doesn't have required item.
-                                player.sendPacket(
-                                        SystemMessageId
+                                player.tell(
+                                        MessageKey
                                                 .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
                                 VillageMaster.showPledgeSkillList(player);
                                 return;
                             }
 
-                            final SystemMessage sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                            sm.addItemName(item.getId());
-                            sm.addLong(item.getCount());
-                            player.sendPacket(sm);
+                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+                            sm.item(item.getId());
+                            sm.number(item.getCount());
+                            player.tell(sm.build());
                         }
                     }
 
                     clan.takeReputationScore(repCost);
 
-                    final SystemMessage cr = new SystemMessage(
-                            SystemMessageId.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                    cr.addInt(repCost);
-                    player.sendPacket(cr);
+                    final MessageShownBuilder cr = MessageShown.builder(
+                            MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
+                    cr.number(repCost);
+                    player.tell(cr.build());
 
                     clan.addNewSkill(skill);
 
@@ -227,8 +227,8 @@ public class RequestAcquireSkill extends ClientPacket {
                     player.sendPacket(new AcquireSkillDone());
                     VillageMaster.showPledgeSkillList(player);
                 } else {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .THE_ATTEMPT_TO_ACQUIRE_THE_SKILL_HAS_FAILED_BECAUSE_OF_AN_INSUFFICIENT_CLAN_REPUTATION_SCORE);
                     VillageMaster.showPledgeSkillList(player);
                 }
@@ -246,7 +246,7 @@ public class RequestAcquireSkill extends ClientPacket {
 
                 // Hack check. Check if SubPledge can accept the new skill:
                 if (!clan.isLearnableSubPledgeSkill(skill, subType)) {
-                    player.sendPacket(SystemMessageId.THIS_SQUAD_SKILL_HAS_ALREADY_BEEN_ACQUIRED);
+                    player.tell(MessageKey.THIS_SQUAD_SKILL_HAS_ALREADY_BEEN_ACQUIRED);
                     PunishmentManager.handleIllegalPlayerAction(
                             player,
                             player + " is requesting skill Id: " + id + " level " + level
@@ -257,8 +257,8 @@ public class RequestAcquireSkill extends ClientPacket {
 
                 final int repCost = s.getLevelUpSp();
                 if (clan.getReputationScore() < repCost) {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .THE_ATTEMPT_TO_ACQUIRE_THE_SKILL_HAS_FAILED_BECAUSE_OF_AN_INSUFFICIENT_CLAN_REPUTATION_SCORE);
                     return;
                 }
@@ -266,24 +266,24 @@ public class RequestAcquireSkill extends ClientPacket {
                 for (ItemHolder item : s.getRequiredItems()) {
                     if (!player.destroyItemByItemId(
                             ItemProcessType.FEE, item.getId(), item.getCount(), trainer, false)) {
-                        player.sendPacket(
-                                SystemMessageId
+                        player.tell(
+                                MessageKey
                                         .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
                         return;
                     }
 
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                    sm.addItemName(item.getId());
-                    sm.addLong(item.getCount());
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+                    sm.item(item.getId());
+                    sm.number(item.getCount());
+                    player.tell(sm.build());
                 }
 
                 if (repCost > 0) {
                     clan.takeReputationScore(repCost);
-                    final SystemMessage cr = new SystemMessage(
-                            SystemMessageId.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                    cr.addInt(repCost);
-                    player.sendPacket(cr);
+                    final MessageShownBuilder cr = MessageShown.builder(
+                            MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
+                    cr.number(repCost);
+                    player.tell(cr.build());
                 }
 
                 clan.addNewSkill(skill, subType);
@@ -301,8 +301,8 @@ public class RequestAcquireSkill extends ClientPacket {
             case SUBCLASS: {
                 // Hack check.
                 if (player.isSubClassActive()) {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .THIS_SKILL_CANNOT_BE_LEARNED_WHILE_IN_THE_SUB_CLASS_STATE_PLEASE_TRY_AGAIN_AFTER_CHANGING_TO_THE_MAIN_CLASS);
                     PunishmentManager.handleIllegalPlayerAction(
                             player,
@@ -361,8 +361,7 @@ public class RequestAcquireSkill extends ClientPacket {
                 }
 
                 // Player doesn't have required item.
-                player.sendPacket(
-                        SystemMessageId.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
                 showSkillList(trainer, player);
                 break;
             }
@@ -392,7 +391,7 @@ public class RequestAcquireSkill extends ClientPacket {
         }
 
         if (count == 0) {
-            player.sendPacket(SystemMessageId.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
+            player.tell(MessageKey.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
         } else {
             player.sendPacket(asl);
         }
@@ -410,7 +409,7 @@ public class RequestAcquireSkill extends ClientPacket {
     private boolean checkPlayerSkill(Player player, Npc trainer, SkillLearn skillLearn) {
         // Hack check.
         if (skillLearn.getGetLevel() > player.getLevel()) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_SKILL_LEVEL_REQUIREMENTS);
+            player.tell(MessageKey.YOU_DO_NOT_MEET_THE_SKILL_LEVEL_REQUIREMENTS);
             PunishmentManager.handleIllegalPlayerAction(
                     player,
                     player + ", level " + player.getLevel() + " is requesting skill Id: " + id + " level " + level
@@ -422,7 +421,7 @@ public class RequestAcquireSkill extends ClientPacket {
         // First it checks that the skill require SP and the player has enough SP to learn it.
         final int levelUpSp = skillLearn.getCalculatedLevelUpSp(player.getPlayerClass(), player.getLearningClass());
         if ((levelUpSp > 0) && (levelUpSp > player.getSp())) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_LEARN_THIS_SKILL);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_LEARN_THIS_SKILL);
             showSkillList(trainer, player);
             return false;
         }
@@ -436,12 +435,11 @@ public class RequestAcquireSkill extends ClientPacket {
             for (SkillHolder skill : skillLearn.getPreReqSkills()) {
                 if (player.getSkillLevel(skill.getSkillId()) < skill.getSkillLevel()) {
                     if (skill.getSkillId() == CommonSkill.ONYX_BEAST_TRANSFORMATION.getId()) {
-                        player.sendPacket(
-                                SystemMessageId
-                                        .YOU_MUST_LEARN_THE_ONYX_BEAST_SKILL_BEFORE_YOU_CAN_ACQUIRE_FURTHER_SKILLS);
+                        player.tell(
+                                MessageKey.YOU_MUST_LEARN_THE_ONYX_BEAST_SKILL_BEFORE_YOU_CAN_ACQUIRE_FURTHER_SKILLS);
                     } else {
-                        player.sendPacket(
-                                SystemMessageId
+                        player.tell(
+                                MessageKey
                                         .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
                     }
 
@@ -458,9 +456,8 @@ public class RequestAcquireSkill extends ClientPacket {
                 reqItemCount = player.getInventory().getInventoryItemCount(item.getId(), -1);
                 if (reqItemCount < item.getCount()) {
                     // Player doesn't have required item.
-                    player.sendPacket(
-                            SystemMessageId
-                                    .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+                    player.tell(
+                            MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
                     showSkillList(trainer, player);
                     return false;
                 }
@@ -497,9 +494,9 @@ public class RequestAcquireSkill extends ClientPacket {
      */
     private void giveSkill(Player player, Npc trainer, Skill skill) {
         // Send message.
-        final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1_2);
-        sm.addSkillName(skill);
-        player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_EARNED_S1_2);
+        sm.skill(skill.getId(), skill.getLevel());
+        player.tell(sm.build());
 
         player.sendPacket(new AcquireSkillDone());
         player.addSkill(skill, true);

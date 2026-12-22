@@ -29,12 +29,13 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.JoinPledge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 /**
  * @version $Revision: 1.4.2.1.2.3 $ $Date: 2005/03/27 15:29:30 $
@@ -60,13 +61,13 @@ public class RequestAnswerJoinPledge extends ClientPacket {
         }
 
         if (answer == 0) {
-            SystemMessage sm =
-                    new SystemMessage(SystemMessageId.YOU_DIDN_T_RESPOND_TO_S1_S_INVITATION_JOINING_HAS_BEEN_CANCELLED);
-            sm.addString(requestor.getName());
-            player.sendPacket(sm);
-            sm = new SystemMessage(SystemMessageId.S1_DID_NOT_RESPOND_INVITATION_TO_THE_CLAN_HAS_BEEN_CANCELLED);
-            sm.addString(player.getName());
-            requestor.sendPacket(sm);
+            MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.YOU_DIDN_T_RESPOND_TO_S1_S_INVITATION_JOINING_HAS_BEEN_CANCELLED);
+            sm.text(requestor.getName());
+            player.tell(sm.build());
+            sm = MessageShown.builder(MessageKey.S1_DID_NOT_RESPOND_INVITATION_TO_THE_CLAN_HAS_BEEN_CANCELLED);
+            sm.text(player.getName());
+            requestor.tell(sm.build());
         } else {
             if (!(requestor.getRequest().getRequestPacket() instanceof RequestJoinPledge)) {
                 return; // hax
@@ -85,11 +86,11 @@ public class RequestAnswerJoinPledge extends ClientPacket {
                 }
 
                 clan.addClanMember(player, requestPacket.getPledgeType());
-                player.sendPacket(SystemMessageId.ENTERED_THE_CLAN);
+                player.tell(MessageKey.ENTERED_THE_CLAN);
 
-                final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_JOINED_THE_CLAN);
-                sm.addString(player.getName());
-                clan.broadcastToOnlineMembers(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_JOINED_THE_CLAN);
+                sm.text(player.getName());
+                clan.broadcastToOnlineMembers(sm.build());
 
                 if (clan.getCastleId() > 0) {
                     final Castle castle = CastleManager.getInstance().getCastleByOwner(clan);

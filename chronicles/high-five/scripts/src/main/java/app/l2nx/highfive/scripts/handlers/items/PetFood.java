@@ -30,9 +30,10 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.Set;
 
 /**
@@ -42,7 +43,7 @@ public class PetFood implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (playable.isPet() && !playable.asPet().canEatFoodId(item.getId())) {
-            playable.sendPacket(SystemMessageId.THIS_PET_CANNOT_USE_THIS_ITEM);
+            playable.tell(MessageKey.THIS_PET_CANNOT_USE_THIS_ITEM);
             return false;
         }
 
@@ -66,7 +67,7 @@ public class PetFood implements IItemHandler {
                     pet.setCurrentFed(pet.getCurrentFed() + (skill.getFeed() * RatesConfig.PET_FOOD_RATE));
                     pet.broadcastStatusUpdate();
                     if (pet.isHungry()) {
-                        pet.sendPacket(SystemMessageId.YOUR_PET_ATE_A_LITTLE_BUT_IS_STILL_HUNGRY);
+                        pet.tell(MessageKey.YOUR_PET_ATE_A_LITTLE_BUT_IS_STILL_HUNGRY);
                     }
 
                     return true;
@@ -86,9 +87,10 @@ public class PetFood implements IItemHandler {
                     }
                 }
 
-                final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-                sm.addItemName(item);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+                sm.item(item.getId());
+                player.tell(sm.build());
             }
         }
 

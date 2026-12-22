@@ -42,10 +42,11 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00697_DefendTheHallOfErosion.Q00697_DefendTheHallOfErosion;
 import app.l2nx.highfive.util.ArrayUtil;
@@ -287,24 +288,23 @@ public class HallOfErosionDefence extends Script {
 
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         if (party.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
         final CommandChannel channel = party.getCommandChannel();
         if (channel == null) {
-            player.sendPacket(
-                    SystemMessageId.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
             return false;
         }
 
         if (channel.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
@@ -313,8 +313,7 @@ public class HallOfErosionDefence extends Script {
                         > GraciaSeedsConfig.EROSION_DEFENCE_MAX_PLAYERS)) // 18 27
         {
             party.getCommandChannel()
-                    .broadcastPacket(new SystemMessage(
-                            SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
+                    .tell(MessageShown.of(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
             return false;
         }
 
@@ -322,33 +321,35 @@ public class HallOfErosionDefence extends Script {
             party.getCommandChannel().collectMembers(members);
             for (Player partyMember : members) {
                 if ((partyMember.getLevel() < 75) || (partyMember.getLevel() > 85)) {
-                    final SystemMessage sm = new SystemMessage(2097);
-                    sm.addPcName(partyMember);
-                    party.getCommandChannel().broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.getCommandChannel().tell(sm.build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    final SystemMessage sm = new SystemMessage(2096);
-                    sm.addPcName(partyMember);
-                    party.getCommandChannel().broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.getCommandChannel().tell(sm.build());
                     return false;
                 }
 
                 final Long reentertime = InstanceManager.getInstance().getInstanceTime(partyMember, INSTANCEID);
                 if (ClockBridge.wallMillis() < reentertime) {
-                    final SystemMessage sm = new SystemMessage(2100);
-                    sm.addPcName(partyMember);
-                    party.getCommandChannel().broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.getCommandChannel().tell(sm.build());
                     return false;
                 }
 
                 final QuestState qs = partyMember.getQuestState(Q00697_DefendTheHallOfErosion.class.getSimpleName());
                 if ((qs == null) || !qs.isCond(1)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
-                    sm.addPcName(partyMember);
-                    player.getParty().getCommandChannel().broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    player.getParty().getCommandChannel().tell(sm.build());
                     return false;
                 }
             }
@@ -361,9 +362,7 @@ public class HallOfErosionDefence extends Script {
         InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
         if (world != null) {
             if (!(world instanceof HEDWorld)) {
-                player.sendPacket(
-                        SystemMessageId
-                                .YOU_HAVE_ENTERED_ANOTHER_INSTANCE_ZONE_THEREFORE_YOU_CANNOT_ENTER_CORRESPONDING_DUNGEON);
+                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
                 return;
             }
 

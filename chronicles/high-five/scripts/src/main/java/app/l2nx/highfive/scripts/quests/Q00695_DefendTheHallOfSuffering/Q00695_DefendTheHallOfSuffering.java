@@ -33,8 +33,9 @@ import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.Calendar;
 
 public class Q00695_DefendTheHallOfSuffering extends Quest {
@@ -215,16 +216,14 @@ public class Q00695_DefendTheHallOfSuffering extends Quest {
 
         reenter.set(Calendar.HOUR_OF_DAY, 6);
 
-        final SystemMessage sm = new SystemMessage(
-                SystemMessageId
-                        .INSTANT_ZONE_S1_S_ENTRY_HAS_BEEN_RESTRICTED_YOU_CAN_CHECK_THE_NEXT_POSSIBLE_ENTRY_TIME_BY_USING_THE_COMMAND_INSTANCEZONE);
-        sm.addInstanceName(TEMPLATE_ID);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
+        sm.instance(TEMPLATE_ID);
 
         for (Player plr : world.getAllowed()) {
             if (plr != null) {
                 InstanceManager.getInstance().setInstanceTime(plr, TEMPLATE_ID, reenter.getTimeInMillis());
                 if (plr.isOnline()) {
-                    plr.sendPacket(sm);
+                    plr.tell(sm.build());
                 }
             }
         }

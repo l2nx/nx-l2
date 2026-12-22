@@ -25,7 +25,6 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -150,7 +149,7 @@ class SellBuffsManagerTest {
             when(access.allowTransaction()).thenReturn(false);
 
             assertThat(canStart()).isFalse();
-            verify(seller).sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            verify(seller).tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
         }
 
         @Test

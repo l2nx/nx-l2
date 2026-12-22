@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.mechanics.options.Augmentation;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * @author Mobius
@@ -45,7 +45,7 @@ public class AdminAugment implements IAdminCommandHandler {
 
         final WorldObject target = activeChar.getTarget() != null ? activeChar.getTarget() : activeChar;
         if (!target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return false;
         }
 

@@ -73,9 +73,11 @@ import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
@@ -640,7 +642,7 @@ public class Attackable extends Npc {
                 if (overhitAttacker != null) {
                     final Player player = overhitAttacker.controller();
                     if ((player != null) && (attacker == player)) {
-                        attacker.sendPacket(SystemMessageId.OVER_HIT);
+                        attacker.tell(MessageKey.OVER_HIT);
                         exp += exp * death.overhitExpShare();
                     }
                 }
@@ -726,7 +728,7 @@ public class Attackable extends Npc {
             if (overhitAttacker != null) {
                 final Player player = overhitAttacker.controller();
                 if ((player != null) && (attacker == player)) {
-                    attacker.sendPacket(SystemMessageId.OVER_HIT);
+                    attacker.tell(MessageKey.OVER_HIT);
                     exp += exp * death.overhitExpShare();
                 }
             }
@@ -1196,11 +1198,11 @@ public class Attackable extends Npc {
                 }
 
                 if (raid && !raidMinion && (drop.getCount() > 0)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.C1_DIED_AND_DROPPED_S3_S2);
-                    sm.addString(getName());
-                    sm.addItemName(item);
-                    sm.addLong(drop.getCount());
-                    broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_DIED_AND_DROPPED_S3_S2);
+                    sm.text(getName());
+                    sm.item(item.getId());
+                    sm.number(drop.getCount());
+                    Replication.emit(this, sm.build());
                 }
             }
 
@@ -1266,7 +1268,7 @@ public class Attackable extends Npc {
         }
 
         if (sendMessage && (attacker != null)) {
-            attacker.sendPacket(SystemMessageId.THE_CORPSE_IS_TOO_OLD_THE_SKILL_CANNOT_BE_USED);
+            attacker.tell(MessageKey.THE_CORPSE_IS_TOO_OLD_THE_SKILL_CANNOT_BE_USED);
         }
 
         return true;
@@ -1279,7 +1281,7 @@ public class Attackable extends Npc {
         }
 
         if (sendMessage) {
-            sweeper.sendPacket(SystemMessageId.THERE_ARE_NO_PRIORITY_RIGHTS_ON_A_SWEEPER);
+            sweeper.tell(MessageKey.THERE_ARE_NO_PRIORITY_RIGHTS_ON_A_SWEEPER);
         }
 
         return false;

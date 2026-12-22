@@ -30,8 +30,7 @@ import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
 import lombok.Getter;
 
 public class PlayerAI extends PlayableAI {
@@ -250,7 +249,7 @@ public class PlayerAI extends PlayableAI {
         final Player player = actor.controller();
         if (Duels.isDefeated(player)) {
             clientActionFailed();
-            player.sendPacket(new SystemMessage(SystemMessageId.YOU_CANNOT_MOVE_WHILE_FROZEN_PLEASE_WAIT));
+            player.tell(MessageKey.YOU_CANNOT_MOVE_WHILE_FROZEN_PLEASE_WAIT);
             return;
         }
 

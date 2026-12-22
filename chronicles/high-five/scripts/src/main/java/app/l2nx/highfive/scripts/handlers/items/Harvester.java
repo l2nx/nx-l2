@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Playable;
@@ -26,8 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -40,7 +40,7 @@ public class Harvester implements IItemHandler {
         if (!GeneralConfig.ALLOW_MANOR) {
             return false;
         } else if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
@@ -53,8 +53,8 @@ public class Harvester implements IItemHandler {
         final Player player = playable.asPlayer();
         final WorldObject target = player.getTarget();
         if ((target == null) || !target.isMonster() || !target.asCreature().isDead()) {
-            player.sendPacket(SystemMessageId.INVALID_TARGET);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.INVALID_TARGET);
+            player.tell(ActionCancelled.INSTANCE);
             return false;
         }
 

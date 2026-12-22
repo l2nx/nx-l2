@@ -39,9 +39,10 @@ import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.TrapInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.world.combat.Disposition;
@@ -288,13 +289,13 @@ public class Trap extends Npc {
         }
 
         if (target.isInvul() && !target.isNpc()) {
-            owner.sendPacket(SystemMessageId.THE_ATTACK_HAS_BEEN_BLOCKED);
+            owner.tell(MessageKey.THE_ATTACK_HAS_BEEN_BLOCKED);
         } else {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_DONE_S3_POINTS_OF_DAMAGE_TO_C2);
-            sm.addString(getName());
-            sm.addString(target.getName());
-            sm.addInt(damage);
-            owner.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_DONE_S3_POINTS_OF_DAMAGE_TO_C2);
+            sm.text(getName());
+            sm.text(target.getName());
+            sm.number(damage);
+            owner.tell(sm.build());
         }
     }
 

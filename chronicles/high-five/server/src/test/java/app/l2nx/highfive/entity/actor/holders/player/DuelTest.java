@@ -15,6 +15,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
@@ -24,7 +25,6 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -78,8 +78,8 @@ class DuelTest {
                     Named.of("restorePlayerConditions", duel -> duel.restorePlayerConditions(false)),
                     Named.of("getRemainingTime", Duel::getRemainingTime),
                     Named.of("teleportPlayers", Duel::teleportPlayers),
-                    Named.of("broadcastToTeam1", duel -> duel.broadcastToTeam1(ActionFailed.STATIC_PACKET)),
-                    Named.of("broadcastToTeam2", duel -> duel.broadcastToTeam2(ActionFailed.STATIC_PACKET)),
+                    Named.of("broadcastToTeam1", duel -> duel.broadcastToTeam1(ActionCancelled.INSTANCE)),
+                    Named.of("broadcastToTeam2", duel -> duel.broadcastToTeam2(ActionCancelled.INSTANCE)),
                     Named.of("getWinner", Duel::getWinner),
                     Named.of("getLooser", Duel::getLooser),
                     Named.of("playKneelAnimation", Duel::playKneelAnimation),

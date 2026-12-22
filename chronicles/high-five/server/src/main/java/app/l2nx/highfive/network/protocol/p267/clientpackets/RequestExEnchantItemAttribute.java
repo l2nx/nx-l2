@@ -33,9 +33,10 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAttributeEnchantResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.trade.PrivateStores;
 
 public class RequestExEnchantItemAttribute extends ClientPacket {
@@ -56,7 +57,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
         if (objectId == 0xFFFFFFFF) {
             // Player canceled enchant
             EnchantWindows.closeStone(player);
-            player.sendPacket(SystemMessageId.ATTRIBUTE_ITEM_USAGE_HAS_BEEN_CANCELLED);
+            player.tell(MessageKey.ATTRIBUTE_ITEM_USAGE_HAS_BEEN_CANCELLED);
             return;
         }
 
@@ -66,8 +67,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
         }
 
         if (PrivateStores.isOpen(player)) {
-            player.sendPacket(
-                    SystemMessageId.YOU_CANNOT_ADD_ELEMENTAL_POWER_WHILE_OPERATING_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
+            player.tell(MessageKey.YOU_CANNOT_ADD_ELEMENTAL_POWER_WHILE_OPERATING_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
             EnchantWindows.closeStone(player);
             return;
         }
@@ -83,12 +83,12 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
         final Item stone = EnchantWindows.stoneOf(player);
         if ((item == null) || (stone == null)) {
             EnchantWindows.closeStone(player);
-            player.sendPacket(SystemMessageId.ATTRIBUTE_ITEM_USAGE_HAS_BEEN_CANCELLED);
+            player.tell(MessageKey.ATTRIBUTE_ITEM_USAGE_HAS_BEEN_CANCELLED);
             return;
         }
 
         if (!item.isElementable()) {
-            player.sendPacket(SystemMessageId.ELEMENTAL_POWER_ENHANCER_USAGE_REQUIREMENT_IS_NOT_SUFFICIENT);
+            player.tell(MessageKey.ELEMENTAL_POWER_ENHANCER_USAGE_REQUIREMENT_IS_NOT_SUFFICIENT);
             EnchantWindows.closeStone(player);
             return;
         }
@@ -124,9 +124,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
                         && (oldElement.getElement() != elementToAdd)
                         && (oldElement.getElement() != -2))
                 || (item.isArmor() && (item.getElemental(elementToAdd) == null) && (item.elementalCount() >= 3))) {
-            player.sendPacket(
-                    SystemMessageId
-                            .ANOTHER_ELEMENTAL_POWER_HAS_ALREADY_BEEN_ADDED_THIS_ELEMENTAL_POWER_CANNOT_BE_ADDED);
+            player.tell(MessageKey.ANOTHER_ELEMENTAL_POWER_HAS_ALREADY_BEEN_ADDED_THIS_ELEMENTAL_POWER_CANNOT_BE_ADDED);
             EnchantWindows.closeStone(player);
             return;
         }
@@ -154,13 +152,13 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
         }
 
         if (powerToAdd <= 0) {
-            player.sendPacket(SystemMessageId.ATTRIBUTE_ITEM_USAGE_HAS_BEEN_CANCELLED);
+            player.tell(MessageKey.ATTRIBUTE_ITEM_USAGE_HAS_BEEN_CANCELLED);
             EnchantWindows.closeStone(player);
             return;
         }
 
         if (!player.destroyItem(ItemProcessType.FEE, stone, 1, player, true)) {
-            player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+            player.tell(MessageKey.INCORRECT_ITEM_COUNT);
             PunishmentManager.handleIllegalPlayerAction(
                     player,
                     player + " tried to attribute enchant with a stone he doesn't have",
@@ -192,45 +190,45 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
 
         if (success) {
             final byte realElement = item.isArmor() ? opositeElement : elementToAdd;
-            SystemMessage sm;
+            MessageShownBuilder sm;
             if (item.getEnchantLevel() == 0) {
                 if (item.isArmor()) {
-                    sm = new SystemMessage(
-                            SystemMessageId
+                    sm = MessageShown.builder(
+                            MessageKey
                                     .THE_S2_S_ATTRIBUTE_WAS_SUCCESSFULLY_BESTOWED_ON_S1_AND_RESISTANCE_TO_S3_WAS_INCREASED);
                 } else {
-                    sm = new SystemMessage(SystemMessageId.S2_ELEMENTAL_POWER_HAS_BEEN_ADDED_SUCCESSFULLY_TO_S1);
+                    sm = MessageShown.builder(MessageKey.S2_ELEMENTAL_POWER_HAS_BEEN_ADDED_SUCCESSFULLY_TO_S1);
                 }
 
-                sm.addItemName(item);
-                sm.addElemental(realElement);
+                sm.item(item.getId());
+                sm.element(realElement);
                 if (item.isArmor()) {
-                    sm.addElemental(Elementals.getOppositeElement(realElement));
+                    sm.element(Elementals.getOppositeElement(realElement));
                 }
             } else {
                 if (item.isArmor()) {
-                    sm = new SystemMessage(
-                            SystemMessageId
+                    sm = MessageShown.builder(
+                            MessageKey
                                     .THE_S3_S_ATTRIBUTE_WAS_SUCCESSFULLY_BESTOWED_ON_S1_S2_AND_RESISTANCE_TO_S4_WAS_INCREASED);
                 } else {
-                    sm = new SystemMessage(SystemMessageId.S3_ELEMENTAL_POWER_HAS_BEEN_ADDED_SUCCESSFULLY_TO_S1_S2);
+                    sm = MessageShown.builder(MessageKey.S3_ELEMENTAL_POWER_HAS_BEEN_ADDED_SUCCESSFULLY_TO_S1_S2);
                 }
 
-                sm.addInt(item.getEnchantLevel());
-                sm.addItemName(item);
-                sm.addElemental(realElement);
+                sm.number(item.getEnchantLevel());
+                sm.item(item.getId());
+                sm.element(realElement);
                 if (item.isArmor()) {
-                    sm.addElemental(Elementals.getOppositeElement(realElement));
+                    sm.element(Elementals.getOppositeElement(realElement));
                 }
             }
 
-            player.sendPacket(sm);
+            player.tell(sm.build());
             item.setElementAttr(elementToAdd, newPower);
             if (item.isEquipped()) {
                 item.updateElementAttrBonus(player);
             }
         } else {
-            player.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_ADD_ELEMENTAL_POWER);
+            player.tell(MessageKey.YOU_HAVE_FAILED_TO_ADD_ELEMENTAL_POWER);
         }
 
         player.sendPacket(new ExAttributeEnchantResult(powerToAdd));

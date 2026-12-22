@@ -19,10 +19,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowFortressMapInfo;
 
 /**
@@ -50,7 +50,7 @@ public class RequestFortressMapInfo extends ClientPacket {
                     fortressId,
                     FortManager.getInstance().getForts().size(),
                     player);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

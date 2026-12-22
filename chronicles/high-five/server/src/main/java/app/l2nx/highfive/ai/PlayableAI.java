@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * This class manages AI of Playable.<br>
@@ -53,7 +53,7 @@ public abstract class PlayableAI extends CreatureAI {
                         && !(target.isInsideZone(ZoneId.PVP))) {
                     // If attacker have karma and have level >= 10 than his target and target have Newbie Protection
                     // Buff.
-                    player.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     clientActionFailed();
                     return;
                 }
@@ -63,19 +63,19 @@ public abstract class PlayableAI extends CreatureAI {
                         && (targetPlayer.getKarma() > 0)
                         && !(target.isInsideZone(ZoneId.PVP))) {
                     // If target have karma and have level >= 10 than his target and actor have Newbie Protection Buff.
-                    player.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     clientActionFailed();
                     return;
                 }
 
                 if (targetPlayer.isCursedWeaponEquipped() && (player.getLevel() <= 20)) {
-                    player.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     clientActionFailed();
                     return;
                 }
 
                 if (player.isCursedWeaponEquipped() && (targetPlayer.getLevel() <= 20)) {
-                    player.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     clientActionFailed();
                     return;
                 }
@@ -97,7 +97,7 @@ public abstract class PlayableAI extends CreatureAI {
                         && !target.isInsideZone(ZoneId.PVP)) {
                     // If attacker have karma and have level >= 10 than his target and target have Newbie Protection
                     // Buff.
-                    player.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     clientActionFailed();
                     return;
                 }
@@ -107,14 +107,14 @@ public abstract class PlayableAI extends CreatureAI {
                         && (targetPlayer.getKarma() > 0)
                         && !target.isInsideZone(ZoneId.PVP)) {
                     // If target have karma and have level >= 10 than his target and actor have Newbie Protection Buff.
-                    player.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     clientActionFailed();
                     return;
                 }
 
                 if (targetPlayer.isCursedWeaponEquipped()
                         && ((player.getLevel() <= 20) || (targetPlayer.getLevel() <= 20))) {
-                    player.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     clientActionFailed();
                     return;
                 }

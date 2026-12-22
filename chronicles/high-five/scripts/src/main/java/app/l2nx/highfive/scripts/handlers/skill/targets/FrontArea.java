@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +41,7 @@ public class FrontArea implements ITargetTypeHandler {
         if ((target == null)
                 || (((target == creature) || target.isAlikeDead()) && (skill.getCastRange() >= 0))
                 || (!(target.isAttackable() || target.isPlayable()))) {
-            creature.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            creature.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return targetList;
         }
 

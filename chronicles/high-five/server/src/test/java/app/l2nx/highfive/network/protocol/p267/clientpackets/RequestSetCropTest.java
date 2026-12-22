@@ -12,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -20,7 +21,6 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -86,7 +86,7 @@ class RequestSetCropTest {
             WorldLoopExtension.runInPass(() -> send(5));
 
             verify(manor).setNextCropProcure(any(), eq(MANOR_ID));
-            verify(player).sendPacket(ActionFailed.STATIC_PACKET);
+            verify(player).tell(ActionCancelled.INSTANCE);
         }
 
         @Test
@@ -96,7 +96,7 @@ class RequestSetCropTest {
             WorldLoopExtension.runInPass(() -> send(5));
 
             verify(manor, never()).setNextCropProcure(any(), eq(MANOR_ID));
-            verify(player).sendPacket(ActionFailed.STATIC_PACKET);
+            verify(player).tell(ActionCancelled.INSTANCE);
         }
 
         @Test
@@ -104,7 +104,7 @@ class RequestSetCropTest {
             WorldLoopExtension.runInPass(() -> send(-1));
 
             verify(manor, never()).setNextCropProcure(any(), eq(MANOR_ID));
-            verify(player).sendPacket(ActionFailed.STATIC_PACKET);
+            verify(player).tell(ActionCancelled.INSTANCE);
         }
 
         @Test
@@ -114,7 +114,7 @@ class RequestSetCropTest {
             WorldLoopExtension.runInPass(() -> send(0));
 
             verify(manor).setNextCropProcure(List.of(), MANOR_ID);
-            verify(player, never()).sendPacket(ActionFailed.STATIC_PACKET);
+            verify(player, never()).tell(ActionCancelled.INSTANCE);
         }
     }
 

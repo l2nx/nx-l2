@@ -39,7 +39,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayList;
@@ -77,7 +77,7 @@ public class AdminBuffs implements IAdminCommandHandler {
         String command = commandValue;
         if (command.startsWith("admin_buff")) {
             if ((activeChar.getTarget() == null) || !activeChar.getTarget().isCreature()) {
-                activeChar.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                activeChar.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                 return false;
             }
 
@@ -139,7 +139,7 @@ public class AdminBuffs implements IAdminCommandHandler {
                 showBuffs(activeChar, activeChar.getTarget().asCreature(), 0, command.endsWith("_ps"));
                 return true;
             } else {
-                activeChar.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                activeChar.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                 return false;
             }
         } else if (command.startsWith("admin_stopbuff")) {
@@ -238,7 +238,7 @@ public class AdminBuffs implements IAdminCommandHandler {
                     && activeChar.getTarget().isPlayer()) {
                 player = activeChar.getTarget().asPlayer();
             } else {
-                activeChar.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                activeChar.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                 return false;
             }
 

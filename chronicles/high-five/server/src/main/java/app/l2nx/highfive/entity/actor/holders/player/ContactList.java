@@ -27,8 +27,9 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import java.util.LinkedHashMap;
@@ -93,18 +94,17 @@ public class ContactList {
     public boolean add(String name) {
         WorldPartition.assertOwner();
         if (contacts.containsValue(name)) {
-            player.sendPacket(SystemMessageId.THE_NAME_ALREADY_EXISTS_ON_THE_ADDED_LIST);
+            player.tell(MessageKey.THE_NAME_ALREADY_EXISTS_ON_THE_ADDED_LIST);
             return false;
         }
 
         if (player.getName().equals(name)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ADD_YOUR_OWN_NAME);
+            player.tell(MessageKey.YOU_CANNOT_ADD_YOUR_OWN_NAME);
             return false;
         }
 
         if (contacts.size() >= MAX_CONTACTS) {
-            player.sendPacket(
-                    SystemMessageId.THE_MAXIMUM_NUMBER_OF_NAMES_100_HAS_BEEN_REACHED_YOU_CANNOT_REGISTER_ANY_MORE);
+            player.tell(MessageKey.THE_MAXIMUM_NUMBER_OF_NAMES_100_HAS_BEEN_REACHED_YOU_CANNOT_REGISTER_ANY_MORE);
             return false;
         }
 
@@ -113,36 +113,37 @@ public class ContactList {
                 ? null
                 : IdManager.getInstance().findId(contactHandle).orElse(null);
         if (contactId == null) {
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.THE_NAME_S1_DOESN_T_EXIST_PLEASE_TRY_ANOTHER_NAME);
-            sm.addString(name);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.THE_NAME_S1_DOESN_T_EXIST_PLEASE_TRY_ANOTHER_NAME);
+            sm.text(name);
+            player.tell(sm.build());
             return false;
         }
 
         for (String contactName : contacts.values()) {
             if (contactName.equalsIgnoreCase(name)) {
-                player.sendPacket(SystemMessageId.THE_NAME_ALREADY_EXISTS_ON_THE_ADDED_LIST);
+                player.tell(MessageKey.THE_NAME_ALREADY_EXISTS_ON_THE_ADDED_LIST);
                 return false;
             }
         }
 
         contacts.put(contactId, name);
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_WAS_SUCCESSFULLY_ADDED_TO_YOUR_CONTACT_LIST);
-        sm.addString(name);
-        player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_WAS_SUCCESSFULLY_ADDED_TO_YOUR_CONTACT_LIST);
+        sm.text(name);
+        player.tell(sm.build());
         return true;
     }
 
     public void remove(String name) {
         WorldPartition.assertOwner();
         if (!contacts.values().remove(name)) {
-            player.sendPacket(SystemMessageId.THE_NAME_IS_NOT_CURRENTLY_REGISTERED);
+            player.tell(MessageKey.THE_NAME_IS_NOT_CURRENTLY_REGISTERED);
             return;
         }
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_WAS_SUCCESSFULLY_DELETED_FROM_YOUR_CONTACT_LIST);
-        sm.addString(name);
-        player.sendPacket(sm);
+        final MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.S1_WAS_SUCCESSFULLY_DELETED_FROM_YOUR_CONTACT_LIST);
+        sm.text(name);
+        player.tell(sm.build());
     }
 }

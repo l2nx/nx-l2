@@ -19,8 +19,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOffVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
 
@@ -52,14 +52,14 @@ public class RequestGetOffVehicle extends ClientPacket {
                 || (player.getBoat().getObjectId() != boatId)
                 || player.getBoat().isMoving()
                 || !player.isInsideRadius3D(x, y, z, 1000)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         player.broadcastPacket(new StopMoveInVehicle(player, boatId));
         player.setVehicle(null);
         player.setInVehiclePosition(null);
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
         player.broadcastPacket(new GetOffVehicle(player.getObjectId(), boatId, x, y, z));
         player.setXYZ(x, y, z);
         player.revalidateZone(true);

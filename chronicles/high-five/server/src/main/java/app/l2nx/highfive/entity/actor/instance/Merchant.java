@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.MerchantPriceConfigTable;
 import app.l2nx.highfive.data.MerchantPriceConfigTable.MerchantPriceConfig;
 import app.l2nx.highfive.data.xml.BuyListData;
@@ -31,7 +32,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import app.l2nx.highfive.npcservice.NpcService;
@@ -101,13 +101,13 @@ public class Merchant extends Folk {
         final BuyListHolder buyList = BuyListData.getInstance().getBuyList(value);
         if (buyList == null) {
             log.warn("BuyList not found! BuyListId:{}", value);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!buyList.isNpcAllowed(getId())) {
             log.warn("Npc not allowed in BuyList! BuyListId:{} NpcId:{}", value, getId());
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -118,7 +118,7 @@ public class Merchant extends Folk {
         ShownList.KEY.attach(player, new ShownList(value));
         player.sendPacket(new BuyList(buyList, player.getAdena(), taxRate));
         player.sendPacket(new ExBuySellList(player, false));
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
     }
 
     /** The buy list a merchant has shown the player last. */

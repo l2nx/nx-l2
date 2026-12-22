@@ -32,7 +32,7 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
@@ -89,10 +89,10 @@ public class AdminAdmin implements IAdminCommandHandler {
             if (activeChar.isSilenceMode()) // already in message refusal mode
             {
                 activeChar.setSilenceMode(false);
-                activeChar.sendPacket(SystemMessageId.MESSAGE_ACCEPTANCE_MODE);
+                activeChar.tell(MessageKey.MESSAGE_ACCEPTANCE_MODE);
             } else {
                 activeChar.setSilenceMode(true);
-                activeChar.sendPacket(SystemMessageId.MESSAGE_REFUSAL_MODE);
+                activeChar.tell(MessageKey.IN_MESSAGE_REFUSAL_MODE);
             }
 
             AdminHtml.showAdminHtml(activeChar, "gm_menu.htm");
@@ -162,7 +162,7 @@ public class AdminAdmin implements IAdminCommandHandler {
             activeChar.sendSysMessage("Heroes formed.");
         } else if (command.startsWith("admin_sethero")) {
             if (activeChar.getTarget() == null) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return false;
             }
 
@@ -172,7 +172,7 @@ public class AdminAdmin implements IAdminCommandHandler {
             target.broadcastUserInfo();
         } else if (command.startsWith("admin_givehero")) {
             if (activeChar.getTarget() == null) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return false;
             }
 

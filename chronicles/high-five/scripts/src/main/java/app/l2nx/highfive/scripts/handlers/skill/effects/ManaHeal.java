@@ -24,8 +24,9 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -63,15 +64,15 @@ public class ManaHeal extends AbstractEffect {
             effected.setCurrentMp(amount + effected.getCurrentMp());
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (effector.getObjectId() != effected.getObjectId()) {
-            sm = new SystemMessage(SystemMessageId.S2_MP_HAS_BEEN_RESTORED_BY_C1);
-            sm.addString(effector.getName());
+            sm = MessageShown.builder(MessageKey.S2_MP_HAS_BEEN_RESTORED_BY_C1);
+            sm.text(effector.getName());
         } else {
-            sm = new SystemMessage(SystemMessageId.S1_MP_HAS_BEEN_RESTORED);
+            sm = MessageShown.builder(MessageKey.S1_MP_HAS_BEEN_RESTORED);
         }
 
-        sm.addInt((int) amount);
-        effected.sendPacket(sm);
+        sm.number((int) amount);
+        effected.tell(sm.build());
     }
 }

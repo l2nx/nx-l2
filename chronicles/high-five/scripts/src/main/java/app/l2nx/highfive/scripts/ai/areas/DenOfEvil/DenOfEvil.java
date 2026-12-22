@@ -28,8 +28,8 @@ import app.l2nx.highfive.entity.zone.type.EffectZone;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripting.annotations.Disabled;
 import app.l2nx.highfive.util.ArrayUtil;
@@ -133,12 +133,10 @@ public class DenOfEvil extends Script {
         if (skillLevel == 3) // 3+1=4
         {
             WorldPartition.loop().schedule(new KashaDestruction(zone), 2 * 60 * 1000, TimeUnit.MILLISECONDS);
-            zone.broadcastPacket(
-                    new SystemMessage(SystemMessageId.KASHA_S_EYE_PITCHES_AND_TOSSES_LIKE_IT_S_ABOUT_TO_EXPLODE));
+            zone.tell(MessageShown.of(MessageKey.KASHA_S_EYE_PITCHES_AND_TOSSES_LIKE_IT_S_ABOUT_TO_EXPLODE));
         } else if (skillLevel == 2) {
-            zone.broadcastPacket(new SystemMessage(
-                    SystemMessageId
-                            .I_CAN_FEEL_THAT_THE_ENERGY_BEING_FLOWN_IN_THE_KASHA_S_EYE_IS_GETTING_STRONGER_RAPIDLY));
+            zone.tell(MessageShown.of(
+                    MessageKey.I_CAN_FEEL_THAT_THE_ENERGY_BEING_FLOWN_IN_THE_KASHA_S_EYE_IS_GETTING_STRONGER_RAPIDLY));
         }
     }
 

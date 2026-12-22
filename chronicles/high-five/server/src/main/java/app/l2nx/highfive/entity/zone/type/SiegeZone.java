@@ -47,7 +47,7 @@ import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import lombok.extern.slf4j.Slf4j;
 
@@ -118,7 +118,7 @@ public class SiegeZone extends ZoneType {
             }
         }
 
-        creature.sendPacket(SystemMessageId.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
+        creature.tell(MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
 
         if (FeatureConfig.ALLOW_MOUNTS_DURING_SIEGE) {
             return;
@@ -134,8 +134,8 @@ public class SiegeZone extends ZoneType {
                 (castle != null) && player.isClanLeader() && (player.getClanId() == castle.getOwnerId());
         if (player.getMountType() == MountType.WYVERN) {
             if (!isCastleLord) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .THIS_AREA_CANNOT_BE_ENTERED_WHILE_MOUNTED_ATOP_OF_A_WYVERN_YOU_WILL_BE_DISMOUNTED_FROM_YOUR_WYVERN_IF_YOU_DO_NOT_LEAVE);
                 player.enteredNoLanding(DISMOUNT_DELAY);
             }
@@ -159,7 +159,7 @@ public class SiegeZone extends ZoneType {
         creature.setInsideZone(ZoneId.SIEGE, false);
         creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
         if (activeSiege && (creature instanceof Player player)) {
-            creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
+            creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             if (player.getMountType() == MountType.WYVERN) {
                 player.exitedNoLanding();
             }
@@ -240,7 +240,7 @@ public class SiegeZone extends ZoneType {
                     creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
 
                     if (creature instanceof Player player) {
-                        creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
+                        creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
                         player.stopFameTask();
                         if (player.getMountType() == MountType.WYVERN) {
                             player.exitedNoLanding();

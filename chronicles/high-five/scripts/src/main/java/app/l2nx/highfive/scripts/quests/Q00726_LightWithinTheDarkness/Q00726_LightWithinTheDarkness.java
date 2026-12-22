@@ -37,10 +37,11 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness.Q00727_HopeWithinTheDarkness;
 import java.util.HashMap;
@@ -231,9 +232,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
         InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
         if (world != null) {
             if (!(world instanceof PAWORLD)) {
-                player.sendPacket(
-                        SystemMessageId
-                                .YOU_HAVE_ENTERED_ANOTHER_INSTANCE_ZONE_THEREFORE_YOU_CANNOT_ENTER_CORRESPONDING_DUNGEON);
+                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
                 return "";
             }
 
@@ -280,10 +279,10 @@ public class Q00726_LightWithinTheDarkness extends Quest {
     private String checkConditions(Player player) {
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return "FortWarden-10.htm";
         } else if (party.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return null;
         }
 
@@ -291,19 +290,18 @@ public class Q00726_LightWithinTheDarkness extends Quest {
             party.collectMembers(members);
             for (Player partymember : members) {
                 if (!partymember.isInsideRadius3D(player, 1000)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.addPcName(partymember);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(partymember.getAppearance().getVisibleName());
+                    player.tell(sm.build());
                     return null;
                 }
 
                 if (partymember.getLevel() < 70) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.addPcName(partymember);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                    sm.player(partymember.getAppearance().getVisibleName());
+                    player.tell(sm.build());
                     return null;
                 }
             }

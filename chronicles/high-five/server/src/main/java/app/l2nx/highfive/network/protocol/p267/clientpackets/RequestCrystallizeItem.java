@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
@@ -36,10 +37,9 @@ import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.List;
 
@@ -78,17 +78,15 @@ public class RequestCrystallizeItem extends ClientPacket {
         }
 
         if (PrivateStores.isOpen(player)) {
-            player.sendPacket(
-                    SystemMessageId
-                            .WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
+            player.tell(
+                    MessageKey.WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
             return;
         }
 
         final int skillLevel = player.getSkillLevel(CommonSkill.CRYSTALLIZE.getId());
         if (skillLevel <= 0) {
-            player.sendPacket(
-                    SystemMessageId.YOU_MAY_NOT_CRYSTALLIZE_THIS_ITEM_YOUR_CRYSTALLIZATION_SKILL_LEVEL_IS_TOO_LOW);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.YOU_MAY_NOT_CRYSTALLIZE_THIS_ITEM_YOUR_CRYSTALLIZATION_SKILL_LEVEL_IS_TOO_LOW);
+            player.tell(ActionCancelled.INSTANCE);
             if ((player.getRace() != Race.DWARF)
                     && (player.getPlayerClass().getId() != 117)
                     && (player.getPlayerClass().getId() != 55)) {
@@ -106,7 +104,7 @@ public class RequestCrystallizeItem extends ClientPacket {
             if ((item == null)
                     || item.isHeroItem()
                     || (!PlayerConfig.ALT_ALLOW_AUGMENT_DESTROY && item.isAugmented())) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 
@@ -167,9 +165,8 @@ public class RequestCrystallizeItem extends ClientPacket {
         }
 
         if (!canCrystallize) {
-            player.sendPacket(
-                    SystemMessageId.YOU_MAY_NOT_CRYSTALLIZE_THIS_ITEM_YOUR_CRYSTALLIZATION_SKILL_LEVEL_IS_TOO_LOW);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.YOU_MAY_NOT_CRYSTALLIZE_THIS_ITEM_YOUR_CRYSTALLIZATION_SKILL_LEVEL_IS_TOO_LOW);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -186,27 +183,27 @@ public class RequestCrystallizeItem extends ClientPacket {
                 null);
         if (refusal != null) {
             player.getPort().emit(MessageShown.of(refusal.message()));
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (worn) {
             if (enchantLevel > 0) {
-                sm = new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
-                sm.addInt(enchantLevel);
-                sm.addItemName(itemToRemove);
+                sm = MessageShown.builder(MessageKey.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
+                sm.number(enchantLevel);
+                sm.item(itemToRemove.getId());
             } else {
-                sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DISARMED);
-                sm.addItemName(itemToRemove);
+                sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_DISARMED);
+                sm.item(itemToRemove.getId());
             }
 
-            player.sendPacket(sm);
+            player.tell(sm.build());
         }
 
-        sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_CRYSTALLIZED);
-        sm.addItemName(itemToRemove);
-        player.sendPacket(sm);
+        sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_CRYSTALLIZED);
+        sm.item(itemToRemove.getId());
+        player.tell(sm.build());
         player.getPort().emit(Items.earned(crystalId, crystalAmount));
         player.broadcastUserInfo();
     }

@@ -30,10 +30,11 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import lombok.extern.slf4j.Slf4j;
 
@@ -64,10 +65,10 @@ public class PetStat extends SummonStat {
             return false;
         }
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_PET_GAINED_S1_EXPERIENCE_POINTS);
-        sm.addLong(finalExp);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_PET_GAINED_S1_EXPERIENCE_POINTS);
+        sm.number(finalExp);
         pet.updateAndBroadcastStatus();
-        pet.sendPacket(sm);
+        pet.tell(sm.build());
         return true;
     }
 

@@ -42,10 +42,11 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -260,7 +261,7 @@ public class PetManager extends Merchant {
         player.setPet(petSummon);
 
         player.sendPacket(new MagicSkillUse(npc, 2046, 1, 1000, 600000));
-        player.sendPacket(SystemMessageId.SUMMONING_YOUR_PET);
+        player.tell(MessageKey.SUMMONING_YOUR_PET);
 
         petSummon.spawnMe(oldX, oldY, oldZ);
         petSummon.startFeed();
@@ -306,9 +307,9 @@ public class PetManager extends Merchant {
         final NpcTemplate npcTemplate = NpcData.getInstance().getTemplate(npcId);
 
         final Item removedItem = player.getInventory().destroyItem(ItemProcessType.RESTORE, item, player, npc);
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-        sm.addItemName(removedItem);
-        player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+        sm.item(removedItem.getId());
+        player.tell(sm.build());
 
         final Item addedItem = player.getInventory().addItem(ItemProcessType.RESTORE, itemIdgive, 1, player, npc);
 
@@ -329,7 +330,7 @@ public class PetManager extends Merchant {
         player.setPet(petSummon);
 
         player.sendPacket(new MagicSkillUse(npc, 2046, 1, 1000, 600000));
-        player.sendPacket(SystemMessageId.SUMMONING_YOUR_PET);
+        player.tell(MessageKey.SUMMONING_YOUR_PET);
 
         petSummon.spawnMe(player.getX(), player.getY(), player.getZ());
         petSummon.startFeed();

@@ -23,8 +23,9 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Target My Party Except Me condition implementation.
@@ -44,12 +45,12 @@ public class ConditionTargetMyPartyExceptMe extends Condition {
         if ((player == null) || (effected == null) || !effected.isPlayer()) {
             isPartyMember = false;
         } else if (player == effected) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_USE_THIS_ON_YOURSELF);
+            player.tell(MessageKey.YOU_CANNOT_USE_THIS_ON_YOURSELF);
             isPartyMember = false;
         } else if (!player.isInParty() || !player.getParty().equals(effected.getParty())) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            player.tell(sm.build());
             isPartyMember = false;
         }
 

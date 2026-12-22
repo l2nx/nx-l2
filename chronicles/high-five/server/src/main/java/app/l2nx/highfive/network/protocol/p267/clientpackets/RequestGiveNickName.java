@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestGiveNickName extends ClientPacket {
@@ -53,18 +53,18 @@ public class RequestGiveNickName extends ClientPacket {
         // Noblesse can bestow a title to themselves.
         if (player.isNoble() && target.equalsIgnoreCase(player.getName())) {
             player.setTitle(title);
-            player.sendPacket(SystemMessageId.YOUR_TITLE_HAS_BEEN_CHANGED);
+            player.tell(MessageKey.YOUR_TITLE_HAS_BEEN_CHANGED);
             player.broadcastTitleInfo();
         } else {
             // Can the player change/give a title?
             if (!player.hasAccess(ClanAccess.ASSIGN_TITLE)) {
-                player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+                player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
                 return;
             }
 
             final Clan clan = player.getClan();
             if (clan.getLevel() < 3) {
-                player.sendPacket(SystemMessageId.A_PLAYER_CAN_ONLY_BE_GRANTED_A_TITLE_IF_THE_CLAN_IS_LEVEL_3_OR_ABOVE);
+                player.tell(MessageKey.A_PLAYER_CAN_ONLY_BE_GRANTED_A_TITLE_IF_THE_CLAN_IS_LEVEL_3_OR_ABOVE);
                 return;
             }
 
@@ -74,13 +74,13 @@ public class RequestGiveNickName extends ClientPacket {
                 if (member != null) {
                     // Is target from the same clan?
                     member.setTitle(title);
-                    member.sendPacket(SystemMessageId.YOUR_TITLE_HAS_BEEN_CHANGED);
+                    member.tell(MessageKey.YOUR_TITLE_HAS_BEEN_CHANGED);
                     member.broadcastTitleInfo();
                 } else {
-                    player.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);
+                    player.tell(MessageKey.PLAYER_NOT_ONLINE);
                 }
             } else {
-                player.sendPacket(SystemMessageId.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
+                player.tell(MessageKey.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
             }
         }
     }

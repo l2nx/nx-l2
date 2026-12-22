@@ -28,6 +28,7 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcLine;
@@ -111,9 +112,8 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
@@ -122,7 +122,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -526,13 +525,13 @@ public class Npc extends Creature {
     public boolean canTarget(Player player) {
         WorldPartition.assertOwner();
         if (player.isOutOfControl()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (player.isLockedTarget() && (player.getLockedTarget() != this)) {
             player.getPort().emit(MessageShown.of(MessageKey.OTHER_TARGET_LOCKED));
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return false;
         }
 
@@ -778,7 +777,7 @@ public class Npc extends Creature {
         final String html = HtmCache.getInstance().getHtm(player, "data/html/" + type + "/" + getId() + "-pk.htm");
         if (html != null) {
             insertObjectIdAndShowChatWindow(player, html);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return true;
         }
 
@@ -788,7 +787,7 @@ public class Npc extends Creature {
     public void showChatWindow(Player player, int value) {
         WorldPartition.assertOwner();
         if (!talkable) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -860,22 +859,22 @@ public class Npc extends Creature {
                     switch (compWinner) {
                         case SevenSigns.CABAL_DAWN: {
                             if ((playerCabal != compWinner) || (playerCabal != sealAvariceOwner)) {
-                                player.sendPacket(SystemMessageId.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
-                                player.sendPacket(ActionFailed.STATIC_PACKET);
+                                player.tell(MessageKey.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
+                                player.tell(ActionCancelled.INSTANCE);
                                 return;
                             }
                             break;
                         }
                         case SevenSigns.CABAL_DUSK: {
                             if ((playerCabal != compWinner) || (playerCabal != sealAvariceOwner)) {
-                                player.sendPacket(SystemMessageId.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
-                                player.sendPacket(ActionFailed.STATIC_PACKET);
+                                player.tell(MessageKey.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
+                                player.tell(ActionCancelled.INSTANCE);
                                 return;
                             }
                             break;
                         }
                         default: {
-                            player.sendPacket(SystemMessageId.THE_SSQ_COMPETITION_PERIOD_IS_UNDERWAY);
+                            player.tell(MessageKey.THE_SSQ_COMPETITION_PERIOD_IS_UNDERWAY);
                             return;
                         }
                     }
@@ -890,22 +889,22 @@ public class Npc extends Creature {
                     switch (compWinner) {
                         case SevenSigns.CABAL_DAWN: {
                             if ((playerCabal != compWinner) || (playerCabal != sealGnosisOwner)) {
-                                player.sendPacket(SystemMessageId.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
-                                player.sendPacket(ActionFailed.STATIC_PACKET);
+                                player.tell(MessageKey.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
+                                player.tell(ActionCancelled.INSTANCE);
                                 return;
                             }
                             break;
                         }
                         case SevenSigns.CABAL_DUSK: {
                             if ((playerCabal != compWinner) || (playerCabal != sealGnosisOwner)) {
-                                player.sendPacket(SystemMessageId.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
-                                player.sendPacket(ActionFailed.STATIC_PACKET);
+                                player.tell(MessageKey.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
+                                player.tell(ActionCancelled.INSTANCE);
                                 return;
                             }
                             break;
                         }
                         default: {
-                            player.sendPacket(SystemMessageId.THE_SSQ_COMPETITION_PERIOD_IS_UNDERWAY);
+                            player.tell(MessageKey.THE_SSQ_COMPETITION_PERIOD_IS_UNDERWAY);
                             return;
                         }
                     }
@@ -1000,7 +999,7 @@ public class Npc extends Creature {
         html.replace("%festivalMins%", SevenSignsFestival.getInstance().getTimeToNextFestivalStr());
         player.showHtml(html);
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
     }
 
     public void showChatWindow(Player player, String filename) {
@@ -1010,7 +1009,7 @@ public class Npc extends Creature {
         html.replace("%objectId%", String.valueOf(getObjectId()));
         player.showHtml(html);
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
     }
 
     /** Modified by RATE_XP, or by DynamicExpRates.xml when enabled. */
@@ -1078,9 +1077,9 @@ public class Npc extends Creature {
                                 .replace("$killer", player.getName())
                                 .replace("$target", getName());
                         if (PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE) {
-                            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_3);
-                            sm.addString(msg);
-                            World.broadcastToAllOnlinePlayers(sm);
+                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_3);
+                            sm.text(msg);
+                            World.broadcastToAllOnlinePlayers(sm.build());
                         } else {
                             World.broadcastToAllOnlinePlayers(msg, false);
                         }
@@ -1108,9 +1107,9 @@ public class Npc extends Creature {
                             .replace("$killer", player.getName())
                             .replace("$target", getName());
                     if (PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_3);
-                        sm.addString(msg);
-                        World.broadcastToAllOnlinePlayers(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_3);
+                        sm.text(msg);
+                        World.broadcastToAllOnlinePlayers(sm.build());
                     } else {
                         World.broadcastToAllOnlinePlayers(msg, false);
                     }

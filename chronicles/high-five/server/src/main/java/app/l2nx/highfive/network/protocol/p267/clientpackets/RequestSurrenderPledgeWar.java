@@ -22,13 +22,14 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.PacketLimit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -60,29 +61,29 @@ public class RequestSurrenderPledgeWar extends ClientPacket {
         }
 
         if (!player.hasAccess(ClanAccess.WAR_DECLARATION)) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final Clan clan = ClanTable.getInstance().getClanByName(pledgeName);
         if (clan == null) {
             player.sendMessage("No such clan.");
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         log.info("RequestSurrenderPledgeWar by {} with {}", player.getClan().getName(), pledgeName);
         if (!playerClan.isAtWarWith(clan.getId())) {
             player.sendMessage("You aren't at war with this clan.");
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (RequestStopPledgeWar.endWar(player, playerClan, clan)) {
-            final SystemMessage msg = new SystemMessage(SystemMessageId.YOU_HAVE_SURRENDERED_TO_THE_S1_CLAN);
-            msg.addString(pledgeName);
-            player.sendPacket(msg);
+            final MessageShownBuilder msg = MessageShown.builder(MessageKey.YOU_HAVE_SURRENDERED_TO_THE_S1_CLAN);
+            msg.text(pledgeName);
+            player.tell(msg.build());
         }
     }
 }

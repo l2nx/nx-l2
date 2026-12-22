@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -28,7 +29,6 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.Talks;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.StringTokenizer;
 
@@ -138,7 +138,7 @@ public class FortLogistics extends Merchant {
     }
 
     private void showMessageWindow(Player player, int value) {
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
 
         String filename;
         if (value == 0) {

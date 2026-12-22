@@ -39,8 +39,9 @@ import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Calendar;
@@ -181,10 +182,10 @@ public class Festival implements IBypassHandler {
                         return true;
                     }
 
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.YOUR_CONTRIBUTION_SCORE_HAS_INCREASED_BY_S1);
-                    sm.addLong(offeringScore);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.YOUR_CONTRIBUTION_SCORE_HAS_INCREASED_BY_S1);
+                    sm.number(offeringScore);
+                    player.tell(sm.build());
                     if (highestScore.get()) {
                         npc.showChatWindow(player, 3, "c", false);
                     } else {

@@ -27,10 +27,10 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -161,10 +161,11 @@ public class Q00509_AClansFame extends Quest {
                             takeItems(player, rewardPoints.get(1), -1);
                             clan.addReputationScore(rep);
                         });
-                        player.sendPacket(new SystemMessage(
-                                        SystemMessageId
+                        player.tell(MessageShown.builder(
+                                        MessageKey
                                                 .YOU_HAVE_SUCCESSFULLY_COMPLETED_A_CLAN_QUEST_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                                .addInt(rep));
+                                .number(rep)
+                                .build());
                         clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
                     } else {
                         htmltext = "31331-" + raid + "a.html";

@@ -55,9 +55,10 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsFestivalScoreRepository;
 import app.l2nx.highfive.repository.sevensigns.model.Cabal;
@@ -1029,15 +1030,15 @@ public class SevenSignsFestival implements CharacterRowHolder {
                 : ClanTable.getInstance().findClanOfMember(memberId).orElse(null);
         if (clan != null) {
             clan.addReputationScore(FeatureConfig.FESTIVAL_WIN_POINTS);
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey
                             .CLAN_MEMBER_C1_WAS_AN_ACTIVE_MEMBER_OF_THE_HIGHEST_RANKED_PARTY_IN_THE_FESTIVAL_OF_DARKNESS_S2_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE);
-            sm.addString(
+            sm.text(
                     player != null
                             ? player.getName()
                             : CharInfoTable.getInstance().getNameById(memberId));
-            sm.addInt(FeatureConfig.FESTIVAL_WIN_POINTS);
-            clan.broadcastToOnlineMembers(sm);
+            sm.number(FeatureConfig.FESTIVAL_WIN_POINTS);
+            clan.broadcastToOnlineMembers(sm.build());
         }
     }
 

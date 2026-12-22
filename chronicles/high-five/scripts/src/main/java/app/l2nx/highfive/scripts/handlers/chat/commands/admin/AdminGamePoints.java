@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Admin game point commands.
@@ -99,7 +99,7 @@ public class AdminGamePoints implements IAdminCommandHandler {
         if (target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            admin.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            admin.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return false;
         }
 
@@ -127,7 +127,7 @@ public class AdminGamePoints implements IAdminCommandHandler {
         if (target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            admin.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            admin.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return false;
         }
 
@@ -148,7 +148,7 @@ public class AdminGamePoints implements IAdminCommandHandler {
         if (target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            admin.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            admin.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return false;
         }
 

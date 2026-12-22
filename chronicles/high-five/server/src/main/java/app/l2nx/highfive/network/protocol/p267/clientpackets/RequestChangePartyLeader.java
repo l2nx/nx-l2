@@ -24,7 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * This packet is received from client when a party leader requests to change the leadership to another player in his party.
@@ -51,12 +51,10 @@ public class RequestChangePartyLeader extends ClientPacket {
                 if ((newLeader != null) && party.containsPlayer(newLeader)) {
                     party.changePartyLeader(name);
                 } else {
-                    player.sendPacket(
-                            SystemMessageId.YOU_MAY_ONLY_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_MEMBER_OF_THE_PARTY);
+                    player.tell(MessageKey.YOU_MAY_ONLY_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_MEMBER_OF_THE_PARTY);
                 }
             } else if ((newLeader != null) && party.containsPlayer(newLeader)) {
-                player.sendPacket(
-                        SystemMessageId.ONLY_THE_LEADER_OF_THE_PARTY_CAN_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_PLAYER);
+                player.tell(MessageKey.ONLY_THE_LEADER_OF_THE_PARTY_CAN_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_PLAYER);
             }
         }
     }

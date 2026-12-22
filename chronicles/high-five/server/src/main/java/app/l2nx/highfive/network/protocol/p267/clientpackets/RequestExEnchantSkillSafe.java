@@ -30,11 +30,12 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -68,22 +69,22 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
 
         if (player.getPlayerClass().level() < 3) // requires to have 3rd class quest completed
         {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_IN_THIS_CLASS_YOU_CAN_USE_CORRESPONDING_FUNCTION_WHEN_COMPLETING_THE_THIRD_CLASS_CHANGE);
             return;
         }
 
         if (player.getLevel() < 76) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_ON_THIS_LEVEL_YOU_CAN_USE_THE_CORRESPONDING_FUNCTION_ON_LEVELS_HIGHER_THAN_76LV);
             return;
         }
 
         if (!player.isAllowedToEnchantSkills()) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_IN_THIS_CLASS_YOU_CAN_USE_THE_SKILL_ENHANCING_FUNCTION_UNDER_OFF_BATTLE_STATUS_AND_CANNOT_USE_THE_FUNCTION_WHILE_TRANSFORMING_BATTLING_AND_ON_BOARD);
             return;
         }
@@ -115,12 +116,12 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
             final Item spb = player.getInventory().getItemByItemId(reqItemId);
             if (spb == null) // Haven't spellbook
             {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
                 return;
             }
 
             if (player.getInventory().getAdena() < requireditems) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
                 return;
             }
 
@@ -128,7 +129,7 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
             check &= player.destroyItem(ItemProcessType.NONE, spb.getObjectId(), 1, player, true);
             check &= player.destroyItemByItemId(null, Inventory.ADENA_ID, requireditems, player, true);
             if (!check) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
                 return;
             }
 
@@ -149,10 +150,10 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
                 player.addSkill(skill, true);
                 player.sendPacket(ExEnchantSkillResult.valueOf(true));
 
-                final SystemMessage sm =
-                        new SystemMessage(SystemMessageId.SKILL_ENCHANT_WAS_SUCCESSFUL_S1_HAS_BEEN_ENCHANTED);
-                sm.addSkillName(skillId);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.SKILL_ENCHANT_WAS_SUCCESSFUL_S1_HAS_BEEN_ENCHANTED);
+                sm.skill(skillId, 1);
+                player.tell(sm.build());
             } else {
                 if (GeneralConfig.LOG_SKILL_ENCHANTS) {
                     ENCHANT_SKILLS_LOG.info(
@@ -166,10 +167,10 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
                             rate);
                 }
 
-                final SystemMessage sm = new SystemMessage(
-                        SystemMessageId.SKILL_ENCHANT_FAILED_CURRENT_LEVEL_OF_ENCHANT_SKILL_S1_WILL_REMAIN_UNCHANGED);
-                sm.addSkillName(skillId);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(
+                        MessageKey.SKILL_ENCHANT_FAILED_CURRENT_LEVEL_OF_ENCHANT_SKILL_S1_WILL_REMAIN_UNCHANGED);
+                sm.skill(skillId, 1);
+                player.tell(sm.build());
                 player.sendPacket(ExEnchantSkillResult.valueOf(false));
             }
 
@@ -180,7 +181,7 @@ public class RequestExEnchantSkillSafe extends ClientPacket {
             player.sendPacket(new ExEnchantSkillInfoDetail(1, skillId, afterEnchantSkillLevel + 1, player));
             player.updateShortcuts(skillId, afterEnchantSkillLevel);
         } else {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_ENCHANT_THAT_SKILL);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_ENCHANT_THAT_SKILL);
         }
     }
 }

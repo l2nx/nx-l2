@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -91,7 +91,7 @@ public class FameManager extends Script {
                             clan.addReputationScore(50);
                         });
                         player.updateUserInfo();
-                        player.sendPacket(SystemMessageId.YOU_HAVE_ACQUIRED_50_CLAN_FAME_POINTS);
+                        player.tell(MessageKey.YOU_HAVE_ACQUIRED_50_CLAN_FAME_POINTS);
                         htmltext = npc.getId() + "-04.html";
                     } else {
                         htmltext = npc.getId() + "-01.html";

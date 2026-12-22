@@ -20,13 +20,9 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
-import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -107,11 +103,6 @@ public class SystemMessage extends ServerPacket implements CrowdEvent {
 
     private int paramIndex;
 
-    public SystemMessage(int id) {
-        systemMessageId = SystemMessageId.getSystemMessageId(id);
-        params = systemMessageId.getParamCount() > 0 ? new SMParam[systemMessageId.getParamCount()] : EMPTY_PARAM_ARRAY;
-    }
-
     public SystemMessage(SystemMessageId smId) {
         if (smId == null) {
             throw new NullPointerException("SystemMessageId cannot be null!");
@@ -119,16 +110,6 @@ public class SystemMessage extends ServerPacket implements CrowdEvent {
 
         systemMessageId = smId;
         params = smId.getParamCount() > 0 ? new SMParam[smId.getParamCount()] : EMPTY_PARAM_ARRAY;
-    }
-
-    public SystemMessage(String text) {
-        if (text == null) {
-            throw new NullPointerException();
-        }
-
-        systemMessageId = SystemMessageId.getSystemMessageId(SystemMessageId.S1_2.getId());
-        params = new SMParam[1];
-        addString(text);
     }
 
     public int getId() {
@@ -203,14 +184,6 @@ public class SystemMessage extends ServerPacket implements CrowdEvent {
         return this;
     }
 
-    public SystemMessage addNpcName(Npc npc) {
-        return addNpcName(npc.getTemplate());
-    }
-
-    public SystemMessage addNpcName(Summon npc) {
-        return addNpcName(npc.getId());
-    }
-
     public SystemMessage addNpcName(NpcTemplate template) {
         if (template.isUsingServerSideName()) {
             return addString(template.getName());
@@ -222,18 +195,6 @@ public class SystemMessage extends ServerPacket implements CrowdEvent {
     public SystemMessage addNpcName(int id) {
         append(new SMParam(TYPE_NPC_NAME, 1000000 + id));
         return this;
-    }
-
-    public SystemMessage addItemName(Item item) {
-        return addItemName(item.getId());
-    }
-
-    public SystemMessage addItemName(ItemTemplate item) {
-        return addItemName(item.getId());
-    }
-
-    public SystemMessage addItemName(int id) {
-        return addItemName(id, ItemData.getInstance().getTemplate(id));
     }
 
     /** An id without a template goes out bare: the client still names the item from its own data. */
@@ -261,10 +222,6 @@ public class SystemMessage extends ServerPacket implements CrowdEvent {
         }
 
         return addSkillName(skill.getId(), skill.getLevel());
-    }
-
-    public SystemMessage addSkillName(int id) {
-        return addSkillName(id, 1);
     }
 
     public SystemMessage addSkillName(int id, int lvl) {

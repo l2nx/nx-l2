@@ -22,13 +22,13 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.PacketLimit;
 
@@ -61,19 +61,19 @@ public class RequestStopPledgeWar extends ClientPacket {
         final Clan clan = ClanTable.getInstance().getClanByName(pledgeName);
         if (clan == null) {
             player.sendMessage("No such clan.");
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!playerClan.isAtWarWith(clan.getId())) {
             player.sendMessage("You aren't at war with this clan.");
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         // Check if player who does the request has the correct rights to do it.
         if (!player.hasAccess(ClanAccess.WAR_DECLARATION)) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
@@ -88,8 +88,8 @@ public class RequestStopPledgeWar extends ClientPacket {
             }
 
             if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(member.getPlayer())) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .A_CEASE_FIRE_DURING_A_CLAN_WAR_CAN_NOT_BE_CALLED_WHILE_MEMBERS_OF_YOUR_CLAN_ARE_ENGAGED_IN_BATTLE);
                 return false;
             }

@@ -27,6 +27,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -38,9 +39,9 @@ import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.ItemAuctionAggregate;
 import app.l2nx.highfive.managers.ItemAuctionManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.model.BidOfAuction;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
@@ -271,13 +272,12 @@ public class ItemAuction {
 
     private void bid(Player player, long newBid) {
         if (newBid < auctionItem.getAuctionInitBid()) {
-            player.sendPacket(SystemMessageId.YOUR_BID_PRICE_MUST_BE_HIGHER_THAN_THE_MINIMUM_PRICE_CURRENTLY_BEING_BID);
+            player.tell(MessageKey.YOUR_BID_PRICE_MUST_BE_HIGHER_THAN_THE_MINIMUM_PRICE_CURRENTLY_BEING_BID);
             return;
         }
 
         if (newBid > 100000000000L) {
-            player.sendPacket(
-                    SystemMessageId.BIDDING_IS_NOT_ALLOWED_BECAUSE_THE_MAXIMUM_BIDDING_PRICE_EXCEEDS_100_BILLION);
+            player.tell(MessageKey.BIDDING_IS_NOT_ALLOWED_BECAUSE_THE_MAXIMUM_BIDDING_PRICE_EXCEEDS_100_BILLION);
             return;
         }
 
@@ -286,7 +286,7 @@ public class ItemAuction {
         }
 
         if ((highestBid != null) && (newBid < highestBid.getLastBid())) {
-            player.sendPacket(SystemMessageId.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
+            player.tell(MessageKey.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
             return;
         }
 
@@ -294,7 +294,7 @@ public class ItemAuction {
         ItemAuctionBid bid = findBid(playerObjId);
         if (bid == null) {
             if (!reduceItemCount(player, newBid)) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA_FOR_THIS_BID);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA_FOR_THIS_BID);
                 return;
             }
 
@@ -303,16 +303,16 @@ public class ItemAuction {
         } else {
             if (!bid.isCanceled()) {
                 if (newBid < bid.getLastBid()) {
-                    player.sendPacket(SystemMessageId.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
+                    player.tell(MessageKey.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
                     return;
                 }
 
                 if (!reduceItemCount(player, newBid - bid.getLastBid())) {
-                    player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA_FOR_THIS_BID);
+                    player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA_FOR_THIS_BID);
                     return;
                 }
             } else if (!reduceItemCount(player, newBid)) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA_FOR_THIS_BID);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA_FOR_THIS_BID);
                 return;
             }
 
@@ -322,9 +322,9 @@ public class ItemAuction {
         onPlayerBid(player, bid);
         WorldPartition.writeBehind().join(persistentId);
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_SUBMITTED_A_BID_FOR_THE_AUCTION_OF_S1);
-        sm.addLong(newBid);
-        player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_SUBMITTED_A_BID_FOR_THE_AUCTION_OF_S1);
+        sm.number(newBid);
+        player.tell(sm.build());
     }
 
     private void onPlayerBid(Player player, ItemAuctionBid bid) {
@@ -333,7 +333,7 @@ public class ItemAuction {
         } else if (highestBid.getLastBid() < bid.getLastBid()) {
             final Player old = highestBid.getPlayer();
             if (old != null) {
-                old.sendPacket(SystemMessageId.YOU_HAVE_BEEN_OUTBID);
+                old.tell(MessageKey.YOU_HAVE_BEEN_OUTBID);
             }
 
             highestBid = bid;
@@ -344,16 +344,16 @@ public class ItemAuction {
                 case INITIAL: {
                     auctionEndingExtendState = ItemAuctionExtendState.EXTEND_BY_5_MIN;
                     endingTime += ENDING_TIME_EXTEND_5;
-                    broadcastToAllBiddersLater(new SystemMessage(
-                            SystemMessageId.BIDDER_EXISTS_THE_AUCTION_TIME_HAS_BEEN_EXTENDED_BY_5_MINUTES));
+                    broadcastToAllBiddersLater(
+                            MessageShown.of(MessageKey.BIDDER_EXISTS_THE_AUCTION_TIME_HAS_BEEN_EXTENDED_BY_5_MINUTES));
                     break;
                 }
                 case EXTEND_BY_5_MIN: {
                     if (getAndSetLastBidPlayerObjectId(player.getObjectId()) != player.getObjectId()) {
                         auctionEndingExtendState = ItemAuctionExtendState.EXTEND_BY_3_MIN;
                         endingTime += ENDING_TIME_EXTEND_3;
-                        broadcastToAllBiddersLater(new SystemMessage(
-                                SystemMessageId.BIDDER_EXISTS_AUCTION_TIME_HAS_BEEN_EXTENDED_BY_3_MINUTES));
+                        broadcastToAllBiddersLater(
+                                MessageShown.of(MessageKey.BIDDER_EXISTS_AUCTION_TIME_HAS_BEEN_EXTENDED_BY_3_MINUTES));
                     }
                     break;
                 }
@@ -385,11 +385,11 @@ public class ItemAuction {
     }
 
     // Deferred, so the notice reaches the bidder after the confirmation of his own bid.
-    private void broadcastToAllBiddersLater(ServerPacket packet) {
-        WorldPartition.loop().execute(() -> broadcastToAllBidders(packet));
+    private void broadcastToAllBiddersLater(ViewEvent event) {
+        WorldPartition.loop().execute(() -> broadcastToAllBidders(event));
     }
 
-    public void broadcastToAllBidders(ServerPacket packet) {
+    public void broadcastToAllBidders(ViewEvent event) {
         WorldPartition.assertOwner();
         try (Snapshot<ItemAuctionBid> walk = ScratchBuffers.snapshot(auctionBids)) {
             for (int i = walk.size(); i-- > 0; ) {
@@ -397,7 +397,7 @@ public class ItemAuction {
                 if (bid != null) {
                     final Player player = bid.getPlayer();
                     if (player != null) {
-                        player.sendPacket(packet);
+                        player.tell(event);
                     }
                 }
             }
@@ -440,7 +440,7 @@ public class ItemAuction {
                 return false;
             }
 
-            player.sendPacket(SystemMessageId.YOU_CURRENTLY_HAVE_THE_HIGHEST_BID_BUT_THE_RESERVE_HAS_NOT_BEEN_MET);
+            player.tell(MessageKey.YOU_CURRENTLY_HAVE_THE_HIGHEST_BID_BUT_THE_RESERVE_HAS_NOT_BEEN_MET);
             return true;
         }
 
@@ -450,7 +450,7 @@ public class ItemAuction {
 
         // The bid waits here until the player can take it back in full.
         if (!player.getInventory().hasRoomForAdena(bid.getLastBid())) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+            player.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
             return true;
         }
 
@@ -464,7 +464,7 @@ public class ItemAuction {
             WorldPartition.writeBehind().join(persistentId);
         });
 
-        player.sendPacket(SystemMessageId.YOU_HAVE_CANCELED_YOUR_BID);
+        player.tell(MessageKey.YOU_HAVE_CANCELED_YOUR_BID);
         return true;
     }
 
@@ -482,7 +482,7 @@ public class ItemAuction {
             return true;
         }
 
-        player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA_FOR_THIS_BID);
+        player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA_FOR_THIS_BID);
         return false;
     }
 

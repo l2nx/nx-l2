@@ -21,7 +21,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutCommissionResultForVariationMake;
 
 /**
@@ -66,7 +66,7 @@ public class RequestConfirmGemStone extends AbstractRefinePacket {
 
         // Make sure the item is a gemstone
         if (!isValid(player, targetItem, refinerItem, gemStoneItem)) {
-            player.sendPacket(SystemMessageId.THIS_IS_NOT_A_SUITABLE_ITEM);
+            player.tell(MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM);
             return;
         }
 
@@ -77,7 +77,7 @@ public class RequestConfirmGemStone extends AbstractRefinePacket {
         }
 
         if (gemStoneCount != getGemStoneCount(targetItem.getTemplate().getCrystalType(), ls.getGrade())) {
-            player.sendPacket(SystemMessageId.GEMSTONE_QUANTITY_IS_INCORRECT);
+            player.tell(MessageKey.GEMSTONE_QUANTITY_IS_INCORRECT);
             return;
         }
 

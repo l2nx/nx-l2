@@ -27,7 +27,7 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -58,7 +58,7 @@ public class DamOverTime extends AbstractEffect {
         double damage = power * getTicksMultiplier();
         if (damage >= (effected.getCurrentHp() - 1)) {
             if (skill.isToggle()) {
-                effected.sendPacket(SystemMessageId.YOUR_SKILL_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_HP);
+                effected.tell(MessageKey.YOUR_SKILL_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_HP);
                 return false;
             }
 

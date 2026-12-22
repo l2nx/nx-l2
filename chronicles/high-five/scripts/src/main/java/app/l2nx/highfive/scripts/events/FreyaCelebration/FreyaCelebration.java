@@ -29,8 +29,9 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.ArrayUtil;
 import java.util.List;
 
@@ -82,18 +83,19 @@ public class FreyaCelebration extends LongTimeEvent {
                     final long remainingTime = (reuseTime - currentTime) / 1000;
                     final int hours = (int) (remainingTime / 3600);
                     final int minutes = (int) ((remainingTime % 3600) / 60);
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
-                    sm.addItemName(FREYA_POTION);
-                    sm.addInt(hours);
-                    sm.addInt(minutes);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
+                    sm.item(FREYA_POTION);
+                    sm.number(hours);
+                    sm.number(minutes);
+                    player.tell(sm.build());
                 }
             } else {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED);
-                sm.addItemName(Inventory.ADENA_ID);
-                sm.addInt(1);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED);
+                sm.item(Inventory.ADENA_ID);
+                sm.number(1);
+                player.tell(sm.build());
             }
         }
 

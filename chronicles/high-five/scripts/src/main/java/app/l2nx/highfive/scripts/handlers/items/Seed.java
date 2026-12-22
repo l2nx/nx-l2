@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.WorldObject;
@@ -30,8 +31,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * @author l3x
@@ -42,25 +42,25 @@ public class Seed implements IItemHandler {
         if (!GeneralConfig.ALLOW_MANOR) {
             return false;
         } else if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
         final WorldObject tgt = playable.getTarget();
         if ((tgt == null) || !tgt.isNpc()) {
-            playable.sendPacket(SystemMessageId.INVALID_TARGET);
+            playable.tell(MessageKey.INVALID_TARGET);
             return false;
         } else if (!tgt.isMonster() || tgt.asMonster().isRaid() || (tgt instanceof Chest)) {
-            playable.sendPacket(SystemMessageId.THE_TARGET_IS_UNAVAILABLE_FOR_SEEDING);
+            playable.tell(MessageKey.THE_TARGET_IS_UNAVAILABLE_FOR_SEEDING);
             return false;
         }
 
         final Monster target = tgt.asMonster();
         if (target.isDead()) {
-            playable.sendPacket(SystemMessageId.INVALID_TARGET);
+            playable.tell(MessageKey.INVALID_TARGET);
             return false;
         } else if (target.isSeeded()) {
-            playable.sendPacket(ActionFailed.STATIC_PACKET);
+            playable.tell(ActionCancelled.INSTANCE);
             return false;
         }
 
@@ -71,7 +71,7 @@ public class Seed implements IItemHandler {
         } else if (seed.getCastleId()
                 != MapRegionData.getInstance().getAreaCastle(playable)) // TODO: replace me with tax zone
         {
-            playable.sendPacket(SystemMessageId.THIS_SEED_MAY_NOT_BE_SOWN_HERE);
+            playable.tell(MessageKey.THIS_SEED_MAY_NOT_BE_SOWN_HERE);
             return false;
         }
 

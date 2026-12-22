@@ -28,8 +28,9 @@ import app.l2nx.highfive.mechanics.skill.enums.EffectCalculationType;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 import lombok.extern.slf4j.Slf4j;
 
@@ -90,14 +91,14 @@ public class MaxCp extends AbstractEffect {
 
         if (heal) {
             if ((effector != null) && (effector != effected)) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.S2_CP_HAS_BEEN_RESTORED_BY_C1);
-                sm.addString(effector.getName());
-                sm.addInt((int) amount);
-                effected.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_CP_HAS_BEEN_RESTORED_BY_C1);
+                sm.text(effector.getName());
+                sm.number((int) amount);
+                effected.tell(sm.build());
             } else {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CP_HAS_BEEN_RESTORED);
-                sm.addInt((int) amount);
-                effected.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CP_HAS_BEEN_RESTORED);
+                sm.number((int) amount);
+                effected.tell(sm.build());
             }
         }
     }

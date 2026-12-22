@@ -28,7 +28,7 @@ import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -67,8 +67,8 @@ public class PcBody implements ITargetTypeHandler {
                     // check target is not in a active siege zone
                     if (targetPlayer.isInsideZone(ZoneId.SIEGE) && !targetPlayer.isInSiege()) {
                         condGood = false;
-                        creature.sendPacket(
-                                SystemMessageId
+                        creature.tell(
+                                MessageKey
                                         .IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE);
                     }
 
@@ -87,7 +87,7 @@ public class PcBody implements ITargetTypeHandler {
             }
         }
 
-        creature.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+        creature.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
         return targetList;
     }
 

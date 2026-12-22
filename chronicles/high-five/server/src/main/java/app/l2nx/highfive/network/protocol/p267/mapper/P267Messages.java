@@ -22,6 +22,15 @@ public final class P267Messages {
         return IDS.get(key);
     }
 
+    /** @return {@code null} when no key stands for this number of the client */
+    public static MessageKey key(int number) {
+        return IDS.entrySet().stream()
+                .filter(entry -> entry.getValue().getId() == number)
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(null);
+    }
+
     /** Numbers go out with 32 bits, in the messages listed with 64: amounts of adena, items, experience and SP. */
     static boolean isLong(MessageKey key, int parameter) {
         return parameter >= FIRST_LONG_NUMBER.getOrDefault(key, Integer.MAX_VALUE);

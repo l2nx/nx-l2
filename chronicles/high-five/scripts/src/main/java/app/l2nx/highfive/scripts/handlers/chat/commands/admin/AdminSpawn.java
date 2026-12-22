@@ -47,7 +47,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.DayNightSpawnManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.MapUtil;
 import java.util.HashMap;
 import java.util.List;
@@ -110,7 +110,7 @@ public class AdminSpawn implements IAdminCommandHandler {
                 } catch (Exception e) {
                 }
             } else {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
             }
         } else if (command.startsWith("admin_spawn_index")) {
             final StringTokenizer st = new StringTokenizer(command, " ");
@@ -624,7 +624,7 @@ public class AdminSpawn implements IAdminCommandHandler {
         }
 
         if (!FakePlayersConfig.FAKE_PLAYERS_ENABLED && template.isFakePlayer()) {
-            activeChar.sendPacket(SystemMessageId.YOUR_TARGET_CANNOT_BE_FOUND);
+            activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
             return;
         }
 
@@ -665,7 +665,7 @@ public class AdminSpawn implements IAdminCommandHandler {
                 activeChar.sendSysMessage("Created " + template.getName() + " on " + target.getObjectId());
             }
         } catch (Exception e) {
-            activeChar.sendPacket(SystemMessageId.YOUR_TARGET_CANNOT_BE_FOUND);
+            activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
         }
     }
 
@@ -677,7 +677,7 @@ public class AdminSpawn implements IAdminCommandHandler {
 
         final NpcTemplate template1 = NpcData.getInstance().getTemplate(id);
         if (!FakePlayersConfig.FAKE_PLAYERS_ENABLED && template1.isFakePlayer()) {
-            activeChar.sendPacket(SystemMessageId.YOUR_TARGET_CANNOT_BE_FOUND);
+            activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
             return;
         }
 
@@ -701,7 +701,7 @@ public class AdminSpawn implements IAdminCommandHandler {
             spawn.getLastSpawn().broadcastInfo();
             activeChar.sendSysMessage("Created " + template1.getName() + " on " + target.getObjectId());
         } catch (Exception e) {
-            activeChar.sendPacket(SystemMessageId.YOUR_TARGET_CANNOT_BE_FOUND);
+            activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
         }
     }
 

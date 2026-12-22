@@ -54,7 +54,7 @@ import app.l2nx.highfive.mechanics.siege.Castle.CastleFunction;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropSetting;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegistry;
@@ -748,10 +748,9 @@ public class CastleChamberlain extends Script {
                     // A GM passes as the owner of a castle nobody owns, which holds no treasury.
                     if ((amount > 0) && (castle.getOwnerId() > 0)) {
                         if (amount > (PlayerConfig.MAX_ADENA - castle.getTreasury())) {
-                            player.sendPacket(
-                                    SystemMessageId.YOU_HAVE_EXCEEDED_THE_STORAGE_CAPACITY_OF_THE_CASTLE_S_VAULT);
+                            player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_STORAGE_CAPACITY_OF_THE_CASTLE_S_VAULT);
                         } else if (player.getAdena() < amount) {
-                            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                         } else {
                             WorldPartition.writeBehind().move(() -> {
                                 if (takeItems(player, Inventory.ADENA_ID, amount)) {
@@ -776,7 +775,7 @@ public class CastleChamberlain extends Script {
                         if (amount
                                 > (PlayerConfig.MAX_ADENA
                                         - player.getInventory().getAdenaIncludingPending())) {
-                            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+                            player.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                         } else {
                             WorldPartition.writeBehind().move(() -> {
                                 if (castle.withdraw(amount)) {
@@ -1179,7 +1178,7 @@ public class CastleChamberlain extends Script {
         if (isOwner(player, npc)) {
             final CastleManorManager manor = CastleManorManager.getInstance();
             if (manor.isUnderMaintenance()) {
-                player.sendPacket(SystemMessageId.THE_MANOR_SYSTEM_IS_CURRENTLY_UNDER_MAINTENANCE);
+                player.tell(MessageKey.THE_MANOR_SYSTEM_IS_CURRENTLY_UNDER_MAINTENANCE);
                 return;
             }
 
@@ -1203,7 +1202,7 @@ public class CastleChamberlain extends Script {
                 case 7: // Seed settings
                 {
                     if (manor.isManorApproved()) {
-                        player.sendPacket(SystemMessageId.A_MANOR_CANNOT_BE_SET_UP_BETWEEN_4_30_AM_AND_8_PM);
+                        player.tell(MessageKey.A_MANOR_CANNOT_BE_SET_UP_BETWEEN_4_30_AM_AND_8_PM);
                         return;
                     }
 
@@ -1213,7 +1212,7 @@ public class CastleChamberlain extends Script {
                 case 8: // Crop settings
                 {
                     if (manor.isManorApproved()) {
-                        player.sendPacket(SystemMessageId.A_MANOR_CANNOT_BE_SET_UP_BETWEEN_4_30_AM_AND_8_PM);
+                        player.tell(MessageKey.A_MANOR_CANNOT_BE_SET_UP_BETWEEN_4_30_AM_AND_8_PM);
                         return;
                     }
 

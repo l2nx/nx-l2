@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.spawns.AutoSpawnHandler;
 import app.l2nx.highfive.entity.spawns.AutoSpawnHandler.AutoSpawnInstance;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Admin Command Handler for Mammon NPCs
@@ -56,7 +56,7 @@ public class AdminMammon implements IAdminCommandHandler {
             }
 
             if (!sealValidation) {
-                activeChar.sendPacket(SystemMessageId.THE_SSQ_COMPETITION_PERIOD_IS_UNDERWAY);
+                activeChar.tell(MessageKey.THE_SSQ_COMPETITION_PERIOD_IS_UNDERWAY);
                 return false;
             }
 
@@ -87,7 +87,7 @@ public class AdminMammon implements IAdminCommandHandler {
             }
         } else if (command.startsWith("admin_mammon_respawn")) {
             if (!sealValidation) {
-                activeChar.sendPacket(SystemMessageId.THE_SSQ_COMPETITION_PERIOD_IS_UNDERWAY);
+                activeChar.tell(MessageKey.THE_SSQ_COMPETITION_PERIOD_IS_UNDERWAY);
                 return true;
             }
 

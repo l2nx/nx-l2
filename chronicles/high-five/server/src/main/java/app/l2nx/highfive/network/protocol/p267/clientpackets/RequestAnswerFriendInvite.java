@@ -29,9 +29,10 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.Optional;
 
 public class RequestAnswerFriendInvite extends ClientPacket {
@@ -55,32 +56,31 @@ public class RequestAnswerFriendInvite extends ClientPacket {
         }
 
         if (player.isFriend(requestor.getObjectId()) || requestor.isFriend(player.getObjectId())) {
-            requestor.sendPacket(SystemMessageId.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
+            requestor.tell(MessageKey.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
             return;
         }
 
         final CharacterRelationsManager relations = CharacterRelationsManager.getInstance();
-        final Optional<SystemMessageId> requestorRefusal = relations.findFriendLimitRefusal(requestor, player);
+        final Optional<MessageKey> requestorRefusal = relations.findFriendLimitRefusal(requestor, player);
         if (response != 1) {
-            requestor.sendPacket(
-                    new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_ADD_A_FRIEND_TO_YOUR_FRIENDS_LIST));
+            requestor.tell(MessageKey.YOU_HAVE_FAILED_TO_ADD_A_FRIEND_TO_YOUR_FRIENDS_LIST);
         } else if (requestorRefusal.isPresent()) {
             // A full list on either side refuses both, so both sides hear why.
-            requestor.sendPacket(requestorRefusal.get());
-            relations.findFriendLimitRefusal(player, requestor).ifPresent(player::sendPacket);
+            requestor.tell(requestorRefusal.get());
+            relations.findFriendLimitRefusal(player, requestor).ifPresent(refusal -> player.tell(refusal));
         } else {
             relations.addFriendship(requestor, player);
-            SystemMessage msg =
-                    new SystemMessage(SystemMessageId.THAT_PERSON_HAS_BEEN_SUCCESSFULLY_ADDED_TO_YOUR_FRIEND_LIST);
-            requestor.sendPacket(msg);
+            MessageShownBuilder msg =
+                    MessageShown.builder(MessageKey.THAT_PERSON_HAS_BEEN_SUCCESSFULLY_ADDED_TO_YOUR_FRIEND_LIST);
+            requestor.tell(msg.build());
 
-            msg = new SystemMessage(SystemMessageId.S1_HAS_BEEN_ADDED_TO_YOUR_FRIENDS_LIST);
-            msg.addString(player.getName());
-            requestor.sendPacket(msg);
+            msg = MessageShown.builder(MessageKey.S1_HAS_BEEN_ADDED_TO_YOUR_FRIENDS_LIST);
+            msg.text(player.getName());
+            requestor.tell(msg.build());
 
-            msg = new SystemMessage(SystemMessageId.S1_HAS_JOINED_AS_A_FRIEND);
-            msg.addString(requestor.getName());
-            player.sendPacket(msg);
+            msg = MessageShown.builder(MessageKey.S1_HAS_JOINED_AS_A_FRIEND);
+            msg.text(requestor.getName());
+            player.tell(msg.build());
 
             player.sendPacket(new FriendPacket(true, requestor.getObjectId()));
             requestor.sendPacket(new FriendPacket(true, player.getObjectId()));

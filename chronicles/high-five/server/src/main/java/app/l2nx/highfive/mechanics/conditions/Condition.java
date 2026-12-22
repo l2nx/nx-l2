@@ -22,6 +22,8 @@ package app.l2nx.highfive.mechanics.conditions;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.DatapackMessages;
+import app.l2nx.highfive.message.MessageKey;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -38,14 +40,19 @@ public abstract class Condition implements ConditionListener {
     @Setter
     private String message;
 
+    /** {@code null} for none. */
     @Getter
-    @Setter
-    private int messageId;
+    private MessageKey messageKey;
 
     @Getter
     private boolean addName = false;
 
     private boolean result;
+
+    /** @param number as the datapack has it, 0 for none */
+    public void setMessageId(int number) {
+        messageKey = (number == 0) ? null : DatapackMessages.key(number);
+    }
 
     /**
      * Adds the name.

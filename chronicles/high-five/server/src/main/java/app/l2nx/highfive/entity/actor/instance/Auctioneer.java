@@ -42,7 +42,7 @@ import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.time.Duration;
@@ -498,10 +498,10 @@ public class Auctioneer extends Npc {
                     player.showHtml(html);
                     return;
                 } else if ((clan != null) && (clan.getHideoutId() == 0)) {
-                    player.sendPacket(SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
+                    player.tell(MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
                     return;
                 } else if (clan == null) {
-                    player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION);
+                    player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION);
                     return;
                 }
             } else if (actualCommand.equalsIgnoreCase("cancelBid")) {
@@ -628,7 +628,7 @@ public class Auctioneer extends Npc {
     private static ClanHallAuction findSale(Player player, int hallId) {
         final ClanHallAuction sale = ClanHallAuctionManager.getInstance().getAuction(hallId);
         if (sale == null) {
-            player.sendPacket(SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
+            player.tell(MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
         }
 
         return sale;
@@ -637,7 +637,7 @@ public class Auctioneer extends Npc {
     private static AuctionableHall findOwnHall(Player player) {
         final AuctionableHall hall = ClanHallTable.getInstance().getClanHallByOwner(player.getClan());
         if (hall == null) {
-            player.sendPacket(SystemMessageId.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL);
+            player.tell(MessageKey.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL);
         }
 
         return hall;

@@ -48,7 +48,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -708,10 +708,9 @@ public class PlayerInventory extends Inventory {
 
         final boolean inventoryStatusOK = validateCapacity(requiredSlots) && validateWeight(lootWeight);
         if (!inventoryStatusOK && sendMessage) {
-            owner.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
+            owner.tell(MessageKey.YOUR_INVENTORY_IS_FULL);
             if (sendSkillMessage) {
-                owner.sendPacket(
-                        SystemMessageId.WEIGHT_AND_VOLUME_LIMIT_HAVE_BEEN_EXCEEDED_THAT_SKILL_IS_CURRENTLY_UNAVAILABLE);
+                owner.tell(MessageKey.WEIGHT_AND_VOLUME_LIMIT_HAVE_BEEN_EXCEEDED_THAT_SKILL_IS_CURRENTLY_UNAVAILABLE);
             }
         }
 

@@ -23,8 +23,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Format: (ch) dSS
@@ -51,7 +52,7 @@ public class RequestPledgeSetAcademyMaster extends ClientPacket {
         }
 
         if (!player.hasAccess(ClanAccess.DISMISS_MENTEE)) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_THE_RIGHT_TO_DISMISS_AN_APPRENTICE);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_THE_RIGHT_TO_DISMISS_AN_APPRENTICE);
             return;
         }
 
@@ -73,11 +74,11 @@ public class RequestPledgeSetAcademyMaster extends ClientPacket {
 
         final Player apprentice = apprenticeMember.getPlayer();
         final Player sponsor = sponsorMember.getPlayer();
-        SystemMessage sm = null;
+        MessageShownBuilder sm = null;
         if (set == 0) {
             apprenticeMember.setApprenticeAndSponsor(0, 0);
             sponsorMember.setApprenticeAndSponsor(0, 0);
-            sm = new SystemMessage(SystemMessageId.S2_CLAN_MEMBER_C1_S_APPRENTICE_HAS_BEEN_REMOVED);
+            sm = MessageShown.builder(MessageKey.S2_CLAN_MEMBER_C1_S_APPRENTICE_HAS_BEEN_REMOVED);
         } else {
             if ((apprenticeMember.getSponsor() != 0)
                     || (sponsorMember.getApprentice() != 0)
@@ -90,21 +91,21 @@ public class RequestPledgeSetAcademyMaster extends ClientPacket {
 
             apprenticeMember.setApprenticeAndSponsor(0, sponsorMember.getObjectId());
             sponsorMember.setApprenticeAndSponsor(apprenticeMember.getObjectId(), 0);
-            sm = new SystemMessage(SystemMessageId.S2_HAS_BEEN_DESIGNATED_AS_THE_APPRENTICE_OF_CLAN_MEMBER_S1);
+            sm = MessageShown.builder(MessageKey.S2_HAS_BEEN_DESIGNATED_AS_THE_APPRENTICE_OF_CLAN_MEMBER_S1);
         }
 
-        sm.addString(sponsorMember.getName());
-        sm.addString(apprenticeMember.getName());
+        sm.text(sponsorMember.getName());
+        sm.text(apprenticeMember.getName());
         if ((sponsor != player) && (sponsor != apprentice)) {
-            player.sendPacket(sm);
+            player.tell(sm.build());
         }
 
         if (sponsor != null) {
-            sponsor.sendPacket(sm);
+            sponsor.tell(sm.build());
         }
 
         if (apprentice != null) {
-            apprentice.sendPacket(sm);
+            apprentice.tell(sm.build());
         }
     }
 }

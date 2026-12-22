@@ -38,10 +38,12 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.trade.PrivateStores;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,7 +77,7 @@ public class RequestEnchantItem extends ClientPacket {
         }
 
         if (Exchanges.isBusy(player) || PrivateStores.isOpen(player)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ENCHANT_WHILE_OPERATING_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
+            player.tell(MessageKey.YOU_CANNOT_ENCHANT_WHILE_OPERATING_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
             EnchantWindows.closeScroll(player);
             return;
         }
@@ -84,7 +86,7 @@ public class RequestEnchantItem extends ClientPacket {
         Item scroll = EnchantWindows.scrollOf(player);
         if ((item == null) || (scroll == null)) {
             EnchantWindows.closeScroll(player);
-            player.sendPacket(SystemMessageId.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS);
+            player.tell(MessageKey.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
         }
@@ -111,7 +113,7 @@ public class RequestEnchantItem extends ClientPacket {
         if (!scrollTemplate.isValid(item, supportTemplate)
                 || (PlayerConfig.DISABLE_OVER_ENCHANTING
                         && (item.getEnchantLevel() == scrollTemplate.getMaxEnchantLevel()))) {
-            player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
+            player.tell(MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
             EnchantWindows.closeScroll(player);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
@@ -130,7 +132,7 @@ public class RequestEnchantItem extends ClientPacket {
         final Item destroyedScrollItem =
                 player.getInventory().destroyItem(ItemProcessType.FEE, scroll.getObjectId(), 1, player, item);
         if (destroyedScrollItem == null) {
-            player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+            player.tell(MessageKey.INCORRECT_ITEM_COUNT);
             PunishmentManager.handleIllegalPlayerAction(
                     player, player + " tried to enchant with a scroll he doesn't have", GeneralConfig.DEFAULT_PUNISH);
             EnchantWindows.closeScroll(player);
@@ -143,7 +145,7 @@ public class RequestEnchantItem extends ClientPacket {
             final Item destroyedSupportItem =
                     player.getInventory().destroyItem(ItemProcessType.FEE, support.getObjectId(), 1, player, item);
             if (destroyedSupportItem == null) {
-                player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                player.tell(MessageKey.INCORRECT_ITEM_COUNT);
                 PunishmentManager.handleIllegalPlayerAction(
                         player,
                         player + " tried to enchant with a support item he doesn't have",
@@ -156,7 +158,7 @@ public class RequestEnchantItem extends ClientPacket {
 
         // Last validation check.
         if ((item.getOwnerId() != player.getObjectId()) || !item.isEnchantable()) {
-            player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
+            player.tell(MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
             EnchantWindows.closeScroll(player);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
@@ -165,7 +167,7 @@ public class RequestEnchantItem extends ClientPacket {
         final EnchantResultType resultType = scrollTemplate.calculateSuccess(player, item, supportTemplate);
         switch (resultType) {
             case ERROR: {
-                player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
+                player.tell(MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
                 EnchantWindows.closeScroll(player);
                 player.sendPacket(new EnchantResult(2, 0, 0));
                 break;
@@ -305,11 +307,12 @@ public class RequestEnchantItem extends ClientPacket {
                 final int minEnchantAnnounce = item.isArmor() ? 6 : 7;
                 final int maxEnchantAnnounce = item.isArmor() ? 0 : 15;
                 if ((item.getEnchantLevel() == minEnchantAnnounce) || (item.getEnchantLevel() == maxEnchantAnnounce)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_SUCCESSFULLY_ENCHANTED_A_S2_S3);
-                    sm.addString(player.getName());
-                    sm.addInt(item.getEnchantLevel());
-                    sm.addItemName(item);
-                    player.broadcastPacket(sm);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.C1_HAS_SUCCESSFULLY_ENCHANTED_A_S2_S3);
+                    sm.text(player.getName());
+                    sm.number(item.getEnchantLevel());
+                    sm.item(item.getId());
+                    Replication.emit(player, sm.build());
 
                     final Skill skill = CommonSkill.FIREWORK.getSkill();
                     if (skill != null) {
@@ -340,8 +343,8 @@ public class RequestEnchantItem extends ClientPacket {
             case FAILURE: {
                 if (scrollTemplate.isSafe()) {
                     // Safe enchant: Remain old value.
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .ENCHANT_FAILED_THE_ENCHANT_LEVEL_FOR_THE_CORRESPONDING_ITEM_WILL_BE_EXACTLY_RETAINED);
                     player.sendPacket(new EnchantResult(5, 0, 0));
                     if (GeneralConfig.LOG_ITEM_ENCHANTS) {
@@ -462,15 +465,15 @@ public class RequestEnchantItem extends ClientPacket {
                     // Unequip item on enchant failure to avoid item skills stack.
                     if (item.isEquipped()) {
                         if (item.isEnchanted()) {
-                            final SystemMessage sm =
-                                    new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
-                            sm.addInt(item.getEnchantLevel());
-                            sm.addItemName(item);
-                            player.sendPacket(sm);
+                            final MessageShownBuilder sm =
+                                    MessageShown.builder(MessageKey.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
+                            sm.number(item.getEnchantLevel());
+                            sm.item(item.getId());
+                            player.tell(sm.build());
                         } else {
-                            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DISARMED);
-                            sm.addItemName(item);
-                            player.sendPacket(sm);
+                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_DISARMED);
+                            sm.item(item.getId());
+                            player.tell(sm.build());
                         }
 
                         player.getInventory().unEquipItemInSlotAndRecord(item.getLocationSlot());
@@ -478,8 +481,7 @@ public class RequestEnchantItem extends ClientPacket {
 
                     if (scrollTemplate.isBlessed()) {
                         // Blessed enchant: Clear enchant value.
-                        player.sendPacket(
-                                SystemMessageId.THE_BLESSED_ENCHANT_FAILED_THE_ENCHANT_VALUE_OF_THE_ITEM_BECAME_0);
+                        player.tell(MessageKey.THE_BLESSED_ENCHANT_FAILED_THE_ENCHANT_VALUE_OF_THE_ITEM_BECAME_0);
 
                         item.setEnchantLevel(0);
 
@@ -735,10 +737,10 @@ public class RequestEnchantItem extends ClientPacket {
                             count = count < 1 ? 1 : count;
                             player.getInventory().addItem(ItemProcessType.COMPENSATE, crystalId, count, player, item);
 
-                            final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
-                            sm.addItemName(crystalId);
-                            sm.addLong(count);
-                            player.sendPacket(sm);
+                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.ITEMS_EARNED);
+                            sm.item(crystalId);
+                            sm.number(count);
+                            player.tell(sm.build());
 
                             player.sendPacket(new EnchantResult(1, crystalId, count));
                         } else {

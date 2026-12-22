@@ -33,7 +33,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import lombok.extern.slf4j.Slf4j;
 
@@ -42,7 +42,7 @@ public class SoulShots implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
@@ -59,7 +59,7 @@ public class SoulShots implements IItemHandler {
 
         if ((weaponInst == null) || (weaponItem.getSoulShotCount() == 0)) {
             if (!player.hasAutoSoulShot(itemId)) {
-                player.sendPacket(SystemMessageId.CANNOT_USE_SOULSHOTS);
+                player.tell(MessageKey.CANNOT_USE_SOULSHOTS);
             }
 
             return false;
@@ -71,8 +71,8 @@ public class SoulShots implements IItemHandler {
                         == item.getTemplate().getCrystalTypePlus());
         if (!gradeCheck) {
             if (!player.hasAutoSoulShot(itemId)) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .THE_SOULSHOT_YOU_ARE_ATTEMPTING_TO_USE_DOES_NOT_MATCH_THE_GRADE_OF_YOUR_EQUIPPED_WEAPON);
             }
 
@@ -91,7 +91,7 @@ public class SoulShots implements IItemHandler {
 
         if (!player.destroyItem(ItemProcessType.NONE, item.getObjectId(), count, null, false)) {
             if (!player.disableAutoShot(itemId)) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_SOULSHOTS_FOR_THAT);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SOULSHOTS_FOR_THAT);
             }
 
             return false;
@@ -99,7 +99,7 @@ public class SoulShots implements IItemHandler {
 
         weaponInst.setChargedShot(ShotType.SOULSHOTS, true);
 
-        player.sendPacket(SystemMessageId.YOUR_SOULSHOTS_ARE_ENABLED);
+        player.tell(MessageKey.YOUR_SOULSHOTS_ARE_ENABLED);
         World.broadcastToSelfAndVisiblePlayersInRange(
                 player,
                 new MagicSkillUse(player, player, skills[0].getSkillId(), skills[0].getSkillLevel(), 0, 0),

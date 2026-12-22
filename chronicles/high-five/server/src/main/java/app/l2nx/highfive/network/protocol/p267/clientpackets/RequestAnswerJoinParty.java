@@ -28,10 +28,11 @@ import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.JoinParty;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.party.PartyInvitations;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 
@@ -57,11 +58,11 @@ public class RequestAnswerJoinParty extends ClientPacket {
 
         // Everybody in the party fights, and who fights in a duel cannot be killed: nobody joins one.
         if ((response == 1) && (Duels.isEngaged(requestor) || Duels.isEngaged(player))) {
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_ALREADY_ENGAGED_IN_A_DUEL);
-            sm.addString((Duels.isEngaged(requestor) ? requestor : player).getName());
-            player.sendPacket(sm);
-            requestor.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.C1_CANNOT_DUEL_BECAUSE_C1_IS_ALREADY_ENGAGED_IN_A_DUEL);
+            sm.text((Duels.isEngaged(requestor) ? requestor : player).getName());
+            player.tell(sm.build());
+            requestor.tell(sm.build());
             response = 0;
         }
 
@@ -70,10 +71,10 @@ public class RequestAnswerJoinParty extends ClientPacket {
         switch (response) {
             case -1: // Party disable by player client config
             {
-                final SystemMessage sm = new SystemMessage(
-                        SystemMessageId.C1_IS_SET_TO_REFUSE_PARTY_REQUESTS_AND_CANNOT_RECEIVE_A_PARTY_REQUEST);
-                sm.addPcName(player);
-                requestor.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(
+                        MessageKey.C1_IS_SET_TO_REFUSE_PARTY_REQUESTS_AND_CANNOT_RECEIVE_A_PARTY_REQUEST);
+                sm.player(player.getAppearance().getVisibleName());
+                requestor.tell(sm.build());
                 break;
             }
             case 0: // Party cancel by player
@@ -85,9 +86,9 @@ public class RequestAnswerJoinParty extends ClientPacket {
             {
                 if (requestor.isInParty()) {
                     if (requestor.getParty().getMemberCount() >= 9) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.THE_PARTY_IS_FULL);
-                        player.sendPacket(sm);
-                        requestor.sendPacket(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_PARTY_IS_FULL);
+                        player.tell(sm.build());
+                        requestor.tell(sm.build());
                         break;
                     }
 

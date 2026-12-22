@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -33,8 +34,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.teleporter.TeleportHolder;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
@@ -50,7 +50,7 @@ public class DungeonGatekeeper extends Npc {
     @Override
     public void onBypassFeedback(Player player, String command) {
         WorldPartition.assertOwner();
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
 
         final StringTokenizer st = new StringTokenizer(command, " ");
         final String actualCommand = st.nextToken();
@@ -67,12 +67,12 @@ public class DungeonGatekeeper extends Npc {
                     if ((compWinner == SevenSigns.CABAL_DAWN)
                             && ((playerCabal != SevenSigns.CABAL_DAWN)
                                     || (sealAvariceOwner != SevenSigns.CABAL_DAWN))) {
-                        player.sendPacket(SystemMessageId.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
+                        player.tell(MessageKey.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
                         canPort = false;
                     } else if ((compWinner == SevenSigns.CABAL_DUSK)
                             && ((playerCabal != SevenSigns.CABAL_DUSK)
                                     || (sealAvariceOwner != SevenSigns.CABAL_DUSK))) {
-                        player.sendPacket(SystemMessageId.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
+                        player.tell(MessageKey.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
                         canPort = false;
                     } else if ((compWinner == SevenSigns.CABAL_NULL) && (playerCabal != SevenSigns.CABAL_NULL)) {
                         canPort = true;
@@ -101,11 +101,11 @@ public class DungeonGatekeeper extends Npc {
                 if (isSealValidationPeriod) {
                     if ((compWinner == SevenSigns.CABAL_DAWN)
                             && ((playerCabal != SevenSigns.CABAL_DAWN) || (sealGnosisOwner != SevenSigns.CABAL_DAWN))) {
-                        player.sendPacket(SystemMessageId.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
+                        player.tell(MessageKey.ONLY_A_LORD_OF_DAWN_MAY_USE_THIS);
                         canPort = false;
                     } else if ((compWinner == SevenSigns.CABAL_DUSK)
                             && ((playerCabal != SevenSigns.CABAL_DUSK) || (sealGnosisOwner != SevenSigns.CABAL_DUSK))) {
-                        player.sendPacket(SystemMessageId.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
+                        player.tell(MessageKey.ONLY_A_REVOLUTIONARY_OF_DUSK_MAY_USE_THIS);
                         canPort = false;
                     } else if ((compWinner == SevenSigns.CABAL_NULL) && (playerCabal != SevenSigns.CABAL_NULL)) {
                         canPort = true;
@@ -146,7 +146,7 @@ public class DungeonGatekeeper extends Npc {
             log.warn("No teleport destination with id:{}", value);
         }
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
     }
 
     @Override

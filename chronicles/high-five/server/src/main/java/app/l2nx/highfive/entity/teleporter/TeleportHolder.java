@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -157,7 +157,7 @@ public class TeleportHolder {
                         .getCastleById(castleId)
                         .getSiege()
                         .isInProgress()) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_TELEPORT_TO_A_VILLAGE_THAT_IS_IN_A_SIEGE);
+                    player.tell(MessageKey.YOU_CANNOT_TELEPORT_TO_A_VILLAGE_THAT_IS_IN_A_SIEGE);
                     return;
                 }
             }
@@ -176,7 +176,7 @@ public class TeleportHolder {
                 player.sendMessage("Go away, you're not welcome here.");
                 return;
             } else if (player.isCombatFlagEquipped()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_TELEPORT_WHILE_IN_POSSESSION_OF_A_WARD);
+                player.tell(MessageKey.YOU_CANNOT_TELEPORT_WHILE_IN_POSSESSION_OF_A_WARD);
                 return;
             }
         }
@@ -186,7 +186,7 @@ public class TeleportHolder {
                 && !player.destroyItemByItemId(
                         ItemProcessType.FEE, loc.getFeeId(), calculateFee(player, loc), npc, true)) {
             if (loc.getFeeId() == Inventory.ADENA_ID) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             } else {
                 player.sendMessage("You do not have enough " + getItemName(loc.getFeeId()) + ".");
             }

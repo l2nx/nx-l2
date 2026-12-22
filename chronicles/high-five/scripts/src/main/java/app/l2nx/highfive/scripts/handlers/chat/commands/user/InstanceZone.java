@@ -24,8 +24,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.Map;
 import java.util.Map.Entry;
 
@@ -49,9 +50,9 @@ public class InstanceZone implements IUserCommandHandler {
 
         final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
         if ((world != null) && (world.getTemplateId() >= 0)) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.INSTANT_ZONE_CURRENTLY_IN_USE_S1);
-            sm.addInstanceName(world.getTemplateId());
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANT_ZONE_CURRENTLY_IN_USE_S1);
+            sm.instance(world.getTemplateId());
+            player.tell(sm.build());
         }
 
         final Map<Integer, Long> instanceTimes = InstanceManager.getInstance().getAllInstanceTimes(player);
@@ -62,17 +63,17 @@ public class InstanceZone implements IUserCommandHandler {
                 if (remainingTime > 60) {
                     if (firstMessage) {
                         firstMessage = false;
-                        player.sendPacket(SystemMessageId.INSTANCE_ZONE_TIME_LIMIT);
+                        player.tell(MessageKey.INSTANCE_ZONE_TIME_LIMIT);
                     }
 
                     final int hours = (int) (remainingTime / 3600);
                     final int minutes = (int) ((remainingTime % 3600) / 60);
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
-                    sm.addInstanceName(entry.getKey());
-                    sm.addInt(hours);
-                    sm.addInt(minutes);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
+                    sm.instance(entry.getKey());
+                    sm.number(hours);
+                    sm.number(minutes);
+                    player.tell(sm.build());
                 } else {
                     InstanceManager.getInstance().deleteInstanceTime(player, entry.getKey());
                 }
@@ -80,7 +81,7 @@ public class InstanceZone implements IUserCommandHandler {
         }
 
         if (firstMessage) {
-            player.sendPacket(SystemMessageId.THERE_IS_NO_INSTANCE_ZONE_UNDER_A_TIME_LIMIT);
+            player.tell(MessageKey.THERE_IS_NO_INSTANCE_ZONE_UNDER_A_TIME_LIMIT);
         }
 
         return true;

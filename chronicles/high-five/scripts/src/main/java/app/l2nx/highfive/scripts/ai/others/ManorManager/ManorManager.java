@@ -31,14 +31,14 @@ import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.BuyListSeed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowManorDefaultInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowProcureCropDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSellCropList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -96,7 +96,7 @@ public class ManorManager extends Script {
     public void onNpcManorBypass(OnNpcManorBypass event) {
         final Player player = event.player();
         if (CastleManorManager.getInstance().isUnderMaintenance()) {
-            player.sendPacket(SystemMessageId.THE_MANOR_SYSTEM_IS_CURRENTLY_UNDER_MAINTENANCE);
+            player.tell(MessageKey.THE_MANOR_SYSTEM_IS_CURRENTLY_UNDER_MAINTENANCE);
             return;
         }
 
@@ -107,8 +107,9 @@ public class ManorManager extends Script {
             case 1: // Seed purchase
             {
                 if (templateId != castleId) {
-                    player.sendPacket(new SystemMessage(SystemMessageId.HERE_YOU_CAN_BUY_ONLY_SEEDS_OF_S1_MANOR)
-                            .addCastleId(templateId));
+                    player.tell(MessageShown.builder(MessageKey.HERE_YOU_CAN_BUY_ONLY_SEEDS_OF_S1_MANOR)
+                            .residence(templateId)
+                            .build());
                     return;
                 }
 

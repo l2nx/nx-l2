@@ -36,7 +36,7 @@ import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
 import java.time.Duration;
@@ -161,24 +161,24 @@ class AuctioneerTest {
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("commandsWithoutASubject")
-        void onBypassFeedback_shouldTellThePlayer_whenThereIsNoHallOrSale(String command, SystemMessageId expected) {
+        void onBypassFeedback_shouldTellThePlayer_whenThereIsNoHallOrSale(String command, MessageKey expected) {
             say(command);
 
-            verify(member).sendPacket(expected);
+            verify(member).tell(expected);
         }
 
         static Stream<Arguments> commandsWithoutASubject() {
             return Stream.of(
-                    Arguments.of("auction 7 100", SystemMessageId.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL),
-                    Arguments.of("sale", SystemMessageId.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL),
-                    Arguments.of("sale2", SystemMessageId.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL),
-                    Arguments.of("cancelBid", SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
-                    Arguments.of("doCancelBid", SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
-                    Arguments.of("rebid", SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
-                    Arguments.of("cancelAuction", SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
-                    Arguments.of("bidlist", SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
-                    Arguments.of("bidlist 22", SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
-                    Arguments.of("doCancelAuction", SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR));
+                    Arguments.of("auction 7 100", MessageKey.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL),
+                    Arguments.of("sale", MessageKey.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL),
+                    Arguments.of("sale2", MessageKey.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL),
+                    Arguments.of("cancelBid", MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
+                    Arguments.of("doCancelBid", MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
+                    Arguments.of("rebid", MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
+                    Arguments.of("cancelAuction", MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
+                    Arguments.of("bidlist", MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
+                    Arguments.of("bidlist 22", MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR),
+                    Arguments.of("doCancelAuction", MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR));
         }
 
         @Test
@@ -187,7 +187,7 @@ class AuctioneerTest {
 
             say("bidlist");
 
-            verify(member).sendPacket(SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
+            verify(member).tell(MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
         }
 
         @Test

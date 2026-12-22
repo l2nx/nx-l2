@@ -21,8 +21,13 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Messages;
+import org.apache.commons.lang3.EnumUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 /**
  * Allows Game Masters to test System Messages.<br>
@@ -36,51 +41,51 @@ public class AdminMessages implements IAdminCommandHandler {
     @Override
     public boolean onCommand(String command, Player activeChar) {
         if (command.startsWith("admin_msg ")) {
-            try {
-                activeChar.sendPacket(
-                        new SystemMessage(Integer.parseInt(command.substring(10).trim())));
+            final MessageKey key = key(command.substring(10).trim());
+            if (key != null) {
+                activeChar.tell(key);
                 return true;
-            } catch (Exception e) {
-                activeChar.sendSysMessage("Command format: //msg <SYSTEM_MSG_ID>");
             }
+            activeChar.sendSysMessage("Command format: //msg <number or key of a message the server uses>");
         } else if (command.startsWith("admin_msgx ")) {
             final String[] tokens = command.split(" ");
-            if ((tokens.length <= 2) || !StringUtils.isNumeric(tokens[1])) {
+            final MessageKey key = (tokens.length <= 2) ? null : key(tokens[1]);
+            if (key == null) {
                 activeChar.sendSysMessage(
-                        "Command format: //msgx <SYSTEM_MSG_ID> [item:Id] [skill:Id] [npc:Id] [zone:x,y,x] [castle:Id] [str:'text']");
+                        "Command format: //msgx <number or key> [item:Id] [skill:Id] [npc:Id] [zone:x,y,x] [castle:Id] [str:'text']");
                 return false;
             }
 
-            final SystemMessage sm = new SystemMessage(Integer.parseInt(tokens[1]));
+            final MessageShownBuilder sm = MessageShown.builder(key);
             String val;
             int lastPos = 0;
             for (int i = 2; i < tokens.length; i++) {
                 try {
                     val = tokens[i];
                     if (val.startsWith("item:")) {
-                        sm.addItemName(Integer.parseInt(val.substring(5)));
+                        sm.item(Integer.parseInt(val.substring(5)));
                     } else if (val.startsWith("skill:")) {
-                        sm.addSkillName(Integer.parseInt(val.substring(6)));
+                        sm.skill(Integer.parseInt(val.substring(6)), 1);
                     } else if (val.startsWith("npc:")) {
-                        sm.addNpcName(Integer.parseInt(val.substring(4)));
+                        sm.npc(Integer.parseInt(val.substring(4)));
                     } else if (val.startsWith("zone:")) {
                         final int x = Integer.parseInt(val.substring(5, val.indexOf(",")));
                         final int y = Integer.parseInt(val.substring(val.indexOf(",") + 1, val.lastIndexOf(",")));
                         final int z = Integer.parseInt(val.substring(val.lastIndexOf(",") + 1, val.length()));
-                        sm.addZoneName(x, y, z);
+                        sm.place(x, y, z);
                     } else if (val.startsWith("castle:")) {
-                        sm.addCastleId(Integer.parseInt(val.substring(7)));
+                        sm.residence(Integer.parseInt(val.substring(7)));
                     } else if (val.startsWith("str:")) {
                         final int pos = command.indexOf("'", lastPos + 1);
                         lastPos = command.indexOf("'", pos + 1);
-                        sm.addString(command.substring(pos + 1, lastPos));
+                        sm.text(command.substring(pos + 1, lastPos));
                     }
                 } catch (Exception e) {
                     activeChar.sendSysMessage("Exception: " + e.getMessage());
                 }
             }
 
-            activeChar.sendPacket(sm);
+            activeChar.tell(sm.build());
         }
 
         return false;
@@ -89,5 +94,12 @@ public class AdminMessages implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    /** @return {@code null} for a message the server does not use */
+    private static MessageKey key(String text) {
+        return StringUtils.isNumeric(text)
+                ? P267Messages.key(NumberUtils.toInt(text, -1))
+                : EnumUtils.getEnum(MessageKey.class, text);
     }
 }

@@ -25,8 +25,9 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.vitality.Recommendations;
 
 public class RequestVoteNew extends ClientPacket {
@@ -47,9 +48,9 @@ public class RequestVoteNew extends ClientPacket {
         final WorldObject object = player.getTarget();
         if (!(object instanceof Player target)) {
             if (object == null) {
-                player.sendPacket(SystemMessageId.SELECT_TARGET);
+                player.tell(MessageKey.SELECT_TARGET);
             } else {
-                player.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             }
             return;
         }
@@ -59,30 +60,31 @@ public class RequestVoteNew extends ClientPacket {
         }
 
         if (target == player) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_RECOMMEND_YOURSELF);
+            player.tell(MessageKey.YOU_CANNOT_RECOMMEND_YOURSELF);
             return;
         }
 
         if (Recommendations.leftToGive(player) <= 0) {
-            player.sendPacket(SystemMessageId.YOU_ARE_OUT_OF_RECOMMENDATIONS_TRY_AGAIN_LATER);
+            player.tell(MessageKey.YOU_ARE_OUT_OF_RECOMMENDATIONS_TRY_AGAIN_LATER);
             return;
         }
 
         if (Recommendations.receivedBy(target) >= Recommendations.MAX_RECEIVED) {
-            player.sendPacket(SystemMessageId.YOUR_SELECTED_TARGET_CAN_NO_LONGER_RECEIVE_A_RECOMMENDATION);
+            player.tell(MessageKey.YOUR_SELECTED_TARGET_CAN_NO_LONGER_RECEIVE_A_RECOMMENDATION);
             return;
         }
 
         Recommendations.recommend(player, target);
 
-        SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_RECOMMENDED_C1_YOU_HAVE_S2_RECOMMENDATIONS_LEFT);
-        sm.addPcName(target);
-        sm.addInt(Recommendations.leftToGive(player));
-        player.sendPacket(sm);
+        MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.YOU_HAVE_RECOMMENDED_C1_YOU_HAVE_S2_RECOMMENDATIONS_LEFT);
+        sm.player(target.getAppearance().getVisibleName());
+        sm.number(Recommendations.leftToGive(player));
+        player.tell(sm.build());
 
-        sm = new SystemMessage(SystemMessageId.YOU_HAVE_BEEN_RECOMMENDED_BY_C1);
-        sm.addPcName(player);
-        target.sendPacket(sm);
+        sm = MessageShown.builder(MessageKey.YOU_HAVE_BEEN_RECOMMENDED_BY_C1);
+        sm.player(player.getAppearance().getVisibleName());
+        target.tell(sm.build());
 
         target.broadcastUserInfo();
 

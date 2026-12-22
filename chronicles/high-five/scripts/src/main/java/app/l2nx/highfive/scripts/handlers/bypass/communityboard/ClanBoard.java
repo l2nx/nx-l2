@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IWriteBoardHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.Arrays;
 import java.util.List;
@@ -121,8 +121,8 @@ public class ClanBoard implements IWriteBoardHandler {
         final Clan cl = ClanTable.getInstance().getClan(clanId);
         if (cl != null) {
             if (cl.getLevel() < 2) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .THERE_ARE_NO_COMMUNITIES_IN_MY_CLAN_CLAN_COMMUNITIES_ARE_ALLOWED_FOR_CLANS_WITH_SKILL_LEVELS_OF_2_AND_HIGHER);
                 onCommand("_bbsclan_clanlist", player);
             } else {
@@ -304,8 +304,8 @@ public class ClanBoard implements IWriteBoardHandler {
         final Clan cl = ClanTable.getInstance().getClan(clanId);
         if (cl != null) {
             if (cl.getLevel() < 2) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .THERE_ARE_NO_COMMUNITIES_IN_MY_CLAN_CLAN_COMMUNITIES_ARE_ALLOWED_FOR_CLANS_WITH_SKILL_LEVELS_OF_2_AND_HIGHER);
                 onCommand("_bbsclan_clanlist", player);
             } else {
@@ -374,7 +374,7 @@ public class ClanBoard implements IWriteBoardHandler {
         final Clan clan = player.getClan();
         if ((clan != null) && player.isClanLeader()) {
             clan.setNotice(arg3);
-            player.sendPacket(SystemMessageId.YOUR_CLAN_NOTICE_HAS_BEEN_SAVED);
+            player.tell(MessageKey.YOUR_CLAN_NOTICE_HAS_BEEN_SAVED);
         }
 
         return true;

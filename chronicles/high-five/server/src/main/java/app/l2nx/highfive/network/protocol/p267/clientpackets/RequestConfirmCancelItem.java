@@ -24,7 +24,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutItemResultForVariationCancel;
 
 /**
@@ -61,12 +61,12 @@ public class RequestConfirmCancelItem extends ClientPacket {
         }
 
         if (!item.isAugmented()) {
-            player.sendPacket(SystemMessageId.AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM);
+            player.tell(MessageKey.AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM);
             return;
         }
 
         if (item.isPvp() && !PlayerConfig.ALT_ALLOW_AUGMENT_PVP_ITEMS) {
-            player.sendPacket(SystemMessageId.THIS_IS_NOT_A_SUITABLE_ITEM);
+            player.tell(MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM);
             return;
         }
 

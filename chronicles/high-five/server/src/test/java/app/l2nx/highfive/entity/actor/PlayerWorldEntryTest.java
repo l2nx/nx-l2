@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.IdManager;
@@ -100,7 +101,7 @@ class PlayerWorldEntryTest {
 
             WorldLoopExtension.runInPass(() -> PlayerWorldEntry.notifyClanMembers(player));
 
-            verify(clan, never()).broadcastToOtherOnlineMembers(any(), any());
+            verify(clan, never()).broadcastToOtherOnlineMembers(any(ViewEvent.class), any());
         }
     }
 }

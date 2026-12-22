@@ -37,9 +37,8 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.movement.Movement;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
@@ -330,13 +329,6 @@ public abstract class Vehicle extends Creature {
         }
     }
 
-    public void broadcastToPassengers(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Player> receivers = ScratchBuffers.snapshot(passengers)) {
-            packet.sendToAll(receivers);
-        }
-    }
-
     public void payForRide(int itemId, int count, int oustX, int oustY, int oustZ) {
         WorldPartition.assertOwner();
         World.forEachVisibleObjectInRange(this, Player.class, 1000, player -> {
@@ -346,7 +338,7 @@ public abstract class Vehicle extends Creature {
                     if ((ticket == null)
                             || (player.getInventory().destroyItem(ItemProcessType.FEE, ticket, count, player, this)
                                     == null)) {
-                        player.sendPacket(SystemMessageId.YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET_TO_BOARD_THE_BOAT);
+                        player.tell(MessageKey.YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET_TO_BOARD_THE_BOAT);
                         player.teleToLocation(new Location(oustX, oustY, oustZ), true);
                         return;
                     }

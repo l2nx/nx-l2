@@ -924,14 +924,13 @@ public class World {
         }
     }
 
-    public static void broadcastToVisiblePlayers(WorldObject object, ServerPacket packet) {
-        WorldPartition.checkOwner();
-        sendToVisiblePlayers(object, false, packet);
-    }
-
     public static void broadcastToSelfAndVisiblePlayers(WorldObject object, ServerPacket packet) {
         WorldPartition.checkOwner();
-        sendToVisiblePlayers(object, true, packet);
+        // A send can close the session and take the player out of its region, so the recipients are collected first.
+        try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
+            walkVisible(object, Player.class, true, UNBOUNDED, players, World::addMatch);
+            packet.sendToAll(players);
+        }
     }
 
     public static <P extends ServerPacket & CrowdEvent> void broadcastToSelfAndVisiblePlayersInRange(
@@ -940,14 +939,6 @@ public class World {
         try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
             walkVisible(player, Player.class, true, range, players, World::addMatch);
             players.removeIf(viewer -> !Replication.reaches(player, packet.crowdKind(), viewer));
-            packet.sendToAll(players);
-        }
-    }
-
-    // A send can close the session and take the player out of its region, so the recipients are collected first.
-    private static void sendToVisiblePlayers(WorldObject object, boolean includeSelf, ServerPacket packet) {
-        try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
-            walkVisible(object, Player.class, includeSelf, UNBOUNDED, players, World::addMatch);
             packet.sendToAll(players);
         }
     }

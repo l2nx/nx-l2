@@ -22,7 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.L2FriendSay;
 import app.l2nx.highfive.util.PacketLimit;
 import org.slf4j.Logger;
@@ -53,7 +53,7 @@ public class RequestSendFriendMsg extends ClientPacket {
         }
 
         if (player.isChatBanned() || (GeneralConfig.JAIL_DISABLE_CHAT && player.isJailed() && !player.isGM())) {
-            player.sendPacket(SystemMessageId.CHATTING_IS_CURRENTLY_PROHIBITED);
+            player.tell(MessageKey.CHAT_PROHIBITED);
             return;
         }
 
@@ -64,7 +64,7 @@ public class RequestSendFriendMsg extends ClientPacket {
 
         final Player targetPlayer = World.getPlayer(receiver);
         if ((targetPlayer == null) || !targetPlayer.isFriend(player.getObjectId())) {
-            player.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);
+            player.tell(MessageKey.PLAYER_NOT_ONLINE);
             return;
         }
 

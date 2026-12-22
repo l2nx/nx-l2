@@ -20,6 +20,7 @@
 package app.l2nx.highfive.managers.games;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -36,16 +37,16 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoints;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameCloseUI;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameEnd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameExtendedChangePoints;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
@@ -234,7 +235,7 @@ public class BlockCheckerManager {
                 clientSetUp = new ExCubeGameExtendedChangePoints(300, bluePoints, redPoints, isRed, player, 0);
                 player.sendPacket(clientSetUp);
 
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
 
                 // Row offset of the team's X,Y pair: team 0 -> 0, team 1 -> 2.
                 final int tc = holder.getPlayerTeam(player) * 2;
@@ -437,15 +438,15 @@ public class BlockCheckerManager {
             if (redWinner) {
                 rewardAsWinner(true);
                 rewardAsLooser(false);
-                final SystemMessage msg = new SystemMessage(SystemMessageId.THE_C1_TEAM_HAS_WON);
-                msg.addString("Red Team");
-                holder.broadCastPacketToTeam(msg);
+                final MessageShownBuilder msg = MessageShown.builder(MessageKey.THE_C1_TEAM_HAS_WON);
+                msg.text("Red Team");
+                holder.tell(msg.build());
             } else if (bluePoints > redPoints) {
                 rewardAsWinner(false);
                 rewardAsLooser(true);
-                final SystemMessage msg = new SystemMessage(SystemMessageId.THE_C1_TEAM_HAS_WON);
-                msg.addString("Blue Team");
-                holder.broadCastPacketToTeam(msg);
+                final MessageShownBuilder msg = MessageShown.builder(MessageKey.THE_C1_TEAM_HAS_WON);
+                msg.text("Blue Team");
+                holder.tell(msg.build());
             } else {
                 rewardAsLooser(true);
                 rewardAsLooser(false);

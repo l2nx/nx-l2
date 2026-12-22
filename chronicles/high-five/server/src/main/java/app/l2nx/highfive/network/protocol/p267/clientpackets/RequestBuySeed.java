@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -40,7 +41,6 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -94,19 +94,19 @@ public class RequestBuySeed extends ClientPacket {
         }
 
         if (items == null) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final CastleManorManager manor = CastleManorManager.getInstance();
         if (manor.isUnderMaintenance()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final Castle castle = CastleManager.getInstance().getCastleById(manorId);
         if (castle == null) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -114,7 +114,7 @@ public class RequestBuySeed extends ClientPacket {
         if (!(manager instanceof Merchant)
                 || !manager.canInteract(player)
                 || (manager.getTemplate().getParameters().getInt("manor_id", -1) != manorId)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -129,7 +129,7 @@ public class RequestBuySeed extends ClientPacket {
                     || (sp.getAmount() < ih.getCount())
                     || (fromStock.merge(sp, ih.getCount(), Long::sum) > sp.getAmount())
                     || ((PlayerConfig.MAX_ADENA / ih.getCount()) < sp.getPrice())) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 
@@ -140,7 +140,7 @@ public class RequestBuySeed extends ClientPacket {
                         "Warning!! Character " + player.getName() + " of account " + player.getAccountName()
                                 + " tried to purchase over " + PlayerConfig.MAX_ADENA + " adena worth of goods.",
                         GeneralConfig.DEFAULT_PUNISH);
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 

@@ -24,9 +24,10 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinMPCC;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 /**
  * Format: (ch) S<br>
@@ -58,7 +59,7 @@ public class RequestExAskJoinMPCC extends ClientPacket {
             return;
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
 
         // activeChar is in a Party?
         if (player.isInParty()) {
@@ -74,10 +75,9 @@ public class RequestExAskJoinMPCC extends ClientPacket {
                     if (target.isInParty()) {
                         // targets party already in a CChannel?
                         if (target.getParty().isInCommandChannel()) {
-                            sm = new SystemMessage(
-                                    SystemMessageId.C1_S_PARTY_IS_ALREADY_A_MEMBER_OF_THE_COMMAND_CHANNEL);
-                            sm.addString(target.getName());
-                            player.sendPacket(sm);
+                            sm = MessageShown.builder(MessageKey.C1_S_PARTY_IS_ALREADY_A_MEMBER_OF_THE_COMMAND_CHANNEL);
+                            sm.text(target.getName());
+                            player.tell(sm.build());
                         } else {
                             // ready to open a new CC
                             // send request to targets Party's PartyLeader
@@ -90,18 +90,17 @@ public class RequestExAskJoinMPCC extends ClientPacket {
                 } else if (activeParty.isInCommandChannel()
                         && !activeParty.getCommandChannel().getLeader().equals(player)) {
                     // in CC, but not the CCLeader
-                    sm = new SystemMessage(
-                            SystemMessageId.YOU_DO_NOT_HAVE_AUTHORITY_TO_INVITE_SOMEONE_TO_THE_COMMAND_CHANNEL);
-                    player.sendPacket(sm);
+                    sm = MessageShown.builder(
+                            MessageKey.YOU_DO_NOT_HAVE_AUTHORITY_TO_INVITE_SOMEONE_TO_THE_COMMAND_CHANNEL);
+                    player.tell(sm.build());
                 } else {
                     // target in a party?
                     if (target.isInParty()) {
                         // targets party already in a CChannel?
                         if (target.getParty().isInCommandChannel()) {
-                            sm = new SystemMessage(
-                                    SystemMessageId.C1_S_PARTY_IS_ALREADY_A_MEMBER_OF_THE_COMMAND_CHANNEL);
-                            sm.addString(target.getName());
-                            player.sendPacket(sm);
+                            sm = MessageShown.builder(MessageKey.C1_S_PARTY_IS_ALREADY_A_MEMBER_OF_THE_COMMAND_CHANNEL);
+                            sm.text(target.getName());
+                            player.tell(sm.build());
                         } else {
                             // ready to open a new CC
                             // send request to targets Party's PartyLeader
@@ -113,7 +112,7 @@ public class RequestExAskJoinMPCC extends ClientPacket {
                     }
                 }
             } else {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_AUTHORITY_TO_INVITE_SOMEONE_TO_THE_COMMAND_CHANNEL);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_AUTHORITY_TO_INVITE_SOMEONE_TO_THE_COMMAND_CHANNEL);
             }
         }
     }
@@ -133,26 +132,26 @@ public class RequestExAskJoinMPCC extends ClientPacket {
         }
 
         if (!hasRight) {
-            requestor.sendPacket(
-                    SystemMessageId
+            requestor.tell(
+                    MessageKey
                             .COMMAND_CHANNELS_CAN_ONLY_BE_FORMED_BY_A_PARTY_LEADER_WHO_IS_ALSO_THE_LEADER_OF_A_LEVEL_5_CLAN);
             return;
         }
 
         // Get the target's party leader, and do whole actions on him.
         final Player targetLeader = target.getParty().getLeader();
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (!targetLeader.isProcessingRequest()) {
             requestor.onTransactionRequest(targetLeader, RequestKind.COMMAND_CHANNEL);
-            sm = new SystemMessage(SystemMessageId.C1_IS_INVITING_YOU_TO_A_COMMAND_CHANNEL_DO_YOU_ACCEPT);
-            sm.addString(requestor.getName());
-            targetLeader.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_INVITING_YOU_TO_A_COMMAND_CHANNEL_DO_YOU_ACCEPT);
+            sm.text(requestor.getName());
+            targetLeader.tell(sm.build());
             targetLeader.sendPacket(new ExAskJoinMPCC(requestor.getName()));
             requestor.sendMessage("You invited " + targetLeader.getName() + " to your Command Channel.");
         } else {
-            sm = new SystemMessage(SystemMessageId.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-            sm.addString(targetLeader.getName());
-            requestor.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
+            sm.text(targetLeader.getName());
+            requestor.tell(sm.build());
         }
     }
 }

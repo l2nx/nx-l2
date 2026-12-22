@@ -23,6 +23,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -51,15 +52,13 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeBookItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeItemMakeInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopItemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.recipe.WorkshopOffer;
@@ -89,7 +88,7 @@ public class RecipeManager {
             return;
         }
 
-        player.sendPacket(SystemMessageId.YOU_MAY_NOT_ALTER_YOUR_RECIPE_BOOK_WHILE_ENGAGED_IN_MANUFACTURING);
+        player.tell(MessageKey.YOU_MAY_NOT_ALTER_YOUR_RECIPE_BOOK_WHILE_ENGAGED_IN_MANUFACTURING);
     }
 
     public void requestMakeItemAbort(Player player) {
@@ -109,13 +108,13 @@ public class RecipeManager {
         if ((listed == null)
                 || (listed.price() != shownPrice)
                 || !RecipeBooks.holds(manufacturer, recipeList.getId())) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (PlayerConfig.ALT_GAME_CREATION && activeMakers.containsKey(manufacturer.getObjectId())) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .PLEASE_CLOSE_THE_SETUP_WINDOW_FOR_YOUR_PRIVATE_MANUFACTURING_STORE_OR_PRIVATE_STORE_AND_TRY_AGAIN);
             return;
         }
@@ -134,9 +133,8 @@ public class RecipeManager {
     public void requestMakeItem(Player player, int recipeListId) {
         WorldPartition.assertOwner();
         if ((player.isInCombat() && !PlayerConfig.CRAFTING_IN_COMBAT) || Duels.isInDuel(player)) {
-            player.sendPacket(
-                    SystemMessageId
-                            .WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
+            player.tell(
+                    MessageKey.WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
             return;
         }
 
@@ -155,10 +153,10 @@ public class RecipeManager {
         }
 
         if (PlayerConfig.ALT_GAME_CREATION && activeMakers.containsKey(player.getObjectId())) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S2_S1);
-            sm.addItemName(recipeList.getItemId());
-            sm.addString("You are busy creating.");
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S1);
+            sm.item(recipeList.getItemId());
+            sm.text("You are busy creating.");
+            player.tell(sm.build());
             return;
         }
 
@@ -201,37 +199,37 @@ public class RecipeManager {
             skillLevel = player.getSkillLevel(skillId);
             skill = player.getKnownSkill(skillId);
             if (player.isAlikeDead()) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 abort();
                 return;
             }
 
             if (target.isAlikeDead()) {
-                target.sendPacket(ActionFailed.STATIC_PACKET);
+                target.tell(ActionCancelled.INSTANCE);
                 abort();
                 return;
             }
 
             if (Exchanges.isBusy(target)) {
-                target.sendPacket(ActionFailed.STATIC_PACKET);
+                target.tell(ActionCancelled.INSTANCE);
                 abort();
                 return;
             }
 
             if (Exchanges.isBusy(player)) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 abort();
                 return;
             }
 
             if (recipeList.getRecipes().length == 0) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 abort();
                 return;
             }
 
             if (recipeList.getLevel() > skillLevel) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 abort();
                 return;
             }
@@ -239,7 +237,7 @@ public class RecipeManager {
             if (player != target) {
                 price = Workshops.offerOf(player, recipeList.getId()).price();
                 if (target.getAdena() < price) {
-                    target.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                    target.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                     abort();
                     return;
                 }
@@ -364,19 +362,19 @@ public class RecipeManager {
                 tellCreated(product);
             } else {
                 if (target != player) {
-                    SystemMessage msg = new SystemMessage(
-                            SystemMessageId.YOUR_ATTEMPT_TO_CREATE_S2_FOR_C1_AT_THE_PRICE_OF_S3_ADENA_HAS_FAILED);
-                    msg.addString(target.getName());
-                    msg.addItemName(recipeList.getItemId());
-                    msg.addLong(price);
-                    player.sendPacket(msg);
-                    msg = new SystemMessage(SystemMessageId.C1_HAS_FAILED_TO_CREATE_S2_AT_THE_PRICE_OF_S3_ADENA);
-                    msg.addString(player.getName());
-                    msg.addItemName(recipeList.getItemId());
-                    msg.addLong(price);
-                    target.sendPacket(msg);
+                    MessageShownBuilder msg = MessageShown.builder(
+                            MessageKey.YOUR_ATTEMPT_TO_CREATE_S2_FOR_C1_AT_THE_PRICE_OF_S3_ADENA_HAS_FAILED);
+                    msg.text(target.getName());
+                    msg.item(recipeList.getItemId());
+                    msg.number(price);
+                    player.tell(msg.build());
+                    msg = MessageShown.builder(MessageKey.C1_HAS_FAILED_TO_CREATE_S2_AT_THE_PRICE_OF_S3_ADENA);
+                    msg.text(player.getName());
+                    msg.item(recipeList.getItemId());
+                    msg.number(price);
+                    target.tell(msg.build());
                 } else {
-                    target.sendPacket(SystemMessageId.YOU_FAILED_AT_MIXING_THE_ITEM);
+                    target.tell(MessageKey.YOU_FAILED_AT_MIXING_THE_ITEM);
                 }
             }
 
@@ -418,10 +416,10 @@ public class RecipeManager {
 
                 grabItems -= count;
                 if (target == player) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.EQUIPPED_S1_S2);
-                    sm.addLong(count);
-                    sm.addItemName(item.getItemId());
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.EQUIPPED_S1_S2);
+                    sm.number(count);
+                    sm.item(item.getItemId());
+                    player.tell(sm.build());
                 } else {
                     target.sendMessage(
                             "Manufacturer " + player.getName() + " used " + count + " " + item.getItemName());
@@ -458,7 +456,7 @@ public class RecipeManager {
                             player.sendPacket(new SetupGauge(player.getObjectId(), 0, delay));
                             WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
                         } else {
-                            target.sendPacket(SystemMessageId.NOT_ENOUGH_HP);
+                            target.tell(MessageKey.NOT_ENOUGH_HP);
                             abort();
                         }
 
@@ -472,7 +470,7 @@ public class RecipeManager {
                             player.sendPacket(new SetupGauge(player.getObjectId(), 0, delay));
                             WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
                         } else {
-                            target.sendPacket(SystemMessageId.NOT_ENOUGH_MP);
+                            target.tell(MessageKey.NOT_ENOUGH_MP);
                             abort();
                         }
 
@@ -501,11 +499,11 @@ public class RecipeManager {
                 if (recipe.quantity() > 0) {
                     final long missing = inv.planTake(recipe.itemId(), recipe.quantity(), false, plan);
                     if (missing > 0) {
-                        final SystemMessage sm =
-                                new SystemMessage(SystemMessageId.YOU_ARE_MISSING_S2_S1_REQUIRED_TO_CREATE_THAT);
-                        sm.addItemName(recipe.itemId());
-                        sm.addLong(missing);
-                        target.sendPacket(sm);
+                        final MessageShownBuilder sm =
+                                MessageShown.builder(MessageKey.YOU_ARE_MISSING_S2_S1_REQUIRED_TO_CREATE_THAT);
+                        sm.item(recipe.itemId());
+                        sm.number(missing);
+                        target.tell(sm.build());
 
                         abort();
                         return null;
@@ -580,35 +578,35 @@ public class RecipeManager {
         private void tellCreated(ItemHolder product) {
             final int itemId = product.getId();
             final int itemCount = (int) product.getCount();
-            SystemMessage sm = null;
+            MessageShownBuilder sm = null;
             if (target != player) {
                 if (itemCount == 1) {
-                    sm = new SystemMessage(
-                            SystemMessageId.S2_HAS_BEEN_CREATED_FOR_C1_AFTER_THE_PAYMENT_OF_S3_ADENA_WAS_RECEIVED);
-                    sm.addString(target.getName());
-                    sm.addItemName(itemId);
-                    sm.addLong(price);
-                    player.sendPacket(sm);
+                    sm = MessageShown.builder(
+                            MessageKey.S2_HAS_BEEN_CREATED_FOR_C1_AFTER_THE_PAYMENT_OF_S3_ADENA_WAS_RECEIVED);
+                    sm.text(target.getName());
+                    sm.item(itemId);
+                    sm.number(price);
+                    player.tell(sm.build());
 
-                    sm = new SystemMessage(SystemMessageId.C1_CREATED_S2_AFTER_RECEIVING_S3_ADENA);
-                    sm.addString(player.getName());
-                    sm.addItemName(itemId);
-                    sm.addLong(price);
-                    target.sendPacket(sm);
+                    sm = MessageShown.builder(MessageKey.C1_CREATED_S2_AFTER_RECEIVING_S3_ADENA);
+                    sm.text(player.getName());
+                    sm.item(itemId);
+                    sm.number(price);
+                    target.tell(sm.build());
                 } else {
-                    sm = new SystemMessage(SystemMessageId.S2_S3_HAVE_BEEN_CREATED_FOR_C1_AT_THE_PRICE_OF_S4_ADENA);
-                    sm.addString(target.getName());
-                    sm.addInt(itemCount);
-                    sm.addItemName(itemId);
-                    sm.addLong(price);
-                    player.sendPacket(sm);
+                    sm = MessageShown.builder(MessageKey.S2_S3_HAVE_BEEN_CREATED_FOR_C1_AT_THE_PRICE_OF_S4_ADENA);
+                    sm.text(target.getName());
+                    sm.number(itemCount);
+                    sm.item(itemId);
+                    sm.number(price);
+                    player.tell(sm.build());
 
-                    sm = new SystemMessage(SystemMessageId.C1_CREATED_S2_S3_AT_THE_PRICE_OF_S4_ADENA);
-                    sm.addString(player.getName());
-                    sm.addInt(itemCount);
-                    sm.addItemName(itemId);
-                    sm.addLong(price);
-                    target.sendPacket(sm);
+                    sm = MessageShown.builder(MessageKey.C1_CREATED_S2_S3_AT_THE_PRICE_OF_S4_ADENA);
+                    sm.text(player.getName());
+                    sm.number(itemCount);
+                    sm.item(itemId);
+                    sm.number(price);
+                    target.tell(sm.build());
                 }
             }
 

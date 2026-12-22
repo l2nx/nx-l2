@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.handlers.items;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Item skills not allowed on Olympiad.
@@ -35,7 +35,7 @@ public class ItemSkills extends ItemSkillsTemplate {
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         final Player player = playable.asPlayer();
         if ((player != null) && player.isInOlympiadMode()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
+            player.tell(MessageKey.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
             return false;
         }
 

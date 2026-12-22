@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.FishingRodsData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -33,8 +34,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.fishing.FishingRod;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -73,8 +73,8 @@ public class Reeling extends AbstractEffect {
         final Player player = effector.asPlayer();
         if (!Angling.hasHookedFish(player)) {
             // Reeling skill is available only while fishing
-            player.sendPacket(SystemMessageId.YOU_MAY_ONLY_USE_THE_REELING_SKILL_WHILE_YOU_ARE_FISHING);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.YOU_MAY_ONLY_USE_THE_REELING_SKILL_WHILE_YOU_ARE_FISHING);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -100,8 +100,8 @@ public class Reeling extends AbstractEffect {
         // Penalty 5% less damage dealt
         if (player.getSkillLevel(1315) < (skill.getLevel() - 2)) // 1315 - Fish Expertise
         {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .DUE_TO_YOUR_REELING_AND_OR_PUMPING_SKILL_BEING_THREE_OR_MORE_LEVELS_HIGHER_THAN_YOUR_FISHING_SKILL_A_50_DAMAGE_PENALTY_WILL_BE_APPLIED);
             pen = (int) (dmg * 0.05);
             dmg -= pen;

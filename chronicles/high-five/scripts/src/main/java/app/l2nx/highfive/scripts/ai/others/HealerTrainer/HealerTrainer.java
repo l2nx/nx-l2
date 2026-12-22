@@ -30,7 +30,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -105,7 +105,7 @@ public class HealerTrainer extends Script {
                     NpcServices.open(player, NpcService.TRANSFER_SKILLS, npc);
                     player.sendPacket(asl);
                 } else {
-                    player.sendPacket(SystemMessageId.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
+                    player.tell(MessageKey.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
                 }
                 break;
             }
@@ -121,8 +121,7 @@ public class HealerTrainer extends Script {
                 }
 
                 if (player.getAdena() < PlayerConfig.FEE_DELETE_TRANSFER_SKILLS) {
-                    player.sendPacket(
-                            SystemMessageId.YOU_CANNOT_RESET_THE_SKILL_LINK_BECAUSE_THERE_IS_NOT_ENOUGH_ADENA);
+                    player.tell(MessageKey.YOU_CANNOT_RESET_THE_SKILL_LINK_BECAUSE_THERE_IS_NOT_ENOUGH_ADENA);
                     break;
                 }
 

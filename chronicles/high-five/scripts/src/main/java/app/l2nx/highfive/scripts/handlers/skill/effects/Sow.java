@@ -28,8 +28,9 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -67,19 +68,19 @@ public class Sow extends AbstractEffect {
             return;
         }
 
-        final SystemMessage sm;
+        final MessageShownBuilder sm;
         if (calcSuccess(player, target, seed)) {
             player.sendPacket(QuestSound.ITEMSOUND_QUEST_ITEMGET.getPacket());
             target.setSeeded(player);
-            sm = new SystemMessage(SystemMessageId.THE_SEED_WAS_SUCCESSFULLY_SOWN);
+            sm = MessageShown.builder(MessageKey.THE_SEED_WAS_SUCCESSFULLY_SOWN);
         } else {
-            sm = new SystemMessage(SystemMessageId.THE_SEED_WAS_NOT_SOWN);
+            sm = MessageShown.builder(MessageKey.THE_SEED_WAS_NOT_SOWN);
         }
 
         if (player.isInParty()) {
-            player.getParty().broadcastPacket(sm);
+            player.getParty().tell(sm.build());
         } else {
-            player.sendPacket(sm);
+            player.tell(sm.build());
         }
 
         // TODO: Mob should not aggro on player, this way doesn't work really nice

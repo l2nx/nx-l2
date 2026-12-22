@@ -43,7 +43,7 @@ import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.mechanics.siege.manor.ManorMode;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleManorProcurementRepository;
 import app.l2nx.highfive.repository.residence.CastleManorProductionRepository;
@@ -306,7 +306,7 @@ public class CastleManorManager implements IXmlReader {
                     if (owner != null) {
                         final ClanMember clanLeader = owner.getLeader();
                         if ((clanLeader != null) && clanLeader.isOnline()) {
-                            clanLeader.getPlayer().sendPacket(SystemMessageId.THE_MANOR_INFORMATION_HAS_BEEN_UPDATED);
+                            clanLeader.getPlayer().tell(MessageKey.THE_MANOR_INFORMATION_HAS_BEEN_UPDATED);
                         }
                     }
                 }
@@ -474,9 +474,7 @@ public class CastleManorManager implements IXmlReader {
         if ((clanLeader != null) && clanLeader.isOnline()) {
             clanLeader
                     .getPlayer()
-                    .sendPacket(
-                            SystemMessageId
-                                    .YOU_DO_NOT_HAVE_ENOUGH_FUNDS_IN_THE_CLAN_WAREHOUSE_FOR_THE_MANOR_TO_OPERATE);
+                    .tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_FUNDS_IN_THE_CLAN_WAREHOUSE_FOR_THE_MANOR_TO_OPERATE);
         }
     }
 

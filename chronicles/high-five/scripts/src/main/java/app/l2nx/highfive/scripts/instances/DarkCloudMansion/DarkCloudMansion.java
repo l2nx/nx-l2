@@ -34,9 +34,10 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -198,17 +199,17 @@ public class DarkCloudMansion extends InstanceScript {
     protected boolean checkConditions(Player player) {
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         if (party.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
         if (party.getMemberCount() > 2) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
 
@@ -216,19 +217,18 @@ public class DarkCloudMansion extends InstanceScript {
             party.collectMembers(members);
             for (Player partyMember : members) {
                 if (partyMember.getLevel() < 78) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.addPcName(partyMember);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    player.tell(sm.build());
                     return false;
                 }
 
                 if (!partyMember.isInsideRadius3D(player, 1000)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.addPcName(partyMember);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    player.tell(sm.build());
                     return false;
                 }
             }

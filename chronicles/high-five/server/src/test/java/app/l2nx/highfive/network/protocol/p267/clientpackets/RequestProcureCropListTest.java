@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
@@ -25,7 +26,6 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -168,7 +168,7 @@ class RequestProcureCropListTest {
         void run_shouldAnswerActionFailed_whenAnAmountIsNegative() {
             WorldLoopExtension.runInPass(() -> sell(line(crops(), MANOR_ID, -1)));
 
-            verify(player).sendPacket(ActionFailed.STATIC_PACKET);
+            verify(player).tell(ActionCancelled.INSTANCE);
         }
     }
 

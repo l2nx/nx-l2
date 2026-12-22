@@ -24,7 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.RecipeManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 public class RequestRecipeBookOpen extends ClientPacket {
     private boolean dwarvenCraft;
@@ -42,7 +42,7 @@ public class RequestRecipeBookOpen extends ClientPacket {
         }
 
         if (player.isCastingNow() || player.isCastingSimultaneouslyNow()) {
-            player.sendPacket(SystemMessageId.YOUR_RECIPE_BOOK_MAY_NOT_BE_ACCESSED_WHILE_USING_A_SKILL);
+            player.tell(MessageKey.YOUR_RECIPE_BOOK_MAY_NOT_BE_ACCESSED_WHILE_USING_A_SKILL);
             return;
         }
 

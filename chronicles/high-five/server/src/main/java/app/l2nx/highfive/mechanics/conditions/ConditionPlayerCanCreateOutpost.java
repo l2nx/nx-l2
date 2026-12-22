@@ -30,7 +30,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Player Can Create Outpost condition implementation.
@@ -71,13 +71,13 @@ public class ConditionPlayerCanCreateOutpost extends Condition {
             player.sendMessage("You must be a clan leader to construct an outpost or flag.");
             canCreateOutpost = false;
         } else if (TerritoryWarManager.getInstance().getHQForClan(clan) != null) {
-            player.sendPacket(SystemMessageId.AN_OUTPOST_OR_HEADQUARTERS_CANNOT_BE_BUILT_BECAUSE_ONE_ALREADY_EXISTS);
+            player.tell(MessageKey.AN_OUTPOST_OR_HEADQUARTERS_CANNOT_BE_BUILT_BECAUSE_ONE_ALREADY_EXISTS);
             canCreateOutpost = false;
         } else if (TerritoryWarManager.getInstance().getFlagForClan(clan) != null) {
-            player.sendPacket(SystemMessageId.A_FLAG_IS_ALREADY_BEING_DISPLAYED_ANOTHER_FLAG_CANNOT_BE_DISPLAYED);
+            player.tell(MessageKey.A_FLAG_IS_ALREADY_BEING_DISPLAYED_ANOTHER_FLAG_CANNOT_BE_DISPLAYED);
             canCreateOutpost = false;
         } else if (!player.isInsideZone(ZoneId.HQ)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_SET_UP_A_BASE_HERE);
+            player.tell(MessageKey.YOU_CANNOT_SET_UP_A_BASE_HERE);
             canCreateOutpost = false;
         }
 

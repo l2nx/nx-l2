@@ -37,9 +37,10 @@ import app.l2nx.highfive.mechanics.html.PageResult;
 import app.l2nx.highfive.mechanics.html.styles.ButtonsStyle;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -159,7 +160,7 @@ public class AdminSkill implements IAdminCommandHandler {
         } else if (command.equals("admin_remove_all_skills")) {
             final WorldObject target = activeChar.getTarget();
             if ((target == null) || !target.isPlayer()) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return false;
             }
 
@@ -201,7 +202,7 @@ public class AdminSkill implements IAdminCommandHandler {
     private void adminGiveAllSkills(Player activeChar, boolean includeByFs, boolean includeRequiredItems) {
         final WorldObject target = activeChar.getTarget();
         if ((target == null) || !target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
@@ -221,21 +222,21 @@ public class AdminSkill implements IAdminCommandHandler {
     private void adminGiveClanSkills(Player activeChar, boolean includeSquad) {
         final WorldObject target = activeChar.getTarget();
         if ((target == null) || !target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
         final Player player = target.asPlayer();
         final Clan clan = player.getClan();
         if (clan == null) {
-            activeChar.sendPacket(SystemMessageId.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
+            activeChar.tell(MessageKey.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
             return;
         }
 
         if (!player.isClanLeader()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_IS_NOT_A_CLAN_LEADER);
-            sm.addString(player.getName());
-            activeChar.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_NOT_A_CLAN_LEADER);
+            sm.text(player.getName());
+            activeChar.tell(sm.build());
         }
 
         final Map<Integer, SkillLearn> skills = SkillTreeData.getInstance().getMaxPledgeSkills(clan, includeSquad);
@@ -261,7 +262,7 @@ public class AdminSkill implements IAdminCommandHandler {
     private void removeSkillsPage(Player activeChar, int pageValue) {
         final WorldObject target = activeChar.getTarget();
         if ((target == null) || !target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            activeChar.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return;
         }
 
@@ -485,7 +486,7 @@ public class AdminSkill implements IAdminCommandHandler {
     private void showMainPage(Player activeChar) {
         final WorldObject target = activeChar.getTarget();
         if ((target == null) || !target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
@@ -503,13 +504,13 @@ public class AdminSkill implements IAdminCommandHandler {
     private void adminGetSkills(Player activeChar) {
         final WorldObject target = activeChar.getTarget();
         if ((target == null) || !target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
         final Player player = target.asPlayer();
         if (player.getName().equals(activeChar.getName())) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_USE_THIS_ON_YOURSELF);
+            player.tell(MessageKey.YOU_CANNOT_USE_THIS_ON_YOURSELF);
         } else {
             final Skill[] skills = player.getAllSkills().toArray(new Skill[0]);
             adminSkills = activeChar.getAllSkills().toArray(new Skill[0]);
@@ -531,7 +532,7 @@ public class AdminSkill implements IAdminCommandHandler {
     private void adminResetSkills(Player activeChar) {
         final WorldObject target = activeChar.getTarget();
         if ((target == null) || !target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
@@ -569,7 +570,7 @@ public class AdminSkill implements IAdminCommandHandler {
     private void adminAddSkill(Player activeChar, String value) {
         final WorldObject target = activeChar.getTarget();
         if ((target == null) || !target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             showMainPage(activeChar);
             return;
         }
@@ -612,7 +613,7 @@ public class AdminSkill implements IAdminCommandHandler {
     private void adminRemoveSkill(Player activeChar, int idval) {
         final WorldObject target = activeChar.getTarget();
         if ((target == null) || !target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
@@ -636,16 +637,16 @@ public class AdminSkill implements IAdminCommandHandler {
     private void adminAddClanSkill(Player activeChar, int id, int level) {
         final WorldObject target = activeChar.getTarget();
         if ((target == null) || !target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             showMainPage(activeChar);
             return;
         }
 
         final Player player = target.asPlayer();
         if (!player.isClanLeader()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_IS_NOT_A_CLAN_LEADER);
-            sm.addString(player.getName());
-            activeChar.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_NOT_A_CLAN_LEADER);
+            sm.text(player.getName());
+            activeChar.tell(sm.build());
             showMainPage(activeChar);
             return;
         }
@@ -663,11 +664,11 @@ public class AdminSkill implements IAdminCommandHandler {
         }
 
         final String skillname = skill.getName();
-        final SystemMessage sm = new SystemMessage(SystemMessageId.THE_CLAN_SKILL_S1_HAS_BEEN_ADDED);
-        sm.addSkillName(skill);
-        player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_CLAN_SKILL_S1_HAS_BEEN_ADDED);
+        sm.skill(skill.getId(), skill.getLevel());
+        player.tell(sm.build());
         final Clan clan = player.getClan();
-        clan.broadcastToOnlineMembers(sm);
+        clan.broadcastToOnlineMembers(sm.build());
         clan.addNewSkill(skill);
         activeChar.sendSysMessage("You gave the Clan Skill: " + skillname + " to the clan " + clan.getName() + ".");
         clan.broadcastToOnlineMembers(new PledgeSkillList(clan));

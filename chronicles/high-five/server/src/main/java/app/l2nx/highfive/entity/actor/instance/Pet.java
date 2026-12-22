@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.actor.instance;
 import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -67,12 +68,12 @@ import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.movement.view.MovementStopped;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
@@ -205,20 +206,20 @@ public class Pet extends Summon {
                                                     - ClockBridge.random().nextInt(1, 7)));
                         }
 
-                        sendPacket(SystemMessageId.STARVING_GRUMPY_AND_FED_UP_YOUR_PET_HAS_LEFT);
+                        tell(MessageKey.STARVING_GRUMPY_AND_FED_UP_YOUR_PET_HAS_LEFT);
                         unSummon(getOwner());
                         stopFeed();
                         return;
                     }
 
-                    sendPacket(SystemMessageId.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
+                    tell(MessageKey.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
                     return;
                 }
 
                 final Set<Integer> foodIds = getPetData().getFood();
                 if (foodIds.isEmpty()) {
                     if (isHungry()) {
-                        sendPacket(SystemMessageId.YOUR_PET_IS_VERY_HUNGRY_PLEASE_BE_CAREFUL);
+                        tell(MessageKey.YOUR_PET_IS_VERY_HUNGRY_PLEASE_BE_CAREFUL);
                     }
                     return;
                 }
@@ -234,17 +235,16 @@ public class Pet extends Summon {
                 if ((food != null) && isHungry()) {
                     final IItemHandler handler = ItemHandler.getInstance().getHandler(food.getEtcItem());
                     if (handler != null) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_PET_WAS_HUNGRY_SO_IT_ATE_S1);
-                        sm.addItemName(food.getId());
-                        sendPacket(sm);
+                        final MessageShownBuilder sm =
+                                MessageShown.builder(MessageKey.YOUR_PET_WAS_HUNGRY_SO_IT_ATE_S1);
+                        sm.item(food.getId());
+                        tell(sm.build());
                         handler.onItemUse(Pet.this, food, false);
                     }
                 }
 
                 if (isUncontrollable()) {
-                    sendPacket(
-                            SystemMessageId
-                                    .YOUR_PET_IS_STARVING_AND_WILL_NOT_OBEY_UNTIL_IT_GETS_IT_S_FOOD_FEED_YOUR_PET);
+                    tell(MessageKey.YOUR_PET_IS_STARVING_AND_WILL_NOT_OBEY_UNTIL_IT_GETS_IT_S_FOOD_FEED_YOUR_PET);
                 }
             } catch (Exception e) {
                 log.error("Pet [ObjectId: {}] a feed task error has occurred", getObjectId(), e);
@@ -350,7 +350,7 @@ public class Pet extends Summon {
         final Item item = inventory.destroyItem(process, objectId, count, getOwner(), reference);
         if (item == null) {
             if (sendMessage) {
-                sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                tell(MessageKey.INCORRECT_ITEM_COUNT);
             }
 
             return false;
@@ -361,14 +361,14 @@ public class Pet extends Summon {
         sendPacket(petIU);
 
         if (sendMessage) {
-            final SystemMessage sm;
+            final MessageShownBuilder sm;
             if (count > 1) {
-                sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                sm.addItemName(item.getId());
-                sm.addLong(count);
+                sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+                sm.item(item.getId());
+                sm.number(count);
             } else {
-                sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                sm.addItemName(item.getId());
+                sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                sm.item(item.getId());
             }
         }
 
@@ -382,7 +382,7 @@ public class Pet extends Summon {
         final Item item = inventory.destroyItemByItemId(process, itemId, count, getOwner(), reference);
         if (item == null) {
             if (sendMessage) {
-                sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                tell(MessageKey.INCORRECT_ITEM_COUNT);
             }
 
             return false;
@@ -393,17 +393,17 @@ public class Pet extends Summon {
         sendPacket(petIU);
 
         if (sendMessage) {
-            final SystemMessage sm;
+            final MessageShownBuilder sm;
             if (count > 1) {
-                sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                sm.addItemName(item.getId());
-                sm.addLong(count);
+                sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+                sm.item(item.getId());
+                sm.number(count);
             } else {
-                sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                sm.addItemName(item.getId());
+                sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                sm.item(item.getId());
             }
 
-            sendPacket(sm);
+            tell(sm.build());
         }
 
         return true;
@@ -436,16 +436,16 @@ public class Pet extends Summon {
         Replication.emit(this, MovementStopped.of(this));
         if (!object.isItem()) {
             log.warn("{} trying to pickup wrong target.{}", this, object);
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final Item target = (Item) object;
 
         if (CursedWeaponsManager.getInstance().isCursed(target.getId())) {
-            final SystemMessage smsg = new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-            smsg.addItemName(target.getId());
-            sendPacket(smsg);
+            final MessageShownBuilder smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
+            smsg.item(target.getId());
+            tell(smsg.build());
             return;
         }
 
@@ -454,25 +454,25 @@ public class Pet extends Summon {
         }
 
         final boolean follow = getFollowStatus();
-        SystemMessage smsg = null;
+        MessageShownBuilder smsg = null;
         if (!target.isSpawned()) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!target.getDropProtection().tryPickUp(this)) {
-            sendPacket(ActionFailed.STATIC_PACKET);
-            smsg = new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-            smsg.addItemName(target);
-            sendPacket(smsg);
+            tell(ActionCancelled.INSTANCE);
+            smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
+            smsg.item(target.getId());
+            tell(smsg.build());
             return;
         }
 
         if (((isInParty() && (getParty().getDistributionType() == PartyDistributionType.FINDERS_KEEPERS))
                         || !isInParty())
                 && !inventory.validateCapacity(target)) {
-            sendPacket(ActionFailed.STATIC_PACKET);
-            sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
+            tell(ActionCancelled.INSTANCE);
+            tell(MessageKey.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
             return;
         }
 
@@ -480,19 +480,19 @@ public class Pet extends Summon {
                 && (target.getOwnerId() != getOwner().getObjectId())
                 && !getOwner().isInLooterParty(target.getOwnerId())) {
             if (target.getId() == Inventory.ADENA_ID) {
-                smsg = new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA);
-                smsg.addLong(target.getCount());
+                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA);
+                smsg.number(target.getCount());
             } else if (target.getCount() > 1) {
-                smsg = new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S);
-                smsg.addItemName(target);
-                smsg.addLong(target.getCount());
+                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S);
+                smsg.item(target.getId());
+                smsg.number(target.getCount());
             } else {
-                smsg = new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-                smsg.addItemName(target);
+                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
+                smsg.item(target.getId());
             }
 
-            sendPacket(ActionFailed.STATIC_PACKET);
-            sendPacket(smsg);
+            tell(ActionCancelled.INSTANCE);
+            tell(smsg.build());
             return;
         }
 
@@ -516,23 +516,23 @@ public class Pet extends Summon {
             broadcastStatusUpdate();
         } else {
             if (target.getId() == Inventory.ADENA_ID) {
-                smsg = new SystemMessage(SystemMessageId.YOUR_PET_PICKED_UP_S1_ADENA);
-                smsg.addLong(target.getCount());
-                sendPacket(smsg);
+                smsg = MessageShown.builder(MessageKey.YOUR_PET_PICKED_UP_S1_ADENA);
+                smsg.number(target.getCount());
+                tell(smsg.build());
             } else if (target.isEnchanted()) {
-                smsg = new SystemMessage(SystemMessageId.YOUR_PET_PICKED_UP_S1_S2);
-                smsg.addInt(target.getEnchantLevel());
-                smsg.addItemName(target);
-                sendPacket(smsg);
+                smsg = MessageShown.builder(MessageKey.YOUR_PET_PICKED_UP_S1_S2);
+                smsg.number(target.getEnchantLevel());
+                smsg.item(target.getId());
+                tell(smsg.build());
             } else if (target.getCount() > 1) {
-                smsg = new SystemMessage(SystemMessageId.YOUR_PET_PICKED_UP_S2_S1_S);
-                smsg.addLong(target.getCount());
-                smsg.addItemName(target);
-                sendPacket(smsg);
+                smsg = MessageShown.builder(MessageKey.YOUR_PET_PICKED_UP_S2_S1_S);
+                smsg.number(target.getCount());
+                smsg.item(target.getId());
+                tell(smsg.build());
             } else {
-                smsg = new SystemMessage(SystemMessageId.YOUR_PET_PICKED_UP_S1);
-                smsg.addItemName(target);
-                sendPacket(smsg);
+                smsg = MessageShown.builder(MessageKey.YOUR_PET_PICKED_UP_S1);
+                smsg.item(target.getId());
+                tell(smsg.build());
             }
 
             if (getOwner().isInParty()
@@ -593,8 +593,8 @@ public class Pet extends Summon {
         }
 
         stopFeed();
-        sendPacket(
-                SystemMessageId
+        tell(
+                MessageKey
                         .THE_PET_HAS_BEEN_KILLED_IF_YOU_DON_T_RESURRECT_IT_WITHIN_24_HOURS_THE_PET_S_BODY_WILL_DISAPPEAR_ALONG_WITH_ALL_THE_PET_S_ITEMS);
         DecayTaskManager.getInstance().add(this);
 
@@ -658,9 +658,9 @@ public class Pet extends Summon {
                 removedItem =
                         owner.getInventory().destroyItem(ItemProcessType.DESTROY, controlObjectId, 1, getOwner(), this);
                 if (removedItem != null) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                    sm.addItemName(removedItem);
-                    owner.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                    sm.item(removedItem.getId());
+                    owner.tell(sm.build());
                 }
             }
 

@@ -29,7 +29,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.scripts.quests.Q00195_SevenSignsSecretRitualOfThePriests.Q00195_SevenSignsSecretRitualOfThePriests;
@@ -84,8 +84,7 @@ public class SSQSanctumOfTheLordsOfDawn extends InstanceScript {
                 final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
                 if (world != null) {
                     world.spawnGroup("high_priest_of_dawn");
-                    player.sendPacket(
-                            SystemMessageId.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
+                    player.tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
                 }
                 break;
             }
@@ -191,14 +190,10 @@ public class SSQSanctumOfTheLordsOfDawn extends InstanceScript {
                         final int doorst = world.getParameters().getInt("doorst", 0);
                         if (doorst == 0) {
                             world.openDoor(DOOR_ONE);
-                            talker.sendPacket(
-                                    SystemMessageId
-                                            .BY_USING_THE_INVISIBLE_SKILL_SNEAK_INTO_THE_DAWN_S_DOCUMENT_STORAGE);
-                            talker.sendPacket(
-                                    SystemMessageId
-                                            .MALE_GUARDS_CAN_DETECT_THE_CONCEALMENT_BUT_THE_FEMALE_GUARDS_CANNOT);
-                            talker.sendPacket(
-                                    SystemMessageId
+                            talker.tell(MessageKey.BY_USING_THE_INVISIBLE_SKILL_SNEAK_INTO_THE_DAWN_S_DOCUMENT_STORAGE);
+                            talker.tell(MessageKey.MALE_GUARDS_CAN_DETECT_THE_CONCEALMENT_BUT_THE_FEMALE_GUARDS_CANNOT);
+                            talker.tell(
+                                    MessageKey
                                             .FEMALE_GUARDS_NOTICE_THE_DISGUISES_FROM_FAR_AWAY_BETTER_THAN_THE_MALE_GUARDS_DO_SO_BEWARE);
                             world.setParameter("doorst", doorst + 1);
                             npc.decayMe();

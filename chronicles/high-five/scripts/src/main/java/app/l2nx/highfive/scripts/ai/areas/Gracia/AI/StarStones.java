@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.List;
 
 /**
@@ -77,7 +77,7 @@ public class StarStones extends Script {
             }
 
             if (getRandom(100) < 33) {
-                caster.sendPacket(SystemMessageId.YOUR_COLLECTION_HAS_SUCCEEDED);
+                caster.tell(MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED);
                 caster.addItem(
                         ItemProcessType.REWARD,
                         itemId,
@@ -87,10 +87,10 @@ public class StarStones extends Script {
             } else if (((skill.getLevel() == 1) && (getRandom(100) < 15))
                     || ((skill.getLevel() == 2) && (getRandom(100) < 50))
                     || ((skill.getLevel() == 3) && (getRandom(100) < 75))) {
-                caster.sendPacket(SystemMessageId.YOUR_COLLECTION_HAS_SUCCEEDED);
+                caster.tell(MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED);
                 caster.addItem(ItemProcessType.REWARD, itemId, getRandom(1, COLLECTION_RATE), null, true);
             } else {
-                caster.sendPacket(SystemMessageId.THE_COLLECTION_HAS_FAILED);
+                caster.tell(MessageKey.THE_COLLECTION_HAS_FAILED);
             }
 
             npc.deleteMe();

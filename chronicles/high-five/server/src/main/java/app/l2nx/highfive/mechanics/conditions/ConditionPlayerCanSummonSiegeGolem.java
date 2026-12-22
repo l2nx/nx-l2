@@ -28,7 +28,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Player Can Summon Siege Golem implementation.
@@ -58,16 +58,16 @@ public class ConditionPlayerCanSummonSiegeGolem extends Condition {
         }
 
         if (((fort != null) && (fort.getResidenceId() == 0)) || ((castle != null) && (castle.getResidenceId() == 0))) {
-            player.sendPacket(SystemMessageId.INVALID_TARGET);
+            player.tell(MessageKey.INVALID_TARGET);
             canSummonSiegeGolem = false;
         } else if (((castle != null) && !castle.getSiege().isInProgress())
                 || ((fort != null) && !fort.getSiege().isInProgress())) {
-            player.sendPacket(SystemMessageId.INVALID_TARGET);
+            player.tell(MessageKey.INVALID_TARGET);
             canSummonSiegeGolem = false;
         } else if ((player.getClanId() != 0)
                 && (((castle != null) && (castle.getSiege().getAttackerClan(player.getClanId()) == null))
                         || ((fort != null) && (fort.getSiege().getAttackerClan(player.getClanId()) == null)))) {
-            player.sendPacket(SystemMessageId.INVALID_TARGET);
+            player.tell(MessageKey.INVALID_TARGET);
             canSummonSiegeGolem = false;
         } else if ((SevenSigns.getInstance().checkSummonConditions(player))) {
             canSummonSiegeGolem = false;

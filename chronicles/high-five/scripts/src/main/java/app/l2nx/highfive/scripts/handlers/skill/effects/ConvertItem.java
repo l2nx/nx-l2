@@ -30,8 +30,9 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Collection;
 
@@ -95,17 +96,17 @@ public class ConvertItem extends AbstractEffect {
                 continue;
             }
 
-            final SystemMessage sm;
+            final MessageShownBuilder sm;
             if (item.isEnchanted()) {
-                sm = new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
-                sm.addInt(item.getEnchantLevel());
-                sm.addItemName(item);
+                sm = MessageShown.builder(MessageKey.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
+                sm.number(item.getEnchantLevel());
+                sm.item(item.getId());
             } else {
-                sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DISARMED);
-                sm.addItemName(item);
+                sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_DISARMED);
+                sm.item(item.getId());
             }
 
-            player.sendPacket(sm);
+            player.tell(sm.build());
         }
 
         if (count == unequipped.size()) {
@@ -129,17 +130,17 @@ public class ConvertItem extends AbstractEffect {
         newItem.setEnchantLevel(enchantLevel);
         player.getInventory().equipItem(newItem);
 
-        final SystemMessage msg;
+        final MessageShownBuilder msg;
         if (newItem.isEnchanted()) {
-            msg = new SystemMessage(SystemMessageId.EQUIPPED_S1_S2);
-            msg.addInt(newItem.getEnchantLevel());
-            msg.addItemName(newItem);
+            msg = MessageShown.builder(MessageKey.EQUIPPED_S1_S2);
+            msg.number(newItem.getEnchantLevel());
+            msg.item(newItem.getId());
         } else {
-            msg = new SystemMessage(SystemMessageId.YOU_HAVE_EQUIPPED_YOUR_S1);
-            msg.addItemName(newItem);
+            msg = MessageShown.builder(MessageKey.YOU_HAVE_EQUIPPED_YOUR_S1);
+            msg.item(newItem.getId());
         }
 
-        player.sendPacket(msg);
+        player.tell(msg.build());
 
         player.broadcastUserInfo();
     }

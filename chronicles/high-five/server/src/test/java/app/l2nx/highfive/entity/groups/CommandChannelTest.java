@@ -12,6 +12,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMPCCPartyInfoUpdate;
@@ -44,6 +45,7 @@ class CommandChannelTest {
 
     private static Player player(int objectId, String name) {
         final Player player = mock(Player.class);
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
         when(player.getObjectId()).thenReturn(objectId);
         when(player.getName()).thenReturn(name);
         return player;

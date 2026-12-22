@@ -27,6 +27,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.Location;
@@ -36,11 +37,11 @@ import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.olympiad.OnOlympiadMatchResult;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadFight;
 import java.util.ArrayList;
@@ -94,13 +95,13 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
     }
 
     @Override
-    protected void broadcastPacket(ServerPacket packet) {
+    protected void tell(ViewEvent event) {
         if (playerOne.updatePlayer()) {
-            playerOne.getPlayer().sendPacket(packet);
+            playerOne.getPlayer().tell(event);
         }
 
         if (playerTwo.updatePlayer()) {
-            playerTwo.getPlayer().sendPacket(packet);
+            playerTwo.getPlayer().tell(event);
         }
     }
 
@@ -279,7 +280,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
         }
 
         int points;
-        SystemMessage sm;
+        MessageShownBuilder sm;
 
         // Check for if a player defaulted before battle started.
         if (playerOne.isDefaulted() || playerTwo.isDefaulted()) {
@@ -366,9 +367,9 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
         if (pOneCrash || pTwoCrash) {
             try {
                 if (pTwoCrash && !pOneCrash) {
-                    sm = new SystemMessage(SystemMessageId.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
-                    sm.addString(playerOne.getName());
-                    stadium.broadcastPacket(sm);
+                    sm = MessageShown.builder(MessageKey.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
+                    sm.text(playerOne.getName());
+                    stadium.tell(sm.build());
 
                     playerOne.updateStat(COMP_WON, 1);
                     addPointsToParticipant(playerOne, pointDiff);
@@ -421,9 +422,9 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                                         Olympiad.getInstance());
                     }
                 } else if (pOneCrash && !pTwoCrash) {
-                    sm = new SystemMessage(SystemMessageId.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
-                    sm.addString(playerTwo.getName());
-                    stadium.broadcastPacket(sm);
+                    sm = MessageShown.builder(MessageKey.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
+                    sm.text(playerTwo.getName());
+                    stadium.tell(sm.build());
 
                     playerTwo.updateStat(COMP_WON, 1);
                     addPointsToParticipant(playerTwo, pointDiff);
@@ -476,8 +477,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                                         Olympiad.getInstance());
                     }
                 } else if (pOneCrash && pTwoCrash) {
-                    stadium.broadcastPacket(
-                            new SystemMessage(SystemMessageId.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE));
+                    stadium.tell(MessageShown.of(MessageKey.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE));
 
                     playerOne.updateStat(COMP_LOST, 1);
                     removePointsFromParticipant(playerOne, pointDiff);
@@ -591,15 +591,15 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                             || !playerTwo.getPlayer().isOnline())) {
                 playerOne.updateStat(COMP_DRAWN, 1);
                 playerTwo.updateStat(COMP_DRAWN, 1);
-                sm = new SystemMessage(SystemMessageId.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE);
-                stadium.broadcastPacket(sm);
+                sm = MessageShown.builder(MessageKey.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE);
+                stadium.tell(sm.build());
             } else if ((playerTwo.getPlayer() == null)
                     || !playerTwo.getPlayer().isOnline()
                     || ((playerTwoHp == 0) && (playerOneHp != 0))
                     || ((damageP1 > damageP2) && (playerTwoHp != 0) && (playerOneHp != 0))) {
-                sm = new SystemMessage(SystemMessageId.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
-                sm.addString(playerOne.getName());
-                stadium.broadcastPacket(sm);
+                sm = MessageShown.builder(MessageKey.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
+                sm.text(playerOne.getName());
+                stadium.tell(sm.build());
 
                 playerOne.updateStat(COMP_WON, 1);
                 playerTwo.updateStat(COMP_LOST, 1);
@@ -649,9 +649,9 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                     || !playerOne.getPlayer().isOnline()
                     || ((playerOneHp == 0) && (playerTwoHp != 0))
                     || ((damageP2 > damageP1) && (playerOneHp != 0) && (playerTwoHp != 0))) {
-                sm = new SystemMessage(SystemMessageId.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
-                sm.addString(playerTwo.getName());
-                stadium.broadcastPacket(sm);
+                sm = MessageShown.builder(MessageKey.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
+                sm.text(playerTwo.getName());
+                stadium.tell(sm.build());
 
                 playerTwo.updateStat(COMP_WON, 1);
                 playerOne.updateStat(COMP_LOST, 1);
@@ -701,8 +701,8 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                 // Save Fight Result
                 saveResults(playerOne, playerTwo, 0, startTime, fightTime, getType());
 
-                sm = new SystemMessage(SystemMessageId.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE);
-                stadium.broadcastPacket(sm);
+                sm = MessageShown.builder(MessageKey.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE);
+                stadium.tell(sm.build());
 
                 int value = Math.min(playerOnePoints / getDivider(), OlympiadConfig.OLYMPIAD_MAX_POINTS);
 
@@ -794,7 +794,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
     @Override
     public boolean checkDefaulted() {
         WorldPartition.assertOwner();
-        SystemMessage reason;
+        MessageShown reason;
         playerOne.updatePlayer();
         playerTwo.updatePlayer();
 
@@ -802,7 +802,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
         if (reason != null) {
             playerOne.setDefaulted(true);
             if (playerTwo.getPlayer() != null) {
-                playerTwo.getPlayer().sendPacket(reason);
+                playerTwo.getPlayer().tell(reason);
             }
         }
 
@@ -810,7 +810,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
         if (reason != null) {
             playerTwo.setDefaulted(true);
             if (playerOne.getPlayer() != null) {
-                playerOne.getPlayer().sendPacket(reason);
+                playerOne.getPlayer().tell(reason);
             }
         }
 

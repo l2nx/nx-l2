@@ -27,7 +27,7 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -55,7 +55,7 @@ public class SilentMove extends AbstractEffect {
 
         final double manaDam = power * getTicksMultiplier();
         if (manaDam > effected.getCurrentMp()) {
-            effected.sendPacket(SystemMessageId.YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP);
+            effected.tell(MessageKey.YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP);
             return false;
         }
 

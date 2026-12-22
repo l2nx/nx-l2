@@ -20,17 +20,18 @@
 package app.l2nx.highfive.mechanics.olympiad;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
@@ -156,12 +157,12 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
     }
 
     @Override
-    protected void broadcastPacket(ServerPacket packet) {
+    protected void tell(ViewEvent event) {
         Participant par;
         for (int i = 0; i < teamOneSize; i++) {
             par = teamOne[i];
             if (par.updatePlayer()) {
-                par.getPlayer().sendPacket(packet);
+                par.getPlayer().tell(event);
             }
         }
 
@@ -169,7 +170,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             par = teamTwo[i];
             par.updatePlayer();
             if (par.getPlayer() != null) {
-                par.getPlayer().sendPacket(packet);
+                par.getPlayer().tell(event);
             }
         }
     }
@@ -402,7 +403,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
         final boolean tTwoCrash = teamTwoAllDisconnected();
 
         Participant par;
-        SystemMessage sm;
+        MessageShownBuilder sm;
         int points;
 
         // Check for if a team defaulted before battle started
@@ -539,9 +540,9 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
         if (tOneCrash || tTwoCrash) {
             try {
                 if (tTwoCrash && !tOneCrash) {
-                    sm = new SystemMessage(SystemMessageId.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
-                    sm.addString(teamOne[0].getName());
-                    stadium.broadcastPacket(sm);
+                    sm = MessageShown.builder(MessageKey.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
+                    sm.text(teamOne[0].getName());
+                    stadium.tell(sm.build());
 
                     for (int i = 0; i < teamTwoSize; i++) {
                         par = teamTwo[i];
@@ -581,9 +582,9 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
                     winside = 1;
                 } else if (tOneCrash && !tTwoCrash) {
-                    sm = new SystemMessage(SystemMessageId.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
-                    sm.addString(teamTwo[0].getName());
-                    stadium.broadcastPacket(sm);
+                    sm = MessageShown.builder(MessageKey.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
+                    sm.text(teamTwo[0].getName());
+                    stadium.tell(sm.build());
 
                     for (int i = 0; i < teamOneSize; i++) {
                         par = teamOne[i];
@@ -623,8 +624,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                         rewardParticipant(teamTwo[i].getPlayer(), getReward());
                     }
                 } else if (tOneCrash && tTwoCrash) {
-                    stadium.broadcastPacket(
-                            new SystemMessage(SystemMessageId.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE));
+                    stadium.tell(MessageShown.of(MessageKey.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE));
 
                     for (int i = teamOneSize; --i >= 0; ) {
                         par = teamOne[i];
@@ -721,9 +721,9 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
             if (((teamTwoHp == 0) && (teamOneHp != 0))
                     || ((damageT1 > damageT2) && (teamTwoHp != 0) && (teamOneHp != 0))) {
-                sm = new SystemMessage(SystemMessageId.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
-                sm.addString(teamOne[0].getName());
-                stadium.broadcastPacket(sm);
+                sm = MessageShown.builder(MessageKey.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
+                sm.text(teamOne[0].getName());
+                stadium.tell(sm.build());
 
                 for (int i = 0; i < teamTwoSize; i++) {
                     par = teamTwo[i];
@@ -764,9 +764,9 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 }
             } else if (((teamOneHp == 0) && (teamTwoHp != 0))
                     || ((damageT2 > damageT1) && (teamOneHp != 0) && (teamTwoHp != 0))) {
-                sm = new SystemMessage(SystemMessageId.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
-                sm.addString(teamTwo[0].getName());
-                stadium.broadcastPacket(sm);
+                sm = MessageShown.builder(MessageKey.CONGRATULATIONS_C1_YOU_WIN_THE_MATCH);
+                sm.text(teamTwo[0].getName());
+                stadium.tell(sm.build());
 
                 for (int i = 0; i < teamOneSize; i++) {
                     par = teamOne[i];
@@ -806,7 +806,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                     rewardParticipant(teamTwo[i].getPlayer(), getReward());
                 }
             } else {
-                stadium.broadcastPacket(new SystemMessage(SystemMessageId.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE));
+                stadium.tell(MessageShown.of(MessageKey.THERE_IS_NO_VICTOR_THE_MATCH_ENDS_IN_A_TIE));
 
                 for (int i = 0; i < teamOneSize; i++) {
                     par = teamOne[i];
@@ -906,7 +906,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
     public boolean checkDefaulted() {
         WorldPartition.assertOwner();
         try {
-            SystemMessage reason = null;
+            MessageShown reason = null;
             Participant par;
             for (int i = teamOneSize; --i >= 0; ) {
                 par = teamOne[i];
@@ -918,7 +918,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                         teamOneDefaulted = true;
                         for (Participant t : teamTwo) {
                             if (t.getPlayer() != null) {
-                                t.getPlayer().sendPacket(reason);
+                                t.getPlayer().tell(reason);
                             }
                         }
                     }
@@ -935,7 +935,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                         teamTwoDefaulted = true;
                         for (Participant t : teamOne) {
                             if (t.getPlayer() != null) {
-                                t.getPlayer().sendPacket(reason);
+                                t.getPlayer().tell(reason);
                             }
                         }
                     }

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -30,8 +31,7 @@ import app.l2nx.highfive.entity.actor.instance.BroadcastingTower;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.managers.SiegeManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -93,7 +93,7 @@ public class Observation implements IBypassHandler {
         }
 
         if (player.hasSummon()) {
-            player.sendPacket(SystemMessageId.YOU_MAY_NOT_OBSERVE_A_SIEGE_WITH_A_PET_OR_SERVITOR_SUMMONED);
+            player.tell(MessageKey.YOU_MAY_NOT_OBSERVE_A_SIEGE_WITH_A_PET_OR_SERVITOR_SUMMONED);
             return false;
         }
 
@@ -124,7 +124,7 @@ public class Observation implements IBypassHandler {
                 if (SiegeManager.getInstance().getSiege(loc) != null) {
                     doObserve(player, target.asNpc(), loc, cost);
                 } else {
-                    player.sendPacket(SystemMessageId.OBSERVATION_IS_ONLY_POSSIBLE_DURING_A_SIEGE);
+                    player.tell(MessageKey.OBSERVATION_IS_ONLY_POSSIBLE_DURING_A_SIEGE);
                 }
 
                 return true;
@@ -151,7 +151,7 @@ public class Observation implements IBypassHandler {
             player.getInventory().show(false);
         }
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
     }
 
     @Override

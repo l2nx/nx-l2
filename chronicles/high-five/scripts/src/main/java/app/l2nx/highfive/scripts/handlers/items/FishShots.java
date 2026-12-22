@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import lombok.extern.slf4j.Slf4j;
 
@@ -42,7 +42,7 @@ public class FishShots implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
@@ -68,7 +68,7 @@ public class FishShots implements IItemHandler {
                 && (weaponInst.getTemplate().getCrystalTypePlus()
                         == item.getTemplate().getCrystalTypePlus());
         if (!gradeCheck) {
-            player.sendPacket(SystemMessageId.THAT_IS_THE_WRONG_GRADE_OF_SOULSHOT_FOR_THAT_FISHING_POLE);
+            player.tell(MessageKey.THAT_IS_THE_WRONG_GRADE_OF_SOULSHOT_FOR_THAT_FISHING_POLE);
             return false;
         }
 

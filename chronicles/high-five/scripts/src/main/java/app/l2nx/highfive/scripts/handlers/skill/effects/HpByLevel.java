@@ -24,8 +24,9 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -66,8 +67,8 @@ public class HpByLevel extends AbstractEffect {
         effector.setCurrentHp(absorb);
 
         // System message
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HP_HAS_BEEN_RESTORED);
-        sm.addInt(restored);
-        effector.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HP_HAS_BEEN_RESTORED);
+        sm.number(restored);
+        effector.tell(sm.build());
     }
 }

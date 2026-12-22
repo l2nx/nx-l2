@@ -37,9 +37,9 @@ import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.OptionalLong;
@@ -68,7 +68,7 @@ public class SignsPriest extends Npc {
             final int val = Integer.parseInt(command.substring(15));
             showChatWindow(player, val, null, true);
         } else if (command.startsWith("SevenSigns")) {
-            SystemMessage sm;
+            MessageShownBuilder sm;
             String path;
             int cabal = SevenSigns.CABAL_NULL;
             int stoneType = 0;
@@ -103,20 +103,20 @@ public class SignsPriest extends Npc {
                 case 2: // Purchase Record of the Seven Signs
                 {
                     if (!player.getInventory().validateCapacity(1)) {
-                        player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
+                        player.tell(MessageKey.YOUR_INVENTORY_IS_FULL);
                         break;
                     }
 
                     if (!player.reduceAdena(ItemProcessType.FEE, SevenSigns.RECORD_SEVEN_SIGNS_COST, this, true)) {
-                        player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                        player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                         break;
                     }
 
                     player.getInventory()
                             .addItem(ItemProcessType.REWARD, SevenSigns.RECORD_SEVEN_SIGNS_ID, 1, player, this);
-                    sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
-                    sm.addItemName(SevenSigns.RECORD_SEVEN_SIGNS_ID);
-                    player.sendPacket(sm);
+                    sm = MessageShown.builder(MessageKey.ITEM_EARNED);
+                    sm.item(SevenSigns.RECORD_SEVEN_SIGNS_ID);
+                    player.tell(sm.build());
 
                     if (this instanceof DawnPriest) {
                         showChatWindow(player, val, "dawn", false);
@@ -250,31 +250,30 @@ public class SignsPriest extends Npc {
                         return;
                     }
                     if (cabal == SevenSigns.CABAL_DAWN) {
-                        player.sendPacket(
-                                SystemMessageId
-                                        .YOU_WILL_PARTICIPATE_IN_THE_SEVEN_SIGNS_AS_A_MEMBER_OF_THE_LORDS_OF_DAWN);
+                        player.tell(
+                                MessageKey.YOU_WILL_PARTICIPATE_IN_THE_SEVEN_SIGNS_AS_A_MEMBER_OF_THE_LORDS_OF_DAWN);
                     } else {
-                        player.sendPacket(
-                                SystemMessageId
+                        player.tell(
+                                MessageKey
                                         .YOU_WILL_PARTICIPATE_IN_THE_SEVEN_SIGNS_AS_A_MEMBER_OF_THE_REVOLUTIONARIES_OF_DUSK);
                     }
 
                     switch (newSeal) {
                         case SevenSigns.SEAL_AVARICE: {
-                            player.sendPacket(
-                                    SystemMessageId
+                            player.tell(
+                                    MessageKey
                                             .YOU_VE_CHOSEN_TO_FIGHT_FOR_THE_SEAL_OF_AVARICE_DURING_THIS_QUEST_EVENT_PERIOD);
                             break;
                         }
                         case SevenSigns.SEAL_GNOSIS: {
-                            player.sendPacket(
-                                    SystemMessageId
+                            player.tell(
+                                    MessageKey
                                             .YOU_VE_CHOSEN_TO_FIGHT_FOR_THE_SEAL_OF_GNOSIS_DURING_THIS_QUEST_EVENT_PERIOD);
                             break;
                         }
                         case SevenSigns.SEAL_STRIFE: {
-                            player.sendPacket(
-                                    SystemMessageId
+                            player.tell(
+                                    MessageKey
                                             .YOU_VE_CHOSEN_TO_FIGHT_FOR_THE_SEAL_OF_STRIFE_DURING_THIS_QUEST_EVENT_PERIOD);
                             break;
                         }
@@ -348,8 +347,7 @@ public class SignsPriest extends Npc {
 
                     final OptionalLong added = contributeStones(player, redContrib, greenContrib, blueContrib);
                     if ((contributionCount > 0) && ((redContrib + greenContrib + blueContrib) <= 0)) {
-                        player.sendPacket(
-                                SystemMessageId.CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE);
+                        player.tell(MessageKey.CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE);
                     } else if (added.isEmpty()) {
                         if (this instanceof DawnPriest) {
                             showChatWindow(player, 6, "dawn_low_stones", false);
@@ -358,9 +356,9 @@ public class SignsPriest extends Npc {
                         }
                     } else {
                         score = added.getAsLong();
-                        sm = new SystemMessage(SystemMessageId.YOUR_CONTRIBUTION_SCORE_HAS_INCREASED_BY_S1);
-                        sm.addLong(score);
-                        player.sendPacket(sm);
+                        sm = MessageShown.builder(MessageKey.YOUR_CONTRIBUTION_SCORE_HAS_INCREASED_BY_S1);
+                        sm.number(score);
+                        player.tell(sm.build());
 
                         if (this instanceof DawnPriest) {
                             showChatWindow(player, 6, "dawn", false);
@@ -387,8 +385,7 @@ public class SignsPriest extends Npc {
                     final long redStoneCount = redStones == null ? 0 : redStones.getCount();
                     long contribScore = SevenSigns.getInstance().getPlayerContribScore(player.getObjectId());
                     if (contribScore >= FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB) {
-                        player.sendPacket(
-                                SystemMessageId.CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE);
+                        player.tell(MessageKey.CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE);
                     } else {
                         long redContribCount = 0;
                         long greenContribCount = 0;
@@ -445,9 +442,8 @@ public class SignsPriest extends Npc {
                                 final OptionalLong added =
                                         contributeStones(player, redContribCount, greenContribCount, blueContribCount);
                                 if (added.isEmpty() && ((redStoneCount + greenStoneCount + blueStoneCount) > 0)) {
-                                    player.sendPacket(
-                                            SystemMessageId
-                                                    .CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE);
+                                    player.tell(
+                                            MessageKey.CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE);
                                 } else if (added.isEmpty()) {
                                     if (this instanceof DawnPriest) {
                                         showChatWindow(player, val, "dawn_no_stones", false);
@@ -456,9 +452,9 @@ public class SignsPriest extends Npc {
                                     }
                                 } else {
                                     contribScore = added.getAsLong();
-                                    sm = new SystemMessage(SystemMessageId.YOUR_CONTRIBUTION_SCORE_HAS_INCREASED_BY_S1);
-                                    sm.addLong(contribScore);
-                                    player.sendPacket(sm);
+                                    sm = MessageShown.builder(MessageKey.YOUR_CONTRIBUTION_SCORE_HAS_INCREASED_BY_S1);
+                                    sm.number(contribScore);
+                                    player.tell(sm.build());
 
                                     if (this instanceof DawnPriest) {
                                         showChatWindow(player, 6, "dawn", false);
@@ -832,10 +828,10 @@ public class SignsPriest extends Npc {
             return false;
         }
 
-        final SystemMessage msg = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-        msg.addItemName(stoneId);
-        msg.addLong(count);
-        player.sendPacket(msg);
+        final MessageShownBuilder msg = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+        msg.item(stoneId);
+        msg.number(count);
+        player.tell(msg.build());
         return true;
     }
 

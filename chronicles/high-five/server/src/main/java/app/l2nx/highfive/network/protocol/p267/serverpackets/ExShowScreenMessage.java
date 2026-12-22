@@ -23,9 +23,11 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.NpcStringId.NSLocalisation;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.SystemMessageId.SMLocalisation;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Messages;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -156,9 +158,9 @@ public class ExShowScreenMessage extends ServerPacket {
      * @param time the display time
      * @param params the String parameters
      */
-    public ExShowScreenMessage(SystemMessageId systemMsg, int position, int time, String... params) {
+    public ExShowScreenMessage(MessageKey message, int position, int time, String... params) {
         type = 2;
-        sysMessageId = systemMsg.getId();
+        sysMessageId = P267Messages.id(message).getId();
         unk1 = 0x00;
         unk2 = 0x00;
         unk3 = 0x00;

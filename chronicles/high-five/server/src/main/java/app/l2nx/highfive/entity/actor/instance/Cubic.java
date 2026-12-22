@@ -49,7 +49,7 @@ import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collections;
@@ -498,7 +498,7 @@ public class Cubic {
                 final boolean acted =
                         Formulas.calcCubicSkillSuccess(this, target, skill, Formulas.SHIELD_DEFENSE_FAILED);
                 if (!acted) {
-                    owner.sendPacket(SystemMessageId.YOUR_ATTACK_HAS_FAILED);
+                    owner.tell(MessageKey.YOUR_ATTACK_HAS_FAILED);
                     continue;
                 }
             }

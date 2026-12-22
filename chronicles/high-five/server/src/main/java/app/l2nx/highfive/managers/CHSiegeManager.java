@@ -38,8 +38,9 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.LegacyValues;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
@@ -287,26 +288,26 @@ public class CHSiegeManager {
             player.sendMessage("Only clans of level " + ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL
                     + " or higher may register for a castle siege");
         } else if (hall.isWaitingBattle()) {
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.THE_DEADLINE_TO_REGISTER_FOR_THE_SIEGE_OF_S1_HAS_PASSED);
-            sm.addString(hall.getName());
-            player.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.THE_DEADLINE_TO_REGISTER_FOR_THE_SIEGE_OF_S1_HAS_PASSED);
+            sm.text(hall.getName());
+            player.tell(sm.build());
         } else if (hall.isInSiege()) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .THIS_IS_NOT_THE_TIME_FOR_SIEGE_REGISTRATION_AND_SO_REGISTRATION_AND_CANCELLATION_CANNOT_BE_DONE);
         } else if (hall.getOwnerId() == clan.getId()) {
-            player.sendPacket(SystemMessageId.CASTLE_OWNING_CLANS_ARE_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE);
+            player.tell(MessageKey.CASTLE_OWNING_CLANS_ARE_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE);
         } else if ((clan.getCastleId() != 0) || (clan.getHideoutId() != 0)) {
-            player.sendPacket(SystemMessageId.A_CLAN_THAT_OWNS_A_CASTLE_CANNOT_PARTICIPATE_IN_ANOTHER_SIEGE);
+            player.tell(MessageKey.A_CLAN_THAT_OWNS_A_CASTLE_CANNOT_PARTICIPATE_IN_ANOTHER_SIEGE);
         } else if (hall.getSiege().checkIsAttacker(clan)) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
+            player.tell(MessageKey.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
         } else if (isClanParticipating(clan)) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_CASTLE_SIEGE);
         } else if (hall.getSiege().getAttackerCount() >= ConquerableHallSiegeConfig.CHS_MAX_ATTACKERS) {
-            player.sendPacket(SystemMessageId.NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_ATTACKER_SIDE);
+            player.tell(MessageKey.NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_ATTACKER_SIDE);
         } else {
             hall.addAttacker(clan);
         }

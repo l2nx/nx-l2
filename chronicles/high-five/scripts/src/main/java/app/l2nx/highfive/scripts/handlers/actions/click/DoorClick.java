@@ -33,7 +33,7 @@ import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.world.combat.Hostility;
 
@@ -58,10 +58,10 @@ public class DoorClick implements IActionClickHandler {
                 } else {
                     player.addScript(
                             new DoorRequestHolder(door, () -> mayOperate(player, door) && isNear(player, door)));
-                    player.sendPacket(new ConfirmDlg((door.isOpen()
-                                    ? SystemMessageId.WOULD_YOU_LIKE_TO_CLOSE_THE_GATE
-                                    : SystemMessageId.WOULD_YOU_LIKE_TO_OPEN_THE_GATE)
-                            .getId()));
+                    player.sendPacket(new ConfirmDlg(
+                            door.isOpen()
+                                    ? MessageKey.WOULD_YOU_LIKE_TO_CLOSE_THE_GATE
+                                    : MessageKey.WOULD_YOU_LIKE_TO_OPEN_THE_GATE));
                 }
             }
         }

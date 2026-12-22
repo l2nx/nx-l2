@@ -28,13 +28,13 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static app.l2nx.highfive.entity.actor.Npc.INTERACTION_DISTANCE;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.network.holders.RequestTrade;
 import app.l2nx.highfive.network.holders.TradeList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /**
@@ -79,7 +79,7 @@ public class RequestPrivateStoreSell extends ClientPacket {
         }
 
         if (items == null) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -117,12 +117,12 @@ public class RequestPrivateStoreSell extends ClientPacket {
 
         if (!player.getAccessLevel().allowTransaction()) {
             player.sendMessage("Transactions are disabled for your Access Level.");
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!storeList.privateStoreSell(player, items)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

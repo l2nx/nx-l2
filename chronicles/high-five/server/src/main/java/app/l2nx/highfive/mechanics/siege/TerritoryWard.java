@@ -31,8 +31,9 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
@@ -125,7 +126,7 @@ public class TerritoryWard {
     public boolean activate(Player player, Item item) {
         WorldPartition.assertOwner();
         if (player.isMounted()) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
+            player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
             player.destroyItem(ItemProcessType.DESTROY, item, null, true);
             spawnMe();
             return false;
@@ -150,14 +151,14 @@ public class TerritoryWard {
         }
 
         this.player.getInventory().equipItem(this.item);
-        final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EQUIPPED_YOUR_S1);
-        sm.addItemName(this.item);
-        this.player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_EQUIPPED_YOUR_S1);
+        sm.item(this.item.getId());
+        this.player.tell(sm.build());
 
         // Refresh player stats
         this.player.broadcastUserInfo();
         this.player.setCombatFlagEquipped(true);
-        this.player.sendPacket(SystemMessageId.YOU_VE_ACQUIRED_THE_WARD_MOVE_QUICKLY_TO_YOUR_FORCES_OUTPOST);
+        this.player.tell(MessageKey.YOU_VE_ACQUIRED_THE_WARD_MOVE_QUICKLY_TO_YOUR_FORCES_OUTPOST);
         TerritoryWarManager.getInstance().giveTWPoint(player, territoryId, 5);
         return true;
     }

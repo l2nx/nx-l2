@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -27,9 +28,9 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -48,13 +49,13 @@ public class ItemSkillsTemplate implements IItemHandler {
         }
 
         if (playable.isOnEvent()) {
-            playable.sendPacket(ActionFailed.STATIC_PACKET);
+            playable.tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         // Pets can use items only when they are tradable.
         if (playable.isPet() && !item.isTradeable()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
@@ -85,9 +86,9 @@ public class ItemSkillsTemplate implements IItemHandler {
         for (Skill skill : skills) {
             // Send message to the master.
             if (playable.isPet()) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_PET_USES_S1);
-                sm.addSkillName(skill);
-                playable.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_PET_USES_S1);
+                sm.skill(skill.getId(), skill.getLevel());
+                playable.tell(sm.build());
             }
 
             if (isCastBeside(item, skill) || (takenHere && isInstant(skill))) {
@@ -101,7 +102,7 @@ public class ItemSkillsTemplate implements IItemHandler {
         }
 
         if (takenHere && !playable.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, playable, false)) {
-            playable.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+            playable.tell(MessageKey.INCORRECT_ITEM_COUNT);
             return false;
         }
 
@@ -118,7 +119,7 @@ public class ItemSkillsTemplate implements IItemHandler {
         if (takenHere) {
             // A skill in the queue would run after the item was kept, one that is refused would waste it.
             if (!isCastBeside(item, skill) && playable.isCastingNow()) {
-                playable.sendPacket(ActionFailed.STATIC_PACKET);
+                playable.tell(ActionCancelled.INSTANCE);
                 return false;
             }
             if ((skill.getTargetType() == TargetType.NONE) || !playable.checkDoCastConditions(skill)) {
@@ -166,38 +167,38 @@ public class ItemSkillsTemplate implements IItemHandler {
             final int hours = (int) (remainingTime / 3600000);
             final int minutes = (int) (remainingTime % 3600000) / 60000;
             final int seconds = (int) ((remainingTime / 1000) % 60);
-            SystemMessage sm = null;
+            MessageShownBuilder sm = null;
             if (hours > 0) {
-                sm = new SystemMessage(
-                        SystemMessageId.THERE_ARE_S2_HOUR_S_S3_MINUTE_S_AND_S4_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
+                sm = MessageShown.builder(
+                        MessageKey.THERE_ARE_S2_HOUR_S_S3_MINUTE_S_AND_S4_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
                 if ((skill == null) || skill.isStatic()) {
-                    sm.addItemName(item);
+                    sm.item(item.getId());
                 } else {
-                    sm.addSkillName(skill);
+                    sm.skill(skill.getId(), skill.getLevel());
                 }
 
-                sm.addInt(hours);
-                sm.addInt(minutes);
+                sm.number(hours);
+                sm.number(minutes);
             } else if (minutes > 0) {
-                sm = new SystemMessage(SystemMessageId.THERE_ARE_S2_MINUTE_S_S3_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
+                sm = MessageShown.builder(MessageKey.THERE_ARE_S2_MINUTE_S_S3_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
                 if ((skill == null) || skill.isStatic()) {
-                    sm.addItemName(item);
+                    sm.item(item.getId());
                 } else {
-                    sm.addSkillName(skill);
+                    sm.skill(skill.getId(), skill.getLevel());
                 }
 
-                sm.addInt(minutes);
+                sm.number(minutes);
             } else {
-                sm = new SystemMessage(SystemMessageId.THERE_ARE_S2_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
+                sm = MessageShown.builder(MessageKey.THERE_ARE_S2_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
                 if ((skill == null) || skill.isStatic()) {
-                    sm.addItemName(item);
+                    sm.item(item.getId());
                 } else {
-                    sm.addSkillName(skill);
+                    sm.skill(skill.getId(), skill.getLevel());
                 }
             }
 
-            sm.addInt(seconds);
-            playable.sendPacket(sm);
+            sm.number(seconds);
+            playable.tell(sm.build());
         }
 
         return isAvailable;

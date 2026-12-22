@@ -36,8 +36,9 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.stats.Formulas;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Collections;
 import java.util.List;
@@ -339,9 +340,9 @@ public class Weapon extends ItemTemplate {
         }
 
         if (caster.isPlayer()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_ACTIVATED);
-            sm.addSkillName(onMagicSkill);
-            caster.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_ACTIVATED);
+            sm.skill(onMagicSkill.getId(), onMagicSkill.getLevel());
+            caster.tell(sm.build());
         }
     }
 

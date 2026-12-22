@@ -32,8 +32,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
@@ -97,7 +97,7 @@ public class AdminMenu implements IAdminCommandHandler {
                 final String targetName = command.substring(24);
                 final Player player = World.getPlayer(targetName);
                 if (player == null) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                     return true;
                 }
 
@@ -134,7 +134,7 @@ public class AdminMenu implements IAdminCommandHandler {
                 final String targetName = command.substring(23);
                 final Player player = World.getPlayer(targetName);
                 if (player == null) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                     return true;
                 }
 
@@ -160,7 +160,7 @@ public class AdminMenu implements IAdminCommandHandler {
                 final String targetName = command.substring(21);
                 final Player player = World.getPlayer(targetName);
                 if (player == null) {
-                    activeChar.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_CURRENTLY_ONLINE);
+                    activeChar.tell(MessageKey.THAT_PLAYER_IS_NOT_CURRENTLY_ONLINE);
                     return true;
                 }
 
@@ -236,7 +236,7 @@ public class AdminMenu implements IAdminCommandHandler {
                 target.reduceCurrentHp(target.getMaxHp() + 1, activeChar, null);
             }
         } else {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
         }
 
         AdminHtml.showAdminHtml(activeChar, filename);
@@ -256,12 +256,12 @@ public class AdminMenu implements IAdminCommandHandler {
         if ((target != null) && target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
         if (player.getObjectId() == activeChar.getObjectId()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_USE_THIS_ON_YOURSELF);
+            player.tell(MessageKey.YOU_CANNOT_USE_THIS_ON_YOURSELF);
         } else {
             activeChar.setInstanceId(player.getInstanceId());
             activeChar.teleToLocation(player.getLocation(), true);

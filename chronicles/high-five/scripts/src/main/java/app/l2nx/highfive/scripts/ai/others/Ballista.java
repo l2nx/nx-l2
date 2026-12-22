@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.List;
 
 /**
@@ -76,8 +76,8 @@ public class Ballista extends Script {
                     && (caster.getClan() != null)
                     && (caster.getClan().getLevel() >= MIN_CLAN_LV)) {
                 caster.getClan().addReputationScore(FeatureConfig.BALLISTA_POINTS);
-                caster.sendPacket(
-                        SystemMessageId
+                caster.tell(
+                        MessageKey
                                 .THE_BALLISTA_HAS_BEEN_SUCCESSFULLY_DESTROYED_THE_CLAN_S_REPUTATION_WILL_BE_INCREASED);
             }
 

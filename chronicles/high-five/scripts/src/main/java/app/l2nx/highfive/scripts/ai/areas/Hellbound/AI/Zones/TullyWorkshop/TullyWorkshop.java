@@ -42,7 +42,7 @@ import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
@@ -595,11 +595,11 @@ public class TullyWorkshop extends Script {
             final int direction = event.equalsIgnoreCase("up") ? 0 : 1;
             final Party party = player.getParty();
             if (party == null) {
-                player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+                player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             } else if (party.getLeaderObjectId() != player.getObjectId()) {
-                player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+                player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             } else if (!LocationUtil.checkIfInRange(4000, player, npc, true)) {
-                player.sendPacket(SystemMessageId.YOU_ARE_TOO_FAR_FROM_THE_NPC_FOR_THAT_TO_WORK);
+                player.tell(MessageKey.YOU_ARE_TOO_FAR_FROM_THE_NPC_FOR_THAT_TO_WORK);
             } else {
                 final Location loc = TELE_COORDS.get(npcId)[direction];
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -667,7 +667,7 @@ public class TullyWorkshop extends Script {
                     }
                 } else {
                     if (party.getLeaderObjectId() != player.getObjectId()) {
-                        player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+                        player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
                     } else {
                         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                             party.collectMembers(members);
@@ -753,7 +753,7 @@ public class TullyWorkshop extends Script {
                 player.teleToLocation(-12176, 279696, -13596);
             } else {
                 if (party.getLeaderObjectId() != player.getObjectId()) {
-                    player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+                    player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
                     return null;
                 }
 
@@ -781,7 +781,7 @@ public class TullyWorkshop extends Script {
             final Party party = player.getParty();
             if (party != null) {
                 if (!party.isLeader(player)) {
-                    player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+                    player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
                 } else if (!LocationUtil.checkIfInRange(3000, player, npc, true)) {
                     htmltext = "32467-04.htm";
                 } else {

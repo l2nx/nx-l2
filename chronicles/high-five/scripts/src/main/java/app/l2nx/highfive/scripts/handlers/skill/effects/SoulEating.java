@@ -30,7 +30,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.playable.OnPlayableExpCh
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSpawnEmitter;
 import app.l2nx.highfive.util.StatSet;
 
@@ -59,7 +59,7 @@ public class SoulEating extends AbstractEffect {
             final Player player = playable.asPlayer();
             final int maxSouls = (int) player.calcStat(Stat.MAX_SOULS, 0, null, null);
             if (player.getChargedSouls() >= maxSouls) {
-                playable.sendPacket(SystemMessageId.SOUL_CANNOT_BE_ABSORBED_ANYMORE);
+                playable.tell(MessageKey.SOUL_CANNOT_BE_ABSORBED_ANYMORE);
                 return;
             }
 

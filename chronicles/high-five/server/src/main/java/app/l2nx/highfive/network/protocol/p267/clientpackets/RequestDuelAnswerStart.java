@@ -25,8 +25,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -58,52 +59,52 @@ public class RequestDuelAnswerStart extends ClientPacket {
             return;
         }
 
-        final SystemMessage refusal = response == 1 ? refusalOf(requestor, player, partyDuel) : null;
+        final MessageShown refusal = response == 1 ? refusalOf(requestor, player, partyDuel) : null;
         if (refusal != null) {
-            player.sendPacket(refusal);
-            requestor.sendPacket(refusal);
+            player.tell(refusal);
+            requestor.tell(refusal);
         } else if (response == 1) {
-            final SystemMessage msg1;
-            final SystemMessage msg2;
+            final MessageShownBuilder msg1;
+            final MessageShownBuilder msg2;
             if (partyDuel) {
-                msg1 = new SystemMessage(
-                        SystemMessageId
+                msg1 = MessageShown.builder(
+                        MessageKey
                                 .YOU_HAVE_ACCEPTED_C1_S_CHALLENGE_TO_A_PARTY_DUEL_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS);
-                msg1.addString(requestor.getName());
+                msg1.text(requestor.getName());
 
-                msg2 = new SystemMessage(
-                        SystemMessageId
+                msg2 = MessageShown.builder(
+                        MessageKey
                                 .S1_HAS_ACCEPTED_YOUR_CHALLENGE_TO_DUEL_AGAINST_THEIR_PARTY_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS);
-                msg2.addString(player.getName());
+                msg2.text(player.getName());
             } else {
-                msg1 = new SystemMessage(
-                        SystemMessageId.YOU_HAVE_ACCEPTED_C1_S_CHALLENGE_A_DUEL_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS);
-                msg1.addString(requestor.getName());
+                msg1 = MessageShown.builder(
+                        MessageKey.YOU_HAVE_ACCEPTED_C1_S_CHALLENGE_A_DUEL_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS);
+                msg1.text(requestor.getName());
 
-                msg2 = new SystemMessage(
-                        SystemMessageId.C1_HAS_ACCEPTED_YOUR_CHALLENGE_TO_A_DUEL_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS);
-                msg2.addString(player.getName());
+                msg2 = MessageShown.builder(
+                        MessageKey.C1_HAS_ACCEPTED_YOUR_CHALLENGE_TO_A_DUEL_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS);
+                msg2.text(player.getName());
             }
 
-            player.sendPacket(msg1);
-            requestor.sendPacket(msg2);
+            player.tell(msg1.build());
+            requestor.tell(msg2.build());
 
             DuelManager.getInstance().addDuel(requestor, player, partyDuel ? 1 : 0);
         } else if (response == -1) {
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId.C1_IS_SET_TO_REFUSE_DUEL_REQUESTS_AND_CANNOT_RECEIVE_A_DUEL_REQUEST);
-            sm.addPcName(player);
-            requestor.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey.C1_IS_SET_TO_REFUSE_DUEL_REQUESTS_AND_CANNOT_RECEIVE_A_DUEL_REQUEST);
+            sm.player(player.getAppearance().getVisibleName());
+            requestor.tell(sm.build());
         } else {
-            SystemMessage msg = null;
+            MessageShownBuilder msg = null;
             if (partyDuel) {
-                msg = new SystemMessage(SystemMessageId.THE_OPPOSING_PARTY_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL);
+                msg = MessageShown.builder(MessageKey.THE_OPPOSING_PARTY_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL);
             } else {
-                msg = new SystemMessage(SystemMessageId.C1_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL);
-                msg.addPcName(player);
+                msg = MessageShown.builder(MessageKey.C1_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL);
+                msg.player(player.getAppearance().getVisibleName());
             }
 
-            requestor.sendPacket(msg);
+            requestor.tell(msg.build());
         }
 
         player.setActiveRequester(null);
@@ -115,9 +116,9 @@ public class RequestDuelAnswerStart extends ClientPacket {
      *
      * @return {@code null} when the duel can start
      */
-    private static SystemMessage refusalOf(Player requestor, Player player, boolean partyDuel) {
+    private static MessageShown refusalOf(Player requestor, Player player, boolean partyDuel) {
         if (partyDuel && !leadTwoParties(requestor, player)) {
-            return new SystemMessage(SystemMessageId.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
+            return MessageShown.of(MessageKey.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
         }
 
         final List<Player> duelists = new ArrayList<>();
@@ -127,7 +128,9 @@ public class RequestDuelAnswerStart extends ClientPacket {
         for (Player duelist : duelists) {
             final DuelRefusal refusal = Duels.refusalOf(duelist);
             if (refusal != null) {
-                return new SystemMessage(RequestDuelStart.messageOf(refusal)).addPcName(duelist);
+                return MessageShown.builder(RequestDuelStart.messageOf(refusal))
+                        .player(duelist.getAppearance().getVisibleName())
+                        .build();
             }
         }
         return null;

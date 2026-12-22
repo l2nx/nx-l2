@@ -28,7 +28,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -64,13 +64,13 @@ public class Relax extends AbstractEffect {
         }
 
         if (((effected.getCurrentHp() + 1) > effected.getMaxRecoverableHp()) && skill.isToggle()) {
-            effected.sendPacket(SystemMessageId.THAT_SKILL_HAS_BEEN_DE_ACTIVATED_AS_HP_WAS_FULLY_RECOVERED);
+            effected.tell(MessageKey.THAT_SKILL_HAS_BEEN_DE_ACTIVATED_AS_HP_WAS_FULLY_RECOVERED);
             return false;
         }
 
         final double manaDam = power * getTicksMultiplier();
         if ((manaDam > effected.getCurrentMp()) && skill.isToggle()) {
-            effected.sendPacket(SystemMessageId.YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP);
+            effected.tell(MessageKey.YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP);
             return false;
         }
 

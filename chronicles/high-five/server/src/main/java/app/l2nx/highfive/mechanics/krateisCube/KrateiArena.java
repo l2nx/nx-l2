@@ -37,13 +37,14 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.games.KrateisCubeManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.KrateiCube;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCMyRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -585,10 +586,10 @@ public class KrateiArena {
                                                     - pl.getPlayer().getPcCafePoints();
                                         }
 
-                                        final SystemMessage sm =
-                                                new SystemMessage(SystemMessageId.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
-                                        sm.addInt((int) amount);
-                                        pl.getPlayer().sendPacket(sm);
+                                        final MessageShownBuilder sm =
+                                                MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
+                                        sm.number((int) amount);
+                                        pl.getPlayer().tell(sm.build());
                                         pl.getPlayer().setPcCafePoints((int)
                                                 (pl.getPlayer().getPcCafePoints() + amount));
                                         pl.getPlayer()
@@ -601,10 +602,10 @@ public class KrateiArena {
                                     } else if (reward.id() == -300) {
                                         pl.getPlayer()
                                                 .setFame((int) (pl.getPlayer().getFame() + amount));
-                                        final SystemMessage sm =
-                                                new SystemMessage(SystemMessageId.YOU_HAVE_ACQUIRED_S1_REPUTATION);
-                                        sm.addInt((int) amount);
-                                        pl.getPlayer().sendPacket(sm);
+                                        final MessageShownBuilder sm =
+                                                MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_REPUTATION);
+                                        sm.number((int) amount);
+                                        pl.getPlayer().tell(sm.build());
                                         pl.getPlayer().updateUserInfo();
                                     } else if (reward.id() > 0) {
                                         pl.getPlayer()
@@ -684,14 +685,16 @@ public class KrateiArena {
         public void run() {
             WorldPartition.assertOwner();
             if (!players.isEmpty() && (time > 0)) {
-                SystemMessage msg = null;
+                MessageShownBuilder msg = null;
                 switch (type) {
                     case 0: {
-                        msg = new SystemMessage(SystemMessageId.THE_MATCH_WILL_START_IN_S1_SECOND_S).addInt(time);
+                        msg = MessageShown.builder(MessageKey.THE_MATCH_WILL_START_IN_S1_SECOND_S)
+                                .number(time);
                         break;
                     }
                     case 1: {
-                        msg = new SystemMessage(SystemMessageId.THE_GAME_WILL_END_IN_S1_SECOND_S_2).addInt(time);
+                        msg = MessageShown.builder(MessageKey.THE_GAME_WILL_END_IN_S1_SECOND_S_2)
+                                .number(time);
                         break;
                     }
                 }
@@ -699,7 +702,7 @@ public class KrateiArena {
                 if (msg != null) {
                     try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
                         for (Player player : participants) {
-                            player.sendPacket(msg);
+                            player.tell(msg.build());
                         }
                     }
                 }
@@ -734,9 +737,10 @@ public class KrateiArena {
         public void run() {
             WorldPartition.assertOwner();
             if ((player != null) && (time > 0)) {
-                player.sendPacket(new SystemMessage(
-                                SystemMessageId.RESURRECTION_WILL_TAKE_PLACE_IN_THE_WAITING_ROOM_AFTER_S1_SECONDS)
-                        .addInt(time));
+                player.tell(MessageShown.builder(
+                                MessageKey.RESURRECTION_WILL_TAKE_PLACE_IN_THE_WAITING_ROOM_AFTER_S1_SECONDS)
+                        .number(time)
+                        .build());
                 time--;
                 if (time > 0) {
                     WorldPartition.loop().schedule(new RespawnTask(player, time), 1000, TimeUnit.MILLISECONDS);

@@ -33,7 +33,6 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -235,14 +234,6 @@ public class Decoy extends Creature {
         WorldPartition.assertOwner();
         if (owner != null) {
             owner.tell(event);
-        }
-    }
-
-    @Override
-    public void sendPacket(SystemMessageId id) {
-        WorldPartition.assertOwner();
-        if (owner != null) {
-            owner.sendPacket(id);
         }
     }
 }

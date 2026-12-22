@@ -27,9 +27,9 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewPledgeInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.StringTokenizer;
 
 /**
@@ -80,7 +80,9 @@ public class AdminPledge implements IAdminCommandHandler {
                 }
 
                 if (!action.equals("create") && !player.isClanLeader()) {
-                    activeChar.sendPacket(new SystemMessage(SystemMessageId.S1_IS_NOT_A_CLAN_LEADER).addString(name));
+                    activeChar.tell(MessageShown.builder(MessageKey.S1_IS_NOT_A_CLAN_LEADER)
+                            .text(name)
+                            .build());
                     showMainPage(activeChar);
                     return false;
                 }

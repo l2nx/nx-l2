@@ -26,9 +26,10 @@ import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /**
@@ -63,7 +64,7 @@ public class RequestAutoSoulShot extends ClientPacket {
                     && OlympiadConfig.OLYMPIAD_DISABLE_BLESSED_SPIRITSHOTS
                     && (item.getEtcItem().getDefaultAction() == ActionType.SPIRITSHOT)
                     && item.getEtcItem().isBlessed()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
+                player.tell(MessageKey.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
                 return;
             }
 
@@ -85,14 +86,12 @@ public class RequestAutoSoulShot extends ClientPacket {
                         if (player.hasSummon()) {
                             if (item.getEtcItem().getHandlerName().equals("BeastSoulShot")) {
                                 if (player.getSummon().getSoulShotsPerHit() > item.getCount()) {
-                                    player.sendPacket(
-                                            SystemMessageId.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
+                                    player.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
                                     return;
                                 }
                             } else {
                                 if (player.getSummon().getSpiritShotsPerHit() > item.getCount()) {
-                                    player.sendPacket(
-                                            SystemMessageId.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
+                                    player.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
                                     return;
                                 }
                             }
@@ -101,16 +100,16 @@ public class RequestAutoSoulShot extends ClientPacket {
                             player.sendPacket(new ExAutoSoulShot(itemId, type));
 
                             // start the auto soulshot use
-                            final SystemMessage sm =
-                                    new SystemMessage(SystemMessageId.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_ACTIVATED);
-                            sm.addItemName(item);
-                            player.sendPacket(sm);
+                            final MessageShownBuilder sm =
+                                    MessageShown.builder(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_ACTIVATED);
+                            sm.item(item.getId());
+                            player.tell(sm.build());
 
                             player.rechargeShots(true, true);
                             player.getSummon().rechargeShots(true, true);
                         } else {
-                            player.sendPacket(
-                                    SystemMessageId
+                            player.tell(
+                                    MessageKey
                                             .YOU_DO_NOT_HAVE_A_SERVITOR_OR_PET_AND_THEREFORE_CANNOT_USE_THE_AUTOMATIC_USE_FUNCTION);
                         }
                     } else {
@@ -124,10 +123,10 @@ public class RequestAutoSoulShot extends ClientPacket {
                                     || ((itemId >= 3947) && (itemId <= 3952))
                                     || (itemId == 5790)
                                     || ((itemId >= 22072) && (itemId <= 22081))) {
-                                player.sendPacket(SystemMessageId.YOUR_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE);
+                                player.tell(MessageKey.YOUR_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE);
                             } else {
-                                player.sendPacket(
-                                        SystemMessageId
+                                player.tell(
+                                        MessageKey
                                                 .THE_SOULSHOT_YOU_ARE_ATTEMPTING_TO_USE_DOES_NOT_MATCH_THE_GRADE_OF_YOUR_EQUIPPED_WEAPON);
                             }
 
@@ -136,10 +135,10 @@ public class RequestAutoSoulShot extends ClientPacket {
                         }
 
                         // start the auto soulshot use
-                        final SystemMessage sm =
-                                new SystemMessage(SystemMessageId.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_ACTIVATED);
-                        sm.addItemName(item);
-                        player.sendPacket(sm);
+                        final MessageShownBuilder sm =
+                                MessageShown.builder(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_ACTIVATED);
+                        sm.item(item.getId());
+                        player.tell(sm.build());
 
                         player.rechargeShots(true, true);
                     }
@@ -149,10 +148,10 @@ public class RequestAutoSoulShot extends ClientPacket {
                 player.sendPacket(new ExAutoSoulShot(itemId, type));
 
                 // cancel the auto soulshot use
-                final SystemMessage sm =
-                        new SystemMessage(SystemMessageId.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED);
-                sm.addItemName(item);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED);
+                sm.item(item.getId());
+                player.tell(sm.build());
             }
         }
     }

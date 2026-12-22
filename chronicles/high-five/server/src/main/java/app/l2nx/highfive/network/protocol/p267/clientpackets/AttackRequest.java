@@ -22,14 +22,14 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.protocol.game.p267.clientpackets.CAttackRequest;
 
@@ -55,8 +55,8 @@ public class AttackRequest extends ClientPacket {
 
         // Avoid Attacks in Boat.
         if (player.isPlayable() && player.isInBoat()) {
-            player.sendPacket(SystemMessageId.THIS_IS_NOT_ALLOWED_WHILE_RIDING_A_FERRY_OR_BOAT);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.THIS_IS_NOT_ALLOWED_WHILE_RIDING_A_FERRY_OR_BOAT);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -64,10 +64,8 @@ public class AttackRequest extends ClientPacket {
         if (info != null) {
             for (AbstractEffect effect : info.getEffects()) {
                 if (!effect.checkCondition(-1)) {
-                    player.sendPacket(
-                            SystemMessageId
-                                    .YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_SO_YOUR_ACTIONS_HAVE_BEEN_RESTRICTED);
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.tell(MessageKey.REPORTED_AS_ILLEGAL_PROGRAM);
+                    player.tell(ActionCancelled.INSTANCE);
                     return;
                 }
             }
@@ -82,25 +80,25 @@ public class AttackRequest extends ClientPacket {
         }
 
         if (target == null) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!target.isTargetable() && !player.isGM()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         // Players can't attack objects in the other instances.
         // except from multiverse
         else if ((target.getInstanceId() != player.getInstanceId()) && (player.getInstanceId() != -1)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         // Only GMs can directly attack invisible characters.
         else if (!target.isVisibleFor(player)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -114,7 +112,7 @@ public class AttackRequest extends ClientPacket {
                     && (player.getActiveRequester() == null)) {
                 target.onForcedAttack(player);
             } else {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
             }
         }
     }

@@ -31,8 +31,9 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -119,11 +120,11 @@ public class TerritoryWard extends Attackable {
                         .spawnMe();
             }
 
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.THE_S1_WARD_HAS_BEEN_DESTROYED_C2_NOW_HAS_THE_TERRITORY_WARD);
-            sm.addString(getName().replace(" Ward", ""));
-            sm.addPcName(player);
-            TerritoryWarManager.getInstance().announceToParticipants(sm, 0, 0);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.THE_S1_WARD_HAS_BEEN_DESTROYED_C2_NOW_HAS_THE_TERRITORY_WARD);
+            sm.text(getName().replace(" Ward", ""));
+            sm.player(player.getAppearance().getVisibleName());
+            TerritoryWarManager.getInstance().announceToParticipants(sm.build(), 0, 0);
         } else {
             TerritoryWarManager.getInstance().getTerritoryWard(getId() - 36491).spawnMe();
         }

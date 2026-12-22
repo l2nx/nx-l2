@@ -28,7 +28,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.StringTokenizer;
 
 /**
@@ -89,7 +89,7 @@ public class AdminKill implements IAdminCommandHandler {
             } else {
                 final WorldObject obj = activeChar.getTarget();
                 if ((obj == null) || !obj.isCreature()) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                 } else {
                     kill(activeChar, obj.asCreature());
                 }

@@ -36,8 +36,8 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.itemauction.WorldItemAuctions;
 import app.l2nx.highfive.managers.ItemAuctionManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
@@ -437,8 +437,9 @@ public class ItemAuctionInstance {
     }
 
     protected void onAuctionFinished(ItemAuction auction) {
-        auction.broadcastToAllBidders(
-                new SystemMessage(SystemMessageId.S1_S_AUCTION_HAS_ENDED).addInt(auction.getAuctionId()));
+        auction.broadcastToAllBidders(MessageShown.builder(MessageKey.CLAN_HALL_AUCTION_ENDED)
+                .number(auction.getAuctionId())
+                .build());
 
         final ItemAuctionBid bid = auction.getHighestBid();
         if (bid == null) {
@@ -450,8 +451,8 @@ public class ItemAuctionInstance {
         }
         final Player player = bid.getPlayer();
         if (player != null) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_HAVE_BID_THE_HIGHEST_PRICE_AND_HAVE_WON_THE_ITEM_THE_ITEM_CAN_BE_FOUND_IN_YOUR_PERSONAL_WAREHOUSE);
         }
         log.info(

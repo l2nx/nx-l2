@@ -41,8 +41,9 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
 import app.l2nx.highfive.util.LocationUtil;
@@ -160,17 +161,17 @@ public final class GreatWarriorsMountedTroop extends InstanceScript {
     protected boolean checkConditions(Player player) {
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         if (party.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
         if (party.getMemberCount() > MAX_PLAYERS) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
 
@@ -178,19 +179,18 @@ public final class GreatWarriorsMountedTroop extends InstanceScript {
             party.collectMembers(members);
             for (Player partyMember : members) {
                 if (partyMember.getLevel() < MIN_LEVEL) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
 
@@ -199,15 +199,14 @@ public final class GreatWarriorsMountedTroop extends InstanceScript {
                     packet.setHtml(getHtm(player, "32527-instance-lock.html"));
                     player.showHtml(packet);
 
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.addPcName(partyMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
 
                 if (partyMember.isFlyingMounted()) {
-                    partyMember.sendPacket(
-                            SystemMessageId.YOU_CANNOT_ENTER_A_SEED_WHILE_IN_A_FLYING_TRANSFORMATION_STATE);
+                    partyMember.tell(MessageKey.YOU_CANNOT_ENTER_A_SEED_WHILE_IN_A_FLYING_TRANSFORMATION_STATE);
                     return false;
                 }
             }

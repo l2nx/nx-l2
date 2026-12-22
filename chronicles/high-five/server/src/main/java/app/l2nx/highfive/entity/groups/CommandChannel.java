@@ -24,11 +24,11 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMPCCPartyInfoUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -52,7 +52,7 @@ public class CommandChannel extends AbstractPlayerGroup {
         parties.add(party);
         level = party.getLevel();
         party.setCommandChannel(this);
-        party.broadcastMessage(SystemMessageId.THE_COMMAND_CHANNEL_HAS_BEEN_FORMED);
+        party.tell(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_FORMED));
         party.broadcastPacket(ExOpenMPCC.STATIC_PACKET);
     }
 
@@ -129,7 +129,7 @@ public class CommandChannel extends AbstractPlayerGroup {
         }
 
         party.setCommandChannel(this);
-        party.broadcastPacket(new SystemMessage(SystemMessageId.YOU_HAVE_JOINED_THE_COMMAND_CHANNEL));
+        party.tell(MessageShown.of(MessageKey.YOU_HAVE_JOINED_THE_COMMAND_CHANNEL));
         party.broadcastPacket(ExOpenMPCC.STATIC_PACKET);
     }
 
@@ -150,7 +150,7 @@ public class CommandChannel extends AbstractPlayerGroup {
         party.setCommandChannel(null);
         party.broadcastPacket(new ExCloseMPCC());
         if (parties.size() < 2) {
-            broadcastPacket(new SystemMessage(SystemMessageId.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED));
+            tell(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED));
             disbandChannel();
         } else {
             broadcastPacket(new ExMPCCPartyInfoUpdate(party, 0));

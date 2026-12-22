@@ -42,8 +42,9 @@ import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -576,9 +577,9 @@ public abstract class ItemTemplate extends ListenersContainer {
         // Don't allow hero equipment and restricted items during Olympiad.
         if ((isOlyRestrictedItem() || heroItem) && (creature instanceof Player player) && player.isInOlympiadMode()) {
             if (isEquipable()) {
-                creature.sendPacket(SystemMessageId.YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
+                creature.tell(MessageKey.YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
             } else {
-                creature.sendPacket(SystemMessageId.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
+                creature.tell(MessageKey.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
             }
 
             return false;
@@ -596,22 +597,22 @@ public abstract class ItemTemplate extends ListenersContainer {
 
             if (!preCondition.test(creature, target, null, null)) {
                 if (creature.isSummon()) {
-                    creature.sendPacket(SystemMessageId.THIS_PET_CANNOT_USE_THIS_ITEM);
+                    creature.tell(MessageKey.THIS_PET_CANNOT_USE_THIS_ITEM);
                     return false;
                 }
 
                 if (sendMessage) {
                     final String msg = preCondition.getMessage();
-                    final int msgId = preCondition.getMessageId();
+                    final MessageKey key = preCondition.getMessageKey();
                     if (msg != null) {
                         creature.sendMessage(msg);
-                    } else if (msgId != 0) {
-                        final SystemMessage sm = new SystemMessage(msgId);
+                    } else if (key != null) {
+                        final MessageShownBuilder sm = MessageShown.builder(key);
                         if (preCondition.isAddName()) {
-                            sm.addItemName(id);
+                            sm.item(id);
                         }
 
-                        creature.sendPacket(sm);
+                        creature.tell(sm.build());
                     }
                 }
 

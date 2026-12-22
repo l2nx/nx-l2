@@ -50,7 +50,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
@@ -287,7 +286,7 @@ class ClanHallAuctionTest {
         @ParameterizedTest(name = "{0}")
         @MethodSource("refusedBidders")
         void setBid_shouldTakeNothingAndTellThePlayer_whenItMayNotBid(
-                Consumer<ClanHallAuctionTest> state, SystemMessageId expected) {
+                Consumer<ClanHallAuctionTest> state, MessageKey expected) {
             state.accept(ClanHallAuctionTest.this);
 
             final int actual = WorldLoopExtension.callInPass(() -> {
@@ -297,7 +296,7 @@ class ClanHallAuctionTest {
 
             assertThat(actual).isZero();
             verify(warehouse, never()).destroyItemByItemId(any(), anyInt(), anyLong(), any(), any());
-            verify(bidder).sendPacket(expected);
+            verify(bidder).tell(expected);
         }
 
         static Stream<Arguments> refusedBidders() {
@@ -306,31 +305,31 @@ class ClanHallAuctionTest {
                             "no hall auction privilege",
                             t -> when(t.bidder.hasAccess(ClanAccess.HALL_AUCTION))
                                     .thenReturn(false),
-                            SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION),
+                            MessageKey.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION),
                     refused(
                             "clan level 1",
                             t -> when(t.bidderClan.getLevel()).thenReturn(1),
-                            SystemMessageId
+                            MessageKey
                                     .ONLY_A_CLAN_LEADER_WHOSE_CLAN_IS_OF_LEVEL_2_OR_HIGHER_IS_ALLOWED_TO_PARTICIPATE_IN_A_CLAN_HALL_AUCTION),
                     refused(
                             "the clan owns a hall",
                             t -> when(t.bidderClan.getHideoutId()).thenReturn(OTHER_HALL),
-                            SystemMessageId
+                            MessageKey
                                     .SINCE_YOU_HAVE_ALREADY_SUBMITTED_A_BID_YOU_ARE_NOT_ALLOWED_TO_PARTICIPATE_IN_ANOTHER_AUCTION_AT_THIS_TIME),
                     refused(
                             "the clan owns a hall its hideout id does not tell",
                             t -> when(ClanHallTable.getInstance().getClanHallByOwner(t.bidderClan))
                                     .thenReturn(mock(AuctionableHall.class)),
-                            SystemMessageId
+                            MessageKey
                                     .SINCE_YOU_HAVE_ALREADY_SUBMITTED_A_BID_YOU_ARE_NOT_ALLOWED_TO_PARTICIPATE_IN_ANOTHER_AUCTION_AT_THIS_TIME),
                     refused(
                             "the clan bids at another sale",
                             t -> when(t.bidderClan.getAuctionBiddedAt()).thenReturn(OTHER_HALL),
-                            SystemMessageId
+                            MessageKey
                                     .SINCE_YOU_HAVE_ALREADY_SUBMITTED_A_BID_YOU_ARE_NOT_ALLOWED_TO_PARTICIPATE_IN_ANOTHER_AUCTION_AT_THIS_TIME));
         }
 
-        private static Arguments refused(String name, Consumer<ClanHallAuctionTest> state, SystemMessageId expected) {
+        private static Arguments refused(String name, Consumer<ClanHallAuctionTest> state, MessageKey expected) {
             return Arguments.of(Named.of(name, state), expected);
         }
 
@@ -340,9 +339,7 @@ class ClanHallAuctionTest {
             WorldLoopExtension.runInPass(() -> auction.setBid(bidder, bid));
 
             verify(warehouse, never()).destroyItemByItemId(any(), anyInt(), anyLong(), any(), any());
-            verify(bidder)
-                    .sendPacket(
-                            SystemMessageId.YOUR_BID_PRICE_MUST_BE_HIGHER_THAN_THE_MINIMUM_PRICE_CURRENTLY_BEING_BID);
+            verify(bidder).tell(MessageKey.YOUR_BID_PRICE_MUST_BE_HIGHER_THAN_THE_MINIMUM_PRICE_CURRENTLY_BEING_BID);
         }
 
         @Test
@@ -376,7 +373,7 @@ class ClanHallAuctionTest {
 
             assertThat(actual).isZero();
             verify(bidderClan, never()).setAuctionBiddedAt(anyInt());
-            verify(bidder).sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
+            verify(bidder).tell(MessageKey.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
         }
 
         @Test
@@ -390,7 +387,7 @@ class ClanHallAuctionTest {
 
             assertThat(actual).isEqualTo(1);
             verify(warehouse, never()).addItem(any(), anyInt(), anyLong(), any(), any());
-            verify(bidder).sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION);
+            verify(bidder).tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION);
         }
 
         @Test
@@ -593,7 +590,7 @@ class ClanHallAuctionTest {
             });
 
             assertThat(actual).isNull();
-            verify(seller).sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
+            verify(seller).tell(MessageKey.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
         }
 
         @Test
@@ -611,7 +608,7 @@ class ClanHallAuctionTest {
         @ParameterizedTest(name = "{0}")
         @MethodSource("refusedSellers")
         void confirmAuction_shouldTakeNoDepositAndTellThePlayer_whenItMayNotSell(
-                Consumer<ConfirmAuction> state, SystemMessageId expected) {
+                Consumer<ConfirmAuction> state, MessageKey expected) {
             state.accept(this);
 
             final ClanHallAuction actual = WorldLoopExtension.callInPass(() -> {
@@ -621,13 +618,13 @@ class ClanHallAuctionTest {
 
             assertThat(actual).isNull();
             assertThat(taken).isEmpty();
-            verify(seller).sendPacket(expected);
+            verify(seller).tell(expected);
         }
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("refusedSellers")
         void cancelAuction_shouldKeepTheSaleAndTellThePlayer_whenItMayNotSell(
-                Consumer<ConfirmAuction> state, SystemMessageId expected) {
+                Consumer<ConfirmAuction> state, MessageKey expected) {
             final ClanHallAuction actual = WorldLoopExtension.callInPass(() -> {
                 sale.confirmAuction(seller);
                 state.accept(this);
@@ -636,7 +633,7 @@ class ClanHallAuctionTest {
             });
 
             assertThat(actual).isSameAs(sale);
-            verify(seller).sendPacket(expected);
+            verify(seller).tell(expected);
         }
 
         static Stream<Arguments> refusedSellers() {
@@ -645,18 +642,18 @@ class ClanHallAuctionTest {
                             "no hall auction privilege",
                             t -> when(t.seller.hasAccess(ClanAccess.HALL_AUCTION))
                                     .thenReturn(false),
-                            SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION),
+                            MessageKey.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION),
                     refused(
                             "the clan lost the hall",
                             t -> when(t.hall.getOwnerId()).thenReturn(0),
-                            SystemMessageId.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL),
+                            MessageKey.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL),
                     refused(
                             "the sale is another clan's",
                             t -> when(t.seller.getClanId()).thenReturn(BIDDER_CLAN),
-                            SystemMessageId.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL));
+                            MessageKey.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL));
         }
 
-        private static Arguments refused(String name, Consumer<ConfirmAuction> state, SystemMessageId expected) {
+        private static Arguments refused(String name, Consumer<ConfirmAuction> state, MessageKey expected) {
             return Arguments.of(Named.of(name, state), expected);
         }
 

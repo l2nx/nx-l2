@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.MacroType;
 import app.l2nx.highfive.entity.actor.holders.player.Macro;
 import app.l2nx.highfive.entity.actor.holders.player.MacroCmd;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -68,32 +68,32 @@ public class RequestMakeMacro extends ClientPacket {
         }
 
         if (macro.getName().isEmpty()) {
-            player.sendPacket(SystemMessageId.ENTER_THE_NAME_OF_THE_MACRO);
+            player.tell(MessageKey.ENTER_THE_NAME_OF_THE_MACRO);
             return;
         }
 
         if (commandsLength > 255) {
-            player.sendPacket(SystemMessageId.INVALID_MACRO_REFER_TO_THE_HELP_FILE_FOR_INSTRUCTIONS);
+            player.tell(MessageKey.INVALID_MACRO_REFER_TO_THE_HELP_FILE_FOR_INSTRUCTIONS);
             return;
         }
 
         if (player.getMacros().getMacroCount() > 48) {
-            player.sendPacket(SystemMessageId.YOU_MAY_CREATE_UP_TO_48_MACROS);
+            player.tell(MessageKey.YOU_MAY_CREATE_UP_TO_48_MACROS);
             return;
         }
 
         if (player.getMacros().isNameTaken(macro.getName(), macro.getId())) {
-            player.sendPacket(SystemMessageId.ENTER_THE_NAME_OF_THE_MACRO);
+            player.tell(MessageKey.ENTER_THE_NAME_OF_THE_MACRO);
             return;
         }
 
         if ((macro.getName().length() > MAX_TEXT) || (macro.getAcronym().length() > MAX_TEXT)) {
-            player.sendPacket(SystemMessageId.INVALID_MACRO_REFER_TO_THE_HELP_FILE_FOR_INSTRUCTIONS);
+            player.tell(MessageKey.INVALID_MACRO_REFER_TO_THE_HELP_FILE_FOR_INSTRUCTIONS);
             return;
         }
 
         if (macro.getDescr().length() > MAX_TEXT) {
-            player.sendPacket(SystemMessageId.MACRO_DESCRIPTIONS_MAY_CONTAIN_UP_TO_32_CHARACTERS);
+            player.tell(MessageKey.MACRO_DESCRIPTIONS_MAY_CONTAIN_UP_TO_32_CHARACTERS);
             return;
         }
 

@@ -31,29 +31,31 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.IItemHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Dice;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
 
 public class RollingDice implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
         final Player player = playable.asPlayer();
         final int itemId = item.getId();
         if (player.isInOlympiadMode()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
+            player.tell(MessageKey.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
             return false;
         }
 
         final int number = rollDice(player);
         if (number == 0) {
-            player.sendPacket(SystemMessageId.YOU_MAY_NOT_THROW_THE_DICE_AT_THIS_TIME_TRY_AGAIN_LATER);
+            player.tell(MessageKey.YOU_MAY_NOT_THROW_THE_DICE_AT_THIS_TIME_TRY_AGAIN_LATER);
             return false;
         }
 
@@ -77,16 +79,17 @@ public class RollingDice implements IItemHandler {
                         destination.getY(),
                         destination.getZ()));
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_ROLLED_A_S2);
-        sm.addString(player.getName());
-        sm.addInt(number);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_ROLLED_A_S2);
+        sm.text(player.getName());
+        sm.number(number);
 
-        player.sendPacket(sm);
+        player.tell(sm.build());
         if (player.isInsideZone(ZoneId.PEACE)) {
-            World.broadcastToVisiblePlayers(player, sm);
+            // Everybody around, also when the player is hidden from them.
+            Replication.tell(World.getVisibleObjects(player, Player.class), sm.build());
         } else if (player.isInParty()) // TODO: Verify this!
         {
-            player.getParty().broadcastToPartyMembers(player, sm);
+            player.getParty().broadcastToPartyMembers(player, sm.build());
         }
 
         return true;

@@ -33,8 +33,9 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ExtractableProduct;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +52,7 @@ public class ExtractableItems implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
@@ -191,7 +192,7 @@ public class ExtractableItems implements IItemHandler {
         }
 
         if (extractedItems.isEmpty()) {
-            player.sendPacket(SystemMessageId.THERE_WAS_NOTHING_FOUND_INSIDE);
+            player.tell(MessageKey.THERE_WAS_NOTHING_FOUND_INSIDE);
         }
 
         for (Entry<Item, Long> entry : extractedItems.entrySet()) {
@@ -206,20 +207,20 @@ public class ExtractableItems implements IItemHandler {
     }
 
     private void sendMessage(Player player, Item item, long count) {
-        final SystemMessage sm;
+        final MessageShownBuilder sm;
         if (count > 1) {
-            sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S2_S1);
-            sm.addItemName(item);
-            sm.addLong(count);
+            sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S2_S1);
+            sm.item(item.getId());
+            sm.number(count);
         } else if (item.isEnchanted()) {
-            sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_A_S1_S2);
-            sm.addInt(item.getEnchantLevel());
-            sm.addItemName(item);
+            sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_A_S1_S2);
+            sm.number(item.getEnchantLevel());
+            sm.item(item.getId());
         } else {
-            sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S1);
-            sm.addItemName(item);
+            sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S1);
+            sm.item(item.getId());
         }
 
-        player.sendPacket(sm);
+        player.tell(sm.build());
     }
 }

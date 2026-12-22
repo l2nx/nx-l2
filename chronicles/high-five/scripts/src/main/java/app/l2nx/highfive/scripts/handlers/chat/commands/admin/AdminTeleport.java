@@ -34,7 +34,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AdminCharacterManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.OfflineRows;
 import java.util.NoSuchElementException;
 import java.util.StringTokenizer;
@@ -199,7 +199,7 @@ public class AdminTeleport implements IAdminCommandHandler {
                 final String name = st.nextToken();
                 final Player player = World.getPlayer(name);
                 if (player == null) {
-                    activeChar.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);
+                    activeChar.tell(MessageKey.PLAYER_NOT_ONLINE);
                     return false;
                 }
 
@@ -209,7 +209,7 @@ public class AdminTeleport implements IAdminCommandHandler {
                 if ((target != null) && target.isPlayer()) {
                     teleportHome(target.asPlayer());
                 } else {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                 }
             }
         }
@@ -287,7 +287,7 @@ public class AdminTeleport implements IAdminCommandHandler {
         if ((target != null) && target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
@@ -315,12 +315,12 @@ public class AdminTeleport implements IAdminCommandHandler {
         if ((target != null) && target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
         if (player.getObjectId() == activeChar.getObjectId()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_USE_THIS_ON_YOURSELF);
+            player.tell(MessageKey.YOU_CANNOT_USE_THIS_ON_YOURSELF);
         } else {
             try {
                 final StringTokenizer st = new StringTokenizer(coords);
@@ -360,7 +360,7 @@ public class AdminTeleport implements IAdminCommandHandler {
 
     private void teleportToCharacter(Player activeChar, WorldObject target) {
         if (target == null) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
@@ -368,12 +368,12 @@ public class AdminTeleport implements IAdminCommandHandler {
         if (target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
         if (player.getObjectId() == activeChar.getObjectId()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_USE_THIS_ON_YOURSELF);
+            player.tell(MessageKey.YOU_CANNOT_USE_THIS_ON_YOURSELF);
         } else {
             // move to targets instance
             activeChar.setInstanceId(target.getInstanceId());

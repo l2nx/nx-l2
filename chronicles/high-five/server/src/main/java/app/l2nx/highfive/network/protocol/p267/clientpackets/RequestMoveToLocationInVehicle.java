@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
@@ -29,8 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.managers.BoatManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToLocationInVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
 
@@ -64,8 +64,8 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
         if ((PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME > 0)
                 && !player.isGM()
                 && (player.getNotMoveUntil() > ClockBridge.gameMillis())) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_MOVE_WHILE_SPEAKING_TO_AN_NPC_ONE_MOMENT_PLEASE);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.CANNOT_MOVE_WHILE_SPEAKING_TO_NPC);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -77,26 +77,26 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
         if (player.isAttackingNow()
                 && (player.getActiveWeaponItem() != null)
                 && (player.getActiveWeaponItem().getItemType() == WeaponType.BOW)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (player.isSitting() || player.isMovementDisabled()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (player.hasSummon()) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_SHOULD_RELEASE_YOUR_PET_OR_SERVITOR_SO_THAT_IT_DOES_NOT_FALL_OFF_OF_THE_BOAT_AND_DROWN);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (player.isTransformed()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_POLYMORPH_WHILE_RIDING_A_BOAT);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.YOU_CANNOT_POLYMORPH_WHILE_RIDING_A_BOAT);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -107,7 +107,7 @@ public class RequestMoveToLocationInVehicle extends ClientPacket {
                     || (boat == null)
                     || boat.isMoving()
                     || !boat.isNear(player.getX(), player.getY(), player.getZ())) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 

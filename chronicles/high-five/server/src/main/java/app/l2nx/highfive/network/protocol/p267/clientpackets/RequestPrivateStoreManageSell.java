@@ -22,8 +22,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 
 /**
  * @version $Revision: 1.2.2.1.2.4 $ $Date: 2005/03/27 15:29:30 $
@@ -45,7 +45,7 @@ public class RequestPrivateStoreManageSell extends ClientPacket {
 
         // Player shouldn't be able to set stores if he/she is alike dead (dead or fake death), or in olympiad.
         if (player.isAlikeDead() || player.isInOlympiadMode()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
     }

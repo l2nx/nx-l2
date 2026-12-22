@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * This class handles following admin commands: - heal = restores HP/MP/CP on target, name or radius
@@ -97,7 +97,7 @@ public class AdminHeal implements IAdminCommandHandler {
                 target.asPlayer().updateUserInfo();
             }
         } else {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
         }
     }
 }

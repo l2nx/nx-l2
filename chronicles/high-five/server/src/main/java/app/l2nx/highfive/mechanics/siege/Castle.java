@@ -67,10 +67,11 @@ import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.CastleDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.CastleFunctionRow;
@@ -266,10 +267,10 @@ public class Castle extends AbstractResidence {
         }
 
         setOwner(clan);
-        final SystemMessage msg =
-                new SystemMessage(SystemMessageId.CLAN_S1_HAS_SUCCESSFULLY_ENGRAVED_THE_HOLY_ARTIFACT);
-        msg.addString(clan.getName());
-        World.broadcastToAllOnlinePlayers(msg);
+        final MessageShownBuilder msg =
+                MessageShown.builder(MessageKey.CLAN_S1_HAS_SUCCESSFULLY_ENGRAVED_THE_HOLY_ARTIFACT);
+        msg.text(clan.getName());
+        World.broadcastToAllOnlinePlayers(msg.build());
     }
 
     public void depositTax(long tax) {
@@ -745,29 +746,33 @@ public class Castle extends AbstractResidence {
                 former.takeReputationScore(FeatureConfig.LOOSE_CASTLE_POINTS);
                 if (owner != null) {
                     owner.addReputationScore(Math.min(FeatureConfig.TAKE_CASTLE_POINTS, maxreward));
-                    owner.broadcastToOnlineMembers(new SystemMessage(
-                                    SystemMessageId
+                    owner.broadcastToOnlineMembers(MessageShown.builder(
+                                    MessageKey
                                             .SINCE_YOUR_CLAN_EMERGED_VICTORIOUS_FROM_THE_SIEGE_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                            .addInt(Math.min(FeatureConfig.TAKE_CASTLE_POINTS, maxreward)));
+                            .number(Math.min(FeatureConfig.TAKE_CASTLE_POINTS, maxreward))
+                            .build());
                 }
 
-                former.broadcastToOnlineMembers(new SystemMessage(
-                                SystemMessageId
+                former.broadcastToOnlineMembers(MessageShown.builder(
+                                MessageKey
                                         .SINCE_YOUR_CLAN_WAS_DEFEATED_IN_A_SIEGE_S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_YOUR_CLAN_S_REPUTATION_SCORE_AND_GIVEN_TO_THE_OPPOSING_CLAN)
-                        .addInt(FeatureConfig.LOOSE_CASTLE_POINTS));
+                        .number(FeatureConfig.LOOSE_CASTLE_POINTS)
+                        .build());
             } else {
                 former.addReputationScore(FeatureConfig.CASTLE_DEFENDED_POINTS);
-                former.broadcastToOnlineMembers(new SystemMessage(
-                                SystemMessageId
+                former.broadcastToOnlineMembers(MessageShown.builder(
+                                MessageKey
                                         .SINCE_YOUR_CLAN_EMERGED_VICTORIOUS_FROM_THE_SIEGE_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                        .addInt(FeatureConfig.CASTLE_DEFENDED_POINTS));
+                        .number(FeatureConfig.CASTLE_DEFENDED_POINTS)
+                        .build());
             }
         } else if (owner != null) {
             owner.addReputationScore(FeatureConfig.TAKE_CASTLE_POINTS);
-            owner.broadcastToOnlineMembers(new SystemMessage(
-                            SystemMessageId
+            owner.broadcastToOnlineMembers(MessageShown.builder(
+                            MessageKey
                                     .SINCE_YOUR_CLAN_EMERGED_VICTORIOUS_FROM_THE_SIEGE_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                    .addInt(FeatureConfig.TAKE_CASTLE_POINTS));
+                    .number(FeatureConfig.TAKE_CASTLE_POINTS)
+                    .build());
         }
     }
 

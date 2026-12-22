@@ -20,14 +20,16 @@
 package app.l2nx.highfive.entity.actor.holders.player;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.managers.games.BlockCheckerManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.List;
@@ -136,13 +138,23 @@ public class ArenaParticipantsHolder {
             return;
         }
 
-        broadcast(new SystemMessage(SystemMessageId.TEAM_MEMBERS_WERE_MODIFIED_BECAUSE_THE_TEAMS_WERE_UNBALANCED));
+        tell(MessageShown.of(MessageKey.TEAM_MEMBERS_WERE_MODIFIED_BECAUSE_THE_TEAMS_WERE_UNBALANCED));
         // Each move changes both sizes, so half the difference balances the teams; the move edits the team lists.
         try (ScratchBuffers.Snapshot<Player> bigger =
                 ScratchBuffers.snapshot(difference > 0 ? redPlayers : bluePlayers)) {
             for (int i = 0; i < (Math.abs(difference) / 2); i++) {
                 HandysBlockCheckerManager.getInstance().changePlayerToTeam(bigger.get(i), arena);
             }
+        }
+    }
+
+    /** Shows the event to both teams. */
+    public void tell(ViewEvent event) {
+        WorldPartition.assertOwner();
+        try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
+            players.addAll(redPlayers);
+            players.addAll(bluePlayers);
+            Replication.tell(players, event);
         }
     }
 

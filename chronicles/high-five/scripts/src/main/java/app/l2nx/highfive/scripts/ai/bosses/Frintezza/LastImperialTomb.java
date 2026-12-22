@@ -38,7 +38,9 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
@@ -46,7 +48,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
@@ -682,26 +683,25 @@ public class LastImperialTomb extends InstanceScript {
 
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         final CommandChannel channel = player.getParty().getCommandChannel();
         if (channel == null) {
-            player.sendPacket(
-                    SystemMessageId.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
             return false;
         } else if (channel.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         } else if (player.getInventory().getItemByItemId(FRINTEZZAS_SCROLL) == null) {
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.C1_S_ITEM_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.C1_S_ITEM_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return false;
         } else if ((channel.getMemberCount() < MIN_PLAYERS) || (channel.getMemberCount() > MAX_PLAYERS)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
 
@@ -709,24 +709,27 @@ public class LastImperialTomb extends InstanceScript {
             channel.collectMembers(members);
             for (Player channelMember : members) {
                 if (channelMember.getLevel() < 80) {
-                    party.broadcastPacket(new SystemMessage(
-                                    SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
-                            .addPcName(channelMember));
+                    party.tell(MessageShown.builder(
+                                    MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
+                            .player(channelMember.getAppearance().getVisibleName())
+                            .build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, channelMember, true)) {
-                    party.broadcastPacket(new SystemMessage(
-                                    SystemMessageId
+                    party.tell(MessageShown.builder(
+                                    MessageKey
                                             .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
-                            .addPcName(channelMember));
+                            .player(channelMember.getAppearance().getVisibleName())
+                            .build());
                     return false;
                 }
 
                 final Long reentertime = InstanceManager.getInstance().getInstanceTime(channelMember, TEMPLATE_ID);
                 if (ClockBridge.wallMillis() < reentertime) {
-                    party.broadcastPacket(
-                            new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET).addPcName(channelMember));
+                    party.tell(MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET)
+                            .player(channelMember.getAppearance().getVisibleName())
+                            .build());
                     return false;
                 }
             }

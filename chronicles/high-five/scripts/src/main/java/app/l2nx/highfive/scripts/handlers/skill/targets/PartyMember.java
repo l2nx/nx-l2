@@ -25,8 +25,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.Collections;
 import java.util.List;
 
@@ -37,7 +38,7 @@ public class PartyMember implements ITargetTypeHandler {
     @Override
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
         if (target == null) {
-            creature.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            creature.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return Collections.emptyList();
         }
 
@@ -67,9 +68,9 @@ public class PartyMember implements ITargetTypeHandler {
 
         final Player player = creature.asPlayer();
         if ((player != null) && target.isPlayer()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            player.tell(sm.build());
             return Collections.emptyList();
         }
 

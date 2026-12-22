@@ -41,12 +41,13 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.DerbyTrackZone;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MonRaceInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.minigame.MonsterRaceBetRepository;
 import app.l2nx.highfive.repository.minigame.MonsterRaceRepository;
@@ -229,11 +230,11 @@ public class MonsterRaceManager {
                     currentRaceState = RaceState.ACCEPTING_BETS;
                     racePacket = new MonRaceInfo(CODES[0][0], CODES[0][1], monsters, speeds);
 
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
-                    msg.addInt(raceNumber);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
+                    msg.number(raceNumber);
                     broadcastToAllPlayersInDerbyZone(racePacket);
-                    broadcastToAllPlayersInDerbyZone(msg);
+                    broadcastToAllPlayersInDerbyZone(msg.build());
                     break;
                 }
                 case 30:
@@ -262,40 +263,40 @@ public class MonsterRaceManager {
                 case 780:
                 case 810:
                 case 870: {
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
-                    msg.addInt(raceNumber);
-                    broadcastToAllPlayersInDerbyZone(msg);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
+                    msg.number(raceNumber);
+                    broadcastToAllPlayersInDerbyZone(msg.build());
                     break;
                 }
                 case 300: {
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.NOW_SELLING_TICKETS_FOR_MONSTER_RACE_S1);
-                    msg.addInt(raceNumber);
-                    final SystemMessage msg2 = new SystemMessage(
-                            SystemMessageId.TICKET_SALES_FOR_THE_MONSTER_RACE_WILL_END_IN_S1_MINUTE_S);
-                    msg2.addInt(10);
-                    broadcastToAllPlayersInDerbyZone(msg, msg2);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.NOW_SELLING_TICKETS_FOR_MONSTER_RACE_S1);
+                    msg.number(raceNumber);
+                    final MessageShownBuilder msg2 =
+                            MessageShown.builder(MessageKey.TICKET_SALES_FOR_THE_MONSTER_RACE_WILL_END_IN_S1_MINUTE_S);
+                    msg2.number(10);
+                    broadcastToAllPlayersInDerbyZone(msg.build(), msg2.build());
                     break;
                 }
                 case 600: {
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.NOW_SELLING_TICKETS_FOR_MONSTER_RACE_S1);
-                    msg.addInt(raceNumber);
-                    final SystemMessage msg2 = new SystemMessage(
-                            SystemMessageId.TICKET_SALES_FOR_THE_MONSTER_RACE_WILL_END_IN_S1_MINUTE_S);
-                    msg2.addInt(5);
-                    broadcastToAllPlayersInDerbyZone(msg, msg2);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.NOW_SELLING_TICKETS_FOR_MONSTER_RACE_S1);
+                    msg.number(raceNumber);
+                    final MessageShownBuilder msg2 =
+                            MessageShown.builder(MessageKey.TICKET_SALES_FOR_THE_MONSTER_RACE_WILL_END_IN_S1_MINUTE_S);
+                    msg2.number(5);
+                    broadcastToAllPlayersInDerbyZone(msg.build(), msg2.build());
                     break;
                 }
                 case 840: {
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.NOW_SELLING_TICKETS_FOR_MONSTER_RACE_S1);
-                    msg.addInt(raceNumber);
-                    final SystemMessage msg2 = new SystemMessage(
-                            SystemMessageId.TICKET_SALES_FOR_THE_MONSTER_RACE_WILL_END_IN_S1_MINUTE_S);
-                    msg2.addInt(1);
-                    broadcastToAllPlayersInDerbyZone(msg, msg2);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.NOW_SELLING_TICKETS_FOR_MONSTER_RACE_S1);
+                    msg.number(raceNumber);
+                    final MessageShownBuilder msg2 =
+                            MessageShown.builder(MessageKey.TICKET_SALES_FOR_THE_MONSTER_RACE_WILL_END_IN_S1_MINUTE_S);
+                    msg2.number(1);
+                    broadcastToAllPlayersInDerbyZone(msg.build(), msg2.build());
                     break;
                 }
                 case 900: {
@@ -303,37 +304,37 @@ public class MonsterRaceManager {
 
                     calculateOdds();
 
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
-                    msg.addInt(raceNumber);
-                    final SystemMessage msg2 = new SystemMessage(
-                            SystemMessageId.TICKETS_SALES_ARE_CLOSED_FOR_MONSTER_RACE_S1_ODDS_ARE_POSTED);
-                    msg2.addInt(raceNumber);
-                    broadcastToAllPlayersInDerbyZone(msg, msg2);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
+                    msg.number(raceNumber);
+                    final MessageShownBuilder msg2 = MessageShown.builder(
+                            MessageKey.TICKETS_SALES_ARE_CLOSED_FOR_MONSTER_RACE_S1_ODDS_ARE_POSTED);
+                    msg2.number(raceNumber);
+                    broadcastToAllPlayersInDerbyZone(msg.build(), msg2.build());
                     break;
                 }
                 case 960:
                 case 1020: {
                     final int minutes = (finalCountdown == 960) ? 2 : 1;
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.MONSTER_RACE_S2_WILL_BEGIN_IN_S1_MINUTE_S);
-                    msg.addInt(minutes);
-                    msg.addInt(raceNumber);
-                    broadcastToAllPlayersInDerbyZone(msg);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.MONSTER_RACE_S2_WILL_BEGIN_IN_S1_MINUTE_S);
+                    msg.number(minutes);
+                    msg.number(raceNumber);
+                    broadcastToAllPlayersInDerbyZone(msg.build());
                     break;
                 }
                 case 1050: {
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.MONSTER_RACE_S1_WILL_BEGIN_IN_30_SECONDS);
-                    msg.addInt(raceNumber);
-                    broadcastToAllPlayersInDerbyZone(msg);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.MONSTER_RACE_S1_WILL_BEGIN_IN_30_SECONDS);
+                    msg.number(raceNumber);
+                    broadcastToAllPlayersInDerbyZone(msg.build());
                     break;
                 }
                 case 1070: {
-                    final SystemMessage msg = new SystemMessage(
-                            SystemMessageId.MONSTER_RACE_S1_IS_ABOUT_TO_BEGIN_COUNTDOWN_IN_FIVE_SECONDS);
-                    msg.addInt(raceNumber);
-                    broadcastToAllPlayersInDerbyZone(msg);
+                    final MessageShownBuilder msg = MessageShown.builder(
+                            MessageKey.MONSTER_RACE_S1_IS_ABOUT_TO_BEGIN_COUNTDOWN_IN_FIVE_SECONDS);
+                    msg.number(raceNumber);
+                    broadcastToAllPlayersInDerbyZone(msg.build());
                     break;
                 }
                 case 1075:
@@ -342,15 +343,15 @@ public class MonsterRaceManager {
                 case 1078:
                 case 1079: {
                     final int seconds = 1080 - finalCountdown;
-                    final SystemMessage msg = new SystemMessage(SystemMessageId.THE_RACE_WILL_BEGIN_IN_S1_SECOND_S);
-                    msg.addInt(seconds);
-                    broadcastToAllPlayersInDerbyZone(msg);
+                    final MessageShownBuilder msg = MessageShown.builder(MessageKey.THE_RACE_WILL_BEGIN_IN_S1_SECOND_S);
+                    msg.number(seconds);
+                    broadcastToAllPlayersInDerbyZone(msg.build());
                     break;
                 }
                 case 1080: {
                     currentRaceState = RaceState.STARTING_RACE;
                     racePacket = new MonRaceInfo(CODES[1][0], CODES[1][1], monsters, speeds);
-                    broadcastToAllPlayersInDerbyZone(new SystemMessage(SystemMessageId.THEY_RE_OFF));
+                    broadcastToAllPlayersInDerbyZone(MessageShown.of(MessageKey.THEY_RE_OFF));
                     broadcastToAllPlayersInDerbyZone(SOUND_1, SOUND_2, racePacket);
                     break;
                 }
@@ -371,14 +372,14 @@ public class MonsterRaceManager {
                     saveHistory(info);
                     clearBets();
 
-                    final SystemMessage msg = new SystemMessage(
-                            SystemMessageId
+                    final MessageShownBuilder msg = MessageShown.builder(
+                            MessageKey
                                     .FIRST_PRIZE_GOES_TO_THE_PLAYER_IN_LANE_S1_SECOND_PRIZE_GOES_TO_THE_PLAYER_IN_LANE_S2);
-                    msg.addInt(firstPlace + 1);
-                    msg.addInt(secondPlace + 1);
-                    final SystemMessage msg2 = new SystemMessage(SystemMessageId.MONSTER_RACE_S1_IS_FINISHED);
-                    msg2.addInt(raceNumber);
-                    broadcastToAllPlayersInDerbyZone(msg, msg2);
+                    msg.number(firstPlace + 1);
+                    msg.number(secondPlace + 1);
+                    final MessageShownBuilder msg2 = MessageShown.builder(MessageKey.MONSTER_RACE_S1_IS_FINISHED);
+                    msg2.number(raceNumber);
+                    broadcastToAllPlayersInDerbyZone(msg.build(), msg2.build());
                     raceNumber++;
                     break;
                 }

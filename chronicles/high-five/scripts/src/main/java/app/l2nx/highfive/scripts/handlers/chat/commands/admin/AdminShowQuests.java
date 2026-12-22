@@ -32,7 +32,7 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestMark;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList;
 import app.l2nx.highfive.quest.QuestLog;
@@ -97,7 +97,7 @@ public class AdminShowQuests implements IAdminCommandHandler {
         }
 
         if (target == null) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return false;
         }
 

@@ -46,8 +46,9 @@ import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.TraitType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -557,9 +558,9 @@ public class Skill {
                 && player.isMounted()
                 && hasNegativeEffect()
                 && !MountEnabledSkillList.contains(id)) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(id);
-            creature.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(id, 1);
+            creature.tell(sm.build());
             return false;
         }
 
@@ -572,14 +573,14 @@ public class Skill {
         for (Condition cond : preCondition) {
             if (!cond.test(creature, target, this)) {
                 final String msg = cond.getMessage();
-                final int msgId = cond.getMessageId();
-                if (msgId != 0) {
-                    final SystemMessage sm = new SystemMessage(msgId);
+                final MessageKey key = cond.getMessageKey();
+                if (key != null) {
+                    final MessageShownBuilder sm = MessageShown.builder(key);
                     if (cond.isAddName()) {
-                        sm.addSkillName(id);
+                        sm.skill(id, 1);
                     }
 
-                    creature.sendPacket(sm);
+                    creature.tell(sm.build());
                 } else if (msg != null) {
                     creature.sendMessage(msg);
                 }

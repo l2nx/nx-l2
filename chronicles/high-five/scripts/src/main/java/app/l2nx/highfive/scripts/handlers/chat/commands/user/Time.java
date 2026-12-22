@@ -27,8 +27,9 @@ import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.custom.ServerTimeConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IUserCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -56,18 +57,18 @@ public class Time implements IUserCommandHandler {
             m = Integer.toString((t % 60));
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (GameTimeTaskManager.getInstance().isNight()) {
-            sm = new SystemMessage(SystemMessageId.THE_CURRENT_TIME_IS_S1_S2_2);
-            sm.addString(h);
-            sm.addString(m);
+            sm = MessageShown.builder(MessageKey.THE_CURRENT_TIME_IS_S1_S2_2);
+            sm.text(h);
+            sm.text(m);
         } else {
-            sm = new SystemMessage(SystemMessageId.THE_CURRENT_TIME_IS_S1_S2);
-            sm.addString(h);
-            sm.addString(m);
+            sm = MessageShown.builder(MessageKey.THE_CURRENT_TIME_IS_S1_S2);
+            sm.text(h);
+            sm.text(m);
         }
 
-        player.sendPacket(sm);
+        player.tell(sm.build());
         if (ServerTimeConfig.DISPLAY_SERVER_TIME) {
             player.sendMessage("Server time is " + SDF.format(LocalDateTime.now(ClockBridge.wallClock())));
         }

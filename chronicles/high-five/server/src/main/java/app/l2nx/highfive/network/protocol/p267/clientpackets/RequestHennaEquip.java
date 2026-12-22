@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -27,8 +28,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.henna.Hennas;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 
@@ -55,20 +55,20 @@ public class RequestHennaEquip extends ClientPacket {
         }
 
         if (!NpcServices.admits(player, NpcService.HENNA_DRAW)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (Hennas.getInstance().freeSlots(player) == 0) {
-            player.sendPacket(SystemMessageId.NO_SLOT_EXISTS_TO_DRAW_THE_SYMBOL);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.NO_SLOT_EXISTS_TO_DRAW_THE_SYMBOL);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final Henna henna = HennaData.getInstance().getHenna(symbolId);
         if (henna == null) {
             warn("{}: Invalid Henna Id: {} from {}", getClass().getName(), symbolId, player);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -79,9 +79,9 @@ public class RequestHennaEquip extends ClientPacket {
             player.destroyItemByItemId(ItemProcessType.FEE, henna.getDyeItemId(), henna.getWearCount(), player, true);
             player.reduceAdena(ItemProcessType.FEE, henna.getWearFee(), Talks.npcOf(player), false);
             Hennas.getInstance().draw(player, henna);
-            player.sendPacket(SystemMessageId.THE_SYMBOL_HAS_BEEN_ADDED);
+            player.tell(MessageKey.THE_SYMBOL_HAS_BEEN_ADDED);
         } else {
-            player.sendPacket(SystemMessageId.THE_SYMBOL_CANNOT_BE_DRAWN);
+            player.tell(MessageKey.THE_SYMBOL_CANNOT_BE_DRAWN);
             if (!player.isGM() && !henna.isAllowedClass(player.getPlayerClass())) {
                 PunishmentManager.handleIllegalPlayerAction(
                         player,
@@ -89,7 +89,7 @@ public class RequestHennaEquip extends ClientPacket {
                         GeneralConfig.DEFAULT_PUNISH);
             }
 
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
         }
     }
 }

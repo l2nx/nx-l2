@@ -22,15 +22,16 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBaseAttributeCancelResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 
@@ -55,12 +56,12 @@ public class RequestExRemoveItemAttribute extends ClientPacket {
         // The flood limit comes first, so forged packets do not flood the log.
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
             player.sendMessage("You are doing that too fast.");
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!NpcServices.admits(player, NpcService.ATTRIBUTE_RELEASE)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -81,41 +82,41 @@ public class RequestExRemoveItemAttribute extends ClientPacket {
             targetItem.clearElementAttr(element);
             player.updateUserInfo();
 
-            SystemMessage sm;
+            MessageShownBuilder sm;
             final byte realElement = targetItem.isArmor() ? Elementals.getOppositeElement(element) : element;
             if (targetItem.isEnchanted()) {
                 if (targetItem.isArmor()) {
-                    sm = new SystemMessage(
-                            SystemMessageId.S1_S2_S_S3_ATTRIBUTE_WAS_REMOVED_SO_RESISTANCE_TO_S4_WAS_DECREASED);
+                    sm = MessageShown.builder(
+                            MessageKey.S1_S2_S_S3_ATTRIBUTE_WAS_REMOVED_SO_RESISTANCE_TO_S4_WAS_DECREASED);
                 } else {
-                    sm = new SystemMessage(SystemMessageId.S1_S2_S_S3_ATTRIBUTE_HAS_BEEN_REMOVED);
+                    sm = MessageShown.builder(MessageKey.S1_S2_S_S3_ATTRIBUTE_HAS_BEEN_REMOVED);
                 }
 
-                sm.addInt(targetItem.getEnchantLevel());
-                sm.addItemName(targetItem);
-                sm.addElemental(realElement);
+                sm.number(targetItem.getEnchantLevel());
+                sm.item(targetItem.getId());
+                sm.element(realElement);
                 if (targetItem.isArmor()) {
-                    sm.addElemental(Elementals.getOppositeElement(realElement));
+                    sm.element(Elementals.getOppositeElement(realElement));
                 }
             } else {
                 if (targetItem.isArmor()) {
-                    sm = new SystemMessage(
-                            SystemMessageId.S1_S_S2_ATTRIBUTE_WAS_REMOVED_AND_RESISTANCE_TO_S3_WAS_DECREASED);
+                    sm = MessageShown.builder(
+                            MessageKey.S1_S_S2_ATTRIBUTE_WAS_REMOVED_AND_RESISTANCE_TO_S3_WAS_DECREASED);
                 } else {
-                    sm = new SystemMessage(SystemMessageId.S1_S_S2_ATTRIBUTE_HAS_BEEN_REMOVED);
+                    sm = MessageShown.builder(MessageKey.S1_S_S2_ATTRIBUTE_HAS_BEEN_REMOVED);
                 }
 
-                sm.addItemName(targetItem);
-                sm.addElemental(realElement);
+                sm.item(targetItem.getId());
+                sm.element(realElement);
                 if (targetItem.isArmor()) {
-                    sm.addElemental(Elementals.getOppositeElement(realElement));
+                    sm.element(Elementals.getOppositeElement(realElement));
                 }
             }
 
-            player.sendPacket(sm);
+            player.tell(sm.build());
             player.sendPacket(new ExBaseAttributeCancelResult(targetItem.getObjectId(), element));
         } else {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_FUNDS_TO_CANCEL_THIS_ATTRIBUTE);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_FUNDS_TO_CANCEL_THIS_ATTRIBUTE);
         }
     }
 

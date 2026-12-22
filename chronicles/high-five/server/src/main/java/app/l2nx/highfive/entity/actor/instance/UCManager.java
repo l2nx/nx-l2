@@ -35,7 +35,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCArena;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCBestTeam;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCWaiting;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.StringTokenizer;
@@ -68,14 +68,14 @@ public class UCManager extends Folk {
                         || player.isInOlympiadMode()
                         || player.isOnEvent()
                         || player.isRegisteredOnEvent())) {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .YOU_CANNOT_BE_SIMULTANEOUSLY_REGISTERED_FOR_PVP_MATCHES_SUCH_AS_THE_OLYMPIAD_UNDERGROUND_COLISEUM_AERIAL_CLEFT_KRATEI_S_CUBE_AND_HANDY_S_BLOCK_CHECKERS);
                     return;
                 }
 
                 if (player.isCursedWeaponEquipped()) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_REGISTER_WHILE_IN_POSSESSION_OF_A_CURSED_WEAPON);
+                    player.tell(MessageKey.YOU_CANNOT_REGISTER_WHILE_IN_POSSESSION_OF_A_CURSED_WEAPON);
                     return;
                 }
 

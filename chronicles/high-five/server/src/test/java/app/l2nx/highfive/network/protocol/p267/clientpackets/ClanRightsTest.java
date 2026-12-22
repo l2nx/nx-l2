@@ -32,8 +32,8 @@ import app.l2nx.highfive.entity.clan.ClanPrivileges;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.RequestPartner;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -205,7 +205,7 @@ class ClanRightsTest {
         run(new RequestPledgeSetMemberPowerGrade(), List.of("Bob", 3));
 
         verify(clanMember, times(changes ? 1 : 0)).setPowerGrade(3);
-        verify(member, times(changes ? 0 : 1)).sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+        verify(member, times(changes ? 0 : 1)).tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
     }
 
     @Test

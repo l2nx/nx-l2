@@ -25,9 +25,10 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.Calendar;
@@ -83,10 +84,10 @@ public class RequestSetCastleSiegeTime extends ClientPacket {
                 castle.setSiegeDate(time);
                 castle.setTimeRegistrationOver(true);
                 castle.getSiege().saveSiegeDate();
-                final SystemMessage msg =
-                        new SystemMessage(SystemMessageId.S1_HAS_ANNOUNCED_THE_NEXT_CASTLE_SIEGE_TIME);
-                msg.addCastleId(castleId);
-                World.broadcastToAllOnlinePlayers(msg);
+                final MessageShownBuilder msg =
+                        MessageShown.builder(MessageKey.S1_HAS_ANNOUNCED_THE_NEXT_CASTLE_SIEGE_TIME);
+                msg.residence(castleId);
+                World.broadcastToAllOnlinePlayers(msg.build());
                 player.sendPacket(new SiegeInfo(castle, player));
             } else {
                 warn(

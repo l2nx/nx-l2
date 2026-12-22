@@ -20,7 +20,7 @@
 package app.l2nx.highfive.entity.actor.tasks.player;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Task dedicated to warn user to take a break.
@@ -37,9 +37,8 @@ public class WarnUserTakeBreakTask implements Runnable {
     public void run() {
         if (player != null) {
             if (player.isOnline()) {
-                player.sendPacket(
-                        SystemMessageId
-                                .YOU_HAVE_BEEN_PLAYING_FOR_AN_EXTENDED_PERIOD_OF_TIME_PLEASE_CONSIDER_TAKING_A_BREAK);
+                player.tell(
+                        MessageKey.YOU_HAVE_BEEN_PLAYING_FOR_AN_EXTENDED_PERIOD_OF_TIME_PLEASE_CONSIDER_TAKING_A_BREAK);
             } else {
                 player.stopWarnUserTakeBreak();
             }

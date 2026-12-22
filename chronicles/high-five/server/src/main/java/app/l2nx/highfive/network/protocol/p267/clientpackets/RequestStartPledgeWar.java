@@ -22,14 +22,15 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestStartPledgeWar extends ClientPacket {
@@ -59,42 +60,42 @@ public class RequestStartPledgeWar extends ClientPacket {
         }
 
         if ((playerClan.getLevel() < 3) || (playerClan.getMembersCount() < PlayerConfig.ALT_CLAN_MEMBERS_FOR_WAR)) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .A_CLAN_WAR_CAN_ONLY_BE_DECLARED_IF_THE_CLAN_IS_LEVEL_3_OR_ABOVE_AND_THE_NUMBER_OF_CLAN_MEMBERS_IS_FIFTEEN_OR_GREATER);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         } else if (!player.hasAccess(ClanAccess.WAR_DECLARATION)) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final Clan clan = ClanTable.getInstance().getClanByName(pledgeName);
         if (clan == null) {
-            player.sendPacket(SystemMessageId.A_CLAN_WAR_CANNOT_BE_DECLARED_AGAINST_A_CLAN_THAT_DOES_NOT_EXIST);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.A_CLAN_WAR_CANNOT_BE_DECLARED_AGAINST_A_CLAN_THAT_DOES_NOT_EXIST);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         } else if (clan == playerClan) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         } else if ((playerClan.getAllyId() == clan.getAllyId()) && (playerClan.getAllyId() != 0)) {
-            player.sendPacket(SystemMessageId.A_DECLARATION_OF_CLAN_WAR_AGAINST_AN_ALLIED_CLAN_CAN_T_BE_MADE);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.A_DECLARATION_OF_CLAN_WAR_AGAINST_AN_ALLIED_CLAN_CAN_T_BE_MADE);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         } else if ((clan.getLevel() < 3) || (clan.getMembersCount() < PlayerConfig.ALT_CLAN_MEMBERS_FOR_WAR)) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .A_CLAN_WAR_CAN_ONLY_BE_DECLARED_IF_THE_CLAN_IS_LEVEL_3_OR_ABOVE_AND_THE_NUMBER_OF_CLAN_MEMBERS_IS_FIFTEEN_OR_GREATER);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         } else if (playerClan.isAtWarWith(clan.getId())) {
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey
                             .YOU_HAVE_ALREADY_BEEN_AT_WAR_WITH_THE_S1_CLAN_5_DAYS_MUST_PASS_BEFORE_YOU_CAN_DECLARE_WAR_AGAIN);
-            sm.addString(clan.getName());
-            player.sendPacket(sm);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            sm.text(clan.getName());
+            player.tell(sm.build());
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

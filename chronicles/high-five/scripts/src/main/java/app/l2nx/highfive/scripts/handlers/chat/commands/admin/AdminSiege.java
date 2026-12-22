@@ -39,7 +39,7 @@ import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Calendar;
 import java.util.StringTokenizer;
@@ -97,7 +97,7 @@ public class AdminSiege implements IAdminCommandHandler {
                     switch (command) {
                         case "admin_clanhallset": {
                             if ((player == null) || (player.getClan() == null)) {
-                                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                                activeChar.tell(MessageKey.INVALID_TARGET);
                                 return false;
                             }
 
@@ -186,7 +186,7 @@ public class AdminSiege implements IAdminCommandHandler {
                 switch (command) {
                     case "admin_add_attacker": {
                         if (player == null) {
-                            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                            activeChar.tell(MessageKey.INVALID_TARGET);
                         } else {
                             castle.getSiege().registerAttacker(player, true);
                         }
@@ -194,7 +194,7 @@ public class AdminSiege implements IAdminCommandHandler {
                     }
                     case "admin_add_defender": {
                         if (player == null) {
-                            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                            activeChar.tell(MessageKey.INVALID_TARGET);
                         } else {
                             castle.getSiege().registerDefender(player, true);
                         }
@@ -218,7 +218,7 @@ public class AdminSiege implements IAdminCommandHandler {
                     }
                     case "admin_setcastle": {
                         if ((player == null) || (player.getClan() == null)) {
-                            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                            activeChar.tell(MessageKey.INVALID_TARGET);
                         } else {
                             castle.setOwner(player.getClan());
                         }

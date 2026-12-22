@@ -27,8 +27,9 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Player Can Resurrect condition implementation.
@@ -57,20 +58,20 @@ public class ConditionPlayerCanResurrect extends Condition {
             if (!player.isDead()) {
                 canResurrect = false;
                 if (effector.isPlayer()) {
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-                    msg.addSkillName(skill);
-                    effector.sendPacket(msg);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+                    msg.skill(skill.getId(), skill.getLevel());
+                    effector.tell(msg.build());
                 }
             } else if (player.isResurrectionBlocked()) {
                 canResurrect = false;
                 if (effector.isPlayer()) {
-                    effector.sendPacket(SystemMessageId.REJECT_RESURRECTION);
+                    effector.tell(MessageKey.REJECT_RESURRECTION);
                 }
             } else if (player.isReviveRequested()) {
                 canResurrect = false;
                 if (effector.isPlayer()) {
-                    effector.sendPacket(SystemMessageId.RESURRECTION_HAS_ALREADY_BEEN_PROPOSED);
+                    effector.tell(MessageKey.RESURRECTION_HAS_ALREADY_BEEN_PROPOSED);
                 }
             } else if (skill.getId() != 2393) // Blessed Scroll of Battlefield Resurrection
             {
@@ -80,29 +81,27 @@ public class ConditionPlayerCanResurrect extends Condition {
                     if (clan == null) {
                         canResurrect = false;
                         if (effector.isPlayer()) {
-                            effector.sendPacket(
-                                    SystemMessageId
+                            effector.tell(
+                                    MessageKey
                                             .IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE);
                         }
                     } else if (siege.checkIsDefender(clan) && (siege.getControlTowerCount() == 0)) {
                         canResurrect = false;
                         if (effector.isPlayer()) {
-                            effector.sendPacket(
-                                    SystemMessageId
-                                            .THE_GUARDIAN_TOWER_HAS_BEEN_DESTROYED_AND_RESURRECTION_IS_NOT_POSSIBLE);
+                            effector.tell(
+                                    MessageKey.THE_GUARDIAN_TOWER_HAS_BEEN_DESTROYED_AND_RESURRECTION_IS_NOT_POSSIBLE);
                         }
                     } else if (siege.checkIsAttacker(clan)
                             && (siege.getAttackerClan(clan).getNumFlags() == 0)) {
                         canResurrect = false;
                         if (effector.isPlayer()) {
-                            effector.sendPacket(
-                                    SystemMessageId.IF_A_BASE_CAMP_DOES_NOT_EXIST_RESURRECTION_IS_NOT_POSSIBLE);
+                            effector.tell(MessageKey.IF_A_BASE_CAMP_DOES_NOT_EXIST_RESURRECTION_IS_NOT_POSSIBLE);
                         }
                     } else {
                         canResurrect = false;
                         if (effector.isPlayer()) {
-                            effector.sendPacket(
-                                    SystemMessageId
+                            effector.tell(
+                                    MessageKey
                                             .IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE);
                         }
                     }
@@ -114,21 +113,21 @@ public class ConditionPlayerCanResurrect extends Condition {
             if (!summon.isDead()) {
                 canResurrect = false;
                 if (effector.isPlayer()) {
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-                    msg.addSkillName(skill);
-                    effector.sendPacket(msg);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+                    msg.skill(skill.getId(), skill.getLevel());
+                    effector.tell(msg.build());
                 }
             } else if (summon.isResurrectionBlocked()) {
                 canResurrect = false;
                 if (effector.isPlayer()) {
-                    effector.sendPacket(SystemMessageId.REJECT_RESURRECTION);
+                    effector.tell(MessageKey.REJECT_RESURRECTION);
                 }
             } else if ((player != null) && player.isRevivingPet()) {
                 canResurrect = false;
                 if (effector.isPlayer()) {
-                    effector.sendPacket(
-                            SystemMessageId
+                    effector.tell(
+                            MessageKey
                                     .RESURRECTION_HAS_ALREADY_BEEN_PROPOSED); // Resurrection is already been proposed.
                 }
             }

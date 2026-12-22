@@ -27,8 +27,9 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.handler.IItemHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.recipe.RecipeBooks;
 
 /**
@@ -38,7 +39,7 @@ public class Recipes implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
@@ -49,7 +50,7 @@ public class Recipes implements IItemHandler {
 
         final Player player = playable.asPlayer();
         if (player.isCrafting()) {
-            player.sendPacket(SystemMessageId.YOU_MAY_NOT_ALTER_YOUR_RECIPE_BOOK_WHILE_ENGAGED_IN_MANUFACTURING);
+            player.tell(MessageKey.YOU_MAY_NOT_ALTER_YOUR_RECIPE_BOOK_WHILE_ENGAGED_IN_MANUFACTURING);
             return false;
         }
 
@@ -59,7 +60,7 @@ public class Recipes implements IItemHandler {
         }
 
         if (RecipeBooks.holds(player, rp.getId())) {
-            player.sendPacket(SystemMessageId.THAT_RECIPE_IS_ALREADY_REGISTERED);
+            player.tell(MessageKey.THAT_RECIPE_IS_ALREADY_REGISTERED);
             return false;
         }
 
@@ -67,31 +68,30 @@ public class Recipes implements IItemHandler {
         final int craftLevel =
                 dwarven ? RecipeBooks.dwarvenCraftLevelOf(player) : RecipeBooks.commonCraftLevelOf(player);
         if (craftLevel == 0) {
-            player.sendPacket(
-                    SystemMessageId.THE_RECIPE_CANNOT_BE_REGISTERED_YOU_DO_NOT_HAVE_THE_ABILITY_TO_CREATE_ITEMS);
+            player.tell(MessageKey.THE_RECIPE_CANNOT_BE_REGISTERED_YOU_DO_NOT_HAVE_THE_ABILITY_TO_CREATE_ITEMS);
             return false;
         }
 
         if (rp.getLevel() > craftLevel) {
-            player.sendPacket(SystemMessageId.YOUR_CREATE_ITEM_LEVEL_IS_TOO_LOW_TO_REGISTER_THIS_RECIPE);
+            player.tell(MessageKey.YOUR_CREATE_ITEM_LEVEL_IS_TOO_LOW_TO_REGISTER_THIS_RECIPE);
             return false;
         }
 
         final int limit = dwarven ? RecipeBooks.dwarvenLimitOf(player) : RecipeBooks.commonLimitOf(player);
         final int known = (dwarven ? RecipeBooks.dwarvenOf(player) : RecipeBooks.commonOf(player)).size();
         if (known >= limit) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.UP_TO_S1_RECIPES_CAN_BE_REGISTERED);
-            sm.addInt(limit);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.UP_TO_S1_RECIPES_CAN_BE_REGISTERED);
+            sm.number(limit);
+            player.tell(sm.build());
             return false;
         }
 
         RecipeBooks.learn(player, rp);
 
         player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false);
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_ADDED);
-        sm.addItemName(item);
-        player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_ADDED);
+        sm.item(item.getId());
+        player.tell(sm.build());
         return true;
     }
 }

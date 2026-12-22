@@ -40,9 +40,9 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -105,9 +105,10 @@ public abstract class AirShipController extends Script {
     private static final int STARSTONE = 13277;
     private static final int SUMMON_COST = 5;
 
-    private static final SystemMessage SM_NEED_MORE = new SystemMessage(
-                    SystemMessageId.AN_AIRSHIP_CANNOT_BE_SUMMONED_BECAUSE_YOU_DON_T_HAVE_ENOUGH_S1)
-            .addItemName(STARSTONE);
+    private static final MessageShown SM_NEED_MORE = MessageShown.builder(
+                    MessageKey.AN_AIRSHIP_CANNOT_BE_SUMMONED_BECAUSE_YOU_DON_T_HAVE_ENOUGH_S1)
+            .item(STARSTONE)
+            .build();
 
     public AirShipController() {}
 
@@ -116,38 +117,37 @@ public abstract class AirShipController extends Script {
         if ("summon".equalsIgnoreCase(event)) {
             if (dockedShip != null) {
                 if (dockedShip.isOwner(player)) {
-                    player.sendPacket(SystemMessageId.THE_CLAN_OWNED_AIRSHIP_ALREADY_EXISTS);
+                    player.tell(MessageKey.THE_CLAN_OWNED_AIRSHIP_ALREADY_EXISTS);
                 }
 
                 return null;
             }
 
             if (busy) {
-                player.sendPacket(SystemMessageId.ANOTHER_AIRSHIP_HAS_ALREADY_BEEN_SUMMONED_PLEASE_TRY_AGAIN_LATER);
+                player.tell(MessageKey.ANOTHER_AIRSHIP_HAS_ALREADY_BEEN_SUMMONED_PLEASE_TRY_AGAIN_LATER);
                 return null;
             }
 
             if (!player.hasAccess(ClanAccess.ACCESS_AIRSHIP)) {
-                player.sendPacket(
-                        SystemMessageId.AIRSHIP_SUMMON_LICENSE_REGISTRATION_CAN_ONLY_BE_DONE_BY_THE_CLAN_LEADER);
+                player.tell(MessageKey.AIRSHIP_SUMMON_LICENSE_REGISTRATION_CAN_ONLY_BE_DONE_BY_THE_CLAN_LEADER);
                 return null;
             }
 
             final int ownerId = player.getClanId();
             if (!AirShipManager.getInstance().hasAirShipLicense(ownerId)) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .AN_AIRSHIP_CANNOT_BE_SUMMONED_BECAUSE_EITHER_YOU_HAVE_NOT_REGISTERED_YOUR_AIRSHIP_LICENSE_OR_THE_AIRSHIP_HAS_NOT_YET_BEEN_SUMMONED);
                 return null;
             }
 
             if (AirShipManager.getInstance().hasAirShip(ownerId)) {
-                player.sendPacket(SystemMessageId.YOUR_CLAN_S_AIRSHIP_IS_ALREADY_BEING_USED_BY_ANOTHER_CLAN_MEMBER);
+                player.tell(MessageKey.YOUR_CLAN_S_AIRSHIP_IS_ALREADY_BEING_USED_BY_ANOTHER_CLAN_MEMBER);
                 return null;
             }
 
             if (!player.destroyItemByItemId(ItemProcessType.FEE, STARSTONE, SUMMON_COST, npc, true)) {
-                player.sendPacket(SM_NEED_MORE);
+                player.tell(SM_NEED_MORE);
                 return null;
             }
 
@@ -169,40 +169,40 @@ public abstract class AirShipController extends Script {
             return null;
         } else if ("board".equalsIgnoreCase(event)) {
             if (player.isTransformed()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_TRANSFORMED);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_TRANSFORMED);
                 return null;
             } else if (player.isParalyzed()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_PETRIFIED);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_PETRIFIED);
                 return null;
             } else if (player.isDead() || player.isFakeDeath()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_DEAD);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_DEAD);
                 return null;
             } else if (Angling.isFishing(player)) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_FISHING);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_FISHING);
                 return null;
             } else if (player.isInCombat()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_BATTLE);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_BATTLE);
                 return null;
             } else if (Duels.isInDuel(player)) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_A_DUEL);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_A_DUEL);
                 return null;
             } else if (player.isSitting()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_SITTING);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_SITTING);
                 return null;
             } else if (player.isCastingNow()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_CASTING);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_CASTING);
                 return null;
             } else if (player.isCursedWeaponEquipped()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHEN_A_CURSED_WEAPON_IS_EQUIPPED);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHEN_A_CURSED_WEAPON_IS_EQUIPPED);
                 return null;
             } else if (player.isCombatFlagEquipped()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_HOLDING_A_FLAG);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_HOLDING_A_FLAG);
                 return null;
             } else if (player.hasSummon() || player.isMounted()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_A_PET_OR_A_SERVITOR_IS_SUMMONED);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_A_PET_OR_A_SERVITOR_IS_SUMMONED);
                 return null;
             } else if (player.isFlyingMounted()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_BECAUSE_YOU_DO_NOT_MEET_THE_REQUIREMENTS);
+                player.tell(MessageKey.YOU_CANNOT_BOARD_BECAUSE_YOU_DO_NOT_MEET_THE_REQUIREMENTS);
                 return null;
             }
 
@@ -213,31 +213,28 @@ public abstract class AirShipController extends Script {
             return null;
         } else if ("register".equalsIgnoreCase(event)) {
             if ((player.getClan() == null) || (player.getClan().getLevel() < 5)) {
-                player.sendPacket(
-                        SystemMessageId.IN_ORDER_TO_ACQUIRE_AN_AIRSHIP_THE_CLAN_S_LEVEL_MUST_BE_LEVEL_5_OR_HIGHER);
+                player.tell(MessageKey.IN_ORDER_TO_ACQUIRE_AN_AIRSHIP_THE_CLAN_S_LEVEL_MUST_BE_LEVEL_5_OR_HIGHER);
                 return null;
             }
 
             if (!player.isClanLeader()) {
-                player.sendPacket(
-                        SystemMessageId.AIRSHIP_SUMMON_LICENSE_REGISTRATION_CAN_ONLY_BE_DONE_BY_THE_CLAN_LEADER);
+                player.tell(MessageKey.AIRSHIP_SUMMON_LICENSE_REGISTRATION_CAN_ONLY_BE_DONE_BY_THE_CLAN_LEADER);
                 return null;
             }
 
             final int ownerId = player.getClanId();
             if (AirShipManager.getInstance().hasAirShipLicense(ownerId)) {
-                player.sendPacket(SystemMessageId.THE_AIRSHIP_SUMMON_LICENSE_HAS_ALREADY_BEEN_ACQUIRED);
+                player.tell(MessageKey.THE_AIRSHIP_SUMMON_LICENSE_HAS_ALREADY_BEEN_ACQUIRED);
                 return null;
             }
 
             if (!player.destroyItemByItemId(ItemProcessType.FEE, LICENSE, 1, npc, true)) {
-                player.sendPacket(SM_NEED_MORE);
+                player.tell(SM_NEED_MORE);
                 return null;
             }
 
             AirShipManager.getInstance().registerLicense(ownerId);
-            player.sendPacket(
-                    SystemMessageId.THE_AIRSHIP_SUMMON_LICENSE_HAS_BEEN_ENTERED_YOUR_CLAN_CAN_NOW_SUMMON_THE_AIRSHIP);
+            player.tell(MessageKey.THE_AIRSHIP_SUMMON_LICENSE_HAS_BEEN_ENTERED_YOUR_CLAN_CAN_NOW_SUMMON_THE_AIRSHIP);
             return null;
         } else {
             return event;

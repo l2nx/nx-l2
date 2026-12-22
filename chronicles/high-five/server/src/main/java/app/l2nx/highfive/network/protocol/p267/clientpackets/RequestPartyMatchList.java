@@ -22,13 +22,13 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
 import app.l2nx.highfive.party.PartyMatchingRooms;
@@ -74,7 +74,7 @@ public class RequestPartyMatchList extends ClientPacket {
             }
 
             if (!room.changeSettings(player, membersmax, minLevel, maxLevel, loot, roomtitle)) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 
@@ -84,13 +84,13 @@ public class RequestPartyMatchList extends ClientPacket {
                 }
 
                 member.sendPacket(new PartyMatchDetail(room));
-                member.sendPacket(SystemMessageId.THE_PARTY_ROOM_S_INFORMATION_HAS_BEEN_REVISED);
+                member.tell(MessageKey.THE_PARTY_ROOM_S_INFORMATION_HAS_BEEN_REVISED);
             }
         } else {
             // A room takes in the whole party, so only its leader opens one.
             if ((PartyMatchingRooms.liveRoomOf(player) != null)
                     || (player.isInParty() && !player.getParty().isLeader(player))) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 
@@ -126,7 +126,7 @@ public class RequestPartyMatchList extends ClientPacket {
 
             player.sendPacket(new PartyMatchDetail(room));
             player.sendPacket(new ExPartyRoomMember(room, 1));
-            player.sendPacket(SystemMessageId.YOU_HAVE_CREATED_A_PARTY_ROOM);
+            player.tell(MessageKey.YOU_HAVE_CREATED_A_PARTY_ROOM);
 
             PartyMatchingRooms.enter(player, maxid);
             // _activeChar.setPartyMatching(1);

@@ -33,8 +33,8 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.partition.OfflineRows;
 
@@ -52,7 +52,7 @@ public class AdminChangeAccessLevel implements IAdminCommandHandler {
                 final int lvl = Integer.parseInt(parts[1]);
                 final WorldObject target = activeChar.getTarget();
                 if ((target == null) || !target.isPlayer()) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                 } else {
                     onlineChange(activeChar, target.asPlayer(), lvl);
                 }

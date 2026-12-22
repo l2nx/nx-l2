@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -67,12 +67,12 @@ public class RequestWithDrawPremiumItem extends ClientPacket {
                     GeneralConfig.DEFAULT_PUNISH);
             return;
         } else if ((player.getWeightPenalty() >= 3) || !player.isInventoryUnder90(false)) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_CANNOT_RECEIVE_THE_DIMENSIONAL_ITEM_BECAUSE_YOU_HAVE_EXCEED_YOUR_INVENTORY_WEIGHT_QUANTITY_LIMIT);
             return;
         } else if (Exchanges.isBusy(player)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_RECEIVE_A_DIMENSIONAL_ITEM_DURING_AN_EXCHANGE);
+            player.tell(MessageKey.YOU_CANNOT_RECEIVE_A_DIMENSIONAL_ITEM_DURING_AN_EXCHANGE);
             return;
         }
 
@@ -92,7 +92,7 @@ public class RequestWithDrawPremiumItem extends ClientPacket {
         }
 
         if (!player.hasPremiumItems()) {
-            player.sendPacket(SystemMessageId.THERE_ARE_NO_MORE_DIMENSIONAL_ITEMS_TO_BE_FOUND);
+            player.tell(MessageKey.THERE_ARE_NO_MORE_DIMENSIONAL_ITEMS_TO_BE_FOUND);
         } else {
             player.sendPacket(new ExGetPremiumItemList(player));
         }

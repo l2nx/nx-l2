@@ -19,11 +19,11 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.item.type.WeaponType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMoveToLocationInAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
 import app.l2nx.highfive.util.PacketLimit;
@@ -71,23 +71,23 @@ public class MoveToLocationInAirShip extends ClientPacket {
         if (player.isAttackingNow()
                 && (player.getActiveWeaponItem() != null)
                 && (player.getActiveWeaponItem().getItemType() == WeaponType.BOW)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (player.isSitting() || player.isMovementDisabled()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!player.isInAirShip()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final AirShip airShip = player.getAirShip();
         if (airShip.getObjectId() != shipId) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

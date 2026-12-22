@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -40,8 +41,6 @@ import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
@@ -94,17 +93,17 @@ public class RequestBuyItem extends ClientPacket {
         }
 
         if (items == null) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (player.getKarma() > 0)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if ((listId == BoardAccess.SHOP_LIST) && !BoardAccess.admitsDeal(player)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -112,7 +111,7 @@ public class RequestBuyItem extends ClientPacket {
         if (!player.isGM() && (listId != BoardAccess.SHOP_LIST)) {
             merchant = Merchant.showing(player, listId);
             if (merchant == null) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
         }
@@ -157,7 +156,7 @@ public class RequestBuyItem extends ClientPacket {
                         "Warning!! Character " + player.getName() + " of account " + player.getAccountName()
                                 + " tried to purchase invalid quantity of items at the same time.",
                         GeneralConfig.DEFAULT_PUNISH);
-                player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+                player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
                 return;
             }
 
@@ -168,7 +167,7 @@ public class RequestBuyItem extends ClientPacket {
 
             if (price < 0) {
                 warn("ERROR, no price found .. wrong buylist ??");
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 
@@ -186,7 +185,7 @@ public class RequestBuyItem extends ClientPacket {
             if (product.hasLimitedStock()
                     && ((i.getCount() > product.getCount())
                             || (fromStock.merge(product, i.getCount(), Long::sum) > product.getCount()))) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 
@@ -221,7 +220,7 @@ public class RequestBuyItem extends ClientPacket {
         final Refusal refusal = ItemTransfers.transfer(ItemProcessType.BUY, deal, player, merchant);
         if (refusal != null) {
             player.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -231,6 +230,6 @@ public class RequestBuyItem extends ClientPacket {
         }
 
         player.sendPacket(new ExBuySellList(player, true));
-        player.sendPacket(SystemMessageId.THE_TRANSACTION_IS_COMPLETE);
+        player.tell(MessageKey.THE_TRANSACTION_IS_COMPLETE);
     }
 }

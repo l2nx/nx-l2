@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
@@ -52,12 +53,12 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -151,12 +152,12 @@ public class VillageMaster extends Folk {
 
         if (actualCommand.equalsIgnoreCase("create_clan")) {
             if (cmdParams.isEmpty()) {
-                player.sendPacket(SystemMessageId.PLEASE_CREATE_YOUR_CLAN_NAME);
+                player.tell(MessageKey.PLEASE_CREATE_YOUR_CLAN_NAME);
                 return;
             }
 
             if (!cmdParams2.isEmpty() || !isValidName(cmdParams)) {
-                player.sendPacket(SystemMessageId.CLAN_NAME_IS_INVALID);
+                player.tell(MessageKey.CLAN_NAME_IS_INVALID);
                 return;
             }
 
@@ -197,7 +198,7 @@ public class VillageMaster extends Folk {
             }
 
             if (player.getClan() == null) {
-                player.sendPacket(SystemMessageId.ONLY_CLAN_LEADERS_MAY_CREATE_ALLIANCES);
+                player.tell(MessageKey.ONLY_CLAN_LEADERS_MAY_CREATE_ALLIANCES);
             } else {
                 player.getClan().createAlly(player, cmdParams);
             }
@@ -211,7 +212,7 @@ public class VillageMaster extends Folk {
             }
 
             if (!player.isClanLeader()) {
-                player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+                player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
                 return;
             }
 
@@ -222,20 +223,20 @@ public class VillageMaster extends Folk {
             final Clan clan = player.getClan();
             final ClanMember member = clan.getClanMember(cmdParams);
             if (member == null) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.S1_DOES_NOT_EXIST);
-                sm.addString(cmdParams);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_DOES_NOT_EXIST);
+                sm.text(cmdParams);
+                player.tell(sm.build());
                 return;
             }
 
             if (!member.isOnline()) {
-                player.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_CURRENTLY_ONLINE);
+                player.tell(MessageKey.THAT_PLAYER_IS_NOT_CURRENTLY_ONLINE);
                 return;
             }
 
             // To avoid clans with null clan leader, academy members shouldn't be eligible for clan leader.
             if (member.getPlayer().isAcademyMember()) {
-                player.sendPacket(SystemMessageId.THAT_PRIVILEGE_CANNOT_BE_GRANTED_TO_A_CLAN_ACADEMY_MEMBER);
+                player.tell(MessageKey.THAT_PRIVILEGE_CANNOT_BE_GRANTED_TO_A_CLAN_ACADEMY_MEMBER);
                 return;
             }
 
@@ -254,7 +255,7 @@ public class VillageMaster extends Folk {
             }
         } else if (actualCommand.equalsIgnoreCase("cancel_clan_leader_change")) {
             if (!player.isClanLeader()) {
-                player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+                player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
                 return;
             }
 
@@ -281,7 +282,7 @@ public class VillageMaster extends Folk {
             showPledgeSkillList(player);
         } else if (command.startsWith("Subclass")) {
             if (player.isCastingNow() || player.isAllSkillsDisabled()) {
-                player.sendPacket(SystemMessageId.SUBCLASSES_MAY_NOT_BE_CREATED_OR_CHANGED_WHILE_A_SKILL_IS_IN_USE);
+                player.tell(MessageKey.SUBCLASSES_MAY_NOT_BE_CREATED_OR_CHANGED_WHILE_A_SKILL_IS_IN_USE);
                 return;
             }
 
@@ -304,15 +305,14 @@ public class VillageMaster extends Folk {
             }
 
             if (!player.isInventoryUnder90(true)) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .A_SUB_CLASS_CANNOT_BE_CREATED_OR_CHANGED_BECAUSE_YOU_HAVE_EXCEEDED_YOUR_INVENTORY_LIMIT);
                 return;
             }
 
             if (player.getWeightPenalty() >= 2) {
-                player.sendPacket(
-                        SystemMessageId.A_SUB_CLASS_CANNOT_BE_CREATED_OR_CHANGED_WHILE_YOU_ARE_OVER_YOUR_WEIGHT_LIMIT);
+                player.tell(MessageKey.A_SUB_CLASS_CANNOT_BE_CREATED_OR_CHANGED_WHILE_YOU_ARE_OVER_YOUR_WEIGHT_LIMIT);
                 return;
             }
 
@@ -502,7 +502,7 @@ public class VillageMaster extends Folk {
                         player.setActiveClass(player.getTotalSubClasses());
 
                         html.setFile(player, "data/html/villagemaster/SubClass_AddOk.htm");
-                        player.sendPacket(SystemMessageId.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
+                        player.tell(MessageKey.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
                     } else {
                         html.setFile(player, getSubClassFail());
                     }
@@ -533,7 +533,7 @@ public class VillageMaster extends Folk {
                     }
 
                     if (player.setActiveClass(paramOne)) {
-                        player.sendPacket(SystemMessageId.YOU_HAVE_SUCCESSFULLY_SWITCHED_TO_YOUR_SUBCLASS);
+                        player.tell(MessageKey.YOU_HAVE_SUCCESSFULLY_SWITCHED_TO_YOUR_SUBCLASS);
                     }
                     return;
                 }
@@ -600,7 +600,7 @@ public class VillageMaster extends Folk {
                         html.replace(
                                 "%name%",
                                 ClassListData.getInstance().getClass(paramTwo).className());
-                        player.sendPacket(SystemMessageId.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
+                        player.tell(MessageKey.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
                     } else {
                         // modifySubClass() dropped the subclass from memory; a stale class index throws
                         // IndexOutOfBoundsException.
@@ -824,49 +824,47 @@ public class VillageMaster extends Folk {
 
     private void dissolveClan(Player player, int clanId) {
         if (!player.isClanLeader()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
         final Clan clan = player.getClan();
         if (clan.getAllyId() != 0) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DISPERSE_THE_CLANS_IN_YOUR_ALLIANCE);
+            player.tell(MessageKey.YOU_CANNOT_DISPERSE_THE_CLANS_IN_YOUR_ALLIANCE);
             return;
         }
 
         if (clan.isAtWar()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DISSOLVE_A_CLAN_WHILE_ENGAGED_IN_A_WAR);
+            player.tell(MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_WHILE_ENGAGED_IN_A_WAR);
             return;
         }
 
         if ((clan.getCastleId() != 0) || (clan.getHideoutId() != 0) || (clan.getFortId() != 0)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DISSOLVE_A_CLAN_WHILE_OWNING_A_CLAN_HALL_OR_CASTLE);
+            player.tell(MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_WHILE_OWNING_A_CLAN_HALL_OR_CASTLE);
             return;
         }
 
         for (Castle castle : CastleManager.getInstance().getCastles()) {
             if (SiegeManager.getInstance().checkIsRegistered(clan, castle.getResidenceId())) {
-                player.sendPacket(
-                        SystemMessageId.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE);
+                player.tell(MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE);
                 return;
             }
         }
 
         for (Fort fort : FortManager.getInstance().getForts()) {
             if (FortSiegeManager.getInstance().checkIsRegistered(clan, fort.getResidenceId())) {
-                player.sendPacket(
-                        SystemMessageId.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE);
+                player.tell(MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE);
                 return;
             }
         }
 
         if (player.isInsideZone(ZoneId.SIEGE)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE);
+            player.tell(MessageKey.YOU_CANNOT_DISSOLVE_A_CLAN_DURING_A_SIEGE_OR_WHILE_PROTECTING_A_CASTLE);
             return;
         }
 
         if (clan.getDissolvingExpiryTime() > ClockBridge.wallMillis()) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_ALREADY_REQUESTED_THE_DISSOLUTION_OF_YOUR_CLAN);
+            player.tell(MessageKey.YOU_HAVE_ALREADY_REQUESTED_THE_DISSOLUTION_OF_YOUR_CLAN);
             return;
         }
 
@@ -879,7 +877,7 @@ public class VillageMaster extends Folk {
 
     private void recoverClan(Player player, int clanId) {
         if (!player.isClanLeader()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
@@ -889,41 +887,40 @@ public class VillageMaster extends Folk {
 
     private void createSubPledge(Player player, String clanName, String leaderName, int pledgeType, int minClanLvl) {
         if (!player.isClanLeader()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
         final Clan clan = player.getClan();
         if (clan.getLevel() < minClanLvl) {
             if (pledgeType == Clan.SUBUNIT_ACADEMY) {
-                player.sendPacket(SystemMessageId.TO_ESTABLISH_A_CLAN_ACADEMY_YOUR_CLAN_MUST_BE_LEVEL_5_OR_HIGHER);
+                player.tell(MessageKey.TO_ESTABLISH_A_CLAN_ACADEMY_YOUR_CLAN_MUST_BE_LEVEL_5_OR_HIGHER);
             } else {
-                player.sendPacket(SystemMessageId.THE_CONDITIONS_NECESSARY_TO_CREATE_A_MILITARY_UNIT_HAVE_NOT_BEEN_MET);
+                player.tell(MessageKey.THE_CONDITIONS_NECESSARY_TO_CREATE_A_MILITARY_UNIT_HAVE_NOT_BEEN_MET);
             }
 
             return;
         }
 
         if (!Names.isPlain(clanName) || !isValidName(clanName) || (2 > clanName.length())) {
-            player.sendPacket(SystemMessageId.CLAN_NAME_IS_INVALID);
+            player.tell(MessageKey.CLAN_NAME_IS_INVALID);
             return;
         }
 
         if (clanName.length() > 16) {
-            player.sendPacket(SystemMessageId.CLAN_NAME_S_LENGTH_IS_INCORRECT);
+            player.tell(MessageKey.CLAN_NAME_S_LENGTH_IS_INCORRECT);
             return;
         }
 
         for (Clan tempClan : ClanTable.getInstance().getClans()) {
             if (tempClan.getSubPledge(clanName) != null) {
                 if (pledgeType == Clan.SUBUNIT_ACADEMY) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ALREADY_EXISTS);
-                    sm.addString(clanName);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_ALREADY_EXISTS);
+                    sm.text(clanName);
+                    player.tell(sm.build());
                 } else {
-                    player.sendPacket(
-                            SystemMessageId
-                                    .ANOTHER_MILITARY_UNIT_IS_ALREADY_USING_THAT_NAME_PLEASE_ENTER_A_DIFFERENT_NAME);
+                    player.tell(
+                            MessageKey.ANOTHER_MILITARY_UNIT_IS_ALREADY_USING_THAT_NAME_PLEASE_ENTER_A_DIFFERENT_NAME);
                 }
 
                 return;
@@ -936,9 +933,9 @@ public class VillageMaster extends Folk {
                     || (member.getPledgeType() != 0)
                     || (clan.getLeaderSubPledge(member.getObjectId()) > 0)) {
                 if (pledgeType >= Clan.SUBUNIT_KNIGHT1) {
-                    player.sendPacket(SystemMessageId.THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED);
+                    player.tell(MessageKey.THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED);
                 } else if (pledgeType >= Clan.SUBUNIT_ROYAL1) {
-                    player.sendPacket(SystemMessageId.THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED);
+                    player.tell(MessageKey.THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED);
                 }
 
                 return;
@@ -952,21 +949,21 @@ public class VillageMaster extends Folk {
             return;
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (pledgeType == Clan.SUBUNIT_ACADEMY) {
-            sm = new SystemMessage(SystemMessageId.CONGRATULATIONS_THE_S1_S_CLAN_ACADEMY_HAS_BEEN_CREATED);
-            sm.addString(player.getClan().getName());
+            sm = MessageShown.builder(MessageKey.CONGRATULATIONS_THE_S1_S_CLAN_ACADEMY_HAS_BEEN_CREATED);
+            sm.text(player.getClan().getName());
         } else if (pledgeType >= Clan.SUBUNIT_KNIGHT1) {
-            sm = new SystemMessage(SystemMessageId.THE_KNIGHTS_OF_S1_HAVE_BEEN_CREATED);
-            sm.addString(player.getClan().getName());
+            sm = MessageShown.builder(MessageKey.THE_KNIGHTS_OF_S1_HAVE_BEEN_CREATED);
+            sm.text(player.getClan().getName());
         } else if (pledgeType >= Clan.SUBUNIT_ROYAL1) {
-            sm = new SystemMessage(SystemMessageId.THE_ROYAL_GUARD_OF_S1_HAVE_BEEN_CREATED);
-            sm.addString(player.getClan().getName());
+            sm = MessageShown.builder(MessageKey.THE_ROYAL_GUARD_OF_S1_HAVE_BEEN_CREATED);
+            sm.text(player.getClan().getName());
         } else {
-            sm = new SystemMessage(SystemMessageId.YOUR_CLAN_HAS_BEEN_CREATED);
+            sm = MessageShown.builder(MessageKey.YOUR_CLAN_HAS_BEEN_CREATED);
         }
 
-        player.sendPacket(sm);
+        player.tell(sm.build());
 
         if (pledgeType != Clan.SUBUNIT_ACADEMY) {
             final ClanMember leaderSubPledge = clan.getClanMember(leaderName);
@@ -979,7 +976,7 @@ public class VillageMaster extends Folk {
 
     private void renameSubPledge(Player player, int pledgeType, String pledgeName) {
         if (!player.isClanLeader()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
@@ -990,12 +987,12 @@ public class VillageMaster extends Folk {
         }
 
         if (!Names.isPlain(pledgeName) || !isValidName(pledgeName) || (2 > pledgeName.length())) {
-            player.sendPacket(SystemMessageId.CLAN_NAME_IS_INVALID);
+            player.tell(MessageKey.CLAN_NAME_IS_INVALID);
             return;
         }
 
         if (pledgeName.length() > 16) {
-            player.sendPacket(SystemMessageId.CLAN_NAME_S_LENGTH_IS_INCORRECT);
+            player.tell(MessageKey.CLAN_NAME_S_LENGTH_IS_INCORRECT);
             return;
         }
 
@@ -1007,23 +1004,23 @@ public class VillageMaster extends Folk {
 
     private void assignSubPledgeLeader(Player player, String clanName, String leaderName) {
         if (!player.isClanLeader()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
         if (leaderName.length() > 16) {
-            player.sendPacket(SystemMessageId.YOUR_TITLE_CANNOT_EXCEED_16_CHARACTERS_IN_LENGTH_PLEASE_TRY_AGAIN);
+            player.tell(MessageKey.YOUR_TITLE_CANNOT_EXCEED_16_CHARACTERS_IN_LENGTH_PLEASE_TRY_AGAIN);
             return;
         }
 
         if (player.getName().equals(leaderName)) {
-            player.sendPacket(SystemMessageId.THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED);
+            player.tell(MessageKey.THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED);
             return;
         }
 
         final SubPledge subPledge = player.getClan().getSubPledge(clanName);
         if ((subPledge == null) || (subPledge.getId() == Clan.SUBUNIT_ACADEMY)) {
-            player.sendPacket(SystemMessageId.CLAN_NAME_IS_INVALID);
+            player.tell(MessageKey.CLAN_NAME_IS_INVALID);
             return;
         }
 
@@ -1031,9 +1028,9 @@ public class VillageMaster extends Folk {
         final ClanMember member = clan.getClanMember(leaderName);
         if ((member == null) || (member.getPledgeType() != 0) || (clan.getLeaderSubPledge(member.getObjectId()) > 0)) {
             if (subPledge.getId() >= Clan.SUBUNIT_KNIGHT1) {
-                player.sendPacket(SystemMessageId.THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED);
+                player.tell(MessageKey.THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED);
             } else if (subPledge.getId() >= Clan.SUBUNIT_ROYAL1) {
-                player.sendPacket(SystemMessageId.THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED);
+                player.tell(MessageKey.THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED);
             }
 
             return;
@@ -1047,10 +1044,10 @@ public class VillageMaster extends Folk {
         }
 
         clan.broadcastClanStatus();
-        final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2);
-        sm.addString(leaderName);
-        sm.addString(clanName);
-        clan.broadcastToOnlineMembers(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2);
+        sm.text(leaderName);
+        sm.text(clanName);
+        clan.broadcastToOnlineMembers(sm.build());
     }
 
     public static void showPledgeSkillList(Player player) {
@@ -1059,7 +1056,7 @@ public class VillageMaster extends Folk {
             final HtmlDialog html = new HtmlDialog();
             html.setFile(player, "data/html/villagemaster/NotClanLeader.htm");
             player.showHtml(html);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -1079,16 +1076,16 @@ public class VillageMaster extends Folk {
 
         if (counts == 0) {
             if (clan.getLevel() < 8) {
-                final SystemMessage sm = new SystemMessage(
-                        SystemMessageId
+                final MessageShownBuilder sm = MessageShown.builder(
+                        MessageKey
                                 .YOU_DO_NOT_HAVE_ANY_FURTHER_SKILLS_TO_LEARN_COME_BACK_WHEN_YOU_HAVE_REACHED_LEVEL_S1);
                 if (clan.getLevel() < 5) {
-                    sm.addInt(5);
+                    sm.number(5);
                 } else {
-                    sm.addInt(clan.getLevel() + 1);
+                    sm.number(clan.getLevel() + 1);
                 }
 
-                player.sendPacket(sm);
+                player.tell(sm.build());
             } else {
                 final HtmlDialog html = new HtmlDialog();
                 html.setFile(player, "data/html/villagemaster/NoMoreSkills.htm");
@@ -1098,7 +1095,7 @@ public class VillageMaster extends Folk {
             player.sendPacket(asl);
         }
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
     }
 
     private static boolean isValidName(String name) {

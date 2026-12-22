@@ -22,10 +22,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Henna;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaItemDrawInfo;
 
 public class RequestHennaItemInfo extends ClientPacket {
@@ -49,7 +49,7 @@ public class RequestHennaItemInfo extends ClientPacket {
                 warn("{}: Invalid Henna Id: {} from {}", getClass().getSimpleName(), symbolId, player);
             }
 
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

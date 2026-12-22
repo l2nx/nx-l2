@@ -21,8 +21,9 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.user;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IUserCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.Calendar;
 
 /**
@@ -39,13 +40,13 @@ public class MyBirthday implements IUserCommandHandler {
         }
 
         final Calendar date = player.getCreateDate();
-        final SystemMessage sm = new SystemMessage(SystemMessageId.C1_S_BIRTHDAY_IS_S3_S4_S2);
-        sm.addPcName(player);
-        sm.addString(Integer.toString(date.get(Calendar.YEAR)));
-        sm.addString(Integer.toString(date.get(Calendar.MONTH) + 1));
-        sm.addString(Integer.toString(date.get(Calendar.DATE)));
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_S_BIRTHDAY_IS_S3_S4_S2);
+        sm.player(player.getAppearance().getVisibleName());
+        sm.text(Integer.toString(date.get(Calendar.YEAR)));
+        sm.text(Integer.toString(date.get(Calendar.MONTH) + 1));
+        sm.text(Integer.toString(date.get(Calendar.DATE)));
 
-        player.sendPacket(sm);
+        player.tell(sm.build());
         return true;
     }
 

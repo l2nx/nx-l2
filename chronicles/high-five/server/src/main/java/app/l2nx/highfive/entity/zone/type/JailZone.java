@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.tasks.player.TeleportTask;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.TimeUnit;
 
@@ -51,7 +51,7 @@ public class JailZone extends ZoneType {
             creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, true);
             if (GeneralConfig.JAIL_IS_PVP) {
                 creature.setInsideZone(ZoneId.PVP, true);
-                creature.sendPacket(SystemMessageId.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
+                creature.tell(MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
             }
 
             if (GeneralConfig.JAIL_DISABLE_TRANSACTION) {
@@ -68,7 +68,7 @@ public class JailZone extends ZoneType {
 
             if (GeneralConfig.JAIL_IS_PVP) {
                 creature.setInsideZone(ZoneId.PVP, false);
-                creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
+                creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             }
 
             if (player.isJailed()) {

@@ -30,7 +30,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -44,7 +44,7 @@ public class AreaFriendly implements ITargetTypeHandler {
         final List<WorldObject> targetList = new ArrayList<>();
         final Player player = creature.asPlayer();
         if (!checkTarget(player, target) && (skill.getCastRange() >= 0)) {
-            player.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return targetList;
         }
 

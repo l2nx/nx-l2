@@ -21,7 +21,6 @@ import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
@@ -289,7 +288,7 @@ class CreatureStatusTest {
     }
 
     private static void sendStatus(CreatureStatus status) {
-        status.forEachStatusListener(listener -> listener.sendPacket(ActionFailed.STATIC_PACKET));
+        status.forEachStatusListener(listener -> listener.sendPacket(mock(ServerPacket.class)));
     }
 
     private static NpcTemplate template() {

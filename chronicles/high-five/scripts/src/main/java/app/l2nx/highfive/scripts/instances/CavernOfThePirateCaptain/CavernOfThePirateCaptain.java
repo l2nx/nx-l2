@@ -31,8 +31,10 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.replication.Replication;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -200,7 +202,7 @@ public class CavernOfThePirateCaptain extends InstanceScript {
 
         if (!player.isInParty()) {
             broadcastSystemMessage(
-                    player, null, SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER, false);
+                    player, null, MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER, false);
             return false;
         }
 
@@ -210,8 +212,7 @@ public class CavernOfThePirateCaptain extends InstanceScript {
         final boolean isInCC = party.isInCommandChannel();
         final boolean isPartyLeader = (isInCC) ? party.getCommandChannel().isLeader(player) : party.isLeader(player);
         if (!isPartyLeader) {
-            broadcastSystemMessage(
-                    player, null, SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER, false);
+            broadcastSystemMessage(player, null, MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER, false);
             return false;
         }
 
@@ -221,7 +222,7 @@ public class CavernOfThePirateCaptain extends InstanceScript {
         if ((memberCount < (is83 ? PLAYERS_83_MIN : isNight ? PLAYERS_60_NIGHT_MIN : PLAYERS_60_MIN))
                 || (memberCount > (is83 ? PLAYERS_83_MAX : isNight ? PLAYERS_60_NIGHT_MAX : PLAYERS_60_MAX))) {
             broadcastSystemMessage(
-                    player, null, SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT, false);
+                    player, null, MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT, false);
             return false;
         }
 
@@ -232,7 +233,7 @@ public class CavernOfThePirateCaptain extends InstanceScript {
                     broadcastSystemMessage(
                             player,
                             groupMembers,
-                            SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY,
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY,
                             true);
                     return false;
                 }
@@ -241,8 +242,7 @@ public class CavernOfThePirateCaptain extends InstanceScript {
                     broadcastSystemMessage(
                             player,
                             groupMembers,
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED,
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED,
                             true);
                     return false;
                 }
@@ -252,7 +252,7 @@ public class CavernOfThePirateCaptain extends InstanceScript {
                                 groupMembers,
                                 (is83 ? TEMPLATE_ID_83 : isNight ? TEMPLATE_ID_60_NIGHT : TEMPLATE_ID_60));
                 if (ClockBridge.wallMillis() < reentertime) {
-                    broadcastSystemMessage(player, groupMembers, SystemMessageId.C1_MAY_NOT_RE_ENTER_YET, true);
+                    broadcastSystemMessage(player, groupMembers, MessageKey.C1_MAY_NOT_RE_ENTER_YET, true);
                     return false;
                 }
             }
@@ -261,19 +261,19 @@ public class CavernOfThePirateCaptain extends InstanceScript {
         return true;
     }
 
-    private void broadcastSystemMessage(Player player, Player member, SystemMessageId msgId, boolean toGroup) {
-        final SystemMessage sm = new SystemMessage(msgId);
+    private void broadcastSystemMessage(Player player, Player member, MessageKey msgId, boolean toGroup) {
+        final MessageShownBuilder sm = MessageShown.builder(msgId);
         if (toGroup) {
-            sm.addPcName(member);
+            sm.player(member.getAppearance().getVisibleName());
 
             final Party party = player.getParty();
             if (party.isInCommandChannel()) {
-                party.getCommandChannel().broadcastPacket(sm);
+                party.getCommandChannel().tell(sm.build());
             } else {
-                party.broadcastPacket(sm);
+                party.tell(sm.build());
             }
         } else {
-            player.broadcastPacket(sm);
+            Replication.emit(player, sm.build());
         }
     }
 

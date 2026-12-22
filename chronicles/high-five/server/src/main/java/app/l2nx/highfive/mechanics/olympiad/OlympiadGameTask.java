@@ -23,8 +23,9 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -125,10 +126,10 @@ public class OlympiadGameTask implements Runnable {
                 // Teleport to arena countdown.
                 case TELEPORT_TO_ARENA: {
                     if (countDown > 0) {
-                        final SystemMessage sm = new SystemMessage(
-                                SystemMessageId.YOU_WILL_BE_MOVED_TO_THE_OLYMPIAD_STADIUM_IN_S1_SECOND_S);
-                        sm.addInt(countDown);
-                        game.broadcastPacket(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(
+                                MessageKey.YOU_WILL_BE_MOVED_TO_THE_OLYMPIAD_STADIUM_IN_S1_SECOND_S);
+                        sm.number(countDown);
+                        game.tell(sm.build());
                     }
 
                     delay = getDelay(TELEPORT_TO_ARENA_TIMES);
@@ -152,9 +153,10 @@ public class OlympiadGameTask implements Runnable {
                 // Battle start countdown, first part (60-10).
                 case BATTLE_COUNTDOWN_FIRST: {
                     if (countDown > 0) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.THE_MATCH_WILL_START_IN_S1_SECOND_S);
-                        sm.addInt(countDown);
-                        getZone().broadcastPacket(sm);
+                        final MessageShownBuilder sm =
+                                MessageShown.builder(MessageKey.THE_MATCH_WILL_START_IN_S1_SECOND_S);
+                        sm.number(countDown);
+                        getZone().tell(sm.build());
                     }
 
                     delay = getDelay(BATTLE_START_TIME_FIRST);
@@ -171,9 +173,10 @@ public class OlympiadGameTask implements Runnable {
                 // Battle start countdown, second part (10-0).
                 case BATTLE_COUNTDOWN_SECOND: {
                     if (countDown > 0) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.THE_MATCH_WILL_START_IN_S1_SECOND_S);
-                        sm.addInt(countDown);
-                        getZone().broadcastPacket(sm);
+                        final MessageShownBuilder sm =
+                                MessageShown.builder(MessageKey.THE_MATCH_WILL_START_IN_S1_SECOND_S);
+                        sm.number(countDown);
+                        getZone().tell(sm.build());
                     }
 
                     delay = getDelay(BATTLE_START_TIME_SECOND);
@@ -217,10 +220,10 @@ public class OlympiadGameTask implements Runnable {
                 // Teleport to town countdown.
                 case TELEPORT_TO_TOWN: {
                     if (countDown > 0) {
-                        final SystemMessage sm =
-                                new SystemMessage(SystemMessageId.YOU_WILL_BE_MOVED_BACK_TO_TOWN_IN_S1_SECOND_S);
-                        sm.addInt(countDown);
-                        game.broadcastPacket(sm);
+                        final MessageShownBuilder sm =
+                                MessageShown.builder(MessageKey.YOU_WILL_BE_MOVED_BACK_TO_TOWN_IN_S1_SECOND_S);
+                        sm.number(countDown);
+                        game.tell(sm.build());
                     }
 
                     delay = getDelay(TELEPORT_TO_TOWN_TIMES);
@@ -332,7 +335,7 @@ public class OlympiadGameTask implements Runnable {
             if (game.checkBattleStatus() && game.makeCompetitionStart()) {
                 // game successfully started
                 game.broadcastOlympiadInfo(getZone());
-                getZone().broadcastPacket(new SystemMessage(SystemMessageId.THE_MATCH_HAS_STARTED_FIGHT));
+                getZone().tell(MessageShown.of(MessageKey.THE_MATCH_HAS_STARTED_FIGHT));
                 getZone().updateZoneStatusForCharactersInside();
                 return true;
             }

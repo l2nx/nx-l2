@@ -24,7 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 public class RequestAnswerJoinAlly extends ClientPacket {
     private int response;
@@ -47,8 +47,8 @@ public class RequestAnswerJoinAlly extends ClientPacket {
         }
 
         if (response == 0) {
-            player.sendPacket(SystemMessageId.NO_RESPONSE_YOUR_ENTRANCE_TO_THE_ALLIANCE_HAS_BEEN_CANCELLED);
-            requestor.sendPacket(SystemMessageId.NO_RESPONSE_INVITATION_TO_JOIN_AN_ALLIANCE_HAS_BEEN_CANCELLED);
+            player.tell(MessageKey.NO_RESPONSE_YOUR_ENTRANCE_TO_THE_ALLIANCE_HAS_BEEN_CANCELLED);
+            requestor.tell(MessageKey.NO_RESPONSE_INVITATION_TO_JOIN_AN_ALLIANCE_HAS_BEEN_CANCELLED);
         } else {
             if (!(requestor.getRequest().getRequestPacket() instanceof RequestJoinAlly)) {
                 return; // hax
@@ -59,8 +59,8 @@ public class RequestAnswerJoinAlly extends ClientPacket {
             // we must double check this cause of hack
             if (requestorClan.checkAllyJoinCondition(requestor, player)) {
                 // TODO: Need correct message id
-                requestor.sendPacket(SystemMessageId.THAT_PERSON_HAS_BEEN_SUCCESSFULLY_ADDED_TO_YOUR_FRIEND_LIST);
-                player.sendPacket(SystemMessageId.YOU_HAVE_ACCEPTED_THE_ALLIANCE);
+                requestor.tell(MessageKey.THAT_PERSON_HAS_BEEN_SUCCESSFULLY_ADDED_TO_YOUR_FRIEND_LIST);
+                player.tell(MessageKey.YOU_HAVE_ACCEPTED_THE_ALLIANCE);
 
                 final Clan clan = player.getClan();
                 clan.setAllyId(requestorClan.getAllyId());

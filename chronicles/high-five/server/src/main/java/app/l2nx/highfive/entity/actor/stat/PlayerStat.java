@@ -43,11 +43,12 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -83,9 +84,9 @@ public class PlayerStat extends PlayableStat {
             final int karmaLost = Formulas.calculateKarmaLost(player, value);
             if (karmaLost > 0) {
                 player.setKarma(player.getKarma() - karmaLost);
-                final SystemMessage msg = new SystemMessage(SystemMessageId.YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1);
-                msg.addInt(player.getKarma());
-                player.sendPacket(msg);
+                final MessageShownBuilder msg = MessageShown.builder(MessageKey.YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1);
+                msg.number(player.getKarma());
+                player.tell(msg.build());
             }
         }
 
@@ -152,28 +153,28 @@ public class PlayerStat extends PlayableStat {
         final boolean expAdded = addExp(finalExp);
         final boolean spAdded = addSp(finalSp);
         if (!expAdded && spAdded) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_ACQUIRED_S1_SP);
-            sm.addLong(finalSp);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_SP);
+            sm.number(finalSp);
+            player.tell(sm.build());
         } else if (expAdded && !spAdded) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1_EXPERIENCE);
-            sm.addLong(finalExp);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_EARNED_S1_EXPERIENCE);
+            sm.number(finalExp);
+            player.tell(sm.build());
         } else if ((finalExp > 0) || (finalSp > 0)) {
-            final SystemMessage sm;
+            final MessageShownBuilder sm;
             if ((addToExp - baseExp) > 0) {
-                sm = new SystemMessage(SystemMessageId.YOU_HAVE_ACQUIRED_S1_EXP_BONUS_S2_AND_S3_SP_BONUS_S4);
-                sm.addLong(finalExp);
-                sm.addLong(Math.round(addToExp - baseExp));
-                sm.addLong(finalSp);
-                sm.addLong(Math.round(addToSp - baseSp));
+                sm = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_EXP_BONUS_S2_AND_S3_SP_BONUS_S4);
+                sm.number(finalExp);
+                sm.number(Math.round(addToExp - baseExp));
+                sm.number(finalSp);
+                sm.number(Math.round(addToSp - baseSp));
             } else {
-                sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1_EXPERIENCE_AND_S2_SP);
-                sm.addLong((long) addToExp);
-                sm.addLong((long) addToSp);
+                sm = MessageShown.builder(MessageKey.YOU_HAVE_EARNED_S1_EXPERIENCE_AND_S2_SP);
+                sm.number((long) addToExp);
+                sm.number((long) addToSp);
             }
 
-            player.sendPacket(sm);
+            player.tell(sm.build());
         }
 
         return true;
@@ -193,13 +194,13 @@ public class PlayerStat extends PlayableStat {
         }
 
         if (sendMessage) {
-            SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_EXPERIENCE_HAS_DECREASED_BY_S1);
-            sm.addLong(addToExp);
+            MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_EXPERIENCE_HAS_DECREASED_BY_S1);
+            sm.number(addToExp);
             final Player player = getActiveChar();
-            player.sendPacket(sm);
-            sm = new SystemMessage(SystemMessageId.YOUR_SP_HAS_DECREASED_BY_S1);
-            sm.addLong(addToSp);
-            player.sendPacket(sm);
+            player.tell(sm.build());
+            sm = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
+            sm.number(addToSp);
+            player.tell(sm.build());
             if (getLevel() < level) {
                 player.broadcastStatusUpdate();
             }
@@ -238,7 +239,7 @@ public class PlayerStat extends PlayableStat {
 
             player.setCurrentCp(getMaxCp());
             player.broadcastPacket(new SocialAction(player.getObjectId(), SocialAction.LEVEL_UP));
-            player.sendPacket(SystemMessageId.YOUR_LEVEL_HAS_INCREASED);
+            player.tell(MessageKey.YOUR_LEVEL_HAS_INCREASED);
         }
 
         player.rewardSkills();

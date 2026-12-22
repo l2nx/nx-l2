@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.olympiad;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
@@ -39,11 +40,11 @@ import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -91,18 +92,20 @@ public abstract class AbstractOlympiadGame {
 
     protected void addPointsToParticipant(Participant par, int points) {
         par.updateStat(POINTS, points);
-        final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_EARNED_S2_POINTS_IN_THE_GRAND_OLYMPIAD_GAMES);
-        sm.addString(par.getName());
-        sm.addInt(points);
-        broadcastPacket(sm);
+        final MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.C1_HAS_EARNED_S2_POINTS_IN_THE_GRAND_OLYMPIAD_GAMES);
+        sm.text(par.getName());
+        sm.number(points);
+        tell(sm.build());
     }
 
     protected void removePointsFromParticipant(Participant par, int points) {
         par.updateStat(POINTS, -points);
-        final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_LOST_S2_POINTS_IN_THE_GRAND_OLYMPIAD_GAMES);
-        sm.addString(par.getName());
-        sm.addInt(points);
-        broadcastPacket(sm);
+        final MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.C1_HAS_LOST_S2_POINTS_IN_THE_GRAND_OLYMPIAD_GAMES);
+        sm.text(par.getName());
+        sm.number(points);
+        tell(sm.build());
     }
 
     /**
@@ -110,68 +113,63 @@ public abstract class AbstractOlympiadGame {
      * @param player
      * @return
      */
-    protected static SystemMessage checkDefaulted(Player player) {
+    protected static MessageShown checkDefaulted(Player player) {
         if ((player == null) || !player.isOnline()) {
-            return new SystemMessage(
-                    SystemMessageId
+            return MessageShown.of(
+                    MessageKey
                             .YOUR_OPPONENT_MADE_HASTE_WITH_THEIR_TAIL_BETWEEN_THEIR_LEGS_THE_MATCH_HAS_BEEN_CANCELLED);
         }
 
         if ((player.getClient() == null) || player.getClient().isDetached()) {
-            return new SystemMessage(
-                    SystemMessageId
+            return MessageShown.of(
+                    MessageKey
                             .YOUR_OPPONENT_MADE_HASTE_WITH_THEIR_TAIL_BETWEEN_THEIR_LEGS_THE_MATCH_HAS_BEEN_CANCELLED);
         }
 
         // safety precautions
         if (player.inObserverMode() || player.isRegisteredOnEvent()) {
-            return new SystemMessage(
-                    SystemMessageId
-                            .YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
+            return MessageShown.of(
+                    MessageKey.YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (player.isDead()) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_CURRENTLY_DEAD_AND_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD);
-            sm.addPcName(player);
-            player.sendPacket(sm);
-            return new SystemMessage(
-                    SystemMessageId
-                            .YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
+            sm = MessageShown.builder(MessageKey.C1_IS_CURRENTLY_DEAD_AND_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
+            return MessageShown.of(
+                    MessageKey.YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
         }
 
         if (player.isSubClassActive()) {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_YOU_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD_BECAUSE_YOU_HAVE_CHANGED_TO_YOUR_SUB_CLASS);
-            sm.addPcName(player);
-            player.sendPacket(sm);
-            return new SystemMessage(
-                    SystemMessageId
-                            .YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
+            return MessageShown.of(
+                    MessageKey.YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
         }
 
         if (player.isCursedWeaponEquipped()) {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_THE_OWNER_OF_S2_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD);
-            sm.addPcName(player);
-            sm.addItemName(player.getCursedWeaponEquippedId());
-            player.sendPacket(sm);
-            return new SystemMessage(
-                    SystemMessageId
-                            .YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
+            sm.player(player.getAppearance().getVisibleName());
+            sm.item(player.getCursedWeaponEquippedId());
+            player.tell(sm.build());
+            return MessageShown.of(
+                    MessageKey.YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
         }
 
         if (!player.isInventoryUnder90(true)) {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_YOU_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD_BECAUSE_YOUR_INVENTORY_SLOT_EXCEEDS_80);
-            sm.addPcName(player);
-            player.sendPacket(sm);
-            return new SystemMessage(
-                    SystemMessageId
-                            .YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
+            return MessageShown.of(
+                    MessageKey.YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
         }
 
         return null;
@@ -418,7 +416,7 @@ public abstract class AbstractOlympiadGame {
         }
 
         try {
-            SystemMessage sm;
+            MessageShownBuilder sm;
             for (int[] it : reward) {
                 if ((it == null) || (it.length != 2)) {
                     continue;
@@ -428,10 +426,10 @@ public abstract class AbstractOlympiadGame {
                     continue;
                 }
 
-                sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
-                sm.addItemName(it[0]);
-                sm.addInt(it[1]);
-                player.sendPacket(sm);
+                sm = MessageShown.builder(MessageKey.ITEMS_EARNED);
+                sm.item(it[0]);
+                sm.number(it[1]);
+                player.tell(sm.build());
             }
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
@@ -448,7 +446,7 @@ public abstract class AbstractOlympiadGame {
 
     public abstract void broadcastOlympiadInfo(OlympiadStadiumZone stadium);
 
-    protected abstract void broadcastPacket(ServerPacket packet);
+    protected abstract void tell(ViewEvent event);
 
     protected abstract boolean needBuffers();
 

@@ -40,8 +40,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.FishingChampionshipRepository;
 import app.l2nx.highfive.repository.world.model.FishingChampionshipEntry;
@@ -198,16 +198,16 @@ public class FishingChampionshipManager implements CharacterRowHolder {
             len += random.nextInt(3001) / 1000.;
         }
 
-        pl.sendPacket(new SystemMessage(SystemMessageId.YOU_CAUGHT_A_FISH_S1_IN_LENGTH).addString(String.valueOf(len)));
+        pl.tell(MessageShown.builder(MessageKey.YOU_CAUGHT_A_FISH_S1_IN_LENGTH)
+                .text(String.valueOf(len))
+                .build());
 
         if (tmpPlayers.size() < 5) {
             for (Fisher fisher : tmpPlayers) {
                 if (fisher.getObjectId() == pl.getObjectId()) {
                     if (fisher.getLength() < len) {
                         fisher.setLength(len);
-                        pl.sendPacket(
-                                SystemMessageId
-                                        .BECAUSE_OF_THE_SIZE_OF_FISH_CAUGHT_YOU_WILL_BE_REGISTERED_IN_THE_RANKING);
+                        pl.tell(MessageKey.BECAUSE_OF_THE_SIZE_OF_FISH_CAUGHT_YOU_WILL_BE_REGISTERED_IN_THE_RANKING);
                         recalculateMinLength();
                     }
                     return;
@@ -215,16 +215,14 @@ public class FishingChampionshipManager implements CharacterRowHolder {
             }
 
             tmpPlayers.add(new Fisher(pl.getObjectId(), pl.getName(), len, 0));
-            pl.sendPacket(SystemMessageId.BECAUSE_OF_THE_SIZE_OF_FISH_CAUGHT_YOU_WILL_BE_REGISTERED_IN_THE_RANKING);
+            pl.tell(MessageKey.BECAUSE_OF_THE_SIZE_OF_FISH_CAUGHT_YOU_WILL_BE_REGISTERED_IN_THE_RANKING);
             recalculateMinLength();
         } else if (minFishLength < len) {
             for (Fisher fisher : tmpPlayers) {
                 if (fisher.getObjectId() == pl.getObjectId()) {
                     if (fisher.getLength() < len) {
                         fisher.setLength(len);
-                        pl.sendPacket(
-                                SystemMessageId
-                                        .BECAUSE_OF_THE_SIZE_OF_FISH_CAUGHT_YOU_WILL_BE_REGISTERED_IN_THE_RANKING);
+                        pl.tell(MessageKey.BECAUSE_OF_THE_SIZE_OF_FISH_CAUGHT_YOU_WILL_BE_REGISTERED_IN_THE_RANKING);
                         recalculateMinLength();
                     }
                     return;
@@ -242,7 +240,7 @@ public class FishingChampionshipManager implements CharacterRowHolder {
 
             tmpPlayers.remove(minFisher);
             tmpPlayers.add(new Fisher(pl.getObjectId(), pl.getName(), len, 0));
-            pl.sendPacket(SystemMessageId.BECAUSE_OF_THE_SIZE_OF_FISH_CAUGHT_YOU_WILL_BE_REGISTERED_IN_THE_RANKING);
+            pl.tell(MessageKey.BECAUSE_OF_THE_SIZE_OF_FISH_CAUGHT_YOU_WILL_BE_REGISTERED_IN_THE_RANKING);
             recalculateMinLength();
         }
     }

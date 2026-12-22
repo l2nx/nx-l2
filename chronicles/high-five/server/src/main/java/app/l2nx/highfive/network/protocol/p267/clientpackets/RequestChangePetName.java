@@ -25,7 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.data.sql.PetNameTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.PacketLimit;
 
 /**
@@ -56,36 +56,36 @@ public class RequestChangePetName extends ClientPacket {
         }
 
         if (!pet.isPet()) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_A_PET);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_A_PET);
             return;
         }
 
         if ((pet.getName() != null) && !pet.getName().isEmpty()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_SET_THE_NAME_OF_THE_PET);
+            player.tell(MessageKey.YOU_CANNOT_SET_THE_NAME_OF_THE_PET);
             return;
         }
 
         // Pet name limit 1–8 characters.
         if (name.isEmpty() || (name.length() > 8)) {
-            player.sendPacket(SystemMessageId.YOUR_PET_S_NAME_CAN_BE_UP_TO_8_CHARACTERS_IN_LENGTH);
+            player.tell(MessageKey.YOUR_PET_S_NAME_CAN_BE_UP_TO_8_CHARACTERS_IN_LENGTH);
             return;
         }
 
         // No spaces.
         if (name.contains(" ")) {
-            player.sendPacket(SystemMessageId.THERE_IS_A_SPACE_IN_THE_NAME);
+            player.tell(MessageKey.THERE_IS_A_SPACE_IN_THE_NAME);
             return;
         }
 
         if (!PetNameTable.getInstance().isValidPetName(name)) {
-            player.sendPacket(SystemMessageId.AN_INVALID_CHARACTER_IS_INCLUDED_IN_THE_PET_S_NAME);
+            player.tell(MessageKey.AN_INVALID_CHARACTER_IS_INCLUDED_IN_THE_PET_S_NAME);
             return;
         }
 
         final String requested = name;
         PetNameTable.getInstance().checkPetName(requested, pet.getTemplate().getId(), exists -> {
             if (exists) {
-                player.sendPacket(SystemMessageId.THIS_IS_ALREADY_IN_USE_BY_ANOTHER_PET);
+                player.tell(MessageKey.THIS_IS_ALREADY_IN_USE_BY_ANOTHER_PET);
                 return;
             }
             // The pet may have left or been named while the name was checked.

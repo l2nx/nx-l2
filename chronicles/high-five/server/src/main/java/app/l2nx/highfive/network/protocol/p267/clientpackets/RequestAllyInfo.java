@@ -24,9 +24,10 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanInfo;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AllianceInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 /**
  * @version $Revision: 1479 $ $Date: 2005-11-09 00:47:42 +0100 (mer., 09 nov. 2005) $
@@ -42,62 +43,62 @@ public class RequestAllyInfo extends ClientPacket {
             return;
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         final int allianceId = player.getAllyId();
         if (allianceId > 0) {
             final AllianceInfo ai = new AllianceInfo(allianceId);
             player.sendPacket(ai);
 
             // send for player
-            sm = new SystemMessage(SystemMessageId.ALLIANCE_INFORMATION);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.ALLIANCE_INFORMATION);
+            player.tell(sm.build());
 
-            sm = new SystemMessage(SystemMessageId.ALLIANCE_NAME_S1);
-            sm.addString(ai.getName());
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.ALLIANCE_NAME_S1);
+            sm.text(ai.getName());
+            player.tell(sm.build());
 
-            sm = new SystemMessage(SystemMessageId.ALLIANCE_LEADER_S2_OF_S1);
-            sm.addString(ai.getLeaderC());
-            sm.addString(ai.getLeaderP());
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.ALLIANCE_LEADER_S2_OF_S1);
+            sm.text(ai.getLeaderC());
+            sm.text(ai.getLeaderP());
+            player.tell(sm.build());
 
-            sm = new SystemMessage(SystemMessageId.CONNECTION_S1_TOTAL_S2);
-            sm.addInt(ai.getOnline());
-            sm.addInt(ai.getTotal());
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.CONNECTION_S1_TOTAL_S2);
+            sm.number(ai.getOnline());
+            sm.number(ai.getTotal());
+            player.tell(sm.build());
 
-            sm = new SystemMessage(SystemMessageId.AFFILIATED_CLANS_TOTAL_S1_CLAN_S);
-            sm.addInt(ai.getAllies().length);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.AFFILIATED_CLANS_TOTAL_S1_CLAN_S);
+            sm.number(ai.getAllies().length);
+            player.tell(sm.build());
 
-            sm = new SystemMessage(SystemMessageId.CLAN_INFORMATION);
+            sm = MessageShown.builder(MessageKey.CLAN_INFORMATION);
             for (ClanInfo aci : ai.getAllies()) {
-                player.sendPacket(sm);
+                player.tell(sm.build());
 
-                sm = new SystemMessage(SystemMessageId.CLAN_NAME_S1);
-                sm.addString(aci.getClan().getName());
-                player.sendPacket(sm);
+                sm = MessageShown.builder(MessageKey.CLAN_NAME_S1);
+                sm.text(aci.getClan().getName());
+                player.tell(sm.build());
 
-                sm = new SystemMessage(SystemMessageId.CLAN_LEADER_S1);
-                sm.addString(aci.getClan().getLeaderName());
-                player.sendPacket(sm);
+                sm = MessageShown.builder(MessageKey.CLAN_LEADER_S1);
+                sm.text(aci.getClan().getLeaderName());
+                player.tell(sm.build());
 
-                sm = new SystemMessage(SystemMessageId.CLAN_LEVEL_S1);
-                sm.addInt(aci.getClan().getLevel());
-                player.sendPacket(sm);
+                sm = MessageShown.builder(MessageKey.CLAN_LEVEL_S1);
+                sm.number(aci.getClan().getLevel());
+                player.tell(sm.build());
 
-                sm = new SystemMessage(SystemMessageId.CONNECTION_S1_TOTAL_S2);
-                sm.addInt(aci.getOnline());
-                sm.addInt(aci.getTotal());
-                player.sendPacket(sm);
+                sm = MessageShown.builder(MessageKey.CONNECTION_S1_TOTAL_S2);
+                sm.number(aci.getOnline());
+                sm.number(aci.getTotal());
+                player.tell(sm.build());
 
-                sm = new SystemMessage(SystemMessageId.EMPTY_4);
+                sm = MessageShown.builder(MessageKey.EMPTY_4);
             }
 
-            sm = new SystemMessage(SystemMessageId.EMPTY_5);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.EMPTY_5);
+            player.tell(sm.build());
         } else {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_ALLIED_WITH_ANY_CLANS);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_ALLIED_WITH_ANY_CLANS);
         }
     }
 }

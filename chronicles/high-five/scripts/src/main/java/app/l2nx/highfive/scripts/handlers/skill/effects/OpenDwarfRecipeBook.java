@@ -25,7 +25,7 @@ import app.l2nx.highfive.managers.RecipeManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
 
@@ -51,7 +51,7 @@ public class OpenDwarfRecipeBook extends AbstractEffect {
 
         final Player player = effector.asPlayer();
         if (PrivateStores.isOpen(player)) {
-            player.sendPacket(SystemMessageId.ITEM_CREATION_IS_NOT_POSSIBLE_WHILE_ENGAGED_IN_A_TRADE);
+            player.tell(MessageKey.ITEM_CREATION_IS_NOT_POSSIBLE_WHILE_ENGAGED_IN_A_TRADE);
             return;
         }
 

@@ -10,13 +10,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
@@ -88,7 +88,7 @@ class BoardShopPacketsTest {
             frame.release();
         }
 
-        verify(player).sendPacket(ActionFailed.STATIC_PACKET);
+        verify(player).tell(ActionCancelled.INSTANCE);
         verify(lists, never()).getBuyList(BoardAccess.SHOP_LIST);
     }
 }

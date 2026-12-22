@@ -60,7 +60,9 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSubPledgeSkillAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeReceiveSubPledgeCreated;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
@@ -72,7 +74,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList.Sub
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -451,8 +452,9 @@ public class Clan {
         OfflineRows.whenInWorld(member.getObjectId(), this::tookLeadership);
 
         broadcastClanStatus();
-        broadcastToOnlineMembers(new SystemMessage(SystemMessageId.CLAN_LORD_PRIVILEGES_HAVE_BEEN_TRANSFERRED_TO_C1)
-                .addString(member.getName()));
+        broadcastToOnlineMembers(MessageShown.builder(MessageKey.CLAN_LORD_PRIVILEGES_HAVE_BEEN_TRANSFERRED_TO_C1)
+                .text(member.getName())
+                .build());
 
         log.info("Leader of Clan: {} changed to: {} ex leader: {}", getName(), member.getName(), exMember.getName());
     }
@@ -1050,8 +1052,8 @@ public class Clan {
 
             WorldPartition.writeBehind().join(persistentId);
 
-            final SystemMessage sm = new SystemMessage(SystemMessageId.THE_CLAN_SKILL_S1_HAS_BEEN_ADDED);
-            sm.addSkillName(newSkill.getId());
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_CLAN_SKILL_S1_HAS_BEEN_ADDED);
+            sm.skill(newSkill.getId(), 1);
 
             try (Snapshot<Player> online = ScratchBuffers.empty()) {
                 collectOnlineMembers(online, 0);
@@ -1060,13 +1062,13 @@ public class Clan {
                         if (newSkill.getMinPledgeClass() <= SocialClasses.of(member)) {
                             member.addSkill(newSkill, false); // Skill is not saved to player DB.
                             member.sendPacket(new PledgeSkillListAdd(newSkill.getId(), newSkill.getLevel()));
-                            member.sendPacket(sm);
+                            member.tell(sm.build());
                             member.sendSkillList();
                         }
                     } else if (ClanMemberships.subunitOf(member) == subType) {
                         member.addSkill(newSkill, false); // Skill is not saved to player DB.
                         member.sendPacket(new ExSubPledgeSkillAdd(subType, newSkill.getId(), newSkill.getLevel()));
-                        member.sendPacket(sm);
+                        member.tell(sm.build());
                         member.sendSkillList();
                     }
                 }
@@ -1223,13 +1225,6 @@ public class Clan {
             collectOnlineMembers(online, 0);
             online.remove(player);
             Replication.tell(online, event);
-        }
-    }
-
-    public void broadcastToOnlineAllyMembers(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        for (Clan clan : ClanTable.getInstance().getClanAllies(allyId)) {
-            clan.broadcastToOnlineMembers(packet);
         }
     }
 
@@ -1437,7 +1432,7 @@ public class Clan {
         final int pledgeType = getAvailablePledgeTypes(pledgeTypeValue);
         if (pledgeType == 0) {
             if (pledgeTypeValue == SUBUNIT_ACADEMY) {
-                player.sendPacket(SystemMessageId.YOUR_CLAN_HAS_ALREADY_ESTABLISHED_A_CLAN_ACADEMY);
+                player.tell(MessageKey.YOUR_CLAN_HAS_ALREADY_ESTABLISHED_A_CLAN_ACADEMY);
             } else {
                 player.sendMessage("You can't create any more sub-units of this type");
             }
@@ -1453,7 +1448,7 @@ public class Clan {
         if ((pledgeType != SUBUNIT_ACADEMY)
                 && (((reputationScore < FeatureConfig.ROYAL_GUARD_COST) && (pledgeType < SUBUNIT_KNIGHT1))
                         || ((reputationScore < FeatureConfig.KNIGHT_UNIT_COST) && (pledgeType > SUBUNIT_ROYAL2)))) {
-            player.sendPacket(SystemMessageId.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
+            player.tell(MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
             return null;
         }
 
@@ -1584,14 +1579,13 @@ public class Clan {
     private void setReputationScore(int value) {
         if ((reputationScore >= 0) && (value < 0)) {
             broadcastToOnlineMembers(
-                    new SystemMessage(
-                            SystemMessageId
+                    MessageShown.of(
+                            MessageKey
                                     .SINCE_THE_CLAN_REPUTATION_SCORE_HAS_DROPPED_TO_0_OR_LOWER_YOUR_CLAN_SKILL_S_WILL_BE_DE_ACTIVATED));
             switchOnlineMemberSkills(true);
         } else if ((reputationScore < 0) && (value >= 0)) {
-            broadcastToOnlineMembers(new SystemMessage(
-                    SystemMessageId
-                            .CLAN_SKILLS_WILL_NOW_BE_ACTIVATED_SINCE_THE_CLAN_S_REPUTATION_SCORE_IS_0_OR_HIGHER));
+            broadcastToOnlineMembers(MessageShown.of(
+                    MessageKey.CLAN_SKILLS_WILL_NOW_BE_ACTIVATED_SINCE_THE_CLAN_S_REPUTATION_SCORE_IS_0_OR_HIGHER));
             switchOnlineMemberSkills(false);
         }
 
@@ -1635,68 +1629,67 @@ public class Clan {
         }
 
         if (!player.hasAccess(ClanAccess.INVITE_MEMBER)) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return false;
         }
 
         if (target == null) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_INVITED_THE_WRONG_TARGET);
+            player.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
             return false;
         }
 
         if (player.getObjectId() == target.getObjectId()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ASK_YOURSELF_TO_APPLY_TO_A_CLAN);
+            player.tell(MessageKey.YOU_CANNOT_ASK_YOURSELF_TO_APPLY_TO_A_CLAN);
             return false;
         }
 
         if (charPenaltyExpiryTime > ClockBridge.wallMillis()) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .AFTER_A_CLAN_MEMBER_IS_DISMISSED_FROM_A_CLAN_THE_CLAN_MUST_WAIT_AT_LEAST_A_DAY_BEFORE_ACCEPTING_A_NEW_MEMBER);
             return false;
         }
 
         if (target.getClanId() != 0) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_IS_ALREADY_A_MEMBER_OF_ANOTHER_CLAN);
-            sm.addString(target.getName());
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_ALREADY_A_MEMBER_OF_ANOTHER_CLAN);
+            sm.text(target.getName());
+            player.tell(sm.build());
             return false;
         }
 
         if (target.getClanJoinExpiryTime() > ClockBridge.wallMillis()) {
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId
-                            .C1_CANNOT_JOIN_THE_CLAN_BECAUSE_ONE_DAY_HAS_NOT_YET_PASSED_SINCE_THEY_LEFT_ANOTHER_CLAN);
-            sm.addString(target.getName());
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey.C1_CANNOT_JOIN_THE_CLAN_BECAUSE_ONE_DAY_HAS_NOT_YET_PASSED_SINCE_THEY_LEFT_ANOTHER_CLAN);
+            sm.text(target.getName());
+            player.tell(sm.build());
             return false;
         }
 
         if ((pledgeType != 0) && (getSubPledge(pledgeType) == null)) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_INVITED_THE_WRONG_TARGET);
+            player.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
             return false;
         }
 
         if (((target.getLevel() > 40) || (target.getPlayerClass().level() >= 2)) && (pledgeType == -1)) {
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.S1_DOES_NOT_MEET_THE_REQUIREMENTS_TO_JOIN_A_CLAN_ACADEMY);
-            sm.addString(target.getName());
-            player.sendPacket(sm);
-            player.sendPacket(
-                    SystemMessageId
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.S1_DOES_NOT_MEET_THE_REQUIREMENTS_TO_JOIN_A_CLAN_ACADEMY);
+            sm.text(target.getName());
+            player.tell(sm.build());
+            player.tell(
+                    MessageKey
                             .TO_JOIN_A_CLAN_ACADEMY_CHARACTERS_MUST_BE_LEVEL_40_OR_BELOW_NOT_BELONG_ANOTHER_CLAN_AND_NOT_YET_COMPLETED_THEIR_2ND_CLASS_TRANSFER);
             return false;
         }
 
         if (getSubPledgeMembersCount(pledgeType) >= getMaxNrOfMembers(pledgeType)) {
             if (pledgeType == 0) {
-                final SystemMessage sm = new SystemMessage(
-                        SystemMessageId.S1_IS_FULL_AND_CANNOT_ACCEPT_ADDITIONAL_CLAN_MEMBERS_AT_THIS_TIME);
-                sm.addString(name);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(
+                        MessageKey.S1_IS_FULL_AND_CANNOT_ACCEPT_ADDITIONAL_CLAN_MEMBERS_AT_THIS_TIME);
+                sm.text(name);
+                player.tell(sm.build());
             } else {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .THE_ACADEMY_ROYAL_GUARD_ORDER_OF_KNIGHTS_IS_FULL_AND_CANNOT_ACCEPT_NEW_MEMBERS_AT_THIS_TIME);
             }
 
@@ -1713,82 +1706,82 @@ public class Clan {
         }
 
         if ((player.getAllyId() == 0) || !player.isClanLeader() || (player.getClanId() != player.getAllyId())) {
-            player.sendPacket(SystemMessageId.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
+            player.tell(MessageKey.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
             return false;
         }
 
         final Clan leaderClan = player.getClan();
         if ((leaderClan.getAllyPenaltyExpiryTime() > ClockBridge.wallMillis())
                 && (leaderClan.getAllyPenaltyType() == PENALTY_TYPE_DISMISS_CLAN)) {
-            player.sendPacket(SystemMessageId.YOU_MAY_NOT_ACCEPT_ANY_CLAN_WITHIN_A_DAY_AFTER_EXPELLING_ANOTHER_CLAN);
+            player.tell(MessageKey.YOU_MAY_NOT_ACCEPT_ANY_CLAN_WITHIN_A_DAY_AFTER_EXPELLING_ANOTHER_CLAN);
             return false;
         }
 
         if (target == null) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_INVITED_THE_WRONG_TARGET);
+            player.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
             return false;
         }
 
         if (player.getObjectId() == target.getObjectId()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ASK_YOURSELF_TO_APPLY_TO_A_CLAN);
+            player.tell(MessageKey.YOU_CANNOT_ASK_YOURSELF_TO_APPLY_TO_A_CLAN);
             return false;
         }
 
         if (target.getClan() == null) {
-            player.sendPacket(SystemMessageId.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
+            player.tell(MessageKey.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
             return false;
         }
 
         if (!target.isClanLeader()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_IS_NOT_A_CLAN_LEADER);
-            sm.addString(target.getName());
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_NOT_A_CLAN_LEADER);
+            sm.text(target.getName());
+            player.tell(sm.build());
             return false;
         }
 
         final Clan targetClan = target.getClan();
         if (target.getAllyId() != 0) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CLAN_IS_ALREADY_A_MEMBER_OF_S2_ALLIANCE);
-            sm.addString(targetClan.getName());
-            sm.addString(targetClan.getAllyName());
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CLAN_IS_ALREADY_A_MEMBER_OF_S2_ALLIANCE);
+            sm.text(targetClan.getName());
+            sm.text(targetClan.getAllyName());
+            player.tell(sm.build());
             return false;
         }
 
         if (targetClan.getAllyPenaltyExpiryTime() > ClockBridge.wallMillis()) {
             if (targetClan.getAllyPenaltyType() == PENALTY_TYPE_CLAN_LEAVED) {
-                final SystemMessage sm = new SystemMessage(
-                        SystemMessageId
+                final MessageShownBuilder sm = MessageShown.builder(
+                        MessageKey
                                 .S1_CLAN_CANNOT_JOIN_THE_ALLIANCE_BECAUSE_ONE_DAY_HAS_NOT_YET_PASSED_SINCE_THEY_LEFT_ANOTHER_ALLIANCE);
-                sm.addString(target.getClan().getName());
-                sm.addString(target.getClan().getAllyName());
-                player.sendPacket(sm);
+                sm.text(target.getClan().getName());
+                sm.text(target.getClan().getAllyName());
+                player.tell(sm.build());
                 return false;
             }
 
             if (targetClan.getAllyPenaltyType() == PENALTY_TYPE_CLAN_DISMISSED) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .A_CLAN_THAT_HAS_WITHDRAWN_OR_BEEN_EXPELLED_CANNOT_ENTER_INTO_AN_ALLIANCE_WITHIN_ONE_DAY_OF_WITHDRAWAL_OR_EXPULSION);
                 return false;
             }
         }
 
         if (player.isInsideZone(ZoneId.SIEGE) && target.isInsideZone(ZoneId.SIEGE)) {
-            player.sendPacket(SystemMessageId.THE_OPPOSING_CLAN_IS_PARTICIPATING_IN_A_SIEGE_BATTLE);
+            player.tell(MessageKey.THE_OPPOSING_CLAN_IS_PARTICIPATING_IN_A_SIEGE_BATTLE);
             return false;
         }
 
         if (leaderClan.isAtWarWith(targetClan.getId())) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_MAY_NOT_ALLY_WITH_A_CLAN_YOU_ARE_CURRENTLY_AT_WAR_WITH_THAT_WOULD_BE_DIABOLICAL_AND_TREACHEROUS);
             return false;
         }
 
         if (ClanTable.getInstance().getClanAllies(player.getAllyId()).size()
                 >= PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_LIMIT);
+            player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_LIMIT);
             return false;
         }
 
@@ -1808,43 +1801,42 @@ public class Clan {
         }
 
         if (!player.isClanLeader()) {
-            player.sendPacket(SystemMessageId.ONLY_CLAN_LEADERS_MAY_CREATE_ALLIANCES);
+            player.tell(MessageKey.ONLY_CLAN_LEADERS_MAY_CREATE_ALLIANCES);
             return;
         }
 
         if (allyId != 0) {
-            player.sendPacket(SystemMessageId.YOU_ALREADY_BELONG_TO_ANOTHER_ALLIANCE);
+            player.tell(MessageKey.YOU_ALREADY_BELONG_TO_ANOTHER_ALLIANCE);
             return;
         }
 
         if (level < 5) {
-            player.sendPacket(SystemMessageId.TO_CREATE_AN_ALLIANCE_YOUR_CLAN_MUST_BE_LEVEL_5_OR_HIGHER);
+            player.tell(MessageKey.TO_CREATE_AN_ALLIANCE_YOUR_CLAN_MUST_BE_LEVEL_5_OR_HIGHER);
             return;
         }
 
         if ((allyPenaltyExpiryTime > ClockBridge.wallMillis()) && (allyPenaltyType == PENALTY_TYPE_DISSOLVE_ALLY)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_CREATE_A_NEW_ALLIANCE_WITHIN_1_DAY_OF_DISSOLUTION);
+            player.tell(MessageKey.YOU_CANNOT_CREATE_A_NEW_ALLIANCE_WITHIN_1_DAY_OF_DISSOLUTION);
             return;
         }
 
         if (dissolvingExpiryTime > ClockBridge.wallMillis()) {
-            player.sendPacket(
-                    SystemMessageId.AS_YOU_ARE_CURRENTLY_SCHEDULE_FOR_CLAN_DISSOLUTION_NO_ALLIANCE_CAN_BE_CREATED);
+            player.tell(MessageKey.AS_YOU_ARE_CURRENTLY_SCHEDULE_FOR_CLAN_DISSOLUTION_NO_ALLIANCE_CAN_BE_CREATED);
             return;
         }
 
         if (!Names.isPlain(allyName)) {
-            player.sendPacket(SystemMessageId.INCORRECT_ALLIANCE_NAME_PLEASE_TRY_AGAIN);
+            player.tell(MessageKey.INCORRECT_ALLIANCE_NAME_PLEASE_TRY_AGAIN);
             return;
         }
 
         if ((allyName.length() > 16) || (allyName.length() < 2)) {
-            player.sendPacket(SystemMessageId.INCORRECT_LENGTH_FOR_AN_ALLIANCE_NAME);
+            player.tell(MessageKey.INCORRECT_LENGTH_FOR_AN_ALLIANCE_NAME);
             return;
         }
 
         if (ClanTable.getInstance().isAllyExists(allyName)) {
-            player.sendPacket(SystemMessageId.THAT_ALLIANCE_NAME_ALREADY_EXISTS);
+            player.tell(MessageKey.THAT_ALLIANCE_NAME_ALREADY_EXISTS);
             return;
         }
 
@@ -1861,23 +1853,23 @@ public class Clan {
     public void dissolveAlly(Player player) {
         WorldPartition.assertOwner();
         if (allyId == 0) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_ALLIED_WITH_ANY_CLANS);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_ALLIED_WITH_ANY_CLANS);
             return;
         }
 
         if (!player.isClanLeader() || (id != allyId)) {
-            player.sendPacket(SystemMessageId.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
+            player.tell(MessageKey.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
             return;
         }
 
         if (player.isInsideZone(ZoneId.SIEGE)) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_CANNOT_DISSOLVE_AN_ALLIANCE_WHILE_AN_AFFILIATED_CLAN_IS_PARTICIPATING_IN_A_SIEGE_BATTLE);
             return;
         }
 
-        broadcastToOnlineAllyMembers(new SystemMessage(SystemMessageId.THE_ALLIANCE_HAS_BEEN_DISSOLVED));
+        broadcastToOnlineAllyMembers(MessageShown.of(MessageKey.THE_ALLIANCE_HAS_BEEN_DISSOLVED));
 
         // Before the alliance goes: the crest is cleared on every clan of it, so none keeps the id of a deleted crest.
         changeAllyCrest(0, false);
@@ -1905,14 +1897,13 @@ public class Clan {
 
     private boolean raiseLevel(Player player) {
         if (!player.isClanLeader()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return false;
         }
 
         if (ClockBridge.wallMillis() < dissolvingExpiryTime) {
-            player.sendPacket(
-                    SystemMessageId
-                            .AS_YOU_ARE_CURRENTLY_SCHEDULE_FOR_CLAN_DISSOLUTION_YOUR_CLAN_LEVEL_CANNOT_BE_INCREASED);
+            player.tell(
+                    MessageKey.AS_YOU_ARE_CURRENTLY_SCHEDULE_FOR_CLAN_DISSOLUTION_YOUR_CLAN_LEVEL_CANNOT_BE_INCREASED);
             return false;
         }
 
@@ -1924,9 +1915,9 @@ public class Clan {
                         && (player.getAdena() >= 650000)
                         && player.reduceAdena(ItemProcessType.FEE, 650000, player.getTarget(), true)) {
                     player.setSp(player.getSp() - 20000);
-                    final SystemMessage sp = new SystemMessage(SystemMessageId.YOUR_SP_HAS_DECREASED_BY_S1);
-                    sp.addInt(20000);
-                    player.sendPacket(sp);
+                    final MessageShownBuilder sp = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
+                    sp.number(20000);
+                    player.tell(sp.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -1936,9 +1927,9 @@ public class Clan {
                         && (player.getAdena() >= 2500000)
                         && player.reduceAdena(ItemProcessType.FEE, 2500000, player.getTarget(), true)) {
                     player.setSp(player.getSp() - 100000);
-                    final SystemMessage sp = new SystemMessage(SystemMessageId.YOUR_SP_HAS_DECREASED_BY_S1);
-                    sp.addInt(100000);
-                    player.sendPacket(sp);
+                    final MessageShownBuilder sp = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
+                    sp.number(100000);
+                    player.tell(sp.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -1948,12 +1939,12 @@ public class Clan {
                         && (player.getInventory().getItemByItemId(1419) != null)
                         && player.destroyItemByItemId(ItemProcessType.FEE, 1419, 1, player.getTarget(), false)) {
                     player.setSp(player.getSp() - 350000);
-                    final SystemMessage sp = new SystemMessage(SystemMessageId.YOUR_SP_HAS_DECREASED_BY_S1);
-                    sp.addInt(350000);
-                    player.sendPacket(sp);
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                    sm.addItemName(1419);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sp = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
+                    sp.number(350000);
+                    player.tell(sp.build());
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                    sm.item(1419);
+                    player.tell(sm.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -1964,12 +1955,12 @@ public class Clan {
                         && (player.getInventory().getItemByItemId(3874) != null)
                         && player.destroyItemByItemId(ItemProcessType.FEE, 3874, 1, player.getTarget(), false)) {
                     player.setSp(player.getSp() - 1000000);
-                    final SystemMessage sp = new SystemMessage(SystemMessageId.YOUR_SP_HAS_DECREASED_BY_S1);
-                    sp.addInt(1000000);
-                    player.sendPacket(sp);
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                    sm.addItemName(3874);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sp = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
+                    sp.number(1000000);
+                    player.tell(sp.build());
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                    sm.item(3874);
+                    player.tell(sm.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -1980,12 +1971,12 @@ public class Clan {
                         && (player.getInventory().getItemByItemId(3870) != null)
                         && player.destroyItemByItemId(ItemProcessType.FEE, 3870, 1, player.getTarget(), false)) {
                     player.setSp(player.getSp() - 2500000);
-                    final SystemMessage sp = new SystemMessage(SystemMessageId.YOUR_SP_HAS_DECREASED_BY_S1);
-                    sp.addInt(2500000);
-                    player.sendPacket(sp);
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-                    sm.addItemName(3870);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sp = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
+                    sp.number(2500000);
+                    player.tell(sp.build());
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                    sm.item(3870);
+                    player.tell(sm.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -1994,10 +1985,10 @@ public class Clan {
                 if ((reputationScore >= FeatureConfig.CLAN_LEVEL_6_COST)
                         && (members.size() >= FeatureConfig.CLAN_LEVEL_6_REQUIREMENT)) {
                     setReputationScore(reputationScore - FeatureConfig.CLAN_LEVEL_6_COST);
-                    final SystemMessage cr = new SystemMessage(
-                            SystemMessageId.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                    cr.addInt(FeatureConfig.CLAN_LEVEL_6_COST);
-                    player.sendPacket(cr);
+                    final MessageShownBuilder cr = MessageShown.builder(
+                            MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
+                    cr.number(FeatureConfig.CLAN_LEVEL_6_COST);
+                    player.tell(cr.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -2006,10 +1997,10 @@ public class Clan {
                 if ((reputationScore >= FeatureConfig.CLAN_LEVEL_7_COST)
                         && (members.size() >= FeatureConfig.CLAN_LEVEL_7_REQUIREMENT)) {
                     setReputationScore(reputationScore - FeatureConfig.CLAN_LEVEL_7_COST);
-                    final SystemMessage cr = new SystemMessage(
-                            SystemMessageId.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                    cr.addInt(FeatureConfig.CLAN_LEVEL_7_COST);
-                    player.sendPacket(cr);
+                    final MessageShownBuilder cr = MessageShown.builder(
+                            MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
+                    cr.number(FeatureConfig.CLAN_LEVEL_7_COST);
+                    player.tell(cr.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -2018,10 +2009,10 @@ public class Clan {
                 if ((reputationScore >= FeatureConfig.CLAN_LEVEL_8_COST)
                         && (members.size() >= FeatureConfig.CLAN_LEVEL_8_REQUIREMENT)) {
                     setReputationScore(reputationScore - FeatureConfig.CLAN_LEVEL_8_COST);
-                    final SystemMessage cr = new SystemMessage(
-                            SystemMessageId.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                    cr.addInt(FeatureConfig.CLAN_LEVEL_8_COST);
-                    player.sendPacket(cr);
+                    final MessageShownBuilder cr = MessageShown.builder(
+                            MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
+                    cr.number(FeatureConfig.CLAN_LEVEL_8_COST);
+                    player.tell(cr.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -2033,14 +2024,14 @@ public class Clan {
                         && (members.size() >= FeatureConfig.CLAN_LEVEL_9_REQUIREMENT)
                         && player.destroyItemByItemId(ItemProcessType.FEE, 9910, 150, player.getTarget(), false)) {
                     setReputationScore(reputationScore - FeatureConfig.CLAN_LEVEL_9_COST);
-                    final SystemMessage cr = new SystemMessage(
-                            SystemMessageId.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                    cr.addInt(FeatureConfig.CLAN_LEVEL_9_COST);
-                    player.sendPacket(cr);
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                    sm.addItemName(9910);
-                    sm.addLong(150);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder cr = MessageShown.builder(
+                            MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
+                    cr.number(FeatureConfig.CLAN_LEVEL_9_COST);
+                    player.tell(cr.build());
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+                    sm.item(9910);
+                    sm.number(150);
+                    player.tell(sm.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -2052,14 +2043,14 @@ public class Clan {
                     // itemId 9911 == Blood Alliance
                     if (player.destroyItemByItemId(ItemProcessType.FEE, 9911, 5, player.getTarget(), false)) {
                         setReputationScore(reputationScore - FeatureConfig.CLAN_LEVEL_10_COST);
-                        final SystemMessage cr = new SystemMessage(
-                                SystemMessageId.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                        cr.addInt(FeatureConfig.CLAN_LEVEL_10_COST);
-                        player.sendPacket(cr);
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                        sm.addItemName(9911);
-                        sm.addLong(5);
-                        player.sendPacket(sm);
+                        final MessageShownBuilder cr = MessageShown.builder(
+                                MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
+                        cr.number(FeatureConfig.CLAN_LEVEL_10_COST);
+                        player.tell(cr.build());
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+                        sm.item(9911);
+                        sm.number(5);
+                        player.tell(sm.build());
                         increaseClanLevel = true;
                     }
                 }
@@ -2078,10 +2069,10 @@ public class Clan {
                         && (reputationScore >= FeatureConfig.CLAN_LEVEL_11_COST)
                         && (members.size() >= FeatureConfig.CLAN_LEVEL_11_REQUIREMENT)) {
                     setReputationScore(reputationScore - FeatureConfig.CLAN_LEVEL_11_COST);
-                    final SystemMessage cr = new SystemMessage(
-                            SystemMessageId.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                    cr.addInt(FeatureConfig.CLAN_LEVEL_11_COST);
-                    player.sendPacket(cr);
+                    final MessageShownBuilder cr = MessageShown.builder(
+                            MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
+                    cr.number(FeatureConfig.CLAN_LEVEL_11_COST);
+                    player.tell(cr.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -2092,7 +2083,7 @@ public class Clan {
         }
 
         if (!increaseClanLevel) {
-            player.sendPacket(SystemMessageId.THE_CONDITIONS_NECESSARY_TO_INCREASE_THE_CLAN_S_LEVEL_HAVE_NOT_BEEN_MET);
+            player.tell(MessageKey.THE_CONDITIONS_NECESSARY_TO_INCREASE_THE_CLAN_S_LEVEL_HAVE_NOT_BEEN_MET);
             return false;
         }
 
@@ -2116,15 +2107,14 @@ public class Clan {
             final Player leader = this.leader.getPlayer();
             if (level > 4) {
                 SiegeManager.getInstance().addSiegeSkills(leader);
-                leader.sendPacket(
-                        SystemMessageId
-                                .NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION_POINTS);
+                leader.tell(
+                        MessageKey.NOW_THAT_YOUR_CLAN_LEVEL_IS_ABOVE_LEVEL_5_IT_CAN_ACCUMULATE_CLAN_REPUTATION_POINTS);
             } else if (level < 5) {
                 SiegeManager.getInstance().removeSiegeSkills(leader);
             }
         }
 
-        broadcastToOnlineMembers(new SystemMessage(SystemMessageId.YOUR_CLAN_S_LEVEL_HAS_INCREASED));
+        broadcastToOnlineMembers(MessageShown.of(MessageKey.YOUR_CLAN_S_LEVEL_HAS_INCREASED));
         broadcastToOnlineMembers(new PledgeShowInfoUpdate(this));
     }
 

@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -42,9 +43,7 @@ import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -102,25 +101,25 @@ public class RequestProcureCropList extends ClientPacket {
         }
 
         if (items == null) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final CastleManorManager manor = CastleManorManager.getInstance();
         if (manor.isUnderMaintenance()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final Npc manager = Talks.npcOf(player);
         if (!(manager instanceof Merchant) || !manager.canInteract(player)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final int castleId = manager.getCastle().getResidenceId();
         if (manager.getTemplate().getParameters().getInt("manor_id", -1) != castleId) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -133,7 +132,7 @@ public class RequestProcureCropList extends ClientPacket {
             if (!isSellable(player, crop)
                     || (bought.merge(crop.getCropProcure(), crop.getCount(), Long::sum)
                             > crop.getCropProcure().getAmount())) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 
@@ -179,10 +178,10 @@ public class RequestProcureCropList extends ClientPacket {
     }
 
     private static void tellFailed(Player player, CropHolder crop) {
-        final SystemMessage sm = new SystemMessage(SystemMessageId.FAILED_IN_TRADING_S2_OF_S1_CROPS);
-        sm.addItemName(crop.getId());
-        sm.addLong(crop.getCount());
-        player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.FAILED_IN_TRADING_S2_OF_S1_CROPS);
+        sm.item(crop.getId());
+        sm.number(crop.getCount());
+        player.tell(sm.build());
     }
 
     private class CropHolder extends UniqueItemHolder {

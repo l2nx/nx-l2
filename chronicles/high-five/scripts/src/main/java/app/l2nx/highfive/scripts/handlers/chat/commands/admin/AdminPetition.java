@@ -23,7 +23,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.managers.PetitionManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * This class handles commands for GMs to respond to petitions.
@@ -55,27 +55,27 @@ public class AdminPetition implements IAdminCommandHandler {
             PetitionManager.getInstance().viewPetition(activeChar, petitionId);
         } else if (command.startsWith("admin_accept_petition")) {
             if (PetitionManager.getInstance().isPlayerInConsultation(activeChar)) {
-                activeChar.sendPacket(SystemMessageId.YOU_MAY_ONLY_SUBMIT_ONE_PETITION_ACTIVE_AT_A_TIME);
+                activeChar.tell(MessageKey.YOU_MAY_ONLY_SUBMIT_ONE_PETITION_ACTIVE_AT_A_TIME);
                 return true;
             }
 
             if (PetitionManager.getInstance().isPetitionInProcess(petitionId)) {
-                activeChar.sendPacket(SystemMessageId.YOUR_PETITION_IS_BEING_PROCESSED);
+                activeChar.tell(MessageKey.YOUR_PETITION_IS_BEING_PROCESSED);
                 return true;
             }
 
             if (!PetitionManager.getInstance().acceptPetition(activeChar, petitionId)) {
-                activeChar.sendPacket(SystemMessageId.NOT_UNDER_PETITION_CONSULTATION);
+                activeChar.tell(MessageKey.NOT_UNDER_PETITION_CONSULTATION);
             }
         } else if (command.startsWith("admin_reject_petition")) {
             if (!PetitionManager.getInstance().rejectPetition(activeChar, petitionId)) {
-                activeChar.sendPacket(SystemMessageId.FAILED_TO_CANCEL_PETITION_PLEASE_TRY_AGAIN_LATER);
+                activeChar.tell(MessageKey.FAILED_TO_CANCEL_PETITION_PLEASE_TRY_AGAIN_LATER);
             }
 
             PetitionManager.getInstance().sendPendingPetitionList(activeChar);
         } else if (command.equals("admin_reset_petitions")) {
             if (PetitionManager.getInstance().isPetitionInProcess()) {
-                activeChar.sendPacket(SystemMessageId.YOUR_PETITION_IS_BEING_PROCESSED);
+                activeChar.tell(MessageKey.YOUR_PETITION_IS_BEING_PROCESSED);
                 return false;
             }
 
@@ -85,7 +85,7 @@ public class AdminPetition implements IAdminCommandHandler {
             try {
                 final WorldObject targetChar = activeChar.getTarget();
                 if ((targetChar == null) || !targetChar.isPlayer()) {
-                    activeChar.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    activeChar.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     return false;
                 }
 

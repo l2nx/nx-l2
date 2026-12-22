@@ -25,7 +25,7 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -50,18 +50,18 @@ public class Spoil extends AbstractEffect {
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
         if (!effected.isMonster() || effected.isDead()) {
-            effector.sendPacket(SystemMessageId.INVALID_TARGET);
+            effector.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
         final Monster target = effected.asMonster();
         if (target.isSpoiled()) {
-            effector.sendPacket(SystemMessageId.IT_HAS_ALREADY_BEEN_SPOILED);
+            effector.tell(MessageKey.IT_HAS_ALREADY_BEEN_SPOILED);
             return;
         }
 
         target.setSpoilerObjectId(effector.getObjectId());
-        effector.sendPacket(SystemMessageId.THE_SPOIL_CONDITION_HAS_BEEN_ACTIVATED);
+        effector.tell(MessageKey.THE_SPOIL_CONDITION_HAS_BEEN_ACTIVATED);
         target.getAI().notifyActionAttacked(effector);
     }
 }

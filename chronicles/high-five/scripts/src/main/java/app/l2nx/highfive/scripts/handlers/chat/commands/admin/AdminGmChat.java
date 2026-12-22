@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * This class handles following admin commands: - gmchat text = sends text to all online GM's - gmchat_menu text = same as gmchat, displays the admin panel after chat
@@ -69,12 +69,12 @@ public class AdminGmChat implements IAdminCommandHandler {
         }
 
         if (target == null) {
-            activeChar.sendPacket(SystemMessageId.SELECT_TARGET);
+            activeChar.tell(MessageKey.SELECT_TARGET);
             return;
         }
 
         if (!target.isPlayer()) {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 

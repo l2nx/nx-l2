@@ -39,12 +39,12 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -317,10 +317,10 @@ public class UCTeam {
                                     amount = PremiumSystemConfig.PC_CAFE_MAX_POINTS - member.getPcCafePoints();
                                 }
 
-                                final SystemMessage sm =
-                                        new SystemMessage(SystemMessageId.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
-                                sm.addInt((int) amount);
-                                member.sendPacket(sm);
+                                final MessageShownBuilder sm =
+                                        MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
+                                sm.number((int) amount);
+                                member.tell(sm.build());
                                 member.setPcCafePoints((int) (member.getPcCafePoints() + amount));
                                 member.sendPacket(new ExPCCafePointInfo(member.getPcCafePoints(), (int) amount, 1));
                             } else if (reward.id() == -200) {
@@ -334,10 +334,10 @@ public class UCTeam {
                                 final long amount =
                                         reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
                                 member.setFame((int) (member.getFame() + amount));
-                                final SystemMessage sm =
-                                        new SystemMessage(SystemMessageId.YOU_HAVE_ACQUIRED_S1_REPUTATION);
-                                sm.addInt((int) amount);
-                                member.sendPacket(sm);
+                                final MessageShownBuilder sm =
+                                        MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_REPUTATION);
+                                sm.number((int) amount);
+                                member.tell(sm.build());
                                 member.updateUserInfo();
                             } else if (reward.id() > 0) {
                                 final long amount =
@@ -357,9 +357,9 @@ public class UCTeam {
 
         if (this.status == WIN) {
             if (getIndex() == 0) {
-                baseArena.broadcastToAll(new SystemMessage(SystemMessageId.THE_BLUE_TEAM_IS_VICTORIOUS));
+                baseArena.broadcastToAll(MessageShown.of(MessageKey.THE_BLUE_TEAM_IS_VICTORIOUS));
             } else {
-                baseArena.broadcastToAll(new SystemMessage(SystemMessageId.THE_RED_TEAM_IS_VICTORIOUS));
+                baseArena.broadcastToAll(MessageShown.of(MessageKey.THE_RED_TEAM_IS_VICTORIOUS));
             }
         }
 
@@ -376,17 +376,6 @@ public class UCTeam {
             case FAIL: {
                 deleteTower();
                 break;
-            }
-        }
-    }
-
-    public void broadcastToTeam(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        final Party party = this.party;
-        if (party != null) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                packet.sendToAll(members);
             }
         }
     }

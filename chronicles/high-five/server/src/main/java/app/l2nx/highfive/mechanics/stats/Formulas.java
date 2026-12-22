@@ -66,8 +66,9 @@ import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.MathUtil;
 import java.util.ArrayList;
@@ -678,27 +679,27 @@ public class Formulas {
             if (attacker.isPlayer()) {
                 if (calcMagicSuccess(attacker, target, skill) && ((target.getLevel() - attacker.getLevel()) <= 9)) {
                     if (skill.hasEffectType(EffectType.HP_DRAIN)) {
-                        attacker.sendPacket(SystemMessageId.DRAIN_WAS_ONLY_50_PERCENT_SUCCESSFUL);
+                        attacker.tell(MessageKey.DRAIN_WAS_ONLY_50_PERCENT_SUCCESSFUL);
                     } else {
-                        attacker.sendPacket(SystemMessageId.YOUR_ATTACK_HAS_FAILED);
+                        attacker.tell(MessageKey.YOUR_ATTACK_HAS_FAILED);
                     }
 
                     damage /= 2;
                 } else {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_RESISTED_YOUR_S2);
-                    sm.addString(target.getName());
-                    sm.addSkillName(skill);
-                    attacker.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_RESISTED_YOUR_S2);
+                    sm.text(target.getName());
+                    sm.skill(skill.getId(), skill.getLevel());
+                    attacker.tell(sm.build());
                     damage = 1;
                 }
             }
 
             if (target.isPlayer()) {
-                final SystemMessage sm = (skill.hasEffectType(EffectType.HP_DRAIN))
-                        ? new SystemMessage(SystemMessageId.YOU_RESISTED_C1_S_DRAIN)
-                        : new SystemMessage(SystemMessageId.YOU_RESISTED_C1_S_MAGIC);
-                sm.addString(attacker.getName());
-                target.sendPacket(sm);
+                final MessageShownBuilder sm = (skill.hasEffectType(EffectType.HP_DRAIN))
+                        ? MessageShown.builder(MessageKey.YOU_RESISTED_C1_S_DRAIN)
+                        : MessageShown.builder(MessageKey.YOU_RESISTED_C1_S_MAGIC);
+                sm.text(attacker.getName());
+                target.tell(sm.build());
             }
         } else if (mcrit) {
             damage *= attacker.isPlayer() && target.isPlayer() ? 2.5 : 3;
@@ -780,29 +781,29 @@ public class Formulas {
         if (PlayerConfig.ALT_GAME_MAGICFAILURES && !calcMagicSuccess(owner, target, skill)) {
             if (calcMagicSuccess(owner, target, skill) && ((target.getLevel() - skill.getMagicLevel()) <= 9)) {
                 if (skill.hasEffectType(EffectType.HP_DRAIN)) {
-                    owner.sendPacket(SystemMessageId.DRAIN_WAS_ONLY_50_PERCENT_SUCCESSFUL);
+                    owner.tell(MessageKey.DRAIN_WAS_ONLY_50_PERCENT_SUCCESSFUL);
                 } else {
-                    owner.sendPacket(SystemMessageId.YOUR_ATTACK_HAS_FAILED);
+                    owner.tell(MessageKey.YOUR_ATTACK_HAS_FAILED);
                 }
 
                 damage /= 2;
             } else {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_RESISTED_YOUR_S2);
-                sm.addString(target.getName());
-                sm.addSkillName(skill);
-                owner.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_RESISTED_YOUR_S2);
+                sm.text(target.getName());
+                sm.skill(skill.getId(), skill.getLevel());
+                owner.tell(sm.build());
                 damage = 1;
             }
 
             if (target.isPlayer()) {
                 if (skill.hasEffectType(EffectType.HP_DRAIN)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_RESISTED_C1_S_DRAIN);
-                    sm.addString(owner.getName());
-                    target.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_RESISTED_C1_S_DRAIN);
+                    sm.text(owner.getName());
+                    target.tell(sm.build());
                 } else {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_RESISTED_C1_S_MAGIC);
-                    sm.addString(owner.getName());
-                    target.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_RESISTED_C1_S_MAGIC);
+                    sm.text(owner.getName());
+                    target.tell(sm.build());
                 }
             }
         } else if (mcrit) {
@@ -973,11 +974,11 @@ public class Formulas {
         if (sendSysMsg && (target instanceof Player enemy)) {
             switch (shldSuccess) {
                 case SHIELD_DEFENSE_SUCCEED: {
-                    enemy.sendPacket(SystemMessageId.YOUR_SHIELD_DEFENSE_HAS_SUCCEEDED);
+                    enemy.tell(MessageKey.YOUR_SHIELD_DEFENSE_HAS_SUCCEEDED);
                     break;
                 }
                 case SHIELD_DEFENSE_PERFECT_BLOCK: {
-                    enemy.sendPacket(SystemMessageId.YOUR_EXCELLENT_SHIELD_DEFENSE_WAS_A_SUCCESS);
+                    enemy.tell(MessageKey.YOUR_EXCELLENT_SHIELD_DEFENSE_WAS_A_SUCCESS);
                     break;
                 }
             }
@@ -1027,10 +1028,10 @@ public class Formulas {
         }
 
         if (skill.isDebuff() && (target.calcStat(Stat.DEBUFF_IMMUNITY, 0, attacker, skill) > 0)) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_RESISTED_YOUR_S2);
-            sm.addString(target.getName());
-            sm.addSkillName(skill);
-            attacker.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_RESISTED_YOUR_S2);
+            sm.text(target.getName());
+            sm.skill(skill.getId(), skill.getLevel());
+            attacker.tell(sm.build());
             return false;
         }
 
@@ -1097,10 +1098,10 @@ public class Formulas {
         final double finalRate = traitMod > 0 ? Math.clamp(rate, skill.getMinChance(), skill.getMaxChance()) : 0;
 
         if (finalRate <= ClockBridge.random().nextInt(100)) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_RESISTED_YOUR_S2);
-            sm.addString(target.getName());
-            sm.addSkillName(skill);
-            attacker.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_RESISTED_YOUR_S2);
+            sm.text(target.getName());
+            sm.skill(skill.getId(), skill.getLevel());
+            attacker.tell(sm.build());
             return false;
         }
 
@@ -1227,25 +1228,25 @@ public class Formulas {
 
         if (PlayerConfig.ALT_GAME_MAGICFAILURES && !calcMagicSuccess(attacker, target, skill)) {
             if (attacker.isPlayer()) {
-                final SystemMessage sm =
-                        new SystemMessage(SystemMessageId.DAMAGE_IS_DECREASED_BECAUSE_C1_RESISTED_C2_S_MAGIC);
-                sm.addString(target.getName());
-                sm.addString(attacker.getName());
-                attacker.sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.DAMAGE_IS_DECREASED_BECAUSE_C1_RESISTED_C2_S_MAGIC);
+                sm.text(target.getName());
+                sm.text(attacker.getName());
+                attacker.tell(sm.build());
                 damage /= 2;
             }
 
             if (target.isPlayer()) {
-                final SystemMessage sm2 = new SystemMessage(SystemMessageId.C1_WEAKLY_RESISTED_C2_S_MAGIC);
-                sm2.addString(target.getName());
-                sm2.addString(attacker.getName());
-                target.sendPacket(sm2);
+                final MessageShownBuilder sm2 = MessageShown.builder(MessageKey.C1_WEAKLY_RESISTED_C2_S_MAGIC);
+                sm2.text(target.getName());
+                sm2.text(attacker.getName());
+                target.tell(sm2.build());
             }
         }
 
         if (mcrit) {
             damage *= 3;
-            attacker.sendPacket(SystemMessageId.MAGIC_CRITICAL_HIT);
+            attacker.tell(MessageKey.MAGIC_CRITICAL_HIT);
         }
 
         return damage;
@@ -1274,15 +1275,15 @@ public class Formulas {
 
         if (ClockBridge.random().nextInt(100) < target.calcStat(Stat.P_SKILL_EVASION, 0, null, skill)) {
             if (creature instanceof Player player) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.C1_DODGES_THE_ATTACK);
-                sm.addString(target.getName());
-                player.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_DODGES_THE_ATTACK);
+                sm.text(target.getName());
+                player.tell(sm.build());
             }
 
             if (target instanceof Player targetPlayer) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_AVOIDED_C1_S_ATTACK_2);
-                sm.addString(creature.getName());
-                targetPlayer.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_AVOIDED_C1_S_ATTACK_2);
+                sm.text(creature.getName());
+                targetPlayer.tell(sm.build());
             }
 
             return true;
@@ -1355,15 +1356,15 @@ public class Formulas {
         final double chance = target.calcStat(Stat.VENGEANCE_SKILL_PHYSICAL_DAMAGE, 0, target, skill);
         if (ClockBridge.random().nextInt(100) < chance) {
             if (target.isPlayer()) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_COUNTERED_C1_S_ATTACK);
-                sm.addString(attacker.getName());
-                target.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_COUNTERED_C1_S_ATTACK);
+                sm.text(attacker.getName());
+                target.tell(sm.build());
             }
 
             if (attacker.isPlayer()) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_PERFORMING_A_COUNTERATTACK);
-                sm.addString(target.getName());
-                attacker.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_IS_PERFORMING_A_COUNTERATTACK);
+                sm.text(target.getName());
+                attacker.tell(sm.build());
             }
 
             double counterdmg = (((target.getPAtk(attacker) * 10.0) * 70.0) / attacker.getPDef(target));

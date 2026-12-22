@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegistry;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -65,24 +65,22 @@ public class RequestJoinDominionWar extends ClientPacket {
         }
 
         if (TerritoryWarManager.getInstance().isRegistrationOver()) {
-            player.sendPacket(
-                    SystemMessageId
-                            .IT_IS_NOT_A_TERRITORY_WAR_REGISTRATION_PERIOD_SO_A_REQUEST_CANNOT_BE_MADE_AT_THIS_TIME);
+            player.tell(
+                    MessageKey.IT_IS_NOT_A_TERRITORY_WAR_REGISTRATION_PERIOD_SO_A_REQUEST_CANNOT_BE_MADE_AT_THIS_TIME);
             return;
         }
 
         final Clan clan = player.getClan();
         if ((clan != null)
                 && (TerritoryWarManager.getInstance().getTerritory(castleId).getOwnerClan() == clan)) {
-            player.sendPacket(
-                    SystemMessageId
-                            .THE_CLAN_WHO_OWNS_THE_TERRITORY_CANNOT_PARTICIPATE_IN_THE_TERRITORY_WAR_AS_MERCENARIES);
+            player.tell(
+                    MessageKey.THE_CLAN_WHO_OWNS_THE_TERRITORY_CANNOT_PARTICIPATE_IN_THE_TERRITORY_WAR_AS_MERCENARIES);
             return;
         }
 
         if (isClan == 0x01) {
             if (!player.hasAccess(ClanAccess.CASTLE_SIEGE)) {
-                player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+                player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
                 return;
             }
 
@@ -92,13 +90,12 @@ public class RequestJoinDominionWar extends ClientPacket {
 
             if (isJoining == 1) {
                 if (ClockBridge.wallMillis() < clan.getDissolvingExpiryTime()) {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .YOUR_CLAN_MAY_NOT_REGISTER_TO_PARTICIPATE_IN_A_SIEGE_WHILE_UNDER_A_GRACE_PERIOD_OF_THE_CLAN_S_DISSOLUTION);
                     return;
                 } else if (TerritoryWarManager.getInstance().checkIsRegistered(-1, clan)) {
-                    player.sendPacket(
-                            SystemMessageId.YOU_VE_ALREADY_REQUESTED_A_TERRITORY_WAR_IN_ANOTHER_TERRITORY_ELSEWHERE);
+                    player.tell(MessageKey.YOU_VE_ALREADY_REQUESTED_A_TERRITORY_WAR_IN_ANOTHER_TERRITORY_ELSEWHERE);
                     return;
                 }
 
@@ -114,12 +111,10 @@ public class RequestJoinDominionWar extends ClientPacket {
 
             if (isJoining == 1) {
                 if (TerritoryWarManager.getInstance().checkIsRegistered(-1, player.getObjectId())) {
-                    player.sendPacket(
-                            SystemMessageId.YOU_VE_ALREADY_REQUESTED_A_TERRITORY_WAR_IN_ANOTHER_TERRITORY_ELSEWHERE);
+                    player.tell(MessageKey.YOU_VE_ALREADY_REQUESTED_A_TERRITORY_WAR_IN_ANOTHER_TERRITORY_ELSEWHERE);
                     return;
                 } else if ((clan != null) && TerritoryWarManager.getInstance().checkIsRegistered(-1, clan)) {
-                    player.sendPacket(
-                            SystemMessageId.YOU_VE_ALREADY_REQUESTED_A_TERRITORY_WAR_IN_ANOTHER_TERRITORY_ELSEWHERE);
+                    player.tell(MessageKey.YOU_VE_ALREADY_REQUESTED_A_TERRITORY_WAR_IN_ANOTHER_TERRITORY_ELSEWHERE);
                     return;
                 }
 

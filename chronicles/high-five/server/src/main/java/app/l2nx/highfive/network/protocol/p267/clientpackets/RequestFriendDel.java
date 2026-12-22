@@ -29,9 +29,10 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 public class RequestFriendDel extends ClientPacket {
     private String name;
@@ -43,7 +44,7 @@ public class RequestFriendDel extends ClientPacket {
 
     @Override
     protected void runImpl() {
-        SystemMessage sm;
+        MessageShownBuilder sm;
 
         final Player player = getPlayer();
         if (player == null) {
@@ -52,23 +53,23 @@ public class RequestFriendDel extends ClientPacket {
 
         final int id = CharInfoTable.getInstance().getIdByName(name);
         if (id == -1) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_NOT_ON_YOUR_FRIEND_LIST);
-            sm.addString(name);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_NOT_ON_YOUR_FRIEND_LIST);
+            sm.text(name);
+            player.tell(sm.build());
             return;
         }
 
         if (!player.isFriend(id)) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_NOT_ON_YOUR_FRIEND_LIST);
-            sm.addString(name);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_NOT_ON_YOUR_FRIEND_LIST);
+            sm.text(name);
+            player.tell(sm.build());
             return;
         }
 
         removeFriend(player, id);
-        sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DELETED_FROM_YOUR_FRIENDS_LIST);
-        sm.addString(name);
-        player.sendPacket(sm);
+        sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_DELETED_FROM_YOUR_FRIENDS_LIST);
+        sm.text(name);
+        player.tell(sm.build());
     }
 
     /** Ends the friendship on both sides and tells both clients; the friend board deletes through it too. */

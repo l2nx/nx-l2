@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.instances.IceQueensCastleBattle;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -45,13 +46,13 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeClientEffectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -736,11 +737,11 @@ public class IceQueensCastleBattle extends InstanceScript {
         final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
         if (world != null) {
             if (npc.getId() == SUPP_JINIA) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return null;
             } else if (npc.getId() == SUPP_KEGOR) {
                 if (world.getParameters().getBoolean("isSupportActive", false)) {
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.tell(ActionCancelled.INSTANCE);
                     return null;
                 }
 
@@ -748,7 +749,7 @@ public class IceQueensCastleBattle extends InstanceScript {
             }
         }
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
         return null;
     }
 
@@ -1173,24 +1174,23 @@ public class IceQueensCastleBattle extends InstanceScript {
 
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         final CommandChannel channel = party.getCommandChannel();
         if (channel == null) {
-            player.sendPacket(
-                    SystemMessageId.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
             return false;
         }
 
         if (player != channel.getLeader()) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
         if ((channel.getMemberCount() < MIN_PLAYERS) || (channel.getMemberCount() > MAX_PLAYERS)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
 
@@ -1198,29 +1198,28 @@ public class IceQueensCastleBattle extends InstanceScript {
             channel.collectMembers(members);
             for (Player channelMember : members) {
                 if (channelMember.getLevel() < MIN_LEVEL) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.addPcName(channelMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                    sm.player(channelMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 } else if (!LocationUtil.checkIfInRange(1000, player, channelMember, true)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.addPcName(channelMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(channelMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 } else if (ClockBridge.wallMillis()
                         < InstanceManager.getInstance().getInstanceTime(channelMember, TEMPLATE_ID_EASY)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.addPcName(channelMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
+                    sm.player(channelMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 } else if (ClockBridge.wallMillis()
                         < InstanceManager.getInstance().getInstanceTime(channelMember, TEMPLATE_ID_HARD)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.addPcName(channelMember);
-                    party.broadcastPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
+                    sm.player(channelMember.getAppearance().getVisibleName());
+                    party.tell(sm.build());
                     return false;
                 }
             }

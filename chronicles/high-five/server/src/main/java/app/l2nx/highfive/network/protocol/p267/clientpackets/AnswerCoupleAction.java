@@ -21,10 +21,11 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -56,16 +57,16 @@ public class AnswerCoupleAction extends ClientPacket {
 
         if (answer == 0) // cancel
         {
-            target.sendPacket(SystemMessageId.THE_COUPLE_ACTION_WAS_DENIED);
+            target.tell(MessageKey.THE_COUPLE_ACTION_WAS_DENIED);
         } else if (answer == 1) // approve
         {
             final int distance = (int) player.calculateDistance2D(target);
             if ((distance > 125) || (distance < 15) || (player.getObjectId() == target.getObjectId())) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .THE_REQUEST_CANNOT_BE_COMPLETED_BECAUSE_THE_TARGET_DOES_NOT_MEET_LOCATION_REQUIREMENTS);
-                target.sendPacket(
-                        SystemMessageId
+                target.tell(
+                        MessageKey
                                 .THE_REQUEST_CANNOT_BE_COMPLETED_BECAUSE_THE_TARGET_DOES_NOT_MEET_LOCATION_REQUIREMENTS);
                 return;
             }
@@ -80,10 +81,10 @@ public class AnswerCoupleAction extends ClientPacket {
             target.broadcastPacket(new SocialAction(objectId, actionId));
         } else if (answer == -1) // refused
         {
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId.C1_IS_SET_TO_REFUSE_COUPLE_ACTIONS_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(player);
-            target.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey.C1_IS_SET_TO_REFUSE_COUPLE_ACTIONS_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(player.getAppearance().getVisibleName());
+            target.tell(sm.build());
         }
 
         target.setMultiSocialAction(0, 0);

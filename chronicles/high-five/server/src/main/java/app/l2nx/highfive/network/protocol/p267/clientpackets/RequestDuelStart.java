@@ -26,9 +26,10 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelAskStart;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 /**
  * Format:(ch) Sd
@@ -53,32 +54,34 @@ public class RequestDuelStart extends ClientPacket {
 
         final Player targetChar = World.getPlayer(this.player);
         if (targetChar == null) {
-            player.sendPacket(SystemMessageId.THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL);
+            player.tell(MessageKey.THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL);
             return;
         }
 
         if (player == targetChar) {
-            player.sendPacket(SystemMessageId.THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL);
+            player.tell(MessageKey.THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL);
             return;
         }
 
         // Check if duel is possible.
         if (Duels.refusalOf(player) != null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
+            player.tell(MessageKey.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
             return;
         }
 
         final DuelRefusal refusal = Duels.refusalOf(targetChar);
         if (refusal != null) {
-            player.sendPacket(new SystemMessage(messageOf(refusal)).addPcName(targetChar));
+            player.tell(MessageShown.builder(messageOf(refusal))
+                    .player(targetChar.getAppearance().getVisibleName())
+                    .build());
             return;
         }
         // Players may not be too far apart.
         if (!player.isInsideRadius2D(targetChar, 250)) {
-            final SystemMessage msg =
-                    new SystemMessage(SystemMessageId.C1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_C1_IS_TOO_FAR_AWAY);
-            msg.addString(targetChar.getName());
-            player.sendPacket(msg);
+            final MessageShownBuilder msg =
+                    MessageShown.builder(MessageKey.C1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_C1_IS_TOO_FAR_AWAY);
+            msg.text(targetChar.getName());
+            player.tell(msg.build());
             return;
         }
 
@@ -92,8 +95,8 @@ public class RequestDuelStart extends ClientPacket {
             }
             // Target must be in a party.
             else if (!targetChar.isInParty()) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .SINCE_THE_PERSON_YOU_CHALLENGED_IS_NOT_CURRENTLY_IN_A_PARTY_THEY_CANNOT_DUEL_AGAINST_YOUR_PARTY);
                 return;
             }
@@ -123,8 +126,7 @@ public class RequestDuelStart extends ClientPacket {
                     }
 
                     if (Duels.refusalOf(temp) != null) {
-                        player.sendPacket(
-                                SystemMessageId.THE_OPPOSING_PARTY_IS_CURRENTLY_UNABLE_TO_ACCEPT_A_CHALLENGE_TO_A_DUEL);
+                        player.tell(MessageKey.THE_OPPOSING_PARTY_IS_CURRENTLY_UNABLE_TO_ACCEPT_A_CHALLENGE_TO_A_DUEL);
                         return;
                     }
                 }
@@ -135,18 +137,18 @@ public class RequestDuelStart extends ClientPacket {
                 if (!partyLeader.isProcessingRequest()) {
                     player.onTransactionRequest(partyLeader, RequestKind.PARTY_DUEL);
                     partyLeader.sendPacket(new ExDuelAskStart(player.getName(), partyDuel));
-                    SystemMessage msg = new SystemMessage(SystemMessageId.C1_S_PARTY_HAS_BEEN_CHALLENGED_TO_A_DUEL);
-                    msg.addString(partyLeader.getName());
-                    player.sendPacket(msg);
+                    MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_S_PARTY_HAS_BEEN_CHALLENGED_TO_A_DUEL);
+                    msg.text(partyLeader.getName());
+                    player.tell(msg.build());
 
-                    msg = new SystemMessage(SystemMessageId.C1_S_PARTY_HAS_CHALLENGED_YOUR_PARTY_TO_A_DUEL);
-                    msg.addString(player.getName());
-                    targetChar.sendPacket(msg);
+                    msg = MessageShown.builder(MessageKey.C1_S_PARTY_HAS_CHALLENGED_YOUR_PARTY_TO_A_DUEL);
+                    msg.text(player.getName());
+                    targetChar.tell(msg.build());
                 } else {
-                    final SystemMessage msg =
-                            new SystemMessage(SystemMessageId.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-                    msg.addString(partyLeader.getName());
-                    player.sendPacket(msg);
+                    final MessageShownBuilder msg =
+                            MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
+                    msg.text(partyLeader.getName());
+                    player.tell(msg.build());
                 }
             }
         } else
@@ -155,35 +157,35 @@ public class RequestDuelStart extends ClientPacket {
             if (!targetChar.isProcessingRequest()) {
                 player.onTransactionRequest(targetChar, RequestKind.DUEL);
                 targetChar.sendPacket(new ExDuelAskStart(player.getName(), partyDuel));
-                SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_BEEN_CHALLENGED_TO_A_DUEL);
-                msg.addString(targetChar.getName());
-                player.sendPacket(msg);
+                MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_HAS_BEEN_CHALLENGED_TO_A_DUEL);
+                msg.text(targetChar.getName());
+                player.tell(msg.build());
 
-                msg = new SystemMessage(SystemMessageId.C1_HAS_CHALLENGED_YOU_TO_A_DUEL);
-                msg.addString(player.getName());
-                targetChar.sendPacket(msg);
+                msg = MessageShown.builder(MessageKey.C1_HAS_CHALLENGED_YOU_TO_A_DUEL);
+                msg.text(player.getName());
+                targetChar.tell(msg.build());
             } else {
-                final SystemMessage msg =
-                        new SystemMessage(SystemMessageId.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-                msg.addString(targetChar.getName());
-                player.sendPacket(msg);
+                final MessageShownBuilder msg =
+                        MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
+                msg.text(targetChar.getName());
+                player.tell(msg.build());
             }
         }
     }
 
-    static SystemMessageId messageOf(DuelRefusal refusal) {
+    static MessageKey messageOf(DuelRefusal refusal) {
         return switch (refusal) {
-            case IN_BATTLE -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_BATTLE;
-            case HP_OR_MP_BELOW_HALF -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_S_HP_OR_MP_IS_BELOW_50;
-            case ALREADY_IN_A_DUEL -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_ALREADY_ENGAGED_IN_A_DUEL;
-            case IN_THE_OLYMPIAD -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_PARTICIPATING_IN_THE_OLYMPIAD;
-            case HOLDS_A_CURSED_WEAPON -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_IN_A_CHAOTIC_STATE;
+            case IN_BATTLE -> MessageKey.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_BATTLE;
+            case HP_OR_MP_BELOW_HALF -> MessageKey.C1_CANNOT_DUEL_BECAUSE_C1_S_HP_OR_MP_IS_BELOW_50;
+            case ALREADY_IN_A_DUEL -> MessageKey.C1_CANNOT_DUEL_BECAUSE_C1_IS_ALREADY_ENGAGED_IN_A_DUEL;
+            case IN_THE_OLYMPIAD -> MessageKey.C1_CANNOT_DUEL_BECAUSE_C1_IS_PARTICIPATING_IN_THE_OLYMPIAD;
+            case HOLDS_A_CURSED_WEAPON -> MessageKey.C1_CANNOT_DUEL_BECAUSE_C1_IS_IN_A_CHAOTIC_STATE;
             case IN_A_PRIVATE_STORE ->
-                SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_A_PRIVATE_STORE_OR_MANUFACTURE;
-            case RIDING -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_RIDING_A_BOAT_STEED_OR_STRIDER;
-            case FISHING -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_FISHING;
+                MessageKey.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_A_PRIVATE_STORE_OR_MANUFACTURE;
+            case RIDING -> MessageKey.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_RIDING_A_BOAT_STEED_OR_STRIDER;
+            case FISHING -> MessageKey.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_FISHING;
             case PROHIBITED_AREA ->
-                SystemMessageId
+                MessageKey
                         .C1_CANNOT_MAKE_A_CHALLENGE_TO_A_DUEL_BECAUSE_C1_IS_CURRENTLY_IN_A_DUEL_PROHIBITED_AREA_PEACEFUL_ZONE_SEVEN_SIGNS_ZONE_NEAR_WATER_RESTART_PROHIBITED_AREA;
         };
     }

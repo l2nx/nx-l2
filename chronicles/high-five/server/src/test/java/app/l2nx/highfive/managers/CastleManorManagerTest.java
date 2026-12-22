@@ -38,7 +38,7 @@ import app.l2nx.highfive.mechanics.siege.CastleAggregate;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleManorProcurementRepository;
@@ -126,8 +126,8 @@ class CastleManorManagerTest {
     private static final Instant LAST_CHANGE = Instant.parse("2026-01-04T20:00:00Z");
     private static final Instant NEXT_CHANGE = Instant.parse("2026-01-05T20:00:00Z");
 
-    private static final SystemMessageId NO_FUNDS =
-            SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_FUNDS_IN_THE_CLAN_WAREHOUSE_FOR_THE_MANOR_TO_OPERATE;
+    private static final MessageKey NO_FUNDS =
+            MessageKey.YOU_DO_NOT_HAVE_ENOUGH_FUNDS_IN_THE_CLAN_WAREHOUSE_FOR_THE_MANOR_TO_OPERATE;
 
     private final CastleManorProcurementRepository procurements = mock(CastleManorProcurementRepository.class);
     private final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
@@ -308,7 +308,7 @@ class CastleManorManagerTest {
             assertThat(crops(false)).isEmpty();
             assertThat(crops(true)).isEmpty();
             assertThat(treasury).as("the refund of four crops only").isEqualTo(499);
-            verify(leader).sendPacket(NO_FUNDS);
+            verify(leader).tell(NO_FUNDS);
         }
 
         @Test
@@ -415,7 +415,7 @@ class CastleManorManagerTest {
 
             assertThat(crops(true)).isEmpty();
             assertThat(treasury).isEqualTo(money);
-            verify(leader).sendPacket(NO_FUNDS);
+            verify(leader).tell(NO_FUNDS);
         }
 
         @Test
@@ -426,7 +426,7 @@ class CastleManorManagerTest {
 
             assertThat(crops(true)).containsExactly(CROP_ID);
             assertThat(treasury).isEqualTo(100);
-            verify(leader, never()).sendPacket(NO_FUNDS);
+            verify(leader, never()).tell(NO_FUNDS);
         }
 
         @Test
@@ -447,7 +447,7 @@ class CastleManorManagerTest {
 
             WorldLoopExtension.runInPass(manor::changeMode);
 
-            verify(leader, never()).sendPacket(NO_FUNDS);
+            verify(leader, never()).tell(NO_FUNDS);
         }
     }
 

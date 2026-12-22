@@ -49,8 +49,9 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -98,7 +99,7 @@ public class FortSiege implements Siegable {
             }
 
             try {
-                final SystemMessage sm;
+                final MessageShownBuilder sm;
                 if (time == 3600) // 1hr remains
                 {
                     WorldPartition.loop()
@@ -109,9 +110,9 @@ public class FortSiege implements Siegable {
                 } else if (time == 600) // 10min remains
                 {
                     fort.despawnSuspiciousMerchant();
-                    sm = new SystemMessage(SystemMessageId.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.addInt(10);
-                    announceToPlayer(sm);
+                    sm = MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+                    sm.number(10);
+                    announceToPlayer(sm.build());
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleStartSiegeTask(300),
@@ -119,9 +120,9 @@ public class FortSiege implements Siegable {
                                     TimeUnit.MILLISECONDS); // Prepare task for 5 minutes left.
                 } else if (time == 300) // 5min remains
                 {
-                    sm = new SystemMessage(SystemMessageId.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.addInt(5);
-                    announceToPlayer(sm);
+                    sm = MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+                    sm.number(5);
+                    announceToPlayer(sm.build());
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleStartSiegeTask(60),
@@ -129,9 +130,9 @@ public class FortSiege implements Siegable {
                                     TimeUnit.MILLISECONDS); // Prepare task for 1 minute left.
                 } else if (time == 60) // 1min remains
                 {
-                    sm = new SystemMessage(SystemMessageId.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.addInt(1);
-                    announceToPlayer(sm);
+                    sm = MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+                    sm.number(1);
+                    announceToPlayer(sm.build());
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleStartSiegeTask(30),
@@ -139,9 +140,9 @@ public class FortSiege implements Siegable {
                                     TimeUnit.MILLISECONDS); // Prepare task for 30 seconds left.
                 } else if (time == 30) // 30seconds remains
                 {
-                    sm = new SystemMessage(SystemMessageId.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.addInt(30);
-                    announceToPlayer(sm);
+                    sm = MessageShown.builder(MessageKey.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+                    sm.number(30);
+                    announceToPlayer(sm.build());
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleStartSiegeTask(10),
@@ -149,9 +150,9 @@ public class FortSiege implements Siegable {
                                     TimeUnit.MILLISECONDS); // Prepare task for 10 seconds left.
                 } else if (time == 10) // 10seconds remains
                 {
-                    sm = new SystemMessage(SystemMessageId.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.addInt(10);
-                    announceToPlayer(sm);
+                    sm = MessageShown.builder(MessageKey.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+                    sm.number(10);
+                    announceToPlayer(sm.build());
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleStartSiegeTask(5),
@@ -159,9 +160,9 @@ public class FortSiege implements Siegable {
                                     TimeUnit.MILLISECONDS); // Prepare task for 5 seconds left.
                 } else if (time == 5) // 5seconds remains
                 {
-                    sm = new SystemMessage(SystemMessageId.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.addInt(5);
-                    announceToPlayer(sm);
+                    sm = MessageShown.builder(MessageKey.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+                    sm.number(5);
+                    announceToPlayer(sm.build());
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleStartSiegeTask(1),
@@ -169,9 +170,9 @@ public class FortSiege implements Siegable {
                                     TimeUnit.MILLISECONDS); // Prepare task for 1 seconds left.
                 } else if (time == 1) // 1seconds remains
                 {
-                    sm = new SystemMessage(SystemMessageId.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
-                    sm.addInt(1);
-                    announceToPlayer(sm);
+                    sm = MessageShown.builder(MessageKey.S1_SECOND_S_UNTIL_THE_FORTRESS_BATTLE_STARTS);
+                    sm.number(1);
+                    announceToPlayer(sm.build());
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleStartSiegeTask(0),
@@ -218,7 +219,7 @@ public class FortSiege implements Siegable {
             try {
                 siegeRestore = null;
                 resetSiege();
-                announceToPlayer(new SystemMessage(SystemMessageId.THE_BARRACKS_FUNCTION_HAS_BEEN_RESTORED));
+                announceToPlayer(MessageShown.of(MessageKey.THE_BARRACKS_FUNCTION_HAS_BEEN_RESTORED));
             } catch (Exception e) {
                 log.warn("Exception: ScheduleSiegeRestore() for Fort: {} {}", fort.getName(), e.getMessage(), e);
             }
@@ -341,9 +342,9 @@ public class FortSiege implements Siegable {
                         FortSiegeManager.getInstance().getSiegeLength() * 60 * 1000,
                         TimeUnit.MILLISECONDS); // Prepare auto end task.
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.THE_FORTRESS_BATTLE_S1_HAS_BEGUN);
-        sm.addCastleId(fort.getResidenceId());
-        announceToPlayer(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_FORTRESS_BATTLE_S1_HAS_BEGUN);
+        sm.residence(fort.getResidenceId());
+        announceToPlayer(sm.build());
         clearSiegeDate();
 
         log.info("Siege of {} fort started.", fort.getName());
@@ -353,7 +354,7 @@ public class FortSiege implements Siegable {
      * Announce to player.
      * @param sm the system message to send to player
      */
-    public void announceToPlayer(SystemMessage sm) {
+    public void announceToPlayer(MessageShown sm) {
         WorldPartition.assertOwner();
         // Announce messages only for participants.
         Clan clan;
@@ -370,12 +371,6 @@ public class FortSiege implements Siegable {
 
         clan = ClanTable.getInstance().getClan(getFort().getOwnerClan().getId());
         clan.broadcastToOnlineMembers(sm);
-    }
-
-    public void announceToPlayer(SystemMessage sm, String s) {
-        WorldPartition.assertOwner();
-        sm.addString(s);
-        announceToPlayer(sm);
     }
 
     public void updatePlayerSiegeStateFlags(boolean clear) {
@@ -619,9 +614,9 @@ public class FortSiege implements Siegable {
                     door.openMe();
                 }
 
-                fort.getSiege().announceToPlayer(new SystemMessage(SystemMessageId.ALL_BARRACKS_ARE_OCCUPIED));
+                fort.getSiege().announceToPlayer(MessageShown.of(MessageKey.ALL_BARRACKS_ARE_OCCUPIED));
             } else {
-                fort.getSiege().announceToPlayer(new SystemMessage(SystemMessageId.THE_BARRACKS_HAVE_BEEN_SEIZED));
+                fort.getSiege().announceToPlayer(MessageShown.of(MessageKey.THE_BARRACKS_HAVE_BEEN_SEIZED));
                 if (siegeRestore == null) {
                     siegeRestore = WorldPartition.loop()
                             .schedule(
@@ -837,7 +832,7 @@ public class FortSiege implements Siegable {
         }
 
         if (fort.getOwnerClan() != null) {
-            fort.getOwnerClan().broadcastToOnlineMembers(new SystemMessage(SystemMessageId.A_FORTRESS_IS_UNDER_ATTACK));
+            fort.getOwnerClan().broadcastToOnlineMembers(MessageShown.of(MessageKey.A_FORTRESS_IS_UNDER_ATTACK));
         }
 
         // Execute siege auto start.

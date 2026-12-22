@@ -31,8 +31,9 @@ import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Player Can Create Base condition implementation.
@@ -58,28 +59,28 @@ public class ConditionPlayerCanCreateBase extends Condition {
 
         final Castle castle = CastleManager.getInstance().getCastle(player);
         final Fort fort = FortManager.getInstance().getFort(player);
-        final SystemMessage sm;
+        final MessageShownBuilder sm;
         if ((castle == null) && (fort == null)) {
-            sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            player.tell(sm.build());
             canCreateBase = false;
         } else if (((castle != null) && !castle.getSiege().isInProgress())
                 || ((fort != null) && !fort.getSiege().isInProgress())) {
-            sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            player.tell(sm.build());
             canCreateBase = false;
         } else if (((castle != null) && (castle.getSiege().getAttackerClan(clan) == null))
                 || ((fort != null) && (fort.getSiege().getAttackerClan(clan) == null))) {
-            sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            player.tell(sm.build());
             canCreateBase = false;
         } else if (!player.isClanLeader()) {
-            sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            player.tell(sm.build());
             canCreateBase = false;
         } else if (((castle != null)
                         && (castle.getSiege().getAttackerClan(clan).getNumFlags()
@@ -87,12 +88,12 @@ public class ConditionPlayerCanCreateBase extends Condition {
                 || ((fort != null)
                         && (fort.getSiege().getAttackerClan(clan).getNumFlags()
                                 >= FortSiegeManager.getInstance().getFlagMaxCount()))) {
-            sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            player.tell(sm.build());
             canCreateBase = false;
         } else if (!player.isInsideZone(ZoneId.HQ)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_SET_UP_A_BASE_HERE);
+            player.tell(MessageKey.YOU_CANNOT_SET_UP_A_BASE_HERE);
             canCreateBase = false;
         }
 

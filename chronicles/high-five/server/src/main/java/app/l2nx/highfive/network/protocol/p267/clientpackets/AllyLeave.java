@@ -26,7 +26,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 public class AllyLeave extends ClientPacket {
     @Override
@@ -40,23 +40,23 @@ public class AllyLeave extends ClientPacket {
         }
 
         if (player.getClan() == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
+            player.tell(MessageKey.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
             return;
         }
 
         if (!player.isClanLeader()) {
-            player.sendPacket(SystemMessageId.ONLY_THE_CLAN_LEADER_MAY_APPLY_FOR_WITHDRAWAL_FROM_THE_ALLIANCE);
+            player.tell(MessageKey.ONLY_THE_CLAN_LEADER_MAY_APPLY_FOR_WITHDRAWAL_FROM_THE_ALLIANCE);
             return;
         }
 
         final Clan clan = player.getClan();
         if (clan.getAllyId() == 0) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_ALLIED_WITH_ANY_CLANS);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_ALLIED_WITH_ANY_CLANS);
             return;
         }
 
         if (clan.getId() == clan.getAllyId()) {
-            player.sendPacket(SystemMessageId.ALLIANCE_LEADERS_CANNOT_WITHDRAW);
+            player.tell(MessageKey.ALLIANCE_LEADERS_CANNOT_WITHDRAW);
             return;
         }
 
@@ -68,6 +68,6 @@ public class AllyLeave extends ClientPacket {
                 currentTime + (PlayerConfig.ALT_ALLY_JOIN_DAYS_WHEN_LEAVED * 86400000),
                 Clan.PENALTY_TYPE_CLAN_LEAVED); // 24*60*60*1000 = 86400000
 
-        player.sendPacket(SystemMessageId.YOU_HAVE_WITHDRAWN_FROM_THE_ALLIANCE);
+        player.tell(MessageKey.YOU_HAVE_WITHDRAWN_FROM_THE_ALLIANCE);
     }
 }

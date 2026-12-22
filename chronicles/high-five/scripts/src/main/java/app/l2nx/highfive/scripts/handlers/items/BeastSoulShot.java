@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import lombok.extern.slf4j.Slf4j;
 
@@ -39,20 +39,19 @@ public class BeastSoulShot implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
         final Player activeOwner = playable.asPlayer();
         if (!activeOwner.hasSummon()) {
-            activeOwner.sendPacket(SystemMessageId.PETS_AND_SERVITORS_ARE_NOT_AVAILABLE_AT_THIS_TIME);
+            activeOwner.tell(MessageKey.PETS_AND_SERVITORS_ARE_NOT_AVAILABLE_AT_THIS_TIME);
             return false;
         }
 
         if (activeOwner.getSummon().isDead()) {
-            activeOwner.sendPacket(
-                    SystemMessageId
-                            .SOULSHOTS_AND_SPIRITSHOTS_ARE_NOT_AVAILABLE_FOR_A_DEAD_PET_OR_SERVITOR_SAD_ISN_T_IT);
+            activeOwner.tell(
+                    MessageKey.SOULSHOTS_AND_SPIRITSHOTS_ARE_NOT_AVAILABLE_FOR_A_DEAD_PET_OR_SERVITOR_SAD_ISN_T_IT);
             return false;
         }
 
@@ -69,7 +68,7 @@ public class BeastSoulShot implements IItemHandler {
         if (shotCount < shotConsumption) {
             // Not enough Soulshots to use.
             if (!activeOwner.disableAutoShot(itemId)) {
-                activeOwner.sendPacket(SystemMessageId.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
+                activeOwner.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
             }
 
             return false;
@@ -83,14 +82,14 @@ public class BeastSoulShot implements IItemHandler {
         // If the player doesn't have enough beast soulshot remaining, remove any auto soulshot task.
         if (!activeOwner.destroyItem(ItemProcessType.NONE, item.getObjectId(), shotConsumption, null, false)) {
             if (!activeOwner.disableAutoShot(itemId)) {
-                activeOwner.sendPacket(SystemMessageId.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
+                activeOwner.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
             }
 
             return false;
         }
 
         // Pet uses the power of spirit.
-        activeOwner.sendPacket(SystemMessageId.YOUR_PET_USES_SPIRITSHOT);
+        activeOwner.tell(MessageKey.YOUR_PET_USES_SPIRITSHOT);
         activeOwner.getSummon().setChargedShot(ShotType.SOULSHOTS, true);
         activeOwner.broadcastSkillPacket(
                 new MagicSkillUse(

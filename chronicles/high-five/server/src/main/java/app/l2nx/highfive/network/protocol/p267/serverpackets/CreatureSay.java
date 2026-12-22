@@ -23,9 +23,10 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Messages;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SSay2;
 
@@ -34,10 +35,10 @@ public class CreatureSay extends ServerPacket {
     private final int charId;
     private final int messageId;
 
-    public CreatureSay(ChatType chatType, int charId, SystemMessageId systemMessageId) {
+    public CreatureSay(ChatType chatType, int charId, MessageKey message) {
         this.chatType = chatType;
         this.charId = charId;
-        messageId = systemMessageId.getId();
+        messageId = P267Messages.id(message).getId();
     }
 
     @Override

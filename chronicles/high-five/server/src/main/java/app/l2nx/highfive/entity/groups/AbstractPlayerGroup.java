@@ -24,9 +24,9 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -102,14 +102,9 @@ public abstract class AbstractPlayerGroup {
         }
     }
 
-    public final void broadcastMessage(SystemMessageId message) {
-        WorldPartition.assertOwner();
-        broadcastPacket(new SystemMessage(message));
-    }
-
     public final void broadcastString(String text) {
         WorldPartition.assertOwner();
-        broadcastPacket(new SystemMessage(text));
+        tell(MessageShown.builder(MessageKey.PLAIN_TEXT).text(text).build());
     }
 
     public abstract boolean containsPlayer(Player player);

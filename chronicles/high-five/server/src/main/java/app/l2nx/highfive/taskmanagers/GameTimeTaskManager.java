@@ -38,8 +38,8 @@ import app.l2nx.highfive.mechanics.events.holders.OnDayNightChange;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -93,14 +93,14 @@ public class GameTimeTaskManager {
                 final Skill shadowSense = player.getKnownSkill(CommonSkill.SHADOW_SENSE.getId());
                 if (shadowSense != null) {
                     if (night) {
-                        player.sendPacket(
-                                new SystemMessage(SystemMessageId.IT_IS_NOW_MIDNIGHT_AND_THE_EFFECT_OF_S1_CAN_BE_FELT)
-                                        .addSkillName(shadowSense));
+                        player.tell(MessageShown.builder(MessageKey.IT_IS_NOW_MIDNIGHT_AND_THE_EFFECT_OF_S1_CAN_BE_FELT)
+                                .skill(shadowSense.getId(), shadowSense.getLevel())
+                                .build());
                         player.addSkill(shadowSense, false);
                     } else {
-                        player.sendPacket(
-                                new SystemMessage(SystemMessageId.IT_IS_DAWN_AND_THE_EFFECT_OF_S1_WILL_NOW_DISAPPEAR)
-                                        .addSkillName(shadowSense));
+                        player.tell(MessageShown.builder(MessageKey.IT_IS_DAWN_AND_THE_EFFECT_OF_S1_WILL_NOW_DISAPPEAR)
+                                .skill(shadowSense.getId(), shadowSense.getLevel())
+                                .build());
                         player.getEffectList().stopSkillEffects(SkillFinishType.NORMAL, shadowSense);
                     }
                 }

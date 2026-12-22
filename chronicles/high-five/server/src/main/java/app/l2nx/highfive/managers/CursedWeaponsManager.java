@@ -49,8 +49,9 @@ import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.RiftInvader;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
@@ -359,7 +360,7 @@ public class CursedWeaponsManager implements CharacterRowHolder {
         return cursedWeapons.get(itemId).getLevel();
     }
 
-    public static void announce(SystemMessage sm) {
+    public static void announce(MessageShown sm) {
         WorldPartition.assertOwner();
         World.broadcastToAllOnlinePlayers(sm);
     }
@@ -377,10 +378,11 @@ public class CursedWeaponsManager implements CharacterRowHolder {
                 cw.giveSkill();
                 player.setCursedWeaponEquippedId(cw.getItemId());
 
-                final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_S2_MINUTE_S_OF_USAGE_TIME_REMAINING);
-                sm.addString(cw.getName());
-                sm.addInt((int) ((cw.getEndTime() - ClockBridge.wallMillis()) / 60000));
-                player.sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.S1_HAS_S2_MINUTE_S_OF_USAGE_TIME_REMAINING);
+                sm.text(cw.getName());
+                sm.number((int) ((cw.getEndTime() - ClockBridge.wallMillis()) / 60000));
+                player.tell(sm.build());
             }
         }
     }

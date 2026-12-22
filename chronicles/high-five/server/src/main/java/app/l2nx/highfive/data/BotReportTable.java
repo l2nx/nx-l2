@@ -40,8 +40,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.DatapackMessages;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.UpsertPartWriter;
 import app.l2nx.highfive.repository.social.BotReportRepository;
@@ -259,13 +261,13 @@ public class BotReportTable implements CharacterRowHolder {
         }
 
         if (bot.isInsideZone(ZoneId.PEACE) || bot.isInsideZone(ZoneId.PVP)) {
-            reporter.sendPacket(SystemMessageId.YOU_CANNOT_REPORT_A_CHARACTER_WHO_IS_IN_A_PEACE_ZONE_OR_A_BATTLEFIELD);
+            reporter.tell(MessageKey.YOU_CANNOT_REPORT_A_CHARACTER_WHO_IS_IN_A_PEACE_ZONE_OR_A_BATTLEFIELD);
             return false;
         }
 
         if ((bot instanceof Player player) && player.isInOlympiadMode()) {
-            reporter.sendPacket(
-                    SystemMessageId
+            reporter.tell(
+                    MessageKey
                             .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_YOU_CANNOT_MAKE_A_REPORT_WHILE_LOCATED_INSIDE_A_PEACE_ZONE_OR_A_BATTLEFIELD_WHILE_YOU_ARE_AN_OPPOSING_CLAN_MEMBER_DURING_A_CLAN_WAR_OR_WHILE_PARTICIPATING_IN_THE_OLYMPIAD);
             return false;
         }
@@ -273,14 +275,13 @@ public class BotReportTable implements CharacterRowHolder {
         if ((bot.getClan() != null)
                 && (reporter.getClan() != null)
                 && bot.getClan().isAtWarWith(reporter.getClan())) {
-            reporter.sendPacket(SystemMessageId.YOU_CANNOT_REPORT_WHEN_A_CLAN_WAR_HAS_BEEN_DECLARED);
+            reporter.tell(MessageKey.YOU_CANNOT_REPORT_WHEN_A_CLAN_WAR_HAS_BEEN_DECLARED);
             return false;
         }
 
         if ((bot instanceof Player botPlayer)
                 && (botPlayer.getExp() == botPlayer.getStat().getStartingExp())) {
-            reporter.sendPacket(
-                    SystemMessageId.YOU_CANNOT_REPORT_A_CHARACTER_WHO_HAS_NOT_ACQUIRED_ANY_EXP_AFTER_CONNECTING);
+            reporter.tell(MessageKey.YOU_CANNOT_REPORT_A_CHARACTER_WHO_HAS_NOT_ACQUIRED_ANY_EXP_AFTER_CONNECTING);
             return false;
         }
 
@@ -289,29 +290,28 @@ public class BotReportTable implements CharacterRowHolder {
         final int reporterId = reporter.getObjectId();
 
         if (reports.containsKey(reporterId)) {
-            reporter.sendPacket(
-                    SystemMessageId.YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_AND_CANNOT_REPORT_OTHER_USERS);
+            reporter.tell(MessageKey.YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_AND_CANNOT_REPORT_OTHER_USERS);
             return false;
         }
 
         final int ip = hashIp(reporter);
         if (!timeHasPassed(ipRegistry, ip)) {
-            reporter.sendPacket(
-                    SystemMessageId
+            reporter.tell(
+                    MessageKey
                             .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_THE_TARGET_HAS_ALREADY_BEEN_REPORTED_BY_EITHER_YOUR_CLAN_OR_ALLIANCE_OR_HAS_ALREADY_BEEN_REPORTED_FROM_YOUR_CURRENT_IP);
             return false;
         }
 
         if (rcd != null) {
             if (rcd.alredyReportedBy(reporterId)) {
-                reporter.sendPacket(SystemMessageId.C1_PURCHASED_S3_S2_S);
+                reporter.tell(MessageKey.C1_PURCHASED_S3_S2_S);
                 return false;
             }
 
             if (!GeneralConfig.BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS
                     && rcd.reportedBySameClan(reporter.getClan())) {
-                reporter.sendPacket(
-                        SystemMessageId
+                reporter.tell(
+                        MessageKey
                                 .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_THE_TARGET_HAS_ALREADY_BEEN_REPORTED_BY_EITHER_YOUR_CLAN_OR_ALLIANCE_OR_HAS_ALREADY_BEEN_REPORTED_FROM_YOUR_CURRENT_IP);
                 return false;
             }
@@ -319,18 +319,17 @@ public class BotReportTable implements CharacterRowHolder {
 
         if (rcdRep != null) {
             if (rcdRep.getPointsLeft() == 0) {
-                reporter.sendPacket(
-                        SystemMessageId.YOU_HAVE_USED_ALL_AVAILABLE_POINTS_POINTS_ARE_RESET_EVERYDAY_AT_NOON);
+                reporter.tell(MessageKey.YOU_HAVE_USED_ALL_AVAILABLE_POINTS_POINTS_ARE_RESET_EVERYDAY_AT_NOON);
                 return false;
             }
 
             final long reuse = (ClockBridge.wallMillis() - rcdRep.getLastReporTime());
             if (reuse < GeneralConfig.BOTREPORT_REPORT_DELAY) {
-                final SystemMessage sm =
-                        new SystemMessage(SystemMessageId.FIVE_YEARS_HAVE_PASSED_SINCE_THIS_CHARACTER_S_CREATION);
-                sm.addInt((int) (reuse / 60000));
-                sm.addInt(rcdRep.getPointsLeft());
-                reporter.sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.FIVE_YEARS_HAVE_PASSED_SINCE_THIS_CHARACTER_S_CREATION);
+                sm.number((int) (reuse / 60000));
+                sm.number(rcdRep.getPointsLeft());
+                reporter.tell(sm.build());
                 return false;
             }
         }
@@ -351,15 +350,15 @@ public class BotReportTable implements CharacterRowHolder {
         ipRegistry.put(ip, curTime);
         charRegistry.put(reporterId, rcdRep);
 
-        SystemMessage sm = new SystemMessage(SystemMessageId.C1_WAS_REPORTED_AS_A_BOT);
-        sm.addString(bot.getName());
-        reporter.sendPacket(sm);
+        MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_WAS_REPORTED_AS_A_BOT);
+        sm.text(bot.getName());
+        reporter.tell(sm.build());
 
-        sm = new SystemMessage(
-                SystemMessageId.YOU_HAVE_USED_A_REPORT_POINT_ON_C1_YOU_HAVE_S2_POINTS_REMAINING_ON_THIS_ACCOUNT);
-        sm.addString(bot.getName());
-        sm.addInt(rcdRep.getPointsLeft());
-        reporter.sendPacket(sm);
+        sm = MessageShown.builder(
+                MessageKey.YOU_HAVE_USED_A_REPORT_POINT_ON_C1_YOU_HAVE_S2_POINTS_REMAINING_ON_THIS_ACCOUNT);
+        sm.text(bot.getName());
+        sm.number(rcdRep.getPointsLeft());
+        reporter.tell(sm.build());
 
         if (bot instanceof Player player) {
             handleReport(player, rcd);
@@ -394,11 +393,8 @@ public class BotReportTable implements CharacterRowHolder {
     private void punishBot(Player bot, PunishHolder ph) {
         if (ph != null) {
             ph.punish.applyEffects(bot, bot);
-            if (ph.systemMessageId > -1) {
-                final SystemMessageId id = SystemMessageId.getSystemMessageId(ph.systemMessageId);
-                if (id != null) {
-                    bot.sendPacket(id);
-                }
+            if (ph.message != null) {
+                bot.tell(ph.message);
             }
         }
     }
@@ -410,7 +406,7 @@ public class BotReportTable implements CharacterRowHolder {
      * @param skillLevel
      * @param sysMsg (id of a system message to send when applying the punish)
      */
-    void addPunishment(int neededReports, int skillId, int skillLevel, int sysMsg) {
+    void addPunishment(int neededReports, int skillId, int skillLevel, MessageKey sysMsg) {
         final Skill sk = SkillData.getInstance().getSkill(skillId, skillLevel);
         if (sk != null) {
             punishments.put(neededReports, new PunishHolder(sk, sysMsg));
@@ -566,7 +562,7 @@ public class BotReportTable implements CharacterRowHolder {
                 int reportCount = -1;
                 int skillId = -1;
                 int skillLevel = 1;
-                int sysMessage = -1;
+                MessageKey sysMessage = null;
                 try {
                     reportCount = Integer.parseInt(attr.getValue("neededReportCount"));
                     skillId = Integer.parseInt(attr.getValue("skillId"));
@@ -577,7 +573,7 @@ public class BotReportTable implements CharacterRowHolder {
                     }
 
                     if (systemMessageId != null) {
-                        sysMessage = Integer.parseInt(systemMessageId);
+                        sysMessage = DatapackMessages.key(Integer.parseInt(systemMessageId));
                     }
                 } catch (Exception e) {
                     log.warn("Problem with BotReportTable: {}", e.getMessage());
@@ -590,11 +586,12 @@ public class BotReportTable implements CharacterRowHolder {
 
     private class PunishHolder {
         final Skill punish;
-        final int systemMessageId;
+        /** {@code null} for none. */
+        final MessageKey message;
 
-        public PunishHolder(Skill sk, int sysMsg) {
+        public PunishHolder(Skill sk, MessageKey sysMsg) {
             punish = sk;
-            systemMessageId = sysMsg;
+            message = sysMsg;
         }
     }
 

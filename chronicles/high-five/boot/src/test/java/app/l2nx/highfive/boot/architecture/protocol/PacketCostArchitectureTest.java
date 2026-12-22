@@ -6,8 +6,11 @@ package app.l2nx.highfive.boot.architecture.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.FloodProtectors;
+import com.tngtech.archunit.core.domain.AccessTarget;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -45,7 +48,7 @@ class PacketCostArchitectureTest {
     static void everyPacketThatShowsSomethingToOthers_shouldHaveALimit(JavaClasses classes) {
         final Set<String> unlimited = classes.stream()
                 .filter(packet -> packet.getCodeUnitAccessesFromSelf().stream()
-                        .anyMatch(access -> access.getTarget().getName().matches(SHOWS)))
+                        .anyMatch(access -> showsToOthers(access.getTarget())))
                 .filter(packet -> packet.getMethodCallsFromSelf().stream()
                         .noneMatch(call -> call.getTargetOwner().isEquivalentTo(FloodProtectors.class)))
                 .map(JavaClass::getSimpleName)
@@ -54,6 +57,13 @@ class PacketCostArchitectureTest {
         final Set<String> expected = new TreeSet<>(BOUNDED);
         expected.addAll(NOT_YET);
         assertThat(unlimited).isEqualTo(expected);
+    }
+
+    /** An event told to a player reaches one client, told to a group or a zone everybody in it. */
+    private static boolean showsToOthers(AccessTarget target) {
+        return target.getName().matches(SHOWS)
+                || target.getOwner().isEquivalentTo(Replication.class)
+                || (target.getName().equals("tell") && !target.getOwner().isAssignableTo(WorldObject.class));
     }
 
     @ArchTest

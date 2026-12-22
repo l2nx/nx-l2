@@ -26,9 +26,10 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.TimeUnit;
 
@@ -61,8 +62,8 @@ public class PcCafePointsManager {
         int points = PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS;
 
         if (points >= PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .THE_MAXIMUM_ACCUMULATION_ALLOWED_OF_PC_CAFE_POINTS_HAS_BEEN_EXCEEDED_YOU_CAN_NO_LONGER_ACQUIRE_PC_CAFE_POINTS);
             return;
         }
@@ -72,21 +73,21 @@ public class PcCafePointsManager {
             points = minPoints < points ? ClockBridge.random().nextInt(minPoints, points + 1) : minPoints;
         }
 
-        SystemMessage message = null;
+        MessageShownBuilder message = null;
         if (PremiumSystemConfig.PC_CAFE_ENABLE_DOUBLE_POINTS
                 && (ClockBridge.random().nextInt(100) < PremiumSystemConfig.PC_CAFE_DOUBLE_POINTS_CHANCE)) {
             points *= 2;
-            message = new SystemMessage(SystemMessageId.DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT);
+            message = MessageShown.builder(MessageKey.DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT);
         } else {
-            message = new SystemMessage(SystemMessageId.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
+            message = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
         }
 
         if ((player.getPcCafePoints() + points) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
             points = PremiumSystemConfig.PC_CAFE_MAX_POINTS - player.getPcCafePoints();
         }
 
-        message.addLong(points);
-        player.sendPacket(message);
+        message.number(points);
+        player.tell(message.build());
         player.setPcCafePoints(player.getPcCafePoints() + points);
         player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), points, 1));
     }
@@ -108,10 +109,10 @@ public class PcCafePointsManager {
         }
 
         if (player.getPcCafePoints() >= PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
-            final SystemMessage message = new SystemMessage(
-                    SystemMessageId
+            final MessageShownBuilder message = MessageShown.builder(
+                    MessageKey
                             .THE_MAXIMUM_ACCUMULATION_ALLOWED_OF_PC_CAFE_POINTS_HAS_BEEN_EXCEEDED_YOU_CAN_NO_LONGER_ACQUIRE_PC_CAFE_POINTS);
-            player.sendPacket(message);
+            player.tell(message.build());
             return;
         }
 
@@ -132,21 +133,21 @@ public class PcCafePointsManager {
             return;
         }
 
-        SystemMessage message = null;
+        MessageShownBuilder message = null;
         if (PremiumSystemConfig.PC_CAFE_ENABLE_DOUBLE_POINTS
                 && (ClockBridge.random().nextInt(100) < PremiumSystemConfig.PC_CAFE_DOUBLE_POINTS_CHANCE)) {
             points *= 2;
-            message = new SystemMessage(SystemMessageId.DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT);
+            message = MessageShown.builder(MessageKey.DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT);
         } else {
-            message = new SystemMessage(SystemMessageId.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
+            message = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
         }
 
         if ((player.getPcCafePoints() + points) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
             points = PremiumSystemConfig.PC_CAFE_MAX_POINTS - player.getPcCafePoints();
         }
 
-        message.addLong(points);
-        player.sendPacket(message);
+        message.number(points);
+        player.tell(message.build());
         player.setPcCafePoints(player.getPcCafePoints() + points);
         player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), points, 0));
     }

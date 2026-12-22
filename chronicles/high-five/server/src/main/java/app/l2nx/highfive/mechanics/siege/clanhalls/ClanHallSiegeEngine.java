@@ -42,8 +42,9 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
@@ -292,9 +293,9 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
         hall.free();
         hall.banishForeigners();
-        final SystemMessage msg = new SystemMessage(SystemMessageId.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
-        msg.addString(getName());
-        World.broadcastToAllOnlinePlayers(msg);
+        final MessageShownBuilder msg = MessageShown.builder(MessageKey.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
+        msg.text(getName());
+        World.broadcastToAllOnlinePlayers(msg.build());
         hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
 
         siegeTask = WorldPartition.loop().schedule(new SiegeStarts(), 3600000, TimeUnit.MILLISECONDS);
@@ -310,10 +311,10 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
             hall.updateNextSiege();
             scheduleNextSiege();
             hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
-            sm.addString(hall.getName());
-            World.broadcastToAllOnlinePlayers(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
+            sm.text(hall.getName());
+            World.broadcastToAllOnlinePlayers(sm.build());
             return;
         }
 
@@ -346,23 +347,23 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     @Override
     public void endSiege() {
         WorldPartition.assertOwner();
-        final SystemMessage end = new SystemMessage(SystemMessageId.THE_S1_SIEGE_HAS_FINISHED);
-        end.addString(hall.getName());
-        World.broadcastToAllOnlinePlayers(end);
+        final MessageShownBuilder end = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_FINISHED);
+        end.text(hall.getName());
+        World.broadcastToAllOnlinePlayers(end.build());
 
         final Clan winner = getWinner();
-        SystemMessage finalMsg = null;
+        MessageShownBuilder finalMsg = null;
         if (missionAccomplished && (winner != null)) {
             hall.setOwner(winner);
             winner.setHideoutId(hall.getId());
-            finalMsg = new SystemMessage(SystemMessageId.CLAN_S1_IS_VICTORIOUS_OVER_S2_S_CASTLE_SIEGE);
-            finalMsg.addString(winner.getName());
+            finalMsg = MessageShown.builder(MessageKey.CLAN_S1_IS_VICTORIOUS_OVER_S2_S_CASTLE_SIEGE);
+            finalMsg.text(winner.getName());
         } else {
-            finalMsg = new SystemMessage(SystemMessageId.THE_SIEGE_OF_S1_HAS_ENDED_IN_A_DRAW);
+            finalMsg = MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_ENDED_IN_A_DRAW);
         }
 
-        finalMsg.addString(hall.getName());
-        World.broadcastToAllOnlinePlayers(finalMsg);
+        finalMsg.text(hall.getName());
+        World.broadcastToAllOnlinePlayers(finalMsg.build());
         missionAccomplished = false;
         hall.updateSiegeZone(false);
         hall.updateNextSiege();

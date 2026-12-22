@@ -26,7 +26,7 @@ import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -45,7 +45,7 @@ public class AdminTransform implements IAdminCommandHandler {
         } else if (command.startsWith("admin_untransform")) {
             final WorldObject obj = activeChar.getTarget() == null ? activeChar : activeChar.getTarget();
             if (!obj.isCreature() || !obj.asCreature().isTransformed()) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return false;
             }
 
@@ -53,13 +53,13 @@ public class AdminTransform implements IAdminCommandHandler {
         } else if (command.startsWith("admin_transform")) {
             final WorldObject obj = activeChar.getTarget();
             if ((obj == null) || !obj.isPlayer()) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return false;
             }
 
             final Player player = obj.asPlayer();
             if (activeChar.isSitting()) {
-                activeChar.sendPacket(SystemMessageId.YOU_CANNOT_TRANSFORM_WHILE_SITTING);
+                activeChar.tell(MessageKey.YOU_CANNOT_TRANSFORM_WHILE_SITTING);
                 return false;
             }
 
@@ -69,17 +69,17 @@ public class AdminTransform implements IAdminCommandHandler {
                     return true;
                 }
 
-                activeChar.sendPacket(SystemMessageId.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
+                activeChar.tell(MessageKey.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
                 return false;
             }
 
             if (player.isInWater()) {
-                activeChar.sendPacket(SystemMessageId.YOU_CANNOT_POLYMORPH_INTO_THE_DESIRED_FORM_IN_WATER);
+                activeChar.tell(MessageKey.YOU_CANNOT_POLYMORPH_INTO_THE_DESIRED_FORM_IN_WATER);
                 return false;
             }
 
             if (player.isFlyingMounted() || player.isMounted()) {
-                activeChar.sendPacket(SystemMessageId.YOU_CANNOT_POLYMORPH_WHILE_RIDING_A_PET);
+                activeChar.tell(MessageKey.YOU_CANNOT_POLYMORPH_WHILE_RIDING_A_PET);
                 return false;
             }
 

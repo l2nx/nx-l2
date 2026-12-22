@@ -31,6 +31,8 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConfigReader;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -58,9 +60,10 @@ import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
@@ -83,6 +86,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -435,11 +439,11 @@ public class TerritoryWarManager implements Siegable {
             if (terOld != null) {
                 terOld.removeWard(territoryId);
                 if (broadcastMessage) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.CLAN_S1_HAS_SUCCEEDED_IN_CAPTURING_S2_S_TERRITORY_WARD);
-                    sm.addString(terNew.getOwnerClan().getName());
-                    sm.addCastleId(territoryId);
-                    announceToParticipants(sm, 135000, 13500);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.CLAN_S1_HAS_SUCCEEDED_IN_CAPTURING_S2_S_TERRITORY_WARD);
+                    sm.text(terNew.getOwnerClan().getName());
+                    sm.residence(territoryId);
+                    announceToParticipants(sm.build(), 135000, 13500);
                 }
 
                 if (terOld.getOwnerClan() != null) {
@@ -579,10 +583,10 @@ public class TerritoryWarManager implements Siegable {
                 }
 
                 if (isKilled) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.THE_CHARACTER_THAT_ACQUIRED_S1_S_WARD_HAS_BEEN_KILLED);
-                    sm.addString(twWard.getNpc().getName().replace(" Ward", ""));
-                    announceToParticipants(sm, 0, 0);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THE_CHARACTER_THAT_ACQUIRED_S1_S_WARD_HAS_BEEN_KILLED);
+                    sm.text(twWard.getNpc().getName().replace(" Ward", ""));
+                    announceToParticipants(sm.build(), 0, 0);
                 }
             }
         }
@@ -939,7 +943,7 @@ public class TerritoryWarManager implements Siegable {
             }
         }
 
-        World.broadcastToAllOnlinePlayers(new SystemMessage(SystemMessageId.TERRITORY_WAR_HAS_BEGUN));
+        World.broadcastToAllOnlinePlayers(MessageShown.of(MessageKey.TERRITORY_WAR_HAS_BEGUN));
     }
 
     protected void endTerritoryWar() {
@@ -1020,7 +1024,7 @@ public class TerritoryWarManager implements Siegable {
         registeredMercenaries.clear();
 
         setNextTWDate();
-        World.broadcastToAllOnlinePlayers(new SystemMessage(SystemMessageId.TERRITORY_WAR_HAS_ENDED));
+        World.broadcastToAllOnlinePlayers(MessageShown.of(MessageKey.TERRITORY_WAR_HAS_ENDED));
     }
 
     public void setNextTWDate() {
@@ -1163,41 +1167,44 @@ public class TerritoryWarManager implements Siegable {
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 7200000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 7200000) && (timeRemaining > 1200000)) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.THE_TERRITORY_WAR_REQUEST_PERIOD_HAS_ENDED);
-                    World.broadcastToAllOnlinePlayers(sm);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_REQUEST_PERIOD_HAS_ENDED);
+                    World.broadcastToAllOnlinePlayers(sm.build());
                     registrationOver = true;
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 1200000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 1200000) && (timeRemaining > 600000)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey
                                     .THE_TERRITORY_WAR_WILL_BEGIN_IN_20_MINUTES_TERRITORY_RELATED_FUNCTIONS_I_E_BATTLEFIELD_CHANNEL_DISGUISE_SCROLLS_TRANSFORMATIONS_ETC_CAN_NOW_BE_USED);
-                    World.broadcastToAllOnlinePlayers(sm);
+                    World.broadcastToAllOnlinePlayers(sm.build());
                     twChannelOpen = true;
                     registrationOver = true;
                     updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 600000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 600000) && (timeRemaining > 300000)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.THE_TERRITORY_WAR_BEGINS_IN_10_MINUTES);
-                    World.broadcastToAllOnlinePlayers(sm);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_10_MINUTES);
+                    World.broadcastToAllOnlinePlayers(sm.build());
                     twChannelOpen = true;
                     registrationOver = true;
                     updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 300000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 300000) && (timeRemaining > 60000)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.THE_TERRITORY_WAR_BEGINS_IN_5_MINUTES);
-                    World.broadcastToAllOnlinePlayers(sm);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_5_MINUTES);
+                    World.broadcastToAllOnlinePlayers(sm.build());
                     twChannelOpen = true;
                     registrationOver = true;
                     updatePlayerTWStateFlags(false);
                     scheduledStartTWTask = WorldPartition.loop()
                             .schedule(new ScheduleStartTWTask(), timeRemaining - 60000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 60000) && (timeRemaining > 0)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.THE_TERRITORY_WAR_BEGINS_IN_1_MINUTE);
-                    World.broadcastToAllOnlinePlayers(sm);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_BEGINS_IN_1_MINUTE);
+                    World.broadcastToAllOnlinePlayers(sm.build());
                     twChannelOpen = true;
                     registrationOver = true;
                     updatePlayerTWStateFlags(false);
@@ -1228,36 +1235,38 @@ public class TerritoryWarManager implements Siegable {
                 scheduledEndTWTask.cancel(false);
                 final long timeRemaining = (twStart.getTimeInMillis() + warLength) - ClockBridge.wallMillis();
                 if (timeRemaining > 3600000) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S);
-                    sm.addInt(2);
-                    announceToParticipants(sm, 0, 0);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_HOUR_S);
+                    sm.number(2);
+                    announceToParticipants(sm.build(), 0, 0);
                     scheduledEndTWTask = WorldPartition.loop()
                             .schedule(new ScheduleEndTWTask(), timeRemaining - 3600000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 3600000) && (timeRemaining > 600000)) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S);
-                    sm.addInt((int) (timeRemaining / 60000));
-                    announceToParticipants(sm, 0, 0);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S);
+                    sm.number((int) (timeRemaining / 60000));
+                    announceToParticipants(sm.build(), 0, 0);
                     scheduledEndTWTask = WorldPartition.loop()
                             .schedule(new ScheduleEndTWTask(), timeRemaining - 600000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 600000) && (timeRemaining > 300000)) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S);
-                    sm.addInt((int) (timeRemaining / 60000));
-                    announceToParticipants(sm, 0, 0);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S);
+                    sm.number((int) (timeRemaining / 60000));
+                    announceToParticipants(sm.build(), 0, 0);
                     scheduledEndTWTask = WorldPartition.loop()
                             .schedule(new ScheduleEndTWTask(), timeRemaining - 300000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 300000) && (timeRemaining > 10000)) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S);
-                    sm.addInt((int) (timeRemaining / 60000));
-                    announceToParticipants(sm, 0, 0);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THE_TERRITORY_WAR_WILL_END_IN_S1_MINUTE_S);
+                    sm.number((int) (timeRemaining / 60000));
+                    announceToParticipants(sm.build(), 0, 0);
                     scheduledEndTWTask = WorldPartition.loop()
                             .schedule(new ScheduleEndTWTask(), timeRemaining - 10000, TimeUnit.MILLISECONDS);
                 } else if ((timeRemaining <= 10000) && (timeRemaining > 0)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.S1_SECOND_S_TO_THE_END_OF_TERRITORY_WAR);
-                    sm.addInt((int) (timeRemaining / 1000));
-                    announceToParticipants(sm, 0, 0);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.S1_SECOND_S_TO_THE_END_OF_TERRITORY_WAR);
+                    sm.number((int) (timeRemaining / 1000));
+                    announceToParticipants(sm.build(), 0, 0);
                     scheduledEndTWTask = WorldPartition.loop()
                             .schedule(new ScheduleEndTWTask(), timeRemaining, TimeUnit.MILLISECONDS);
                 } else {
@@ -1281,43 +1290,55 @@ public class TerritoryWarManager implements Siegable {
         }
     }
 
+    public void announceToParticipants(ViewEvent event, int exp, int sp) {
+        WorldPartition.assertOwner();
+        Audience.emit(
+                event,
+                send -> forEachParticipant(player -> {
+                    send.accept(player.getPort());
+                    reward(player, exp, sp);
+                }));
+    }
+
     public void announceToParticipants(ServerPacket sm, int exp, int sp) {
         WorldPartition.assertOwner();
-        sm.<Player>sendTo(send -> {
-            for (Territory ter : territoryList.values()) {
-                if (ter.getOwnerClan() != null) {
-                    for (Player member : ter.getOwnerClan().getOnlineMembers(0)) {
-                        send.accept(member);
-                        if ((exp > 0) || (sp > 0)) {
-                            member.addExpAndSp(exp, sp);
-                        }
-                    }
-                }
-            }
+        sm.<Player>sendTo(send -> forEachParticipant(player -> {
+            send.accept(player);
+            reward(player, exp, sp);
+        }));
+    }
 
-            for (List<Clan> list : registeredClans.values()) {
-                for (Clan c : list) {
-                    for (Player member : c.getOnlineMembers(0)) {
-                        send.accept(member);
-                        if ((exp > 0) || (sp > 0)) {
-                            member.addExpAndSp(exp, sp);
-                        }
-                    }
-                }
-            }
+    private static void reward(Player player, int exp, int sp) {
+        if ((exp > 0) || (sp > 0)) {
+            player.addExpAndSp(exp, sp);
+        }
+    }
 
-            for (List<Integer> list : registeredMercenaries.values()) {
-                for (int objId : list) {
-                    final Player player = World.getPlayer(objId);
-                    if ((player != null) && ((player.getClan() == null) || !checkIsRegistered(-1, player.getClan()))) {
-                        send.accept(player);
-                        if ((exp > 0) || (sp > 0)) {
-                            player.addExpAndSp(exp, sp);
-                        }
-                    }
+    private void forEachParticipant(Consumer<Player> action) {
+        for (Territory ter : territoryList.values()) {
+            if (ter.getOwnerClan() != null) {
+                for (Player member : ter.getOwnerClan().getOnlineMembers(0)) {
+                    action.accept(member);
                 }
             }
-        });
+        }
+
+        for (List<Clan> list : registeredClans.values()) {
+            for (Clan c : list) {
+                for (Player member : c.getOnlineMembers(0)) {
+                    action.accept(member);
+                }
+            }
+        }
+
+        for (List<Integer> list : registeredMercenaries.values()) {
+            for (int objId : list) {
+                final Player player = World.getPlayer(objId);
+                if ((player != null) && ((player.getClan() == null) || !checkIsRegistered(-1, player.getClan()))) {
+                    action.accept(player);
+                }
+            }
+        }
     }
 
     @SingleWriter

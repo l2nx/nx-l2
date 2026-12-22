@@ -11,7 +11,9 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -129,11 +131,11 @@ class ArenaParticipantsHolderTest {
                 managers.when(HandysBlockCheckerManager::getInstance).thenReturn(manager);
                 actual = WorldLoopExtension.callInPass(() -> {
                     for (int i = 0; i < red; i++) {
-                        holder.addPlayer(mock(Player.class), 0);
+                        holder.addPlayer(player(), 0);
                     }
 
                     for (int i = 0; i < blue; i++) {
-                        holder.addPlayer(mock(Player.class), 1);
+                        holder.addPlayer(player(), 1);
                     }
 
                     holder.checkAndShuffle();
@@ -143,5 +145,11 @@ class ArenaParticipantsHolderTest {
 
             assertThat(actual).containsExactly(expectedRed, expectedBlue);
         }
+    }
+
+    private static Player player() {
+        final Player player = mock(Player.class);
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
+        return player;
     }
 }

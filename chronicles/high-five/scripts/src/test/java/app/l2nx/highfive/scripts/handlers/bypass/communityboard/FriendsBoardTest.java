@@ -5,7 +5,6 @@
 package app.l2nx.highfive.scripts.handlers.bypass.communityboard;
 
 import static app.l2nx.highfive.scripts.handlers.bypass.communityboard.BoardPackets.page;
-import static app.l2nx.highfive.scripts.handlers.bypass.communityboard.BoardPackets.read;
 import static app.l2nx.highfive.scripts.handlers.bypass.communityboard.BoardPackets.sent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -14,6 +13,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -24,6 +24,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -36,9 +37,9 @@ import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
@@ -60,6 +61,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 // A real Player needs the static data and the database; the mock runs the real friend list, ignore list and html
@@ -299,12 +301,10 @@ class FriendsBoardTest {
             final String actual = command("_friendblockdeleteall_");
 
             assertThat(blocked()).isEmpty();
-            assertThat(sent(player))
-                    .filteredOn(SystemMessage.class::isInstance)
-                    .extracting(packet -> read(packet, "systemMessageId"))
+            assertThat(messages())
                     .containsExactly(
-                            SystemMessageId.S1_HAS_BEEN_REMOVED_FROM_YOUR_IGNORE_LIST,
-                            SystemMessageId.S1_HAS_BEEN_REMOVED_FROM_YOUR_IGNORE_LIST);
+                            MessageKey.S1_HAS_BEEN_REMOVED_FROM_YOUR_IGNORE_LIST,
+                            MessageKey.S1_HAS_BEEN_REMOVED_FROM_YOUR_IGNORE_LIST);
             assertThat(actual).doesNotContain("Player" + BOB, "Player" + CAROL);
         }
     }
@@ -338,7 +338,7 @@ class FriendsBoardTest {
             final String actual = write("Player" + BOB);
 
             assertThat(blocked()).containsExactly(BOB);
-            assertThat(systemMessages()).containsExactly(SystemMessageId.S1_HAS_BEEN_ADDED_TO_YOUR_IGNORE_LIST);
+            assertThat(messages()).containsExactly(MessageKey.S1_HAS_BEEN_ADDED_TO_YOUR_IGNORE_LIST);
             assertThat(actual).contains("Player" + BOB + "&nbsp;&nbsp;");
         }
 
@@ -349,13 +349,13 @@ class FriendsBoardTest {
             "the owner, Player" + OWNER + ", " + OWNER + ", 0,"
         })
         void handleWriteCommand_shouldRefuseTheTarget(
-                String target, String name, int targetId, int accessLevel, SystemMessageId expected) {
+                String target, String name, int targetId, int accessLevel, MessageKey expected) {
             named(targetId, accessLevel);
 
             write(name);
 
             assertThat(blocked()).isEmpty();
-            assertThat(systemMessages()).containsExactlyElementsOf(expected == null ? List.of() : List.of(expected));
+            assertThat(messages()).containsExactlyElementsOf(expected == null ? List.of() : List.of(expected));
         }
 
         @Test
@@ -366,8 +366,7 @@ class FriendsBoardTest {
             write("Player" + ALICE);
 
             assertThat(blocked()).isEmpty();
-            assertThat(systemMessages())
-                    .containsExactly(SystemMessageId.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
+            assertThat(messages()).containsExactly(MessageKey.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
         }
 
         @Test
@@ -392,13 +391,14 @@ class FriendsBoardTest {
             when(names.getIdByName("Player" + characterId)).thenReturn(characterId);
             when(names.getAccessLevelById(characterId)).thenReturn(accessLevel);
         }
+    }
 
-        private List<Object> systemMessages() {
-            return sent(player).stream()
-                    .filter(SystemMessage.class::isInstance)
-                    .map(packet -> read(packet, "systemMessageId"))
-                    .toList();
-        }
+    private List<MessageKey> messages() {
+        final ArgumentCaptor<ViewEvent> told = ArgumentCaptor.forClass(ViewEvent.class);
+        verify(player, atLeast(0)).tell(told.capture());
+        return told.getAllValues().stream()
+                .map(event -> ((MessageShown) event).key())
+                .toList();
     }
 
     private void registerBoard() {

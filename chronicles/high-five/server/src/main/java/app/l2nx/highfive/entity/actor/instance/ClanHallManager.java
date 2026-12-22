@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.ServerConfig;
@@ -42,7 +43,6 @@ import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.io.File;
@@ -1749,7 +1749,7 @@ public class ClanHallManager extends Merchant {
                                 TeleporterData.getInstance().getHolder(getId(), "tel" + teleportLevel);
                         if (holder != null) {
                             holder.doTeleport(player, this, Integer.parseInt(command.split(" ")[1]));
-                            player.sendPacket(ActionFailed.STATIC_PACKET);
+                            player.tell(ActionCancelled.INSTANCE);
                         }
                     }
                 }
@@ -1769,7 +1769,7 @@ public class ClanHallManager extends Merchant {
     @Override
     public void showChatWindow(Player player) {
         WorldPartition.assertOwner();
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
         String fileName = "data/html/clanHallManager/chamberlain-no.htm";
 
         final int condition = validateCondition(player);

@@ -26,8 +26,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.PetItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.minigame.BlockChecker;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /**
@@ -37,7 +37,7 @@ public class SummonItems extends ItemSkillsTemplate {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
@@ -55,22 +55,22 @@ public class SummonItems extends ItemSkillsTemplate {
         }
 
         if (player.isSitting()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_MOVE_WHILE_SITTING);
+            player.tell(MessageKey.YOU_CANNOT_MOVE_WHILE_SITTING);
             return false;
         }
 
         if (player.hasSummon() || player.isMounted()) {
-            player.sendPacket(SystemMessageId.YOU_ALREADY_HAVE_A_PET);
+            player.tell(MessageKey.YOU_ALREADY_HAVE_A_PET);
             return false;
         }
 
         if (player.isAttackingNow() || player.isInCombat()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_SUMMON_DURING_COMBAT);
+            player.tell(MessageKey.YOU_CANNOT_SUMMON_DURING_COMBAT);
             return false;
         }
 
         if (Exchanges.isOpen(player) || PrivateStores.isOpen(player)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_SUMMON_DURING_A_TRADE_OR_WHILE_USING_A_PRIVATE_STORE);
+            player.tell(MessageKey.YOU_CANNOT_SUMMON_DURING_A_TRADE_OR_WHILE_USING_A_PRIVATE_STORE);
             return false;
         }
 

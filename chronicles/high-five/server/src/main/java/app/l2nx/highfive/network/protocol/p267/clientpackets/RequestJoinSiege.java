@@ -27,7 +27,7 @@ import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -73,7 +73,7 @@ public class RequestJoinSiege extends ClientPacket {
         }
 
         if (!player.hasAccess(ClanAccess.CASTLE_SIEGE)) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
@@ -86,8 +86,8 @@ public class RequestJoinSiege extends ClientPacket {
         if (castle != null) {
             if (isJoining == 1) {
                 if (ClockBridge.wallMillis() < clan.getDissolvingExpiryTime()) {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .YOUR_CLAN_MAY_NOT_REGISTER_TO_PARTICIPATE_IN_A_SIEGE_WHILE_UNDER_A_GRACE_PERIOD_OF_THE_CLAN_S_DISSOLUTION);
                     return;
                 }
@@ -108,8 +108,8 @@ public class RequestJoinSiege extends ClientPacket {
         if (hall != null) {
             if (isJoining == 1) {
                 if (ClockBridge.wallMillis() < clan.getDissolvingExpiryTime()) {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .YOUR_CLAN_MAY_NOT_REGISTER_TO_PARTICIPATE_IN_A_SIEGE_WHILE_UNDER_A_GRACE_PERIOD_OF_THE_CLAN_S_DISSOLUTION);
                     return;
                 }

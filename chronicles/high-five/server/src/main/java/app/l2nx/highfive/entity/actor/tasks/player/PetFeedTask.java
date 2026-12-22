@@ -26,8 +26,9 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 
@@ -68,7 +69,7 @@ public class PetFeedTask implements Runnable {
                     player.dismount();
                 }
 
-                player.sendPacket(SystemMessageId.YOU_ARE_OUT_OF_FEED_MOUNT_STATUS_CANCELED);
+                player.tell(MessageKey.YOU_ARE_OUT_OF_FEED_MOUNT_STATUS_CANCELED);
                 return;
             }
 
@@ -92,9 +93,9 @@ public class PetFeedTask implements Runnable {
                 final IItemHandler handler = ItemHandler.getInstance().getHandler(food.getEtcItem());
                 if (handler != null) {
                     handler.onItemUse(player, food, false);
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_PET_WAS_HUNGRY_SO_IT_ATE_S1);
-                    sm.addItemName(food.getId());
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_PET_WAS_HUNGRY_SO_IT_ATE_S1);
+                    sm.item(food.getId());
+                    player.tell(sm.build());
                 }
             }
         } catch (Exception e) {

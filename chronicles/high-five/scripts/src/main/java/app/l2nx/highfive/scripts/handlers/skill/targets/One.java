@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.Collections;
 import java.util.List;
 
@@ -36,7 +36,7 @@ public class One implements ITargetTypeHandler {
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
         // Check for null target or any other invalid target
         if ((target == null) || target.isDead() || ((target == creature) && skill.hasNegativeEffect())) {
-            creature.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            creature.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return Collections.emptyList();
         }
 

@@ -35,7 +35,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.ArrayList;
@@ -217,7 +217,7 @@ public class PetInventory extends Inventory {
                 // The pet is gone after this, so of its adena the master gets what fits.
                 if ((item.getId() == ADENA_ID) && !master.getInventory().hasRoomForAdena(count)) {
                     count = master.getInventory().adenaRoom();
-                    master.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+                    master.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 }
 
                 owner.transferItem(

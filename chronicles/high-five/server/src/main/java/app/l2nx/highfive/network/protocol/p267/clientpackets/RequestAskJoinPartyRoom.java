@@ -24,9 +24,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinPartyRoom;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 
 /**
@@ -50,12 +50,12 @@ public class RequestAskJoinPartyRoom extends ClientPacket {
 
         final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(PartyMatchingRooms.roomOf(player));
         if ((room == null) || (room.getOwner() != player)) {
-            player.sendPacket(SystemMessageId.ONLY_A_ROOM_LEADER_MAY_INVITE_OTHERS_TO_A_PARTY_ROOM);
+            player.tell(MessageKey.ONLY_A_ROOM_LEADER_MAY_INVITE_OTHERS_TO_A_PARTY_ROOM);
             return;
         }
 
         if (room.isFull()) {
-            player.sendPacket(SystemMessageId.THE_PARTY_ROOM_IS_FULL_NO_MORE_CHARACTERS_CAN_BE_INVITED_IN);
+            player.tell(MessageKey.THE_PARTY_ROOM_IS_FULL_NO_MORE_CHARACTERS_CAN_BE_INVITED_IN);
             return;
         }
 
@@ -66,11 +66,12 @@ public class RequestAskJoinPartyRoom extends ClientPacket {
                 player.onTransactionRequest(target, RequestKind.PARTY_MATCHING_ROOM);
                 target.sendPacket(new ExAskJoinPartyRoom(player.getName()));
             } else {
-                player.sendPacket(new SystemMessage(SystemMessageId.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER)
-                        .addPcName(target));
+                player.tell(MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER)
+                        .player(target.getAppearance().getVisibleName())
+                        .build());
             }
         } else {
-            player.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);
+            player.tell(MessageKey.PLAYER_NOT_ONLINE);
         }
     }
 }

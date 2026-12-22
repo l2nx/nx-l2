@@ -24,7 +24,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.ClientCommand;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.HashMap;
@@ -121,7 +121,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
         }
 
         if (!GeneralConfig.ENABLE_COMMUNITY_BOARD) {
-            player.sendPacket(SystemMessageId.THE_COMMUNITY_SERVER_IS_CURRENTLY_OFFLINE);
+            player.tell(MessageKey.THE_COMMUNITY_SERVER_IS_CURRENTLY_OFFLINE);
             return;
         }
 
@@ -152,7 +152,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
         }
 
         if (!GeneralConfig.ENABLE_COMMUNITY_BOARD) {
-            player.sendPacket(SystemMessageId.THE_COMMUNITY_SERVER_IS_CURRENTLY_OFFLINE);
+            player.tell(MessageKey.THE_COMMUNITY_SERVER_IS_CURRENTLY_OFFLINE);
             return;
         }
 

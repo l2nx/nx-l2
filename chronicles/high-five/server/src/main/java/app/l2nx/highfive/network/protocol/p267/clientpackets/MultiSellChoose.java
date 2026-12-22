@@ -41,9 +41,9 @@ import app.l2nx.highfive.mechanics.multisell.Entry;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
 import app.l2nx.highfive.mechanics.options.Augmentation;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.shop.MultisellWindows;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
@@ -257,7 +257,7 @@ public class MultiSellChoose extends ClientPacket {
                 .mapToLong(Ingredient::getItemCount)
                 .sum();
         if ((all * amount) > Integer.MAX_VALUE) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+            player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
             return false;
         }
 
@@ -281,10 +281,10 @@ public class MultiSellChoose extends ClientPacket {
         }
 
         if (missing > 0) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED);
-            sm.addItemName(id);
-            sm.addLong(spent ? all * amount : all);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED);
+            sm.item(id);
+            sm.number(spent ? all * amount : all);
+            player.tell(sm.build());
         }
         return missing <= 0;
     }
@@ -328,9 +328,9 @@ public class MultiSellChoose extends ClientPacket {
             return;
         }
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.ACQUIRED_S1_S2);
-        sm.addLong(product.getEnchantLevel());
-        sm.addItemName(product.getItemId());
-        player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.ACQUIRED_S1_S2);
+        sm.number(product.getEnchantLevel());
+        sm.item(product.getItemId());
+        player.tell(sm.build());
     }
 }

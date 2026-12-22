@@ -22,10 +22,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.protocol.game.p267.clientpackets.CMagicSkillUse;
 
 public class RequestMagicSkillUse extends ClientPacket {
@@ -56,7 +56,7 @@ public class RequestMagicSkillUse extends ClientPacket {
             if (skill == null) {
                 skill = player.getTransformSkill(magicId);
                 if (skill == null) {
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.tell(ActionCancelled.INSTANCE);
 
                     // if (_magicId > 0)
                     // {

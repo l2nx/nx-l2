@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import lombok.extern.slf4j.Slf4j;
@@ -93,27 +93,25 @@ public class BoatInnadrilTour extends Script implements Runnable {
     public BoatInnadrilTour() {
 
         ARRIVED_AT_INNADRIL = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_HAS_ARRIVED_IT_WILL_ANCHOR_FOR_TEN_MINUTES);
-        LEAVE_INNADRIL5 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_WILL_LEAVE_IN_FIVE_MINUTES);
-        LEAVE_INNADRIL1 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_WILL_LEAVE_IN_ONE_MINUTE);
+                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_HAS_ARRIVED_IT_WILL_ANCHOR_FOR_TEN_MINUTES);
+        LEAVE_INNADRIL5 =
+                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_LEAVE_IN_FIVE_MINUTES);
+        LEAVE_INNADRIL1 =
+                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_LEAVE_IN_ONE_MINUTE);
         LEAVE_INNADRIL0 =
-                new CreatureSay(ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_WILL_BE_LEAVING_SOON);
-        LEAVING_INNADRIL = new CreatureSay(ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_IS_LEAVING);
+                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_BE_LEAVING_SOON);
+        LEAVING_INNADRIL = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_IS_LEAVING);
 
         ARRIVAL20 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_20_MINUTES);
+                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_20_MINUTES);
         ARRIVAL15 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_15_MINUTES);
+                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_15_MINUTES);
         ARRIVAL10 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_10_MINUTES);
+                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_10_MINUTES);
         ARRIVAL5 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_5_MINUTES);
+                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_5_MINUTES);
         ARRIVAL1 = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_1_MINUTE);
+                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_1_MINUTE);
     }
 
     @Override

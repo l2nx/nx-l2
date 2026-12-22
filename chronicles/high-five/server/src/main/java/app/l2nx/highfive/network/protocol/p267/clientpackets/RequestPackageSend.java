@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
@@ -30,8 +31,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.freight.WorldFreight;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.List;
@@ -80,7 +80,7 @@ public class RequestPackageSend extends ClientPacket {
         }
 
         if (!NpcServices.admits(player, NpcService.FREIGHT_SEND)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -124,21 +124,20 @@ public class RequestPackageSend extends ClientPacket {
         }
 
         if ((receiver != null) && !receiver.getFreight().validateCapacity(slots)) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+            player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
             return;
         }
 
         if (currentAdena < fee) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return;
         }
 
         WorldFreight.getInstance().send(player, objectId, List.of(items), fee, outcome -> {
             switch (outcome) {
                 case SENT -> {}
-                case BUSY -> player.sendPacket(SystemMessageId.PLEASE_TRY_AGAIN_LATER);
-                case FREIGHT_FULL ->
-                    player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+                case BUSY -> player.tell(MessageKey.PLEASE_TRY_AGAIN_LATER);
+                case FREIGHT_FULL -> player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
             }
         });
     }

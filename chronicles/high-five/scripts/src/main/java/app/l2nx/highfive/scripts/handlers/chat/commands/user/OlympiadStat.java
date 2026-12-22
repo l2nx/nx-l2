@@ -24,8 +24,9 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Olympiad Stat user command.
@@ -37,7 +38,7 @@ public class OlympiadStat implements IUserCommandHandler {
     @Override
     public boolean onCommand(int id, Player player) {
         if (!OlympiadConfig.OLYMPIAD_ENABLED) {
-            player.sendPacket(SystemMessageId.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
+            player.tell(MessageKey.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
             return false;
         }
 
@@ -51,31 +52,31 @@ public class OlympiadStat implements IUserCommandHandler {
             if (target.isPlayer() && target.asPlayer().isNoble()) {
                 nobleObjId = target.getObjectId();
             } else {
-                player.sendPacket(SystemMessageId.THIS_COMMAND_CAN_ONLY_BE_USED_BY_A_NOBLESSE);
+                player.tell(MessageKey.THIS_COMMAND_CAN_ONLY_BE_USED_BY_A_NOBLESSE);
                 return false;
             }
         } else if (!player.isNoble()) {
-            player.sendPacket(SystemMessageId.THIS_COMMAND_CAN_ONLY_BE_USED_BY_A_NOBLESSE);
+            player.tell(MessageKey.THIS_COMMAND_CAN_ONLY_BE_USED_BY_A_NOBLESSE);
             return false;
         }
 
-        final SystemMessage sm = new SystemMessage(
-                SystemMessageId
+        final MessageShownBuilder sm = MessageShown.builder(
+                MessageKey
                         .FOR_THE_CURRENT_GRAND_OLYMPIAD_YOU_HAVE_PARTICIPATED_IN_S1_MATCH_ES_S2_WIN_S_AND_S3_DEFEAT_S_YOU_CURRENTLY_HAVE_S4_OLYMPIAD_POINT_S);
-        sm.addInt(Olympiad.getInstance().getCompetitionDone(nobleObjId));
-        sm.addInt(Olympiad.getInstance().getCompetitionWon(nobleObjId));
-        sm.addInt(Olympiad.getInstance().getCompetitionLost(nobleObjId));
-        sm.addInt(Olympiad.getInstance().getNoblePoints(nobleObjId));
-        player.sendPacket(sm);
+        sm.number(Olympiad.getInstance().getCompetitionDone(nobleObjId));
+        sm.number(Olympiad.getInstance().getCompetitionWon(nobleObjId));
+        sm.number(Olympiad.getInstance().getCompetitionLost(nobleObjId));
+        sm.number(Olympiad.getInstance().getNoblePoints(nobleObjId));
+        player.tell(sm.build());
 
-        final SystemMessage sm2 = new SystemMessage(
-                SystemMessageId
+        final MessageShownBuilder sm2 = MessageShown.builder(
+                MessageKey
                         .YOU_HAVE_S1_MATCH_ES_REMAINING_THAT_YOU_CAN_PARTICIPATE_IN_THIS_WEEK_S2_1_VS_1_CLASS_MATCHES_S3_1_VS_1_MATCHES_S4_3_VS_3_TEAM_MATCHES);
-        sm2.addInt(Olympiad.getInstance().getRemainingWeeklyMatches(nobleObjId));
-        sm2.addInt(Olympiad.getInstance().getRemainingWeeklyMatchesClassed(nobleObjId));
-        sm2.addInt(Olympiad.getInstance().getRemainingWeeklyMatchesNonClassed(nobleObjId));
-        sm2.addInt(Olympiad.getInstance().getRemainingWeeklyMatchesTeam(nobleObjId));
-        player.sendPacket(sm2);
+        sm2.number(Olympiad.getInstance().getRemainingWeeklyMatches(nobleObjId));
+        sm2.number(Olympiad.getInstance().getRemainingWeeklyMatchesClassed(nobleObjId));
+        sm2.number(Olympiad.getInstance().getRemainingWeeklyMatchesNonClassed(nobleObjId));
+        sm2.number(Olympiad.getInstance().getRemainingWeeklyMatchesTeam(nobleObjId));
+        player.tell(sm2.build());
         return true;
     }
 

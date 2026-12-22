@@ -33,7 +33,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.CrystalType;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -363,33 +363,32 @@ public abstract class AbstractRefinePacket extends ClientPacket {
      */
     protected static boolean isValid(Player player) {
         if (PrivateStores.isOpen(player)) {
-            player.sendPacket(
-                    SystemMessageId.YOU_CANNOT_AUGMENT_ITEMS_WHILE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP_IS_IN_OPERATION);
+            player.tell(MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP_IS_IN_OPERATION);
             return false;
         }
 
         if (Exchanges.isOpen(player)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_AUGMENT_ITEMS_WHILE_ENGAGED_IN_TRADE_ACTIVITIES);
+            player.tell(MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_ENGAGED_IN_TRADE_ACTIVITIES);
             return false;
         }
 
         if (player.isDead()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_AUGMENT_ITEMS_WHILE_DEAD);
+            player.tell(MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_DEAD);
             return false;
         }
 
         if (player.isParalyzed()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_AUGMENT_ITEMS_WHILE_PARALYZED);
+            player.tell(MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_PARALYZED);
             return false;
         }
 
         if (Angling.isFishing(player)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_AUGMENT_ITEMS_WHILE_FISHING);
+            player.tell(MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_FISHING);
             return false;
         }
 
         if (player.isSitting()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_AUGMENT_ITEMS_WHILE_SITTING_DOWN);
+            player.tell(MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_SITTING_DOWN);
             return false;
         }
 

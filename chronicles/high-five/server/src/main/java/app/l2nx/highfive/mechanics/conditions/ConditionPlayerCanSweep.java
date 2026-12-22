@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.List;
 
 /**
@@ -66,7 +66,7 @@ public class ConditionPlayerCanSweep extends Condition {
                                 canSweep &= sweeper.getInventory()
                                         .checkInventorySlotsAndWeight(target.getSpoilLootItems(), true, true);
                             } else {
-                                sweeper.sendPacket(SystemMessageId.SWEEPER_FAILED_TARGET_NOT_SPOILED);
+                                sweeper.tell(MessageKey.SWEEPER_FAILED_TARGET_NOT_SPOILED);
                             }
                         }
                     }

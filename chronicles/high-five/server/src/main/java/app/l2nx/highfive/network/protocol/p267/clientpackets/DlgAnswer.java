@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.admin.AdminConfirmations;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
@@ -34,9 +35,9 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.trade.PrivateStores;
 
@@ -72,13 +73,13 @@ public class DlgAnswer extends ClientPacket {
                 }
 
                 if (!PrivateStores.isOpen(player)) {
-                    player.sendPacket(SystemMessageId.PRIVATE_STORE_ALREADY_CLOSED);
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.tell(MessageKey.PRIVATE_STORE_ALREADY_CLOSED);
+                    player.tell(ActionCancelled.INSTANCE);
                     return;
                 }
 
                 if (player.isInInstance() || player.isInVehicle() || !player.canLogout()) {
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.tell(ActionCancelled.INSTANCE);
                     return;
                 }
 
@@ -113,7 +114,7 @@ public class DlgAnswer extends ClientPacket {
                 }
 
                 if (player.isInVehicle() || player.isInsideZone(ZoneId.PEACE)) {
-                    player.sendPacket(SystemMessageId.YOU_MAY_NOT_LOG_OUT_FROM_THIS_LOCATION);
+                    player.tell(MessageKey.YOU_MAY_NOT_LOG_OUT_FROM_THIS_LOCATION);
                     return;
                 }
 

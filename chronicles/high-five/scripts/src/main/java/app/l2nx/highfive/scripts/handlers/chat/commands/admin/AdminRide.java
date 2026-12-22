@@ -22,7 +22,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 public class AdminRide implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {
@@ -64,7 +64,7 @@ public class AdminRide implements IAdminCommandHandler {
             } else if (command.startsWith("admin_ride_horse")) // handled using transformation
             {
                 if (player.isTransformed() || player.isInStance()) {
-                    activeChar.sendPacket(SystemMessageId.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
+                    activeChar.tell(MessageKey.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
                 } else {
                     TransformData.getInstance().transformPlayer(PURPLE_MANED_HORSE_TRANSFORMATION_ID, player);
                 }
@@ -73,7 +73,7 @@ public class AdminRide implements IAdminCommandHandler {
             } else if (command.startsWith("admin_ride_bike")) // handled using transformation
             {
                 if (player.isTransformed() || player.isInStance()) {
-                    activeChar.sendPacket(SystemMessageId.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
+                    activeChar.tell(MessageKey.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
                 } else {
                     TransformData.getInstance().transformPlayer(JET_BIKE_TRANSFORMATION_ID, player);
                 }

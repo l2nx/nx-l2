@@ -35,8 +35,9 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /**
@@ -60,7 +61,7 @@ public class RequestDestroyItem extends ClientPacket {
         }
 
         if (this.count < 1) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DESTROY_IT_BECAUSE_THE_NUMBER_IS_INCORRECT);
+            player.tell(MessageKey.YOU_CANNOT_DESTROY_IT_BECAUSE_THE_NUMBER_IS_INCORRECT);
             if (this.count < 0) {
                 PunishmentManager.handleIllegalPlayerAction(
                         player,
@@ -78,9 +79,8 @@ public class RequestDestroyItem extends ClientPacket {
 
         long count = this.count;
         if (Exchanges.isBusy(player) || PrivateStores.isOpen(player)) {
-            player.sendPacket(
-                    SystemMessageId
-                            .WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
+            player.tell(
+                    MessageKey.WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
             return;
         }
 
@@ -88,7 +88,7 @@ public class RequestDestroyItem extends ClientPacket {
 
         // If we can't find the requested item, it is actually a cheat.
         if ((itemToRemove == null) || EnchantWindows.holds(player, objectId)) {
-            player.sendPacket(SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
+            player.tell(MessageKey.ITEM_CANNOT_BE_DESTROYED);
             return;
         }
 
@@ -96,7 +96,7 @@ public class RequestDestroyItem extends ClientPacket {
         if (player.isCastingNow()
                 && (player.getCurrentSkill() != null)
                 && (player.getCurrentSkill().getSkill().getItemConsumeId() == itemToRemove.getId())) {
-            player.sendPacket(SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
+            player.tell(MessageKey.ITEM_CANNOT_BE_DESTROYED);
             return;
         }
 
@@ -104,7 +104,7 @@ public class RequestDestroyItem extends ClientPacket {
         if (player.isCastingSimultaneouslyNow()
                 && (player.getLastSimultaneousSkillCast() != null)
                 && (player.getLastSimultaneousSkillCast().getItemConsumeId() == itemToRemove.getId())) {
-            player.sendPacket(SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
+            player.tell(MessageKey.ITEM_CANNOT_BE_DESTROYED);
             return;
         }
 
@@ -113,9 +113,9 @@ public class RequestDestroyItem extends ClientPacket {
                 && ((!player.isGM() && !itemToRemove.isDestroyable())
                         || CursedWeaponsManager.getInstance().isCursed(itemId))) {
             if (itemToRemove.isHeroItem()) {
-                player.sendPacket(SystemMessageId.HERO_WEAPONS_CANNOT_BE_DESTROYED);
+                player.tell(MessageKey.HERO_WEAPONS_CANNOT_BE_DESTROYED);
             } else {
-                player.sendPacket(SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
+                player.tell(MessageKey.ITEM_CANNOT_BE_DESTROYED);
             }
             return;
         }
@@ -143,7 +143,7 @@ public class RequestDestroyItem extends ClientPacket {
             final Summon summon = player.getSummon();
             if (((summon != null) && (summon.getControlObjectId() == objectId))
                     || (player.isMounted() && (player.getMountObjectID() == objectId))) {
-                player.sendPacket(SystemMessageId.AS_YOUR_PET_IS_CURRENTLY_OUT_ITS_SUMMONING_ITEM_CANNOT_BE_DESTROYED);
+                player.tell(MessageKey.AS_YOUR_PET_IS_CURRENTLY_OUT_ITS_SUMMONING_ITEM_CANNOT_BE_DESTROYED);
                 return;
             }
         }
@@ -155,14 +155,14 @@ public class RequestDestroyItem extends ClientPacket {
 
         if (itemToRemove.isEquipped()) {
             if (itemToRemove.isEnchanted()) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
-                sm.addInt(itemToRemove.getEnchantLevel());
-                sm.addItemName(itemToRemove);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
+                sm.number(itemToRemove.getEnchantLevel());
+                sm.item(itemToRemove.getId());
+                player.tell(sm.build());
             } else {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DISARMED);
-                sm.addItemName(itemToRemove);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_DISARMED);
+                sm.item(itemToRemove.getId());
+                player.tell(sm.build());
             }
 
             player.getInventory().unEquipItemInSlotAndRecord(itemToRemove.getLocationSlot());
@@ -174,16 +174,16 @@ public class RequestDestroyItem extends ClientPacket {
             return;
         }
 
-        final SystemMessage sm;
+        final MessageShownBuilder sm;
         if (count > 1) {
-            sm = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-            sm.addItemName(removedItem);
-            sm.addLong(count);
+            sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
+            sm.item(removedItem.getId());
+            sm.number(count);
         } else {
-            sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-            sm.addItemName(removedItem);
+            sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+            sm.item(removedItem.getId());
         }
 
-        player.sendPacket(sm);
+        player.tell(sm.build());
     }
 }

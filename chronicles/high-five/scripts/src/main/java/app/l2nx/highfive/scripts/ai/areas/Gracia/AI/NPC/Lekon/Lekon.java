@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Lekon AI.
@@ -63,7 +63,7 @@ public class Lekon extends Script {
                 } else if (hasAtLeastOneQuestItem(player, LICENCE)) {
                     htmltext = "32557-04.html";
                 } else if (AirShipManager.getInstance().hasAirShipLicense(clan.getId())) {
-                    player.sendPacket(SystemMessageId.THE_AIRSHIP_SUMMON_LICENSE_HAS_ALREADY_BEEN_ACQUIRED);
+                    player.tell(MessageKey.THE_AIRSHIP_SUMMON_LICENSE_HAS_ALREADY_BEEN_ACQUIRED);
                 } else if (getQuestItemsCount(player, STONE) >= STONE_COUNT) {
                     takeItems(player, STONE, STONE_COUNT);
                     giveItems(player, LICENCE, 1);

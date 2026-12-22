@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.instance.Chest;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
@@ -146,7 +146,7 @@ public class AdminEffects implements IAdminCommandHandler {
             activeChar.sendSysMessage("Now, you can be seen.");
         } else if (command.startsWith("admin_setinvis")) {
             if ((activeChar.getTarget() == null) || !activeChar.getTarget().isCreature()) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return false;
             }
 
@@ -345,7 +345,7 @@ public class AdminEffects implements IAdminCommandHandler {
                     if (performSocial(social, obj, activeChar)) {
                         activeChar.sendMessage(obj.getName() + " was affected by your request.");
                     } else {
-                        activeChar.sendPacket(SystemMessageId.NOTHING_HAPPENED);
+                        activeChar.tell(MessageKey.NOTHING_HAPPENED);
                     }
                 } else if (!command.contains("menu")) {
                     activeChar.sendSysMessage("Usage: //social <social_id> [player_name|radius]");
@@ -385,7 +385,7 @@ public class AdminEffects implements IAdminCommandHandler {
                     if (performAbnormalVisualEffect(ave, obj)) {
                         activeChar.sendMessage(obj.getName() + " affected by " + param1 + " abnormal visual effect.");
                     } else {
-                        activeChar.sendPacket(SystemMessageId.NOTHING_HAPPENED);
+                        activeChar.tell(MessageKey.NOTHING_HAPPENED);
                     }
                 }
             } else {
@@ -411,7 +411,7 @@ public class AdminEffects implements IAdminCommandHandler {
                 }
 
                 if (!obj.isCreature()) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                 } else {
                     final Creature target = obj.asCreature();
                     target.broadcastSkillPacket(
@@ -425,7 +425,7 @@ public class AdminEffects implements IAdminCommandHandler {
         } else if (command.startsWith("admin_set_displayeffect")) {
             final WorldObject target = activeChar.getTarget();
             if (!(target instanceof Npc)) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return false;
             }
 
@@ -480,17 +480,17 @@ public class AdminEffects implements IAdminCommandHandler {
         try {
             if (target.isCreature()) {
                 if (target instanceof Chest) {
-                    activeChar.sendPacket(SystemMessageId.NOTHING_HAPPENED);
+                    activeChar.tell(MessageKey.NOTHING_HAPPENED);
                     return false;
                 }
 
                 if ((target instanceof Npc) && ((action < 1) || (action > 3))) {
-                    activeChar.sendPacket(SystemMessageId.NOTHING_HAPPENED);
+                    activeChar.tell(MessageKey.NOTHING_HAPPENED);
                     return false;
                 }
 
                 if (target.isPlayer() && ((action < 2) || ((action > 18) && (action != SocialAction.LEVEL_UP)))) {
-                    activeChar.sendPacket(SystemMessageId.NOTHING_HAPPENED);
+                    activeChar.tell(MessageKey.NOTHING_HAPPENED);
                     return false;
                 }
 

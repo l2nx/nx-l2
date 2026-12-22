@@ -25,7 +25,7 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -72,7 +72,7 @@ public class Lethal extends AbstractEffect {
                 effected.notifyDamageReceived(effected.getCurrentHp() - 1, effector, skill, true, false);
                 effected.setCurrentCp(1);
                 effected.setCurrentHp(1);
-                effected.sendPacket(SystemMessageId.LETHAL_STRIKE);
+                effected.tell(MessageKey.LETHAL_STRIKE);
             }
             // For Monsters HP is set to 1.
             else if (effected.isMonster() || effected.isSummon()) {
@@ -80,15 +80,15 @@ public class Lethal extends AbstractEffect {
                 effected.setCurrentHp(1);
             }
 
-            effector.sendPacket(SystemMessageId.YOUR_LETHAL_STRIKE_WAS_SUCCESSFUL);
+            effector.tell(MessageKey.YOUR_LETHAL_STRIKE_WAS_SUCCESSFUL);
         }
         // Half-Kill
         else if (ClockBridge.random().nextInt(100) < (halfLethal * chanceMultiplier)) {
             // for Players CP is set to 1.
             if (effected.isPlayer()) {
                 effected.setCurrentCp(1);
-                effected.sendPacket(SystemMessageId.HALF_KILL);
-                effected.sendPacket(SystemMessageId.YOUR_CP_WAS_DRAINED_BECAUSE_YOU_WERE_HIT_WITH_A_HALF_KILL_SKILL);
+                effected.tell(MessageKey.HALF_KILL);
+                effected.tell(MessageKey.YOUR_CP_WAS_DRAINED_BECAUSE_YOU_WERE_HIT_WITH_A_HALF_KILL_SKILL);
             }
             // For Monsters HP is set to 50%.
             else if (effected.isMonster() || effected.isSummon()) {
@@ -96,7 +96,7 @@ public class Lethal extends AbstractEffect {
                 effected.setCurrentHp(effected.getCurrentHp() * 0.5);
             }
 
-            effector.sendPacket(SystemMessageId.HALF_KILL);
+            effector.tell(MessageKey.HALF_KILL);
         }
     }
 }

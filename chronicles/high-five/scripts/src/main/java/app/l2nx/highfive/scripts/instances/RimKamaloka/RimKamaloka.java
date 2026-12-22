@@ -42,9 +42,10 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Calendar;
 import java.util.Collection;
@@ -765,7 +766,7 @@ public class RimKamaloka extends Script {
     private boolean checkConditions(Player player, Npc npc, int index) {
         final Party party = player.getParty();
         if (party != null) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
 
@@ -777,10 +778,10 @@ public class RimKamaloka extends Script {
 
         // Player level must be in range.
         if (Math.abs(player.getLevel() - level) > MAX_LEVEL_DIFFERENCE) {
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
 
             final HtmlDialog htmlPacket = new HtmlDialog(npc.getObjectId());
             htmlPacket.setHtml(getHtm(player, "npc_rim_maker004.htm"));
@@ -799,9 +800,9 @@ public class RimKamaloka extends Script {
 
                 // If found instance still can't be reentered - exit.
                 if (ClockBridge.wallMillis() < instanceTimes.get(id)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.addPcName(player);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
+                    sm.player(player.getAppearance().getVisibleName());
+                    player.tell(sm.build());
                     return false;
                 }
             }
@@ -843,19 +844,17 @@ public class RimKamaloka extends Script {
         {
             // But not in kamaloka.
             if (!(tmpWorld instanceof RimKamaWorld) || (tmpWorld.getTemplateId() != templateId)) {
-                player.sendPacket(
-                        SystemMessageId
-                                .YOU_HAVE_ENTERED_ANOTHER_INSTANCE_ZONE_THEREFORE_YOU_CANNOT_ENTER_CORRESPONDING_DUNGEON);
+                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
                 return;
             }
 
             // Check for level difference again on reenter.
             final RimKamaWorld world = (RimKamaWorld) tmpWorld;
             if (Math.abs(player.getLevel() - LEVEL[world.getIndex()]) > MAX_LEVEL_DIFFERENCE) {
-                final SystemMessage sm =
-                        new SystemMessage(SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                sm.addPcName(player);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                sm.player(player.getAppearance().getVisibleName());
+                player.tell(sm.build());
                 return;
             }
 
@@ -1016,10 +1015,8 @@ public class RimKamaloka extends Script {
 
                 reenter.set(Calendar.HOUR_OF_DAY, RESET_HOUR);
 
-                final SystemMessage sm = new SystemMessage(
-                        SystemMessageId
-                                .INSTANT_ZONE_S1_S_ENTRY_HAS_BEEN_RESTRICTED_YOU_CAN_CHECK_THE_NEXT_POSSIBLE_ENTRY_TIME_BY_USING_THE_COMMAND_INSTANCEZONE);
-                sm.addString(InstanceManager.getInstance().getInstanceIdName(world.getTemplateId()));
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
+                sm.text(InstanceManager.getInstance().getInstanceIdName(world.getTemplateId()));
 
                 // Set instance reenter time for all allowed players.
                 boolean found = false;
@@ -1028,7 +1025,7 @@ public class RimKamaloka extends Script {
                         found = true;
                         InstanceManager.getInstance()
                                 .setInstanceTime(player, world.getTemplateId(), reenter.getTimeInMillis());
-                        player.sendPacket(sm);
+                        player.tell(sm.build());
                     }
                 }
 

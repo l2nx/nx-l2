@@ -25,8 +25,9 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * <p>
@@ -52,17 +53,17 @@ public class RequestPetitionCancel extends ClientPacket {
             if (player.isGM()) {
                 PetitionManager.getInstance().endActivePetition(player);
             } else {
-                player.sendPacket(SystemMessageId.YOUR_PETITION_IS_BEING_PROCESSED);
+                player.tell(MessageKey.YOUR_PETITION_IS_BEING_PROCESSED);
             }
         } else {
             if (PetitionManager.getInstance().isPlayerPetitionPending(player)) {
                 if (PetitionManager.getInstance().cancelActivePetition(player)) {
                     final int numRemaining = PlayerConfig.MAX_PETITIONS_PER_PLAYER
                             - PetitionManager.getInstance().getPlayerTotalPetitionCount(player);
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.THE_PETITION_WAS_CANCELED_YOU_MAY_SUBMIT_S1_MORE_PETITION_S_TODAY);
-                    sm.addString(String.valueOf(numRemaining));
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.THE_PETITION_WAS_CANCELED_YOU_MAY_SUBMIT_S1_MORE_PETITION_S_TODAY);
+                    sm.text(String.valueOf(numRemaining));
+                    player.tell(sm.build());
 
                     // Notify all GMs that the player's pending petition has been cancelled.
                     final String msgContent = player.getName() + " has canceled a pending petition.";
@@ -70,10 +71,10 @@ public class RequestPetitionCancel extends ClientPacket {
                             .getAllGms(true)
                             .forEach(gm -> ChatService.notice(gm, ChatType.HERO_VOICE, "Petition System", msgContent));
                 } else {
-                    player.sendPacket(SystemMessageId.FAILED_TO_CANCEL_PETITION_PLEASE_TRY_AGAIN_LATER);
+                    player.tell(MessageKey.FAILED_TO_CANCEL_PETITION_PLEASE_TRY_AGAIN_LATER);
                 }
             } else {
-                player.sendPacket(SystemMessageId.YOU_HAVE_NOT_SUBMITTED_A_PETITION);
+                player.tell(MessageKey.YOU_HAVE_NOT_SUBMITTED_A_PETITION);
             }
         }
     }

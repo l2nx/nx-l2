@@ -52,9 +52,10 @@ import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
 import app.l2nx.highfive.script.OldScriptEvents;
@@ -760,11 +761,10 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
             onSiegeEnds();
             acceptedClans.clear();
             hall.updateNextSiege();
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
-            sm.addString(
-                    ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
-            World.broadcastToAllOnlinePlayers(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
+            sm.text(ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
+            World.broadcastToAllOnlinePlayers(sm.build());
             return;
         }
 
@@ -780,9 +780,9 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         }
 
         hall.banishForeigners();
-        final SystemMessage msg = new SystemMessage(SystemMessageId.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
-        msg.addString(ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
-        World.broadcastToAllOnlinePlayers(msg);
+        final MessageShownBuilder msg = MessageShown.builder(MessageKey.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
+        msg.text(ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
+        World.broadcastToAllOnlinePlayers(msg.build());
         hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
         scheduleSiegeStart(3600000);
     }

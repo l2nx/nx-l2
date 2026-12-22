@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -41,7 +42,6 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Fort.FortFunction;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.enums.WarehouseListType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.warehouse.WarehouseKind;
@@ -1026,7 +1026,7 @@ public class FortManager extends Merchant {
     @Override
     public void showChatWindow(Player player) {
         WorldPartition.assertOwner();
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
         String filename = "data/html/fortress/foreman-no.htm";
 
         final int condition = validateCondition(player);

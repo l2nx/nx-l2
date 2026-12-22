@@ -24,8 +24,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Player Call Pc condition implementation.
@@ -45,22 +46,23 @@ public class ConditionPlayerCallPc extends Condition {
         if (player == null) {
             canCallPlayer = false;
         } else if ((effected instanceof Player effectedPlayer) && effected.isDead()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED);
-            sm.addPcName(effectedPlayer);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.C1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED);
+            sm.player(effectedPlayer.getAppearance().getVisibleName());
+            player.tell(sm.build());
             canCallPlayer = false;
         } else if (player.isInOlympiadMode()) {
-            player.sendPacket(SystemMessageId.YOU_MAY_NOT_SUMMON_FROM_YOUR_CURRENT_LOCATION);
+            player.tell(MessageKey.YOU_MAY_NOT_SUMMON_FROM_YOUR_CURRENT_LOCATION);
             canCallPlayer = false;
         } else if (player.inObserverMode()) {
             canCallPlayer = false;
         } else if (player.isOnEvent()) {
-            player.sendPacket(SystemMessageId.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
+            player.tell(MessageKey.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
             canCallPlayer = false;
         } else if (player.isInsideZone(ZoneId.NO_SUMMON_FRIEND)
                 || player.isInsideZone(ZoneId.JAIL)
                 || player.isFlyingMounted()) {
-            player.sendPacket(SystemMessageId.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
+            player.tell(MessageKey.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
             canCallPlayer = false;
         }
 

@@ -22,8 +22,9 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * D0 0F 00 5A 00 77 00 65 00 72 00 67 00 00 00
@@ -55,17 +56,17 @@ public class RequestExOustFromMPCC extends ClientPacket {
 
             target.getParty().getCommandChannel().removeParty(target.getParty());
 
-            SystemMessage sm = new SystemMessage(SystemMessageId.YOU_WERE_DISMISSED_FROM_THE_COMMAND_CHANNEL);
-            target.getParty().broadcastPacket(sm);
+            MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_WERE_DISMISSED_FROM_THE_COMMAND_CHANNEL);
+            target.getParty().tell(sm.build());
 
             // Check if CC has not been canceled.
             if (party.isInCommandChannel()) {
-                sm = new SystemMessage(SystemMessageId.C1_S_PARTY_HAS_BEEN_DISMISSED_FROM_THE_COMMAND_CHANNEL);
-                sm.addString(target.getParty().getLeader().getName());
-                party.getCommandChannel().broadcastPacket(sm);
+                sm = MessageShown.builder(MessageKey.C1_S_PARTY_HAS_BEEN_DISMISSED_FROM_THE_COMMAND_CHANNEL);
+                sm.text(target.getParty().getLeader().getName());
+                party.getCommandChannel().tell(sm.build());
             }
         } else {
-            player.sendPacket(SystemMessageId.YOUR_TARGET_CANNOT_BE_FOUND);
+            player.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
         }
     }
 }

@@ -23,8 +23,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.handler.IUserCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 
 /**
  * Channel Delete user command.
@@ -45,7 +45,7 @@ public class ChannelDelete implements IUserCommandHandler {
                 && party.isInCommandChannel()
                 && party.getCommandChannel().getLeader().equals(player)) {
             final CommandChannel channel = party.getCommandChannel();
-            channel.broadcastPacket(new SystemMessage(SystemMessageId.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED));
+            channel.tell(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED));
             channel.disbandChannel();
             return true;
         }

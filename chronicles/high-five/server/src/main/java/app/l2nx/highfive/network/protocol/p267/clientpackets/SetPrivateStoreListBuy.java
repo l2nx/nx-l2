@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.duel.Duels;
@@ -29,9 +30,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.holders.TradeList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageListBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -94,29 +94,28 @@ public class SetPrivateStoreListBuy extends ClientPacket {
         }
 
         if (!player.getAccessLevel().allowTransaction()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(player) || Duels.isInDuel(player)) {
-            player.sendPacket(
-                    SystemMessageId
-                            .WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
+            player.tell(
+                    MessageKey.WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
             player.sendPacket(new PrivateStoreManageListBuy(player));
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (player.isInsideZone(ZoneId.NO_STORE)) {
             player.sendPacket(new PrivateStoreManageListBuy(player));
-            player.sendPacket(SystemMessageId.YOU_CANNOT_OPEN_A_PRIVATE_STORE_HERE);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.PRIVATE_STORE_NOT_HERE);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!PrivateStores.mayOpen(player)) {
             player.sendPacket(new PrivateStoreManageListBuy(player));
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -125,7 +124,7 @@ public class SetPrivateStoreListBuy extends ClientPacket {
 
         if (items.length > player.getPrivateBuyStoreLimit()) {
             player.sendPacket(new PrivateStoreManageListBuy(player));
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+            player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
             return;
         }
 
@@ -155,8 +154,8 @@ public class SetPrivateStoreListBuy extends ClientPacket {
 
         if (totalCost > player.getAdena()) {
             player.sendPacket(new PrivateStoreManageListBuy(player));
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .THE_PURCHASE_PRICE_IS_HIGHER_THAN_THE_AMOUNT_OF_MONEY_THAT_YOU_HAVE_AND_SO_YOU_CANNOT_OPEN_A_PERSONAL_STORE);
             return;
         }

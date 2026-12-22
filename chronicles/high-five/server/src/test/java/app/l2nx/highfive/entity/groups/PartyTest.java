@@ -18,6 +18,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
@@ -26,7 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.util.LocationUtil;
@@ -59,6 +61,7 @@ class PartyTest {
 
     private static Player player(int objectId, String name) {
         final Player player = mock(Player.class);
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
         when(player.getObjectId()).thenReturn(objectId);
         when(player.getName()).thenReturn(name);
         return player;
@@ -105,7 +108,7 @@ class PartyTest {
                     Named.of("getRandomPlayer", Party::getRandomPlayer),
                     Named.of("forEachMember", p -> p.forEachMember(_ -> true)),
                     Named.of("broadcastPacket", p -> p.broadcastPacket(null)),
-                    Named.of("broadcastToPartyMembers", p -> p.broadcastToPartyMembers(null, null)),
+                    Named.of("broadcastToPartyMembers", p -> p.broadcastToPartyMembers(null, ActionCancelled.INSTANCE)),
                     Named.of("addPartyMember", p -> p.addPartyMember(null)),
                     Named.of("removePartyMember", p -> p.removePartyMember((Player) null, PartyMessageType.LEFT)),
                     Named.of("setLeader", p -> p.setLeader(null)),
@@ -296,8 +299,7 @@ class PartyTest {
             });
 
             assertThat(actual).containsExactly(leader, second, third);
-            verify(stranger)
-                    .sendPacket(SystemMessageId.YOU_MAY_ONLY_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_MEMBER_OF_THE_PARTY);
+            verify(stranger).tell(MessageKey.YOU_MAY_ONLY_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_MEMBER_OF_THE_PARTY);
         }
     }
 

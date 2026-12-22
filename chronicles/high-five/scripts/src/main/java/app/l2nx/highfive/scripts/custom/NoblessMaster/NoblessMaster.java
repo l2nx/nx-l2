@@ -27,8 +27,9 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * @author Mobius
@@ -62,11 +63,11 @@ public class NoblessMaster extends Script {
                 if (NoblessMasterConfig.NOBLESS_MASTER_ITEM_COUNT > 0) {
                     if (getQuestItemsCount(player, NoblessMasterConfig.NOBLESS_MASTER_ITEM_ID)
                             < NoblessMasterConfig.NOBLESS_MASTER_ITEM_COUNT) {
-                        final SystemMessage msg =
-                                new SystemMessage(SystemMessageId.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED);
-                        msg.addItemName(NoblessMasterConfig.NOBLESS_MASTER_ITEM_ID);
-                        msg.addLong(NoblessMasterConfig.NOBLESS_MASTER_ITEM_COUNT);
-                        player.sendPacket(msg);
+                        final MessageShownBuilder msg =
+                                MessageShown.builder(MessageKey.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED);
+                        msg.item(NoblessMasterConfig.NOBLESS_MASTER_ITEM_ID);
+                        msg.number(NoblessMasterConfig.NOBLESS_MASTER_ITEM_COUNT);
+                        player.tell(msg.build());
                         return "1003000-4.htm";
                     }
 

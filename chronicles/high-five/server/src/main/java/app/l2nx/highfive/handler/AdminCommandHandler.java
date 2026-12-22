@@ -29,7 +29,7 @@ import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.GMAudit;
@@ -101,7 +101,7 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
 
         if (useConfirm && AdminData.getInstance().requireConfirm(command)) {
             AdminConfirmations.ask(player, fullCommand);
-            final ConfirmDlg dlg = new ConfirmDlg(SystemMessageId.S1_3);
+            final ConfirmDlg dlg = new ConfirmDlg(MessageKey.S1_3);
             dlg.getSystemMessage().addString("Are you sure you want execute command '" + commandNoPrefix + "' ?");
             player.sendPacket(dlg);
         } else {

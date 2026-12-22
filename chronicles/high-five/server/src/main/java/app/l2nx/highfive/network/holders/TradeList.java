@@ -32,8 +32,9 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -428,17 +429,17 @@ public class TradeList {
         }
 
         if (totalPrice > playerInventory.getAdena()) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return 1;
         }
 
         if (!playerInventory.validateWeight(weight)) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
+            player.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
             return 1;
         }
 
         if (!playerInventory.validateCapacity(slots)) {
-            player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
+            player.tell(MessageKey.YOUR_INVENTORY_IS_FULL);
             return 1;
         }
 
@@ -448,7 +449,7 @@ public class TradeList {
         }
 
         if (!takeAdena(playerInventory, totalPrice, player, owner)) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return 1;
         }
 
@@ -482,28 +483,28 @@ public class TradeList {
             removeItem(item.getObjectId(), -1, item.getCount());
 
             // Send messages about the transaction to both players.
-            SystemMessage msg;
+            MessageShownBuilder msg;
             if (newItem.isStackable()) {
-                msg = new SystemMessage(SystemMessageId.C1_PURCHASED_S3_S2_S);
-                msg.addString(player.getName());
-                msg.addItemName(newItem);
-                msg.addLong(item.getCount());
-                owner.sendPacket(msg);
-                msg = new SystemMessage(SystemMessageId.YOU_HAVE_PURCHASED_S3_S2_S_FROM_C1);
-                msg.addString(owner.getName());
-                msg.addItemName(newItem);
-                msg.addLong(item.getCount());
+                msg = MessageShown.builder(MessageKey.C1_PURCHASED_S3_S2_S);
+                msg.text(player.getName());
+                msg.item(newItem.getId());
+                msg.number(item.getCount());
+                owner.tell(msg.build());
+                msg = MessageShown.builder(MessageKey.YOU_HAVE_PURCHASED_S3_S2_S_FROM_C1);
+                msg.text(owner.getName());
+                msg.item(newItem.getId());
+                msg.number(item.getCount());
             } else {
-                msg = new SystemMessage(SystemMessageId.C1_PURCHASED_S2);
-                msg.addString(player.getName());
-                msg.addItemName(newItem);
-                owner.sendPacket(msg);
-                msg = new SystemMessage(SystemMessageId.YOU_HAVE_PURCHASED_S2_FROM_C1);
-                msg.addString(owner.getName());
-                msg.addItemName(newItem);
+                msg = MessageShown.builder(MessageKey.C1_PURCHASED_S2);
+                msg.text(player.getName());
+                msg.item(newItem.getId());
+                owner.tell(msg.build());
+                msg = MessageShown.builder(MessageKey.YOU_HAVE_PURCHASED_S2_FROM_C1);
+                msg.text(owner.getName());
+                msg.item(newItem.getId());
             }
 
-            player.sendPacket(msg);
+            player.tell(msg.build());
         }
 
         return ok ? 0 : 2;
@@ -574,7 +575,7 @@ public class TradeList {
             }
 
             if (!playerInventory.hasRoomForAdena(newTotalPrice)) {
-                player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+                player.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
                 break;
             }
 
@@ -628,28 +629,28 @@ public class TradeList {
             totalPrice = newTotalPrice;
 
             // Send messages about the transaction to both players.
-            SystemMessage msg;
+            MessageShownBuilder msg;
             if (newItem.isStackable()) {
-                msg = new SystemMessage(SystemMessageId.YOU_HAVE_PURCHASED_S3_S2_S_FROM_C1);
-                msg.addString(player.getName());
-                msg.addItemName(newItem);
-                msg.addLong(item.getCount());
-                owner.sendPacket(msg);
-                msg = new SystemMessage(SystemMessageId.C1_PURCHASED_S3_S2_S);
-                msg.addString(owner.getName());
-                msg.addItemName(newItem);
-                msg.addLong(item.getCount());
+                msg = MessageShown.builder(MessageKey.YOU_HAVE_PURCHASED_S3_S2_S_FROM_C1);
+                msg.text(player.getName());
+                msg.item(newItem.getId());
+                msg.number(item.getCount());
+                owner.tell(msg.build());
+                msg = MessageShown.builder(MessageKey.C1_PURCHASED_S3_S2_S);
+                msg.text(owner.getName());
+                msg.item(newItem.getId());
+                msg.number(item.getCount());
             } else {
-                msg = new SystemMessage(SystemMessageId.YOU_HAVE_PURCHASED_S2_FROM_C1);
-                msg.addString(player.getName());
-                msg.addItemName(newItem);
-                owner.sendPacket(msg);
-                msg = new SystemMessage(SystemMessageId.C1_PURCHASED_S2);
-                msg.addString(owner.getName());
-                msg.addItemName(newItem);
+                msg = MessageShown.builder(MessageKey.YOU_HAVE_PURCHASED_S2_FROM_C1);
+                msg.text(player.getName());
+                msg.item(newItem.getId());
+                owner.tell(msg.build());
+                msg = MessageShown.builder(MessageKey.C1_PURCHASED_S2);
+                msg.text(owner.getName());
+                msg.item(newItem.getId());
             }
 
-            player.sendPacket(msg);
+            player.tell(msg.build());
         }
 
         if (totalPrice > 0) {

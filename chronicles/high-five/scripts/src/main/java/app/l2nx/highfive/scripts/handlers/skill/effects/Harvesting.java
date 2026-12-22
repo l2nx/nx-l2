@@ -28,8 +28,9 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -59,7 +60,7 @@ public class Harvesting extends AbstractEffect {
         final Player player = effector.asPlayer();
         final Monster monster = effected.asMonster();
         if (player.getObjectId() != monster.getSeederId()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_HARVEST);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_HARVEST);
         } else if (monster.isSeeded()) {
             if (calcSuccess(player, monster)) {
                 final ItemHolder item = monster.takeHarvest();
@@ -69,39 +70,39 @@ public class Harvesting extends AbstractEffect {
                             .addItem(ItemProcessType.REWARD, item.getId(), item.getCount(), player, monster);
 
                     // Send system msg
-                    SystemMessage sm = null;
+                    MessageShownBuilder sm = null;
                     if (item.getCount() == 1) {
-                        sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S1);
-                        sm.addItemName(item.getId());
+                        sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S1);
+                        sm.item(item.getId());
                     } else {
-                        sm = new SystemMessage(SystemMessageId.YOU_HAVE_OBTAINED_S2_S1);
-                        sm.addItemName(item.getId());
-                        sm.addLong(item.getCount());
+                        sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S2_S1);
+                        sm.item(item.getId());
+                        sm.number(item.getCount());
                     }
 
-                    player.sendPacket(sm);
+                    player.tell(sm.build());
 
                     // Send msg to party.
                     if (player.isInParty()) {
                         if (item.getCount() == 1) {
-                            sm = new SystemMessage(SystemMessageId.C1_HARVESTED_S2);
-                            sm.addString(player.getName());
-                            sm.addItemName(item.getId());
+                            sm = MessageShown.builder(MessageKey.C1_HARVESTED_S2);
+                            sm.text(player.getName());
+                            sm.item(item.getId());
                         } else {
-                            sm = new SystemMessage(SystemMessageId.C1_HARVESTED_S3_S2_S);
-                            sm.addString(player.getName());
-                            sm.addLong(item.getCount());
-                            sm.addItemName(item.getId());
+                            sm = MessageShown.builder(MessageKey.C1_HARVESTED_S3_S2_S);
+                            sm.text(player.getName());
+                            sm.number(item.getCount());
+                            sm.item(item.getId());
                         }
 
-                        player.getParty().broadcastToPartyMembers(player, sm);
+                        player.getParty().broadcastToPartyMembers(player, sm.build());
                     }
                 }
             } else {
-                player.sendPacket(SystemMessageId.THE_HARVEST_HAS_FAILED);
+                player.tell(MessageKey.THE_HARVEST_HAS_FAILED);
             }
         } else {
-            player.sendPacket(SystemMessageId.THE_HARVEST_FAILED_BECAUSE_THE_SEED_WAS_NOT_SOWN);
+            player.tell(MessageKey.THE_HARVEST_FAILED_BECAUSE_THE_SEED_WAS_NOT_SOWN);
         }
     }
 

@@ -22,8 +22,9 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.CommandChannel;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * format: (ch) d
@@ -42,7 +43,7 @@ public class RequestExAcceptJoinMPCC extends ClientPacket {
         final Player player = getPlayer();
         if (player != null) {
             final Player requestor = player.getActiveRequester(RequestKind.COMMAND_CHANNEL);
-            SystemMessage sm;
+            MessageShownBuilder sm;
             if (requestor == null) {
                 return;
             }
@@ -51,15 +52,15 @@ public class RequestExAcceptJoinMPCC extends ClientPacket {
                 boolean newCc = false;
                 if (!requestor.getParty().isInCommandChannel()) {
                     new CommandChannel(requestor); // Create new CC
-                    sm = new SystemMessage(SystemMessageId.THE_COMMAND_CHANNEL_HAS_BEEN_FORMED);
-                    requestor.sendPacket(sm);
+                    sm = MessageShown.builder(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_FORMED);
+                    requestor.tell(sm.build());
                     newCc = true;
                 }
 
                 requestor.getParty().getCommandChannel().addParty(player.getParty());
                 if (!newCc) {
-                    sm = new SystemMessage(SystemMessageId.YOU_HAVE_JOINED_THE_COMMAND_CHANNEL);
-                    player.sendPacket(sm);
+                    sm = MessageShown.builder(MessageKey.YOU_HAVE_JOINED_THE_COMMAND_CHANNEL);
+                    player.tell(sm.build());
                 }
             } else {
                 requestor.sendMessage("The player declined to join your Command Channel.");

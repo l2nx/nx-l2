@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
@@ -33,8 +34,7 @@ import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import java.util.function.Consumer;
@@ -64,21 +64,21 @@ public class OfflinePlay implements IVoicedCommandHandler {
             if (OfflinePlayConfig.OFFLINE_PLAY_PREMIUM && !player.hasPremiumStatus()) {
                 player.sendPacket(new ExShowScreenMessage("This command is only available to premium players.", 5000));
                 player.sendMessage("This command is only available to premium players.");
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if (!player.isAutoPlaying()) {
                 player.sendPacket(new ExShowScreenMessage("You need to enable auto play before exiting.", 5000));
                 player.sendMessage("You need to enable auto play before exiting.");
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if (player.isInVehicle() || player.isInsideZone(ZoneId.PEACE)) {
                 player.sendPacket(new ExShowScreenMessage("You may not log out from this location.", 5000));
-                player.sendPacket(SystemMessageId.YOU_MAY_NOT_LOG_OUT_FROM_THIS_LOCATION);
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(MessageKey.YOU_MAY_NOT_LOG_OUT_FROM_THIS_LOCATION);
+                player.tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
@@ -86,7 +86,7 @@ public class OfflinePlay implements IVoicedCommandHandler {
                 player.sendPacket(
                         new ExShowScreenMessage("Cannot use this command while registered on an event.", 5000));
                 player.sendMessage("Cannot use this command while registered on an event.");
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return false;
             }
 

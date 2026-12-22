@@ -44,7 +44,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
 import app.l2nx.highfive.util.LocationUtil;
@@ -588,9 +588,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                 }
 
                 if (player.getWeightPenalty() >= 3) {
-                    mem.sendPacket(
-                            SystemMessageId
-                                    .UNABLE_TO_PROCESS_THIS_REQUEST_UNTIL_YOUR_INVENTORY_S_WEIGHT_AND_SLOT_COUNT_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY);
+                    mem.tell(MessageKey.INVENTORY_NEARLY_FULL);
                     return;
                 }
             }

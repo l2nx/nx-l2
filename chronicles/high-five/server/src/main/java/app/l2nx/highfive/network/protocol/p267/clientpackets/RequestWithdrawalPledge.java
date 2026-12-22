@@ -26,9 +26,10 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -46,17 +47,17 @@ public class RequestWithdrawalPledge extends ClientPacket {
         }
 
         if (player.getClan() == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
+            player.tell(MessageKey.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
             return;
         }
 
         if (player.isClanLeader()) {
-            player.sendPacket(SystemMessageId.A_CLAN_LEADER_CANNOT_WITHDRAW_FROM_THEIR_OWN_CLAN);
+            player.tell(MessageKey.A_CLAN_LEADER_CANNOT_WITHDRAW_FROM_THEIR_OWN_CLAN);
             return;
         }
 
         if (player.isInCombat()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_LEAVE_A_CLAN_WHILE_ENGAGED_IN_COMBAT);
+            player.tell(MessageKey.YOU_CANNOT_LEAVE_A_CLAN_WHILE_ENGAGED_IN_COMBAT);
             return;
         }
 
@@ -65,16 +66,16 @@ public class RequestWithdrawalPledge extends ClientPacket {
                 player.getObjectId(),
                 ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_JOIN_DAYS));
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_WITHDRAWN_FROM_THE_CLAN);
-        sm.addString(player.getName());
-        clan.broadcastToOnlineMembers(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_WITHDRAWN_FROM_THE_CLAN);
+        sm.text(player.getName());
+        clan.broadcastToOnlineMembers(sm.build());
 
         // Remove the Player From the Member list.
         clan.broadcastToOnlineMembers(new PledgeShowMemberListDelete(player.getName()));
-        player.sendPacket(SystemMessageId.YOU_HAVE_WITHDRAWN_FROM_THE_CLAN);
+        player.tell(MessageKey.YOU_HAVE_WITHDRAWN_FROM_THE_CLAN);
         if (player.getClanJoinExpiryTime() > ClockBridge.wallMillis()) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .AFTER_LEAVING_OR_HAVING_BEEN_DISMISSED_FROM_A_CLAN_YOU_MUST_WAIT_AT_LEAST_A_DAY_BEFORE_JOINING_ANOTHER_CLAN);
         }
     }

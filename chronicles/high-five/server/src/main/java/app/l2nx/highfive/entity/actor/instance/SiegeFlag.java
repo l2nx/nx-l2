@@ -38,8 +38,8 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -179,7 +179,7 @@ public class SiegeFlag extends Npc {
                         || ((getConquerableHall() != null)
                                 && getConquerableHall().isInSiege()))
                 && (clan != null)) {
-            clan.broadcastToOnlineMembers(new SystemMessage(SystemMessageId.YOUR_BASE_IS_BEING_ATTACKED));
+            clan.broadcastToOnlineMembers(MessageShown.of(MessageKey.YOUR_BASE_IS_BEING_ATTACKED));
             setCanTalk(false);
             WorldPartition.loop().schedule(new ScheduleTalkTask(), 20000, TimeUnit.MILLISECONDS);
         }

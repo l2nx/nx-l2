@@ -31,11 +31,12 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -69,22 +70,22 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
 
         if (player.getPlayerClass().level() < 3) // requires to have 3rd class quest completed
         {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_IN_THIS_CLASS_YOU_CAN_USE_CORRESPONDING_FUNCTION_WHEN_COMPLETING_THE_THIRD_CLASS_CHANGE);
             return;
         }
 
         if (player.getLevel() < 76) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_ON_THIS_LEVEL_YOU_CAN_USE_THE_CORRESPONDING_FUNCTION_ON_LEVELS_HIGHER_THAN_76LV);
             return;
         }
 
         if (!player.isAllowedToEnchantSkills()) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_IN_THIS_CLASS_YOU_CAN_USE_THE_SKILL_ENHANCING_FUNCTION_UNDER_OFF_BATTLE_STATUS_AND_CANNOT_USE_THE_FUNCTION_WHILE_TRANSFORMING_BATTLING_AND_ON_BOARD);
             return;
         }
@@ -123,13 +124,12 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
 
             // does not have spellbook
             if (PlayerConfig.ES_SP_BOOK_NEEDED && (spb == null)) {
-                player.sendPacket(
-                        SystemMessageId.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_SKILL_ROUTE_CHANGE);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_SKILL_ROUTE_CHANGE);
                 return;
             }
 
             if (player.getInventory().getAdena() < requireditems) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
                 return;
             }
 
@@ -141,7 +141,7 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
 
             check &= player.destroyItemByItemId(null, Inventory.ADENA_ID, requireditems, player, true);
             if (!check) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
                 return;
             }
 
@@ -171,17 +171,17 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
 
             player.updateUserInfo();
             if (levelPenalty == 0) {
-                final SystemMessage sm = new SystemMessage(
-                        SystemMessageId.ENCHANT_SKILL_ROUTE_CHANGE_WAS_SUCCESSFUL_LV_OF_ENCHANT_SKILL_S1_WILL_REMAIN);
-                sm.addSkillName(skillId);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(
+                        MessageKey.ENCHANT_SKILL_ROUTE_CHANGE_WAS_SUCCESSFUL_LV_OF_ENCHANT_SKILL_S1_WILL_REMAIN);
+                sm.skill(skillId, 1);
+                player.tell(sm.build());
             } else {
-                final SystemMessage sm = new SystemMessage(
-                        SystemMessageId
+                final MessageShownBuilder sm = MessageShown.builder(
+                        MessageKey
                                 .ENCHANT_SKILL_ROUTE_CHANGE_WAS_SUCCESSFUL_LV_OF_ENCHANT_SKILL_S1_HAS_BEEN_DECREASED_BY_S2);
-                sm.addSkillName(skillId);
-                sm.addInt(levelPenalty);
-                player.sendPacket(sm);
+                sm.skill(skillId, 1);
+                sm.number(levelPenalty);
+                player.tell(sm.build());
             }
 
             player.sendSkillList();
@@ -190,7 +190,7 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
             player.sendPacket(new ExEnchantSkillInfoDetail(3, skillId, afterEnchantSkillLevel, player));
             player.updateShortcuts(skillId, afterEnchantSkillLevel);
         } else {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_ENCHANT_THAT_SKILL);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_ENCHANT_THAT_SKILL);
         }
     }
 }

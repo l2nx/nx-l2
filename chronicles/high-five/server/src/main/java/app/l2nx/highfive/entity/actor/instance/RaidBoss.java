@@ -35,8 +35,9 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
@@ -82,11 +83,11 @@ public class RaidBoss extends Monster {
         }
 
         if ((killer != null) && killer.isPlayable()) {
-            final SystemMessage msg = new SystemMessage(SystemMessageId.CONGRATULATIONS_YOUR_RAID_WAS_SUCCESSFUL);
+            final MessageShownBuilder msg = MessageShown.builder(MessageKey.CONGRATULATIONS_YOUR_RAID_WAS_SUCCESSFUL);
             final Player player = killer.controller();
             final Party party = player.getParty();
             if (party != null) {
-                party.broadcastPacket(msg);
+                party.tell(msg.build());
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player member : members) {
@@ -101,7 +102,7 @@ public class RaidBoss extends Monster {
                     }
                 }
             } else {
-                player.sendPacket(msg);
+                player.tell(msg.build());
                 RaidBossPointsManager.getInstance()
                         .addPoints(
                                 player,

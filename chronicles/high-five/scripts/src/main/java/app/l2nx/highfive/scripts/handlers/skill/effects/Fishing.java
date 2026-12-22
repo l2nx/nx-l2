@@ -45,7 +45,7 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -86,38 +86,36 @@ public class Fishing extends AbstractEffect {
 
         if (Angling.isFishing(player)) {
             Angling.giveUp(player);
-            player.sendPacket(SystemMessageId.YOUR_ATTEMPT_AT_FISHING_HAS_BEEN_CANCELLED);
+            player.tell(MessageKey.YOUR_ATTEMPT_AT_FISHING_HAS_BEEN_CANCELLED);
             return;
         }
 
         // check for equipped fishing rod
         final Weapon equipedWeapon = player.getActiveWeaponItem();
         if (((equipedWeapon == null) || (equipedWeapon.getItemType() != WeaponType.FISHINGROD))) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_A_FISHING_POLE_EQUIPPED);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_A_FISHING_POLE_EQUIPPED);
             return;
         }
 
         // check for equipped lure
         final Item equipedLeftHand = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND);
         if ((equipedLeftHand == null) || (equipedLeftHand.getItemType() != EtcItemType.LURE)) {
-            player.sendPacket(SystemMessageId.YOU_MUST_PUT_BAIT_ON_YOUR_HOOK_BEFORE_YOU_CAN_FISH);
+            player.tell(MessageKey.YOU_MUST_PUT_BAIT_ON_YOUR_HOOK_BEFORE_YOU_CAN_FISH);
             return;
         }
 
         if (player.isInBoat()) {
-            player.sendPacket(
-                    SystemMessageId.YOU_CANNOT_FISH_WHILE_RIDING_AS_A_PASSENGER_OF_A_BOAT_IT_S_AGAINST_THE_RULES);
+            player.tell(MessageKey.YOU_CANNOT_FISH_WHILE_RIDING_AS_A_PASSENGER_OF_A_BOAT_IT_S_AGAINST_THE_RULES);
             return;
         }
 
         if (player.isCrafting() || PrivateStores.isOpen(player)) {
-            player.sendPacket(
-                    SystemMessageId.YOU_CANNOT_FISH_WHILE_USING_A_RECIPE_BOOK_PRIVATE_MANUFACTURE_OR_PRIVATE_STORE);
+            player.tell(MessageKey.YOU_CANNOT_FISH_WHILE_USING_A_RECIPE_BOOK_PRIVATE_MANUFACTURE_OR_PRIVATE_STORE);
             return;
         }
 
         if (player.isInsideZone(ZoneId.WATER)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_FISH_WHILE_UNDER_WATER);
+            player.tell(MessageKey.YOU_CANNOT_FISH_WHILE_UNDER_WATER);
             return;
         }
 
@@ -173,13 +171,13 @@ public class Fishing extends AbstractEffect {
             }
 
             if (baitZ == Integer.MIN_VALUE) {
-                player.sendPacket(SystemMessageId.YOU_CAN_T_FISH_HERE);
+                player.tell(MessageKey.YOU_CAN_T_FISH_HERE);
                 return;
             }
         }
 
         if (!player.destroyItem(ItemProcessType.NONE, equipedLeftHand, 1, null, false)) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_BAIT);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_BAIT);
             return;
         }
 

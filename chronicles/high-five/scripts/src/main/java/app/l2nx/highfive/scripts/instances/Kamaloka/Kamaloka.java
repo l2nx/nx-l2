@@ -39,8 +39,9 @@ import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -599,19 +600,19 @@ public class Kamaloka extends InstanceScript {
 
         // player must be in party
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         // ...and be party leader
         if (party.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
         // party must not exceed max size for selected instance
         if (party.getMemberCount() > MAX_PARTY_SIZE[index]) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
 
@@ -628,20 +629,19 @@ public class Kamaloka extends InstanceScript {
             for (Player partyMember : members) {
                 // player level must be in range
                 if (Math.abs(partyMember.getLevel() - level) > MAX_LEVEL_DIFFERENCE) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.addPcName(partyMember);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    player.tell(sm.build());
                     return false;
                 }
 
                 // player must be near party leader
                 if (!partyMember.isInsideRadius3D(player, 1000)) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.addPcName(partyMember);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    player.tell(sm.build());
                     return false;
                 }
 
@@ -657,9 +657,9 @@ public class Kamaloka extends InstanceScript {
 
                         // if found instance still can't be reentered - exit
                         if (ClockBridge.wallMillis() < entry.getValue()) {
-                            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
-                            sm.addPcName(partyMember);
-                            player.sendPacket(sm);
+                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
+                            sm.player(partyMember.getAppearance().getVisibleName());
+                            player.tell(sm.build());
                             return false;
                         }
                     }
@@ -716,18 +716,16 @@ public class Kamaloka extends InstanceScript {
         if (world != null) {
             // but not in kamaloka
             if (!(world instanceof KamaWorld) || (world.getTemplateId() != templateId)) {
-                player.sendPacket(
-                        SystemMessageId
-                                .YOU_HAVE_ENTERED_ANOTHER_INSTANCE_ZONE_THEREFORE_YOU_CANNOT_ENTER_CORRESPONDING_DUNGEON);
+                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
                 return;
             }
 
             // check for level difference again on reenter
             if (Math.abs(player.getLevel() - LEVEL[((KamaWorld) world).getIndex()]) > MAX_LEVEL_DIFFERENCE) {
-                final SystemMessage sm =
-                        new SystemMessage(SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                sm.addPcName(player);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                sm.player(player.getAppearance().getVisibleName());
+                player.tell(sm.build());
                 return;
             }
 
@@ -796,10 +794,8 @@ public class Kamaloka extends InstanceScript {
 
             reenter.set(Calendar.HOUR_OF_DAY, RESET_HOUR);
 
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId
-                            .INSTANT_ZONE_S1_S_ENTRY_HAS_BEEN_RESTRICTED_YOU_CAN_CHECK_THE_NEXT_POSSIBLE_ENTRY_TIME_BY_USING_THE_COMMAND_INSTANCEZONE);
-            sm.addInstanceName(world.getTemplateId());
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
+            sm.instance(world.getTemplateId());
 
             // set instance reenter time for all allowed players
             for (Player plr : world.getAllowed()) {
@@ -807,7 +803,7 @@ public class Kamaloka extends InstanceScript {
                     InstanceManager.getInstance()
                             .setInstanceTime(plr, world.getTemplateId(), reenter.getTimeInMillis());
                     if (plr.isOnline()) {
-                        plr.sendPacket(sm);
+                        plr.tell(sm.build());
                     }
                 }
             }

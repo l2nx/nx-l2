@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ListPartyWating;
 import app.l2nx.highfive.party.PartyMatchingRooms;
@@ -61,7 +61,7 @@ public class RequestOustFromPartyRoom extends ClientPacket {
         if (player.isInParty()
                 && member.isInParty()
                 && (player.getParty().getLeaderObjectId() == member.getParty().getLeaderObjectId())) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DISMISS_A_PARTY_MEMBER_BY_FORCE);
+            player.tell(MessageKey.YOU_CANNOT_DISMISS_A_PARTY_MEMBER_BY_FORCE);
         } else {
             // Remove member from party room
             room.deleteMember(member);
@@ -80,7 +80,7 @@ public class RequestOustFromPartyRoom extends ClientPacket {
 
             // Clean player's LFP title
             member.broadcastUserInfo();
-            member.sendPacket(SystemMessageId.YOU_HAVE_BEEN_OUSTED_FROM_THE_PARTY_ROOM);
+            member.tell(MessageKey.YOU_HAVE_BEEN_OUSTED_FROM_THE_PARTY_ROOM);
         }
     }
 }

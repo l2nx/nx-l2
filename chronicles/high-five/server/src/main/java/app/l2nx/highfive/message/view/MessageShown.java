@@ -7,6 +7,7 @@ package app.l2nx.highfive.message.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.replication.CrowdEvent;
 import java.util.List;
 import lombok.Builder;

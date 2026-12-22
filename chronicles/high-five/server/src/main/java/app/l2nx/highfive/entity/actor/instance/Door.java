@@ -48,8 +48,8 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -494,7 +494,7 @@ public class Door extends Creature {
         final boolean isHall =
                 ((clanHall != null) && clanHall.isSiegableHall() && ((SiegableHall) clanHall).isInSiege());
         if (isFort || isCastle || isHall) {
-            broadcastPacket(new SystemMessage(SystemMessageId.THE_CASTLE_GATE_HAS_BEEN_DESTROYED));
+            Replication.emit(this, MessageShown.of(MessageKey.THE_CASTLE_GATE_HAS_BEEN_DESTROYED));
         }
 
         return true;

@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.TerritoryManagers;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -33,7 +34,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 
 /**
  * @author Zoey76
@@ -176,7 +176,7 @@ public class TerritoryManagers extends Script {
                 html.replace("%territoryId%", String.valueOf(territoryId));
                 html.replace("%objectId%", String.valueOf(npc.getObjectId()));
                 player.showHtml(html);
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 break;
             }
             case "ReceiveRewards": {
@@ -205,7 +205,7 @@ public class TerritoryManagers extends Script {
 
                 html.replace("%objectId%", String.valueOf(npc.getObjectId()));
                 player.showHtml(html);
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 break;
             }
             default: {

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.user;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
@@ -30,8 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -46,7 +46,7 @@ public class Unstuck implements IUserCommandHandler {
     @Override
     public boolean onCommand(int id, Player player) {
         if (player.isRegisteredOnEvent()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return false;
         } else if (player.isJailed()) {
             player.sendMessage("You cannot use this function while you are jailed.");
@@ -60,7 +60,7 @@ public class Unstuck implements IUserCommandHandler {
 
         final int unstuckTimer = (player.getAccessLevel().isGm() ? 1000 : PlayerConfig.UNSTUCK_INTERVAL * 1000);
         if (player.isInOlympiadMode()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_USE_THAT_SKILL_IN_A_GRAND_OLYMPIAD_MATCH);
+            player.tell(MessageKey.YOU_CANNOT_USE_THAT_SKILL_IN_A_GRAND_OLYMPIAD_MATCH);
             return false;
         }
 
@@ -86,8 +86,7 @@ public class Unstuck implements IUserCommandHandler {
             player.sendMessage("You use Escape: 1 second.");
         } else if ((PlayerConfig.UNSTUCK_INTERVAL == 300) && (escape != null)) {
             // If unstuck is default (5min), send retail system message.
-            player.sendPacket(
-                    SystemMessageId.YOU_ARE_STUCK_YOU_WILL_BE_TRANSPORTED_TO_THE_NEAREST_VILLAGE_IN_FIVE_MINUTES);
+            player.tell(MessageKey.YOU_ARE_STUCK_YOU_WILL_BE_TRANSPORTED_TO_THE_NEAREST_VILLAGE_IN_FIVE_MINUTES);
             player.stopMove(null);
             player.abortCast();
             player.doCast(escape);

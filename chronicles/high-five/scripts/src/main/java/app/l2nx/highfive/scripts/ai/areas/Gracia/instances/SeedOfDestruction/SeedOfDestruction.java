@@ -45,10 +45,11 @@ import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
@@ -924,20 +925,19 @@ public class SeedOfDestruction extends Script {
 
         final Party party = player.getParty();
         if (party == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
             return false;
         }
 
         final CommandChannel channel = party.getCommandChannel();
         if (channel == null) {
-            player.sendPacket(
-                    SystemMessageId.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_ARE_NOT_ASSOCIATED_WITH_THE_CURRENT_COMMAND_CHANNEL);
             return false;
         } else if (channel.getLeader() != player) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         } else if ((channel.getMemberCount() < MIN_PLAYERS) || (channel.getMemberCount() > MAX_PLAYERS)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
+            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
 
@@ -945,27 +945,26 @@ public class SeedOfDestruction extends Script {
             channel.collectMembers(members);
             for (Player channelMember : members) {
                 if (channelMember.getLevel() < GraciaSeedsConfig.MIN_TIAT_LEVEL) {
-                    final SystemMessage sm = (new SystemMessage(
-                            SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
-                    sm.addPcName(channelMember);
-                    channel.broadcastPacket(sm);
+                    final MessageShownBuilder sm = (MessageShown.builder(
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
+                    sm.player(channelMember.getAppearance().getVisibleName());
+                    channel.tell(sm.build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, channelMember, true)) {
-                    final SystemMessage sm = (new SystemMessage(
-                            SystemMessageId
-                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED));
-                    sm.addPcName(channelMember);
-                    channel.broadcastPacket(sm);
+                    final MessageShownBuilder sm = (MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED));
+                    sm.player(channelMember.getAppearance().getVisibleName());
+                    channel.tell(sm.build());
                     return false;
                 }
 
                 final Long reentertime = InstanceManager.getInstance().getInstanceTime(channelMember, INSTANCE_ID);
                 if (ClockBridge.wallMillis() < reentertime) {
-                    final SystemMessage sm = (new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET));
-                    sm.addPcName(channelMember);
-                    channel.broadcastPacket(sm);
+                    final MessageShownBuilder sm = (MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET));
+                    sm.player(channelMember.getAppearance().getVisibleName());
+                    channel.tell(sm.build());
                     return false;
                 }
             }
@@ -990,9 +989,7 @@ public class SeedOfDestruction extends Script {
     protected int enterInstance(Player player, teleCoord teleto) {
         final int inst = checkworld(player);
         if (inst == 0) {
-            player.sendPacket(
-                    SystemMessageId
-                            .YOU_HAVE_ENTERED_ANOTHER_INSTANCE_ZONE_THEREFORE_YOU_CANNOT_ENTER_CORRESPONDING_DUNGEON);
+            player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
             return 0;
         }
 
@@ -1241,8 +1238,8 @@ public class SeedOfDestruction extends Script {
             }
         }
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_FEEL_REFRESHED_EVERYTHING_APPEARS_CLEAR);
-        sm.addString(InstanceManager.getInstance().getInstanceIdName(INSTANCE_ID));
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_FEEL_REFRESHED_EVERYTHING_APPEARS_CLEAR);
+        sm.text(InstanceManager.getInstance().getInstanceIdName(INSTANCE_ID));
 
         // set instance reenter time for all allowed players
     }

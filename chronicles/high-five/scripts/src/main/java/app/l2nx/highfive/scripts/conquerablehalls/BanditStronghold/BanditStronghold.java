@@ -53,8 +53,9 @@ import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
@@ -163,8 +164,8 @@ public class BanditStronghold extends ClanHallSiegeEngine {
             } else if ((clan == null) || !player.isClanLeader()) {
                 htmltext = "35437-03.htm";
             } else if (clan.getDissolvingExpiryTime() > ClockBridge.wallMillis()) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .YOUR_CLAN_MAY_NOT_REGISTER_TO_PARTICIPATE_IN_A_SIEGE_WHILE_UNDER_A_GRACE_PERIOD_OF_THE_CLAN_S_DISSOLUTION);
                 return null;
             } else if (getAttackerCount() >= 5) {
@@ -422,9 +423,9 @@ public class BanditStronghold extends ClanHallSiegeEngine {
         }
 
         hall.banishForeigners();
-        final SystemMessage msg = new SystemMessage(SystemMessageId.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
-        msg.addString(ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
-        World.broadcastToAllOnlinePlayers(msg);
+        final MessageShownBuilder msg = MessageShown.builder(MessageKey.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
+        msg.text(ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
+        World.broadcastToAllOnlinePlayers(msg.build());
         hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
 
         scheduleSiegeStart(3600000);
@@ -438,11 +439,10 @@ public class BanditStronghold extends ClanHallSiegeEngine {
             clearAttackers();
             hall.updateNextSiege();
             scheduleNextSiege();
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
-            sm.addString(
-                    ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
-            World.broadcastToAllOnlinePlayers(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
+            sm.text(ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
+            World.broadcastToAllOnlinePlayers(sm.build());
             return;
         }
 

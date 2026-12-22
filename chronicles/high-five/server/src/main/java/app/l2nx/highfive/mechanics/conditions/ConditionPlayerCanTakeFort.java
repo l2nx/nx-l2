@@ -25,8 +25,9 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -51,20 +52,20 @@ public class ConditionPlayerCanTakeFort extends Condition {
         }
 
         final Fort fort = FortManager.getInstance().getFort(player);
-        final SystemMessage sm;
+        final MessageShownBuilder sm;
         if ((fort == null)
                 || (fort.getResidenceId() <= 0)
                 || !fort.getSiege().isInProgress()
                 || (fort.getSiege().getAttackerClan(player.getClan()) == null)) {
-            sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            player.tell(sm.build());
             canTakeFort = false;
         } else if (fort.getFlagPole() != effected) {
-            player.sendPacket(SystemMessageId.INVALID_TARGET);
+            player.tell(MessageKey.INVALID_TARGET);
             canTakeFort = false;
         } else if (!LocationUtil.checkIfInRange(200, player, effected, true)) {
-            player.sendPacket(SystemMessageId.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED);
+            player.tell(MessageKey.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED);
             canTakeFort = false;
         }
 

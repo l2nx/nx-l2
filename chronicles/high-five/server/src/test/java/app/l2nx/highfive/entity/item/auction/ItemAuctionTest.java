@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -17,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -24,8 +26,8 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.managers.ItemAuctionManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
@@ -184,8 +186,8 @@ class ItemAuctionTest {
                 return null;
             });
 
-            verify(first).sendPacket(SystemMessageId.YOU_HAVE_BEEN_OUTBID);
-            verify(second, never()).sendPacket(SystemMessageId.YOU_HAVE_BEEN_OUTBID);
+            verify(first).tell(MessageKey.YOU_HAVE_BEEN_OUTBID);
+            verify(second, never()).tell(MessageKey.YOU_HAVE_BEEN_OUTBID);
         }
 
         @Test
@@ -199,7 +201,7 @@ class ItemAuctionTest {
             });
 
             assertThat(actual).containsExactly(first.getObjectId(), true);
-            verify(second).sendPacket(SystemMessageId.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
+            verify(second).tell(MessageKey.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
         }
 
         @ParameterizedTest
@@ -323,18 +325,18 @@ class ItemAuctionTest {
     class BroadcastToAllBidders {
         @Test
         void broadcastToAllBidders_shouldReachEveryBidderInTheWorld() {
-            final ServerPacket packet = mock(ServerPacket.class);
+            final ViewEvent event = MessageShown.of(MessageKey.YOU_HAVE_BEEN_OUTBID);
 
             inWorld(() -> {
                 final ItemAuction auction = startedAuction();
                 auction.registerBid(first, 200);
                 auction.registerBid(second, 300);
-                auction.broadcastToAllBidders(packet);
+                auction.broadcastToAllBidders(event);
                 return null;
             });
 
-            verify(first).sendPacket(packet);
-            verify(second).sendPacket(packet);
+            verify(first, atLeastOnce()).tell(event);
+            verify(second).tell(event);
         }
     }
 

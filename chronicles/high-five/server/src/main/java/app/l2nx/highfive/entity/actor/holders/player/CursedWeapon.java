@@ -42,11 +42,12 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
@@ -282,9 +283,9 @@ public class CursedWeapon {
 
         CursedWeaponsManager.getInstance().joinMove();
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
-        sm.addItemName(itemId);
-        CursedWeaponsManager.announce(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+        sm.item(itemId);
+        CursedWeaponsManager.announce(sm.build());
 
         reset();
     }
@@ -353,17 +354,17 @@ public class CursedWeapon {
         }
 
         dropped = true;
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S2_WAS_DROPPED_IN_THE_S1_REGION);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_WAS_DROPPED_IN_THE_S1_REGION);
         if (player != null) {
-            sm.addZoneName(player.getX(), player.getY(), player.getZ());
+            sm.place(player.getX(), player.getY(), player.getZ());
         } else if (this.player != null) {
-            sm.addZoneName(this.player.getX(), this.player.getY(), this.player.getZ());
+            sm.place(this.player.getX(), this.player.getY(), this.player.getZ());
         } else {
-            sm.addZoneName(killer.getX(), killer.getY(), killer.getZ());
+            sm.place(killer.getX(), killer.getY(), killer.getZ());
         }
 
-        sm.addItemName(itemId);
-        CursedWeaponsManager.announce(sm);
+        sm.item(itemId);
+        CursedWeaponsManager.announce(sm.build());
     }
 
     public void cursedOnLogin() {
@@ -371,17 +372,17 @@ public class CursedWeapon {
         doTransform();
         giveSkill();
 
-        final SystemMessage msg = new SystemMessage(SystemMessageId.S2_S_OWNER_HAS_LOGGED_INTO_THE_S1_REGION);
-        msg.addZoneName(player.getX(), player.getY(), player.getZ());
-        msg.addItemName(player.getCursedWeaponEquippedId());
-        CursedWeaponsManager.announce(msg);
+        final MessageShownBuilder msg = MessageShown.builder(MessageKey.S2_S_OWNER_HAS_LOGGED_INTO_THE_S1_REGION);
+        msg.place(player.getX(), player.getY(), player.getZ());
+        msg.item(player.getCursedWeaponEquippedId());
+        CursedWeaponsManager.announce(msg.build());
 
         final CursedWeapon cw = CursedWeaponsManager.getInstance().getCursedWeapon(player.getCursedWeaponEquippedId());
-        final SystemMessage msg2 = new SystemMessage(SystemMessageId.S1_HAS_S2_MINUTE_S_OF_USAGE_TIME_REMAINING);
+        final MessageShownBuilder msg2 = MessageShown.builder(MessageKey.S1_HAS_S2_MINUTE_S_OF_USAGE_TIME_REMAINING);
         final int timeLeft = (int) (cw.getTimeLeft() / 60000);
-        msg2.addItemName(player.getCursedWeaponEquippedId());
-        msg2.addInt(timeLeft);
-        player.sendPacket(msg2);
+        msg2.item(player.getCursedWeaponEquippedId());
+        msg2.number(timeLeft);
+        player.tell(msg2.build());
     }
 
     /** Rebinds the passive skill; call it when the owner switches subclass. */
@@ -463,7 +464,7 @@ public class CursedWeapon {
         WorldPartition.assertOwner();
         if (player.isMounted() && !player.dismount()) {
             // TODO: replace with the official system message when it is verified
-            player.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S1);
+            player.tell(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
             player.dropItem(ItemProcessType.DROP, item, null, true);
             return;
         }
@@ -489,9 +490,9 @@ public class CursedWeapon {
 
         this.item = item;
         this.player.getInventory().equipItem(this.item);
-        SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EQUIPPED_YOUR_S1);
-        sm.addItemName(this.item);
-        this.player.sendPacket(sm);
+        MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_EQUIPPED_YOUR_S1);
+        sm.item(this.item.getId());
+        this.player.tell(sm.build());
 
         this.player.setCurrentHpMp(this.player.getMaxHp(), this.player.getMaxMp());
         this.player.setCurrentCp(this.player.getMaxCp());
@@ -506,10 +507,10 @@ public class CursedWeapon {
                         300,
                         TimeUnit.MILLISECONDS);
 
-        sm = new SystemMessage(SystemMessageId.THE_OWNER_OF_S2_HAS_APPEARED_IN_THE_S1_REGION);
-        sm.addZoneName(this.player.getX(), this.player.getY(), this.player.getZ());
-        sm.addItemName(this.item);
-        CursedWeaponsManager.announce(sm);
+        sm = MessageShown.builder(MessageKey.THE_OWNER_OF_S2_HAS_APPEARED_IN_THE_S1_REGION);
+        sm.place(this.player.getX(), this.player.getY(), this.player.getZ());
+        sm.item(this.item.getId());
+        CursedWeaponsManager.announce(sm.build());
     }
 
     /** The row follows the weapon: inside a move it commits with the weapon's holder. */

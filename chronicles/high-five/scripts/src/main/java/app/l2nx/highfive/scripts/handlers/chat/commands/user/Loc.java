@@ -28,13 +28,24 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.zone.type.RespawnZone;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.DatapackMessages;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * Loc user command.
  */
 public class Loc implements IUserCommandHandler {
+    private static final Set<MessageKey> WITHOUT_COORDINATES = Collections.unmodifiableSet(EnumSet.of(
+            MessageKey.CURRENT_LOCATION_INSIDE_KAMALOKA,
+            MessageKey.CURRENT_LOCATION_INSIDE_NIA_KAMALOKA,
+            MessageKey.CURRENT_LOCATION_INSIDE_RIM_KAMALOKA,
+            MessageKey.CURRENT_LOCATION_INSIDE_THE_CHAMBER_OF_DELUSION));
+
     private static final int[] COMMAND_IDS = {0};
 
     @Override
@@ -48,20 +59,21 @@ public class Loc implements IUserCommandHandler {
             region = MapRegionData.getInstance().getMapRegionLocId(player);
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (region > 0) {
-            sm = new SystemMessage(region);
-            if (sm.getSystemMessageId().getParamCount() == 3) {
-                sm.addInt(player.getX());
-                sm.addInt(player.getY());
-                sm.addInt(player.getZ());
+            final MessageKey key = DatapackMessages.key(region);
+            sm = MessageShown.builder(key);
+            if (!WITHOUT_COORDINATES.contains(key)) {
+                sm.number(player.getX());
+                sm.number(player.getY());
+                sm.number(player.getZ());
             }
         } else {
-            sm = new SystemMessage(SystemMessageId.CURRENT_LOCATION_S1);
-            sm.addString(player.getX() + ", " + player.getY() + ", " + player.getZ());
+            sm = MessageShown.builder(MessageKey.CURRENT_LOCATION_S1);
+            sm.text(player.getX() + ", " + player.getY() + ", " + player.getZ());
         }
 
-        player.sendPacket(sm);
+        player.tell(sm.build());
         return true;
     }
 

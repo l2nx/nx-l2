@@ -27,6 +27,7 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.StatusIconsShown;
@@ -92,11 +93,12 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Die;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
@@ -112,7 +114,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeStatusChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
@@ -266,11 +267,11 @@ public final class PlayerWorldEntry {
 
             final AuctionableHall clanHall = ClanHallTable.getInstance().getClanHallByOwner(clan);
             if ((clanHall != null) && !clanHall.getPaid()) {
-                final SystemMessage sm = new SystemMessage(
-                        SystemMessageId
+                final MessageShownBuilder sm = MessageShown.builder(
+                        MessageKey
                                 .PAYMENT_FOR_YOUR_CLAN_HALL_HAS_NOT_BEEN_MADE_PLEASE_MAKE_PAYMENT_TO_YOUR_CLAN_WAREHOUSE_BY_S1_TOMORROW);
-                sm.addInt(clanHall.getLease());
-                player.sendPacket(sm);
+                sm.number(clanHall.getLease());
+                player.tell(sm.build());
             }
 
             for (Siege siege : SiegeManager.getInstance().getSieges()) {
@@ -424,16 +425,16 @@ public final class PlayerWorldEntry {
 
         player.sendPacket(new ExStorageMaxCount(player));
         player.sendPacket(new FriendList(player));
-        SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_FRIEND_S1_JUST_LOGGED_IN);
-        sm.addString(player.getName());
+        MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_FRIEND_S1_JUST_LOGGED_IN);
+        sm.text(player.getName());
         for (int id : player.getFriendList()) {
             final WorldObject obj = World.findObject(id);
             if (obj != null) {
-                obj.sendPacket(sm);
+                obj.tell(sm.build());
             }
         }
 
-        player.sendPacket(SystemMessageId.WELCOME_TO_THE_WORLD_OF_LINEAGE_II);
+        player.tell(MessageKey.WELCOME_TO_THE_WORLD_OF_LINEAGE_II);
 
         SevenSigns.getInstance().sendCurrentPeriodMsg(player);
         AnnouncementsTable.getInstance().showAnnouncements(player);
@@ -509,8 +510,8 @@ public final class PlayerWorldEntry {
         }
 
         if (player.getClanJoinExpiryTime() > ClockBridge.wallMillis()) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_HAVE_RECENTLY_BEEN_DISMISSED_FROM_A_CLAN_YOU_ARE_NOT_ALLOWED_TO_JOIN_ANOTHER_CLAN_FOR_24_HOURS);
         }
 
@@ -570,13 +571,13 @@ public final class PlayerWorldEntry {
 
         final int birthday = player.checkBirthDay();
         if (birthday == 0) {
-            player.sendPacket(SystemMessageId.HAPPY_BIRTHDAY_ALEGRIA_HAS_SENT_YOU_A_BIRTHDAY_GIFT);
+            player.tell(MessageKey.HAPPY_BIRTHDAY_ALEGRIA_HAS_SENT_YOU_A_BIRTHDAY_GIFT);
         } else if (birthday != -1) {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .THERE_ARE_S1_DAYS_REMAINING_UNTIL_YOUR_BIRTHDAY_ON_YOUR_BIRTHDAY_YOU_WILL_RECEIVE_A_GIFT_THAT_ALEGRIA_HAS_CAREFULLY_PREPARED);
-            sm.addString(Integer.toString(birthday));
-            player.sendPacket(sm);
+            sm.text(Integer.toString(birthday));
+            player.tell(sm.build());
         }
 
         if (player.hasPremiumItems()) {
@@ -593,7 +594,7 @@ public final class PlayerWorldEntry {
         player.sendPacket(new ValidateLocation(player));
 
         // Unstuck players that had client open when server crashed.
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
 
         if (ServerConfig.HARDWARE_INFO_ENABLED) {
             WorldPartition.loop()
@@ -669,13 +670,13 @@ public final class PlayerWorldEntry {
             if (shadowSense != null) {
                 boolean isNight = GameTimeTaskManager.getInstance().isNight();
                 if (isNight) {
-                    player.sendPacket(
-                            new SystemMessage(SystemMessageId.IT_IS_NOW_MIDNIGHT_AND_THE_EFFECT_OF_S1_CAN_BE_FELT)
-                                    .addSkillName(shadowSense));
+                    player.tell(MessageShown.builder(MessageKey.IT_IS_NOW_MIDNIGHT_AND_THE_EFFECT_OF_S1_CAN_BE_FELT)
+                            .skill(shadowSense.getId(), shadowSense.getLevel())
+                            .build());
                 } else {
-                    player.sendPacket(
-                            new SystemMessage(SystemMessageId.IT_IS_DAWN_AND_THE_EFFECT_OF_S1_WILL_NOW_DISAPPEAR)
-                                    .addSkillName(shadowSense));
+                    player.tell(MessageShown.builder(MessageKey.IT_IS_DAWN_AND_THE_EFFECT_OF_S1_WILL_NOW_DISAPPEAR)
+                            .skill(shadowSense.getId(), shadowSense.getLevel())
+                            .build());
                 }
             }
         }
@@ -708,9 +709,9 @@ public final class PlayerWorldEntry {
         if ((clan != null) && clan.isMember(player.getObjectId())) {
             clan.getClanMember(player.getObjectId()).setPlayer(player);
 
-            final SystemMessage msg = new SystemMessage(SystemMessageId.CLAN_MEMBER_S1_HAS_LOGGED_INTO_GAME);
-            msg.addString(player.getName());
-            clan.broadcastToOtherOnlineMembers(msg, player);
+            final MessageShownBuilder msg = MessageShown.builder(MessageKey.CLAN_MEMBER_S1_HAS_LOGGED_INTO_GAME);
+            msg.text(player.getName());
+            clan.broadcastToOtherOnlineMembers(msg.build(), player);
             clan.broadcastToOtherOnlineMembers(new PledgeShowMemberListUpdate(player), player);
         }
     }
@@ -719,16 +720,16 @@ public final class PlayerWorldEntry {
         if (ClanMemberships.sponsorIdOf(player) != 0) {
             final Player sponsor = World.getPlayer(ClanMemberships.sponsorIdOf(player));
             if (sponsor != null) {
-                final SystemMessage msg = new SystemMessage(SystemMessageId.YOUR_APPRENTICE_S1_HAS_LOGGED_IN);
-                msg.addString(player.getName());
-                sponsor.sendPacket(msg);
+                final MessageShownBuilder msg = MessageShown.builder(MessageKey.YOUR_APPRENTICE_S1_HAS_LOGGED_IN);
+                msg.text(player.getName());
+                sponsor.tell(msg.build());
             }
         } else if (ClanMemberships.apprenticeIdOf(player) != 0) {
             final Player apprentice = World.getPlayer(ClanMemberships.apprenticeIdOf(player));
             if (apprentice != null) {
-                final SystemMessage msg = new SystemMessage(SystemMessageId.YOUR_SPONSOR_C1_HAS_LOGGED_IN);
-                msg.addString(player.getName());
-                apprentice.sendPacket(msg);
+                final MessageShownBuilder msg = MessageShown.builder(MessageKey.YOUR_SPONSOR_C1_HAS_LOGGED_IN);
+                msg.text(player.getName());
+                apprentice.tell(msg.build());
             }
         }
     }

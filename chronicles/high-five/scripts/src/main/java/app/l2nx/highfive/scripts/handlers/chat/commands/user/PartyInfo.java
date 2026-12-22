@@ -22,8 +22,9 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.user;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.handler.IUserCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Party Info user command.
@@ -38,42 +39,42 @@ public class PartyInfo implements IUserCommandHandler {
             return false;
         }
 
-        player.sendPacket(SystemMessageId.PARTY_INFORMATION);
+        player.tell(MessageKey.PARTY_INFORMATION);
         if (player.isInParty()) {
             final Party party = player.getParty();
             switch (party.getDistributionType()) {
                 case FINDERS_KEEPERS: {
-                    player.sendPacket(SystemMessageId.LOOTING_METHOD_FINDERS_KEEPERS);
+                    player.tell(MessageKey.LOOTING_METHOD_FINDERS_KEEPERS);
                     break;
                 }
                 case RANDOM: {
-                    player.sendPacket(SystemMessageId.LOOTING_METHOD_RANDOM);
+                    player.tell(MessageKey.LOOTING_METHOD_RANDOM);
                     break;
                 }
                 case RANDOM_INCLUDING_SPOIL: {
-                    player.sendPacket(SystemMessageId.LOOTING_METHOD_RANDOM_INCLUDING_SPOIL);
+                    player.tell(MessageKey.LOOTING_METHOD_RANDOM_INCLUDING_SPOIL);
                     break;
                 }
                 case BY_TURN: {
-                    player.sendPacket(SystemMessageId.LOOTING_METHOD_BY_TURN);
+                    player.tell(MessageKey.LOOTING_METHOD_BY_TURN);
                     break;
                 }
                 case BY_TURN_INCLUDING_SPOIL: {
-                    player.sendPacket(SystemMessageId.LOOTING_METHOD_BY_TURN_INCLUDING_SPOIL);
+                    player.tell(MessageKey.LOOTING_METHOD_BY_TURN_INCLUDING_SPOIL);
                     break;
                 }
             }
 
             if (!party.isLeader(player)) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.PARTY_LEADER_C1);
-                sm.addPcName(party.getLeader());
-                player.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.PARTY_LEADER_C1);
+                sm.player(party.getLeader().getAppearance().getVisibleName());
+                player.tell(sm.build());
             }
 
             player.sendMessage("Members: " + party.getMemberCount() + "/9"); // TODO: Custom?
         }
 
-        player.sendPacket(SystemMessageId.EMPTY_3);
+        player.tell(MessageKey.EMPTY_3);
         return true;
     }
 

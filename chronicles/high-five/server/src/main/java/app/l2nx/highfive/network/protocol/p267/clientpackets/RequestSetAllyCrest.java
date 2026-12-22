@@ -27,7 +27,7 @@ import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.PacketLimit;
 
 /**
@@ -65,18 +65,18 @@ public class RequestSetAllyCrest extends ClientPacket {
         }
 
         if (length > 192) {
-            player.sendPacket(SystemMessageId.PLEASE_ADJUST_THE_IMAGE_SIZE_TO_8X12);
+            player.tell(MessageKey.PLEASE_ADJUST_THE_IMAGE_SIZE_TO_8X12);
             return;
         }
 
         if (player.getAllyId() == 0) {
-            player.sendPacket(SystemMessageId.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
+            player.tell(MessageKey.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
             return;
         }
 
         final Clan leaderClan = ClanTable.getInstance().getClan(player.getAllyId());
         if ((player.getClanId() != leaderClan.getId()) || !player.isClanLeader()) {
-            player.sendPacket(SystemMessageId.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
+            player.tell(MessageKey.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
             return;
         }
 
@@ -87,7 +87,7 @@ public class RequestSetAllyCrest extends ClientPacket {
         } else {
             CrestTable.getInstance().createCrest(leaderClan, data, CrestType.ALLY, crest -> {
                 leaderClan.changeAllyCrest(crest.getId(), false);
-                player.sendPacket(SystemMessageId.THE_CREST_WAS_SUCCESSFULLY_REGISTERED);
+                player.tell(MessageKey.THE_CREST_WAS_SUCCESSFULLY_REGISTERED);
             });
         }
     }

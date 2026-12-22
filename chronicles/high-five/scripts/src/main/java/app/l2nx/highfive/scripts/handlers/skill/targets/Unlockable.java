@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.actor.instance.Chest;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.Collections;
 import java.util.List;
 
@@ -36,7 +36,7 @@ public class Unlockable implements ITargetTypeHandler {
     @Override
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
         if ((target == null) || (!target.isDoor() && !(target instanceof Chest))) {
-            creature.sendPacket(SystemMessageId.INVALID_TARGET);
+            creature.tell(MessageKey.INVALID_TARGET);
             return Collections.emptyList();
         }
 

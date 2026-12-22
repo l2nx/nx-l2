@@ -28,7 +28,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * This class provides handling for items that should display a map when double clicked.
@@ -37,7 +37,7 @@ public class Disguise implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
@@ -45,7 +45,7 @@ public class Disguise implements IItemHandler {
         final int regId = TerritoryWarManager.getInstance().getRegisteredTerritoryId(player);
         if ((regId > 0) && (regId == (item.getId() - 13596))) {
             if ((player.getClan() != null) && (player.getClan().getCastleId() > 0)) {
-                player.sendPacket(SystemMessageId.A_TERRITORY_OWNING_CLAN_MEMBER_CANNOT_USE_A_DISGUISE_SCROLL);
+                player.tell(MessageKey.A_TERRITORY_OWNING_CLAN_MEMBER_CANNOT_USE_A_DISGUISE_SCROLL);
                 return false;
             }
 
@@ -54,13 +54,12 @@ public class Disguise implements IItemHandler {
             playable.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false);
             return true;
         } else if (regId > 0) {
-            player.sendPacket(
-                    SystemMessageId
-                            .THE_DISGUISE_SCROLL_CANNOT_BE_USED_BECAUSE_IT_IS_MEANT_FOR_USE_IN_A_DIFFERENT_TERRITORY);
+            player.tell(
+                    MessageKey.THE_DISGUISE_SCROLL_CANNOT_BE_USED_BECAUSE_IT_IS_MEANT_FOR_USE_IN_A_DIFFERENT_TERRITORY);
             return false;
         } else {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .THE_TERRITORY_WAR_EXCLUSIVE_DISGUISE_AND_TRANSFORMATION_CAN_BE_USED_20_MINUTES_BEFORE_THE_START_OF_THE_TERRITORY_WAR_TO_10_MINUTES_AFTER_ITS_END);
             return false;
         }

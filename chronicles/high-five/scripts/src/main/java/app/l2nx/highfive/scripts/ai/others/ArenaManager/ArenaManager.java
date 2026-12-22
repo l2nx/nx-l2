@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Arena Manager AI.
@@ -68,7 +68,7 @@ public class ArenaManager extends Script {
                     takeItems(player, Inventory.ADENA_ID, CP_COST);
                     startQuestTimer("CPrecovery_delay", 2000, npc, player);
                 } else {
-                    player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                    player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                 }
                 break;
             }
@@ -84,7 +84,7 @@ public class ArenaManager extends Script {
                     takeItems(player, Inventory.ADENA_ID, HP_COST);
                     startQuestTimer("HPrecovery_delay", 2000, npc, player);
                 } else {
-                    player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                    player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                 }
                 break;
             }
@@ -103,7 +103,7 @@ public class ArenaManager extends Script {
                         npc.doCast(skill.getSkill());
                     }
                 } else {
-                    player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                    player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                 }
                 break;
             }

@@ -45,7 +45,9 @@ import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskModifyPartyLooting;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
@@ -58,7 +60,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowAll
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDeleteAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.replication.Replication;
@@ -306,13 +307,13 @@ public class Party extends AbstractPlayerGroup {
             }
         }
 
-        SystemMessage msg = new SystemMessage(SystemMessageId.YOU_HAVE_JOINED_S1_S_PARTY);
-        msg.addString(getLeader().getName());
-        player.sendPacket(msg);
+        MessageShownBuilder msg = MessageShown.builder(MessageKey.YOU_HAVE_JOINED_S1_S_PARTY);
+        msg.text(getLeader().getName());
+        player.tell(msg.build());
 
-        msg = new SystemMessage(SystemMessageId.C1_HAS_JOINED_THE_PARTY);
-        msg.addString(player.getName());
-        broadcastToPartyMembers(player, msg);
+        msg = MessageShown.builder(MessageKey.C1_HAS_JOINED_THE_PARTY);
+        msg.text(player.getName());
+        broadcastToPartyMembers(player, msg.build());
 
         try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(members)) {
             for (Player member : walk) {
@@ -408,17 +409,17 @@ public class Party extends AbstractPlayerGroup {
                 log.warn("removePartyMember: ", e);
             }
 
-            SystemMessage msg;
+            MessageShownBuilder msg;
             if (type == PartyMessageType.EXPELLED) {
-                player.sendPacket(SystemMessageId.YOU_HAVE_BEEN_EXPELLED_FROM_THE_PARTY);
-                msg = new SystemMessage(SystemMessageId.C1_WAS_EXPELLED_FROM_THE_PARTY);
-                msg.addString(player.getName());
-                broadcastPacket(msg);
+                player.tell(MessageKey.YOU_HAVE_BEEN_EXPELLED_FROM_THE_PARTY);
+                msg = MessageShown.builder(MessageKey.C1_WAS_EXPELLED_FROM_THE_PARTY);
+                msg.text(player.getName());
+                tell(msg.build());
             } else if ((type == PartyMessageType.LEFT) || (type == PartyMessageType.DISCONNECTED)) {
-                player.sendPacket(SystemMessageId.YOU_HAVE_WITHDRAWN_FROM_THE_PARTY);
-                msg = new SystemMessage(SystemMessageId.C1_HAS_LEFT_THE_PARTY);
-                msg.addString(player.getName());
-                broadcastPacket(msg);
+                player.tell(MessageKey.YOU_HAVE_WITHDRAWN_FROM_THE_PARTY);
+                msg = MessageShown.builder(MessageKey.C1_HAS_LEFT_THE_PARTY);
+                msg.text(player.getName());
+                tell(msg.build());
             }
 
             player.sendPacket(PartySmallWindowDeleteAll.STATIC_PACKET);
@@ -439,9 +440,9 @@ public class Party extends AbstractPlayerGroup {
             if (isLeader
                     && (members.size() > 1)
                     && (PlayerConfig.ALT_LEAVE_PARTY_LEADER || (type == PartyMessageType.DISCONNECTED))) {
-                msg = new SystemMessage(SystemMessageId.C1_HAS_BECOME_THE_PARTY_LEADER);
-                msg.addString(getLeader().getName());
-                broadcastPacket(msg);
+                msg = MessageShown.builder(MessageKey.C1_HAS_BECOME_THE_PARTY_LEADER);
+                msg.text(getLeader().getName());
+                tell(msg.build());
                 broadcastToPartyMembersNewLeader();
                 if (!disbanding) {
                     handOverChannelLeadership(player);
@@ -484,7 +485,7 @@ public class Party extends AbstractPlayerGroup {
         WorldPartition.assertOwner();
         disbanding = true;
         ledChannelWhenDisbanding = (commandChannel != null) && members.contains(commandChannel.getLeader());
-        broadcastPacket(new SystemMessage(SystemMessageId.THE_PARTY_HAS_DISPERSED));
+        tell(MessageShown.of(MessageKey.THE_PARTY_HAS_DISPERSED));
         try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(members)) {
             for (Player member : walk) {
                 if (member != null) {
@@ -505,15 +506,15 @@ public class Party extends AbstractPlayerGroup {
         if ((player != null) && !Duels.isInDuel(player)) {
             if (members.contains(player)) {
                 if (isLeader(player)) {
-                    player.sendPacket(SystemMessageId.SLOW_DOWN_YOU_ARE_ALREADY_THE_PARTY_LEADER);
+                    player.tell(MessageKey.SLOW_DOWN_YOU_ARE_ALREADY_THE_PARTY_LEADER);
                 } else {
                     final Player temp = getLeader();
                     final int p1 = members.indexOf(player);
                     members.set(0, player);
                     members.set(p1, temp);
-                    SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_BECOME_THE_PARTY_LEADER);
-                    msg.addString(getLeader().getName());
-                    broadcastPacket(msg);
+                    MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_HAS_BECOME_THE_PARTY_LEADER);
+                    msg.text(getLeader().getName());
+                    tell(msg.build());
                     broadcastToPartyMembersNewLeader();
                     handOverChannelLeadership(temp);
 
@@ -528,8 +529,7 @@ public class Party extends AbstractPlayerGroup {
                     }
                 }
             } else {
-                player.sendPacket(
-                        SystemMessageId.YOU_MAY_ONLY_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_MEMBER_OF_THE_PARTY);
+                player.tell(MessageKey.YOU_MAY_ONLY_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_MEMBER_OF_THE_PARTY);
             }
         }
     }
@@ -542,10 +542,10 @@ public class Party extends AbstractPlayerGroup {
 
         final Player newLeader = getLeader();
         commandChannel.setLeader(newLeader);
-        final SystemMessage msg =
-                new SystemMessage(SystemMessageId.COMMAND_CHANNEL_AUTHORITY_HAS_BEEN_TRANSFERRED_TO_C1);
-        msg.addString(newLeader.getName());
-        commandChannel.broadcastPacket(msg);
+        final MessageShownBuilder msg =
+                MessageShown.builder(MessageKey.COMMAND_CHANNEL_AUTHORITY_HAS_BEEN_TRANSFERRED_TO_C1);
+        msg.text(newLeader.getName());
+        commandChannel.tell(msg.build());
     }
 
     public Player getPlayerByName(String name) {
@@ -571,16 +571,16 @@ public class Party extends AbstractPlayerGroup {
         target.addItem(ItemProcessType.LOOT, item, player, true);
 
         if (item.getCount() > 1) {
-            final SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_OBTAINED_S3_S2);
-            msg.addString(target.getName());
-            msg.addItemName(item);
-            msg.addLong(item.getCount());
-            broadcastToPartyMembers(target, msg);
+            final MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S3_S2);
+            msg.text(target.getName());
+            msg.item(item.getId());
+            msg.number(item.getCount());
+            broadcastToPartyMembers(target, msg.build());
         } else {
-            final SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_OBTAINED_S2);
-            msg.addString(target.getName());
-            msg.addItemName(item);
-            broadcastToPartyMembers(target, msg);
+            final MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S2);
+            msg.text(target.getName());
+            msg.item(item.getId());
+            broadcastToPartyMembers(target, msg.build());
         }
     }
 
@@ -595,20 +595,20 @@ public class Party extends AbstractPlayerGroup {
         looter.addItem(spoil ? ItemProcessType.SWEEP : ItemProcessType.LOOT, itemId, itemCount, target, true);
 
         if (itemCount > 1) {
-            final SystemMessage msg = spoil
-                    ? new SystemMessage(SystemMessageId.C1_HAS_OBTAINED_S3_S2_BY_USING_SWEEPER)
-                    : new SystemMessage(SystemMessageId.C1_HAS_OBTAINED_S3_S2);
-            msg.addString(looter.getName());
-            msg.addItemName(itemId);
-            msg.addLong(itemCount);
-            broadcastToPartyMembers(looter, msg);
+            final MessageShownBuilder msg = spoil
+                    ? MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S3_S2_BY_USING_SWEEPER)
+                    : MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S3_S2);
+            msg.text(looter.getName());
+            msg.item(itemId);
+            msg.number(itemCount);
+            broadcastToPartyMembers(looter, msg.build());
         } else {
-            final SystemMessage msg = spoil
-                    ? new SystemMessage(SystemMessageId.C1_HAS_OBTAINED_S2_BY_USING_SWEEPER)
-                    : new SystemMessage(SystemMessageId.C1_HAS_OBTAINED_S2);
-            msg.addString(looter.getName());
-            msg.addItemName(itemId);
-            broadcastToPartyMembers(looter, msg);
+            final MessageShownBuilder msg = spoil
+                    ? MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S2_BY_USING_SWEEPER)
+                    : MessageShown.builder(MessageKey.C1_HAS_OBTAINED_S2);
+            msg.text(looter.getName());
+            msg.item(itemId);
+            broadcastToPartyMembers(looter, msg.build());
         }
     }
 
@@ -892,9 +892,10 @@ public class Party extends AbstractPlayerGroup {
         final Player leader = getLeader();
         broadcastToPartyMembers(leader, new ExAskModifyPartyLooting(leader.getName(), partyDistributionType));
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.REQUESTING_APPROVAL_FOR_CHANGING_PARTY_LOOT_TO_S1);
-        sm.addSystemString(partyDistributionType.getSysStringId());
-        leader.sendPacket(sm);
+        final MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.REQUESTING_APPROVAL_FOR_CHANGING_PARTY_LOOT_TO_S1);
+        sm.clientString(partyDistributionType.getSysStringId());
+        leader.tell(sm.build());
     }
 
     public void answerLootChangeRequest(Player member, boolean answer) {
@@ -929,12 +930,12 @@ public class Party extends AbstractPlayerGroup {
         if (success) {
             broadcastPacket(new ExSetPartyLooting(1, changeRequestDistributionType));
             distributionType = changeRequestDistributionType;
-            final SystemMessage sm = new SystemMessage(SystemMessageId.PARTY_LOOT_WAS_CHANGED_TO_S1);
-            sm.addSystemString(changeRequestDistributionType.getSysStringId());
-            broadcastPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.PARTY_LOOT_WAS_CHANGED_TO_S1);
+            sm.clientString(changeRequestDistributionType.getSysStringId());
+            tell(sm.build());
         } else {
             broadcastPacket(new ExSetPartyLooting(0, distributionType));
-            broadcastPacket(new SystemMessage(SystemMessageId.PARTY_LOOT_CHANGE_WAS_CANCELLED));
+            tell(MessageShown.of(MessageKey.PARTY_LOOT_CHANGE_WAS_CANCELLED));
         }
 
         changeRequestDistributionType = null;

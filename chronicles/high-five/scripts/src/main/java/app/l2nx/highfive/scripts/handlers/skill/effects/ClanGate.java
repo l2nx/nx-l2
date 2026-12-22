@@ -24,8 +24,8 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -43,8 +43,7 @@ public class ClanGate extends AbstractEffect {
             final Clan clan = effected.asPlayer().getClan();
             if (clan != null) {
                 clan.broadcastToOtherOnlineMembers(
-                        new SystemMessage(SystemMessageId.COURT_MAGICIAN_THE_PORTAL_HAS_BEEN_CREATED),
-                        effected.asPlayer());
+                        MessageShown.of(MessageKey.COURT_MAGICIAN_THE_PORTAL_HAS_BEEN_CREATED), effected.asPlayer());
             }
         }
     }

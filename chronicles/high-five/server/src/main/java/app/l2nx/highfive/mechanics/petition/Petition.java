@@ -26,10 +26,10 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PetitionManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
@@ -115,22 +115,21 @@ public class Petition {
             if (endState == PetitionState.RESPONDER_REJECT) {
                 petitioner.sendMessage("Your petition was rejected. Please try again later.");
             } else {
-                SystemMessage sm = new SystemMessage(SystemMessageId.ENDING_PETITION_CONSULTATION_WITH_C1);
-                sm.addString(petitioner.getName());
-                responder.sendPacket(sm);
+                MessageShownBuilder sm = MessageShown.builder(MessageKey.ENDING_PETITION_CONSULTATION_WITH_C1);
+                sm.text(petitioner.getName());
+                responder.tell(sm.build());
 
                 if (endState == PetitionState.PETITIONER_CANCEL) {
-                    sm = new SystemMessage(SystemMessageId.RECEIPT_NO_S1_PETITION_CANCELLED);
-                    sm.addInt(id);
-                    responder.sendPacket(sm);
+                    sm = MessageShown.builder(MessageKey.RECEIPT_NO_S1_PETITION_CANCELLED);
+                    sm.number(id);
+                    responder.tell(sm.build());
                 }
             }
         }
 
         if ((petitioner != null) && petitioner.isOnline()) {
-            petitioner.sendPacket(
-                    SystemMessageId
-                            .THIS_ENDS_THE_GM_PETITION_CONSULTATION_NPLEASE_GIVE_US_FEEDBACK_ON_THE_PETITION_SERVICE);
+            petitioner.tell(
+                    MessageKey.THIS_ENDS_THE_GM_PETITION_CONSULTATION_NPLEASE_GIVE_US_FEEDBACK_ON_THE_PETITION_SERVICE);
             petitioner.sendPacket(PetitionVotePacket.STATIC_PACKET);
         }
 
@@ -153,20 +152,6 @@ public class Petition {
         WorldPartition.assertOwner();
         if (responderOnline()) {
             responder.tell(event);
-        }
-    }
-
-    public void sendPetitionerPacket(ServerPacket responsePacket) {
-        WorldPartition.assertOwner();
-        if (petitionerOnline()) {
-            petitioner.sendPacket(responsePacket);
-        }
-    }
-
-    public void sendResponderPacket(ServerPacket responsePacket) {
-        WorldPartition.assertOwner();
-        if (responderOnline()) {
-            responder.sendPacket(responsePacket);
         }
     }
 

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.ai;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -34,7 +35,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Die;
@@ -152,7 +152,7 @@ public abstract class AbstractAI {
 
     protected void clientActionFailed() {
         if (actor.isPlayer()) {
-            actor.sendPacket(ActionFailed.STATIC_PACKET);
+            actor.tell(ActionCancelled.INSTANCE);
         }
     }
 

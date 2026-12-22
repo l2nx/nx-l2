@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationCancelResult;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -77,7 +77,7 @@ public class RequestRefineCancel extends ClientPacket {
 
         // Cannot remove augmentation from a not augmented item.
         if (!targetItem.isAugmented()) {
-            player.sendPacket(SystemMessageId.AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM);
+            player.tell(MessageKey.AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM);
             player.sendPacket(new ExVariationCancelResult(0));
             return;
         }
@@ -133,7 +133,7 @@ public class RequestRefineCancel extends ClientPacket {
         // try to reduce the players adena
         if (!player.reduceAdena(ItemProcessType.FEE, price, null, true)) {
             player.sendPacket(new ExVariationCancelResult(0));
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return;
         }
 

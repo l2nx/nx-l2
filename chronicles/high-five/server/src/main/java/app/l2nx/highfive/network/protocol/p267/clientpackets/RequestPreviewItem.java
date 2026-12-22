@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.BuyListData;
@@ -33,8 +34,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShopPreviewInfo;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -64,7 +64,7 @@ public class RequestPreviewItem extends ClientPacket {
         @Override
         public void run() {
             try {
-                player.sendPacket(SystemMessageId.YOU_ARE_NO_LONGER_TRYING_ON_EQUIPMENT_2);
+                player.tell(MessageKey.YOU_ARE_NO_LONGER_TRYING_ON_EQUIPMENT_2);
                 player.updateUserInfo();
             } catch (Exception e) {
                 warn("{}: {}", getClass().getSimpleName(), e.getMessage());
@@ -108,13 +108,13 @@ public class RequestPreviewItem extends ClientPacket {
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
             player.sendMessage("You are previewing items too fast.");
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!player.getAccessLevel().allowTransaction()) {
             player.sendMessage("Transactions are disabled for your access level.");
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -124,7 +124,7 @@ public class RequestPreviewItem extends ClientPacket {
         }
 
         if ((count < 1) || (listId >= 4000000)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -185,7 +185,7 @@ public class RequestPreviewItem extends ClientPacket {
             }
 
             if (itemList.containsKey(slot)) {
-                player.sendPacket(SystemMessageId.YOU_CAN_NOT_TRY_THOSE_ITEMS_ON_AT_THE_SAME_TIME);
+                player.tell(MessageKey.YOU_CAN_NOT_TRY_THOSE_ITEMS_ON_AT_THE_SAME_TIME);
                 return;
             }
 
@@ -208,7 +208,7 @@ public class RequestPreviewItem extends ClientPacket {
                         totalPrice,
                         NpcServices.npcOf(player, NpcService.EQUIPMENT_PREVIEW),
                         true)) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return;
         }
 

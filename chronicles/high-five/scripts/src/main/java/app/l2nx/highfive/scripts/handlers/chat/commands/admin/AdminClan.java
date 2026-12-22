@@ -31,7 +31,7 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -56,7 +56,7 @@ public class AdminClan implements IAdminCommandHandler {
 
                 final Clan clan = player.getClan();
                 if (clan == null) {
-                    activeChar.sendPacket(SystemMessageId.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
+                    activeChar.tell(MessageKey.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
                     return false;
                 }
 
@@ -102,14 +102,14 @@ public class AdminClan implements IAdminCommandHandler {
 
                 final Clan clan = player.getClan();
                 if (clan == null) {
-                    activeChar.sendPacket(SystemMessageId.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
+                    activeChar.tell(MessageKey.THE_TARGET_MUST_BE_A_CLAN_MEMBER);
                     return false;
                 }
 
                 final ClanMember member = clan.getClanMember(player.getObjectId());
                 if (member != null) {
                     if (player.isAcademyMember()) {
-                        player.sendPacket(SystemMessageId.THAT_PRIVILEGE_CANNOT_BE_GRANTED_TO_A_CLAN_ACADEMY_MEMBER);
+                        player.tell(MessageKey.THAT_PRIVILEGE_CANNOT_BE_GRANTED_TO_A_CLAN_ACADEMY_MEMBER);
                     } else {
                         clan.setNewLeader(member);
                     }
@@ -178,20 +178,20 @@ public class AdminClan implements IAdminCommandHandler {
             if (StringUtils.isNumeric(val)) {
                 player = World.getPlayer(Integer.parseInt(val));
                 if (player == null) {
-                    activeChar.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);
+                    activeChar.tell(MessageKey.PLAYER_NOT_ONLINE);
                     return null;
                 }
             } else {
                 player = World.getPlayer(val);
                 if (player == null) {
-                    activeChar.sendPacket(SystemMessageId.INCORRECT_NAME_PLEASE_TRY_AGAIN);
+                    activeChar.tell(MessageKey.INCORRECT_NAME_PLEASE_TRY_AGAIN);
                     return null;
                 }
             }
         } else {
             final WorldObject targetObj = activeChar.getTarget();
             if ((targetObj == null) || !targetObj.isPlayer()) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return null;
             }
 

@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enchant.EnchantScroll;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutEnchantTargetItemResult;
 
 /**
@@ -69,7 +69,7 @@ public class RequestExTryToPutEnchantTargetItem extends ClientPacket {
 
         final EnchantScroll scrollTemplate = EnchantItemData.getInstance().getEnchantScroll(scroll);
         if (!item.isEnchantable() || (scrollTemplate == null) || !scrollTemplate.isValid(item, null)) {
-            player.sendPacket(SystemMessageId.DOES_NOT_FIT_STRENGTHENING_CONDITIONS_OF_THE_SCROLL);
+            player.tell(MessageKey.DOES_NOT_FIT_STRENGTHENING_CONDITIONS_OF_THE_SCROLL);
             EnchantWindows.closeScroll(player);
             player.sendPacket(new ExPutEnchantTargetItemResult(0));
             if (scrollTemplate == null) {

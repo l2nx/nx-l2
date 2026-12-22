@@ -29,7 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IPunishmentHandler;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * This class handles chat ban punishment.
@@ -68,7 +68,7 @@ public class ChatBanHandler implements IPunishmentHandler {
                 message += minutes + " minute" + (minutes > 1 ? "'s." : ".");
             }
 
-            player.sendPacket(SystemMessageId.CHAT_DISABLED);
+            player.tell(MessageKey.CHAT_DISABLED);
             player.sendMessage(message);
         } else {
             player.sendMessage("You've been chat banned forever.");
@@ -82,7 +82,7 @@ public class ChatBanHandler implements IPunishmentHandler {
      * @param player
      */
     private void removeFromPlayer(Player player) {
-        player.sendPacket(SystemMessageId.CHAT_ENABLED);
+        player.tell(MessageKey.CHAT_ENABLED);
         player.getPort().emit(StatusIconsShown.of(player));
     }
 

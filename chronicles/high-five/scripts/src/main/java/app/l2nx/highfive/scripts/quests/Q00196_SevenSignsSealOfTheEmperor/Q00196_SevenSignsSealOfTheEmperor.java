@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.scripts.quests.Q00195_SevenSignsSecretRitualOfThePriests.Q00195_SevenSignsSecretRitualOfThePriests;
 
 /**
@@ -147,10 +147,9 @@ public class Q00196_SevenSignsSealOfTheEmperor extends Quest {
                     giveItems(player, ELMOREDEN_HOLY_WATER, 1);
                     giveItems(player, SACRED_SWORD_OF_EINHASAD, 1);
                     qs.setCond(4, true);
-                    player.sendPacket(
-                            SystemMessageId.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
+                    player.tell(
+                            MessageKey
                                     .BY_USING_THE_HOLY_WATER_OF_EINHASAD_OPEN_THE_DOOR_POSSESSED_BY_THE_CURSE_OF_FLAMES);
                     htmltext = event;
                 }
@@ -285,11 +284,11 @@ public class Q00196_SevenSignsSealOfTheEmperor extends Quest {
                                         giveItems(player, SACRED_SWORD_OF_EINHASAD, 1);
                                     }
 
-                                    player.sendPacket(
-                                            SystemMessageId
+                                    player.tell(
+                                            MessageKey
                                                     .BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
-                                    player.sendPacket(
-                                            SystemMessageId
+                                    player.tell(
+                                            MessageKey
                                                     .BY_USING_THE_HOLY_WATER_OF_EINHASAD_OPEN_THE_DOOR_POSSESSED_BY_THE_CURSE_OF_FLAMES);
                                 } else {
                                     htmltext = "32586-10.html";
@@ -314,8 +313,8 @@ public class Q00196_SevenSignsSealOfTheEmperor extends Quest {
                             htmltext = !hasQuestItems(player, COURT_MAGICIANS_MAGIC_STAFF)
                                     ? "32598-01.html"
                                     : "32598-03.html";
-                            player.sendPacket(
-                                    SystemMessageId
+                            player.tell(
+                                    MessageKey
                                             .BY_USING_THE_COURT_MAGICIAN_S_MAGIC_STAFF_OPEN_THE_DOOR_ON_WHICH_THE_MAGICIAN_S_BARRIER_IS_PLACED);
                         }
                         break;

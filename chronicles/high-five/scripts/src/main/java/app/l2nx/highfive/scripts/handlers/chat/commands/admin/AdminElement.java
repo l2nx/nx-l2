@@ -28,7 +28,7 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * This class handles following admin commands: - delete = deletes target
@@ -96,7 +96,7 @@ public class AdminElement implements IAdminCommandHandler {
         if (target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 

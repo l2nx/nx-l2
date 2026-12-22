@@ -38,8 +38,9 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.GMAudit;
 import java.net.InetAddress;
 import java.time.Instant;
@@ -129,9 +130,9 @@ public class AdminPunishment implements IAdminCommandHandler {
                             if (affect == PunishmentAffect.CHARACTER) {
                                 // Check if the character name exists.
                                 if (!CharInfoTable.getInstance().doesCharNameExist(name)) {
-                                    final SystemMessage sm = new SystemMessage(SystemMessageId.S1_DOES_NOT_EXIST);
-                                    sm.addString(name);
-                                    activeChar.sendPacket(sm);
+                                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_DOES_NOT_EXIST);
+                                    sm.text(name);
+                                    activeChar.tell(sm.build());
                                     break;
                                 }
 
@@ -243,9 +244,9 @@ public class AdminPunishment implements IAdminCommandHandler {
                 if (affect == PunishmentAffect.CHARACTER) {
                     // Check if the character name exists.
                     if (!CharInfoTable.getInstance().doesCharNameExist(name)) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_DOES_NOT_EXIST);
-                        sm.addString(name);
-                        activeChar.sendPacket(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_DOES_NOT_EXIST);
+                        sm.text(name);
+                        activeChar.tell(sm.build());
                         break;
                     }
 
@@ -304,9 +305,9 @@ public class AdminPunishment implements IAdminCommandHandler {
                 if (affect == PunishmentAffect.CHARACTER) {
                     // Check if the character name exists.
                     if (!CharInfoTable.getInstance().doesCharNameExist(name)) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_DOES_NOT_EXIST);
-                        sm.addString(name);
-                        activeChar.sendPacket(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_DOES_NOT_EXIST);
+                        sm.text(name);
+                        activeChar.tell(sm.build());
                         break;
                     }
 
@@ -456,9 +457,9 @@ public class AdminPunishment implements IAdminCommandHandler {
                         return;
                     }
                     if (accountId.isEmpty()) {
-                        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_DOES_NOT_EXIST);
-                        sm.addString(characterName);
-                        admin.sendPacket(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_DOES_NOT_EXIST);
+                        sm.text(characterName);
+                        admin.tell(sm.build());
                         return;
                     }
                     withKey.accept(accountId.get().toString());

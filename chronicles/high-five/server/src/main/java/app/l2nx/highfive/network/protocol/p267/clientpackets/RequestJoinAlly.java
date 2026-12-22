@@ -25,9 +25,10 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinAlly;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 /**
  * @version $Revision: 1.3.4.2 $ $Date: 2005/03/27 15:29:30 $
@@ -49,12 +50,12 @@ public class RequestJoinAlly extends ClientPacket {
 
         final Player ob = World.getPlayer(id);
         if (ob == null) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_INVITED_THE_WRONG_TARGET);
+            player.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
             return;
         }
 
         if (player.getClan() == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
+            player.tell(MessageKey.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
             return;
         }
 
@@ -68,10 +69,10 @@ public class RequestJoinAlly extends ClientPacket {
             return;
         }
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_LEADER_S2_HAS_REQUESTED_AN_ALLIANCE);
-        sm.addString(player.getClan().getAllyName());
-        sm.addString(player.getName());
-        target.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_LEADER_S2_HAS_REQUESTED_AN_ALLIANCE);
+        sm.text(player.getClan().getAllyName());
+        sm.text(player.getName());
+        target.tell(sm.build());
         target.sendPacket(new AskJoinAlly(player.getObjectId(), player.getClan().getAllyName()));
     }
 }

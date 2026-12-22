@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.Action;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.NextAction;
@@ -51,15 +52,15 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.PrivateStoreWindows;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChairSit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskCoupleAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopManageList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -99,7 +100,7 @@ public class RequestActionUse extends ClientPacket {
 
         // Don't do anything if player is dead or confused.
         if ((player.isFakeDeath() && (actionId != 0)) || player.isDead() || player.isOutOfControl()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -107,10 +108,8 @@ public class RequestActionUse extends ClientPacket {
         if (info != null) {
             for (AbstractEffect effect : info.getEffects()) {
                 if (!effect.checkCondition(actionId)) {
-                    player.sendPacket(
-                            SystemMessageId
-                                    .YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_SO_YOUR_ACTIONS_HAVE_BEEN_RESTRICTED);
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.tell(MessageKey.REPORTED_AS_ILLEGAL_PROGRAM);
+                    player.tell(ActionCancelled.INSTANCE);
                     return;
                 }
             }
@@ -122,7 +121,7 @@ public class RequestActionUse extends ClientPacket {
                     ? ExBasicActionList.ACTIONS_ON_TRANSFORM
                     : ExBasicActionList.DEFAULT_ACTION_LIST;
             if (Arrays.binarySearch(allowedActions, actionId) < 0) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 warn(
                         "{} used action which he does not have! Id = {} transform: {}",
                         player,
@@ -196,17 +195,17 @@ public class RequestActionUse extends ClientPacket {
                 }
 
                 if (summon.isDead()) {
-                    player.sendPacket(SystemMessageId.DEAD_PETS_CANNOT_BE_RETURNED_TO_THEIR_SUMMONING_ITEM);
+                    player.tell(MessageKey.DEAD_PETS_CANNOT_BE_RETURNED_TO_THEIR_SUMMONING_ITEM);
                     break;
                 }
 
                 if (summon.isMovementDisabled()) {
-                    player.sendPacket(SystemMessageId.YOUR_PET_SERVITOR_IS_CURRENTLY_IN_A_STATE_OF_DISTRESS);
+                    player.tell(MessageKey.YOUR_PET_SERVITOR_IS_CURRENTLY_IN_A_STATE_OF_DISTRESS);
                     break;
                 }
 
                 if (summon.isAttackingNow() || summon.isInCombat()) {
-                    player.sendPacket(SystemMessageId.A_PET_CANNOT_BE_UNSUMMONED_DURING_BATTLE);
+                    player.tell(MessageKey.A_PET_CANNOT_BE_UNSUMMONED_DURING_BATTLE);
                     break;
                 }
 
@@ -215,12 +214,12 @@ public class RequestActionUse extends ClientPacket {
                     float currentFedPercent =
                             (pet.getCurrentFed() / (float) pet.getPetLevelData().getPetMaxFeed()) * 100f;
                     if (currentFedPercent < 40f) {
-                        player.sendPacket(SystemMessageId.YOU_MAY_NOT_RESTORE_A_HUNGRY_PET);
+                        player.tell(MessageKey.YOU_MAY_NOT_RESTORE_A_HUNGRY_PET);
                         break;
                     }
                 } else {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .THE_HUNTING_HELPER_PET_CANNOT_BE_RETURNED_BECAUSE_THERE_IS_NOT_MUCH_TIME_REMAINING_UNTIL_IT_LEAVES);
                     break;
                 }
@@ -267,12 +266,12 @@ public class RequestActionUse extends ClientPacket {
             case 37: // Dwarven Manufacture
             {
                 if (player.isAlikeDead() || BuffSales.isOpen(player)) {
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.tell(ActionCancelled.INSTANCE);
                     return;
                 }
 
                 if (player.isMounted()) {
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.tell(ActionCancelled.INSTANCE);
                     return;
                 }
 
@@ -304,7 +303,7 @@ public class RequestActionUse extends ClientPacket {
                     if ((target != null) && (target.isDoor() || (target instanceof SiegeFlag))) {
                         useSkill(player, 4230, false);
                     } else {
-                        player.sendPacket(SystemMessageId.INVALID_TARGET);
+                        player.tell(MessageKey.INVALID_TARGET);
                     }
                 }
                 break;
@@ -348,7 +347,7 @@ public class RequestActionUse extends ClientPacket {
             {
                 // Player shouldn't be able to set stores if he/she is alike dead (dead or fake death).
                 if (player.isAlikeDead()) {
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.tell(ActionCancelled.INSTANCE);
                     return;
                 }
 
@@ -368,12 +367,12 @@ public class RequestActionUse extends ClientPacket {
             {
                 if (validateSummon(player, summon, false)) {
                     if (summon.isMovementDisabled()) {
-                        player.sendPacket(SystemMessageId.YOUR_PET_SERVITOR_IS_CURRENTLY_IN_A_STATE_OF_DISTRESS);
+                        player.tell(MessageKey.YOUR_PET_SERVITOR_IS_CURRENTLY_IN_A_STATE_OF_DISTRESS);
                         break;
                     }
 
                     if (summon.isAttackingNow() || summon.isInCombat()) {
-                        player.sendPacket(SystemMessageId.A_SERVITOR_WHOM_IS_ENGAGED_IN_BATTLE_CANNOT_BE_DE_ACTIVATED);
+                        player.tell(MessageKey.A_SERVITOR_WHOM_IS_ENGAGED_IN_BATTLE_CANNOT_BE_DE_ACTIVATED);
                         break;
                     }
 
@@ -1121,7 +1120,7 @@ public class RequestActionUse extends ClientPacket {
         }
 
         if ((summon instanceof BabyPet) && !((BabyPet) summon).isInSupportMode()) {
-            player.sendPacket(SystemMessageId.A_PET_ON_AUXILIARY_MODE_CANNOT_USE_SKILLS);
+            player.tell(MessageKey.A_PET_ON_AUXILIARY_MODE_CANNOT_USE_SKILLS);
             return;
         }
 
@@ -1142,12 +1141,12 @@ public class RequestActionUse extends ClientPacket {
 
     private boolean canControl(Player player, Summon summon) {
         if ((summon instanceof BabyPet) && !((BabyPet) summon).isInSupportMode()) {
-            player.sendPacket(SystemMessageId.A_PET_ON_AUXILIARY_MODE_CANNOT_USE_SKILLS);
+            player.tell(MessageKey.A_PET_ON_AUXILIARY_MODE_CANNOT_USE_SKILLS);
             return false;
         }
 
         if (summon.isPet() && ((summon.getLevel() - player.getLevel()) > 20)) {
-            player.sendPacket(SystemMessageId.YOUR_PET_IS_TOO_HIGH_LEVEL_TO_CONTROL);
+            player.tell(MessageKey.YOUR_PET_IS_TOO_HIGH_LEVEL_TO_CONTROL);
             return false;
         }
 
@@ -1186,14 +1185,14 @@ public class RequestActionUse extends ClientPacket {
     private boolean validateSummon(Player player, Summon summon, boolean checkPet) {
         if ((summon != null) && ((checkPet && summon.isPet()) || summon.isServitor())) {
             if (summon.isPet() && summon.asPet().isUncontrollable()) {
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .ONLY_A_CLAN_LEADER_THAT_IS_A_NOBLESSE_CAN_VIEW_THE_SIEGE_WAR_STATUS_WINDOW_DURING_A_SIEGE_WAR);
                 return false;
             }
 
             if (summon.isBetrayed()) {
-                player.sendPacket(SystemMessageId.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
+                player.tell(MessageKey.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
                 return false;
             }
 
@@ -1201,9 +1200,9 @@ public class RequestActionUse extends ClientPacket {
         }
 
         if (checkPet) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_A_PET);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_A_PET);
         } else {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_A_SERVITOR);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_A_SERVITOR);
         }
 
         return false;
@@ -1220,7 +1219,7 @@ public class RequestActionUse extends ClientPacket {
      */
     private void tryBroadcastSocial(Player player, int id) {
         if (Angling.isFishing(player)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
+            player.tell(MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
             return;
         }
 
@@ -1237,195 +1236,190 @@ public class RequestActionUse extends ClientPacket {
     private void useCoupleSocial(Player player, int id) {
         final WorldObject target = player.getTarget();
         if ((target == null) || !target.isPlayer()) {
-            player.sendPacket(SystemMessageId.INVALID_TARGET);
+            player.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
         final int distance = (int) player.calculateDistance2D(target);
         if ((distance > 125) || (distance < 15) || (player.getObjectId() == target.getObjectId())) {
-            player.sendPacket(
-                    SystemMessageId
-                            .THE_REQUEST_CANNOT_BE_COMPLETED_BECAUSE_THE_TARGET_DOES_NOT_MEET_LOCATION_REQUIREMENTS);
+            player.tell(
+                    MessageKey.THE_REQUEST_CANNOT_BE_COMPLETED_BECAUSE_THE_TARGET_DOES_NOT_MEET_LOCATION_REQUIREMENTS);
             return;
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (PrivateStores.isOpen(player) || player.isCrafting()) {
-            sm = new SystemMessage(
-                    SystemMessageId
-                            .C1_IS_IN_PRIVATE_SHOP_MODE_OR_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_IN_PRIVATE_SHOP_MODE_OR_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (player.isInCombat()
                 || Duels.isInDuel(player)
                 || AttackStanceTaskManager.getInstance().hasAttackStanceTask(player)) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (Angling.isFishing(player)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
+            player.tell(MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
             return;
         }
 
         if (player.getKarma() > 0) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_IN_A_CHAOTIC_STATE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_IN_A_CHAOTIC_STATE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (player.isInOlympiadMode()) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_PARTICIPATING_IN_THE_OLYMPIAD_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_PARTICIPATING_IN_THE_OLYMPIAD_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (player.isInSiege()) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_IN_A_CASTLE_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_IN_A_CASTLE_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (player.isInHideoutSiege()) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_PARTICIPATING_IN_A_HIDEOUT_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_PARTICIPATING_IN_A_HIDEOUT_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
         }
 
         if (player.isMounted() || player.isFlyingMounted() || player.isInBoat() || player.isInAirShip()) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_RIDING_A_SHIP_STEED_OR_STRIDER_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_RIDING_A_SHIP_STEED_OR_STRIDER_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (player.isTransformed()) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_CURRENTLY_TRANSFORMING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_CURRENTLY_TRANSFORMING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (player.isAlikeDead()) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_CURRENTLY_DEAD_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(player);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_CURRENTLY_DEAD_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(player.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         // Checks for partner.
         final Player partner = target.controller();
         if (PrivateStores.isOpen(partner) || partner.isCrafting()) {
-            sm = new SystemMessage(
-                    SystemMessageId
-                            .C1_IS_IN_PRIVATE_SHOP_MODE_OR_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_IN_PRIVATE_SHOP_MODE_OR_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (partner.isInCombat()
                 || Duels.isInDuel(partner)
                 || AttackStanceTaskManager.getInstance().hasAttackStanceTask(partner)) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (partner.getMultiSociaAction() > 0) {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .C1_IS_ALREADY_PARTICIPATING_IN_A_COUPLE_ACTION_AND_CANNOT_BE_REQUESTED_FOR_ANOTHER_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (Angling.isFishing(partner)) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_FISHING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_FISHING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (partner.getKarma() > 0) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_IN_A_CHAOTIC_STATE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_IN_A_CHAOTIC_STATE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (partner.isInOlympiadMode()) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_PARTICIPATING_IN_THE_OLYMPIAD_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_PARTICIPATING_IN_THE_OLYMPIAD_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (partner.isInHideoutSiege()) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_PARTICIPATING_IN_A_HIDEOUT_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_PARTICIPATING_IN_A_HIDEOUT_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (partner.isInSiege()) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_IN_A_CASTLE_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_IN_A_CASTLE_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (partner.isMounted() || partner.isFlyingMounted() || partner.isInBoat() || partner.isInAirShip()) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_RIDING_A_SHIP_STEED_OR_STRIDER_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_RIDING_A_SHIP_STEED_OR_STRIDER_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (partner.isTeleporting()) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_CURRENTLY_TELEPORTING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_CURRENTLY_TELEPORTING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (partner.isTransformed()) {
-            sm = new SystemMessage(
-                    SystemMessageId.C1_IS_CURRENTLY_TRANSFORMING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(
+                    MessageKey.C1_IS_CURRENTLY_TRANSFORMING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (partner.isAlikeDead()) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_CURRENTLY_DEAD_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
-            sm.addPcName(partner);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_CURRENTLY_DEAD_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
+            sm.player(partner.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return;
         }
 
         if (player.isAllSkillsDisabled() || partner.isAllSkillsDisabled()) {
-            player.sendPacket(SystemMessageId.THE_COUPLE_ACTION_WAS_CANCELLED);
+            player.tell(MessageKey.THE_COUPLE_ACTION_WAS_CANCELLED);
             return;
         }
 
@@ -1436,9 +1430,9 @@ public class RequestActionUse extends ClientPacket {
         }
 
         player.setMultiSocialAction(id, partner.getObjectId());
-        sm = new SystemMessage(SystemMessageId.YOU_HAVE_REQUESTED_A_COUPLE_ACTION_WITH_C1);
-        sm.addPcName(partner);
-        player.sendPacket(sm);
+        sm = MessageShown.builder(MessageKey.YOU_HAVE_REQUESTED_A_COUPLE_ACTION_WITH_C1);
+        sm.player(partner.getAppearance().getVisibleName());
+        player.tell(sm.build());
 
         if ((player.getAI().getIntention() != Intention.IDLE)
                 || (partner.getAI().getIntention() != Intention.IDLE)) {

@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -154,37 +154,37 @@ public class AirShipGludioGracia extends Script implements Runnable {
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         if (player.isTransformed()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_TRANSFORMED);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_TRANSFORMED);
             return null;
         } else if (player.isParalyzed()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_PETRIFIED);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_PETRIFIED);
             return null;
         } else if (player.isDead() || player.isFakeDeath()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_DEAD);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_DEAD);
             return null;
         } else if (Angling.isFishing(player)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_FISHING);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_FISHING);
             return null;
         } else if (player.isInCombat()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_BATTLE);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_BATTLE);
             return null;
         } else if (Duels.isInDuel(player)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_A_DUEL);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_A_DUEL);
             return null;
         } else if (player.isSitting()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_SITTING);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_SITTING);
             return null;
         } else if (player.isCastingNow()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_CASTING);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_CASTING);
             return null;
         } else if (player.isCursedWeaponEquipped()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHEN_A_CURSED_WEAPON_IS_EQUIPPED);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHEN_A_CURSED_WEAPON_IS_EQUIPPED);
             return null;
         } else if (player.isCombatFlagEquipped()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_HOLDING_A_FLAG);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_HOLDING_A_FLAG);
             return null;
         } else if (player.hasSummon() || player.isMounted()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_A_PET_OR_A_SERVITOR_IS_SUMMONED);
+            player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_A_PET_OR_A_SERVITOR_IS_SUMMONED);
             return null;
         } else if (ship.isInDock() && (World.getFirstVisibleObject(player, AirShip.class, it -> it == ship) != null)) {
             ship.addPassenger(player);

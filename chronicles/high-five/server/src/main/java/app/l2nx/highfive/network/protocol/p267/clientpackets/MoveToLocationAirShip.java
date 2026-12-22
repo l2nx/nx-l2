@@ -28,7 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.managers.AirShipManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 public class MoveToLocationAirShip extends ClientPacket {
     public static final int MIN_Z = -895;
@@ -122,9 +122,8 @@ public class MoveToLocationAirShip extends ClientPacket {
                 final int fuelConsumption = AirShipManager.getInstance().getFuelConsumption(ship.getDockId(), param1);
                 if (fuelConsumption > 0) {
                     if (fuelConsumption > ship.getFuel()) {
-                        player.sendPacket(
-                                SystemMessageId
-                                        .YOUR_SHIP_CANNOT_TELEPORT_BECAUSE_IT_DOES_NOT_HAVE_ENOUGH_FUEL_FOR_THE_TRIP);
+                        player.tell(
+                                MessageKey.YOUR_SHIP_CANNOT_TELEPORT_BECAUSE_IT_DOES_NOT_HAVE_ENOUGH_FUEL_FOR_THE_TRIP);
                         return;
                     }
 

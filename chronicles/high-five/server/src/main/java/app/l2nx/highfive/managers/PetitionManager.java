@@ -34,8 +34,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.petition.Petition;
 import app.l2nx.highfive.mechanics.petition.PetitionState;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -91,16 +92,16 @@ public class PetitionManager {
         currPetition.setResponder(respondingAdmin);
         currPetition.setState(PetitionState.IN_PROCESS);
 
-        currPetition.sendPetitionerPacket(new SystemMessage(SystemMessageId.PETITION_APPLICATION_ACCEPTED));
+        currPetition.tellPetitioner(MessageShown.of(MessageKey.PETITION_APPLICATION_ACCEPTED));
 
-        SystemMessage sm =
-                new SystemMessage(SystemMessageId.YOUR_PETITION_APPLICATION_HAS_BEEN_ACCEPTED_N_RECEIPT_NO_IS_S1);
-        sm.addInt(currPetition.getId());
-        currPetition.sendResponderPacket(sm);
+        MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.YOUR_PETITION_APPLICATION_HAS_BEEN_ACCEPTED_N_RECEIPT_NO_IS_S1);
+        sm.number(currPetition.getId());
+        currPetition.tellResponder(sm.build());
 
-        sm = new SystemMessage(SystemMessageId.STARTING_PETITION_CONSULTATION_WITH_C1);
-        sm.addString(currPetition.getPetitioner().getName());
-        currPetition.sendResponderPacket(sm);
+        sm = MessageShown.builder(MessageKey.STARTING_PETITION_CONSULTATION_WITH_C1);
+        sm.text(currPetition.getPetitioner().getName());
+        currPetition.tellResponder(sm.build());
 
         currPetition
                 .getPetitioner()

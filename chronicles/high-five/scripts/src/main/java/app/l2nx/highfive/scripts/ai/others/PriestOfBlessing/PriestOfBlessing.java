@@ -25,8 +25,9 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.FormatUtil;
 
 /**
@@ -105,12 +106,12 @@ public class PriestOfBlessing extends Script {
                     final long remainingTime = (reuseTime - ClockBridge.wallMillis()) / 1000;
                     final int hours = (int) (remainingTime / 3600);
                     final int minutes = (int) ((remainingTime % 3600) / 60);
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
-                    sm.addItemName(NEVIT_VOICE);
-                    sm.addInt(hours);
-                    sm.addInt(minutes);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
+                    sm.item(NEVIT_VOICE);
+                    sm.number(hours);
+                    sm.number(minutes);
+                    player.tell(sm.build());
                 }
 
                 return null;
@@ -136,12 +137,12 @@ public class PriestOfBlessing extends Script {
                     final long remainingTime = (reuseTime - ClockBridge.wallMillis()) / 1000;
                     final int hours = (int) (remainingTime / 3600);
                     final int minutes = (int) ((remainingTime % 3600) / 60);
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
-                    sm.addString("Nevit's Hourglass");
-                    sm.addInt(hours);
-                    sm.addInt(minutes);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
+                    sm.text("Nevit's Hourglass");
+                    sm.number(hours);
+                    sm.number(minutes);
+                    player.tell(sm.build());
                 }
 
                 return null;

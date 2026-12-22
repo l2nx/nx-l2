@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangeTimeToStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameRequestReady;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameTeamList;
@@ -56,12 +56,12 @@ public class HandysBlockCheckerEvent extends Script {
 
         final int arena = npc.getId() - A_MANAGER_1;
         if (eventIsFull(arena)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_REGISTER_BECAUSE_CAPACITY_HAS_BEEN_EXCEEDED);
+            player.tell(MessageKey.YOU_CANNOT_REGISTER_BECAUSE_CAPACITY_HAS_BEEN_EXCEEDED);
             return null;
         }
 
         if (HandysBlockCheckerManager.getInstance().arenaIsBeingUsed(arena)) {
-            player.sendPacket(SystemMessageId.THE_MATCH_IS_BEING_PREPARED_PLEASE_TRY_AGAIN_LATER);
+            player.tell(MessageKey.THE_MATCH_IS_BEING_PREPARED_PLEASE_TRY_AGAIN_LATER);
             return null;
         }
 

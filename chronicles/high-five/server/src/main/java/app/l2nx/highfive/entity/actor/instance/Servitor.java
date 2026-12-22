@@ -40,9 +40,10 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetSummonRemainTime;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Map.Entry;
 import java.util.concurrent.ScheduledFuture;
@@ -310,7 +311,7 @@ public class Servitor extends Summon implements Runnable {
         }
 
         if (lifeTimeRemaining < 0) {
-            sendPacket(SystemMessageId.YOUR_SERVITOR_PASSED_AWAY);
+            tell(MessageKey.YOUR_SERVITOR_PASSED_AWAY);
             unSummon(getOwner());
             return;
         }
@@ -323,14 +324,14 @@ public class Servitor extends Summon implements Runnable {
                     && (itemConsume.getId() > 0)
                     && !isDead()) {
                 if (destroyItemByItemId(null, itemConsume.getId(), itemConsume.getCount(), this, false)) {
-                    final SystemMessage msg = new SystemMessage(SystemMessageId.A_SUMMONED_MONSTER_USES_S1);
-                    msg.addItemName(itemConsume.getId());
-                    sendPacket(msg);
+                    final MessageShownBuilder msg = MessageShown.builder(MessageKey.A_SUMMONED_MONSTER_USES_S1);
+                    msg.item(itemConsume.getId());
+                    tell(msg.build());
 
                     consumeItemIntervalRemaining = itemConsumeInterval;
                 } else {
-                    sendPacket(
-                            SystemMessageId
+                    tell(
+                            MessageKey
                                     .SINCE_YOU_DO_NOT_HAVE_ENOUGH_ITEMS_TO_MAINTAIN_THE_SERVITOR_S_STAY_THE_SERVITOR_HAS_DISAPPEARED);
                     unSummon(getOwner());
                 }

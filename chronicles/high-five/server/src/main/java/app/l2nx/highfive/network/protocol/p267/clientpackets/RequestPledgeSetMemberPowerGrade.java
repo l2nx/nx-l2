@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.clan.ClanPrivileges;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeReceivePowerInfo;
 import app.l2nx.highfive.util.PacketLimit;
 
@@ -83,7 +83,7 @@ public class RequestPledgeSetMemberPowerGrade extends ClientPacket {
         // Nobody raises a member, themselves included, above their own rights, or moves one who has more than they do.
         final ClanPrivileges own = ClanMemberships.privilegesOf(player);
         if (!own.includes(clan.getRankPrivs(powerGrade)) || !own.includes(member.getPrivileges())) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 

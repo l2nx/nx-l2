@@ -25,8 +25,9 @@ package app.l2nx.highfive.entity.actor.status;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
@@ -62,10 +63,10 @@ public class PetStatus extends SummonStatus {
         }
 
         if (!isDOT && (pet.getOwner() != null)) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_PET_RECEIVED_S2_DAMAGE_BY_C1);
-            sm.addString(attacker.getName());
-            sm.addInt((int) value);
-            pet.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_PET_RECEIVED_S2_DAMAGE_BY_C1);
+            sm.text(attacker.getName());
+            sm.number((int) value);
+            pet.tell(sm.build());
         }
 
         pet.getAI().notifyActionAttacked(attacker);

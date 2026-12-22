@@ -22,8 +22,9 @@ package app.l2nx.highfive.entity.actor.tasks.player;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Task dedicated to reward player with fame while standing on siege zone.
@@ -49,9 +50,9 @@ public class FameTask implements Runnable {
         }
 
         player.setFame(player.getFame() + value);
-        final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_ACQUIRED_S1_REPUTATION);
-        sm.addInt(value);
-        player.sendPacket(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_REPUTATION);
+        sm.number(value);
+        player.tell(sm.build());
         player.updateUserInfo();
     }
 }

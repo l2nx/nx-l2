@@ -34,11 +34,12 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRespawn;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchEnd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -170,7 +171,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         creature.setInsideZone(ZoneId.PVP, true);
 
         if (creature.isPlayer() && (olympiadTask != null) && olympiadTask.isBattleStarted()) {
-            creature.sendPacket(SystemMessageId.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
+            creature.tell(MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
             olympiadTask.getGame().sendOlympiadInfo(creature);
         }
 
@@ -195,7 +196,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         creature.setInsideZone(ZoneId.PVP, false);
 
         if (creature.isPlayer() && (olympiadTask != null) && olympiadTask.isBattleStarted()) {
-            creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
+            creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             creature.sendPacket(ExOlympiadMatchEnd.STATIC_PACKET);
         }
     }
@@ -207,9 +208,9 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         }
 
         final boolean battleStarted = olympiadTask.isBattleStarted();
-        final SystemMessage sm = battleStarted
-                ? new SystemMessage(SystemMessageId.YOU_HAVE_ENTERED_A_COMBAT_ZONE)
-                : new SystemMessage(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
+        final MessageShownBuilder sm = battleStarted
+                ? MessageShown.builder(MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE)
+                : MessageShown.builder(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
         final int instanceId = getInstanceId();
         try (Snapshot<Creature> inside = ScratchBuffers.empty()) {
             collectCharactersInside(inside);
@@ -221,12 +222,12 @@ public class OlympiadStadiumZone extends ZoneRespawn {
                 if (battleStarted) {
                     creature.setInsideZone(ZoneId.PVP, true);
                     if (creature.isPlayer()) {
-                        creature.sendPacket(sm);
+                        creature.tell(sm.build());
                     }
                 } else {
                     creature.setInsideZone(ZoneId.PVP, false);
                     if (creature.isPlayer()) {
-                        creature.sendPacket(sm);
+                        creature.tell(sm.build());
                         creature.sendPacket(ExOlympiadMatchEnd.STATIC_PACKET);
                     }
                 }

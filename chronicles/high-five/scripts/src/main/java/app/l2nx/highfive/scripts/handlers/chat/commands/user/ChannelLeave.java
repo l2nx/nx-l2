@@ -23,8 +23,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.handler.IUserCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Channel Leave user command.
@@ -40,7 +41,7 @@ public class ChannelLeave implements IUserCommandHandler {
         }
 
         if (!player.isInParty() || !player.getParty().isLeader(player)) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_LEAVE_A_COMMAND_CHANNEL);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_LEAVE_A_COMMAND_CHANNEL);
             return false;
         }
 
@@ -48,11 +49,11 @@ public class ChannelLeave implements IUserCommandHandler {
             final CommandChannel channel = player.getParty().getCommandChannel();
             final Party party = player.getParty();
             channel.removeParty(party);
-            party.getLeader().sendPacket(SystemMessageId.YOU_HAVE_QUIT_THE_COMMAND_CHANNEL);
+            party.getLeader().tell(MessageKey.YOU_HAVE_QUIT_THE_COMMAND_CHANNEL);
 
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_S_PARTY_HAS_LEFT_THE_COMMAND_CHANNEL);
-            sm.addPcName(party.getLeader());
-            channel.broadcastPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_S_PARTY_HAS_LEFT_THE_COMMAND_CHANNEL);
+            sm.player(party.getLeader().getAppearance().getVisibleName());
+            channel.tell(sm.build());
             return true;
         }
 

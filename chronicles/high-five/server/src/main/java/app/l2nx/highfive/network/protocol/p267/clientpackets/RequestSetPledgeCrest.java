@@ -28,7 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.PacketLimit;
 
 /**
@@ -61,14 +61,12 @@ public class RequestSetPledgeCrest extends ClientPacket {
         }
 
         if (length < 0) {
-            player.sendPacket(
-                    SystemMessageId.THE_SIZE_OF_THE_UPLOADED_CREST_OR_INSIGNIA_DOES_NOT_MEET_THE_STANDARD_REQUIREMENTS);
+            player.tell(MessageKey.THE_SIZE_OF_THE_UPLOADED_CREST_OR_INSIGNIA_DOES_NOT_MEET_THE_STANDARD_REQUIREMENTS);
             return;
         }
 
         if (length > 256) {
-            player.sendPacket(
-                    SystemMessageId.THE_SIZE_OF_THE_IMAGE_FILE_IS_INAPPROPRIATE_PLEASE_ADJUST_TO_16X12_PIXELS);
+            player.tell(MessageKey.THE_SIZE_OF_THE_IMAGE_FILE_IS_INAPPROPRIATE_PLEASE_ADJUST_TO_16X12_PIXELS);
             return;
         }
 
@@ -78,32 +76,31 @@ public class RequestSetPledgeCrest extends ClientPacket {
         }
 
         if (clan.getDissolvingExpiryTime() > ClockBridge.wallMillis()) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .AS_YOU_ARE_CURRENTLY_SCHEDULE_FOR_CLAN_DISSOLUTION_YOU_CANNOT_REGISTER_OR_DELETE_A_CLAN_CREST);
             return;
         }
 
         if (!player.hasAccess(ClanAccess.CHANGE_CREST)) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
         if (length == 0) {
             if (clan.getCrestId() != 0) {
                 clan.changeClanCrest(0);
-                player.sendPacket(SystemMessageId.THE_CLAN_S_CREST_HAS_BEEN_DELETED);
+                player.tell(MessageKey.THE_CLAN_S_CREST_HAS_BEEN_DELETED);
             }
         } else {
             if (clan.getLevel() < 3) {
-                player.sendPacket(
-                        SystemMessageId.A_CLAN_CREST_CAN_ONLY_BE_REGISTERED_WHEN_THE_CLAN_S_SKILL_LEVEL_IS_3_OR_ABOVE);
+                player.tell(MessageKey.A_CLAN_CREST_CAN_ONLY_BE_REGISTERED_WHEN_THE_CLAN_S_SKILL_LEVEL_IS_3_OR_ABOVE);
                 return;
             }
 
             CrestTable.getInstance().createCrest(clan, data, CrestType.PLEDGE, crest -> {
                 clan.changeClanCrest(crest.getId());
-                player.sendPacket(SystemMessageId.THE_CREST_WAS_SUCCESSFULLY_REGISTERED);
+                player.tell(MessageKey.THE_CREST_WAS_SUCCESSFULLY_REGISTERED);
             });
         }
     }

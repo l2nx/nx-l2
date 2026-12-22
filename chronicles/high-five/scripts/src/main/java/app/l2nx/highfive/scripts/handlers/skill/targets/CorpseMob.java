@@ -27,7 +27,7 @@ import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.Collections;
 import java.util.List;
 
@@ -39,7 +39,7 @@ public class CorpseMob implements ITargetTypeHandler {
     @Override
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
         if ((target == null) || !target.isAttackable() || !target.isDead()) {
-            creature.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            creature.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return Collections.emptyList();
         }
 

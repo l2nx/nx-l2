@@ -23,7 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * A PVP Zone
@@ -38,7 +38,7 @@ public class ArenaZone extends ZoneType {
     @Override
     protected void onEnter(Creature creature) {
         if (creature.isPlayer() && !creature.isInsideZone(ZoneId.PVP)) {
-            creature.sendPacket(SystemMessageId.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
+            creature.tell(MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
         }
 
         creature.setInsideZone(ZoneId.PVP, true);
@@ -48,7 +48,7 @@ public class ArenaZone extends ZoneType {
     protected void onExit(Creature creature) {
         creature.setInsideZone(ZoneId.PVP, false);
         if (creature.isPlayer() && !creature.isInsideZone(ZoneId.PVP)) {
-            creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
+            creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
         }
     }
 }

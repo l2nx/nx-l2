@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.Collection;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
@@ -72,7 +72,7 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
                         activeChar.sendSysMessage("  Don't exist in the world.");
                     }
 
-                    activeChar.sendPacket(SystemMessageId.EMPTY_3);
+                    activeChar.tell(MessageKey.EMPTY_3);
                 }
             } else {
                 final Collection<CursedWeapon> cws = cwm.getCursedWeapons();

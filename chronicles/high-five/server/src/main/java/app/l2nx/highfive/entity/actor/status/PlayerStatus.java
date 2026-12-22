@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.status;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
@@ -40,9 +41,9 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.LocationUtil;
@@ -153,16 +154,16 @@ public class PlayerStatus extends PlayableStatus {
             if (mpDam > 0) {
                 mpDam = (int) (amount - mpDam);
                 if (mpDam > player.getCurrentMp()) {
-                    player.sendPacket(SystemMessageId.MP_BECAME_0_AND_THE_ARCANE_SHIELD_IS_DISAPPEARING);
+                    player.tell(MessageKey.MP_BECAME_0_AND_THE_ARCANE_SHIELD_IS_DISAPPEARING);
                     player.stopSkillEffects(SkillFinishType.REMOVED, 1556);
                     amount = mpDam - player.getCurrentMp();
                     player.setCurrentMp(0);
                 } else {
                     player.reduceCurrentMp(mpDam);
-                    final SystemMessage smsg =
-                            new SystemMessage(SystemMessageId.ARCANE_SHIELD_DECREASED_YOUR_MP_BY_S1_INSTEAD_OF_HP);
-                    smsg.addInt(mpDam);
-                    player.sendPacket(smsg);
+                    final MessageShownBuilder smsg =
+                            MessageShown.builder(MessageKey.ARCANE_SHIELD_DECREASED_YOUR_MP_BY_S1_INSTEAD_OF_HP);
+                    smsg.number(mpDam);
+                    player.tell(smsg.build());
                     return;
                 }
             }
@@ -216,8 +217,8 @@ public class PlayerStatus extends PlayableStatus {
             }
 
             if ((fullValue > 0) && !isDOT) {
-                SystemMessage smsg = new SystemMessage(SystemMessageId.C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2);
-                smsg.addString(player.getName());
+                MessageShownBuilder smsg = MessageShown.builder(MessageKey.C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2);
+                smsg.text(player.getName());
 
                 String targetName = attacker.getName();
                 if (MultilingualSupportConfig.MULTILANG_ENABLE && attacker.isNpc()) {
@@ -228,16 +229,16 @@ public class PlayerStatus extends PlayableStatus {
                     }
                 }
 
-                smsg.addString(targetName);
-                smsg.addInt(fullValue);
-                player.sendPacket(smsg);
+                smsg.text(targetName);
+                smsg.number(fullValue);
+                player.tell(smsg.build());
 
                 if ((tDmg > 0) && (attackerPlayer != null)) {
-                    smsg = new SystemMessage(
-                            SystemMessageId.YOU_HAVE_DEALT_S1_DAMAGE_TO_YOUR_TARGET_AND_S2_DAMAGE_TO_THE_SERVITOR);
-                    smsg.addInt(fullValue);
-                    smsg.addInt(tDmg);
-                    attackerPlayer.sendPacket(smsg);
+                    smsg = MessageShown.builder(
+                            MessageKey.YOU_HAVE_DEALT_S1_DAMAGE_TO_YOUR_TARGET_AND_S2_DAMAGE_TO_THE_SERVITOR);
+                    smsg.number(fullValue);
+                    smsg.number(tDmg);
+                    attackerPlayer.tell(smsg.build());
                 }
             }
         }
@@ -250,7 +251,7 @@ public class PlayerStatus extends PlayableStatus {
                     stopHpMpRegeneration();
                     if (attacker != null) {
                         attacker.getAI().setIntentionActive();
-                        attacker.sendPacket(ActionFailed.STATIC_PACKET);
+                        attacker.tell(ActionCancelled.INSTANCE);
                         attacker.setTarget(null);
                         attacker.abortAttack();
                     }

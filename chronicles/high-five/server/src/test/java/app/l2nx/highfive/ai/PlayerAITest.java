@@ -13,11 +13,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
@@ -91,7 +91,7 @@ class PlayerAITest {
             WorldLoopExtension.runInPass(ai::notifyActionCancel);
 
             verify(player, never()).moveToLocation(anyInt(), anyInt(), anyInt(), anyInt());
-            verify(player, times(1)).sendPacket(ActionFailed.STATIC_PACKET);
+            verify(player, times(1)).tell(ActionCancelled.INSTANCE);
             assertThat(ai.getNextIntention()).isEqualTo(Intention.MOVE_TO);
         }
 
@@ -142,7 +142,7 @@ class PlayerAITest {
             WorldLoopExtension.runInPass(ai::notifyActionCancel);
 
             verify(player, never()).moveToLocation(anyInt(), anyInt(), anyInt(), anyInt());
-            verify(player, times(2)).sendPacket(ActionFailed.STATIC_PACKET);
+            verify(player, times(2)).tell(ActionCancelled.INSTANCE);
             assertThat(ai.getNextIntention()).isNull();
         }
 

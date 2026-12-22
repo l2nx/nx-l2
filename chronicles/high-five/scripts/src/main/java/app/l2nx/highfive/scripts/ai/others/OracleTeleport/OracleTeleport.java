@@ -27,7 +27,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.util.ArrayUtil;
 
@@ -286,7 +286,7 @@ public class OracleTeleport extends Script {
                 htmltext = "ziggurat_lowlevel.htm";
                 qs.exitQuest(true);
             } else if (QuestLog.startedBy(player).size() > 40) {
-                player.sendPacket(SystemMessageId.YOU_HAVE_TOO_MANY_ONGOING_QUESTS);
+                player.tell(MessageKey.YOU_HAVE_TOO_MANY_ONGOING_QUESTS);
                 qs.exitQuest(true);
             } else if (!hasQuestItems(player, DIMENSIONAL_FRAGMENT)) {
                 htmltext = "ziggurat_nofrag.htm";

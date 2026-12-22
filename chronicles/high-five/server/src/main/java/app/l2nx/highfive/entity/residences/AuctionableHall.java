@@ -37,8 +37,9 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.repository.residence.model.ClanHallState;
@@ -175,18 +176,18 @@ public class AuctionableHall extends ClanHall {
                             ClanHallTable.getInstance().setFree(id);
                         });
                         clan.broadcastToOnlineMembers(
-                                new SystemMessage(
-                                        SystemMessageId
+                                MessageShown.of(
+                                        MessageKey
                                                 .THE_CLAN_HALL_FEE_IS_ONE_WEEK_OVERDUE_THEREFORE_THE_CLAN_HALL_OWNERSHIP_HAS_BEEN_REVOKED));
                     } else {
                         scheduleFee(3000);
                     }
                 } else {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey
                                     .PAYMENT_FOR_YOUR_CLAN_HALL_HAS_NOT_BEEN_MADE_PLEASE_MAKE_PAYMENT_TO_YOUR_CLAN_WAREHOUSE_BY_S1_TOMORROW);
-                    sm.addInt(lease);
-                    clan.broadcastToOnlineMembers(sm);
+                    sm.number(lease);
+                    clan.broadcastToOnlineMembers(sm.build());
                     if ((time + (3600000 * 24)) <= (paidUntil + CH_RATE)) {
                         scheduleFee(3600000 * 24);
                     } else {

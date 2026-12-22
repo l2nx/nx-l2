@@ -59,7 +59,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
@@ -230,7 +229,7 @@ public class ClanHallAuction {
 
         final AuctionableHall hall = ClanHallTable.getInstance().getClanHallByOwner(player.getClan());
         if (hall == null) {
-            player.sendPacket(SystemMessageId.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL);
+            player.tell(MessageKey.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL);
             return null;
         }
 
@@ -259,7 +258,7 @@ public class ClanHallAuction {
             return true;
         }
 
-        player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION);
+        player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION);
         return false;
     }
 
@@ -272,7 +271,7 @@ public class ClanHallAuction {
         final int ownerId =
                 ClanHallTable.getInstance().getAuctionableHallById(id).getOwnerId();
         if ((sellerClanId != player.getClanId()) || (sellerClanId != ownerId)) {
-            player.sendPacket(SystemMessageId.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL);
+            player.tell(MessageKey.THE_CLAN_DOES_NOT_OWN_A_CLAN_HALL);
             return false;
         }
 
@@ -288,16 +287,16 @@ public class ClanHallAuction {
 
         final Clan clan = player.getClan();
         if (clan.getLevel() < MIN_CLAN_LEVEL) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .ONLY_A_CLAN_LEADER_WHOSE_CLAN_IS_OF_LEVEL_2_OR_HIGHER_IS_ALLOWED_TO_PARTICIPATE_IN_A_CLAN_HALL_AUCTION);
             return false;
         }
 
         final int biddedAt = clan.getAuctionBiddedAt();
         if ((clan.getHideoutId() > 0) || ownsAuctionableHall(clan) || ((biddedAt > 0) && (biddedAt != id))) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .SINCE_YOU_HAVE_ALREADY_SUBMITTED_A_BID_YOU_ARE_NOT_ALLOWED_TO_PARTICIPATE_IN_ANOTHER_AUCTION_AT_THIS_TIME);
             return false;
         }
@@ -420,7 +419,7 @@ public class ClanHallAuction {
         }
 
         if ((bid < startingBid) || (bid <= highestBidderMaxBid)) {
-            bidder.sendPacket(SystemMessageId.YOUR_BID_PRICE_MUST_BE_HIGHER_THAN_THE_MINIMUM_PRICE_CURRENTLY_BEING_BID);
+            bidder.tell(MessageKey.YOUR_BID_PRICE_MUST_BE_HIGHER_THAN_THE_MINIMUM_PRICE_CURRENTLY_BEING_BID);
             return;
         }
 
@@ -433,7 +432,7 @@ public class ClanHallAuction {
         final Bidder recorded = bidders.get(bidder.getClanId());
         final long due = recorded == null ? bid : bid - recorded.bid;
         if (clan.getWarehouse().destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, due, bidder, bidder) == null) {
-            bidder.sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
+            bidder.tell(MessageKey.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
             return;
         }
 
@@ -557,7 +556,7 @@ public class ClanHallAuction {
             existing.setTimeBid(currentTime);
         }
 
-        bidder.sendPacket(SystemMessageId.YOUR_BID_HAS_BEEN_SUCCESSFULLY_PLACED);
+        bidder.tell(MessageKey.YOUR_BID_HAS_BEEN_SUCCESSFULLY_PLACED);
     }
 
     private void removeBids() {
@@ -671,7 +670,7 @@ public class ClanHallAuction {
         }
 
         cancelBid(player.getClanId());
-        player.sendPacket(SystemMessageId.YOU_HAVE_CANCELED_YOUR_BID);
+        player.tell(MessageKey.YOU_HAVE_CANCELED_YOUR_BID);
     }
 
     /** Asks no privilege: a dissolved clan takes its bid back. */
@@ -762,7 +761,7 @@ public class ClanHallAuction {
                                     .getWarehouse()
                                     .destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, deposit, null, null)
                             == null) {
-                player.sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
+                player.tell(MessageKey.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
                 return;
             }
 

@@ -29,12 +29,13 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameAddPlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangeTeam;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameRemovePlayer;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -122,16 +123,16 @@ public class HandysBlockCheckerManager {
 
         for (int i = 0; i < 4; i++) {
             if (arenaPlayers[i].getAllPlayers().contains(player)) {
-                final SystemMessage msg =
-                        new SystemMessage(SystemMessageId.C1_IS_ALREADY_REGISTERED_ON_THE_MATCH_WAITING_LIST);
-                msg.addString(player.getName());
-                player.sendPacket(msg);
+                final MessageShownBuilder msg =
+                        MessageShown.builder(MessageKey.C1_IS_ALREADY_REGISTERED_ON_THE_MATCH_WAITING_LIST);
+                msg.text(player.getName());
+                player.tell(msg.build());
                 return false;
             }
         }
 
         if (player.isCursedWeaponEquipped()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_REGISTER_WHILE_IN_POSSESSION_OF_A_CURSED_WEAPON);
+            player.tell(MessageKey.YOU_CANNOT_REGISTER_WHILE_IN_POSSESSION_OF_A_CURSED_WEAPON);
             return false;
         }
 
@@ -142,13 +143,13 @@ public class HandysBlockCheckerManager {
 
         if (OlympiadManager.getInstance().isRegistered(player)) {
             OlympiadManager.getInstance().unRegisterNoble(player);
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .APPLICANTS_FOR_THE_OLYMPIAD_UNDERGROUND_COLISEUM_OR_KRATEI_S_CUBE_MATCHES_CANNOT_REGISTER);
         }
 
         if (registrationPenalty.contains(player.getObjectId())) {
-            player.sendPacket(SystemMessageId.YOU_MUST_WAIT_10_SECONDS_BEFORE_ATTEMPTING_TO_REGISTER_AGAIN);
+            player.tell(MessageKey.YOU_MUST_WAIT_10_SECONDS_BEFORE_ATTEMPTING_TO_REGISTER_AGAIN);
             return false;
         }
 

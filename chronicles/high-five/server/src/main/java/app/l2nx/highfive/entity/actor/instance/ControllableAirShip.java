@@ -32,8 +32,8 @@ import app.l2nx.highfive.entity.actor.stat.ControllableAirShipStat;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.view.Despawned;
 import java.util.concurrent.ScheduledFuture;
@@ -152,40 +152,40 @@ public class ControllableAirShip extends AirShip {
                 final int y = player.getInVehiclePosition().getY();
                 final int z = player.getInVehiclePosition().getZ() - 0x6b;
                 if (((x * x) + (y * y) + (z * z)) > 2500) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_BECAUSE_YOU_ARE_TOO_FAR);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_BECAUSE_YOU_ARE_TOO_FAR);
                     return false;
                 }
                 // TODO: Missing message ID: 2739 Message: You cannot control the helm because you do not meet the
                 // requirements.
                 else if (player.isInCombat()) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_BATTLE);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_BATTLE);
                     return false;
                 } else if (player.isSitting()) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_SITTING_POSITION);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_SITTING_POSITION);
                     return false;
                 } else if (player.isParalyzed()) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_YOU_ARE_PETRIFIED);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_YOU_ARE_PETRIFIED);
                     return false;
                 } else if (player.isCursedWeaponEquipped()) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_A_CURSED_WEAPON_IS_EQUIPPED);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_A_CURSED_WEAPON_IS_EQUIPPED);
                     return false;
                 } else if (Angling.isFishing(player)) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_FISHING);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_FISHING);
                     return false;
                 } else if (player.isDead() || player.isFakeDeath()) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHEN_YOU_ARE_DEAD);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHEN_YOU_ARE_DEAD);
                     return false;
                 } else if (player.isCastingNow()) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_USING_A_SKILL);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_USING_A_SKILL);
                     return false;
                 } else if (player.isTransformed()) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_TRANSFORMED);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_TRANSFORMED);
                     return false;
                 } else if (player.isCombatFlagEquipped()) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_HOLDING_A_FLAG);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_HOLDING_A_FLAG);
                     return false;
                 } else if (Duels.isInDuel(player)) {
-                    player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_DUEL);
+                    player.tell(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_DUEL);
                     return false;
                 }
 
@@ -214,11 +214,11 @@ public class ControllableAirShip extends AirShip {
 
         if ((fuel == 0) && (old > 0)) {
             broadcastToPassengers(
-                    new SystemMessage(
-                            SystemMessageId
+                    MessageShown.of(
+                            MessageKey
                                     .THE_AIRSHIP_S_FUEL_EP_HAS_RUN_OUT_THE_AIRSHIP_S_SPEED_WILL_BE_GREATLY_DECREASED_IN_THIS_CONDITION));
         } else if (fuel < LOW_FUEL) {
-            broadcastToPassengers(new SystemMessage(SystemMessageId.THE_AIRSHIP_S_FUEL_EP_WILL_SOON_RUN_OUT));
+            broadcastToPassengers(MessageShown.of(MessageKey.THE_AIRSHIP_S_FUEL_EP_WILL_SOON_RUN_OUT));
         }
     }
 

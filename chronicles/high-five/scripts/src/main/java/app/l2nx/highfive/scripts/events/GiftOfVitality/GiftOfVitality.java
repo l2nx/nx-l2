@@ -24,8 +24,9 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Gift of Vitality event AI.
@@ -94,12 +95,12 @@ public class GiftOfVitality extends LongTimeEvent {
                     final long remainingTime = (reuse - ClockBridge.wallMillis()) / 1000;
                     final int hours = (int) (remainingTime / 3600);
                     final int minutes = (int) ((remainingTime % 3600) / 60);
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
-                    sm.addSkillName(23179);
-                    sm.addInt(hours);
-                    sm.addInt(minutes);
-                    player.sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
+                    sm.skill(23179, 1);
+                    sm.number(hours);
+                    sm.number(minutes);
+                    player.tell(sm.build());
                     htmltext = "4306-notime.htm";
                 } else {
                     player.doCast(GIFT_OF_VITALITY.getSkill());

@@ -27,8 +27,8 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -53,8 +53,9 @@ public class TakeFortStart extends AbstractEffect {
             final Clan clan = player.getClan();
             if ((fort != null) && (clan != null)) {
                 fort.getSiege()
-                        .announceToPlayer(
-                                new SystemMessage(SystemMessageId.S1_CLAN_IS_TRYING_TO_DISPLAY_A_FLAG), clan.getName());
+                        .announceToPlayer(MessageShown.builder(MessageKey.S1_CLAN_IS_TRYING_TO_DISPLAY_A_FLAG)
+                                .text(clan.getName())
+                                .build());
             }
         }
     }

@@ -45,7 +45,7 @@ import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
@@ -105,7 +105,7 @@ class PlayerTest {
                     Named.of("isOnline (accessor)", Player::isOnline),
                     Named.of("setTeleMode (former public field)", p -> p.setTeleMode(1)),
                     Named.of("isPlayer", Player::isPlayer),
-                    Named.of("sendPacket", p -> p.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2)),
+                    Named.of("sendPacket", p -> p.tell(MessageKey.INCORRECT_ITEM_COUNT)),
                     Named.of("getPort", Player::getPort),
                     Named.of("addExpAndSp (former synchronized)", p -> p.addExpAndSp(1, 1)),
                     Named.of("getFriendList", Player::getFriendList),

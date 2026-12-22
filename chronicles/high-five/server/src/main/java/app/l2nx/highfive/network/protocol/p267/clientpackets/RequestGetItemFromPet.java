@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 
 /**
@@ -64,7 +64,7 @@ public class RequestGetItemFromPet extends ClientPacket {
 
         if (EnchantWindows.isScrollOpen(player)) {
             EnchantWindows.closeScroll(player);
-            player.sendPacket(SystemMessageId.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS);
+            player.tell(MessageKey.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
         }
@@ -86,7 +86,7 @@ public class RequestGetItemFromPet extends ClientPacket {
         }
 
         if ((item.getId() == Inventory.ADENA_ID) && !player.getInventory().hasRoomForAdena(amount)) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+            player.tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
             return;
         }
 

@@ -62,10 +62,11 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.FortDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
@@ -318,9 +319,9 @@ public class Fort extends AbstractResidence {
             return false;
         }
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.THE_FORTRESS_BATTLE_OF_S1_HAS_FINISHED);
-        sm.addCastleId(getResidenceId());
-        getSiege().announceToPlayer(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_FORTRESS_BATTLE_OF_S1_HAS_FINISHED);
+        sm.residence(getResidenceId());
+        getSiege().announceToPlayer(sm.build());
 
         final Clan oldowner = ownerClan;
         if ((oldowner != null) && (clan != oldowner)) {
@@ -343,7 +344,7 @@ public class Fort extends AbstractResidence {
 
         setFortState(0, 0);
         if (clan.getCastleId() > 0) {
-            getSiege().announceToPlayer(new SystemMessage(SystemMessageId.THE_REBEL_ARMY_RECAPTURED_THE_FORTRESS));
+            getSiege().announceToPlayer(MessageShown.of(MessageKey.THE_REBEL_ARMY_RECAPTURED_THE_FORTRESS));
 
             // The siege is over, the fortress went back to the rebels instead of to the castle owner.
             if (getSiege().isInProgress()) {
@@ -618,10 +619,10 @@ public class Fort extends AbstractResidence {
 
         lastOwnedTime.setTimeInMillis(ClockBridge.wallMillis());
         clan.setFortId(getResidenceId());
-        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_IS_VICTORIOUS_IN_THE_FORTRESS_BATTLE_OF_S2);
-        sm.addString(clan.getName());
-        sm.addCastleId(getResidenceId());
-        World.broadcastToAllOnlinePlayers(sm);
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_VICTORIOUS_IN_THE_FORTRESS_BATTLE_OF_S2);
+        sm.text(clan.getName());
+        sm.residence(getResidenceId());
+        World.broadcastToAllOnlinePlayers(sm.build());
         clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
         clan.broadcastToOnlineMembers(new PlaySound(1, "Siege_Victory", 0, 0, 0, 0, 0));
         cancelUpdates();

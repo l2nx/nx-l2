@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
@@ -131,6 +132,9 @@ import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Route;
@@ -141,8 +145,6 @@ import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Attack;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
@@ -155,7 +157,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.CrowdEvent;
@@ -758,10 +759,12 @@ public abstract class Creature extends WorldObject {
         if (PlayerConfig.DISCONNECT_AFTER_DEATH && (this instanceof Player player)) {
             if (player.isOnline()) {
                 Disconnection.of(player)
-                        .storeAndDeleteWith(new SystemMessage(SendMessageLocalisationData.getLocalisation(
-                                player,
-                                "60 min. have passed after the death of your character, so you were"
-                                        + " disconnected from the game.")));
+                        .storeAndCloseWith(MessageShown.builder(MessageKey.PLAIN_TEXT)
+                                .text(SendMessageLocalisationData.getLocalisation(
+                                        player,
+                                        "60 min. have passed after the death of your character, so you were"
+                                                + " disconnected from the game."))
+                                .build());
             }
         } else {
             decayMe();
@@ -1110,11 +1113,8 @@ public abstract class Creature extends WorldObject {
 
             if (!(weaponItem.isBow() ? checkAndEquipArrows() : checkAndEquipBolts())) {
                 getAI().setIntentionIdle();
-                sendPacket(ActionFailed.STATIC_PACKET);
-                sendPacket(
-                        weaponItem.isBow()
-                                ? SystemMessageId.YOU_HAVE_RUN_OUT_OF_ARROWS
-                                : SystemMessageId.NOT_ENOUGH_BOLTS);
+                tell(ActionCancelled.INSTANCE);
+                tell(weaponItem.isBow() ? MessageKey.YOU_HAVE_RUN_OUT_OF_ARROWS : MessageKey.NOT_ENOUGH_BOLTS);
                 return false;
             }
 
@@ -1128,8 +1128,8 @@ public abstract class Creature extends WorldObject {
                 mpConsume = (int) calcStat(Stat.BOW_MP_CONSUME_RATE, mpConsume, null, null);
                 if (status.getCurrentMp() < mpConsume) {
                     WorldPartition.loop().schedule(() -> getAI().notifyActionReadyToAct(), 1000, TimeUnit.MILLISECONDS);
-                    sendPacket(SystemMessageId.NOT_ENOUGH_MP);
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(MessageKey.NOT_ENOUGH_MP);
+                    tell(ActionCancelled.INSTANCE);
                     return false;
                 }
 
@@ -1140,7 +1140,7 @@ public abstract class Creature extends WorldObject {
                 bowAttackEndTime = (5 * GameTime.TICKS_PER_SECOND) + GameTime.ticks();
             } else {
                 WorldPartition.loop().schedule(() -> getAI().notifyActionReadyToAct(), 1000, TimeUnit.MILLISECONDS);
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return false;
             }
         } else if (isNpc()) {
@@ -1175,7 +1175,7 @@ public abstract class Creature extends WorldObject {
                                 TerminateReturn.class);
                 if ((attackedReturn != null) && attackedReturn.terminate()) {
                     getAI().setIntentionActive();
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(ActionCancelled.INSTANCE);
                     return;
                 }
             }
@@ -1183,17 +1183,17 @@ public abstract class Creature extends WorldObject {
             if (!isAlikeDead()) {
                 if ((isNpc() && target.isAlikeDead()) || !isInSurroundingRegion(target)) {
                     getAI().setIntentionActive();
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(ActionCancelled.INSTANCE);
                     return;
                 } else if (isPlayer()) {
                     if (target.isDead()) {
                         getAI().setIntentionActive();
-                        sendPacket(ActionFailed.STATIC_PACKET);
+                        tell(ActionCancelled.INSTANCE);
                         return;
                     }
 
                     if (isTransformed() && !getTransformation().canAttack()) {
-                        sendPacket(ActionFailed.STATIC_PACKET);
+                        tell(ActionCancelled.INSTANCE);
                         return;
                     }
                 }
@@ -1203,14 +1203,14 @@ public abstract class Creature extends WorldObject {
                 final Weapon wpn = getActiveWeaponItem();
                 if (!wpn.isAttackWeapon() && !isGM()) {
                     if (wpn.getItemType() == WeaponType.FISHINGROD) {
-                        sendPacket(
-                                SystemMessageId
+                        tell(
+                                MessageKey
                                         .YOU_LOOK_ODDLY_AT_THE_FISHING_POLE_IN_DISBELIEF_AND_REALIZE_THAT_YOU_CAN_T_ATTACK_ANYTHING_WITH_THIS);
                     } else {
-                        sendPacket(SystemMessageId.THAT_WEAPON_CANNOT_PERFORM_ANY_ATTACKS);
+                        tell(MessageKey.THAT_WEAPON_CANNOT_PERFORM_ANY_ATTACKS);
                     }
 
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(ActionCancelled.INSTANCE);
                     return;
                 }
             }
@@ -1218,40 +1218,38 @@ public abstract class Creature extends WorldObject {
             final Player player = controller();
             if (player != null) {
                 if (player.inObserverMode()) {
-                    sendPacket(SystemMessageId.OBSERVERS_CANNOT_PARTICIPATE);
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(MessageKey.OBSERVERS_CANNOT_PARTICIPATE);
+                    tell(ActionCancelled.INSTANCE);
                     return;
                 } else if (Hostility.areSiegeAllies(player, target)) {
                     if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                        sendPacket(SystemMessageId.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
+                        tell(MessageKey.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
                     } else {
-                        sendPacket(
-                                SystemMessageId
-                                        .FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
+                        tell(MessageKey.FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
                     }
 
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(ActionCancelled.INSTANCE);
                     return;
                 } else if (target.isInsidePeaceZone(player)
                         || (isSummon()
                                 && isInsidePeaceZone(this, target)
                                 && !player.getAccessLevel().allowPeaceAttack())) {
                     getAI().setIntentionActive();
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(ActionCancelled.INSTANCE);
                     return;
                 }
             } else if (isInsidePeaceZone(this, target)) {
                 getAI().setIntentionActive();
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return;
             }
 
             stopEffectsOnAction();
 
             if (!Geo.canSee(this, target)) {
-                sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
+                tell(MessageKey.CANNOT_SEE_TARGET);
                 getAI().setIntentionActive();
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return;
             }
 
@@ -1453,7 +1451,7 @@ public abstract class Creature extends WorldObject {
         }
 
         if (isPlayer()) {
-            sendPacket(SystemMessageId.YOUR_CROSSBOW_IS_PREPARING_TO_FIRE);
+            tell(MessageKey.YOUR_CROSSBOW_IS_PREPARING_TO_FIRE);
 
             sendPacket(new SetupGauge(getObjectId(), SetupGauge.RED, sAtk + reuse));
         }
@@ -1700,7 +1698,7 @@ public abstract class Creature extends WorldObject {
                     }
 
                     if (isPlayer()) {
-                        sendPacket(ActionFailed.STATIC_PACKET);
+                        tell(ActionCancelled.INSTANCE);
                         getAI().setIntentionActive();
                     }
                     return;
@@ -1729,7 +1727,7 @@ public abstract class Creature extends WorldObject {
             }
 
             if (isPlayer()) {
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 getAI().setIntentionActive();
             }
             return;
@@ -1750,7 +1748,7 @@ public abstract class Creature extends WorldObject {
                 }
 
                 if (isPlayer()) {
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(ActionCancelled.INSTANCE);
                     getAI().setIntentionActive();
                 }
                 return;
@@ -1759,15 +1757,15 @@ public abstract class Creature extends WorldObject {
 
         if (skill.hasEffectType(EffectType.RESURRECTION)
                 && (isResurrectionBlocked() || target.isResurrectionBlocked())) {
-            sendPacket(SystemMessageId.REJECT_RESURRECTION);
-            target.sendPacket(SystemMessageId.REJECT_RESURRECTION);
+            tell(MessageKey.REJECT_RESURRECTION);
+            target.tell(MessageKey.REJECT_RESURRECTION);
             if (!simultaneously) {
                 setCastingNow(false);
             }
 
             if (isPlayer()) {
                 getAI().setIntentionActive();
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
             }
             return;
         }
@@ -1841,7 +1839,7 @@ public abstract class Creature extends WorldObject {
             if (Formulas.calcSkillMastery(this, skill)) {
                 reuseDelay = 100;
                 if (isPlayable()) {
-                    sendPacket(SystemMessageId.A_SKILL_IS_READY_TO_BE_USED_AGAIN);
+                    tell(MessageKey.A_SKILL_IS_READY_TO_BE_USED_AGAIN);
                 }
             }
 
@@ -1863,7 +1861,7 @@ public abstract class Creature extends WorldObject {
         if (isPlayable()) {
             if ((skill.getItemConsumeId() > 0)
                     && !destroyItemByItemId(null, skill.getItemConsumeId(), skill.getItemConsumeCount(), null, true)) {
-                sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                tell(MessageKey.INCORRECT_ITEM_COUNT);
                 abortCast(simultaneously);
                 return;
             }
@@ -1892,7 +1890,7 @@ public abstract class Creature extends WorldObject {
         }
 
         if (isPlayer() && !skill.isAbnormalInstant()) {
-            SystemMessage sm = null;
+            MessageShownBuilder sm = null;
             switch (skill.getId()) {
                 case 1312: // Fishing
                 {
@@ -1900,18 +1898,18 @@ public abstract class Creature extends WorldObject {
                 }
                 case 2046: // Wolf Collar
                 {
-                    sm = new SystemMessage(SystemMessageId.SUMMONING_YOUR_PET);
+                    sm = MessageShown.builder(MessageKey.SUMMONING_YOUR_PET);
                     break;
                 }
                 default: {
-                    sm = new SystemMessage(SystemMessageId.USE_S1);
-                    sm.addSkillName(skill);
+                    sm = MessageShown.builder(MessageKey.USE_S1);
+                    sm.skill(skill.getId(), skill.getLevel());
                     break;
                 }
             }
 
             if (sm != null) {
-                sendPacket(sm);
+                tell(sm.build());
             }
         }
 
@@ -1959,41 +1957,41 @@ public abstract class Creature extends WorldObject {
         if ((skill == null)
                 || isSkillDisabled(skill)
                 || ((skill.getFlyType() == FlyType.CHARGE) && isMovementDisabled())) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (status.getCurrentMp() < (stat.getMpConsume(skill) + stat.getMpInitialConsume(skill))) {
-            sendPacket(SystemMessageId.NOT_ENOUGH_MP);
+            tell(MessageKey.NOT_ENOUGH_MP);
 
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (status.getCurrentHp() <= skill.getHpConsume()) {
-            sendPacket(SystemMessageId.NOT_ENOUGH_HP);
+            tell(MessageKey.NOT_ENOUGH_HP);
 
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
         if (!skill.isStatic()) {
             if (skill.isMagic()) {
                 if (isMuted()) {
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(ActionCancelled.INSTANCE);
                     return false;
                 }
             } else {
                 if (isPhysicalMuted()) {
-                    sendPacket(ActionFailed.STATIC_PACKET);
+                    tell(ActionCancelled.INSTANCE);
                     return false;
                 }
             }
         }
 
         if (!GroundPoint.isInReach(this, skill)) {
-            sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(MessageKey.CANNOT_SEE_TARGET);
+            tell(ActionCancelled.INSTANCE);
             return false;
         }
 
@@ -2010,9 +2008,10 @@ public abstract class Creature extends WorldObject {
             }
 
             if (!canCast) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-                sm.addSkillName(skill);
-                sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+                sm.skill(skill.getId(), skill.getLevel());
+                tell(sm.build());
                 return false;
             }
         }
@@ -2029,7 +2028,7 @@ public abstract class Creature extends WorldObject {
 
                 if (!found) {
                     if (controller() != null) {
-                        sendPacket(SystemMessageId.THAT_WEAPON_CANNOT_USE_ANY_OTHER_SKILL_EXCEPT_THE_WEAPON_S_SKILL);
+                        tell(MessageKey.THAT_WEAPON_CANNOT_USE_ANY_OTHER_SKILL_EXCEPT_THE_WEAPON_S_SKILL);
                     }
 
                     return false;
@@ -2042,12 +2041,12 @@ public abstract class Creature extends WorldObject {
 
             if ((requiredItems == null) || (requiredItems.getCount() < skill.getItemConsumeCount())) {
                 if (skill.hasEffectType(EffectType.SUMMON)) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.SUMMONING_A_SERVITOR_COSTS_S2_S1);
-                    sm.addItemName(skill.getItemConsumeId());
-                    sm.addInt(skill.getItemConsumeCount());
-                    sendPacket(sm);
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.SUMMONING_A_SERVITOR_COSTS_S2_S1);
+                    sm.item(skill.getItemConsumeId());
+                    sm.number(skill.getItemConsumeCount());
+                    tell(sm.build());
                 } else {
-                    sendPacket(SystemMessageId.THERE_ARE_NOT_ENOUGH_NECESSARY_ITEMS_TO_USE_THE_SKILL);
+                    tell(MessageKey.THERE_ARE_NOT_ENOUGH_NECESSARY_ITEMS_TO_USE_THE_SKILL);
                 }
 
                 return false;
@@ -2940,7 +2939,7 @@ public abstract class Creature extends WorldObject {
     public void abortAttack() {
         WorldPartition.assertOwner();
         if (isAttackingNow()) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
         }
     }
 
@@ -2988,7 +2987,7 @@ public abstract class Creature extends WorldObject {
         if (!isCastingNow()) {
             broadcastPacket(new MagicSkillCanceled(getObjectId()));
         }
-        sendPacket(ActionFailed.STATIC_PACKET);
+        tell(ActionCancelled.INSTANCE);
     }
 
     /** @return true when the move is finished. X and Y are computed server-side so players cannot tamper with speed; Z comes from ValidatePosition. */
@@ -3252,7 +3251,7 @@ public abstract class Creature extends WorldObject {
         WorldPartition.assertOwner();
         final double speed = stat.getMoveSpeed();
         if ((speed <= 0) || isMovementDisabled()) {
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -3311,7 +3310,7 @@ public abstract class Creature extends WorldObject {
 
             if ((distance < 1) || ((distance - offset) <= 0)) {
                 getAI().notifyActionArrived();
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return;
             }
 
@@ -3349,7 +3348,7 @@ public abstract class Creature extends WorldObject {
                 if (Routes.isCarryingOut(this, asked, offsetValue)) {
                     Movement.register(this);
                     if (onPath && !Routes.endsShort(this)) {
-                        sendPacket(ActionFailed.STATIC_PACKET);
+                        tell(ActionCancelled.INSTANCE);
                     }
                     return;
                 }
@@ -3460,7 +3459,7 @@ public abstract class Creature extends WorldObject {
                     getAI().setIntentionIdle();
                 }
 
-                sendPacket(ActionFailed.STATIC_PACKET);
+                tell(ActionCancelled.INSTANCE);
                 return;
             }
         }
@@ -3623,7 +3622,7 @@ public abstract class Creature extends WorldObject {
             }
 
             getAI().notifyActionCancel();
-            sendPacket(ActionFailed.STATIC_PACKET);
+            tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -3764,7 +3763,7 @@ public abstract class Creature extends WorldObject {
         if (isAttackingNow()) {
             abortAttack();
             if (isPlayer()) {
-                sendPacket(SystemMessageId.YOUR_ATTACK_HAS_FAILED);
+                tell(MessageKey.YOUR_ATTACK_HAS_FAILED);
             }
         }
     }
@@ -3779,7 +3778,7 @@ public abstract class Creature extends WorldObject {
             abortCast();
 
             if (isPlayer()) {
-                sendPacket(SystemMessageId.YOUR_CASTING_HAS_BEEN_INTERRUPTED);
+                tell(MessageKey.YOUR_CASTING_HAS_BEEN_INTERRUPTED);
             }
         }
     }
@@ -3790,8 +3789,8 @@ public abstract class Creature extends WorldObject {
     public void onForcedAttack(Player player) {
         WorldPartition.assertOwner();
         if (isInsidePeaceZone(player)) {
-            player.sendPacket(SystemMessageId.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -3808,7 +3807,7 @@ public abstract class Creature extends WorldObject {
                     || (target.isInOlympiadMode()
                             && (!player.isOlympiadStart()
                                     || (player.getOlympiadGameId() != target.getOlympiadGameId())))) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
         }
@@ -3816,17 +3815,17 @@ public abstract class Creature extends WorldObject {
         if ((player.getTarget() != null)
                 && !Hostility.mayAttack(player.getTarget())
                 && !player.getAccessLevel().allowPeaceAttack()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (player.isConfused()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (BlockChecker.isPlaying(player)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -4087,11 +4086,11 @@ public abstract class Creature extends WorldObject {
             if (targetList.isEmpty()) {
                 if (isPlayer()) {
                     if (skipRange > 0) {
-                        sendPacket(SystemMessageId.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED);
+                        tell(MessageKey.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED);
                     } else if (skipLOS > 0) {
-                        sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
+                        tell(MessageKey.CANNOT_SEE_TARGET);
                     } else if (skipPeaceZone > 0) {
-                        sendPacket(SystemMessageId.A_MALICIOUS_SKILL_CANNOT_BE_USED_IN_A_PEACE_ZONE);
+                        tell(MessageKey.A_MALICIOUS_SKILL_CANNOT_BE_USED_IN_A_PEACE_ZONE);
                     }
                 }
 
@@ -4139,7 +4138,7 @@ public abstract class Creature extends WorldObject {
         }
 
         if (!GroundPoint.isInReach(this, skill)) {
-            sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
+            tell(MessageKey.CANNOT_SEE_TARGET);
             abortCast(mut.isSimultaneous());
             return;
         }
@@ -4168,7 +4167,7 @@ public abstract class Creature extends WorldObject {
             final double mpConsume = stat.getMpConsume(skill);
             if (mpConsume > 0) {
                 if (mpConsume > status.getCurrentMp()) {
-                    sendPacket(SystemMessageId.NOT_ENOUGH_MP);
+                    tell(MessageKey.NOT_ENOUGH_MP);
                     abortCast(mut.isSimultaneous());
                     return;
                 }
@@ -4181,7 +4180,7 @@ public abstract class Creature extends WorldObject {
             if (skill.getHpConsume() > 0) {
                 final double consumeHp = skill.getHpConsume();
                 if (consumeHp >= status.getCurrentHp()) {
-                    sendPacket(SystemMessageId.NOT_ENOUGH_HP);
+                    tell(MessageKey.NOT_ENOUGH_HP);
                     abortCast(mut.isSimultaneous());
                     return;
                 }
@@ -4950,10 +4949,10 @@ public abstract class Creature extends WorldObject {
     public void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
         WorldPartition.assertOwner();
         if (miss && (target instanceof Player player)) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_EVADED_C2_S_ATTACK);
-            sm.addPcName(player);
-            sm.addString(getName());
-            target.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_EVADED_C2_S_ATTACK);
+            sm.player(player.getAppearance().getVisibleName());
+            sm.text(getName());
+            target.tell(sm.build());
         }
     }
 

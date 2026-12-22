@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -40,8 +41,6 @@ import app.l2nx.highfive.managers.games.LotteryManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.minigame.Lottery;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.MathUtil;
 import it.unimi.dsi.fastutil.ints.IntSortedSet;
@@ -105,13 +104,13 @@ public class Loto implements IBypassHandler {
         {
             if (!LotteryManager.getInstance().isStarted()) {
                 // tickets can't be sold
-                player.sendPacket(SystemMessageId.LOTTERY_TICKETS_ARE_NOT_CURRENTLY_BEING_SOLD);
+                player.tell(MessageKey.LOTTERY_TICKETS_ARE_NOT_CURRENTLY_BEING_SOLD);
                 return;
             }
 
             if (!LotteryManager.getInstance().isSellableTickets()) {
                 // tickets can't be sold
-                player.sendPacket(SystemMessageId.TICKETS_FOR_THE_CURRENT_LOTTERY_ARE_NO_LONGER_AVAILABLE);
+                player.tell(MessageKey.TICKETS_FOR_THE_CURRENT_LOTTERY_ARE_NO_LONGER_AVAILABLE);
                 return;
             }
 
@@ -141,13 +140,13 @@ public class Loto implements IBypassHandler {
         {
             if (!LotteryManager.getInstance().isStarted()) {
                 // tickets can't be sold
-                player.sendPacket(SystemMessageId.LOTTERY_TICKETS_ARE_NOT_CURRENTLY_BEING_SOLD);
+                player.tell(MessageKey.LOTTERY_TICKETS_ARE_NOT_CURRENTLY_BEING_SOLD);
                 return;
             }
 
             if (!LotteryManager.getInstance().isSellableTickets()) {
                 // tickets can't be sold
-                player.sendPacket(SystemMessageId.TICKETS_FOR_THE_CURRENT_LOTTERY_ARE_NO_LONGER_AVAILABLE);
+                player.tell(MessageKey.TICKETS_FOR_THE_CURRENT_LOTTERY_ARE_NO_LONGER_AVAILABLE);
                 return;
             }
 
@@ -300,7 +299,7 @@ public class Loto implements IBypassHandler {
         player.showHtml(html);
 
         // Send a Server->Client ActionFailed to the Player in order to avoid that the client wait another packet
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
     }
 
     @Override

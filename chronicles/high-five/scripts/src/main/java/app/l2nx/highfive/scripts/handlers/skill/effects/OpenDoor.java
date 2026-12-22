@@ -27,7 +27,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -80,14 +80,14 @@ public class OpenDoor extends AbstractEffect {
         }
 
         if ((!door.isOpenableBySkill() && !item) || (door.getFort() != null)) {
-            effector.sendPacket(SystemMessageId.THIS_DOOR_CANNOT_BE_UNLOCKED);
+            effector.tell(MessageKey.THIS_DOOR_CANNOT_BE_UNLOCKED);
             return;
         }
 
         if ((ClockBridge.random().nextInt(100) < chance) && !door.isOpen()) {
             door.openMe();
         } else {
-            effector.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_UNLOCK_THE_DOOR);
+            effector.tell(MessageKey.YOU_HAVE_FAILED_TO_UNLOCK_THE_DOOR);
         }
     }
 }

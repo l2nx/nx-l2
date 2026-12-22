@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import lombok.extern.slf4j.Slf4j;
@@ -84,23 +84,20 @@ public class BoatRunePrimeval extends Script implements Runnable {
 
     public BoatRunePrimeval() {
 
-        ARRIVED_AT_RUNE = new CreatureSay(ChatType.BOAT, 801, SystemMessageId.WELCOME_TO_RUNE_HARBOR);
+        ARRIVED_AT_RUNE = new CreatureSay(ChatType.BOAT, 801, MessageKey.WELCOME_TO_RUNE_HARBOR);
         ARRIVED_AT_RUNE_2 = new CreatureSay(
                 ChatType.BOAT,
                 801,
-                SystemMessageId.THE_FERRY_WILL_LEAVE_FOR_PRIMEVAL_ISLE_AFTER_ANCHORING_FOR_THREE_MINUTES);
+                MessageKey.THE_FERRY_WILL_LEAVE_FOR_PRIMEVAL_ISLE_AFTER_ANCHORING_FOR_THREE_MINUTES);
         LEAVING_RUNE = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_FERRY_IS_NOW_DEPARTING_RUNE_HARBOR_FOR_PRIMEVAL_ISLE);
-        ARRIVED_AT_PRIMEVAL =
-                new CreatureSay(ChatType.BOAT, 801, SystemMessageId.THE_FERRY_HAS_ARRIVED_AT_PRIMEVAL_ISLE);
+                ChatType.BOAT, 801, MessageKey.THE_FERRY_IS_NOW_DEPARTING_RUNE_HARBOR_FOR_PRIMEVAL_ISLE);
+        ARRIVED_AT_PRIMEVAL = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_HAS_ARRIVED_AT_PRIMEVAL_ISLE);
         ARRIVED_AT_PRIMEVAL_2 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                SystemMessageId.THE_FERRY_WILL_LEAVE_FOR_RUNE_HARBOR_AFTER_ANCHORING_FOR_THREE_MINUTES);
+                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_RUNE_HARBOR_AFTER_ANCHORING_FOR_THREE_MINUTES);
         LEAVING_PRIMEVAL = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_FERRY_IS_NOW_DEPARTING_PRIMEVAL_ISLE_FOR_RUNE_HARBOR);
+                ChatType.BOAT, 801, MessageKey.THE_FERRY_IS_NOW_DEPARTING_PRIMEVAL_ISLE_FOR_RUNE_HARBOR);
         BUSY_RUNE = new CreatureSay(
-                ChatType.BOAT, 801, SystemMessageId.THE_FERRY_FROM_PRIMEVAL_ISLE_TO_RUNE_HARBOR_HAS_BEEN_DELAYED);
+                ChatType.BOAT, 801, MessageKey.THE_FERRY_FROM_PRIMEVAL_ISLE_TO_RUNE_HARBOR_HAS_BEEN_DELAYED);
     }
 
     @Override

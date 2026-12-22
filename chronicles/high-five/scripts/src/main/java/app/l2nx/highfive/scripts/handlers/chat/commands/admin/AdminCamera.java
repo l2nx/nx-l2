@@ -23,7 +23,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Camera commands.
@@ -35,7 +35,7 @@ public class AdminCamera implements IAdminCommandHandler {
     @Override
     public boolean onCommand(String command, Player activeChar) {
         if ((activeChar.getTarget() == null) || !activeChar.getTarget().isCreature()) {
-            activeChar.sendPacket(SystemMessageId.YOUR_TARGET_CANNOT_BE_FOUND);
+            activeChar.tell(MessageKey.YOUR_TARGET_CANNOT_BE_FOUND);
             return false;
         }
 

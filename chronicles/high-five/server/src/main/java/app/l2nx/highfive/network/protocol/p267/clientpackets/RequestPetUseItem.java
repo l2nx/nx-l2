@@ -27,9 +27,10 @@ import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 public class RequestPetUseItem extends ClientPacket {
     private int objectId;
@@ -61,14 +62,14 @@ public class RequestPetUseItem extends ClientPacket {
         }
 
         if (!item.getTemplate().isForNpc()) {
-            player.sendPacket(SystemMessageId.THIS_PET_CANNOT_USE_THIS_ITEM);
+            player.tell(MessageKey.THIS_PET_CANNOT_USE_THIS_ITEM);
             return;
         }
 
         if (player.isAlikeDead() || pet.isDead()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addItemName(item);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.item(item.getId());
+            player.tell(sm.build());
             return;
         }
 
@@ -92,20 +93,20 @@ public class RequestPetUseItem extends ClientPacket {
     private void useItem(Pet pet, Item item, Player player) {
         if (item.isEquipable()) {
             if (!item.getTemplate().isConditionAttached()) {
-                player.sendPacket(SystemMessageId.THIS_PET_CANNOT_USE_THIS_ITEM);
+                player.tell(MessageKey.THIS_PET_CANNOT_USE_THIS_ITEM);
                 return;
             }
 
             if (item.isEquipped()) {
                 pet.getInventory().unEquipItemInSlot(item.getLocationSlot());
-                final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_PET_TOOK_OFF_S1);
-                sm.addItemName(item);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_PET_TOOK_OFF_S1);
+                sm.item(item.getId());
+                player.tell(sm.build());
             } else {
                 pet.getInventory().equipItem(item);
-                final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_PET_PUT_ON_S1);
-                sm.addItemName(item);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_PET_PUT_ON_S1);
+                sm.item(item.getId());
+                player.tell(sm.build());
             }
 
             player.sendPacket(new PetItemList(pet.getInventory().getItems()));
@@ -122,7 +123,7 @@ public class RequestPetUseItem extends ClientPacket {
                     pet.updateAndBroadcastStatus();
                 }
             } else {
-                player.sendPacket(SystemMessageId.THIS_PET_CANNOT_USE_THIS_ITEM);
+                player.tell(MessageKey.THIS_PET_CANNOT_USE_THIS_ITEM);
                 warn("No item handler registered for itemId: {}", item.getId());
             }
         }

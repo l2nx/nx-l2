@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
@@ -41,8 +42,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00692_HowtoOpposeEvil.Q00692_HowtoOpposeEvil;
 import java.util.ArrayList;
@@ -321,7 +321,7 @@ public class EnergySeeds extends Script {
             player.teleToLocation(SOD_EXIT_POINT);
         }
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.tell(ActionCancelled.INSTANCE);
         return null;
     }
 
@@ -377,10 +377,10 @@ public class EnergySeeds extends Script {
                 }
 
                 if (getRandom(100) < 33) {
-                    caster.sendPacket(SystemMessageId.YOUR_COLLECTION_HAS_SUCCEEDED);
+                    caster.tell(MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED);
                     caster.addItem(ItemProcessType.REWARD, itemId, getRandom(RATE + 1, 2 * RATE), null, true);
                 } else {
-                    caster.sendPacket(SystemMessageId.YOUR_COLLECTION_HAS_SUCCEEDED);
+                    caster.tell(MessageKey.YOUR_COLLECTION_HAS_SUCCEEDED);
                     caster.addItem(ItemProcessType.REWARD, itemId, getRandom(1, RATE), null, true);
                 }
 

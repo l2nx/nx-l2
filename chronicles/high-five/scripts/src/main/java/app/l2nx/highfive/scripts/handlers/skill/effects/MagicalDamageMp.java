@@ -26,8 +26,9 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -47,14 +48,14 @@ public class MagicalDamageMp extends AbstractEffect {
 
         if (!Formulas.calcMagicAffected(effector, effected, skill)) {
             if (effector.isPlayer()) {
-                effector.sendPacket(SystemMessageId.YOUR_ATTACK_HAS_FAILED);
+                effector.tell(MessageKey.YOUR_ATTACK_HAS_FAILED);
             }
 
             if (effected.isPlayer()) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.C1_RESISTED_C2_S_MAGIC);
-                sm.addString(effected.getName());
-                sm.addString(effector.getName());
-                effected.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_RESISTED_C2_S_MAGIC);
+                sm.text(effected.getName());
+                sm.text(effector.getName());
+                effected.tell(sm.build());
             }
 
             return false;
@@ -91,16 +92,16 @@ public class MagicalDamageMp extends AbstractEffect {
         }
 
         if (effected.isPlayer()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S2_S_MP_HAS_BEEN_DRAINED_BY_C1);
-            sm.addString(effector.getName());
-            sm.addInt((int) mp);
-            effected.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S_MP_HAS_BEEN_DRAINED_BY_C1);
+            sm.text(effector.getName());
+            sm.number((int) mp);
+            effected.tell(sm.build());
         }
 
         if (effector.isPlayer()) {
-            final SystemMessage sm2 = new SystemMessage(SystemMessageId.YOUR_OPPONENT_S_MP_WAS_REDUCED_BY_S1);
-            sm2.addInt((int) mp);
-            effector.sendPacket(sm2);
+            final MessageShownBuilder sm2 = MessageShown.builder(MessageKey.YOUR_OPPONENT_S_MP_WAS_REDUCED_BY_S1);
+            sm2.number((int) mp);
+            effector.tell(sm2.build());
         }
     }
 }

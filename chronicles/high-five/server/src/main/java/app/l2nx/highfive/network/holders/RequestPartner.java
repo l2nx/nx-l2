@@ -21,9 +21,10 @@ package app.l2nx.highfive.network.holders;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -98,19 +99,20 @@ public class RequestPartner {
     public boolean setRequest(Player partner, ClientPacket packet) {
         WorldPartition.assertOwner();
         if (partner == null) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_INVITED_THE_WRONG_TARGET);
+            player.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
             return false;
         }
 
         if (partner.getRequest().isProcessingRequest()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-            sm.addString(partner.getName());
-            player.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
+            sm.text(partner.getName());
+            player.tell(sm.build());
             return false;
         }
 
         if (isProcessingRequest()) {
-            player.sendPacket(SystemMessageId.WAITING_FOR_ANOTHER_REPLY);
+            player.tell(MessageKey.WAITING_FOR_ANOTHER_REPLY);
             return false;
         }
 

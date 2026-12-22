@@ -54,12 +54,13 @@ import app.l2nx.highfive.mechanics.html.PageResult;
 import app.l2nx.highfive.mechanics.html.formatters.BypassParserFormatter;
 import app.l2nx.highfive.mechanics.html.pagehandlers.NextPrevPageHandler;
 import app.l2nx.highfive.mechanics.html.styles.ButtonsStyle;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDeleteAll;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.Names;
@@ -135,7 +136,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     && activeChar.getTarget().isPlayer()) {
                 showCharacterInfo(activeChar, activeChar.getTarget().asPlayer());
             } else {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
             }
         } else if (command.startsWith("admin_character_list")) {
             listCharacters(activeChar, 0);
@@ -180,7 +181,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     && activeChar.getTarget().isPlayer()) {
                 editCharacter(activeChar, null);
             } else {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
             }
         }
         // Karma control commands
@@ -206,7 +207,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     player.sendMessage("A GM changed your PK count to " + pk);
                     activeChar.sendMessage(player.getName() + "'s PK count changed to " + pk);
                 } else {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                 }
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //setpk <pk_count>");
@@ -224,7 +225,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     player.sendMessage("A GM changed your PVP count to " + pvp);
                     activeChar.sendMessage(player.getName() + "'s PVP count changed to " + pvp);
                 } else {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                 }
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //setpvp <pvp_count>");
@@ -246,7 +247,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     player.sendMessage("A GM changed your Reputation points to " + fame);
                     activeChar.sendMessage(player.getName() + "'s Fame changed to " + fame);
                 } else {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                 }
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //setfame <new_fame_value>");
@@ -267,7 +268,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     player.sendMessage("A GM changed your Recommend points to " + recVal);
                     activeChar.sendMessage(player.getName() + "'s Recommend changed to " + recVal);
                 } else {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                 }
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //rec number");
@@ -491,7 +492,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                 targetPet.setCurrentFed(targetPet.getMaxFed());
                 targetPet.broadcastStatusUpdate();
             } else {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
             }
         } else if (command.startsWith("admin_remove_clan_penalty")) {
             try {
@@ -551,7 +552,7 @@ public class AdminEditChar implements IAdminCommandHandler {
             }
 
             if (pl == null) {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
                 return false;
             }
 
@@ -649,7 +650,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     activeChar.sendSysMessage(target.getName() + " is not in a party.");
                 }
             } else {
-                activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                activeChar.tell(MessageKey.INVALID_TARGET);
             }
         } else if (command.equals("admin_setnoble")) {
             Player player = null;
@@ -673,7 +674,7 @@ public class AdminEditChar implements IAdminCommandHandler {
             try {
                 final WorldObject target = activeChar.getTarget();
                 if ((target == null) || !target.isCreature()) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                     return false;
                 }
 
@@ -690,7 +691,7 @@ public class AdminEditChar implements IAdminCommandHandler {
             try {
                 final WorldObject target = activeChar.getTarget();
                 if ((target == null) || !target.isCreature()) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                     return false;
                 }
 
@@ -707,7 +708,7 @@ public class AdminEditChar implements IAdminCommandHandler {
             try {
                 final WorldObject target = activeChar.getTarget();
                 if ((target == null) || !target.isCreature()) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                     return false;
                 }
 
@@ -723,7 +724,7 @@ public class AdminEditChar implements IAdminCommandHandler {
             try {
                 final WorldObject target = activeChar.getTarget();
                 if ((target == null) || !target.isPlayable()) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                     return false;
                 }
 
@@ -936,9 +937,9 @@ public class AdminEditChar implements IAdminCommandHandler {
             player.setKarma(newKarma);
 
             // Common character information
-            final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1);
-            sm.addInt(newKarma);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1);
+            sm.number(newKarma);
+            player.tell(sm.build());
 
             // Admin information
             activeChar.sendSysMessage("Successfully Changed karma for " + player.getName() + " from (" + oldKarma

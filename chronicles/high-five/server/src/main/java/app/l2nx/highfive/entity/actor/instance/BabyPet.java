@@ -38,8 +38,9 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
@@ -196,9 +197,9 @@ public class BabyPet extends Pet {
         setTarget(getOwner());
         useMagic(skill, false, false);
 
-        final SystemMessage msg = new SystemMessage(SystemMessageId.YOUR_PET_USES_S1);
-        msg.addSkillName(skill);
-        sendPacket(msg);
+        final MessageShownBuilder msg = MessageShown.builder(MessageKey.YOUR_PET_USES_S1);
+        msg.skill(skill.getId(), skill.getLevel());
+        tell(msg.build());
 
         // useMagic flips the follow status only if the cast really starts; revert it, or the
         // timer tick would abort an attack the pet was ordered to make.

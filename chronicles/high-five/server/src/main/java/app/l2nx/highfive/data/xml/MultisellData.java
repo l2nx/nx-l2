@@ -32,10 +32,11 @@ import app.l2nx.highfive.mechanics.multisell.Entry;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.ListContainer;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MultiSellList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.shop.MultisellWindows;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
@@ -300,7 +301,7 @@ public class MultisellData implements IXmlReader {
         switch (id) {
             case PC_CAFE_POINTS: {
                 if (player.getPcCafePoints() < amount) {
-                    player.sendPacket(SystemMessageId.YOU_ARE_SHORT_OF_ACCUMULATED_POINTS);
+                    player.tell(MessageKey.YOU_ARE_SHORT_OF_ACCUMULATED_POINTS);
                     break;
                 }
 
@@ -309,17 +310,17 @@ public class MultisellData implements IXmlReader {
             case CLAN_REPUTATION: {
                 final Clan clan = player.getClan();
                 if (clan == null) {
-                    player.sendPacket(SystemMessageId.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
+                    player.tell(MessageKey.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
                     break;
                 }
 
                 if (!player.isClanLeader()) {
-                    player.sendPacket(SystemMessageId.ONLY_THE_CLAN_LEADER_IS_ENABLED);
+                    player.tell(MessageKey.ONLY_THE_CLAN_LEADER_IS_ENABLED);
                     break;
                 }
 
                 if (clan.getReputationScore() < amount) {
-                    player.sendPacket(SystemMessageId.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
+                    player.tell(MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
                     break;
                 }
 
@@ -327,7 +328,7 @@ public class MultisellData implements IXmlReader {
             }
             case FAME: {
                 if (player.getFame() < amount) {
-                    player.sendPacket(SystemMessageId.YOU_DON_T_HAVE_ENOUGH_REPUTATION_TO_DO_THAT);
+                    player.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_REPUTATION_TO_DO_THAT);
                     break;
                 }
 
@@ -347,10 +348,10 @@ public class MultisellData implements IXmlReader {
             }
             case CLAN_REPUTATION: {
                 player.getClan().takeReputationScore((int) amount);
-                final SystemMessage smsg = new SystemMessage(
-                        SystemMessageId.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                smsg.addLong(amount);
-                player.sendPacket(smsg);
+                final MessageShownBuilder smsg =
+                        MessageShown.builder(MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
+                smsg.number(amount);
+                player.tell(smsg.build());
                 break;
             }
             case FAME: {

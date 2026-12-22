@@ -27,7 +27,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 public class AllyDismiss extends ClientPacket {
     private String clanName;
@@ -49,34 +49,34 @@ public class AllyDismiss extends ClientPacket {
         }
 
         if (player.getClan() == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
+            player.tell(MessageKey.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
             return;
         }
 
         final Clan leaderClan = player.getClan();
         if (leaderClan.getAllyId() == 0) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_ALLIED_WITH_ANY_CLANS);
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_ALLIED_WITH_ANY_CLANS);
             return;
         }
 
         if (!player.isClanLeader() || (leaderClan.getId() != leaderClan.getAllyId())) {
-            player.sendPacket(SystemMessageId.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
+            player.tell(MessageKey.THIS_FEATURE_IS_ONLY_AVAILABLE_TO_ALLIANCE_LEADERS);
             return;
         }
 
         final Clan clan = ClanTable.getInstance().getClanByName(clanName);
         if (clan == null) {
-            player.sendPacket(SystemMessageId.THAT_CLAN_DOES_NOT_EXIST);
+            player.tell(MessageKey.THAT_CLAN_DOES_NOT_EXIST);
             return;
         }
 
         if (clan.getId() == leaderClan.getId()) {
-            player.sendPacket(SystemMessageId.ALLIANCE_LEADERS_CANNOT_WITHDRAW);
+            player.tell(MessageKey.ALLIANCE_LEADERS_CANNOT_WITHDRAW);
             return;
         }
 
         if (clan.getAllyId() != leaderClan.getAllyId()) {
-            player.sendPacket(SystemMessageId.DIFFERENT_ALLIANCE);
+            player.tell(MessageKey.DIFFERENT_ALLIANCE);
             return;
         }
 
@@ -92,6 +92,6 @@ public class AllyDismiss extends ClientPacket {
                 currentTime + (PlayerConfig.ALT_ALLY_JOIN_DAYS_WHEN_DISMISSED * 86400000),
                 Clan.PENALTY_TYPE_CLAN_DISMISSED); // 24*60*60*1000 = 86400000
 
-        player.sendPacket(SystemMessageId.YOU_HAVE_SUCCEEDED_IN_EXPELLING_THE_CLAN);
+        player.tell(MessageKey.YOU_HAVE_SUCCEEDED_IN_EXPELLING_THE_CLAN);
     }
 }

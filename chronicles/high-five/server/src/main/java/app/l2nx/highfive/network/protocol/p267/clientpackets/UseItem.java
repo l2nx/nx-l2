@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.Action;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
@@ -52,11 +53,11 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.concurrent.TimeUnit;
@@ -101,18 +102,18 @@ public class UseItem extends ClientPacket {
         final boolean isPetCollar =
                 (item.getEtcItem() != null) && (item.getEtcItem().getItemType() == EtcItemType.PET_COLLAR);
         if (Exchanges.isOpen(player) && !isPetCollar) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
+            player.tell(MessageKey.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
             return;
         }
 
         if (PrivateStores.isOpen(player) && !isPetCollar) {
-            player.sendPacket(SystemMessageId.YOU_MAY_NOT_USE_ITEMS_IN_A_PRIVATE_STORE_OR_PRIVATE_WORK_SHOP);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.YOU_MAY_NOT_USE_ITEMS_IN_A_PRIVATE_STORE_OR_PRIVATE_WORK_SHOP);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (item.getTemplate().getType2() == ItemTemplate.TYPE2_QUEST) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_USE_QUEST_ITEMS);
+            player.tell(MessageKey.YOU_CANNOT_USE_QUEST_ITEMS);
             return;
         }
 
@@ -129,9 +130,9 @@ public class UseItem extends ClientPacket {
 
         // Char cannot use item when dead.
         if (player.isDead() || !player.getInventory().canManipulateWithItemId(itemId)) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addItemName(item);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.item(item.getId());
+            player.tell(sm.build());
             return;
         }
 
@@ -141,7 +142,7 @@ public class UseItem extends ClientPacket {
 
         if (Angling.isFishing(player) && ((itemId < 6535) || (itemId > 6540))) {
             // You cannot do anything else while fishing.
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
+            player.tell(MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
             return;
         }
 
@@ -182,8 +183,8 @@ public class UseItem extends ClientPacket {
         if (item.isEquipable()) {
             // Check if player is casting or using a skill.
             if (player.isCastingNow() || player.isCastingSimultaneouslyNow()) {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_CHANGE_WEAPONS_DURING_AN_ATTACK);
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(MessageKey.YOU_CANNOT_CHANGE_WEAPONS_DURING_AN_ATTACK);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 
@@ -208,17 +209,17 @@ public class UseItem extends ClientPacket {
                     // Prevent players to equip weapon while wearing combat flag.
                     if ((player.getActiveWeaponItem() != null)
                             && (player.getActiveWeaponItem().getId() == 9819)) {
-                        player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
+                        player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
                         return;
                     }
 
                     if (player.isMounted()) {
-                        player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
+                        player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
                         return;
                     }
 
                     if (player.isDisarmed()) {
-                        player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
+                        player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
                         return;
                     }
 
@@ -235,9 +236,8 @@ public class UseItem extends ClientPacket {
                             case KAMAEL: {
                                 switch (wpn.getItemType()) {
                                     case NONE: {
-                                        player.sendPacket(
-                                                SystemMessageId
-                                                        .YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
+                                        player.tell(
+                                                MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
                                         return;
                                     }
                                 }
@@ -252,9 +252,8 @@ public class UseItem extends ClientPacket {
                                     case RAPIER:
                                     case CROSSBOW:
                                     case ANCIENTSWORD: {
-                                        player.sendPacket(
-                                                SystemMessageId
-                                                        .YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
+                                        player.tell(
+                                                MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
                                         return;
                                     }
                                 }
@@ -274,14 +273,14 @@ public class UseItem extends ClientPacket {
                     if ((player.getRace() == Race.KAMAEL)
                             && ((item.getTemplate().getItemType() == ArmorType.HEAVY)
                                     || (item.getTemplate().getItemType() == ArmorType.MAGIC))) {
-                        player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
+                        player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
                         return;
                     }
                     break;
                 }
                 case BodyPart.DECO: {
                     if (!item.isEquipped() && (player.getInventory().getTalismanSlots() == 0)) {
-                        player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
+                        player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
                         return;
                     }
                 }
@@ -375,24 +374,24 @@ public class UseItem extends ClientPacket {
         final int hours = (int) (remainingTime / 3600000);
         final int minutes = (int) (remainingTime % 3600000) / 60000;
         final int seconds = (int) ((remainingTime / 1000) % 60);
-        final SystemMessage sm;
+        final MessageShownBuilder sm;
         if (hours > 0) {
-            sm = new SystemMessage(
-                    SystemMessageId.THERE_ARE_S2_HOUR_S_S3_MINUTE_S_AND_S4_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
-            sm.addItemName(item);
-            sm.addInt(hours);
-            sm.addInt(minutes);
+            sm = MessageShown.builder(
+                    MessageKey.THERE_ARE_S2_HOUR_S_S3_MINUTE_S_AND_S4_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
+            sm.item(item.getId());
+            sm.number(hours);
+            sm.number(minutes);
         } else if (minutes > 0) {
-            sm = new SystemMessage(SystemMessageId.THERE_ARE_S2_MINUTE_S_S3_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
-            sm.addItemName(item);
-            sm.addInt(minutes);
+            sm = MessageShown.builder(MessageKey.THERE_ARE_S2_MINUTE_S_S3_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
+            sm.item(item.getId());
+            sm.number(minutes);
         } else {
-            sm = new SystemMessage(SystemMessageId.THERE_ARE_S2_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
-            sm.addItemName(item);
+            sm = MessageShown.builder(MessageKey.THERE_ARE_S2_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
+            sm.item(item.getId());
         }
 
-        sm.addInt(seconds);
-        player.sendPacket(sm);
+        sm.number(seconds);
+        player.tell(sm.build());
     }
 
     private void sendSharedGroupUpdate(Player player, int group, long remaining, int reuse) {

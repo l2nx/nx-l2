@@ -215,8 +215,7 @@ included, since selecting, creating and entering load and create world objects
     its own, so they cannot be one buffer.
 - **A legacy broadcast serializes once:** a packet sent to an audience serializes for its first recipient, every
   recipient queues a share of that frame (`Frames.share`), and the broadcaster releases it after the fan-out. A packet
-  whose bytes depend on the recipient (`NpcInfo`, `ExShowScreenMessage` and `SystemMessage` with multilang
-  on) declares itself receiver-dependent and serializes per recipient ([#205](https://github.com/l2nx/nx-l2/issues/205)).
+  whose bytes depend on the recipient (`NpcInfo`, `ExShowScreenMessage` with multilang on) declares itself receiver-dependent and serializes per recipient ([#205](https://github.com/l2nx/nx-l2/issues/205)).
 - **Buffer ownership:** the emitter holds one reference and releases it after the fan-out; each queued duplicate is
   released by the drain right after `append`, or unsent when the channel has closed, the close path drops it or the event
   loop rejects the task during shutdown.
@@ -553,7 +552,7 @@ Delivery 2a:
   client's text. Rejected: the High Five ids as they are; most are equal, some name another message.
   - **A key carries the name of the High Five message** and needs no line in the table of `p267`; only keys named otherwise have one. The table of `p557` lists every key,
     so a new key without an id there does not compile.
-  - **19 messages have no text in that client:** under their ids it states a rule of a later chronicle (a clan war from level 5) or speaks of something else. They go as our own words,
+  - **21 messages have no text in that client:** under their ids it states a rule of a later chronicle (a clan war from level 5) or speaks of something else. They go as our own words,
     English, through `SendMessageLocalisationData`, so a server translates them like its other texts.
   - **A few texts take other parameters there** (the item before its count, karma as a reputation below zero); the mapper arranges them, the event keeps the order of High Five.
   - **The event knows a number, not its width.** `p557` sends 64 bits always, `p267` 64 in the messages listed in `P267Messages` and 32 in the others, as it always has.
@@ -735,7 +734,13 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
 - **Sending has no side effects.** What Mobius ran on the receiving player when a packet went out is done by the
   sender: `Player.showHtml` records the actions a dialog allows and then opens it. The inventory
   tells its client by view events (`PlayerInventory.tellClient`). Who hears the lines of a snooped player: [011](011-chat.md#2-snooping).
-- **Scripts** send packets directly (`SystemMessage` and others); dialogs go through `showHtml` and NPC speech through
+- **A message goes to a player as an event:** `player.tell(MessageKey…)`, with parameters `MessageShown.builder(key).text(…).item(…)…build()`. `WorldObject.tell`
+  reaches the player behind the object: himself, or the owner of a summon. A party, a command channel, a zone and an arena have `tell` for everybody in it; `Replication.emit` is for those who
+  see a creature. The answer that frees the client after a click is `ActionCancelled`, told the same way. Game code builds neither `SystemMessage` nor `ActionFailed`: both stay inside
+  `network/protocol/p267`.
+- **Numbers of messages in the datapack** (`msgId`, `locId`, `sysMessageId`) are those of High Five; `DatapackMessages` turns them into keys. A test reads the whole datapack, so a number without a key
+  does not get in.
+- **Scripts** still send other packets directly; dialogs go through `showHtml` and NPC speech through
   `say`, the rest moves to domain calls on the facades (`message`) with its slice in E10, and `sendPacket` leaves the
   facades at the end of E10.
 - **The gate:** legacy routes are inbound legacy opcodes in the `p267` table (a pinned count) and references to

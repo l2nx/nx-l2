@@ -22,14 +22,14 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.MercTicketManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 
 public class RequestPetGetItem extends ClientPacket {
     private int objectId;
@@ -47,34 +47,34 @@ public class RequestPetGetItem extends ClientPacket {
         }
 
         if (!player.hasPet()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!(World.findObject(objectId) instanceof Item item)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final int castleId = MercTicketManager.getInstance().getTicketCastleId(item.getId());
         if (castleId > 0) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (FortSiegeManager.getInstance().isCombat(item.getId())) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         final Pet pet = player.getSummon().asPet();
         if (pet.isDead() || pet.isOutOfControl()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (pet.isUncontrollable()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_ALLOWED_TO_ENTER_THE_PARTY_ROOM);
+            player.tell(MessageKey.YOU_ARE_NOT_ALLOWED_TO_ENTER_THE_PARTY_ROOM);
             return;
         }
 

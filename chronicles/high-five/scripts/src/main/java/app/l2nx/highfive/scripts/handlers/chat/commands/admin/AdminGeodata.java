@@ -33,8 +33,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.GeoUtils;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.io.IOException;
@@ -123,7 +122,7 @@ public class AdminGeodata implements IAdminCommandHandler {
                         activeChar.sendSysMessage("Can not move beeline!");
                     }
                 } else {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                 }
                 break;
             }
@@ -133,10 +132,10 @@ public class AdminGeodata implements IAdminCommandHandler {
                     if (Geo.canSee(activeChar, target)) {
                         activeChar.sendSysMessage("Can see target.");
                     } else {
-                        activeChar.sendPacket(new SystemMessage(SystemMessageId.CANNOT_SEE_TARGET));
+                        activeChar.tell(MessageKey.CANNOT_SEE_TARGET);
                     }
                 } else {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                 }
                 break;
             }

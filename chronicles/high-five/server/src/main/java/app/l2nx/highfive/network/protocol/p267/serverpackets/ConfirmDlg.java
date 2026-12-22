@@ -19,8 +19,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Messages;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage.SMParam;
 import app.l2nx.network.codec.PacketWriter;
 import lombok.Getter;
@@ -35,12 +37,8 @@ public class ConfirmDlg extends ServerPacket {
     @Getter
     private final SystemMessage systemMessage;
 
-    public ConfirmDlg(SystemMessageId smId) {
-        systemMessage = new SystemMessage(smId);
-    }
-
-    public ConfirmDlg(int id) {
-        systemMessage = new SystemMessage(id);
+    public ConfirmDlg(MessageKey question) {
+        systemMessage = new SystemMessage(P267Messages.id(question));
     }
 
     public ConfirmDlg(String text) {

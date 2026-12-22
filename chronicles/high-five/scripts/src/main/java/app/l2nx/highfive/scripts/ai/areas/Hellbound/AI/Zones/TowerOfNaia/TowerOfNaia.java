@@ -36,7 +36,7 @@ import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
@@ -291,7 +291,7 @@ public class TowerOfNaia extends Script {
                 && activeRooms.containsKey(npcId)
                 && !activeRooms.get(npcId)) {
             if (player.getParty() == null) {
-                player.sendPacket(SystemMessageId.YOU_MUST_BE_IN_A_PARTY_IN_ORDER_TO_OPERATE_THE_MACHINE);
+                player.tell(MessageKey.YOU_MUST_BE_IN_A_PARTY_IN_ORDER_TO_OPERATE_THE_MACHINE);
                 return null;
             }
 
@@ -422,7 +422,7 @@ public class TowerOfNaia extends Script {
                 startRoom(npcId);
                 WorldPartition.loop().schedule(new StopRoomTask(npcId), 300000, TimeUnit.MILLISECONDS);
             } else {
-                player.sendPacket(SystemMessageId.YOU_MUST_BE_IN_A_PARTY_IN_ORDER_TO_OPERATE_THE_MACHINE);
+                player.tell(MessageKey.YOU_MUST_BE_IN_A_PARTY_IN_ORDER_TO_OPERATE_THE_MACHINE);
             }
         }
 

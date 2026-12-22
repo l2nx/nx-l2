@@ -10,6 +10,7 @@ import static app.l2nx.highfive.entity.zone.ZoneTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -19,7 +20,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.zone.ZoneTestObjects.RecordingZone;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
@@ -241,7 +241,7 @@ class ZoneTypeTest {
         @Test
         void broadcastPacket_shouldSendToEveryPlayerInside() {
             final RecordingZone zone = zoneWithThree();
-            final ServerPacket packet = ActionFailed.STATIC_PACKET;
+            final ServerPacket packet = mock(ServerPacket.class, CALLS_REAL_METHODS);
 
             WorldLoopExtension.runInPass(() -> zone.broadcastPacket(packet));
 

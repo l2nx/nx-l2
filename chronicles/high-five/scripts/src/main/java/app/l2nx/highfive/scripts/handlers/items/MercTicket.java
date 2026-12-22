@@ -31,8 +31,9 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 public class MercTicket implements IItemHandler {
     /**
@@ -42,7 +43,7 @@ public class MercTicket implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
@@ -56,20 +57,20 @@ public class MercTicket implements IItemHandler {
 
         // add check that certain tickets can only be placed in certain castles
         if (MercTicketManager.getInstance().getTicketCastleId(itemId) != castleId) {
-            player.sendPacket(SystemMessageId.MERCENARIES_CANNOT_BE_POSITIONED_HERE);
+            player.tell(MessageKey.MERCENARIES_CANNOT_BE_POSITIONED_HERE);
             return false;
         } else if (!player.isCastleLord(castleId)) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_THE_AUTHORITY_TO_POSITION_MERCENARIES);
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_THE_AUTHORITY_TO_POSITION_MERCENARIES);
             return false;
         } else if ((castle != null) && castle.getSiege().isInProgress()) {
-            player.sendPacket(SystemMessageId.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
+            player.tell(MessageKey.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
             return false;
         }
 
         // Checking Seven Signs Quest Period
         if (SevenSigns.getInstance().getCurrentPeriod() != SevenSigns.PERIOD_SEAL_VALIDATION) {
             // LOGGER.warning("Someone has tried to spawn a guardian during Quest Event Period of The Seven Signs.");
-            player.sendPacket(SystemMessageId.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
+            player.tell(MessageKey.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
             return false;
         }
 
@@ -79,7 +80,7 @@ public class MercTicket implements IItemHandler {
                 if (SevenSigns.getInstance().checkIsDawnPostingTicket(itemId)) {
                     // LOGGER.warning("Someone has tried to spawn a Dawn Mercenary though the Seal of Strife is not
                     // controlled by anyone.");
-                    player.sendPacket(SystemMessageId.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
+                    player.tell(MessageKey.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
                     return false;
                 }
                 break;
@@ -88,7 +89,7 @@ public class MercTicket implements IItemHandler {
                 if (!SevenSigns.getInstance().checkIsRookiePostingTicket(itemId)) {
                     // LOGGER.warning("Someone has tried to spawn a non-Rookie Mercenary though the Seal of Strife is
                     // controlled by Revolutionaries of Dusk.");
-                    player.sendPacket(SystemMessageId.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
+                    player.tell(MessageKey.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
                     return false;
                 }
                 break;
@@ -99,26 +100,25 @@ public class MercTicket implements IItemHandler {
         }
 
         if (MercTicketManager.getInstance().isAtCasleLimit(item.getId())) {
-            player.sendPacket(SystemMessageId.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
+            player.tell(MessageKey.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
             return false;
         } else if (MercTicketManager.getInstance().isAtTypeLimit(item.getId())) {
-            player.sendPacket(SystemMessageId.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
+            player.tell(MessageKey.THIS_MERCENARY_CANNOT_BE_POSITIONED_ANYMORE);
             return false;
         } else if (MercTicketManager.getInstance()
                 .isTooCloseToAnotherTicket(player.getX(), player.getY(), player.getZ())) {
-            player.sendPacket(
-                    SystemMessageId
-                            .POSITIONING_CANNOT_BE_DONE_HERE_BECAUSE_THE_DISTANCE_BETWEEN_MERCENARIES_IS_TOO_SHORT);
+            player.tell(
+                    MessageKey.POSITIONING_CANNOT_BE_DONE_HERE_BECAUSE_THE_DISTANCE_BETWEEN_MERCENARIES_IS_TOO_SHORT);
             return false;
         }
 
         MercTicketManager.getInstance().addTicket(item.getId(), player);
         player.destroyItem(
                 ItemProcessType.NONE, item.getObjectId(), 1, null, false); // Remove item from char's inventory.
-        final SystemMessage sm = new SystemMessage(
-                SystemMessageId.PLACE_S1_IN_THE_CURRENT_LOCATION_AND_DIRECTION_DO_YOU_WISH_TO_CONTINUE);
-        sm.addItemName(item.getId());
-        player.sendPacket(sm);
+        final MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.PLACE_S1_IN_THE_CURRENT_LOCATION_AND_DIRECTION_DO_YOU_WISH_TO_CONTINUE);
+        sm.item(item.getId());
+        player.tell(sm.build());
         return true;
     }
 }

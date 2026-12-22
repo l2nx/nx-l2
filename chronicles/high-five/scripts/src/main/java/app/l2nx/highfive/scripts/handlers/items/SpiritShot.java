@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import lombok.extern.slf4j.Slf4j;
 
@@ -40,7 +40,7 @@ public class SpiritShot implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
         if (!playable.isPlayer()) {
-            playable.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return false;
         }
 
@@ -57,7 +57,7 @@ public class SpiritShot implements IItemHandler {
 
         if ((weaponInst == null) || (weaponItem.getSpiritShotCount() == 0)) {
             if (!player.hasAutoSoulShot(itemId)) {
-                player.sendPacket(SystemMessageId.YOU_MAY_NOT_USE_SPIRITSHOTS);
+                player.tell(MessageKey.YOU_MAY_NOT_USE_SPIRITSHOTS);
             }
 
             return false;
@@ -73,7 +73,7 @@ public class SpiritShot implements IItemHandler {
                         == item.getTemplate().getCrystalTypePlus());
         if (!gradeCheck) {
             if (!player.hasAutoSoulShot(itemId)) {
-                player.sendPacket(SystemMessageId.YOUR_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE);
+                player.tell(MessageKey.YOUR_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE);
             }
 
             return false;
@@ -82,7 +82,7 @@ public class SpiritShot implements IItemHandler {
         if (!player.destroyItem(
                 ItemProcessType.NONE, item.getObjectId(), weaponItem.getSpiritShotCount(), null, false)) {
             if (!player.disableAutoShot(itemId)) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_SPIRITSHOT_FOR_THAT);
+                player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SPIRITSHOT_FOR_THAT);
             }
 
             return false;
@@ -90,7 +90,7 @@ public class SpiritShot implements IItemHandler {
 
         player.setChargedShot(ShotType.SPIRITSHOTS, true);
 
-        player.sendPacket(SystemMessageId.YOUR_SPIRITSHOT_HAS_BEEN_ENABLED);
+        player.tell(MessageKey.YOUR_SPIRITSHOT_HAS_BEEN_ENABLED);
         player.broadcastSkillPacket(
                 new MagicSkillUse(player, player, skills[0].getSkillId(), skills[0].getSkillLevel(), 0, 0), player);
         return true;

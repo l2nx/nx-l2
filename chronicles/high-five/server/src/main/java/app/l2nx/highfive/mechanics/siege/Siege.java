@@ -53,10 +53,11 @@ import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFin
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeOwnerChange;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.ArrayList;
@@ -129,49 +130,50 @@ public class Siege implements Siegable {
             try {
                 final long timeRemaining = siegeEndDate.getTimeInMillis() - ClockBridge.wallMillis();
                 if (timeRemaining > 3600000) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HOUR_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
-                    sm.addInt(2);
-                    announceToPlayer(sm, true);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.S1_HOUR_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
+                    sm.number(2);
+                    announceToPlayer(sm.build(), true);
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleEndSiegeTask(castleInst),
                                     timeRemaining - 3600000,
                                     TimeUnit.MILLISECONDS); // Prepare task for 1 hr left.
                 } else if ((timeRemaining <= 3600000) && (timeRemaining > 600000)) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
-                    sm.addInt((int) timeRemaining / 60000);
-                    announceToPlayer(sm, true);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
+                    sm.number((int) timeRemaining / 60000);
+                    announceToPlayer(sm.build(), true);
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleEndSiegeTask(castleInst),
                                     timeRemaining - 600000,
                                     TimeUnit.MILLISECONDS); // Prepare task for 10 minute left.
                 } else if ((timeRemaining <= 600000) && (timeRemaining > 300000)) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
-                    sm.addInt((int) timeRemaining / 60000);
-                    announceToPlayer(sm, true);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
+                    sm.number((int) timeRemaining / 60000);
+                    announceToPlayer(sm.build(), true);
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleEndSiegeTask(castleInst),
                                     timeRemaining - 300000,
                                     TimeUnit.MILLISECONDS); // Prepare task for 5 minute left.
                 } else if ((timeRemaining <= 300000) && (timeRemaining > 10000)) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
-                    sm.addInt((int) timeRemaining / 60000);
-                    announceToPlayer(sm, true);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.S1_MINUTE_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
+                    sm.number((int) timeRemaining / 60000);
+                    announceToPlayer(sm.build(), true);
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleEndSiegeTask(castleInst),
                                     timeRemaining - 10000,
                                     TimeUnit.MILLISECONDS); // Prepare task for 10 seconds count down.
                 } else if ((timeRemaining <= 10000) && (timeRemaining > 0)) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.THIS_CASTLE_SIEGE_WILL_END_IN_S1_SECOND_S);
-                    sm.addInt((int) timeRemaining / 1000);
-                    announceToPlayer(sm, true);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THIS_CASTLE_SIEGE_WILL_END_IN_S1_SECOND_S);
+                    sm.number((int) timeRemaining / 1000);
+                    announceToPlayer(sm.build(), true);
                     WorldPartition.loop()
                             .schedule(
                                     new ScheduleEndSiegeTask(castleInst),
@@ -219,9 +221,10 @@ public class Siege implements Siegable {
                 final long timeRemaining = getSiegeDate().getTimeInMillis() - currentTime;
                 // Also after a restart in the last hours before the siege.
                 if ((timeRemaining <= 86400000) && !registrationOver) {
-                    final SystemMessage sm = new SystemMessage(SystemMessageId.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
-                    sm.addCastleId(getCastle().getResidenceId());
-                    World.broadcastToAllOnlinePlayers(sm);
+                    final MessageShownBuilder sm =
+                            MessageShown.builder(MessageKey.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
+                    sm.residence(getCastle().getResidenceId());
+                    World.broadcastToAllOnlinePlayers(sm.build());
                     registrationOver = true;
                     clearSiegeWaitingClan();
                 }
@@ -276,15 +279,15 @@ public class Siege implements Siegable {
     public void endSiege() {
         WorldPartition.assertOwner();
         if (inProgress) {
-            SystemMessage sm = new SystemMessage(SystemMessageId.THE_S1_SIEGE_HAS_FINISHED);
-            sm.addCastleId(castle.getResidenceId());
-            World.broadcastToAllOnlinePlayers(sm);
+            MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_FINISHED);
+            sm.residence(castle.getResidenceId());
+            World.broadcastToAllOnlinePlayers(sm.build());
             if (castle.getOwnerId() > 0) {
                 final Clan clan = ClanTable.getInstance().getClan(castle.getOwnerId());
-                sm = new SystemMessage(SystemMessageId.CLAN_S1_IS_VICTORIOUS_OVER_S2_S_CASTLE_SIEGE);
-                sm.addString(clan.getName());
-                sm.addString(castle.getName());
-                World.broadcastToAllOnlinePlayers(sm);
+                sm = MessageShown.builder(MessageKey.CLAN_S1_IS_VICTORIOUS_OVER_S2_S_CASTLE_SIEGE);
+                sm.text(clan.getName());
+                sm.text(castle.getName());
+                World.broadcastToAllOnlinePlayers(sm.build());
 
                 if (clan.getId() == firstOwnerClanId) {
                     // Owner is unchanged
@@ -304,9 +307,9 @@ public class Siege implements Siegable {
                     }
                 }
             } else {
-                sm = new SystemMessage(SystemMessageId.THE_SIEGE_OF_S1_HAS_ENDED_IN_A_DRAW);
-                sm.addCastleId(castle.getResidenceId());
-                World.broadcastToAllOnlinePlayers(sm);
+                sm = MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_ENDED_IN_A_DRAW);
+                sm.residence(castle.getResidenceId());
+                World.broadcastToAllOnlinePlayers(sm.build());
             }
 
             for (SiegeClan attackerClan : attackers()) {
@@ -488,18 +491,18 @@ public class Siege implements Siegable {
         if (!inProgress) {
             firstOwnerClanId = castle.getOwnerId();
             if (attackers().isEmpty()) {
-                SystemMessage sm;
+                MessageShownBuilder sm;
                 if (firstOwnerClanId <= 0) {
-                    sm = new SystemMessage(SystemMessageId.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
+                    sm = MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
                 } else {
-                    sm = new SystemMessage(
-                            SystemMessageId.S1_S_SIEGE_WAS_CANCELED_BECAUSE_THERE_WERE_NO_CLANS_THAT_PARTICIPATED);
+                    sm = MessageShown.builder(
+                            MessageKey.S1_S_SIEGE_WAS_CANCELED_BECAUSE_THERE_WERE_NO_CLANS_THAT_PARTICIPATED);
                     final Clan ownerClan = ClanTable.getInstance().getClan(firstOwnerClanId);
                     ownerClan.increaseBloodAllianceCount();
                 }
 
-                sm.addCastleId(castle.getResidenceId());
-                World.broadcastToAllOnlinePlayers(sm);
+                sm.residence(castle.getResidenceId());
+                World.broadcastToAllOnlinePlayers(sm.build());
                 saveCastleSiege();
                 return;
             }
@@ -526,9 +529,9 @@ public class Siege implements Siegable {
             WorldPartition.loop()
                     .schedule(new ScheduleEndSiegeTask(castle), 1000, TimeUnit.MILLISECONDS); // Prepare auto end task.
 
-            final SystemMessage sm = new SystemMessage(SystemMessageId.THE_S1_SIEGE_HAS_STARTED);
-            sm.addCastleId(castle.getResidenceId());
-            World.broadcastToAllOnlinePlayers(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_STARTED);
+            sm.residence(castle.getResidenceId());
+            World.broadcastToAllOnlinePlayers(sm.build());
 
             // Notify to scripts.
             if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_START, castle)) {
@@ -542,7 +545,7 @@ public class Siege implements Siegable {
      * @param message The SystemMessage to send to player
      * @param bothSides True - broadcast to both attackers and defenders. False - only to defenders.
      */
-    public void announceToPlayer(SystemMessage message, boolean bothSides) {
+    public void announceToPlayer(MessageShown message, boolean bothSides) {
         WorldPartition.assertOwner();
         try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(defenders())) {
             for (SiegeClan siegeClans : registered) {
@@ -852,15 +855,15 @@ public class Siege implements Siegable {
                 ? ClanTable.getInstance().getClan(getCastle().getOwnerId()).getAllyId()
                 : 0;
         if ((allyId != 0) && (clan.getAllyId() == allyId) && !force) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOU_CANNOT_REGISTER_AS_AN_ATTACKER_BECAUSE_YOU_ARE_IN_AN_ALLIANCE_WITH_THE_CASTLE_OWNING_CLAN);
             return;
         }
 
         if (force) {
             if (SiegeManager.getInstance().checkIsRegistered(clan, getCastle().getResidenceId())) {
-                player.sendPacket(SystemMessageId.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
+                player.tell(MessageKey.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
             } else {
                 saveSiegeClan(clan, ATTACKER, false);
             }
@@ -892,7 +895,7 @@ public class Siege implements Siegable {
         final Clan clan = player.getClan();
         if (force) {
             if (SiegeManager.getInstance().checkIsRegistered(clan, getCastle().getResidenceId())) {
-                player.sendPacket(SystemMessageId.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
+                player.tell(MessageKey.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
             } else {
                 saveSiegeClan(clan, DEFENDER_NOT_APPROVED, false);
             }
@@ -956,8 +959,8 @@ public class Siege implements Siegable {
     public void removeSiegeClan(Player player) {
         WorldPartition.assertOwner();
         if (registrationOver || inProgress) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .THIS_IS_NOT_THE_TIME_FOR_SIEGE_REGISTRATION_AND_SO_REGISTRATION_AND_CANCELLATION_CANNOT_BE_DONE);
             return;
         }
@@ -1079,35 +1082,35 @@ public class Siege implements Siegable {
     private boolean checkIfCanRegister(Player player, byte typeId) {
         final Clan clan = player.getClan();
         if (registrationOver) {
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.THE_DEADLINE_TO_REGISTER_FOR_THE_SIEGE_OF_S1_HAS_PASSED);
-            sm.addCastleId(getCastle().getResidenceId());
-            player.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.THE_DEADLINE_TO_REGISTER_FOR_THE_SIEGE_OF_S1_HAS_PASSED);
+            sm.residence(getCastle().getResidenceId());
+            player.tell(sm.build());
         } else if (inProgress) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .THIS_IS_NOT_THE_TIME_FOR_SIEGE_REGISTRATION_AND_SO_REGISTRATION_AND_CANCELLATION_CANNOT_BE_DONE);
         } else if ((clan == null)
                 || (clan.getLevel() < SiegeManager.getInstance().getSiegeClanMinLevel())) {
-            player.sendPacket(SystemMessageId.ONLY_CLANS_OF_LEVEL_5_OR_HIGHER_MAY_REGISTER_FOR_A_CASTLE_SIEGE);
+            player.tell(MessageKey.ONLY_CLANS_OF_LEVEL_5_OR_HIGHER_MAY_REGISTER_FOR_A_CASTLE_SIEGE);
         } else if (clan.getId() == getCastle().getOwnerId()) {
-            player.sendPacket(SystemMessageId.CASTLE_OWNING_CLANS_ARE_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE);
+            player.tell(MessageKey.CASTLE_OWNING_CLANS_ARE_AUTOMATICALLY_REGISTERED_ON_THE_DEFENDING_SIDE);
         } else if (clan.getCastleId() > 0) {
-            player.sendPacket(SystemMessageId.A_CLAN_THAT_OWNS_A_CASTLE_CANNOT_PARTICIPATE_IN_ANOTHER_SIEGE);
+            player.tell(MessageKey.A_CLAN_THAT_OWNS_A_CASTLE_CANNOT_PARTICIPATE_IN_ANOTHER_SIEGE);
         } else if (SiegeManager.getInstance()
                 .checkIsRegistered(clan, getCastle().getResidenceId())) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
+            player.tell(MessageKey.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
         } else if (checkIfAlreadyRegisteredForSameDay(clan)) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_CASTLE_SIEGE);
         } else if ((typeId == ATTACKER)
                 && (attackers().size() >= SiegeManager.getInstance().getAttackerMaxClans())) {
-            player.sendPacket(SystemMessageId.NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_ATTACKER_SIDE);
+            player.tell(MessageKey.NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_ATTACKER_SIDE);
         } else if (((typeId == DEFENDER) || (typeId == DEFENDER_NOT_APPROVED) || (typeId == OWNER))
                 && ((defenders().size() + defenderWaitingClans.size())
                         >= SiegeManager.getInstance().getDefenderMaxClans())) {
-            player.sendPacket(SystemMessageId.NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_DEFENDER_SIDE);
+            player.tell(MessageKey.NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_DEFENDER_SIDE);
         } else {
             return true;
         }
@@ -1322,8 +1325,9 @@ public class Siege implements Siegable {
             CastleManager.getInstance().registerSiegeDate(getCastle().getResidenceId(), calendar.getTimeInMillis());
 
             World.broadcastToAllOnlinePlayers(
-                    new SystemMessage(SystemMessageId.S1_HAS_ANNOUNCED_THE_NEXT_CASTLE_SIEGE_TIME)
-                            .addCastleId(castle.getResidenceId()));
+                    MessageShown.builder(MessageKey.S1_HAS_ANNOUNCED_THE_NEXT_CASTLE_SIEGE_TIME)
+                            .residence(castle.getResidenceId())
+                            .build());
 
             // Allow registration for next siege.
             registrationOver = false;

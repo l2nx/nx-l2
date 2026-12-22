@@ -41,7 +41,6 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.SessionKey;
@@ -237,10 +236,6 @@ public class GameClient {
             return;
         }
         port().legacy(packet);
-    }
-
-    public void sendPacket(SystemMessageId systemMessageId) {
-        sendPacket(new SystemMessage(systemMessageId));
     }
 
     /**

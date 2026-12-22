@@ -24,7 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestBlock extends ClientPacket {
@@ -72,12 +72,12 @@ public class RequestBlock extends ClientPacket {
                 break;
             }
             case ALLBLOCK: {
-                player.sendPacket(SystemMessageId.MESSAGE_REFUSAL_MODE);
+                player.tell(MessageKey.IN_MESSAGE_REFUSAL_MODE);
                 BlockList.setBlockAll(player, true);
                 break;
             }
             case ALLUNBLOCK: {
-                player.sendPacket(SystemMessageId.MESSAGE_ACCEPTANCE_MODE);
+                player.tell(MessageKey.MESSAGE_ACCEPTANCE_MODE);
                 BlockList.setBlockAll(player, false);
                 break;
             }

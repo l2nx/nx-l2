@@ -25,8 +25,9 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -44,29 +45,28 @@ public class ConditionPlayerCanTakeCastle extends Condition {
         }
 
         final Castle castle = CastleManager.getInstance().getCastle(player);
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if ((castle == null)
                 || (castle.getResidenceId() <= 0)
                 || !castle.getSiege().isInProgress()
                 || (castle.getSiege().getAttackerClan(player.getClan()) == null)) {
-            sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.addSkillName(skill);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
+            sm.skill(skill.getId(), skill.getLevel());
+            player.tell(sm.build());
             return false;
         } else if (!castle.isArtefact(effected)) {
-            player.sendPacket(SystemMessageId.INVALID_TARGET);
+            player.tell(MessageKey.INVALID_TARGET);
             return false;
         } else if (!LocationUtil.checkIfInRange(200, player, effected, true)
                 || (player.getZ() < effected.getZ())
                 || (Math.abs(player.getZ() - effected.getZ()) > 45)) {
-            player.sendPacket(SystemMessageId.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED);
+            player.tell(MessageKey.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED);
             return false;
         }
 
         castle.getSiege()
                 .announceToPlayer(
-                        new SystemMessage(SystemMessageId.THE_OPPOSING_CLAN_HAS_STARTED_TO_ENGRAVE_THE_HOLY_ARTIFACT),
-                        false);
+                        MessageShown.of(MessageKey.THE_OPPOSING_CLAN_HAS_STARTED_TO_ENGRAVE_THE_HOLY_ARTIFACT), false);
         return true;
     }
 }

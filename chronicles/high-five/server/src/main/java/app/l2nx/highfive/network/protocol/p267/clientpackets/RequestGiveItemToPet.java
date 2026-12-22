@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 import app.l2nx.highfive.trade.PrivateStores;
 
@@ -62,7 +62,7 @@ public class RequestGiveItemToPet extends ClientPacket {
 
         if (EnchantWindows.isScrollOpen(player)) {
             EnchantWindows.closeScroll(player);
-            player.sendPacket(SystemMessageId.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS);
+            player.tell(MessageKey.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
         }
@@ -97,29 +97,28 @@ public class RequestGiveItemToPet extends ClientPacket {
         }
 
         if (item.isHeroItem() || !item.isDropable() || !item.isDestroyable() || !item.isTradeable()) {
-            player.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
+            player.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
             return;
         }
 
         final Pet pet = player.getSummon().asPet();
         if (pet.isDead()) {
-            player.sendPacket(
-                    SystemMessageId.YOUR_PET_IS_DEAD_AND_ANY_ATTEMPT_YOU_MAKE_TO_GIVE_IT_SOMETHING_GOES_UNRECOGNIZED);
+            player.tell(MessageKey.YOUR_PET_IS_DEAD_AND_ANY_ATTEMPT_YOU_MAKE_TO_GIVE_IT_SOMETHING_GOES_UNRECOGNIZED);
             return;
         }
 
         if (!pet.getInventory().validateCapacity(item)) {
-            player.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
+            player.tell(MessageKey.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
             return;
         }
 
         if (!pet.getInventory().validateWeight(item, amount)) {
-            player.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
+            player.tell(MessageKey.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
             return;
         }
 
         if ((item.getId() == Inventory.ADENA_ID) && !pet.getInventory().hasRoomForAdena(amount)) {
-            player.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
+            player.tell(MessageKey.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
             return;
         }
 

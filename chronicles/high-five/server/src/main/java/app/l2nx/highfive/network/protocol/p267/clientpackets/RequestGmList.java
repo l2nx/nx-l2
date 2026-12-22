@@ -24,8 +24,9 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * This class handles RequestGmLista packet triggered by /gmlist command
@@ -44,17 +45,17 @@ public class RequestGmList extends ClientPacket {
 
         final GmListTable gms = GmListTable.getInstance();
         if (!gms.isGmOnline(player.isGM())) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .THERE_ARE_NO_GMS_CURRENTLY_VISIBLE_IN_THE_PUBLIC_LIST_AS_THEY_MAY_BE_PERFORMING_OTHER_FUNCTIONS_AT_THE_MOMENT);
             return;
         }
 
-        player.sendPacket(SystemMessageId.GM_LIST);
+        player.tell(MessageKey.GM_LIST);
         for (String name : gms.getAllGmNames(player.isGM())) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.GM_C1);
-            sm.addString(name);
-            player.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.GM_C1);
+            sm.text(name);
+            player.tell(sm.build());
         }
     }
 }

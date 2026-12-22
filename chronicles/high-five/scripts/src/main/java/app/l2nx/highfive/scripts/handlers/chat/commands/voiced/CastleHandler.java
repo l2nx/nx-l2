@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 public class CastleHandler implements IVoicedCommandHandler {
     private static final String[] VOICED_COMMANDS = {"opendoors", "closedoors", "ridewyvern"};
@@ -42,13 +42,13 @@ public class CastleHandler implements IVoicedCommandHandler {
                 }
 
                 if (!activeChar.isClanLeader()) {
-                    activeChar.sendPacket(SystemMessageId.ONLY_THE_CLAN_LEADER_MAY_ISSUE_COMMANDS);
+                    activeChar.tell(MessageKey.ONLY_THE_CLAN_LEADER_MAY_ISSUE_COMMANDS);
                     return false;
                 }
 
                 final Door door = activeChar.getTarget().asDoor();
                 if (door == null) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                     return false;
                 }
 
@@ -60,12 +60,12 @@ public class CastleHandler implements IVoicedCommandHandler {
                 }
 
                 if (castle.getSiege().isInProgress()) {
-                    activeChar.sendPacket(SystemMessageId.THE_CASTLE_GATES_CANNOT_BE_OPENED_AND_CLOSED_DURING_A_SIEGE);
+                    activeChar.tell(MessageKey.THE_CASTLE_GATES_CANNOT_BE_OPENED_AND_CLOSED_DURING_A_SIEGE);
                     return false;
                 }
 
                 if (castle.checkIfInZone(door.getX(), door.getY(), door.getZ())) {
-                    activeChar.sendPacket(SystemMessageId.THE_GATE_IS_BEING_OPENED);
+                    activeChar.tell(MessageKey.THE_GATE_IS_BEING_OPENED);
                     door.openMe();
                 }
                 break;
@@ -77,13 +77,13 @@ public class CastleHandler implements IVoicedCommandHandler {
                 }
 
                 if (!activeChar.isClanLeader()) {
-                    activeChar.sendPacket(SystemMessageId.ONLY_THE_CLAN_LEADER_MAY_ISSUE_COMMANDS);
+                    activeChar.tell(MessageKey.ONLY_THE_CLAN_LEADER_MAY_ISSUE_COMMANDS);
                     return false;
                 }
 
                 final Door door = activeChar.getTarget().asDoor();
                 if (door == null) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                     return false;
                 }
 
@@ -95,7 +95,7 @@ public class CastleHandler implements IVoicedCommandHandler {
                 }
 
                 if (castle.getSiege().isInProgress()) {
-                    activeChar.sendPacket(SystemMessageId.THE_CASTLE_GATES_CANNOT_BE_OPENED_AND_CLOSED_DURING_A_SIEGE);
+                    activeChar.tell(MessageKey.THE_CASTLE_GATES_CANNOT_BE_OPENED_AND_CLOSED_DURING_A_SIEGE);
                     return false;
                 }
 

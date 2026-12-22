@@ -18,8 +18,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendAddRequest;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -75,13 +75,13 @@ class RequestFriendInviteTest {
         "127, 128, THE_FRIEND_S_LIST_OF_THE_PERSON_YOU_ARE_TRYING_TO_ADD_IS_FULL_SO_REGISTRATION_IS_NOT_POSSIBLE"
     })
     void run_shouldRefuseTheInvitation_whenAFriendListIsFull(
-            int playerFriends, int friendFriends, SystemMessageId expected) {
+            int playerFriends, int friendFriends, MessageKey expected) {
         when(player.getFriendCount()).thenReturn(playerFriends);
         when(friend.getFriendCount()).thenReturn(friendFriends);
 
         WorldLoopExtension.runInPass(this::send);
 
-        verify(player).sendPacket(expected);
+        verify(player).tell(expected);
         verify(player, never()).onTransactionRequest(any(), any());
         verify(friend, never()).sendPacket(any(ServerPacket.class));
     }

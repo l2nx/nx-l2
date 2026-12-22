@@ -14,13 +14,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -81,10 +82,7 @@ class RequestAnswerFriendInviteTest {
                 + " YOU_CAN_ONLY_ENTER_UP_128_NAMES_IN_YOUR_FRIENDS_LIST"
     })
     void run_shouldRefuseTheFriendshipAndEndTheRequest_whenAFriendListIsFull(
-            int requestorFriends,
-            int playerFriends,
-            SystemMessageId expectedForRequestor,
-            SystemMessageId expectedForPlayer) {
+            int requestorFriends, int playerFriends, MessageKey expectedForRequestor, MessageKey expectedForPlayer) {
         when(requestor.getFriendCount()).thenReturn(requestorFriends);
         when(player.getFriendCount()).thenReturn(playerFriends);
 
@@ -92,8 +90,8 @@ class RequestAnswerFriendInviteTest {
 
         verify(requestor, never()).addFriend(anyInt());
         verify(player, never()).addFriend(anyInt());
-        verify(requestor).sendPacket(expectedForRequestor);
-        verify(player).sendPacket(expectedForPlayer);
+        verify(requestor).tell(expectedForRequestor);
+        verify(player).tell(expectedForPlayer);
         verify(player).setActiveRequester(null);
         verify(requestor).onTransactionResponse();
     }
@@ -106,7 +104,8 @@ class RequestAnswerFriendInviteTest {
 
         verify(player, never()).addFriend(anyInt());
         verify(requestor, never()).addFriend(anyInt());
-        verify(player, never()).sendPacket(any(SystemMessageId.class));
+        verify(player, never()).tell(any(ViewEvent.class));
+        verify(player, never()).tell(any(MessageKey.class));
         verify(player, never()).sendPacket(any(ServerPacket.class));
         verifyNoInteractions(relations);
     }

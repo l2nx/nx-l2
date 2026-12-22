@@ -44,8 +44,9 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
@@ -455,11 +456,11 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
 
         @Override
         public void run() {
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.ROUND_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_NOW_ENDED);
-            sm.addInt(currentCycle);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.ROUND_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_NOW_ENDED);
+            sm.number(currentCycle);
 
-            World.broadcastToAllOnlinePlayers(sm);
+            World.broadcastToAllOnlinePlayers(sm.build());
 
             if (scheduledWeeklyTask != null) {
                 scheduledWeeklyTask.cancel(true);
@@ -523,8 +524,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
                             inCompPeriod = true;
 
                             World.broadcastToAllOnlinePlayers(
-                                    new SystemMessage(
-                                            SystemMessageId
+                                    MessageShown.of(
+                                            MessageKey
                                                     .SHARPEN_YOUR_SWORDS_TIGHTEN_THE_STITCHING_IN_YOUR_ARMOR_AND_MAKE_HASTE_TO_A_GRAND_OLYMPIAD_MANAGER_BATTLES_IN_THE_GRAND_OLYMPIAD_GAMES_ARE_NOW_TAKING_PLACE));
                             log.info("Olympiad System: Olympiad Games have started.");
                             OLYMPIAD_LOG.info("Result,Player1,Player2,Player1 HP,Player2 HP,Player1 Damage,Player2"
@@ -543,9 +544,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
                             if (regEnd > 0) {
                                 WorldPartition.loop()
                                         .schedule(
-                                                () -> World.broadcastToAllOnlinePlayers(new SystemMessage(
-                                                        SystemMessageId
-                                                                .THE_GRAND_OLYMPIAD_REGISTRATION_PERIOD_HAS_ENDED)),
+                                                () -> World.broadcastToAllOnlinePlayers(MessageShown.of(
+                                                        MessageKey.THE_GRAND_OLYMPIAD_REGISTRATION_PERIOD_HAS_ENDED)),
                                                 regEnd,
                                                 TimeUnit.MILLISECONDS);
                             }
@@ -564,8 +564,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
 
         inCompPeriod = false;
         World.broadcastToAllOnlinePlayers(
-                new SystemMessage(
-                        SystemMessageId
+                MessageShown.of(
+                        MessageKey
                                 .MUCH_CARNAGE_HAS_BEEN_LEFT_FOR_THE_CLEANUP_CREW_OF_THE_OLYMPIAD_STADIUM_BATTLES_IN_THE_GRAND_OLYMPIAD_GAMES_ARE_NOW_OVER));
         log.info("Olympiad System: Olympiad games have ended.");
         closeCompetition();
@@ -622,9 +622,10 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
     }
 
     protected void setNewOlympiadEnd() {
-        final SystemMessage sm = new SystemMessage(SystemMessageId.ROUND_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_STARTED);
-        sm.addInt(currentCycle);
-        World.broadcastToAllOnlinePlayers(sm);
+        final MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.ROUND_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_STARTED);
+        sm.number(currentCycle);
+        World.broadcastToAllOnlinePlayers(sm.build());
 
         if (!OlympiadConfig.OLYMPIAD_USE_CUSTOM_PERIOD_SETTINGS) {
             final Calendar currentTime = ClockBridge.calendar();

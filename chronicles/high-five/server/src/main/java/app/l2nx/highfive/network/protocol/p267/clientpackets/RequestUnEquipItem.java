@@ -26,8 +26,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.Collection;
 
 /**
@@ -60,7 +61,7 @@ public class RequestUnEquipItem extends ClientPacket {
 
         // The English system message say weapon, but it's applied to any equipped item.
         if (player.isAttackingNow() || player.isCastingNow() || player.isCastingSimultaneouslyNow()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_CHANGE_WEAPONS_DURING_AN_ATTACK);
+            player.tell(MessageKey.YOU_CANNOT_CHANGE_WEAPONS_DURING_AN_ATTACK);
             return;
         }
 
@@ -80,12 +81,12 @@ public class RequestUnEquipItem extends ClientPacket {
         }
 
         if (!player.getInventory().canManipulateWithItemId(item.getId())) {
-            player.sendPacket(SystemMessageId.THAT_ITEM_CANNOT_BE_TAKEN_OFF);
+            player.tell(MessageKey.THAT_ITEM_CANNOT_BE_TAKEN_OFF);
             return;
         }
 
         if (item.isWeapon() && item.getWeaponItem().isForceEquip() && !player.isGM()) {
-            player.sendPacket(SystemMessageId.THAT_ITEM_CANNOT_BE_TAKEN_OFF);
+            player.tell(MessageKey.THAT_ITEM_CANNOT_BE_TAKEN_OFF);
             return;
         }
 
@@ -94,17 +95,17 @@ public class RequestUnEquipItem extends ClientPacket {
 
         // This can be 0 if the user pressed the right mouse button twice very fast.
         if (!unequipped.isEmpty()) {
-            SystemMessage sm = null;
+            MessageShownBuilder sm = null;
             final Item unequippedItem = unequipped.iterator().next();
             if (unequippedItem.isEnchanted()) {
-                sm = new SystemMessage(SystemMessageId.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
-                sm.addInt(unequippedItem.getEnchantLevel());
+                sm = MessageShown.builder(MessageKey.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED);
+                sm.number(unequippedItem.getEnchantLevel());
             } else {
-                sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DISARMED);
+                sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_DISARMED);
             }
 
-            sm.addItemName(unequippedItem);
-            player.sendPacket(sm);
+            sm.item(unequippedItem.getId());
+            player.tell(sm.build());
         }
     }
 }

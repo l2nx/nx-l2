@@ -36,8 +36,8 @@ import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.util.LocationUtil;
@@ -304,7 +304,7 @@ public class UrbanArea extends InstanceScript {
 
         final Party party = player.getParty();
         if ((party == null) || !party.isLeader(player)) {
-            player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
 
@@ -312,25 +312,26 @@ public class UrbanArea extends InstanceScript {
             party.collectMembers(members);
             for (Player partyMember : members) {
                 if (partyMember.getLevel() < MIN_LV) {
-                    party.broadcastPacket(new SystemMessage(
-                                    SystemMessageId.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
-                            .addPcName(partyMember));
+                    party.tell(MessageShown.builder(
+                                    MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
+                            .player(partyMember.getAppearance().getVisibleName())
+                            .build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    party.broadcastPacket(new SystemMessage(
-                                    SystemMessageId
+                    party.tell(MessageShown.builder(
+                                    MessageKey
                                             .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
-                            .addPcName(partyMember));
+                            .player(partyMember.getAppearance().getVisibleName())
+                            .build());
                     return false;
                 }
 
                 if (InstanceManager.getInstance().getPlayerWorld(player) != null) {
-                    party.broadcastPacket(new SystemMessage(
-                                    SystemMessageId
-                                            .YOU_HAVE_ENTERED_ANOTHER_INSTANCE_ZONE_THEREFORE_YOU_CANNOT_ENTER_CORRESPONDING_DUNGEON)
-                            .addPcName(partyMember));
+                    party.tell(MessageShown.builder(MessageKey.IN_ANOTHER_INSTANCE_ZONE)
+                            .player(partyMember.getAppearance().getVisibleName())
+                            .build());
                     return false;
                 }
             }

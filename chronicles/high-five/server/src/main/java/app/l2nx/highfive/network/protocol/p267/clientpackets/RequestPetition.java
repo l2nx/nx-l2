@@ -23,8 +23,9 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * <p>
@@ -58,58 +59,57 @@ public class RequestPetition extends ClientPacket {
         }
 
         if (!GmListTable.getInstance().isGmOnline(false)) {
-            player.sendPacket(
-                    SystemMessageId
+            player.tell(
+                    MessageKey
                             .THERE_ARE_NO_GMS_CURRENTLY_VISIBLE_IN_THE_PUBLIC_LIST_AS_THEY_MAY_BE_PERFORMING_OTHER_FUNCTIONS_AT_THE_MOMENT);
             return;
         }
 
         if (!PetitionManager.getInstance().isPetitioningAllowed()) {
-            player.sendPacket(
-                    SystemMessageId
-                            .THE_GAME_CLIENT_ENCOUNTERED_AN_ERROR_AND_WAS_UNABLE_TO_CONNECT_TO_THE_PETITION_SERVER);
+            player.tell(
+                    MessageKey.THE_GAME_CLIENT_ENCOUNTERED_AN_ERROR_AND_WAS_UNABLE_TO_CONNECT_TO_THE_PETITION_SERVER);
             return;
         }
 
         if (PetitionManager.getInstance().isPlayerPetitionPending(player)) {
-            player.sendPacket(SystemMessageId.YOU_MAY_ONLY_SUBMIT_ONE_PETITION_ACTIVE_AT_A_TIME);
+            player.tell(MessageKey.YOU_MAY_ONLY_SUBMIT_ONE_PETITION_ACTIVE_AT_A_TIME);
             return;
         }
 
         if (PetitionManager.getInstance().getPendingPetitionCount() == PlayerConfig.MAX_PETITIONS_PENDING) {
-            player.sendPacket(SystemMessageId.THE_PETITION_SYSTEM_IS_CURRENTLY_UNAVAILABLE_PLEASE_TRY_AGAIN_LATER);
+            player.tell(MessageKey.THE_PETITION_SYSTEM_IS_CURRENTLY_UNAVAILABLE_PLEASE_TRY_AGAIN_LATER);
             return;
         }
 
         final int totalPetitions = PetitionManager.getInstance().getPlayerTotalPetitionCount(player) + 1;
         if (totalPetitions > PlayerConfig.MAX_PETITIONS_PER_PLAYER) {
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey
                             .WE_HAVE_RECEIVED_S1_PETITIONS_FROM_YOU_TODAY_AND_THAT_IS_THE_MAXIMUM_THAT_YOU_CAN_SUBMIT_IN_ONE_DAY_YOU_CANNOT_SUBMIT_ANY_MORE_PETITIONS);
-            sm.addInt(totalPetitions);
-            player.sendPacket(sm);
+            sm.number(totalPetitions);
+            player.tell(sm.build());
             return;
         }
 
         if (content.length() > 255) {
-            player.sendPacket(SystemMessageId.PETITIONS_CANNOT_EXCEED_255_CHARACTERS);
+            player.tell(MessageKey.PETITIONS_CANNOT_EXCEED_255_CHARACTERS);
             return;
         }
 
         final int petitionId = PetitionManager.getInstance().submitPetition(player, content, type);
-        SystemMessage sm =
-                new SystemMessage(SystemMessageId.YOUR_PETITION_APPLICATION_HAS_BEEN_ACCEPTED_N_RECEIPT_NO_IS_S1);
-        sm.addInt(petitionId);
-        player.sendPacket(sm);
+        MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.YOUR_PETITION_APPLICATION_HAS_BEEN_ACCEPTED_N_RECEIPT_NO_IS_S1);
+        sm.number(petitionId);
+        player.tell(sm.build());
 
-        sm = new SystemMessage(
-                SystemMessageId.YOU_HAVE_SUBMITTED_S1_PETITION_S_N_YOU_MAY_SUBMIT_S2_MORE_PETITION_S_TODAY);
-        sm.addInt(totalPetitions);
-        sm.addInt(PlayerConfig.MAX_PETITIONS_PER_PLAYER - totalPetitions);
-        player.sendPacket(sm);
+        sm = MessageShown.builder(
+                MessageKey.YOU_HAVE_SUBMITTED_S1_PETITION_S_N_YOU_MAY_SUBMIT_S2_MORE_PETITION_S_TODAY);
+        sm.number(totalPetitions);
+        sm.number(PlayerConfig.MAX_PETITIONS_PER_PLAYER - totalPetitions);
+        player.tell(sm.build());
 
-        sm = new SystemMessage(SystemMessageId.THERE_ARE_S1_PETITIONS_CURRENTLY_ON_THE_WAITING_LIST);
-        sm.addInt(PetitionManager.getInstance().getPendingPetitionCount());
-        player.sendPacket(sm);
+        sm = MessageShown.builder(MessageKey.THERE_ARE_S1_PETITIONS_CURRENTLY_ON_THE_WAITING_LIST);
+        sm.number(PetitionManager.getInstance().getPendingPetitionCount());
+        player.tell(sm.build());
     }
 }

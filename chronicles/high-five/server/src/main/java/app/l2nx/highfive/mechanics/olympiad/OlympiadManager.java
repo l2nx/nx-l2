@@ -34,8 +34,9 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -231,11 +232,11 @@ public class OlympiadManager {
         for (List<Integer> team : registeredTeamsBased) {
             if ((team != null) && team.contains(objId)) {
                 if (showMessage) {
-                    final SystemMessage sm = new SystemMessage(
-                            SystemMessageId
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey
                                     .C1_IS_ALREADY_REGISTERED_ON_THE_WAITING_LIST_FOR_THE_3_VS_3_CLASS_IRRELEVANT_TEAM_MATCH);
-                    sm.addPcName(noble);
-                    player.sendPacket(sm);
+                    sm.player(noble.getAppearance().getVisibleName());
+                    player.tell(sm.build());
                 }
 
                 return true;
@@ -244,11 +245,11 @@ public class OlympiadManager {
 
         if (registeredNonClassBased.contains(objId)) {
             if (showMessage) {
-                final SystemMessage sm = new SystemMessage(
-                        SystemMessageId
+                final MessageShownBuilder sm = MessageShown.builder(
+                        MessageKey
                                 .C1_IS_ALREADY_REGISTERED_ON_THE_WAITING_LIST_FOR_THE_CLASS_IRRELEVANT_INDIVIDUAL_MATCH);
-                sm.addPcName(noble);
-                player.sendPacket(sm);
+                sm.player(noble.getAppearance().getVisibleName());
+                player.tell(sm.build());
             }
 
             return true;
@@ -257,10 +258,10 @@ public class OlympiadManager {
         final List<Integer> classed = registeredClassBased.get(noble.getBaseClass());
         if ((classed != null) && classed.contains(objId)) {
             if (showMessage) {
-                final SystemMessage sm =
-                        new SystemMessage(SystemMessageId.C1_IS_ALREADY_REGISTERED_ON_THE_CLASS_MATCH_WAITING_LIST);
-                sm.addPcName(noble);
-                player.sendPacket(sm);
+                final MessageShownBuilder sm =
+                        MessageShown.builder(MessageKey.C1_IS_ALREADY_REGISTERED_ON_THE_CLASS_MATCH_WAITING_LIST);
+                sm.player(noble.getAppearance().getVisibleName());
+                player.tell(sm.build());
             }
 
             return true;
@@ -293,26 +294,26 @@ public class OlympiadManager {
 
                 switch (game.getType()) {
                     case CLASSED: {
-                        final SystemMessage sm = new SystemMessage(
-                                SystemMessageId.C1_IS_ALREADY_REGISTERED_ON_THE_CLASS_MATCH_WAITING_LIST);
-                        sm.addPcName(noble);
-                        player.sendPacket(sm);
+                        final MessageShownBuilder sm = MessageShown.builder(
+                                MessageKey.C1_IS_ALREADY_REGISTERED_ON_THE_CLASS_MATCH_WAITING_LIST);
+                        sm.player(noble.getAppearance().getVisibleName());
+                        player.tell(sm.build());
                         break;
                     }
                     case NON_CLASSED: {
-                        final SystemMessage sm = new SystemMessage(
-                                SystemMessageId
+                        final MessageShownBuilder sm = MessageShown.builder(
+                                MessageKey
                                         .C1_IS_ALREADY_REGISTERED_ON_THE_WAITING_LIST_FOR_THE_CLASS_IRRELEVANT_INDIVIDUAL_MATCH);
-                        sm.addPcName(noble);
-                        player.sendPacket(sm);
+                        sm.player(noble.getAppearance().getVisibleName());
+                        player.tell(sm.build());
                         break;
                     }
                     case TEAMS: {
-                        final SystemMessage sm = new SystemMessage(
-                                SystemMessageId
+                        final MessageShownBuilder sm = MessageShown.builder(
+                                MessageKey
                                         .C1_IS_ALREADY_REGISTERED_ON_THE_WAITING_LIST_FOR_THE_3_VS_3_CLASS_IRRELEVANT_TEAM_MATCH);
-                        sm.addPcName(noble);
-                        player.sendPacket(sm);
+                        sm.player(noble.getAppearance().getVisibleName());
+                        player.tell(sm.build());
                         break;
                     }
                 }
@@ -327,18 +328,18 @@ public class OlympiadManager {
     public boolean registerNoble(Player player, CompetitionType type) {
         WorldPartition.assertOwner();
         if (!Olympiad.getInstance().inCompPeriod()) {
-            player.sendPacket(SystemMessageId.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
+            player.tell(MessageKey.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
             return false;
         }
 
         if (Olympiad.getInstance().getMillisToCompEnd() < 600000) {
-            player.sendPacket(SystemMessageId.PARTICIPATION_REQUESTS_ARE_NO_LONGER_BEING_ACCEPTED);
+            player.tell(MessageKey.PARTICIPATION_REQUESTS_ARE_NO_LONGER_BEING_ACCEPTED);
             return false;
         }
 
         final int charId = player.getObjectId();
         if (Olympiad.getInstance().getRemainingWeeklyMatches(charId) < 1) {
-            player.sendPacket(SystemMessageId.THE_MAXIMUM_MATCHES_YOU_CAN_PARTICIPATE_IN_1_WEEK_IS_70);
+            player.tell(MessageKey.THE_MAXIMUM_MATCHES_YOU_CAN_PARTICIPATE_IN_1_WEEK_IS_70);
             return false;
         }
 
@@ -349,8 +350,8 @@ public class OlympiadManager {
                 }
 
                 if (Olympiad.getInstance().getRemainingWeeklyMatchesClassed(charId) < 1) {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .THE_TOTAL_NUMBER_OF_MATCHES_THAT_CAN_BE_ENTERED_IN_1_WEEK_IS_60_CLASS_IRRELEVANT_INDIVIDUAL_MATCHES_30_SPECIFIC_MATCHES_AND_10_TEAM_MATCHES);
                     return false;
                 }
@@ -364,8 +365,8 @@ public class OlympiadManager {
                     registeredClassBased.put(player.getBaseClass(), classed);
                 }
 
-                player.sendPacket(
-                        SystemMessageId
+                player.tell(
+                        MessageKey
                                 .YOU_HAVE_BEEN_REGISTERED_FOR_THE_GRAND_OLYMPIAD_WAITING_LIST_FOR_A_CLASS_SPECIFIC_MATCH);
                 break;
             }
@@ -375,27 +376,27 @@ public class OlympiadManager {
                 }
 
                 if (Olympiad.getInstance().getRemainingWeeklyMatchesNonClassed(charId) < 1) {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .THE_TOTAL_NUMBER_OF_MATCHES_THAT_CAN_BE_ENTERED_IN_1_WEEK_IS_60_CLASS_IRRELEVANT_INDIVIDUAL_MATCHES_30_SPECIFIC_MATCHES_AND_10_TEAM_MATCHES);
                     return false;
                 }
 
                 registeredNonClassBased.add(charId);
-                player.sendPacket(SystemMessageId.YOU_ARE_CURRENTLY_REGISTERED_FOR_A_1V1_CLASS_IRRELEVANT_MATCH);
+                player.tell(MessageKey.YOU_ARE_CURRENTLY_REGISTERED_FOR_A_1V1_CLASS_IRRELEVANT_MATCH);
                 break;
             }
             case TEAMS: {
                 final Party party = player.getParty();
                 if ((party == null) || (party.getMemberCount() != 3)) {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .THE_REQUEST_CANNOT_BE_MADE_BECAUSE_THE_REQUIREMENTS_HAVE_NOT_BEEN_MET_TO_PARTICIPATE_IN_A_TEAM_MATCH_YOU_MUST_FIRST_FORM_A_3_MEMBER_PARTY);
                     return false;
                 }
 
                 if (!party.isLeader(player)) {
-                    player.sendPacket(SystemMessageId.ONLY_A_PARTY_LEADER_CAN_REQUEST_A_TEAM_MATCH);
+                    player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_REQUEST_A_TEAM_MATCH);
                     return false;
                 }
 
@@ -423,8 +424,8 @@ public class OlympiadManager {
                         }
 
                         if (Olympiad.getInstance().getRemainingWeeklyMatchesTeam(noble.getObjectId()) < 1) {
-                            player.sendPacket(
-                                    SystemMessageId
+                            player.tell(
+                                    MessageKey
                                             .THE_TOTAL_NUMBER_OF_MATCHES_THAT_CAN_BE_ENTERED_IN_1_WEEK_IS_60_CLASS_IRRELEVANT_INDIVIDUAL_MATCHES_30_SPECIFIC_MATCHES_AND_10_TEAM_MATCHES);
                             return false;
                         }
@@ -451,8 +452,8 @@ public class OlympiadManager {
                     return false;
                 }
 
-                party.broadcastPacket(new SystemMessage(
-                        SystemMessageId.YOU_ARE_CURRENTLY_REGISTERED_FOR_A_3_VS_3_CLASS_IRRELEVANT_TEAM_MATCH));
+                party.tell(MessageShown.of(
+                        MessageKey.YOU_ARE_CURRENTLY_REGISTERED_FOR_A_3_VS_3_CLASS_IRRELEVANT_TEAM_MATCH));
                 registeredTeamsBased.add(team);
                 break;
             }
@@ -464,21 +465,21 @@ public class OlympiadManager {
     public boolean unRegisterNoble(Player noble) {
         WorldPartition.assertOwner();
         if (!Olympiad.getInstance().inCompPeriod()) {
-            noble.sendPacket(SystemMessageId.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
+            noble.tell(MessageKey.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
             return false;
         }
 
         if (!noble.isNoble()) {
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_ONLY_NOBLESSE_CHARACTERS_CAN_PARTICIPATE_IN_THE_OLYMPIAD);
-            sm.addString(noble.getName());
-            noble.sendPacket(sm);
+            sm.text(noble.getName());
+            noble.tell(sm.build());
             return false;
         }
 
         if (!isRegistered(noble, noble, false)) {
-            noble.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_REGISTERED_FOR_THE_GRAND_OLYMPIAD);
+            noble.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_REGISTERED_FOR_THE_GRAND_OLYMPIAD);
             return false;
         }
 
@@ -492,7 +493,7 @@ public class OlympiadManager {
                 AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, noble);
             }
 
-            noble.sendPacket(SystemMessageId.YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_WAITING_LIST);
+            noble.tell(MessageKey.YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_WAITING_LIST);
             return true;
         }
 
@@ -504,7 +505,7 @@ public class OlympiadManager {
                 AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, noble);
             }
 
-            noble.sendPacket(SystemMessageId.YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_WAITING_LIST);
+            noble.tell(MessageKey.YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_WAITING_LIST);
             return true;
         }
 
@@ -552,41 +553,41 @@ public class OlympiadManager {
      */
     // TODO: move to the bypass handler after reworking points system
     private boolean checkNoble(Player noble, Player player) {
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (!noble.isNoble()) {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_ONLY_NOBLESSE_CHARACTERS_CAN_PARTICIPATE_IN_THE_OLYMPIAD);
-            sm.addPcName(noble);
-            player.sendPacket(sm);
+            sm.player(noble.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return false;
         }
 
         if (noble.isSubClassActive()) {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_A_SUBCLASS_CHARACTER_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD);
-            sm.addPcName(noble);
-            player.sendPacket(sm);
+            sm.player(noble.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return false;
         }
 
         if (noble.isCursedWeaponEquipped()) {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_THE_OWNER_OF_S2_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD);
-            sm.addPcName(noble);
-            sm.addItemName(noble.getCursedWeaponEquippedId());
-            player.sendPacket(sm);
+            sm.player(noble.getAppearance().getVisibleName());
+            sm.item(noble.getCursedWeaponEquippedId());
+            player.tell(sm.build());
             return false;
         }
 
         if (!noble.isInventoryUnder90(true)) {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_YOU_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD_BECAUSE_YOUR_INVENTORY_SLOT_EXCEEDS_80);
-            sm.addPcName(noble);
-            player.sendPacket(sm);
+            sm.player(noble.getAppearance().getVisibleName());
+            player.tell(sm.build());
             return false;
         }
 
@@ -654,12 +655,12 @@ public class OlympiadManager {
 
         @Override
         public void run() {
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_WAITING_LIST);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.YOU_HAVE_BEEN_REMOVED_FROM_THE_GRAND_OLYMPIAD_WAITING_LIST);
             for (int objectId : team) {
                 final Player teamMember = World.getPlayer(objectId);
                 if (teamMember != null) {
-                    teamMember.sendPacket(sm);
+                    teamMember.tell(sm.build());
                     if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0) {
                         AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OLYMPIAD_ID, teamMember);
                     }

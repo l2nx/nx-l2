@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -40,10 +41,8 @@ import app.l2nx.highfive.managers.games.MonsterRaceManager.HistoryInfo;
 import app.l2nx.highfive.managers.games.MonsterRaceManager.RaceState;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.RaceBets;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +62,7 @@ public class RaceManager extends Npc {
         if (command.startsWith("BuyTicket")) {
             if (!GeneralConfig.ALLOW_RACE
                     || (MonsterRaceManager.getInstance().getCurrentRaceState() != RaceState.ACCEPTING_BETS)) {
-                player.sendPacket(SystemMessageId.MONSTER_RACE_TICKETS_ARE_NO_LONGER_AVAILABLE);
+                player.tell(MessageKey.MONSTER_RACE_TICKETS_ARE_NO_LONGER_AVAILABLE);
                 openTalk(player, 0);
                 return;
             }
@@ -160,12 +159,11 @@ public class RaceManager extends Npc {
             html.replace("1race", MonsterRaceManager.getInstance().getRaceNumber());
             html.replace("%objectId%", getObjectId());
             player.showHtml(html);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
         } else if (command.equals("ShowOdds")) {
             if (!GeneralConfig.ALLOW_RACE
                     || (MonsterRaceManager.getInstance().getCurrentRaceState() == RaceState.ACCEPTING_BETS)) {
-                player.sendPacket(
-                        SystemMessageId.MONSTER_RACE_PAYOUT_INFORMATION_IS_NOT_AVAILABLE_WHILE_TICKETS_ARE_BEING_SOLD);
+                player.tell(MessageKey.MONSTER_RACE_PAYOUT_INFORMATION_IS_NOT_AVAILABLE_WHILE_TICKETS_ARE_BEING_SOLD);
                 openTalk(player, 0);
                 return;
             }
@@ -188,7 +186,7 @@ public class RaceManager extends Npc {
             html.replace("1race", MonsterRaceManager.getInstance().getRaceNumber());
             html.replace("%objectId%", getObjectId());
             player.showHtml(html);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
         } else if (command.equals("ShowInfo")) {
             if (!GeneralConfig.ALLOW_RACE) {
                 return;
@@ -209,7 +207,7 @@ public class RaceManager extends Npc {
 
             html.replace("%objectId%", getObjectId());
             player.showHtml(html);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
         } else if (command.equals("ShowTickets")) {
             if (!GeneralConfig.ALLOW_RACE) {
                 openTalk(player, 0);
@@ -239,7 +237,7 @@ public class RaceManager extends Npc {
             html.replace("%tickets%", sb.toString());
             html.replace("%objectId%", getObjectId());
             player.showHtml(html);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
         } else if (command.startsWith("ShowTicket")) {
             final int val = Integer.parseInt(command.substring(11));
             if (!GeneralConfig.ALLOW_RACE || (val == 0)) {
@@ -277,7 +275,7 @@ public class RaceManager extends Npc {
             html.replace("%objectId%", getObjectId());
             html.replace("%ticketObjectId%", val);
             player.showHtml(html);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
         } else if (command.startsWith("CalculateWin")) {
             final int val = Integer.parseInt(command.substring(13));
             if (!GeneralConfig.ALLOW_RACE || (val == 0)) {
@@ -342,7 +340,7 @@ public class RaceManager extends Npc {
             html.replace("%infos%", sb.toString());
             html.replace("%objectId%", getObjectId());
             player.showHtml(html);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
         } else {
             super.onBypassFeedback(player, command);
         }
@@ -371,10 +369,10 @@ public class RaceManager extends Npc {
 
         RaceBets.takeBlankTicket(player);
         player.getPort().emit(Items.lost(Inventory.ADENA_ID, price));
-        final SystemMessage msg = new SystemMessage(SystemMessageId.ACQUIRED_S1_S2);
-        msg.addInt(MonsterRaceManager.getInstance().getRaceNumber());
-        msg.addItemName(4443);
-        player.sendPacket(msg);
+        final MessageShownBuilder msg = MessageShown.builder(MessageKey.ACQUIRED_S1_S2);
+        msg.number(MonsterRaceManager.getInstance().getRaceNumber());
+        msg.item(4443);
+        player.tell(msg.build());
 
         MonsterRaceManager.getInstance().setBetOnLane(lane, price);
         return true;

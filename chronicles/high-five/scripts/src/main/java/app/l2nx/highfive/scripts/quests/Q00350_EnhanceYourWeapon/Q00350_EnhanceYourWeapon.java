@@ -41,8 +41,9 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -174,16 +175,15 @@ public class Q00350_EnhanceYourWeapon extends Quest {
 
             // Send a sound event and text message to the player.
             if (broke) {
-                player.sendPacket(
-                        SystemMessageId.THE_SOUL_CRYSTAL_BROKE_BECAUSE_IT_WAS_NOT_ABLE_TO_ENDURE_THE_SOUL_ENERGY);
+                player.tell(MessageKey.THE_SOUL_CRYSTAL_BROKE_BECAUSE_IT_WAS_NOT_ABLE_TO_ENDURE_THE_SOUL_ENERGY);
             } else {
-                player.sendPacket(SystemMessageId.THE_SOUL_CRYSTAL_SUCCEEDED_IN_ABSORBING_A_SOUL);
+                player.tell(MessageKey.THE_SOUL_CRYSTAL_SUCCEEDED_IN_ABSORBING_A_SOUL);
             }
 
             // Send system message.
-            final SystemMessage sms = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
-            sms.addItemName(giveId);
-            player.sendPacket(sms);
+            final MessageShownBuilder sms = MessageShown.builder(MessageKey.ITEM_EARNED);
+            sms.item(giveId);
+            player.tell(sms.build());
         }
     }
 
@@ -228,7 +228,7 @@ public class Q00350_EnhanceYourWeapon extends Quest {
 
         // If the crystal level is way too high for this mob, say that we can't increase it.
         if (!LevelUpCrystalData.getInstance().getNpcsSoulInfo().get(mob.getId()).containsKey(sc.level())) {
-            player.sendPacket(SystemMessageId.THE_SOUL_CRYSTAL_IS_REFUSING_TO_ABSORB_THE_SOUL);
+            player.tell(MessageKey.THE_SOUL_CRYSTAL_IS_REFUSING_TO_ABSORB_THE_SOUL);
             return;
         }
 
@@ -240,7 +240,7 @@ public class Q00350_EnhanceYourWeapon extends Quest {
                         .chance()) {
             exchangeCrystal(player, mob, sc.itemId(), sc.leveledItemId(), false);
         } else {
-            player.sendPacket(SystemMessageId.THE_SOUL_CRYSTAL_WAS_NOT_ABLE_TO_ABSORB_THE_SOUL);
+            player.tell(MessageKey.THE_SOUL_CRYSTAL_WAS_NOT_ABLE_TO_ABSORB_THE_SOUL);
         }
     }
 

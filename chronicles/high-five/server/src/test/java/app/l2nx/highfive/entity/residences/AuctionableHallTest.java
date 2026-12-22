@@ -23,6 +23,7 @@ import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
@@ -318,7 +319,7 @@ class AuctionableHallTest {
                         return null;
                     })
                     .when(owner)
-                    .broadcastToOnlineMembers(any());
+                    .broadcastToOnlineMembers(any(ViewEvent.class));
             final long maxAdena = PlayerConfig.MAX_ADENA;
             PlayerConfig.MAX_ADENA = 1_000_000;
 

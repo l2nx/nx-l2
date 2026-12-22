@@ -28,7 +28,7 @@ import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchList;
 import lombok.extern.slf4j.Slf4j;
 
@@ -46,7 +46,7 @@ public class OlympiadObservation implements IBypassHandler {
             if (command.startsWith(COMMANDS[0])) // list
             {
                 if (!Olympiad.getInstance().inCompPeriod()) {
-                    player.sendPacket(SystemMessageId.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
+                    player.tell(MessageKey.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
                     return false;
                 }
 
@@ -62,14 +62,14 @@ public class OlympiadObservation implements IBypassHandler {
 
                 if (app.l2nx.highfive.mechanics.olympiad.OlympiadManager.getInstance()
                         .isRegisteredInComp(player)) {
-                    player.sendPacket(
-                            SystemMessageId
+                    player.tell(
+                            MessageKey
                                     .YOU_MAY_NOT_OBSERVE_A_GRAND_OLYMPIAD_GAMES_MATCH_WHILE_YOU_ARE_ON_THE_WAITING_LIST);
                     return false;
                 }
 
                 if (!Olympiad.getInstance().inCompPeriod()) {
-                    player.sendPacket(SystemMessageId.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
+                    player.tell(MessageKey.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
                     return false;
                 }
 

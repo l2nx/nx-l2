@@ -36,8 +36,9 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.stats.Formulas;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -202,9 +203,9 @@ public class BuffInfo {
         if ((effected instanceof Player player)
                 && (player.hasEnteredWorld() || PlayerConfig.SHOW_EFFECT_MESSAGES_ON_LOGIN)
                 && !skill.isPassive()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_S_EFFECT_CAN_BE_FELT);
-            sm.addSkillName(skill);
-            effected.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_S_EFFECT_CAN_BE_FELT);
+            sm.skill(skill.getId(), skill.getLevel());
+            effected.tell(sm.build());
         }
 
         // Before the starts: a start that throws must not leave a buff without an end.
@@ -287,20 +288,20 @@ public class BuffInfo {
         removeAbnormalVisualEffects(broadcast);
 
         if (!(effected.isSummon() && !effected.asSummon().getOwner().hasSummon())) {
-            SystemMessageId smId = null;
+            MessageKey smId = null;
             if (finishType == SkillFinishType.SILENT) {
             } else if (skill.isToggle()) {
-                smId = SystemMessageId.S1_HAS_BEEN_ABORTED;
+                smId = MessageKey.S1_HAS_BEEN_ABORTED;
             } else if (finishType == SkillFinishType.REMOVED) {
-                smId = SystemMessageId.THE_EFFECT_OF_S1_HAS_BEEN_REMOVED;
+                smId = MessageKey.THE_EFFECT_OF_S1_HAS_BEEN_REMOVED;
             } else if (!skill.isPassive()) {
-                smId = SystemMessageId.S1_HAS_WORN_OFF;
+                smId = MessageKey.S1_HAS_WORN_OFF;
             }
 
             if (smId != null) {
-                final SystemMessage sm = new SystemMessage(smId);
-                sm.addSkillName(skill);
-                effected.sendPacket(sm);
+                final MessageShownBuilder sm = MessageShown.builder(smId);
+                sm.skill(skill.getId(), skill.getLevel());
+                effected.tell(sm.build());
             }
         }
 

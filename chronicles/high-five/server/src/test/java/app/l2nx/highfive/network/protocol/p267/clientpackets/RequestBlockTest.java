@@ -15,13 +15,13 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
@@ -86,7 +86,7 @@ class RequestBlockTest {
         WorldLoopExtension.runInPass(() -> send(BLOCK, "Player" + BOB));
 
         assertThat(blocked()).containsExactly(BOB);
-        assertThat(systemMessages()).containsExactly(SystemMessageId.S1_HAS_BEEN_ADDED_TO_YOUR_IGNORE_LIST);
+        assertThat(systemMessages()).containsExactly(MessageKey.S1_HAS_BEEN_ADDED_TO_YOUR_IGNORE_LIST);
     }
 
     @ParameterizedTest(name = "{0} refuses {1}")
@@ -99,7 +99,7 @@ class RequestBlockTest {
         UNBLOCK + ", the owner, Player" + OWNER + ", " + OWNER + ", 0,"
     })
     void run_shouldRefuseTheTarget(
-            int type, String target, String name, int targetId, int accessLevel, SystemMessageId expected) {
+            int type, String target, String name, int targetId, int accessLevel, MessageKey expected) {
         named(targetId, accessLevel);
         WorldLoopExtension.runInPass(() -> player.getBlockList().restore(List.of(BOB, OWNER)));
 
@@ -117,7 +117,7 @@ class RequestBlockTest {
         WorldLoopExtension.runInPass(() -> send(UNBLOCK, "Player" + BOB));
 
         assertThat(blocked()).isEmpty();
-        assertThat(systemMessages()).containsExactly(SystemMessageId.S1_HAS_BEEN_REMOVED_FROM_YOUR_IGNORE_LIST);
+        assertThat(systemMessages()).containsExactly(MessageKey.S1_HAS_BEEN_REMOVED_FROM_YOUR_IGNORE_LIST);
     }
 
     private void named(int characterId, int accessLevel) {
@@ -144,23 +144,12 @@ class RequestBlockTest {
                 () -> List.copyOf(player.getBlockList().handles()));
     }
 
-    private List<Object> systemMessages() {
-        final ArgumentCaptor<ServerPacket> sent = ArgumentCaptor.forClass(ServerPacket.class);
-        verify(player, atLeast(0)).sendPacket(sent.capture());
-        return sent.getAllValues().stream()
-                .filter(SystemMessage.class::isInstance)
-                .map(packet -> read(packet, "systemMessageId"))
+    private List<MessageKey> systemMessages() {
+        final ArgumentCaptor<ViewEvent> told = ArgumentCaptor.forClass(ViewEvent.class);
+        verify(player, atLeast(0)).tell(told.capture());
+        return told.getAllValues().stream()
+                .map(event -> ((MessageShown) event).key())
                 .toList();
-    }
-
-    private static Object read(Object target, String fieldName) {
-        try {
-            final Field field = target.getClass().getDeclaredField(fieldName);
-            field.setAccessible(true);
-            return field.get(target);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private void install(String name, Object value) {

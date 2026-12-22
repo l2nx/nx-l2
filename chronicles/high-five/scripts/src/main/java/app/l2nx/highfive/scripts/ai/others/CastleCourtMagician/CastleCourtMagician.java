@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestAcquireSkill;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -146,7 +146,7 @@ public class CastleCourtMagician extends Script {
                 }
 
                 if (player.getInventory().getSize() == player.getInventoryLimit()) {
-                    player.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
+                    player.tell(MessageKey.YOUR_INVENTORY_IS_FULL);
                     break;
                 }
 

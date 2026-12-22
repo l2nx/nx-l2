@@ -29,7 +29,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.scripts.quests.Q00196_SevenSignsSealOfTheEmperor.Q00196_SevenSignsSealOfTheEmperor;
 import app.l2nx.highfive.util.LocationUtil;
@@ -360,7 +360,7 @@ public class SSQDisciplesNecropolisPast extends InstanceScript {
         if (world != null) {
             if (npc.isScriptValue(0) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.1))) {
                 giveItems(player, SEAL_OF_BINDING, 1);
-                player.sendPacket(SystemMessageId.THE_SEALING_DEVICE_GLITTERS_AND_MOVES_ACTIVATION_COMPLETE_NORMALLY);
+                player.tell(MessageKey.THE_SEALING_DEVICE_GLITTERS_AND_MOVES_ACTIVATION_COMPLETE_NORMALLY);
                 npc.setScriptValue(1);
                 startQuestTimer("FINISH", 1000, npc, player);
                 cancelQuestTimer("FIGHT", npc, player);

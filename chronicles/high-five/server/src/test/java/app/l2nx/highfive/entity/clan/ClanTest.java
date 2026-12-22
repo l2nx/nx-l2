@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -22,6 +23,8 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharSummonTable;
@@ -40,8 +43,7 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -177,6 +179,7 @@ class ClanTest {
         when(player.getObjectId()).thenReturn(objectId);
         when(player.isOnline()).thenReturn(true);
         when(player.getClan()).thenReturn(clan);
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
         WorldLoopExtension.runInPass(() -> clan.getClanMember(objectId).setPlayer(player));
         return player;
     }
@@ -209,7 +212,7 @@ class ClanTest {
                     Named.of("isMember", c -> c.isMember(1)),
                     Named.of("getOnlineMembers", c -> c.getOnlineMembers(0)),
                     Named.of("getOnlineMembersCount", Clan::getOnlineMembersCount),
-                    Named.of("broadcastToOnlineMembers", c -> c.broadcastToOnlineMembers(null)),
+                    Named.of("broadcastToOnlineMembers", c -> c.broadcastToOnlineMembers(ActionCancelled.INSTANCE)),
                     Named.of("broadcastClanStatus", Clan::broadcastClanStatus),
                     Named.of("collectWarList", c -> c.collectWarList(new IntArrayList())),
                     Named.of("collectAttackerList", c -> c.collectAttackerList(new IntArrayList())),
@@ -361,7 +364,7 @@ class ClanTest {
             final Clan restored = restoredClan(10, 10, 20, 30);
             final Player first = online(restored, 10);
             final Player second = online(restored, 30);
-            final ServerPacket packet = ActionFailed.STATIC_PACKET;
+            final ServerPacket packet = mock(ServerPacket.class, CALLS_REAL_METHODS);
             final ClanMember joining = WorldLoopExtension.callInPass(() -> new ClanMember(restored, memberRow(40)));
             doAnswer(_ -> {
                         restored.setLeader(joining);
@@ -385,7 +388,7 @@ class ClanTest {
             final Clan restored = restoredClan(10, 10, 20);
             final Player first = online(restored, 10);
             final Player second = online(restored, 20);
-            final ServerPacket packet = ActionFailed.STATIC_PACKET;
+            final ServerPacket packet = mock(ServerPacket.class, CALLS_REAL_METHODS);
 
             WorldLoopExtension.runInPass(() -> restored.broadcastToOtherOnlineMembers(packet, first));
 
@@ -801,7 +804,7 @@ class ClanTest {
             });
 
             assertThat(actual).isNull();
-            verify(player).sendPacket(SystemMessageId.YOUR_CLAN_HAS_ALREADY_ESTABLISHED_A_CLAN_ACADEMY);
+            verify(player).tell(MessageKey.YOUR_CLAN_HAS_ALREADY_ESTABLISHED_A_CLAN_ACADEMY);
             verify(player, never()).sendMessage(anyString());
         }
 

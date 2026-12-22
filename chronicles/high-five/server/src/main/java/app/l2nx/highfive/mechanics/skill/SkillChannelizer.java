@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -146,7 +146,7 @@ public class SkillChannelizer implements Runnable {
                 // Validate mana per tick.
                 if (channelizer.getCurrentMp() < skill.getMpPerChanneling()) {
                     if (channelizer.isPlayer()) {
-                        channelizer.sendPacket(SystemMessageId.YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP);
+                        channelizer.tell(MessageKey.YOUR_SKILL_WAS_DEACTIVATED_DUE_TO_LACK_OF_MP);
                     }
 
                     channelizer.abortCast();

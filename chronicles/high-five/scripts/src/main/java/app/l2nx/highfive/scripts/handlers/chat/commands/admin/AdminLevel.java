@@ -27,7 +27,7 @@ import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.StringTokenizer;
 
 public class AdminLevel implements IAdminCommandHandler {
@@ -53,7 +53,7 @@ public class AdminLevel implements IAdminCommandHandler {
             }
         } else if (actualCommand.equalsIgnoreCase("admin_set_level")) {
             if ((targetChar == null) || !targetChar.isPlayer()) {
-                activeChar.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET); // incorrect target!
+                activeChar.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET); // incorrect target!
                 return false;
             }
 

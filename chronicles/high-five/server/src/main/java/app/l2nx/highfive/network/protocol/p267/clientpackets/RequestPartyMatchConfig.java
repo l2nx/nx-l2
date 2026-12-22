@@ -22,12 +22,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ListPartyWating;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
@@ -58,9 +58,8 @@ public class RequestPartyMatchConfig extends ClientPacket {
         if (!PartyMatchingRooms.isInRoom(player)
                 && (player.getParty() != null)
                 && (player.getParty().getLeader() != player)) {
-            player.sendPacket(
-                    SystemMessageId.THE_LIST_OF_PARTY_ROOMS_CAN_ONLY_BE_VIEWED_BY_A_PERSON_WHO_IS_NOT_PART_OF_A_PARTY);
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(MessageKey.THE_LIST_OF_PARTY_ROOMS_CAN_ONLY_BE_VIEWED_BY_A_PERSON_WHO_IS_NOT_PART_OF_A_PARTY);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

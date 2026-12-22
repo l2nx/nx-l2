@@ -25,7 +25,6 @@ package app.l2nx.highfive.network;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.mechanics.clientstrings.Builder;
 import app.l2nx.highfive.message.ClientString;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -12155,10 +12154,6 @@ public class SystemMessageId {
     private byte paramCount;
     private SMLocalisation[] localisations;
 
-    @Getter
-    @Setter
-    private SystemMessage staticSystemMessage;
-
     private SystemMessageId(int id) {
         this.id = id;
         localisations = EMPTY_SML_ARRAY;
@@ -12177,9 +12172,7 @@ public class SystemMessageId {
             throw new IllegalArgumentException("Maximum param count exceeded: " + params);
         }
 
-        if (params != 0) {
-            staticSystemMessage = null;
-        }
+        if (params != 0) {}
 
         paramCount = (byte) params;
     }

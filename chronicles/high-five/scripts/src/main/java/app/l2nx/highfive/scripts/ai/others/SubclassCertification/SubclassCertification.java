@@ -34,8 +34,9 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -232,9 +233,9 @@ public class SubclassCertification extends Script {
                 return null;
             }
 
-            final SystemMessage smsg = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
-            smsg.addItemName(item);
-            player.sendPacket(smsg);
+            final MessageShownBuilder smsg = MessageShown.builder(MessageKey.ITEM_EARNED);
+            smsg.item(item.getId());
+            player.tell(smsg.build());
 
             player.getVariables()
                     .set(var, IdManager.getInstance().idOf(item.getObjectId()).toString());

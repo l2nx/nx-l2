@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -40,7 +41,6 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,12 +81,12 @@ public class RequestRefundItem extends ClientPacket {
         }
 
         if ((items == null) || !player.hasRefund()) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if ((listId == BoardAccess.SHOP_LIST) && !BoardAccess.admitsDeal(player)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
@@ -94,7 +94,7 @@ public class RequestRefundItem extends ClientPacket {
         if (!player.isGM() && (listId != BoardAccess.SHOP_LIST)) {
             merchant = Merchant.showing(player, listId);
             if (merchant == null) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return;
             }
         }
@@ -148,7 +148,7 @@ public class RequestRefundItem extends ClientPacket {
         final Refusal refusal = ItemTransfers.transfer(ItemProcessType.REFUND, deal, player, merchant);
         if (refusal != null) {
             player.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

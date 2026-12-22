@@ -23,11 +23,11 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.party.PartyMatchingRooms.RoomRefusal;
 
@@ -74,11 +74,11 @@ public class RequestPartyMatchDetail extends ClientPacket {
     static void enter(Player player, PartyMatchRoom room) {
         final RoomRefusal refusal = PartyMatchingRooms.refusal(player, room);
         if (refusal != null) {
-            player.sendPacket(
+            player.tell(
                     switch (refusal) {
-                        case IN_A_ROOM -> SystemMessageId.YOU_ARE_NOT_ALLOWED_TO_ENTER_THE_PARTY_ROOM;
-                        case LEVEL -> SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_ENTER_THAT_PARTY_ROOM;
-                        case FULL -> SystemMessageId.THE_PARTY_ROOM_IS_FULL_NO_MORE_CHARACTERS_CAN_BE_INVITED_IN;
+                        case IN_A_ROOM -> MessageKey.YOU_ARE_NOT_ALLOWED_TO_ENTER_THE_PARTY_ROOM;
+                        case LEVEL -> MessageKey.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_ENTER_THAT_PARTY_ROOM;
+                        case FULL -> MessageKey.THE_PARTY_ROOM_IS_FULL_NO_MORE_CHARACTERS_CAN_BE_INVITED_IN;
                     });
             return;
         }
@@ -89,8 +89,9 @@ public class RequestPartyMatchDetail extends ClientPacket {
         player.sendPacket(new ExPartyRoomMember(room, 0));
         for (Player member : room.getPartyMembers()) {
             member.sendPacket(new ExManagePartyRoomMember(player, room, 0));
-            member.sendPacket(
-                    new SystemMessage(SystemMessageId.C1_HAS_ENTERED_THE_PARTY_ROOM).addString(player.getName()));
+            member.tell(MessageShown.builder(MessageKey.C1_HAS_ENTERED_THE_PARTY_ROOM)
+                    .text(player.getName())
+                    .build());
         }
 
         room.addMember(player);

@@ -46,7 +46,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -104,7 +104,7 @@ public class Transmog extends Script {
                                     || !player.reduceAdena(
                                             ItemProcessType.FEE, TransmogConfig.TRANSMOG_REMOVE_COST, player, true)) {
                                 player.getInventory().equipItem(item);
-                                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                                player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                                 onEvent(slot + "!" + page, npc, player);
                                 return null;
                             }
@@ -147,7 +147,7 @@ public class Transmog extends Script {
                                                 player,
                                                 true)) {
                                     player.getInventory().equipItem(item);
-                                    player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                                    player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                                     onEvent(slot + "!" + page, npc, player);
                                     return null;
                                 }

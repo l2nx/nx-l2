@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
@@ -296,7 +295,7 @@ class RecipeManagerTest {
             });
 
             assertThat(actual).containsExactly(2 * PRICE, 1);
-            verify(customer, never()).sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+            verify(customer, never()).tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
         }
 
         @Test

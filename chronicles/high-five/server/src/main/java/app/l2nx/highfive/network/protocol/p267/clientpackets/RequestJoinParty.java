@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -29,10 +30,10 @@ import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinParty;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.party.PartyInvitations;
 
 /**
@@ -58,7 +59,7 @@ public class RequestJoinParty extends ClientPacket {
 
         final Player target = World.getPlayer(name);
         if (target == null) {
-            requestor.sendPacket(SystemMessageId.YOU_MUST_FIRST_SELECT_A_USER_TO_INVITE_TO_YOUR_PARTY);
+            requestor.tell(MessageKey.YOU_MUST_FIRST_SELECT_A_USER_TO_INVITE_TO_YOUR_PARTY);
             return;
         }
 
@@ -68,23 +69,23 @@ public class RequestJoinParty extends ClientPacket {
         }
 
         if (requestor.isPartyBanned()) {
-            requestor.sendPacket(
-                    SystemMessageId
+            requestor.tell(
+                    MessageKey
                             .YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_SO_PARTICIPATING_IN_A_PARTY_IS_NOT_ALLOWED);
-            requestor.sendPacket(ActionFailed.STATIC_PACKET);
+            requestor.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (target.isPartyBanned()) {
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId.C1_HAS_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_AND_CANNOT_JOIN_A_PARTY);
-            sm.addString(target.getName());
-            requestor.sendPacket(sm);
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey.C1_HAS_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_AND_CANNOT_JOIN_A_PARTY);
+            sm.text(target.getName());
+            requestor.tell(sm.build());
             return;
         }
 
         if (!target.isVisibleFor(requestor)) {
-            requestor.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+            requestor.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
             return;
         }
 
@@ -107,28 +108,28 @@ public class RequestJoinParty extends ClientPacket {
             }
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (target.isInParty()) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_A_MEMBER_OF_ANOTHER_PARTY_AND_CANNOT_BE_INVITED);
-            sm.addString(target.getName());
-            requestor.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_A_MEMBER_OF_ANOTHER_PARTY_AND_CANNOT_BE_INVITED);
+            sm.text(target.getName());
+            requestor.tell(sm.build());
             return;
         }
 
         if (BlockList.isBlocked(target, requestor)) {
-            sm = new SystemMessage(SystemMessageId.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST);
-            sm.addString(target.getName());
-            requestor.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST);
+            sm.text(target.getName());
+            requestor.tell(sm.build());
             return;
         }
 
         if (target == requestor) {
-            requestor.sendPacket(SystemMessageId.YOU_HAVE_INVITED_THE_WRONG_TARGET);
+            requestor.tell(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
             return;
         }
 
         if (target.isCursedWeaponEquipped() || requestor.isCursedWeaponEquipped()) {
-            requestor.sendPacket(SystemMessageId.INVALID_TARGET);
+            requestor.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
@@ -141,34 +142,34 @@ public class RequestJoinParty extends ClientPacket {
             if ((target.isInOlympiadMode() != requestor.isInOlympiadMode())
                     || (target.getOlympiadGameId() != requestor.getOlympiadGameId())
                     || (target.getOlympiadSide() != requestor.getOlympiadSide())) {
-                requestor.sendPacket(
-                        SystemMessageId
+                requestor.tell(
+                        MessageKey
                                 .A_USER_CURRENTLY_PARTICIPATING_IN_THE_OLYMPIAD_CANNOT_SEND_PARTY_AND_FRIEND_INVITATIONS);
                 return;
             }
         }
 
         if (requestor.isProcessingRequest()) {
-            requestor.sendPacket(SystemMessageId.WAITING_FOR_ANOTHER_REPLY);
+            requestor.tell(MessageKey.WAITING_FOR_ANOTHER_REPLY);
             return;
         }
 
         if (target.isProcessingRequest()) {
-            sm = new SystemMessage(SystemMessageId.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-            sm.addString(target.getName());
-            requestor.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
+            sm.text(target.getName());
+            requestor.tell(sm.build());
             return;
         }
 
         final Party party = requestor.getParty();
         if ((party != null) && !party.isLeader(requestor)) {
-            requestor.sendPacket(SystemMessageId.ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS);
+            requestor.tell(MessageKey.ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS);
             return;
         }
 
-        sm = new SystemMessage(SystemMessageId.C1_HAS_BEEN_INVITED_TO_THE_PARTY);
-        sm.addString(target.getName());
-        requestor.sendPacket(sm);
+        sm = MessageShown.builder(MessageKey.C1_HAS_BEEN_INVITED_TO_THE_PARTY);
+        sm.text(target.getName());
+        requestor.tell(sm.build());
 
         if (!requestor.isInParty()) {
             createNewParty(target, requestor);
@@ -190,17 +191,17 @@ public class RequestJoinParty extends ClientPacket {
 
         // Summary of people already in party and people that get invitation.
         if (!party.isLeader(requestor)) {
-            requestor.sendPacket(SystemMessageId.ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS);
+            requestor.tell(MessageKey.ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS);
             return;
         }
 
         if (party.getMemberCount() >= 9) {
-            requestor.sendPacket(SystemMessageId.THE_PARTY_IS_FULL);
+            requestor.tell(MessageKey.THE_PARTY_IS_FULL);
             return;
         }
 
         if (party.getPendingInvitation() && !party.isInvitationRequestExpired()) {
-            requestor.sendPacket(SystemMessageId.WAITING_FOR_ANOTHER_REPLY);
+            requestor.tell(MessageKey.WAITING_FOR_ANOTHER_REPLY);
             return;
         }
 
@@ -213,9 +214,10 @@ public class RequestJoinParty extends ClientPacket {
             target.sendPacket(new AskJoinParty(requestor.getName(), party.getDistributionType()));
             party.setPendingInvitation(true);
         } else {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-            sm.addString(target.getName());
-            requestor.sendPacket(sm);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
+            sm.text(target.getName());
+            requestor.tell(sm.build());
         }
     }
 
@@ -234,7 +236,7 @@ public class RequestJoinParty extends ClientPacket {
             requestor.onTransactionRequest(target, RequestKind.PARTY);
             PartyInvitations.offer(requestor, partyDistributionType);
         } else {
-            requestor.sendPacket(SystemMessageId.WAITING_FOR_ANOTHER_REPLY);
+            requestor.tell(MessageKey.WAITING_FOR_ANOTHER_REPLY);
         }
     }
 }

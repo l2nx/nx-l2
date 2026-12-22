@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.managers.ItemAuctionManager;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -53,7 +53,7 @@ public class ItemAuctionLink implements IBypassHandler {
         }
 
         if (!GeneralConfig.ALT_ITEM_AUCTION_ENABLED) {
-            player.sendPacket(SystemMessageId.IT_IS_NOT_AN_AUCTION_PERIOD);
+            player.tell(MessageKey.IT_IS_NOT_AN_AUCTION_PERIOD);
             return true;
         }
 
@@ -82,7 +82,7 @@ public class ItemAuctionLink implements IBypassHandler {
                 final ItemAuction currentAuction = au.getCurrentAuction();
                 final ItemAuction nextAuction = au.getNextAuction();
                 if (currentAuction == null) {
-                    player.sendPacket(SystemMessageId.IT_IS_NOT_AN_AUCTION_PERIOD);
+                    player.tell(MessageKey.IT_IS_NOT_AN_AUCTION_PERIOD);
 
                     if (nextAuction != null) {
                         player.sendMessage("The next auction will begin on the "
@@ -105,7 +105,7 @@ public class ItemAuctionLink implements IBypassHandler {
                 }
 
                 if (!returned) {
-                    player.sendPacket(SystemMessageId.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
+                    player.tell(MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
                 }
             } else {
                 return false;

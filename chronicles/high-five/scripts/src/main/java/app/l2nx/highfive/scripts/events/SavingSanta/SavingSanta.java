@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.events.SavingSanta;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -39,11 +40,10 @@ import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.MathUtil;
@@ -236,7 +236,7 @@ public class SavingSanta extends LongTimeEvent {
                         npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[13]);
                     } else if (level == 4) {
                         World.broadcastToAllOnlinePlayers(
-                                new SystemMessage(SystemMessageId.YOU_HAVE_DEFEATED_THOMAS_D_TURKEY_AND_RESCUED_SANTA));
+                                MessageShown.of(MessageKey.YOU_HAVE_DEFEATED_THOMAS_D_TURKEY_AND_RESCUED_SANTA));
 
                         // I have to release Santa... How infuriating!!!
                         // I hate happy Merry Christmas!!!
@@ -304,7 +304,7 @@ public class SavingSanta extends LongTimeEvent {
                     false,
                     1800000);
             World.broadcastToAllOnlinePlayers(
-                    new SystemMessage(SystemMessageId.THOMAS_D_TURKEY_HAS_APPEARED_PLEASE_SAVE_SANTA));
+                    MessageShown.of(MessageKey.THOMAS_D_TURKEY_HAS_APPEARED_PLEASE_SAVE_SANTA));
             startQuestTimer("ThomasCast1", 15000, thomas, null);
             santaFree = false;
         } else if (event.equalsIgnoreCase("SantaSpawn")) {
@@ -358,8 +358,8 @@ public class SavingSanta extends LongTimeEvent {
                 npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[getRandom(6)]);
             } else {
                 if (!santaFree) {
-                    World.broadcastToAllOnlinePlayers(new SystemMessage(
-                            SystemMessageId.YOU_DID_NOT_RESCUE_SANTA_AND_THOMAS_D_TURKEY_HAS_DISAPPEARED));
+                    World.broadcastToAllOnlinePlayers(
+                            MessageShown.of(MessageKey.YOU_DID_NOT_RESCUE_SANTA_AND_THOMAS_D_TURKEY_HAS_DISAPPEARED));
                     waitingForPlayerSkill = false;
                 }
             }
@@ -377,8 +377,8 @@ public class SavingSanta extends LongTimeEvent {
                 npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[getRandom(6)]);
             } else {
                 if (!santaFree) {
-                    World.broadcastToAllOnlinePlayers(new SystemMessage(
-                            SystemMessageId.YOU_DID_NOT_RESCUE_SANTA_AND_THOMAS_D_TURKEY_HAS_DISAPPEARED));
+                    World.broadcastToAllOnlinePlayers(
+                            MessageShown.of(MessageKey.YOU_DID_NOT_RESCUE_SANTA_AND_THOMAS_D_TURKEY_HAS_DISAPPEARED));
                     waitingForPlayerSkill = false;
                 }
             }
@@ -517,7 +517,7 @@ public class SavingSanta extends LongTimeEvent {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                 for (ItemHolder item : TREE_REQUIRED_ITEMS) {
                     if (player.getInventory().getInventoryItemCount(item.getId(), -1) < item.getCount()) {
-                        player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                        player.tell(MessageKey.INCORRECT_ITEM_COUNT);
                         return null;
                     }
                 }
@@ -557,7 +557,7 @@ public class SavingSanta extends LongTimeEvent {
             } else if (event.equalsIgnoreCase("buySpecialTree")) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                 if (player.getInventory().getInventoryItemCount(X_MAS_TREE1, -1) < 10) {
-                    player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
                     return null;
                 }
 
@@ -591,7 +591,7 @@ public class SavingSanta extends LongTimeEvent {
             } else if (event.equalsIgnoreCase("buyHat")) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                 if (player.getInventory().getInventoryItemCount(X_MAS_TREE1, -1) < 10) {
-                    player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
                     return null;
                 }
 
@@ -650,7 +650,7 @@ public class SavingSanta extends LongTimeEvent {
                     player.destroyItemByItemId(ItemProcessType.FEE, BR_XMAS_WPN_TICKET_JACKPOT, 1, player, true);
                     player.addItem(ItemProcessType.REWARD, WEAPON_REWARDS[itemId], 1, player, true)
                             .setEnchantLevel(10);
-                    player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
+                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
                 } else if ((player.getInventory().getInventoryItemCount(BR_XMAS_WPN_TICKET_NORMAL, -1)
                         > 0) /* || (player.getLevel() < 20) */) {
                     player.destroyItemByItemId(ItemProcessType.FEE, BR_XMAS_WPN_TICKET_NORMAL, 1, player, true);
@@ -669,7 +669,7 @@ public class SavingSanta extends LongTimeEvent {
             case THOMAS_D_TURKEY_ID:
             case HOLIDAY_SANTA_ID:
             case HOLIDAY_SLED_ID: {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return null;
             }
             case SANTA_TRAINEE_ID: {

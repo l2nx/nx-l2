@@ -28,7 +28,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -66,7 +66,7 @@ public class TrapRemove extends AbstractEffect {
         final Trap trap = (Trap) effected;
         if (!trap.canBeSeen(effector)) {
             if (effector.isPlayer()) {
-                effector.sendPacket(SystemMessageId.INVALID_TARGET);
+                effector.tell(MessageKey.INVALID_TARGET);
             }
             return;
         }
@@ -89,7 +89,7 @@ public class TrapRemove extends AbstractEffect {
 
         trap.unSummon();
         if (effector.isPlayer()) {
-            effector.sendPacket(SystemMessageId.THE_TRAP_DEVICE_HAS_BEEN_STOPPED);
+            effector.tell(MessageKey.THE_TRAP_DEVICE_HAS_BEEN_STOPPED);
         }
     }
 }

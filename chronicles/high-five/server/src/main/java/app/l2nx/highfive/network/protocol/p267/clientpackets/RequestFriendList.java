@@ -25,8 +25,9 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * @version $Revision: 1.3.4.3 $ $Date: 2005/03/27 15:29:30 $
@@ -42,10 +43,10 @@ public class RequestFriendList extends ClientPacket {
             return;
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
 
         // ======<Friend List>======
-        player.sendPacket(SystemMessageId.FRIENDS_LIST);
+        player.tell(MessageKey.FRIENDS_LIST);
 
         Player friend = null;
         for (int id : player.getFriendList()) {
@@ -58,18 +59,18 @@ public class RequestFriendList extends ClientPacket {
             friend = World.getPlayer(friendName);
             if ((friend == null) || !friend.isOnline()) {
                 // (Currently: Offline)
-                sm = new SystemMessage(SystemMessageId.S1_CURRENTLY_OFFLINE);
-                sm.addString(friendName);
+                sm = MessageShown.builder(MessageKey.S1_CURRENTLY_OFFLINE);
+                sm.text(friendName);
             } else {
                 // (Currently: Online)
-                sm = new SystemMessage(SystemMessageId.S1_CURRENTLY_ONLINE);
-                sm.addString(friendName);
+                sm = MessageShown.builder(MessageKey.S1_CURRENTLY_ONLINE);
+                sm.text(friendName);
             }
 
-            player.sendPacket(sm);
+            player.tell(sm.build());
         }
 
         // =========================
-        player.sendPacket(SystemMessageId.EMPTY_3);
+        player.tell(MessageKey.EMPTY_3);
     }
 }

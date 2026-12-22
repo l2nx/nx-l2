@@ -28,9 +28,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.concurrent.TimeUnit;
 
@@ -58,17 +59,17 @@ public class RequestOustPledgeMember extends ClientPacket {
         }
 
         if (player.getClan() == null) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
+            player.tell(MessageKey.YOU_ARE_NOT_A_CLAN_MEMBER_AND_CANNOT_PERFORM_THIS_ACTION);
             return;
         }
 
         if (!player.hasAccess(ClanAccess.REMOVE_MEMBER)) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
         if (player.getName().equalsIgnoreCase(this.target)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DISMISS_YOURSELF);
+            player.tell(MessageKey.YOU_CANNOT_DISMISS_YOURSELF);
             return;
         }
 
@@ -80,12 +81,12 @@ public class RequestOustPledgeMember extends ClientPacket {
         }
 
         if (member.getObjectId() == clan.getLeaderId()) {
-            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
         if (member.isOnline() && member.getPlayer().isInCombat()) {
-            player.sendPacket(SystemMessageId.A_CLAN_MEMBER_MAY_NOT_BE_DISMISSED_DURING_COMBAT);
+            player.tell(MessageKey.A_CLAN_MEMBER_MAY_NOT_BE_DISMISSED_DURING_COMBAT);
             return;
         }
 
@@ -96,12 +97,12 @@ public class RequestOustPledgeMember extends ClientPacket {
         clan.setCharPenaltyExpiryTime(
                 ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_JOIN_DAYS));
 
-        final SystemMessage sm = new SystemMessage(SystemMessageId.CLAN_MEMBER_S1_HAS_BEEN_EXPELLED);
-        sm.addString(member.getName());
-        clan.broadcastToOnlineMembers(sm);
-        player.sendPacket(SystemMessageId.YOU_HAVE_SUCCEEDED_IN_EXPELLING_THE_CLAN_MEMBER);
-        player.sendPacket(
-                SystemMessageId
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.CLAN_MEMBER_S1_HAS_BEEN_EXPELLED);
+        sm.text(member.getName());
+        clan.broadcastToOnlineMembers(sm.build());
+        player.tell(MessageKey.YOU_HAVE_SUCCEEDED_IN_EXPELLING_THE_CLAN_MEMBER);
+        player.tell(
+                MessageKey
                         .AFTER_A_CLAN_MEMBER_IS_DISMISSED_FROM_A_CLAN_THE_CLAN_MUST_WAIT_AT_LEAST_A_DAY_BEFORE_ACCEPTING_A_NEW_MEMBER);
 
         // Remove the Player From the Member list.
@@ -109,8 +110,8 @@ public class RequestOustPledgeMember extends ClientPacket {
         if (member.isOnline()) {
             final Player target = member.getPlayer();
             if (target.getClanJoinExpiryTime() > ClockBridge.wallMillis()) {
-                target.sendPacket(
-                        SystemMessageId
+                target.tell(
+                        MessageKey
                                 .YOU_HAVE_RECENTLY_BEEN_DISMISSED_FROM_A_CLAN_YOU_ARE_NOT_ALLOWED_TO_JOIN_ANOTHER_CLAN_FOR_24_HOURS);
             }
         }

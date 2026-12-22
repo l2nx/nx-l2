@@ -22,7 +22,7 @@ package app.l2nx.highfive.entity.groups.matching;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyMatchingRooms;
@@ -70,7 +70,7 @@ public class PartyMatchRoomList {
                 }
 
                 member.sendPacket(new ExClosePartyRoom());
-                member.sendPacket(SystemMessageId.THE_PARTY_ROOM_HAS_BEEN_DISBANDED);
+                member.tell(MessageKey.THE_PARTY_ROOM_HAS_BEEN_DISBANDED);
 
                 PartyMatchingRooms.leave(member);
                 member.broadcastUserInfo();

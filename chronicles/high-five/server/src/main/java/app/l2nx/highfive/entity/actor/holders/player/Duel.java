@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor.holders.player;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
@@ -42,8 +43,9 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelEnd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelReady;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelStart;
@@ -51,7 +53,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelUpdateUserInf
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
@@ -104,10 +105,10 @@ public class Duel {
                 ClockBridge.gameMillis() + ((this.partyDuel ? PARTY_DUEL_DURATION : PLAYER_DUEL_DURATION) * 1000L);
 
         if (this.partyDuel) {
-            final SystemMessage sm = new SystemMessage(
-                    SystemMessageId.IN_A_MOMENT_YOU_WILL_BE_TRANSPORTED_TO_THE_SITE_WHERE_THE_DUEL_WILL_TAKE_PLACE);
-            broadcastToTeam1(sm);
-            broadcastToTeam2(sm);
+            final MessageShownBuilder sm = MessageShown.builder(
+                    MessageKey.IN_A_MOMENT_YOU_WILL_BE_TRANSPORTED_TO_THE_SITE_WHERE_THE_DUEL_WILL_TAKE_PLACE);
+            broadcastToTeam1(sm.build());
+            broadcastToTeam2(sm.build());
         }
 
         WorldPartition.loop().schedule(new ScheduleStartDuelTask(this), 3000, TimeUnit.MILLISECONDS);
@@ -319,7 +320,6 @@ public class Duel {
     }
 
     private void stopFighting() {
-        final ActionFailed af = ActionFailed.STATIC_PACKET;
         if (partyDuel) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerA.getParty().collectMembers(members);
@@ -327,14 +327,14 @@ public class Duel {
                     temp.abortCast();
                     temp.getAI().setIntentionActive();
                     temp.setTarget(null);
-                    temp.sendPacket(af);
+                    temp.tell(ActionCancelled.INSTANCE);
                     if (temp.hasSummon()
                             && (temp.getSummon() != null)
                             && !temp.getSummon().isDead()) {
                         temp.getSummon().abortCast();
                         temp.getSummon().getAI().setIntentionActive();
                         temp.getSummon().setTarget(null);
-                        temp.getSummon().sendPacket(af);
+                        temp.getSummon().tell(ActionCancelled.INSTANCE);
                     }
                 }
             }
@@ -345,14 +345,14 @@ public class Duel {
                     temp.abortCast();
                     temp.getAI().setIntentionActive();
                     temp.setTarget(null);
-                    temp.sendPacket(af);
+                    temp.tell(ActionCancelled.INSTANCE);
                     if (temp.hasSummon()
                             && (temp.getSummon() != null)
                             && !temp.getSummon().isDead()) {
                         temp.getSummon().abortCast();
                         temp.getSummon().getAI().setIntentionActive();
                         temp.getSummon().setTarget(null);
-                        temp.getSummon().sendPacket(af);
+                        temp.getSummon().tell(ActionCancelled.INSTANCE);
                     }
                 }
             }
@@ -363,15 +363,15 @@ public class Duel {
             playerA.setTarget(null);
             playerB.getAI().setIntentionActive();
             playerB.setTarget(null);
-            playerA.sendPacket(af);
-            playerB.sendPacket(af);
+            playerA.tell(ActionCancelled.INSTANCE);
+            playerB.tell(ActionCancelled.INSTANCE);
             if (playerA.hasSummon()
                     && (playerA.getSummon() != null)
                     && !playerA.getSummon().isDead()) {
                 playerA.getSummon().abortCast();
                 playerA.getSummon().getAI().setIntentionActive();
                 playerA.getSummon().setTarget(null);
-                playerA.getSummon().sendPacket(af);
+                playerA.getSummon().tell(ActionCancelled.INSTANCE);
             }
 
             if (playerB.hasSummon()
@@ -380,7 +380,7 @@ public class Duel {
                 playerB.getSummon().abortCast();
                 playerB.getSummon().getAI().setIntentionActive();
                 playerB.getSummon().setTarget(null);
-                playerB.getSummon().sendPacket(af);
+                playerB.getSummon().tell(ActionCancelled.INSTANCE);
             }
         }
     }
@@ -752,16 +752,16 @@ public class Duel {
             return countdown;
         }
 
-        SystemMessage sm = null;
+        MessageShownBuilder sm = null;
         if (countdown > 0) {
-            sm = new SystemMessage(SystemMessageId.THE_DUEL_WILL_BEGIN_IN_S1_SECOND_S);
-            sm.addInt(countdown);
+            sm = MessageShown.builder(MessageKey.THE_DUEL_WILL_BEGIN_IN_S1_SECOND_S);
+            sm.number(countdown);
         } else {
-            sm = new SystemMessage(SystemMessageId.LET_THE_DUEL_BEGIN);
+            sm = MessageShown.builder(MessageKey.LET_THE_DUEL_BEGIN);
         }
 
-        broadcastToTeam1(sm);
-        broadcastToTeam2(sm);
+        broadcastToTeam1(sm.build());
+        broadcastToTeam2(sm.build());
 
         return countdown;
     }
@@ -774,30 +774,30 @@ public class Duel {
             return;
         }
 
-        SystemMessage sm = null;
+        MessageShownBuilder sm = null;
         switch (result) {
             case TEAM_1_WIN:
             case TEAM_2_SURRENDER: {
                 restorePlayerConditions(false);
                 sm = partyDuel
-                        ? new SystemMessage(SystemMessageId.C1_S_PARTY_HAS_WON_THE_DUEL)
-                        : new SystemMessage(SystemMessageId.C1_HAS_WON_THE_DUEL);
-                sm.addString(playerA.getName());
+                        ? MessageShown.builder(MessageKey.C1_S_PARTY_HAS_WON_THE_DUEL)
+                        : MessageShown.builder(MessageKey.C1_HAS_WON_THE_DUEL);
+                sm.text(playerA.getName());
 
-                broadcastToTeam1(sm);
-                broadcastToTeam2(sm);
+                broadcastToTeam1(sm.build());
+                broadcastToTeam2(sm.build());
                 break;
             }
             case TEAM_1_SURRENDER:
             case TEAM_2_WIN: {
                 restorePlayerConditions(false);
                 sm = partyDuel
-                        ? new SystemMessage(SystemMessageId.C1_S_PARTY_HAS_WON_THE_DUEL)
-                        : new SystemMessage(SystemMessageId.C1_HAS_WON_THE_DUEL);
-                sm.addString(playerB.getName());
+                        ? MessageShown.builder(MessageKey.C1_S_PARTY_HAS_WON_THE_DUEL)
+                        : MessageShown.builder(MessageKey.C1_HAS_WON_THE_DUEL);
+                sm.text(playerB.getName());
 
-                broadcastToTeam1(sm);
-                broadcastToTeam2(sm);
+                broadcastToTeam1(sm.build());
+                broadcastToTeam2(sm.build());
                 break;
             }
             case CANCELED: {
@@ -806,9 +806,9 @@ public class Duel {
                 restorePlayerConditions(true);
 
                 // TODO: is there no other message for a canceled duel?
-                sm = new SystemMessage(SystemMessageId.THE_DUEL_HAS_ENDED_IN_A_TIE);
-                broadcastToTeam1(sm);
-                broadcastToTeam2(sm);
+                sm = MessageShown.builder(MessageKey.THE_DUEL_HAS_ENDED_IN_A_TIE);
+                broadcastToTeam1(sm.build());
+                broadcastToTeam2(sm.build());
                 break;
             }
             case TIMEOUT: {
@@ -817,9 +817,9 @@ public class Duel {
                 // hp,mp,cp seem to be restored in a timeout too...
                 restorePlayerConditions(false);
 
-                sm = new SystemMessage(SystemMessageId.THE_DUEL_HAS_ENDED_IN_A_TIE);
-                broadcastToTeam1(sm);
-                broadcastToTeam2(sm);
+                sm = MessageShown.builder(MessageKey.THE_DUEL_HAS_ENDED_IN_A_TIE);
+                broadcastToTeam1(sm.build());
+                broadcastToTeam2(sm.build());
                 break;
             }
         }

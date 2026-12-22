@@ -39,8 +39,9 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
@@ -252,7 +253,7 @@ public class LotteryManager {
         public void run() {
             sellableTickets = false;
             World.broadcastToAllOnlinePlayers(
-                    new SystemMessage(SystemMessageId.LOTTERY_TICKET_SALES_HAVE_BEEN_TEMPORARILY_SUSPENDED));
+                    MessageShown.of(MessageKey.LOTTERY_TICKET_SALES_HAVE_BEEN_TEMPORARILY_SUSPENDED));
         }
     }
 
@@ -359,23 +360,23 @@ public class LotteryManager {
         }
 
         final long newprize = prize - (prize1 + prize2 + prize3 + prize4);
-        SystemMessage sm;
+        MessageShownBuilder sm;
         if (count1 > 0) {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .THE_PRIZE_AMOUNT_FOR_THE_WINNER_OF_LOTTERY_S1_IS_S2_ADENA_WE_HAVE_S3_FIRST_PRIZE_WINNERS);
-            sm.addInt(id);
-            sm.addLong(prize);
-            sm.addLong(count1);
+            sm.number(id);
+            sm.number(prize);
+            sm.number(count1);
         } else {
-            sm = new SystemMessage(
-                    SystemMessageId
+            sm = MessageShown.builder(
+                    MessageKey
                             .THE_PRIZE_AMOUNT_FOR_LUCKY_LOTTERY_S1_IS_S2_ADENA_THERE_WAS_NO_FIRST_PRIZE_WINNER_IN_THIS_DRAWING_THEREFORE_THE_JACKPOT_WILL_BE_ADDED_TO_THE_NEXT_DRAWING);
-            sm.addInt(id);
-            sm.addLong(prize);
+            sm.number(id);
+            sm.number(prize);
         }
 
-        World.broadcastToAllOnlinePlayers(sm);
+        World.broadcastToAllOnlinePlayers(sm.build());
 
         lotteries.put(
                 lotteryId,

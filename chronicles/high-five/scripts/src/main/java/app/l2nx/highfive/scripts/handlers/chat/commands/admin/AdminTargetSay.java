@@ -28,7 +28,7 @@ import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * This class handles following admin commands: - targetsay <message> = makes a player or an NPC talk
@@ -43,7 +43,7 @@ public class AdminTargetSay implements IAdminCommandHandler {
             try {
                 final WorldObject obj = activeChar.getTarget();
                 if ((obj == null) || !(obj.isPlayer() || obj.isNpc())) {
-                    activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+                    activeChar.tell(MessageKey.INVALID_TARGET);
                     return false;
                 }
 

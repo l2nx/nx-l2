@@ -18,8 +18,9 @@ import app.l2nx.highfive.entity.actor.holders.creature.DoorRequestHolder;
 import app.l2nx.highfive.entity.actor.holders.player.SummonRequestHolder;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.handler.AdminCommandHandler;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Messages;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -71,7 +72,7 @@ class DlgAnswerTest {
 
         WorldLoopExtension.passAfter(Duration.ofSeconds(seconds));
         WorldLoopExtension.runInPass(
-                () -> answer(player, SystemMessageId.C1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT, 1, SUMMONER));
+                () -> answer(player, MessageKey.C1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT, 1, SUMMONER));
 
         verify(player, times(summoned)).teleToLocation(offer.place(), true);
     }
@@ -84,20 +85,20 @@ class DlgAnswerTest {
         when(player.getTarget()).thenReturn(gate);
         when(player.removeScript(DoorRequestHolder.class)).thenReturn(new DoorRequestHolder(gate, () -> allowed));
 
-        WorldLoopExtension.runInPass(() -> answer(player, SystemMessageId.WOULD_YOU_LIKE_TO_OPEN_THE_GATE, 1, 0));
+        WorldLoopExtension.runInPass(() -> answer(player, MessageKey.WOULD_YOU_LIKE_TO_OPEN_THE_GATE, 1, 0));
 
         verify(gate, times(opened)).openMe();
     }
 
     private static void answer(Player player, int answer) {
-        answer(player, SystemMessageId.S1_3, answer, 0);
+        answer(player, MessageKey.S1_3, answer, 0);
     }
 
-    private static void answer(Player player, SystemMessageId question, int answer, int requester) {
+    private static void answer(Player player, MessageKey question, int answer, int requester) {
         final GameClient client = mock(GameClient.class);
         when(client.getPlayer()).thenReturn(player);
         final ByteBuf frame = Unpooled.buffer()
-                .writeIntLE(question.getId())
+                .writeIntLE(P267Messages.id(question).getId())
                 .writeIntLE(answer)
                 .writeIntLE(requester);
         final DlgAnswer packet = new DlgAnswer();

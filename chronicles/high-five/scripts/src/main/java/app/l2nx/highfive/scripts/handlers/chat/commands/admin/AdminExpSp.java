@@ -28,7 +28,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import java.util.StringTokenizer;
 
 /**
@@ -80,7 +80,7 @@ public class AdminExpSp implements IAdminCommandHandler {
         if ((target != null) && target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return;
         }
 
@@ -102,7 +102,7 @@ public class AdminExpSp implements IAdminCommandHandler {
         if ((target != null) && target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return false;
         }
 
@@ -140,7 +140,7 @@ public class AdminExpSp implements IAdminCommandHandler {
         if ((target != null) && target.isPlayer()) {
             player = target.asPlayer();
         } else {
-            activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
+            activeChar.tell(MessageKey.INVALID_TARGET);
             return false;
         }
 

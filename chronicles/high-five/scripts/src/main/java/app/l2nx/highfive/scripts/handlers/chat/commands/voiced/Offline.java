@@ -22,12 +22,12 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.trade.PrivateStores;
 
@@ -43,13 +43,13 @@ public class Offline implements IVoicedCommandHandler {
                 && OfflineTradeConfig.ENABLE_OFFLINE_COMMAND
                 && (OfflineTradeConfig.OFFLINE_TRADE_ENABLE || OfflineTradeConfig.OFFLINE_CRAFT_ENABLE)) {
             if (!PrivateStores.isOpen(player)) {
-                player.sendPacket(SystemMessageId.PRIVATE_STORE_ALREADY_CLOSED);
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(MessageKey.PRIVATE_STORE_ALREADY_CLOSED);
+                player.tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if (player.isInInstance() || player.isInVehicle() || !player.canLogout()) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+                player.tell(ActionCancelled.INSTANCE);
                 return false;
             }
 

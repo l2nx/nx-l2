@@ -29,8 +29,9 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.List;
 import java.util.StringTokenizer;
 
@@ -78,13 +79,13 @@ public class AdminFortSiege implements IAdminCommandHandler {
 
             if (command.equalsIgnoreCase("admin_add_fortattacker")) {
                 if (player == null) {
-                    activeChar.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    activeChar.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                 } else {
                     if (fort.getSiege().addAttacker(player, false) == 4) {
-                        final SystemMessage sm = new SystemMessage(
-                                SystemMessageId.YOUR_CLAN_HAS_BEEN_REGISTERED_TO_S1_S_FORTRESS_BATTLE);
-                        sm.addCastleId(fort.getResidenceId());
-                        player.sendPacket(sm);
+                        final MessageShownBuilder sm =
+                                MessageShown.builder(MessageKey.YOUR_CLAN_HAS_BEEN_REGISTERED_TO_S1_S_FORTRESS_BATTLE);
+                        sm.residence(fort.getResidenceId());
+                        player.tell(sm.build());
                     } else {
                         player.sendMessage("During registering error occurred!");
                     }
@@ -97,7 +98,7 @@ public class AdminFortSiege implements IAdminCommandHandler {
                 activeChar.sendSysMessage("Not implemented yet.");
             } else if (command.equalsIgnoreCase("admin_setfort")) {
                 if ((player == null) || (player.getClan() == null)) {
-                    activeChar.sendPacket(SystemMessageId.THAT_IS_AN_INCORRECT_TARGET);
+                    activeChar.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                 } else {
                     fort.endOfSiege(player.getClan());
                 }

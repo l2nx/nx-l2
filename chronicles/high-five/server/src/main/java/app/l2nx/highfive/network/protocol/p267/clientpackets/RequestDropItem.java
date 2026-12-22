@@ -37,7 +37,7 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.GMAudit;
 
@@ -81,9 +81,9 @@ public class RequestDropItem extends ClientPacket {
                 || ((item.getItemType() == EtcItemType.PET_COLLAR) && player.havePetInvItems())
                 || player.isInsideZone(ZoneId.NO_ITEM_DROP)) {
             if ((item != null) && item.isAugmented()) {
-                player.sendPacket(SystemMessageId.THE_AUGMENTED_ITEM_CANNOT_BE_DISCARDED);
+                player.tell(MessageKey.THE_AUGMENTED_ITEM_CANNOT_BE_DISCARDED);
             } else {
-                player.sendPacket(SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
+                player.tell(MessageKey.THIS_ITEM_CANNOT_BE_DISCARDED);
             }
             return;
         }
@@ -93,12 +93,12 @@ public class RequestDropItem extends ClientPacket {
         }
 
         if (count > item.getCount()) {
-            player.sendPacket(SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
+            player.tell(MessageKey.THIS_ITEM_CANNOT_BE_DISCARDED);
             return;
         }
 
         if ((PlayerConfig.PLAYER_SPAWN_PROTECTION > 0) && player.isInvul() && !player.isGM()) {
-            player.sendPacket(SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
+            player.tell(MessageKey.THIS_ITEM_CANNOT_BE_DISCARDED);
             return;
         }
 
@@ -127,20 +127,19 @@ public class RequestDropItem extends ClientPacket {
 
         if (!player.getAccessLevel().allowTransaction()) {
             player.sendMessage("Transactions are disabled for your Access Level.");
-            player.sendPacket(SystemMessageId.NOTHING_HAPPENED);
+            player.tell(MessageKey.NOTHING_HAPPENED);
             return;
         }
 
         if (Exchanges.isBusy(player) || PrivateStores.isOpen(player)) {
-            player.sendPacket(
-                    SystemMessageId
-                            .WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
+            player.tell(
+                    MessageKey.WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
             return;
         }
 
         if (Angling.isFishing(player)) {
             // You can't mount, dismount, break and drop items while fishing.
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_2);
+            player.tell(MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_2);
             return;
         }
 
@@ -156,7 +155,7 @@ public class RequestDropItem extends ClientPacket {
                         && ((player.getInventory().getInventoryItemCount(item.getId(), -1)
                                         - skill.getSkill().getItemConsumeCount())
                                 < count)) {
-                    player.sendPacket(SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
+                    player.tell(MessageKey.THIS_ITEM_CANNOT_BE_DISCARDED);
                     return;
                 }
 
@@ -177,7 +176,7 @@ public class RequestDropItem extends ClientPacket {
                         && ((player.getInventory().getInventoryItemCount(item.getId(), -1)
                                         - skill.getItemConsumeCount())
                                 < count)) {
-                    player.sendPacket(SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
+                    player.tell(MessageKey.THIS_ITEM_CANNOT_BE_DISCARDED);
                     return;
                 }
 
@@ -190,12 +189,12 @@ public class RequestDropItem extends ClientPacket {
         }
 
         if ((ItemTemplate.TYPE2_QUEST == item.getTemplate().getType2()) && !player.isGM()) {
-            player.sendPacket(SystemMessageId.THAT_ITEM_CANNOT_BE_DISCARDED_OR_EXCHANGED);
+            player.tell(MessageKey.THAT_ITEM_CANNOT_BE_DISCARDED_OR_EXCHANGED);
             return;
         }
 
         if (!player.isInsideRadius2D(x, y, 0, 150) || (Math.abs(z - player.getZ()) > 50)) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_DISCARD_SOMETHING_THAT_FAR_AWAY_FROM_YOU);
+            player.tell(MessageKey.YOU_CANNOT_DISCARD_SOMETHING_THAT_FAR_AWAY_FROM_YOU);
             return;
         }
 

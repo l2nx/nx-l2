@@ -29,7 +29,7 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.games.KrateisCubeManager;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire;
 import app.l2nx.highfive.partition.WorldPartition;
 
@@ -71,7 +71,7 @@ public class KrateisMatchManager extends Folk {
                     showChatWindow(player, "data/html/krateisCube/" + getId() + "-01.htm");
                 }
             } else {
-                player.sendPacket(SystemMessageId.YOU_CANNOT_ENTER_BECAUSE_YOU_DO_NOT_MEET_THE_REQUIREMENTS);
+                player.tell(MessageKey.YOU_CANNOT_ENTER_BECAUSE_YOU_DO_NOT_MEET_THE_REQUIREMENTS);
                 player.teleToLocation(-70381, -70937, -1428, 0, true);
             }
         } else if (command.startsWith("TeleFromArena")) {

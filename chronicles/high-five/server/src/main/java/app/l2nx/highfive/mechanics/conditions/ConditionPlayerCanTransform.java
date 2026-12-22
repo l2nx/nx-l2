@@ -23,7 +23,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 
 /**
  * Player Can Transform condition implementation.
@@ -43,16 +43,16 @@ public class ConditionPlayerCanTransform extends Condition {
         if ((player == null) || player.isAlikeDead() || player.isCursedWeaponEquipped()) {
             canTransform = false;
         } else if (player.isSitting()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_TRANSFORM_WHILE_SITTING);
+            player.tell(MessageKey.YOU_CANNOT_TRANSFORM_WHILE_SITTING);
             canTransform = false;
         } else if (player.isTransformed() || player.isInStance()) {
-            player.sendPacket(SystemMessageId.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
+            player.tell(MessageKey.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
             canTransform = false;
         } else if (player.isInWater()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_POLYMORPH_INTO_THE_DESIRED_FORM_IN_WATER);
+            player.tell(MessageKey.YOU_CANNOT_POLYMORPH_INTO_THE_DESIRED_FORM_IN_WATER);
             canTransform = false;
         } else if (player.isFlyingMounted() || player.isMounted()) {
-            player.sendPacket(SystemMessageId.YOU_CANNOT_POLYMORPH_WHILE_RIDING_A_PET);
+            player.tell(MessageKey.YOU_CANNOT_POLYMORPH_WHILE_RIDING_A_PET);
             canTransform = false;
         } else if (player.isRegisteredOnEvent()) {
             player.sendMessage("You cannot transform while registered on an event.");

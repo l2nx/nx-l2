@@ -20,8 +20,9 @@
 package app.l2nx.highfive.entity.actor.tasks.player;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Task dedicated to make damage to the player while drowning.
@@ -44,9 +45,9 @@ public class WaterTask implements Runnable {
         player.reduceCurrentHp(reduceHp, player, false, false, null);
 
         // reduced hp, becouse not rest
-        final SystemMessage sm =
-                new SystemMessage(SystemMessageId.YOU_HAVE_TAKEN_S1_DAMAGE_BECAUSE_YOU_WERE_UNABLE_TO_BREATHE);
-        sm.addInt((int) reduceHp);
-        player.sendPacket(sm);
+        final MessageShownBuilder sm =
+                MessageShown.builder(MessageKey.YOU_HAVE_TAKEN_S1_DAMAGE_BECAUSE_YOU_WERE_UNABLE_TO_BREATHE);
+        sm.number((int) reduceHp);
+        player.tell(sm.build());
     }
 }

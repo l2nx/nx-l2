@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enchant.EnchantScroll;
 import app.l2nx.highfive.entity.item.enchant.EnchantSupportItem;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutEnchantSupportItemResult;
 
 /**
@@ -54,7 +54,7 @@ public class RequestExTryToPutEnchantSupportItem extends ClientPacket {
             final Item support = player.getInventory().getItemByObjectId(supportObjectId);
             if ((item == null) || (scroll == null) || (support == null)) {
                 // message may be custom
-                player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
+                player.tell(MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
                 EnchantWindows.removeSupport(player);
                 return;
             }
@@ -66,7 +66,7 @@ public class RequestExTryToPutEnchantSupportItem extends ClientPacket {
                     || (supportTemplate == null)
                     || !scrollTemplate.isValid(item, supportTemplate)) {
                 // message may be custom
-                player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
+                player.tell(MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
                 EnchantWindows.removeSupport(player);
                 player.sendPacket(new ExPutEnchantSupportItemResult(0));
                 return;

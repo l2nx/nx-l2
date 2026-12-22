@@ -80,11 +80,12 @@ import app.l2nx.highfive.mechanics.options.Options;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.DropItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpawnItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.GroundItem;
@@ -996,32 +997,32 @@ public class Item extends WorldObject {
             return;
         }
 
-        SystemMessage sm;
+        MessageShownBuilder sm;
         switch (mana) {
             case 10: {
-                sm = new SystemMessage(SystemMessageId.S1_S_REMAINING_MANA_IS_NOW_10);
-                sm.addItemName(template);
-                player.sendPacket(sm);
+                sm = MessageShown.builder(MessageKey.S1_S_REMAINING_MANA_IS_NOW_10);
+                sm.item(template.getId());
+                player.tell(sm.build());
                 break;
             }
             case 5: {
-                sm = new SystemMessage(SystemMessageId.S1_S_REMAINING_MANA_IS_NOW_5);
-                sm.addItemName(template);
-                player.sendPacket(sm);
+                sm = MessageShown.builder(MessageKey.S1_S_REMAINING_MANA_IS_NOW_5);
+                sm.item(template.getId());
+                player.tell(sm.build());
                 break;
             }
             case 1: {
-                sm = new SystemMessage(SystemMessageId.S1_S_REMAINING_MANA_IS_NOW_1_IT_WILL_DISAPPEAR_SOON);
-                sm.addItemName(template);
-                player.sendPacket(sm);
+                sm = MessageShown.builder(MessageKey.S1_S_REMAINING_MANA_IS_NOW_1_IT_WILL_DISAPPEAR_SOON);
+                sm.item(template.getId());
+                player.tell(sm.build());
                 break;
             }
         }
 
         if (mana == 0) {
-            sm = new SystemMessage(SystemMessageId.S1_S_REMAINING_MANA_IS_NOW_0_AND_THE_ITEM_HAS_DISAPPEARED);
-            sm.addItemName(template);
-            player.sendPacket(sm);
+            sm = MessageShown.builder(MessageKey.S1_S_REMAINING_MANA_IS_NOW_0_AND_THE_ITEM_HAS_DISAPPEARED);
+            sm.item(template.getId());
+            player.tell(sm.build());
 
             wearOut(player);
         } else if (!consumingMana && isEquipped()) {
@@ -1435,7 +1436,7 @@ public class Item extends WorldObject {
 
         wearOut(player);
 
-        player.sendPacket(SystemMessageId.THE_LIMITED_TIME_ITEM_HAS_DISAPPEARED_BECAUSE_THE_REMAINING_TIME_RAN_OUT);
+        player.tell(MessageKey.THE_LIMITED_TIME_ITEM_HAS_DISAPPEARED_BECAUSE_THE_REMAINING_TIME_RAN_OUT);
     }
 
     private void wearOut(Player player) {
