@@ -471,8 +471,10 @@ fixed, or a mistake.
 
 ## 9. Effect on other work
 
-- **014, step 3:** `ScriptEvent` looks for the link of a new script first and hands the rest to the old route. 014
-  should split "open the talk" from "run an event" instead of an event that is `null`.
+- **014, step 3:** exactly one handler may exist per action type, so the route to the old scripts is a branch inside the
+  handler of `ScriptEvent`, taken when no new script owns the name. The event is the fixed part of the link, possibly
+  several words (`enter 3`); a script registers exactly that text. `TalkToScript` opens a talk and never runs an event.
+- **`ON_PLAYER_BYPASS` goes** with the conversion of `ClassMaster`: its popup has no NPC, which `on.link("...")` covers.
 - **`Npc` loses** `scriptValue` with its three methods and `NpcVariables`; `Player` loses the map of quest states with
   its accessors once the module `quest` owns the progress.
 - **[#51](https://github.com/l2nx/nx-l2/issues/51)** (typed state instead of string variables) is met for quests: a row
