@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
+import app.l2nx.engine.core.log.RecordedLogs;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopSettings;
@@ -25,9 +26,7 @@ import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import io.github.bucket4j.TimeMeter;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
@@ -54,7 +53,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.slf4j.LoggerFactory;
 
 class SessionTest {
     record Step(int value) implements Command {}
@@ -640,11 +638,7 @@ class SessionTest {
     class DrainAbandoned {
         @Test
         void drainAbandoned_shouldClearTheSignalAndWarnNamingTheSession_whenThePoolClosesBeforeTheDrainStarts() {
-            final Logger sessionLog = (Logger) LoggerFactory.getLogger(Session.class);
-            final ListAppender<ILoggingEvent> logs = new ListAppender<>();
-            logs.start();
-            sessionLog.addAppender(logs);
-            try {
+            try (RecordedLogs logs = RecordedLogs.of(Session.class)) {
                 final DrainScheduler scheduler =
                         DrainScheduler.pool((drain, abandoned) -> abandoned.run(), metrics.drainFailures());
                 final Session session = new Session(
@@ -662,13 +656,10 @@ class SessionTest {
 
                 assertThat(session.trySignal()).as("the signal was cleared").isTrue();
                 assertThat(log).isEmpty();
-                assertThat(logs.list)
+                assertThat(logs.events())
                         .filteredOn(event -> event.getLevel() == Level.WARN)
                         .extracting(ILoggingEvent::getFormattedMessage)
                         .anyMatch(message -> message.startsWith("Session " + session.id() + " "));
-            } finally {
-                sessionLog.detachAppender(logs);
-                logs.stop();
             }
         }
     }

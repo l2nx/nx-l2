@@ -8,11 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
+import app.l2nx.engine.core.log.RecordedLogs;
 import app.l2nx.engine.core.loop.inbox.Wakeup;
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -21,39 +19,19 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.slf4j.LoggerFactory;
 
 class LoopOwnershipTest {
     private final ManualGameClock clock = TestLoops.clock();
     private final MockClock meterClock = new MockClock();
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry(SimpleConfig.DEFAULT, meterClock);
     private final Loop loop = TestLoops.loop("test", clock, registry);
-    private final Logger loopLog = (Logger) LoggerFactory.getLogger(Loop.class);
-    private final ListAppender<ILoggingEvent> logs = new ListAppender<>() {
-        @Override
-        protected void append(ILoggingEvent event) {
-            if (Thread.currentThread() == testThread) {
-                super.append(event);
-            }
-        }
-    };
-
-    private volatile Thread testThread;
-
-    @BeforeEach
-    void captureLogs() {
-        testThread = Thread.currentThread();
-        logs.start();
-        loopLog.addAppender(logs);
-    }
+    private final RecordedLogs logs = RecordedLogs.of(Loop.class);
 
     @AfterEach
     void releaseLogs() {
-        loopLog.detachAppender(logs);
-        logs.stop();
+        logs.close();
     }
 
     private double violations() {
@@ -64,7 +42,9 @@ class LoopOwnershipTest {
     }
 
     private long violationLogs() {
-        return logs.list.stream()
+        return logs.events().stream()
+                .filter(event ->
+                        event.getThreadName().equals(Thread.currentThread().getName()))
                 .filter(event -> event.getLevel() == Level.ERROR)
                 .filter(event -> event.getFormattedMessage().startsWith("Ownership violation"))
                 .count();

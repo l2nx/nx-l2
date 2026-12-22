@@ -6,31 +6,21 @@ package app.l2nx.highfive.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ch.qos.logback.classic.Logger;
+import app.l2nx.engine.core.log.RecordedLogs;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
-import org.slf4j.LoggerFactory;
 
 @Execution(ExecutionMode.SAME_THREAD)
 class GMAuditTest {
-    private final Logger channel = (Logger) LoggerFactory.getLogger("gmaudit");
-    private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
-
-    @BeforeEach
-    void captureTheChannel() {
-        appender.start();
-        channel.addAppender(appender);
-    }
+    private final RecordedLogs logs = RecordedLogs.of("gmaudit");
 
     @AfterEach
     void releaseTheChannel() {
-        channel.detachAppender(appender);
+        logs.close();
     }
 
     @Nested
@@ -39,8 +29,9 @@ class GMAuditTest {
         void logAction_shouldWriteEveryFieldInOneLine() {
             GMAudit.logAction("AuditedGm [7]", "stopbuff", "Target (8)", "1204");
 
-            assertThat(appender.list)
+            assertThat(logs.events())
                     .extracting(ILoggingEvent::getFormattedMessage)
+                    .filteredOn(line -> line.startsWith("AuditedGm "))
                     .containsExactly("AuditedGm [7]>stopbuff>Target (8)>1204");
         }
 
@@ -48,8 +39,9 @@ class GMAuditTest {
         void logAction_shouldLeaveOutTheParameters_whenTheActionHasNone() {
             GMAudit.logAction("AuditedGm [7]", "admin_heal", "no-target");
 
-            assertThat(appender.list)
+            assertThat(logs.events())
                     .extracting(ILoggingEvent::getFormattedMessage)
+                    .filteredOn(line -> line.startsWith("AuditedGm "))
                     .containsExactly("AuditedGm [7]>admin_heal>no-target");
         }
     }

@@ -9,10 +9,8 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.clock.SystemGameClock;
+import app.l2nx.engine.core.log.RecordedLogs;
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
@@ -23,7 +21,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.slf4j.LoggerFactory;
 
 class LoopGroupTest {
     private static final ThreadFailureHandler UNEXPECTED = (thread, failure) -> {
@@ -184,22 +181,19 @@ class LoopGroupTest {
             final Loop loop = TestLoops.loop("draining", clock, registry);
             final CountDownLatch release = new CountDownLatch(1);
             loop.addShutdownHook(l -> l.offer(blocked -> awaitReleased(release)));
-            final ListAppender<ILoggingEvent> logs = new ListAppender<>();
-            final Logger watchdogLog = (Logger) LoggerFactory.getLogger(LoopWatchdog.class);
-            logs.start();
-            watchdogLog.addAppender(logs);
+            final RecordedLogs logs = RecordedLogs.of(LoopWatchdog.class);
             group.pin(loop);
             final Thread thread = threadOf(loop);
             try {
                 assertThat(group.shutdown(Duration.ofMillis(1_500))).containsExactly("l2nx-loop-g9-draining");
             } finally {
                 release.countDown();
-                watchdogLog.detachAppender(logs);
+                logs.close();
             }
 
             assertThat(thread.join(Duration.ofSeconds(5))).isTrue();
             assertThat(failures).isEmpty();
-            assertThat(logs.list)
+            assertThat(logs.events())
                     .filteredOn(event -> event.getThreadName().equals("l2nx-loop-g9-watchdog"))
                     .isNotEmpty()
                     .allSatisfy(event -> {
@@ -223,22 +217,19 @@ class LoopGroupTest {
             final Loop loop = TestLoops.loop("saving", clock, registry);
             final CountDownLatch release = new CountDownLatch(1);
             loop.addShutdownHook(l -> awaitReleased(release));
-            final ListAppender<ILoggingEvent> logs = new ListAppender<>();
-            final Logger watchdogLog = (Logger) LoggerFactory.getLogger(LoopWatchdog.class);
-            logs.start();
-            watchdogLog.addAppender(logs);
+            final RecordedLogs logs = RecordedLogs.of(LoopWatchdog.class);
             group.pin(loop);
             final Thread thread = threadOf(loop);
             try {
                 assertThat(group.shutdown(Duration.ofMillis(1_500))).containsExactly("l2nx-loop-g10-saving");
             } finally {
                 release.countDown();
-                watchdogLog.detachAppender(logs);
+                logs.close();
             }
 
             assertThat(thread.join(Duration.ofSeconds(5))).isTrue();
             assertThat(failures).isEmpty();
-            assertThat(logs.list)
+            assertThat(logs.events())
                     .filteredOn(event -> event.getThreadName().equals("l2nx-loop-g10-watchdog"))
                     .isNotEmpty()
                     .allSatisfy(event -> {

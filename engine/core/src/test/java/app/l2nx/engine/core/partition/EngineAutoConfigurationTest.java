@@ -12,12 +12,10 @@ import app.l2nx.boot.ServerExit;
 import app.l2nx.boot.ServerExitCode;
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.clock.SystemGameClock;
+import app.l2nx.engine.core.log.RecordedLogs;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -29,7 +27,6 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.context.LifecycleAutoConfiguration;
@@ -149,10 +146,7 @@ class EngineAutoConfigurationTest {
     class Close {
         @Test
         void close_shouldWarnButNotExit_whenAWorldSaveBlocksAPassPastTheExitLimit() {
-            final ListAppender<ILoggingEvent> logs = new ListAppender<>();
-            final Logger watchdogLog = (Logger) LoggerFactory.getLogger("app.l2nx.engine.core.loop.LoopWatchdog");
-            logs.start();
-            watchdogLog.addAppender(logs);
+            final RecordedLogs logs = RecordedLogs.of("app.l2nx.engine.core.loop.LoopWatchdog");
             try {
                 runner.withBean(BlockingSave.class)
                         .withPropertyValues(
@@ -165,11 +159,11 @@ class EngineAutoConfigurationTest {
                             assertThat(exits).isEmpty();
                         });
             } finally {
-                watchdogLog.detachAppender(logs);
+                logs.close();
             }
 
             // Tests run in parallel and share the logger: only a stack inside this save counts.
-            assertThat(logs.list).anySatisfy(event -> {
+            assertThat(logs.events()).anySatisfy(event -> {
                 assertThat(event.getLevel()).isEqualTo(Level.WARN);
                 assertThat(event.getThrowableProxy().getStackTraceElementProxyArray())
                         .anySatisfy(frame -> assertThat(frame.getSTEAsString()).contains("BlockingSave"));

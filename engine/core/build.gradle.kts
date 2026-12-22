@@ -29,6 +29,8 @@ dependencies {
     testImplementation(libs.liquibase.core)
 
     testFixturesImplementation(platform(libs.spring.boot.dependencies))
+    // Logback for RecordedLogs: the tests that use it bring it, a benchmark must not.
+    testFixturesCompileOnly(libs.spring.boot.starter.test)
 
     jmhImplementation(testFixtures(project))
 }
