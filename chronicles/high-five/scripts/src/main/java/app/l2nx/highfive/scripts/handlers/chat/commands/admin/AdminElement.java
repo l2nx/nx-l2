@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 
 /**
  * This class handles following admin commands: - delete = deletes target
@@ -134,11 +133,6 @@ public class AdminElement implements IAdminCommandHandler {
             } else {
                 current = itemInstance.getElemental(type).toString();
             }
-
-            // send packets
-            final InventoryUpdate iu = new InventoryUpdate();
-            iu.addModifiedItem(itemInstance);
-            player.sendInventoryUpdate(iu);
 
             // informations
             activeChar.sendSysMessage("Changed elemental power of " + player.getName() + "'s "

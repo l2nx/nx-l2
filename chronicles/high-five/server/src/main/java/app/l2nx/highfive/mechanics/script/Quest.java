@@ -131,7 +131,6 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.Quests;
@@ -3393,9 +3392,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         if (item.isEquipped()) {
             item.updateElementAttrBonus(player);
         }
-        final InventoryUpdate iu = new InventoryUpdate();
-        iu.addModifiedItem(item);
-        player.sendInventoryUpdate(iu);
     }
 
     /**

@@ -10,7 +10,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -28,7 +27,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -36,7 +34,6 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -60,7 +57,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -74,7 +70,6 @@ class TradeListTest {
     private static final int ARROW_ID = 20_000_061;
     private static final int ANVIL_ID = 20_000_062;
     private static final long PRICE = 500;
-    private static final int REMOVED = 3;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
@@ -134,30 +129,6 @@ class TradeListTest {
 
     @Nested
     class PrivateStoreBuy {
-        @Test
-        void privateStoreBuy_shouldShowTheBuyerTheAdenaRemoved_whenThePriceSpendsAllOfIt() {
-            final int[] coins = new int[1];
-            final int result = WorldLoopExtension.callInPass(() -> {
-                World.addObject(owner);
-                final Item offered = held(ownerInventory, sword, 1);
-                held(ownerInventory, adena, 1);
-                coins[0] = held(playerInventory, adena, PRICE).getObjectId();
-                final TradeList list = new TradeList(owner);
-                list.addItem(offered.getObjectId(), 1, PRICE);
-                try {
-                    return list.privateStoreBuy(
-                            player, Set.of(new RequestTrade(offered.getObjectId(), SWORD_ID, 1, PRICE)));
-                } finally {
-                    World.removeObject(owner);
-                }
-            });
-
-            assertThat(result).isZero();
-            assertThat(lastUpdateOf(player, coins[0]))
-                    .extracting(ItemInfo::getChange)
-                    .isEqualTo(REMOVED);
-        }
-
         /** The packet of a purchase names an object and a price, no kind of item. */
         @ParameterizedTest(name = "slots {0}, load {1}: refused {2}")
         @CsvSource({"3, 100, 0", "2, 100, 1", "3, 9, 1"})
@@ -416,29 +387,6 @@ class TradeListTest {
     }
 
     @Nested
-    class PrivateStoreSell {
-        @Test
-        void privateStoreSell_shouldShowTheStoreOwnerTheAdenaRemoved_whenThePriceSpendsAllOfIt() {
-            final int[] coins = new int[1];
-            final boolean sold = WorldLoopExtension.callInPass(() -> {
-                final Item wanted = registered(new Item(registry.allocateTransient(), sword));
-                coins[0] = held(ownerInventory, adena, PRICE).getObjectId();
-                final Item offered = held(playerInventory, sword, 1);
-                held(playerInventory, adena, 1);
-                final TradeList list = new TradeList(owner);
-                list.addItem(wanted.getObjectId(), 1, PRICE);
-                return list.privateStoreSell(
-                        player, new RequestTrade[] {new RequestTrade(offered.getObjectId(), SWORD_ID, 1, PRICE)});
-            });
-
-            assertThat(sold).isTrue();
-            assertThat(lastUpdateOf(owner, coins[0]))
-                    .extracting(ItemInfo::getChange)
-                    .isEqualTo(REMOVED);
-        }
-    }
-
-    @Nested
     class RoomOfTheStoreOwner {
         @ParameterizedTest(name = "slots {0}, load {1}: sold {2}")
         @CsvSource({"2, 100, true", "1, 100, false", "2, 9, false"})
@@ -471,11 +419,5 @@ class TradeListTest {
         World.addObject(item);
         registered.add(item);
         return item;
-    }
-
-    private static ItemInfo lastUpdateOf(Player trader, int objectId) {
-        final ArgumentCaptor<InventoryUpdate> updates = ArgumentCaptor.forClass(InventoryUpdate.class);
-        verify(trader, atLeastOnce()).sendInventoryUpdate(updates.capture());
-        return updates.getValue().getItemEntries().get(objectId);
     }
 }

@@ -57,7 +57,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -767,16 +766,10 @@ public class Hero implements CharacterRowHolder {
             }
         }
 
-        final InventoryUpdate iu = new InventoryUpdate();
         for (Item item : player.getInventory().getItems()) {
             if ((item != null) && item.isHeroItem()) {
                 player.destroyItem(ItemProcessType.DESTROY, item, null, true);
-                iu.addRemovedItem(item);
             }
-        }
-
-        if (!iu.getItems().isEmpty()) {
-            player.sendInventoryUpdate(iu);
         }
 
         player.broadcastUserInfo();

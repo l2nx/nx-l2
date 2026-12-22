@@ -31,7 +31,6 @@ import app.l2nx.highfive.freight.WorldFreight;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.List;
@@ -135,11 +134,7 @@ public class RequestPackageSend extends ClientPacket {
 
         WorldFreight.getInstance().send(player, objectId, List.of(items), fee, outcome -> {
             switch (outcome) {
-                case SENT -> {
-                    final StatusUpdate su = new StatusUpdate(player);
-                    su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-                    player.sendPacket(su);
-                }
+                case SENT -> {}
                 case BUSY -> player.sendPacket(SystemMessageId.PLEASE_TRY_AGAIN_LATER);
                 case FREIGHT_FULL ->
                     player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);

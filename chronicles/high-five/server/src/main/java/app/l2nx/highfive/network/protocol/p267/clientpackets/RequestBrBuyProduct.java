@@ -36,7 +36,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.managers.PrimeShopManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrBuyProduct;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrGamePoint;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -103,10 +102,6 @@ public class RequestBrBuyProduct extends ClientPacket {
             player.sendPacket(new ExBrBuyProduct(ExBrBuyProduct.RESULT_NOT_ENOUGH_POINTS));
             return;
         }
-
-        final StatusUpdate su = new StatusUpdate(player.getObjectId());
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
 
         player.sendPacket(new ExBrGamePoint(player));
         player.sendPacket(new ExBrBuyProduct(ExBrBuyProduct.RESULT_OK));

@@ -260,7 +260,6 @@ public class RecipeManager {
 
             updateMakeInfo(true);
             updateCurMp();
-            updateCurLoad();
 
             player.setCrafting(false);
             valid = true;
@@ -314,7 +313,6 @@ public class RecipeManager {
                     // TODO: cancel the craft when an abort arrives during this delay (#82).
                     WorldPartition.loop().schedule(this::finishCrafting, delay, TimeUnit.MILLISECONDS);
                 }
-
             } else {
                 finishCrafting();
             }
@@ -371,14 +369,12 @@ public class RecipeManager {
                 }
             }
 
-            // The craft window counts come from the client inventory, so the list is sent directly; the pending
-            // item update goes first, otherwise it arrives after the list and duplicates the item.
-            target.flushInventoryUpdate();
-            target.sendItemListNow(false);
+            // The craft window counts what the client shows in the inventory.
+            target.getInventory().show(false);
+            target.getInventory().tellNow();
             updateMakeInfo(success);
 
             updateCurMp();
-            updateCurLoad();
             activeMakers.remove(player.getObjectId());
             player.setCrafting(false);
         }
@@ -389,12 +385,6 @@ public class RecipeManager {
             } else {
                 target.sendPacket(new RecipeShopItemInfo(player, recipeList.getId()));
             }
-        }
-
-        private void updateCurLoad() {
-            final StatusUpdate su = new StatusUpdate(target);
-            su.addAttribute(StatusUpdate.CUR_LOAD, target.getCurrentLoad());
-            target.sendPacket(su);
         }
 
         private void updateCurMp() {

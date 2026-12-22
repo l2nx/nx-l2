@@ -36,8 +36,6 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.ArrayList;
@@ -175,9 +173,7 @@ public class SendWareHouseDepositList extends ClientPacket {
             return;
         }
 
-        final InventoryUpdate playerIU = new InventoryUpdate();
         for (ItemHolder itemHolder : deposits) {
-            final Item oldItem = player.getInventory().getItemByObjectId(itemHolder.getId());
             final Item newItem = player.getInventory()
                     .transferItem(
                             ItemProcessType.TRANSFER,
@@ -190,20 +186,6 @@ public class SendWareHouseDepositList extends ClientPacket {
                 log.error("Paid deposit of item {} for char {} moved nothing", itemHolder.getId(), player.getName());
                 continue;
             }
-
-            if ((oldItem.getCount() > 0) && (oldItem != newItem)) {
-                playerIU.addModifiedItem(oldItem);
-            } else {
-                playerIU.addRemovedItem(oldItem);
-            }
         }
-
-        // Send updated item list to the player.
-        player.sendInventoryUpdate(playerIU);
-
-        // Update current load status on player.
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
     }
 }

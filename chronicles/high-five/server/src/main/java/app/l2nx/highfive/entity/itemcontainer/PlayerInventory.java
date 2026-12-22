@@ -51,8 +51,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.highfive.network.holders.TradeList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -443,18 +441,6 @@ public class PlayerInventory extends Inventory {
             }
 
             if (actor != null) {
-                final InventoryUpdate playerIU = new InventoryUpdate();
-                if (item.isStackable() && (item.getCount() > count)) {
-                    playerIU.addModifiedItem(item);
-                } else {
-                    playerIU.addNewItem(item);
-                }
-
-                actor.sendInventoryUpdate(playerIU);
-
-                final StatusUpdate su = new StatusUpdate(actor);
-                su.addAttribute(StatusUpdate.CUR_LOAD, actor.getCurrentLoad());
-                actor.sendPacket(su);
 
                 if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, actor)) {
                     EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemAdd(actor, item), actor);
@@ -545,13 +531,10 @@ public class PlayerInventory extends Inventory {
                     return null;
                 }
 
-                final InventoryUpdate iu = new InventoryUpdate();
                 long destroyed = 0;
                 for (Item item : items) {
                     if (!item.isEquipped() && (destroyItem(process, item, 1, actor, reference) != null)) {
-                        iu.addRemovedItem(item);
                         if (++destroyed == count) {
-                            owner.sendInventoryUpdate(iu);
                             refreshWeight();
                             return item;
                         }
@@ -845,7 +828,7 @@ public class PlayerInventory extends Inventory {
         blockMode = mode;
         blockItems = items;
 
-        owner.sendItemList(false);
+        show(false);
     }
 
     public void unblock() {
@@ -853,7 +836,7 @@ public class PlayerInventory extends Inventory {
         blockMode = -1;
         blockItems = null;
 
-        owner.sendItemList(false);
+        show(false);
     }
 
     public boolean hasInventoryBlock() {
@@ -870,14 +853,7 @@ public class PlayerInventory extends Inventory {
     /** Takes a worn item off, and what cannot stay without it. */
     public void takeOff(Item worn) {
         WorldPartition.assertOwner();
-        final InventoryUpdate takenOff = new InventoryUpdate();
-        for (Item item : unEquipItemInSlotAndRecord(worn.getLocationSlot())) {
-            takenOff.addModifiedItem(item);
-        }
-
-        // Sent on its own: a removal of the same item in one update would replace this and leave it shown as worn.
-        owner.flushInventoryUpdate();
-        owner.sendPacket(takenOff);
+        unEquipItemInSlotAndRecord(worn.getLocationSlot());
         owner.broadcastUserInfo();
     }
 
@@ -890,25 +866,6 @@ public class PlayerInventory extends Inventory {
     @Override
     public String toString() {
         return getClass().getSimpleName() + "[" + owner + "]";
-    }
-
-    /**
-     * Shows the owner the items committed value transactions changed, each as its last change says.
-     *
-     * @param fullList whether the whole list follows, so the client drops a stack it may still show twice
-     */
-    public void sendCommittedChanges(List<Item> changed, boolean fullList) {
-        WorldPartition.assertOwner();
-        final InventoryUpdate update = new InventoryUpdate();
-        update.addItems(changed);
-        owner.sendInventoryUpdate(update);
-        if (fullList) {
-            owner.sendItemList(false);
-        }
-
-        final StatusUpdate load = new StatusUpdate(owner);
-        load.addAttribute(StatusUpdate.CUR_LOAD, owner.getCurrentLoad());
-        owner.sendPacket(load);
     }
 
     public void applyItemSkills() {

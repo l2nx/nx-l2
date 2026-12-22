@@ -696,9 +696,8 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
 - **Outbound:** a legacy packet goes through `ClientPort.legacy(packet)` into the same ordered outbound queue (§6)
   and serializes itself. A broadcast about an object reaches only the sessions whose client view holds it.
 - **Sending has no side effects.** What Mobius ran on the receiving player when a packet went out is done by the
-  sender: `Player.showHtml` records the actions a dialog allows and then opens it, `Player.sendItemListNow` sends the
-  quest items after the item list (`Player` names `ExQuestItemList` until the `item` slice shows the inventory through
-  view events). Who hears the lines of a snooped player: [011](011-chat.md#2-snooping).
+  sender: `Player.showHtml` records the actions a dialog allows and then opens it. The inventory
+  tells its client by view events (`PlayerInventory.tellClient`). Who hears the lines of a snooped player: [011](011-chat.md#2-snooping).
 - **Scripts** send packets directly (`SystemMessage` and others); dialogs go through `showHtml` and NPC speech through
   `say`, the rest moves to domain calls on the facades (`message`) with its slice in E10, and `sendPacket` leaves the
   facades at the end of E10.

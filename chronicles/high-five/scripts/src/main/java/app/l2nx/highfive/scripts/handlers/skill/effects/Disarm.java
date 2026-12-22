@@ -28,7 +28,6 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.util.StatSet;
 import java.util.HashMap;
 import java.util.Map;
@@ -69,9 +68,6 @@ public class Disarm extends AbstractEffect {
         final BodyPart bodyPart = BodyPart.fromItem(itemToDisarm);
         player.getInventory().unEquipItemInBodySlot(bodyPart);
 
-        final InventoryUpdate iu = new InventoryUpdate();
-        iu.addModifiedItem(itemToDisarm);
-        player.sendInventoryUpdate(iu);
         player.broadcastUserInfo();
 
         disarmedPlayers.put(player.getObjectId(), itemToDisarm.getObjectId());
@@ -95,8 +91,5 @@ public class Disarm extends AbstractEffect {
         }
 
         player.getInventory().equipItem(item);
-        final InventoryUpdate iu = new InventoryUpdate();
-        iu.addModifiedItem(item);
-        player.sendInventoryUpdate(iu);
     }
 }

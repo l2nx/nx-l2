@@ -344,8 +344,7 @@ public class UseItem extends ClientPacket {
                 player.getInventory().setPaperdollItem(Inventory.PAPERDOLL_LHAND, item);
                 player.broadcastUserInfo();
 
-                // Send a Server->Client packet ItemList to this Player to update left hand equipment.
-                player.sendItemList(false);
+                player.getInventory().show(false);
                 return;
             }
 

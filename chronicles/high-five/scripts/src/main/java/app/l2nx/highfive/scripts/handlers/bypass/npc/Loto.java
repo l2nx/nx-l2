@@ -35,7 +35,6 @@ import app.l2nx.highfive.managers.games.LotteryManager;
 import app.l2nx.highfive.minigame.Lottery;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.MathUtil;
@@ -189,20 +188,10 @@ public class Loto implements IBypassHandler {
             if (bought.isEmpty()) {
                 return;
             }
-            final Item item = bought.get();
 
             sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
             sm.addItemName(4442);
             player.sendPacket(sm);
-
-            final InventoryUpdate iu = new InventoryUpdate();
-            iu.addItem(item);
-            final Item adenaupdate = player.getInventory().getItemByItemId(57);
-            if (adenaupdate != null) {
-                iu.addModifiedItem(adenaupdate);
-            }
-
-            player.sendInventoryUpdate(iu);
 
             filename = (npc.getHtmlPath(npcId, 6));
             html.setFile(player, filename);

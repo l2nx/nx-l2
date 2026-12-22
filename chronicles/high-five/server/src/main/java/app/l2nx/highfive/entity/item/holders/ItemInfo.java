@@ -126,22 +126,6 @@ public class ItemInfo {
         // Verify if the Item is equipped.
         equipped = item.isEquipped() ? 1 : 0;
 
-        // Get the action to do clientside.
-        switch (item.getLastChange()) {
-            case Item.ADDED: {
-                change = 1;
-                break;
-            }
-            case Item.MODIFIED: {
-                change = 2;
-                break;
-            }
-            case Item.REMOVED: {
-                change = 3;
-                break;
-            }
-        }
-
         // Get shadow item mana.
         mana = item.getMana();
         time = item.isTimeLimitedItem() ? (int) (item.getRemainingTime() / 1000) : -9999;
