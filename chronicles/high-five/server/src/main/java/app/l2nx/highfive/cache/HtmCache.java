@@ -27,6 +27,7 @@ import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.io.BufferedInputStream;
@@ -159,7 +160,8 @@ public class HtmCache {
             return null;
         }
 
-        final String prefix = player != null ? player.getHtmlPrefix() : "";
+        final String language = MultilingualSupportConfig.languageOf((player == null) ? null : player.getLang());
+        final String prefix = language.equals("en") ? "" : ("data/lang/" + language + "/");
         String newPath = prefix + path;
         String content = htmlCache.get(newPath);
         if (!GeneralConfig.HTM_CACHE && (content == null)) {
