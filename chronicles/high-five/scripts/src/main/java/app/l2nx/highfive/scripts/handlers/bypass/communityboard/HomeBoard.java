@@ -36,6 +36,7 @@ import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -104,7 +105,7 @@ public class HomeBoard implements IParseBoardHandler {
                 && (player.isCastingNow()
                         || player.isCastingSimultaneouslyNow()
                         || player.isInCombat()
-                        || player.isInDuel()
+                        || Duels.isInDuel(player)
                         || player.isInOlympiadMode()
                         || player.isInsideZone(ZoneId.SIEGE)
                         || player.isInsideZone(ZoneId.PVP)

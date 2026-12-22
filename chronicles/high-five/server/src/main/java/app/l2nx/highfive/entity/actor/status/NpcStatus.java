@@ -23,10 +23,10 @@
 package app.l2nx.highfive.entity.actor.status;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Hostility;
 
@@ -46,8 +46,8 @@ public class NpcStatus extends CreatureStatus {
 
         if (attacker != null) {
             final Player attackerPlayer = attacker.controller();
-            if ((attackerPlayer != null) && attackerPlayer.isInDuel()) {
-                attackerPlayer.setDuelState(Duel.DUELSTATE_INTERRUPTED);
+            if (attackerPlayer != null) {
+                Duels.interrupt(attackerPlayer);
             }
 
             npc.addAttackerToAttackByList(attacker);

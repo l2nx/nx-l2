@@ -49,6 +49,7 @@ public final class SliceLayoutRules {
             "henna",
             "minigame",
             "couple",
+            "duel",
             "party",
             "partymatchingroom",
             "vitality",

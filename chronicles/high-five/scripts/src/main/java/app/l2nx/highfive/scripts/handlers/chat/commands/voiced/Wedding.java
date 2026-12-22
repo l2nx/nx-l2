@@ -28,6 +28,7 @@ import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.couple.Couples;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -236,7 +237,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (activeChar.isInDuel()) {
+        if (Duels.isInDuel(activeChar)) {
             activeChar.sendMessage("You are in a duel!");
             return false;
         }
@@ -304,7 +305,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (partner.isInDuel()) {
+        if (Duels.isInDuel(partner)) {
             activeChar.sendMessage("Your partner is in a duel.");
             return false;
         }

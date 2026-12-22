@@ -34,6 +34,7 @@ import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.PetSkillData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -1249,7 +1250,7 @@ public class RequestActionUse extends ClientPacket {
         }
 
         if (player.isInCombat()
-                || player.isInDuel()
+                || Duels.isInDuel(player)
                 || AttackStanceTaskManager.getInstance().hasAttackStanceTask(player)) {
             sm = new SystemMessage(SystemMessageId.C1_IS_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
             sm.addPcName(player);
@@ -1327,7 +1328,7 @@ public class RequestActionUse extends ClientPacket {
         }
 
         if (partner.isInCombat()
-                || partner.isInDuel()
+                || Duels.isInDuel(partner)
                 || AttackStanceTaskManager.getInstance().hasAttackStanceTask(partner)) {
             sm = new SystemMessage(SystemMessageId.C1_IS_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
             sm.addPcName(partner);

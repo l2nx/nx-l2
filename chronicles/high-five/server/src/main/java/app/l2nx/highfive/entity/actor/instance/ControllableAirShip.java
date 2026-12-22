@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.ControllableAirShipStat;
@@ -182,7 +183,7 @@ public class ControllableAirShip extends AirShip {
                 } else if (player.isCombatFlagEquipped()) {
                     player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_HOLDING_A_FLAG);
                     return false;
-                } else if (player.isInDuel()) {
+                } else if (Duels.isInDuel(player)) {
                     player.sendPacket(SystemMessageId.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_DUEL);
                     return false;
                 }

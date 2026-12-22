@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267;
 
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -146,7 +147,7 @@ public final class P267StatePackets implements StateSender {
         }
 
         // In duel MP updated only with CP or HP.
-        if (player.isInDuel() && (needCpUpdate || needHpUpdate)) {
+        if (Duels.isInDuel(player) && (needCpUpdate || needHpUpdate)) {
             DuelManager.getInstance().broadcastToOppositTeam(player, new ExDuelUpdateUserInfo(player));
         }
     }

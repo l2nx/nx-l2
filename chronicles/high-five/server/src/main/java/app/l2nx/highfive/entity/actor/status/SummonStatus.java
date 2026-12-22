@@ -23,11 +23,11 @@
 package app.l2nx.highfive.entity.actor.status;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
@@ -48,8 +48,8 @@ public class SummonStatus extends PlayableStatus {
 
         final Player attackerPlayer = attacker.controller();
         if ((attackerPlayer != null)
-                && ((summon.getOwner() == null) || (summon.getOwner().getDuelId() != attackerPlayer.getDuelId()))) {
-            attackerPlayer.setDuelState(Duel.DUELSTATE_INTERRUPTED);
+                && ((summon.getOwner() == null) || !Duels.areInOneDuel(summon.getOwner(), attackerPlayer))) {
+            Duels.interrupt(attackerPlayer);
         }
 
         double value = amount;

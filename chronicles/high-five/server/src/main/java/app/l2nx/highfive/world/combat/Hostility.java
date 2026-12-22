@@ -8,6 +8,7 @@ import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -15,7 +16,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.Tower;
-import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.entity.actor.instance.Artefact;
 import app.l2nx.highfive.entity.actor.instance.Block;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
@@ -156,9 +156,7 @@ public final class Hostility {
             return true;
         }
 
-        if (attacker.isPlayable()
-                && (target.getDuelState() == Duel.DUELSTATE_DUELLING)
-                && (target.getDuelId() == controller.getDuelId())) {
+        if (attacker.isPlayable() && Duels.isFighting(target) && Duels.areInOneDuel(target, controller)) {
             return true;
         }
         // Before the olympiad: team mates of a match cannot attack each other.

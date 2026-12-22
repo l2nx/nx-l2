@@ -29,6 +29,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -991,7 +992,7 @@ public class CtF extends Event {
             return false;
         }
 
-        if (player.isInDuel()) {
+        if (Duels.isInDuel(player)) {
             player.sendMessage("You cannot register while on a duel.");
             return false;
         }

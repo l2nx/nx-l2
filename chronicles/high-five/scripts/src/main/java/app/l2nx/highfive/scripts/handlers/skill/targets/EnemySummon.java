@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.targets;
 
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -53,9 +54,7 @@ public class EnemySummon implements ITargetTypeHandler {
                         return Collections.singletonList(targetSummon);
                     }
 
-                    if (targetOwner.isInDuel()
-                            && player.isInDuel()
-                            && (targetOwner.getDuelId() == player.getDuelId())) {
+                    if (Duels.areInOneDuel(targetOwner, player)) {
                         return Collections.singletonList(targetSummon);
                     }
                 }

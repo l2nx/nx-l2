@@ -123,6 +123,7 @@ app.l2nx.highfive
   partymatchingroom  which party matching room a player is in; the rooms are still in `entity/groups/matching`
   vitality    the vitality points of a player, their use by kills and their recovery
   couple      the engagement and the marriage of two players, the stored couples
+  duel        the part of a player in a duel; the duels are still in `managers` and `entity/actor/holders`
   chat        chat commands, rules and delivery, the `ChatMessage` view event
   shortcut    the key mappings of a character, one per client format; shortcuts and macros are still in `entity/actor`
   manor       the list of castles with a manor; the rest is still in `managers`
