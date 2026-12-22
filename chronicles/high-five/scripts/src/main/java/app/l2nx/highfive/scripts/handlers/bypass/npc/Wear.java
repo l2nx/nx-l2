@@ -25,11 +25,14 @@ package app.l2nx.highfive.scripts.handlers.bypass.npc;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShopPreviewList;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -39,7 +42,7 @@ public class Wear implements IBypassHandler {
 
     @Override
     public boolean onCommand(String command, Player player, Creature target) {
-        if (!target.isNpc()) {
+        if (!(target instanceof Npc npc)) {
             return false;
         }
 
@@ -55,7 +58,7 @@ public class Wear implements IBypassHandler {
                 return false;
             }
 
-            showWearWindow(player, Integer.parseInt(st.nextToken()));
+            showWearWindow(player, npc, Integer.parseInt(st.nextToken()));
             return true;
         } catch (Exception e) {
             log.warn("Bypass failed", e);
@@ -64,7 +67,7 @@ public class Wear implements IBypassHandler {
         return false;
     }
 
-    private void showWearWindow(Player player, int value) {
+    private void showWearWindow(Player player, Npc npc, int value) {
         final BuyListHolder buyList = BuyListData.getInstance().getBuyList(value);
         if (buyList == null) {
             log.warn("BuyList not found! BuyListId:{}", value);
@@ -74,6 +77,7 @@ public class Wear implements IBypassHandler {
 
         player.setInventoryBlockingStatus(true);
 
+        NpcServices.open(player, NpcService.EQUIPMENT_PREVIEW, npc);
         player.sendPacket(new ShopPreviewList(buyList, player.getAdena(), player.getExpertiseLevel()));
     }
 

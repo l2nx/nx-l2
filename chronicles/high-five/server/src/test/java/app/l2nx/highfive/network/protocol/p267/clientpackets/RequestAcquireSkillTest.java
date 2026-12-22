@@ -78,12 +78,9 @@ class RequestAcquireSkillTest {
     @BeforeEach
     void leaderFacesTheTrainer() {
         when(client.getPlayer()).thenReturn(leader);
-        when(trainer.canInteract(leader)).thenReturn(true);
         services = mockStatic(NpcServices.class);
-        services.when(() -> NpcServices.npcOf(leader, NpcService.SKILL_LEARNING))
-                .thenReturn(trainer);
-        services.when(() -> NpcServices.admits(leader, NpcService.SKILL_LEARNING))
-                .thenReturn(true);
+        services.when(() -> NpcServices.npcOf(eq(leader), any())).thenReturn(trainer);
+        services.when(() -> NpcServices.admits(eq(leader), any())).thenReturn(true);
         bridges.add(services);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.canPerformPlayerAction()).thenReturn(true);
@@ -142,7 +139,7 @@ class RequestAcquireSkillTest {
     class Trainer {
         @Test
         void run_shouldTakeNothing_whenTheTrainerDoesNotServeThePlayerNow() {
-            services.when(() -> NpcServices.admits(leader, NpcService.SKILL_LEARNING))
+            services.when(() -> NpcServices.admits(leader, NpcService.CLAN_SKILLS))
                     .thenReturn(false);
 
             WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));

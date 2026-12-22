@@ -101,7 +101,7 @@ public class HealerTrainer extends Script {
                 }
 
                 if (count > 0) {
-                    NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
+                    NpcServices.open(player, NpcService.TRANSFER_SKILLS, npc);
                     player.sendPacket(asl);
                 } else {
                     player.sendPacket(SystemMessageId.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);

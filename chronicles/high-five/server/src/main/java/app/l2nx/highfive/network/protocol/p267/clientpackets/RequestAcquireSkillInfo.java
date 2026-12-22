@@ -28,7 +28,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillInfo;
-import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import lombok.extern.slf4j.Slf4j;
 
@@ -61,7 +60,7 @@ public class RequestAcquireSkillInfo extends ClientPacket {
             return;
         }
 
-        final Npc trainer = NpcServices.npcOf(player, NpcService.SKILL_LEARNING);
+        final Npc trainer = NpcServices.npcOf(player, RequestAcquireSkill.service(skillType));
         if ((trainer == null) || (!trainer.canInteract(player) && !player.isGM())) {
             return;
         }

@@ -71,7 +71,7 @@ public class Fisherman extends Merchant {
     public void onBypassFeedback(Player player, String command) {
         WorldPartition.assertOwner();
         if (command.equalsIgnoreCase("FishSkillList")) {
-            NpcServices.open(player, NpcService.SKILL_LEARNING, this);
+            NpcServices.open(player, NpcService.FISHING_SKILLS, this);
             showFishSkillList(player);
         } else if (command.startsWith("FishingChampionship")) {
             if (GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {

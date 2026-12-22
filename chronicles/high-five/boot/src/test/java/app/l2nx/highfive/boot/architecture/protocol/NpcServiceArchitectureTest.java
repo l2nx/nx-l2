@@ -31,22 +31,31 @@ import java.util.stream.Stream;
 class NpcServiceArchitectureTest {
     private static final String PACKETS = "app.l2nx.highfive.network.protocol.p267.serverpackets";
 
-    private static final Map<String, NpcService> SERVICES = Map.of(
-            "AcquireSkillList", NpcService.SKILL_LEARNING,
-            "HennaEquipList", NpcService.HENNA_DRAW,
-            "HennaRemoveList", NpcService.HENNA_ERASE,
-            "ExShowVariationMakeWindow", NpcService.AUGMENT,
-            "ExShowVariationCancelWindow", NpcService.AUGMENT_CANCEL,
-            "ExShowBaseAttributeCancelWindow", NpcService.ATTRIBUTE_RELEASE,
-            "PackageToList", NpcService.FREIGHT_SEND,
-            "ExItemAuctionInfoPacket", NpcService.ITEM_AUCTION,
-            "ExGetPremiumItemList", NpcService.PREMIUM_ITEMS);
+    private static final Map<String, Set<NpcService>> SERVICES = Map.of(
+            "AcquireSkillList",
+                    Set.of(
+                            NpcService.CLASS_SKILLS,
+                            NpcService.FISHING_SKILLS,
+                            NpcService.COLLECT_SKILLS,
+                            NpcService.TRANSFER_SKILLS,
+                            NpcService.TRANSFORM_SKILLS,
+                            NpcService.SUBCLASS_SKILLS,
+                            NpcService.CLAN_SKILLS,
+                            NpcService.SUBUNIT_SKILLS),
+            "ShopPreviewList", Set.of(NpcService.EQUIPMENT_PREVIEW),
+            "HennaEquipList", Set.of(NpcService.HENNA_DRAW),
+            "HennaRemoveList", Set.of(NpcService.HENNA_ERASE),
+            "ExShowVariationMakeWindow", Set.of(NpcService.AUGMENT),
+            "ExShowVariationCancelWindow", Set.of(NpcService.AUGMENT_CANCEL),
+            "ExShowBaseAttributeCancelWindow", Set.of(NpcService.ATTRIBUTE_RELEASE),
+            "PackageToList", Set.of(NpcService.FREIGHT_SEND),
+            "ExItemAuctionInfoPacket", Set.of(NpcService.ITEM_AUCTION),
+            "ExGetPremiumItemList", Set.of(NpcService.PREMIUM_ITEMS));
 
     /** Their answers check the NPC by themselves; the set only gets smaller. */
     private static final Set<String> NOT_YET_SERVICES = Set.of(
             "BuyList",
             "ExBuySellList",
-            "ShopPreviewList",
             "SortedWareHouseWithdrawalList",
             "WareHouseDepositList",
             "WareHouseWithdrawalList");
@@ -101,13 +110,15 @@ class NpcServiceArchitectureTest {
 
     @ArchTest
     static void everyWindowOfAService_shouldBeOpenedAsThatService(JavaClasses classes) {
-        SERVICES.forEach((window, service) -> assertThat(npcSide(classes)
+        SERVICES.forEach((window, services) -> assertThat(npcSide(classes)
                         .filter(type -> type.getDirectDependenciesFromSelf().stream()
                                 .anyMatch(dependency ->
                                         dependency.getTargetClass().getName().equals(PACKETS + "." + window))))
                 .as("the classes that open %s", window)
                 .isNotEmpty()
-                .allMatch(type -> names(type, service) && calls(type, "open"), "open " + service));
+                .allMatch(
+                        type -> services.stream().anyMatch(service -> names(type, service)) && calls(type, "open"),
+                        "open " + services));
     }
 
     @ArchTest

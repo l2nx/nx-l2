@@ -22,10 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.BuyListData;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -33,13 +30,14 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShopPreviewInfo;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
@@ -127,26 +125,8 @@ public class RequestPreviewItem extends ClientPacket {
             return;
         }
 
-        // Check current target of the player and the INTERACTION_DISTANCE.
-        final WorldObject target = player.getTarget();
-        if (!player.isGM()
-                && ((target == null // No target (i.e. GM Shop)
-                        )
-                        || !((target instanceof Merchant)) // Target not a merchant
-                        || !player.isInsideRadius2D(target, Npc.INTERACTION_DISTANCE) // Distance is too far
-                )) {
-            return;
-        }
-
         if ((count < 1) || (listId >= 4000000)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
-            return;
-        }
-
-        // Get the current merchant targeted by the player.
-        final Merchant merchant = (target instanceof Merchant) ? (Merchant) target : null;
-        if (merchant == null) {
-            log.warn("{}: Null merchant!", getClass().getName());
             return;
         }
 
@@ -157,6 +137,10 @@ public class RequestPreviewItem extends ClientPacket {
                     "Warning!! Character " + player.getName() + " of account " + player.getAccountName()
                             + " sent a false BuyList list_id " + listId,
                     GeneralConfig.DEFAULT_PUNISH);
+            return;
+        }
+
+        if (!NpcServices.admits(player, NpcService.EQUIPMENT_PREVIEW, npc -> buyList.isNpcAllowed(npc.getId()))) {
             return;
         }
 
@@ -220,7 +204,12 @@ public class RequestPreviewItem extends ClientPacket {
         }
 
         // Charge buyer and add tax to castle treasury if not owned by npc clan because a Try On is not Free.
-        if ((totalPrice < 0) || !player.reduceAdena(ItemProcessType.FEE, totalPrice, Talks.npcOf(player), true)) {
+        if ((totalPrice < 0)
+                || !player.reduceAdena(
+                        ItemProcessType.FEE,
+                        totalPrice,
+                        NpcServices.npcOf(player, NpcService.EQUIPMENT_PREVIEW),
+                        true)) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return;
         }

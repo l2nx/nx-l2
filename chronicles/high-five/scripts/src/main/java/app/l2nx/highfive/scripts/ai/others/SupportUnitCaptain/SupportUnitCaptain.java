@@ -211,7 +211,7 @@ public class SupportUnitCaptain extends Script {
             }
             case "squadSkill": {
                 if (player.isClanLeader() || player.hasAccess(ClanAccess.MEMBER_FAME)) {
-                    NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
+                    NpcServices.open(player, NpcService.SUBUNIT_SKILLS, npc);
                     RequestAcquireSkill.showSubUnitSkillList(player);
                 } else {
                     htmltext = "unitcaptain-03.html";

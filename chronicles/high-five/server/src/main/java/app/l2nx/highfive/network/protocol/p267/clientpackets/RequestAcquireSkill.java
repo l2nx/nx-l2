@@ -94,6 +94,20 @@ public class RequestAcquireSkill extends ClientPacket {
         WorldPartition.writeBehind().move(this::learn);
     }
 
+    /** The service of a trainer that teaches skills of this kind: a fisherman teaches no clan skills. */
+    static NpcService service(AcquireSkillType type) {
+        return switch (type) {
+            case CLASS -> NpcService.CLASS_SKILLS;
+            case FISHING -> NpcService.FISHING_SKILLS;
+            case COLLECT -> NpcService.COLLECT_SKILLS;
+            case TRANSFER -> NpcService.TRANSFER_SKILLS;
+            case TRANSFORM -> NpcService.TRANSFORM_SKILLS;
+            case SUBCLASS -> NpcService.SUBCLASS_SKILLS;
+            case PLEDGE -> NpcService.CLAN_SKILLS;
+            case SUBPLEDGE -> NpcService.SUBUNIT_SKILLS;
+        };
+    }
+
     private void learn() {
         final Player player = getPlayer();
         if (player == null) {
@@ -114,10 +128,10 @@ public class RequestAcquireSkill extends ClientPacket {
             return;
         }
 
-        final Npc trainer = NpcServices.npcOf(player, NpcService.SKILL_LEARNING);
+        final Npc trainer = NpcServices.npcOf(player, service(skillType));
         // A game master may be far from the trainer, but the fee and the next list need one.
         if (!getClient().getFloodProtectors().canPerformPlayerAction()
-                || !NpcServices.admits(player, NpcService.SKILL_LEARNING)
+                || !NpcServices.admits(player, service(skillType))
                 || (trainer == null)) {
             return;
         }
