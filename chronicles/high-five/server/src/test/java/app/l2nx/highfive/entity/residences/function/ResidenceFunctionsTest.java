@@ -55,6 +55,7 @@ class ResidenceFunctionsTest {
                     Named.of("get (accessor)", f -> f.get(1)),
                     Named.of("put", f -> f.put(null)),
                     Named.of("remove", f -> f.remove(1)),
+                    Named.of("payFor", _ -> ResidenceFunctions.payFor(null, 0, null, () -> {})),
                     Named.of("forEachType", f -> f.forEachType(_ -> {})));
         }
     }

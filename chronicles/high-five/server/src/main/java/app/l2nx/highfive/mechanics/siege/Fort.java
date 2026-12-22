@@ -51,8 +51,6 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.AbstractResidence;
 import app.l2nx.highfive.entity.residences.function.AbstractResidenceFunction;
@@ -60,7 +58,6 @@ import app.l2nx.highfive.entity.residences.function.ResidenceFunctions;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.FortZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
-import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -557,14 +554,12 @@ public class Fort extends AbstractResidence {
 
     public boolean updateFunctions(Player player, int type, int level, int lease, long rate, boolean addNew) {
         WorldPartition.assertOwner();
-        if (player == null) {
-            return false;
-        }
+        return (player != null)
+                && ResidenceFunctions.payFor(
+                        player, lease, persistentId, () -> changeFunction(type, level, lease, rate, addNew));
+    }
 
-        if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, lease, null)) {
-            return false;
-        }
-
+    private void changeFunction(int type, int level, int lease, long rate, boolean addNew) {
         if (addNew) {
             function.put(new FortFunction(type, level, lease, rate, 0, false));
         } else if ((level == 0) && (lease == 0)) {
@@ -574,8 +569,6 @@ public class Fort extends AbstractResidence {
         } else {
             function.get(type).change(level, lease);
         }
-
-        return true;
     }
 
     public void activateInstance() {

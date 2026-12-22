@@ -20,10 +20,13 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.StaticObjectData;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
 import java.time.Clock;
@@ -272,6 +275,30 @@ class FortTest {
 
             assertThat(actual)
                     .containsExactly(List.of(FortState.builder().fortId(FORT_ID).build()), List.of());
+        }
+    }
+
+    @Nested
+    class Functions {
+        @Test
+        void updateFunctions_shouldSaveTheFortWithTheFee() {
+            try (HeldItems items = new HeldItems()) {
+                final Player payer = items.player(80, 20, 1_000);
+
+                final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                    items.hold(payer.getInventory(), items.adena(), 1_000);
+                    final Fort residence = unowned();
+                    residence.updateFunctions(payer, Fort.FUNC_TELEPORT, 1, 400, 86_400_000L, true);
+                    return List.of(
+                            WorldPartition.writeBehind()
+                                    .isLinked(items.registry()
+                                            .findId(payer.getObjectId())
+                                            .orElseThrow()),
+                            WorldPartition.writeBehind().isLinked(residence.getPersistentId()));
+                });
+
+                assertThat(actual).containsExactly(true, true);
+            }
         }
     }
 }

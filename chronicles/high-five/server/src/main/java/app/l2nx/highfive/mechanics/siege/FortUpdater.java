@@ -64,9 +64,7 @@ public class FortUpdater implements Runnable {
                     fort.getOwnerClan().increaseBloodOathCount();
 
                     if (fort.getFortState() == 2) {
-                        if (WorldPartition.writeBehind().move(this::payFee)) {
-                            fort.raiseSupplyLeveL();
-                        } else {
+                        if (!WorldPartition.writeBehind().move(this::buySupplies)) {
                             fort.setFortState(1, 0);
                         }
                     }
@@ -90,7 +88,7 @@ public class FortUpdater implements Runnable {
         }
     }
 
-    private boolean payFee() {
+    private boolean buySupplies() {
         if (!ItemTransfers.take(
                 ItemProcessType.FEE,
                 clan.getWarehouse(),
@@ -102,6 +100,8 @@ public class FortUpdater implements Runnable {
         }
 
         fort.getContractedCastle().deposit(FeatureConfig.FS_FEE_FOR_CASTLE);
+        fort.raiseSupplyLeveL();
+        WorldPartition.writeBehind().join(fort.getPersistentId());
         return true;
     }
 }

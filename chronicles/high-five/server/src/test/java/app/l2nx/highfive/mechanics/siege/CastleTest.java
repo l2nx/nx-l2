@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.stat.DoorStat;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.managers.CastleSiegeAggregate;
@@ -212,6 +213,27 @@ class CastleTest {
     @Nested
     class Functions {
         private final Player player = mock(Player.class);
+
+        @Test
+        void updateFunctions_shouldSaveTheCastleWithTheFee() {
+            try (HeldItems items = new HeldItems()) {
+                final Player payer = items.player(80, 20, 1_000);
+
+                final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                    items.hold(payer.getInventory(), items.adena(), 1_000);
+                    final Castle residence = castle();
+                    residence.updateFunctions(payer, Castle.FUNC_TELEPORT, 1, 400, 86_400_000L, true);
+                    return List.of(
+                            WorldPartition.writeBehind()
+                                    .isLinked(items.registry()
+                                            .findId(payer.getObjectId())
+                                            .orElseThrow()),
+                            WorldPartition.writeBehind().isLinked(residence.getPersistentId()));
+                });
+
+                assertThat(actual).containsExactly(true, true);
+            }
+        }
 
         @Test
         void removeOwner_shouldRemoveEveryFunctionAndItsFee(Loop world) {

@@ -7,10 +7,15 @@ package app.l2nx.highfive.entity.residences.function;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 
@@ -61,5 +66,22 @@ public final class ResidenceFunctions<F extends AbstractResidenceFunction> {
         final List<R> rows = new ArrayList<>(byType.size());
         byType.values().forEach(function -> rows.add(row.apply(function)));
         return rows;
+    }
+
+    /**
+     * The fee commits together with the function it pays for.
+     *
+     * @return {@code false} when the player cannot pay; nothing has changed then
+     */
+    public static boolean payFor(Player payer, long fee, UUID residenceAggregateId, Runnable change) {
+        WorldPartition.assertOwner();
+        return WorldPartition.writeBehind().move(() -> {
+            if (!Items.charge(ItemProcessType.FEE, payer, Inventory.ADENA_ID, fee, null)) {
+                return false;
+            }
+            change.run();
+            WorldPartition.writeBehind().join(residenceAggregateId);
+            return true;
+        });
     }
 }

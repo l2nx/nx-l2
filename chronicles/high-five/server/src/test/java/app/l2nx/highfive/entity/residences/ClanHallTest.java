@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -218,6 +219,27 @@ class ClanHallTest {
 
     @Nested
     class Functions {
+        @Test
+        void updateFunctions_shouldSaveTheHallWithTheFee() {
+            try (HeldItems items = new HeldItems()) {
+                final Player payer = items.player(80, 20, 1_000);
+
+                final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                    items.hold(payer.getInventory(), items.adena(), 1_000);
+                    final ClanHall residence = new AuctionableHall(hallOwnedBy(OWNER), List.of());
+                    residence.updateFunctions(payer, ClanHall.FUNC_TELEPORT, 1, 400, RATE, true);
+                    return List.of(
+                            WorldPartition.writeBehind()
+                                    .isLinked(items.registry()
+                                            .findId(payer.getObjectId())
+                                            .orElseThrow()),
+                            WorldPartition.writeBehind().isLinked(residence.getPersistentId()));
+                });
+
+                assertThat(actual).containsExactly(true, true);
+            }
+        }
+
         @Test
         void free_shouldRemoveEveryFunctionAndItsFee(Loop world) {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
