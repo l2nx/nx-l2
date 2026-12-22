@@ -43,6 +43,7 @@ import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.cache.RelationCache;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clan.ClanMemberships;
@@ -272,7 +273,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
@@ -2062,7 +2062,7 @@ public class Player extends Playable {
                 }
 
                 broadcastUserInfo();
-                sendPacket(new EtcStatusUpdate(this));
+                getPort().emit(StatusIconsShown.of(this));
             }
         }
     }
@@ -2126,7 +2126,7 @@ public class Player extends Playable {
         }
 
         if (changed) {
-            sendPacket(new EtcStatusUpdate(this));
+            getPort().emit(StatusIconsShown.of(this));
         }
     }
 
@@ -4967,7 +4967,7 @@ public class Player extends Playable {
     /** The icons of the penalties and the blocked chat. */
     public void refreshStatusIcons() {
         WorldPartition.assertOwner();
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
     }
 
     @Override
@@ -7093,7 +7093,7 @@ public class Player extends Playable {
     public void setMessageRefusal(boolean mode) {
         WorldPartition.assertOwner();
         messageRefusal = mode;
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
     }
 
     public boolean getDietMode() {
@@ -7458,7 +7458,7 @@ public class Player extends Playable {
 
             restoreEffects();
 
-            sendPacket(new EtcStatusUpdate(this));
+            getPort().emit(StatusIconsShown.of(this));
 
             final QuestState st = getQuestState("Q00422_RepentYourSins");
             if (st != null) {
@@ -7682,7 +7682,7 @@ public class Player extends Playable {
         DecayTaskManager.getInstance().cancel(this);
 
         updateEffectIcons();
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
         revivingPet = false;
         reviveRequested = 0;
         revivePower = 0;
@@ -8353,7 +8353,7 @@ public class Player extends Playable {
         sm.addInt(chargedSouls);
         sendPacket(sm);
         restartSoulTask();
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
     }
 
     public boolean decreaseSouls(int count) {
@@ -8369,7 +8369,7 @@ public class Player extends Playable {
             restartSoulTask();
         }
 
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
         return true;
     }
 
@@ -8377,7 +8377,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         chargedSouls = 0;
         stopSoulTask();
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
     }
 
     private void restartSoulTask() {
@@ -8445,7 +8445,7 @@ public class Player extends Playable {
 
         deathPenaltyBuffLevel++;
         addSkill(SkillData.getInstance().getSkill(5076, getDeathPenaltyBuffLevel()), false);
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
         final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1);
         sm.addInt(deathPenaltyBuffLevel);
         sendPacket(sm);
@@ -8466,12 +8466,12 @@ public class Player extends Playable {
 
         if (deathPenaltyBuffLevel > 0) {
             addSkill(SkillData.getInstance().getSkill(5076, getDeathPenaltyBuffLevel()), false);
-            sendPacket(new EtcStatusUpdate(this));
+            getPort().emit(StatusIconsShown.of(this));
             final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1);
             sm.addInt(deathPenaltyBuffLevel);
             sendPacket(sm);
         } else {
-            sendPacket(new EtcStatusUpdate(this));
+            getPort().emit(StatusIconsShown.of(this));
             sendPacket(SystemMessageId.YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED);
         }
     }
@@ -8740,7 +8740,7 @@ public class Player extends Playable {
             sendPacket(sm);
         }
 
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
     }
 
     public boolean decreaseCharges(int count) {
@@ -8756,14 +8756,14 @@ public class Player extends Playable {
             restartChargeTask();
         }
 
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
         return true;
     }
 
     public void clearCharges() {
         WorldPartition.assertOwner();
         charges = 0;
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
     }
 
     private void restartChargeTask() {
@@ -8968,7 +8968,7 @@ public class Player extends Playable {
             silenceModeExcluded.clear();
         }
 
-        sendPacket(new EtcStatusUpdate(this));
+        getPort().emit(StatusIconsShown.of(this));
     }
 
     public void addSilenceModeExcluded(int playerObjId) {

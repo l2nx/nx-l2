@@ -5,6 +5,7 @@
 package app.l2nx.highfive.network.protocol.p267;
 
 import app.l2nx.highfive.character.view.OwnStateShown;
+import app.l2nx.highfive.character.view.OwnVitalsShown;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -12,6 +13,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.view.CreatureVitals;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
@@ -114,14 +116,11 @@ public final class P267StatePackets implements StateSender {
 
     // The party gets HP, MP and level only; the status listeners get no HP or MP from here.
     private static void sendStatus(Player player) {
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.MAX_HP, player.getMaxHp());
-        su.addAttribute(StatusUpdate.CUR_HP, (int) player.getCurrentHp());
-        su.addAttribute(StatusUpdate.MAX_MP, player.getMaxMp());
-        su.addAttribute(StatusUpdate.CUR_MP, (int) player.getCurrentMp());
-        su.addAttribute(StatusUpdate.MAX_CP, player.getMaxCp());
-        su.addAttribute(StatusUpdate.CUR_CP, (int) player.getCurrentCp());
-        player.sendPacket(su);
+        player.getPort()
+                .emit(OwnVitalsShown.builder()
+                        .handle(player.getObjectId())
+                        .vitals(new CreatureVitals(player))
+                        .build());
 
         final boolean needCpUpdate = player.needCpUpdate();
         final boolean needHpUpdate = player.needHpUpdate();

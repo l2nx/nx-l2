@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -32,7 +33,6 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import java.util.concurrent.ScheduledFuture;
@@ -142,7 +142,7 @@ public class EffectZone extends ZoneType {
             creature.setInsideZone(ZoneId.ALTERED, true);
             if (showDangerIcon) {
                 creature.setInsideZone(ZoneId.DANGER_AREA, true);
-                creature.sendPacket(new EtcStatusUpdate(player));
+                player.getPort().emit(StatusIconsShown.of(player));
             }
         }
     }
@@ -154,7 +154,7 @@ public class EffectZone extends ZoneType {
             if (showDangerIcon) {
                 creature.setInsideZone(ZoneId.DANGER_AREA, false);
                 if (!creature.isInsideZone(ZoneId.DANGER_AREA)) {
-                    creature.sendPacket(new EtcStatusUpdate(player));
+                    player.getPort().emit(StatusIconsShown.of(player));
                 }
             }
 
