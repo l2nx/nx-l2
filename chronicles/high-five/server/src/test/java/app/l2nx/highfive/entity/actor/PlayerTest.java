@@ -25,7 +25,6 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
-import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.ExperienceData;
@@ -58,9 +57,9 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
+import app.l2nx.highfive.trade.BuffSales;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -126,7 +125,6 @@ class PlayerTest {
                     Named.of("getAutoSoulShot", Player::getAutoSoulShot),
                     Named.of("hasAutoSoulShot", p -> p.hasAutoSoulShot(1835)),
                     Named.of("getCubicIds", Player::getCubicIds),
-                    Named.of("getSellingBuffs", Player::getSellingBuffs),
                     Named.of("getCharges", Player::getCharges));
         }
 
@@ -657,47 +655,17 @@ class PlayerTest {
     }
 
     @Nested
-    class SellingBuffs {
-        @Test
-        void getSellingBuffs_shouldBeAReadOnlySnapshot() {
-            install("sellBuffs", new ObjectArrayList<SellBuffHolder>());
-            final SellBuffHolder holder = new SellBuffHolder(1204, 5000);
-
-            final List<SellBuffHolder> actual = WorldLoopExtension.callInPass(() -> {
-                player.addSellingBuff(holder);
-                final List<SellBuffHolder> snapshot = player.getSellingBuffs();
-                player.removeSellingBuff(holder);
-                return snapshot;
-            });
-
-            assertThat(actual).containsExactly(holder);
-            assertThatThrownBy(() -> actual.add(holder)).isInstanceOf(UnsupportedOperationException.class);
-        }
-
+    class SetPrivateStoreType {
         @Test
         void setPrivateStoreType_shouldEndTheSaleOfBuffs_whenTheStoreCloses() {
             final boolean actual = WorldLoopExtension.callInPass(() -> {
-                player.setSellingBuffs(true);
+                BuffSales.open(player);
                 player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
                 player.setPrivateStoreType(PrivateStoreType.NONE);
-                return player.isSellingBuffs();
+                return BuffSales.isOpen(player);
             });
 
             assertThat(actual).isFalse();
-        }
-
-        @Test
-        void getSellingBuff_shouldFindTheHolderBySkillId() {
-            install("sellBuffs", new ObjectArrayList<SellBuffHolder>());
-            final SellBuffHolder expected = new SellBuffHolder(1204, 5000);
-
-            final List<SellBuffHolder> actual = WorldLoopExtension.callInPass(() -> {
-                player.addSellingBuff(new SellBuffHolder(1040, 100));
-                player.addSellingBuff(expected);
-                return Arrays.asList(player.getSellingBuff(1204), player.getSellingBuff(1068));
-            });
-
-            assertThat(actual).containsExactly(expected, null);
         }
     }
 

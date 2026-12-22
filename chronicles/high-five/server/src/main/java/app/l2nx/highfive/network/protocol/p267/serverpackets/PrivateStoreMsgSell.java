@@ -28,13 +28,11 @@ import app.l2nx.network.codec.PacketWriter;
 
 public class PrivateStoreMsgSell extends ServerPacket {
     private final int objectId;
-    private String message;
+    private final String message;
 
     public PrivateStoreMsgSell(Player player) {
         objectId = player.getObjectId();
-        if ((player.getSellList() != null) || player.isSellingBuffs()) {
-            message = player.getSellList().getTitle();
-        }
+        message = player.getSellList().getTitle();
     }
 
     public PrivateStoreMsgSell(int objectId, String message) {

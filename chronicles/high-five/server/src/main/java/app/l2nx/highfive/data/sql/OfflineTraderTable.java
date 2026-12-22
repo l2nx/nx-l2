@@ -33,7 +33,6 @@ import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
-import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -52,6 +51,7 @@ import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
 import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
+import app.l2nx.highfive.trade.BuffSales;
 import java.util.Calendar;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -116,7 +116,7 @@ public class OfflineTraderTable {
                     PlayTimes.stop(player);
 
                     if (isSellBuff) {
-                        player.setSellingBuffs(true);
+                        BuffSales.open(player);
                     }
 
                     player.spawnMe(player.getX(), player.getY(), player.getZ());
@@ -133,10 +133,9 @@ public class OfflineTraderTable {
                         }
                         case SELL:
                         case PACKAGE_SELL: {
-                            if (player.isSellingBuffs()) {
+                            if (BuffSales.isOpen(player)) {
                                 for (OfflineTradeItem item : items) {
-                                    player.addSellingBuff(
-                                            new SellBuffHolder(item.id().targetId(), item.price()));
+                                    BuffSales.offer(player, item.id().targetId(), item.price());
                                 }
                             } else {
                                 for (OfflineTradeItem item : items) {

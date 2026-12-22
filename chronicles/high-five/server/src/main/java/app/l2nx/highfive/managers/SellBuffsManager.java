@@ -21,7 +21,6 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.custom.SellBuffsConfig;
-import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -35,6 +34,8 @@ import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
+import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.util.FormatUtil;
 import app.l2nx.highfive.util.HtmlUtil;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -87,7 +88,7 @@ public class SellBuffsManager implements IXmlReader {
 
     public void sendSellMenu(Player player) {
         final String html = HtmCache.getInstance()
-                .getHtm(player, HTML_FOLDER + (player.isSellingBuffs() ? "BuffMenu_already.html" : "BuffMenu.html"));
+                .getHtm(player, HTML_FOLDER + (BuffSales.isOpen(player) ? "BuffMenu_already.html" : "BuffMenu.html"));
         CommunityBoardHandler.separateAndSend(html, player);
     }
 
@@ -104,7 +105,7 @@ public class SellBuffsManager implements IXmlReader {
     }
 
     public void sendBuffMenu(Player player, Player seller, int index) {
-        if (!seller.isSellingBuffs() || !seller.hasSellingBuffs()) {
+        if (!BuffSales.isOpen(seller) || BuffSales.offersOf(seller).isEmpty()) {
             return;
         }
 
@@ -115,7 +116,7 @@ public class SellBuffsManager implements IXmlReader {
 
     public void startSellBuffs(Player player, String title) {
         player.sitDown();
-        player.setSellingBuffs(true);
+        BuffSales.open(player);
         player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
         player.getSellList().setTitle(title);
         player.getSellList().setPackaged(true);
@@ -125,7 +126,6 @@ public class SellBuffsManager implements IXmlReader {
     }
 
     public void stopSellBuffs(Player player) {
-        player.setSellingBuffs(false);
         player.setPrivateStoreType(PrivateStoreType.NONE);
         player.standUp();
         player.broadcastUserInfo();
@@ -138,13 +138,13 @@ public class SellBuffsManager implements IXmlReader {
         int previousIndex = -1;
         int emptyFields = 0;
         final StringBuilder sb = new StringBuilder();
-        final List<SellBuffHolder> sellList = new ArrayList<>();
+        final List<BuffOffer> sellList = new ArrayList<>();
 
         int count = 0;
-        for (SellBuffHolder holder : seller.getSellingBuffs()) {
+        for (BuffOffer offer : BuffSales.offersOf(seller)) {
             count++;
             if ((count > index) && (count <= (ceiling + index))) {
-                sellList.add(holder);
+                sellList.add(offer);
             }
         }
 
@@ -191,8 +191,8 @@ public class SellBuffsManager implements IXmlReader {
         sb.append("<tr><td><br></td></tr>");
         sb.append("</tr>");
 
-        for (SellBuffHolder holder : sellList) {
-            final Skill skill = seller.getKnownSkill(holder.getSkillId());
+        for (BuffOffer offer : sellList) {
+            final Skill skill = seller.getKnownSkill(offer.skillId());
             if (skill == null) {
                 emptyFields++;
                 continue;
@@ -212,7 +212,7 @@ public class SellBuffsManager implements IXmlReader {
                     + "</td>");
             sb.append("<td align=center> <font color=\"1E90FF\">"
                     + (skill.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER) + "</font></td>");
-            sb.append("<td align=center> " + FormatUtil.formatAdena(holder.getPrice()) + " <font color=\"LEVEL\"> "
+            sb.append("<td align=center> " + FormatUtil.formatAdena(offer.price()) + " <font color=\"LEVEL\"> "
                     + (item != null ? item.getName() : "") + "</font> </td>");
             sb.append("<td align=center fixwidth=\"50\"><button value=\"Buy Buff\" action=\"bypass -h sellbuffbuyskill "
                     + seller.getObjectId() + " " + skill.getId() + " " + index
@@ -291,13 +291,13 @@ public class SellBuffsManager implements IXmlReader {
         sb.append("<td fixwidth=\"20\"></td>");
         sb.append("</tr>");
 
-        if (!player.hasSellingBuffs()) {
+        if (BuffSales.offersOf(player).isEmpty()) {
             sb.append("</table>");
             sb.append("<br><br><br>");
             sb.append("You don't have added any buffs yet!");
         } else {
-            for (SellBuffHolder holder : player.getSellingBuffs()) {
-                final Skill skill = player.getKnownSkill(holder.getSkillId());
+            for (BuffOffer offer : BuffSales.offersOf(player)) {
+                final Skill skill = player.getKnownSkill(offer.skillId());
                 if (skill == null) {
                     continue;
                 }
@@ -314,7 +314,7 @@ public class SellBuffsManager implements IXmlReader {
                                 ? SkillData.getInstance().getMaxLevel(skill.getId())
                                 : skill.getLevel())
                         + "</td>");
-                sb.append("<td align=center> " + FormatUtil.formatAdena(holder.getPrice()) + " </td>");
+                sb.append("<td align=center> " + FormatUtil.formatAdena(offer.price()) + " </td>");
                 sb.append("<td align=center><edit var=\"price_" + skill.getId() + "\" width=120 type=\"number\"></td>");
                 sb.append("<td align=center><button value=\"Edit\" action=\"bypass -h sellbuffchangeprice "
                         + skill.getId() + " $price_" + skill.getId()
@@ -341,7 +341,7 @@ public class SellBuffsManager implements IXmlReader {
 
         int count = 0;
         for (Skill skill : player.getAllSkills()) {
-            if (allowedBuffs.contains(skill.getId()) && !isInSellList(player, skill)) {
+            if (allowedBuffs.contains(skill.getId()) && (BuffSales.offerOf(player, skill.getId()) == null)) {
                 count++;
 
                 if ((count > index) && (count <= ceiling)) {
@@ -425,16 +425,6 @@ public class SellBuffsManager implements IXmlReader {
         sb.append("</tr>");
         sb.append("</table>");
         return sb.toString();
-    }
-
-    public boolean isInSellList(Player player, Skill skill) {
-        for (SellBuffHolder holder : player.getSellingBuffs()) {
-            if (holder.getSkillId() == skill.getId()) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     public boolean canStartSellBuffs(Player player) {
