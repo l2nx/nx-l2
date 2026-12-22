@@ -960,9 +960,7 @@ class ClanHallAuctionTest {
 
         private static Player leaderOf(Clan clan) {
             final Player leader = mock(Player.class);
-            final ClanMember member = mock(ClanMember.class);
-            when(member.getPlayer()).thenReturn(leader);
-            when(clan.getLeader()).thenReturn(member);
+            when(clan.getLeaderPlayer()).thenReturn(leader);
             return leader;
         }
 

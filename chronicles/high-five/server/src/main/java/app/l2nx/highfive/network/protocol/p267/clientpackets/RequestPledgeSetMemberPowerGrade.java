@@ -95,7 +95,8 @@ public class RequestPledgeSetMemberPowerGrade extends ClientPacket {
             memberPlayer.updateUserInfo();
         }
 
-        clan.broadcastClanStatus();
+        // First: the window of the clan may wait its turn, and would close this one.
         player.sendPacket(new PledgeReceivePowerInfo(member));
+        clan.broadcastClanStatus();
     }
 }

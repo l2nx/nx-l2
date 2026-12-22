@@ -8,9 +8,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clan.ClanDepartures;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
@@ -36,6 +38,8 @@ import app.l2nx.highfive.repository.clan.ClanSkillRepository;
 import app.l2nx.highfive.repository.clan.ClanSubPledgeRepository;
 import app.l2nx.highfive.repository.clan.ClanWarRepository;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -60,6 +64,7 @@ class ClanDeparturesJdbcTest extends CharacterLoopFixture {
     private ClanTable table;
     private ClanDepartures departures;
     private UUID clanId;
+    private UUID officerId;
     private UUID memberId;
     private Player officer;
     private String memberName;
@@ -92,7 +97,7 @@ class ClanDeparturesJdbcTest extends CharacterLoopFixture {
         departures = new ClanDepartures(characters, queries);
 
         clanId = insertClan();
-        final UUID officerId = storedCharacter();
+        officerId = storedCharacter();
         memberId = storedCharacter();
         JDBC.sql("UPDATE characters SET clan_id = ? WHERE id IN (?, ?)")
                 .params(clanId, officerId, memberId)
@@ -280,8 +285,18 @@ class ClanDeparturesJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
-    void expulsion_shouldGiveNoPenalty_whenTheClanIsDissolved() {
-        expelWhileTheClanIsBusy(() -> WorldLoopExtension.runInPass(() -> table.destroyClan(registry.handleOf(clanId))));
+    void expulsion_shouldGiveNoPenalty_whenTheClanIsBeingDissolved() {
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(WorldPartition.inFlightAggregates().tryBegin(clanId)).isTrue();
+            table.destroyClan(clan().getId());
+        });
+        expel();
+        WorldLoopExtension.runInPass(() -> WorldPartition.inFlightAggregates().end(clanId));
+        for (int pass = 0; pass < 10; pass++) {
+            WorldLoopExtension.settle(executor);
+        }
+
+        assertThat(isStoredClan()).isFalse();
 
         assertThat(isStoredMember()).isFalse();
         assertThat(hasAPenalty()).isFalse();
@@ -308,6 +323,90 @@ class ClanDeparturesJdbcTest extends CharacterLoopFixture {
         WorldLoopExtension.settle(executor);
 
         assertExpelled();
+    }
+
+    // What a clan begins, a member begins for it: an invitation, a siege, a war, a deposit, a new leader.
+    @Test
+    void dissolvedClan_shouldHaveNoMembersAtOnce_andLoseItsRowLast() {
+        storeInTheWarehouse();
+        final Player member = enter(memberId);
+        final Clan clan = WorldLoopExtension.callInPass(this::clan);
+        WorldLoopExtension.runInPass(() -> {
+            clan.setLeader(clan.getClanMember(officer.getObjectId()));
+            table.destroyClan(clan.getId());
+            table.destroyClan(clan.getId());
+        });
+
+        // Whoever dies here leaves a clan that is still to be dissolved, never one that lives on.
+        for (int pass = 0; pass < 20; pass++) {
+            WorldLoopExtension.runInPass(() -> {
+                if (clan.getMembers().isEmpty()) {
+                    assertThat(List.of(officer, member))
+                            .extracting(Player::getClan)
+                            .containsOnlyNulls();
+                    assertThat(officer.getClanCreateExpiryTime()).isPositive();
+                }
+            });
+            while (!executor.isEmpty()) {
+                executor.poll().run();
+                assertThat(isStoredClan() && !isToBeDissolved() && !isStoredMember())
+                        .isFalse();
+                assertThat(isStoredClan() || !hasItems()).isTrue();
+                assertThat(isStoredClan()
+                                || is(
+                                        "SELECT EXISTS (SELECT 1 FROM characters WHERE id = ? AND clan_create_penalty_ends_at IS NOT NULL)",
+                                        officerId))
+                        .isTrue();
+            }
+        }
+
+        assertThat(isStoredClan()).isFalse();
+        assertThat(isStoredMember()).isFalse();
+    }
+
+    // The leader was stored already: nobody of those left leads the clan.
+    @Test
+    void dissolution_shouldGoOnByItself_whenTheServerWasKilledAndTheLeaderIsGone() {
+        storeInTheWarehouse();
+        final Instant yesterday = Instant.ofEpochMilli(WorldLoopExtension.callInPass(ClockBridge::wallMillis))
+                .minus(Duration.ofDays(1));
+        JDBC.sql("UPDATE clans SET dissolving_ends_at = ? WHERE id = ?")
+                .params(JdbcTimes.utc(yesterday), clanId)
+                .update();
+        WorldLoopExtension.runInPass(() -> {
+            WorldPartition.writeBehind().unregister(clanId);
+            table.load();
+            assertThat(clan().getLeaderPlayer()).isNull();
+        });
+
+        for (int pass = 0; pass < 20; pass++) {
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            WorldLoopExtension.settle(executor);
+        }
+
+        assertThat(isStoredClan()).isFalse();
+        assertThat(isStoredMember()).isFalse();
+        assertThat(hasItems()).isFalse();
+    }
+
+    private void storeInTheWarehouse() {
+        insertItem(clanId, POTION_ID, 5);
+        JDBC.sql("UPDATE items SET location = 'CLANWH', location_slot = NULL WHERE owner_id = ?")
+                .param(clanId)
+                .update();
+        WorldLoopExtension.runInPass(() -> clan().getWarehouse().restore());
+    }
+
+    private boolean isStoredClan() {
+        return is("SELECT EXISTS (SELECT 1 FROM clans WHERE id = ?)", clanId);
+    }
+
+    private boolean isToBeDissolved() {
+        return is("SELECT EXISTS (SELECT 1 FROM clans WHERE id = ? AND dissolving_ends_at IS NOT NULL)", clanId);
+    }
+
+    private boolean hasItems() {
+        return is("SELECT EXISTS (SELECT 1 FROM items WHERE owner_id = ?)", clanId);
     }
 
     // Neither in the world nor absent: its rows are read, and a write now would be lost with the first save.
