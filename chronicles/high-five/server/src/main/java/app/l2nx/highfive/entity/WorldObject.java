@@ -230,8 +230,11 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     public boolean decayMe() {
         WorldPartition.assertOwner();
         spawned = false;
-        World.removeVisibleObject(this, worldRegion);
-        World.removeObject(this);
+        try {
+            World.removeVisibleObject(this, worldRegion);
+        } finally {
+            World.removeObject(this);
+        }
         return true;
     }
 

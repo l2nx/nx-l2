@@ -240,10 +240,12 @@ public class Servitor extends Summon implements Runnable {
             summonLifeTask.cancel(false);
         }
 
-        super.unSummon(owner);
-
-        if (!restoreSummon) {
-            CharSummonTable.getInstance().removeServitor(owner);
+        try {
+            super.unSummon(owner);
+        } finally {
+            if (!restoreSummon) {
+                CharSummonTable.getInstance().removeServitor(owner);
+            }
         }
     }
 

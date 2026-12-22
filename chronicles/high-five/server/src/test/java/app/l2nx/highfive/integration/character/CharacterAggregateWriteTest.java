@@ -5,9 +5,16 @@
 package app.l2nx.highfive.integration.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.util.ReflectionTestUtils.setField;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
@@ -19,6 +26,7 @@ import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.JdbcValueTransactions;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
+import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
@@ -31,11 +39,14 @@ import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.entity.actor.holders.player.Macro;
 import app.l2nx.highfive.entity.actor.holders.player.MacroList;
+import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.actor.status.PetStatus;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -45,7 +56,9 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.freight.FreightOutcome;
 import app.l2nx.highfive.freight.WorldFreight;
 import app.l2nx.highfive.henna.model.DrawnHennas;
@@ -58,6 +71,7 @@ import app.l2nx.highfive.item.repository.ItemRowRepository;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -706,6 +720,50 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
             assertThat(DATA.template().findById(collarId, ItemEntity.class).pet())
                     .isEqualTo(pet);
+        }
+
+        @Test
+        void save_shouldWriteTheItemsOfAPet_whenAStepOfItsExitFailed(Loop loop) {
+            final UUID characterId = insertCharacter();
+            final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
+            final Item carried = held(characterId);
+            final List<Item> kept = new ArrayList<>();
+            when(player.takePetItems()).thenReturn(List.of(carried));
+            doAnswer(call -> kept.addAll(call.getArgument(0))).when(player).keepPetItems(any());
+            when(player.containerItems()).thenReturn(kept);
+            final Pet pet = mock(Pet.class);
+            doCallRealMethod().when(pet).setSpawned(anyBoolean());
+            doCallRealMethod().when(pet).isSpawned();
+            doCallRealMethod().when(pet).decayMe();
+            doCallRealMethod().when(pet).unSummon(any());
+            doThrow(new IllegalStateException("the pet's row")).when(pet).storeMe();
+            when(pet.getOwner()).thenReturn(player);
+            when(pet.getAI()).thenReturn(mock(CreatureAI.class));
+            setField(pet, "owner", player);
+            setField(pet, "status", mock(PetStatus.class));
+            final ZoneManager zones = mock(ZoneManager.class);
+            when(zones.getRegion(any(WorldObject.class))).thenReturn(mock(ZoneRegion.class));
+
+            try (MockedStatic<ZoneManager> manager = mockStatic(ZoneManager.class)) {
+                manager.when(ZoneManager::getInstance).thenReturn(zones);
+                WorldLoopExtension.runInPass(() -> {
+                    carried.setItemLocation(ItemLocation.PET);
+                    carried.setCustomType1(7);
+                    final PetInventory inventory = new PetInventory(pet);
+                    inventory.restore();
+                    setField(pet, "inventory", inventory);
+                    pet.setSpawned(true);
+                    assertThatThrownBy(() -> pet.unSummon(player)).hasMessage("the pet's row");
+                    assertThat(pet.isSpawned()).as("the pet is in the world").isFalse();
+                });
+            }
+            save(loop, characterId, loaded, List.of());
+
+            final UUID carriedId = WorldLoopExtension.callInPass(() -> registry.idOf(carried.getObjectId()));
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(DATA.template().findById(carriedId, ItemEntity.class))
+                    .extracting(ItemEntity::ownerId, ItemEntity::location, ItemEntity::customType1)
+                    .containsExactly(characterId, ItemLocation.PET, 7);
         }
 
         @Test

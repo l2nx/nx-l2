@@ -476,22 +476,32 @@ public abstract class Summon extends Playable {
                 }
             }
 
-            abortAttack();
-            abortCast();
-            storeMe();
-            storeEffect(true);
-            if (owner != null) {
-                owner.setPet(null);
-            }
-
-            if (hasAI()) {
-                getAI().stopAITask();
-            }
-
-            stopAllEffects();
             final ZoneRegion oldRegion = ZoneManager.getInstance().getRegion(this);
-            decayMe();
-            oldRegion.removeFromZones(this);
+            try {
+                abortAttack();
+                abortCast();
+                storeMe();
+                storeEffect(true);
+                if (owner != null) {
+                    owner.setPet(null);
+                }
+
+                if (hasAI()) {
+                    getAI().stopAITask();
+                }
+
+                stopAllEffects();
+            } finally {
+                // An owner left with a summon that is gone could not call another one.
+                if ((owner != null) && (owner.getSummon() == this)) {
+                    owner.setPet(null);
+                }
+                try {
+                    decayMe();
+                } finally {
+                    oldRegion.removeFromZones(this);
+                }
+            }
 
             setTarget(null);
             if (owner != null) {
