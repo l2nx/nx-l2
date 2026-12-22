@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.itemcontainer;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 @SingleWriter
 public class PetInventory extends Inventory {
@@ -153,6 +155,43 @@ public class PetInventory extends Inventory {
         }
         items.forEach(item -> item.setHolder(master.getItemHolding()));
         master.setPetInvItems(!items.isEmpty());
+        giveWithoutControlItem(master);
+    }
+
+    /**
+     * A master without a control item could not call a pet that brings its items back, so they go to its bag. Adena that
+     * does not fit waits on.
+     */
+    public static void giveWithoutControlItem(Player master) {
+        WorldPartition.assertOwner();
+        final List<Item> items = master.takePetItems();
+        if (items.isEmpty()) {
+            return;
+        }
+        if (hasControlItem(master)) {
+            master.keepPetItems(items);
+            return;
+        }
+
+        final List<Item> left = new ArrayList<>();
+        for (Item item : items) {
+            if ((item.getId() == ADENA_ID) && !master.getInventory().hasRoomForAdena(item.getCount())) {
+                left.add(item);
+                continue;
+            }
+            World.addObject(item);
+            master.getInventory().addItem(ItemProcessType.TRANSFER, item, master, null);
+        }
+        master.keepPetItems(left);
+        master.setPetInvItems(!left.isEmpty());
+    }
+
+    // Some items of the type call no pet: they have no pet data.
+    private static boolean hasControlItem(Player master) {
+        return Stream.of(master.getInventory(), master.getWarehouse(), master.getFreight())
+                .flatMap(container -> container.getItems().stream())
+                .anyMatch(item -> item.getTemplate().isPetItem()
+                        && (PetDataTable.getInstance().getPetDataByItemId(item.getId()) != null));
     }
 
     /** The pet leaves: its master keeps the items for the next summon. */

@@ -35,12 +35,14 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
+import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
@@ -161,6 +163,8 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class PlayerLoadTest {
+    private static final int SWORD_ID = 20_000_070;
+    private static final int COLLAR_ID = 20_000_071;
     private static final byte MAX_LEVEL = 86;
     private static final List<Class<?>> STORES = List.of(
             PlayerPersistenceManager.class,
@@ -178,7 +182,8 @@ class PlayerLoadTest {
             SkillTreeData.class,
             TerritoryWarManager.class,
             ScriptManager.class,
-            SevenSignsFestival.class);
+            SevenSignsFestival.class,
+            PetDataTable.class);
     private static final long EFFECTS_SAVED_AT = 9_000_000_000L;
     private static final List<String> WRITES = List.of("save", "delete", "update", "store", "replace", "insert");
 
@@ -211,7 +216,7 @@ class PlayerLoadTest {
         @Test
         void load_shouldKeepThePetItemsWithTheMaster_asItemsItsSaveHolds() {
             final UUID foodId = EntityIds.next();
-            final StoredCharacter stored = stored(null).toBuilder()
+            final StoredCharacter stored = withControlItem(stored(null)).toBuilder()
                     .petItems(List.of(ItemEntity.builder()
                             .id(foodId)
                             .itemTemplateId(Inventory.ADENA_ID)
@@ -221,6 +226,7 @@ class PlayerLoadTest {
                     .build();
 
             final List<Object> actual = inWorld(() -> {
+                knowPetTemplates();
                 final Player player = Player.load(stored);
                 final Item food = player.containerItems().stream()
                         .filter(item -> item.getItemLocation() == ItemLocation.PET)
@@ -552,13 +558,134 @@ class PlayerLoadTest {
         }
     }
 
+    private static void knowPetTemplates() {
+        when(ItemData.getInstance().getTemplate(SWORD_ID))
+                .thenReturn(new EtcItem(new StatSet(Map.of("item_id", SWORD_ID, "name", "Sword"))));
+        when(ItemData.getInstance().getTemplate(COLLAR_ID))
+                .thenReturn(new EtcItem(
+                        new StatSet(Map.of("item_id", COLLAR_ID, "name", "Collar", "etcitem_type", "PET_COLLAR"))));
+        when(PetDataTable.getInstance().getPetDataByItemId(COLLAR_ID)).thenReturn(mock(PetData.class));
+    }
+
+    private static StoredCharacter withControlItem(StoredCharacter stored) {
+        return stored.toBuilder()
+                .warehouse(List.of(ItemEntity.builder()
+                        .id(EntityIds.next())
+                        .itemTemplateId(COLLAR_ID)
+                        .count(1)
+                        .location(ItemLocation.WAREHOUSE)
+                        .version(1)
+                        .build()))
+                .build();
+    }
+
+    /** The pet is gone for good; what it carried is still stored as its. */
+    @Nested
+    @ResourceLock("PlayerConfig")
+    class PetItemsOfAMaster {
+        private static final long HELD_ADENA = 500;
+
+        private final UUID petAdenaId = EntityIds.next();
+        private final long maxAdena = PlayerConfig.MAX_ADENA;
+        private final StoredCharacter stored = stored(null).toBuilder()
+                .petItems(List.of(petItem(EntityIds.next(), SWORD_ID, 1), petItem(petAdenaId, Inventory.ADENA_ID, 20)))
+                .build();
+
+        private static ItemEntity petItem(UUID id, int itemTemplateId, long count) {
+            return ItemEntity.builder()
+                    .id(id)
+                    .itemTemplateId(itemTemplateId)
+                    .count(count)
+                    .location(ItemLocation.PET)
+                    .version(1)
+                    .build();
+        }
+
+        @AfterEach
+        void restoreConfig() {
+            PlayerConfig.MAX_ADENA = maxAdena;
+        }
+
+        private static List<Integer> waiting(Player player) {
+            return player.takePetItems().stream().map(Item::getId).toList();
+        }
+
+        @Test
+        void load_shouldGiveThePetItemsToTheMaster_whenNoControlItemIsLeft() {
+            PlayerConfig.MAX_ADENA = 1_000;
+
+            inWorld(() -> {
+                knowPetTemplates();
+
+                final Player player = Player.load(stored);
+
+                assertThat(player.getInventory().getAdena()).isEqualTo(HELD_ADENA + 20);
+                assertThat(player.getInventory().getItemByItemId(SWORD_ID).getItemLocation())
+                        .isEqualTo(ItemLocation.INVENTORY);
+                assertThat(player.getItemHolding().destroyed())
+                        .as("the stack that joined another")
+                        .containsExactly(petAdenaId);
+                assertThat(player.havePetInvItems()).isFalse();
+                assertThat(waiting(player)).isEmpty();
+                return null;
+            });
+        }
+
+        @Test
+        void load_shouldKeepThePetItemsForTheNextPet_whenAnotherControlItemIsLeft() {
+            PlayerConfig.MAX_ADENA = 1_000;
+
+            inWorld(() -> {
+                knowPetTemplates();
+
+                final Player player = Player.load(withControlItem(stored));
+
+                assertThat(player.getInventory().getAdena()).isEqualTo(HELD_ADENA);
+                assertThat(player.havePetInvItems()).isTrue();
+                assertThat(waiting(player)).containsExactlyInAnyOrder(SWORD_ID, Inventory.ADENA_ID);
+                return null;
+            });
+        }
+
+        @Test
+        void load_shouldGiveThePetItemsToTheMaster_whenTheOnlyControlItemCallsNoPet() {
+            PlayerConfig.MAX_ADENA = 1_000;
+
+            inWorld(() -> {
+                knowPetTemplates();
+                when(PetDataTable.getInstance().getPetDataByItemId(COLLAR_ID)).thenReturn(null);
+
+                final Player player = Player.load(withControlItem(stored));
+
+                assertThat(player.getInventory().getItemByItemId(SWORD_ID)).isNotNull();
+                assertThat(waiting(player)).isEmpty();
+                return null;
+            });
+        }
+
+        @Test
+        void load_shouldKeepTheAdenaThatDoesNotFit() {
+            PlayerConfig.MAX_ADENA = HELD_ADENA + 19;
+
+            inWorld(() -> {
+                knowPetTemplates();
+
+                final Player player = Player.load(stored);
+
+                assertThat(player.getInventory().getAdena()).isEqualTo(HELD_ADENA);
+                assertThat(player.getInventory().getItemByItemId(SWORD_ID)).isNotNull();
+                assertThat(player.havePetInvItems()).isTrue();
+                assertThat(waiting(player)).containsExactly(Inventory.ADENA_ID);
+                return null;
+            });
+        }
+    }
+
     /** The pet died with items before its master left, so both lie in the world when the master comes back. */
     @Nested
     class PetWaitingForItsMaster {
-        private static final int SWORD_ID = 20_000_070;
-
         private final UUID swordId = EntityIds.next();
-        private final StoredCharacter stored = stored(null).toBuilder()
+        private final StoredCharacter stored = withControlItem(stored(null)).toBuilder()
                 .petItems(List.of(ItemEntity.builder()
                         .id(swordId)
                         .itemTemplateId(SWORD_ID)
@@ -583,8 +710,7 @@ class PlayerLoadTest {
                             call.getArgument(4),
                             call.getArgument(5)));
             inWorld(() -> {
-                when(ItemData.getInstance().getTemplate(SWORD_ID))
-                        .thenReturn(new EtcItem(new StatSet(Map.of("item_id", SWORD_ID, "name", "Sword"))));
+                knowPetTemplates();
                 final Player before = Player.load(stored);
                 when(pet.getOwner()).thenReturn(before);
                 bag.restore();
@@ -1807,6 +1933,10 @@ class PlayerLoadTest {
     private static <T> MockedStatic<T> bind(Class<T> type, Object instance) {
         final MockedStatic<T> mocked = mockStatic(type);
         mocked.when(() -> type.getMethod("getInstance").invoke(null)).thenReturn(instance);
+        if (type == ItemManager.class) {
+            mocked.when(() -> ItemManager.destroyItem(any(), any(), any(), any()))
+                    .thenCallRealMethod();
+        }
         return mocked;
     }
 

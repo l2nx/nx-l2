@@ -573,7 +573,7 @@ public class Pet extends Summon {
         super.deleteMe(owner);
         if (ownerLeft) {
             World.removePet(owner.getObjectId());
-            ItemManager.getInstance().destroyItemOf(owner.getObjectId(), getControlObjectId());
+            ItemManager.getInstance().destroyControlItemOf(owner.getObjectId(), getControlObjectId());
         } else {
             destroyControlItem(owner, false);
         }

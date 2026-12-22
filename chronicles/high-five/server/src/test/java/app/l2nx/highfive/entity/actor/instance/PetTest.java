@@ -47,7 +47,9 @@ import app.l2nx.highfive.entity.item.holders.DropProtection;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -248,6 +250,29 @@ class PetTest {
                 WorldLoopExtension.runInPass(
                         () -> WorldPartition.loadedCharacters().release(masterId, master));
             }
+        }
+
+        /** The control item has a new handle by then: the login built it from its row. */
+        @Test
+        void deleteMe_shouldDestroyTheControlItemAndGiveTheItems_whenTheMasterWasLoadingMeanwhile() {
+            final Item held = decay();
+            final ArgumentCaptor<Consumer<Player>> inWorld = ArgumentCaptor.captor();
+            verify(persistence).applyToCharacter(eq(MASTER_HANDLE), inWorld.capture(), any());
+            when(masterInventory.getItems()).thenReturn(List.of());
+            when(master.getWarehouse()).thenReturn(mock(PlayerWarehouse.class));
+            when(master.getFreight()).thenReturn(mock(PlayerFreight.class));
+            when(master.takePetItems()).thenReturn(List.of(held));
+
+            final int handle = WorldLoopExtension.callInPass(() -> {
+                final int renewed = registry.renewHandle(registry.idOf(control.getObjectId()));
+                inWorld.getValue().accept(master);
+                World.removeObject(held);
+                return renewed;
+            });
+
+            verify(master).destroyItem(ItemProcessType.DESTROY, handle, 1, null, true);
+            verify(masterInventory).addItem(any(), same(held), any(), any());
+            verify(master).setPetInvItems(false);
         }
 
         @Test
