@@ -644,15 +644,11 @@ public class TradeList {
                 return 2;
             }
 
-            final ItemTemplate template = ItemData.getInstance().getTemplate(item.getItemId());
-            if (template == null) {
-                continue;
-            }
-
-            weight += item.getCount() * template.getWeight();
-            if (!template.isStackable()) {
+            // By the item of the store: the packet names no kind.
+            weight += item.getCount() * oldItem.getTemplate().getWeight();
+            if (!oldItem.isStackable()) {
                 slots += item.getCount();
-            } else if (playerInventory.getItemByItemId(item.getItemId()) == null) {
+            } else if (playerInventory.getItemByItemId(oldItem.getId()) == null) {
                 slots++;
             }
         }
@@ -845,6 +841,14 @@ public class TradeList {
             }
 
             if (!oldItem.isTradeable()) {
+                continue;
+            }
+
+            // The owner of the store carries what is sold to it.
+            if (!ownerInventory.validateWeight(
+                            item.getCount() * oldItem.getTemplate().getWeight())
+                    || !ownerInventory.validateCapacity(oldItem)) {
+                player.sendMessage(owner.getName() + " cannot carry any more.");
                 continue;
             }
 
