@@ -12,6 +12,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -78,6 +79,10 @@ final class QuestCharacter {
             player.doRevive();
         }
         player.stopAllEffects();
+        player.setLastSkillCast(null);
+        if (player.getActiveWeaponInstance() != null) {
+            player.getInventory().unEquipItemInSlot(Inventory.PAPERDOLL_RHAND);
+        }
         player.setTeleporting(false);
         player.setTarget(null);
         player.setInstanceId(0);

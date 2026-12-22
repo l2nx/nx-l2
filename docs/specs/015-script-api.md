@@ -639,7 +639,7 @@ same record. Each difference is a line in the commit: a bug that was fixed, or a
 
   | Part of a script | Checked by |
   | --- | --- |
-  | quest: links, talks, kills | the record |
+  | quest: links, talks, kills, hits, skills | the record |
   | quest conditions the two item sets do not reach (partial counts, class, time of day) | tests of the script |
   | timers and scenes | tests with the manual clock: what runs when, and nothing after the owner is gone |
   | epic bosses | tests of the phases (entry, begin, idle, kill, restart in each status) and a fight in the client |

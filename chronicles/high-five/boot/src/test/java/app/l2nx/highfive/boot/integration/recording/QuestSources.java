@@ -42,6 +42,7 @@ record QuestSources(
         SortedSet<PlayerClass> classes,
         SortedSet<String> others,
         SortedSet<Integer> items,
+        SortedSet<Integer> skills,
         SortedSet<String> events,
         PartyMoves party) {
     private static final Pattern ASKS_FOR_PARTY = Pattern.compile("\\bgetParty\\(");
@@ -65,6 +66,9 @@ record QuestSources(
             Pattern.compile("\"([^\"]+)\"\\.equals(?:IgnoreCase)?\\(\\s*event\\s*\\)"));
     private static final Pattern ASKS_FOR_ITEMS = Pattern.compile("\\b(?:hasQuestItems|hasAtLeastOneQuestItem|hasItem"
             + "|hasAllItems|getQuestItemsCount|takeItems|takeItem|takeAllItems)\\(\\s*[\\w.()]+\\s*,([^;{]*)");
+    private static final List<Pattern> ASKS_FOR_SKILL = List.of(
+            Pattern.compile("\\b(?:skill|getLastSkillCast\\(\\))\\.getId\\(\\)\\s*[=!]=\\s*(\\w+)"),
+            Pattern.compile("\\b([A-Z_]+)\\.contains\\(skill\\.getId\\(\\)\\)"));
     private static final Pattern NAME_OR_NUMBER = Pattern.compile("\\b(?:[A-Z][A-Z0-9_]+|\\d{2,5})\\b");
     private static final Pattern NUMBER = Pattern.compile("\\d+");
     private static final Pattern CLASS = Pattern.compile("\\bPlayerClass\\.([A-Z_]+)\\b");
@@ -89,6 +93,7 @@ record QuestSources(
                 .classes(new TreeSet<>())
                 .others(new TreeSet<>())
                 .items(new TreeSet<>())
+                .skills(new TreeSet<>())
                 .events(new TreeSet<>())
                 .build();
         // The first step is set by QuestState.startQuest, which names no number.
@@ -130,6 +135,10 @@ record QuestSources(
                 .flatMap(name -> numbersOf(name, source))
                 .filter(QuestSources::isItem)
                 .forEach(items::add);
+        ASKS_FOR_SKILL.stream()
+                .flatMap(pattern -> matches(pattern, source))
+                .flatMap(name -> skillsOf(name, source))
+                .forEach(skills::add);
         matches(CLASS, source)
                 .flatMap(name -> Arrays.stream(PlayerClass.values())
                         .filter(playerClass -> playerClass.name().equals(name)))
@@ -164,6 +173,16 @@ record QuestSources(
                         .flatMap(value -> NUMBER.matcher(value).results().map(MatchResult::group))
                         .map(Integer::valueOf)
                 : Stream.empty();
+    }
+
+    /** Of a number, a constant, or a list of constants. */
+    private static Stream<Integer> skillsOf(String nameOrNumber, String source) {
+        final Matcher list = Pattern.compile(
+                        "\\b" + nameOrNumber + "\\s*=\\s*(?:Arrays\\.asList|List\\.of|Set\\.of)\\(([^)]*)\\)")
+                .matcher(source);
+        return list.find()
+                ? NAME_OR_NUMBER.matcher(list.group(1)).results().flatMap(name -> numbersOf(name.group(), source))
+                : numbersOf(nameOrNumber, source);
     }
 
     /** A count that stands beside an item is mostly none. Adena every character has anyway. */
