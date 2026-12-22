@@ -58,6 +58,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -70,12 +72,14 @@ class TradeListTest {
     private static final int PLAYER = 268_435_601;
     private static final int SWORD_ID = 20_000_060;
     private static final int ARROW_ID = 20_000_061;
+    private static final int ANVIL_ID = 20_000_062;
     private static final long PRICE = 500;
     private static final int REMOVED = 3;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final EtcItem sword = new EtcItem(new StatSet(Map.of("item_id", SWORD_ID, "name", "Sword")));
+    private final EtcItem anvil = new EtcItem(new StatSet(Map.of("item_id", ANVIL_ID, "name", "Anvil", "weight", 10)));
     private final EtcItem arrows =
             new EtcItem(new StatSet(Map.of("item_id", ARROW_ID, "name", "Arrow", "is_stackable", true)));
     private final EtcItem adena =
@@ -113,6 +117,7 @@ class TradeListTest {
         final ItemData data = mock(ItemData.class);
         when(data.getTemplate(SWORD_ID)).thenReturn(sword);
         when(data.getTemplate(ARROW_ID)).thenReturn(arrows);
+        when(data.getTemplate(ANVIL_ID)).thenReturn(anvil);
         itemData = mockStatic(ItemData.class);
         itemData.when(ItemData::getInstance).thenReturn(data);
 
@@ -151,6 +156,29 @@ class TradeListTest {
             assertThat(lastUpdateOf(player, coins[0]))
                     .extracting(ItemInfo::getChange)
                     .isEqualTo(REMOVED);
+        }
+
+        /** The packet of a purchase names an object and a price, no kind of item. */
+        @ParameterizedTest(name = "slots {0}, load {1}: refused {2}")
+        @CsvSource({"3, 100, 0", "2, 100, 1", "3, 9, 1"})
+        void privateStoreBuy_shouldAskForRoomAndLoad_whenOnlyTheObjectIsNamed(int slots, int load, int refused) {
+            when(player.getInventoryLimit()).thenReturn(slots);
+            when(player.getMaxLoad()).thenReturn(load);
+            final int result = WorldLoopExtension.callInPass(() -> {
+                World.addObject(owner);
+                final Item offered = held(ownerInventory, anvil, 1);
+                held(playerInventory, adena, 2 * PRICE);
+                held(playerInventory, sword, 1);
+                final TradeList list = new TradeList(owner);
+                list.addItem(offered.getObjectId(), 1, PRICE);
+                try {
+                    return list.privateStoreBuy(player, Set.of(new RequestTrade(offered.getObjectId(), 1, PRICE)));
+                } finally {
+                    World.removeObject(owner);
+                }
+            });
+
+            assertThat(result).isEqualTo(refused);
         }
 
         // The packet collects the requests in a set: a stack asked for twice is bought once, at its price once.
@@ -361,6 +389,28 @@ class TradeListTest {
             assertThat(lastUpdateOf(owner, coins[0]))
                     .extracting(ItemInfo::getChange)
                     .isEqualTo(REMOVED);
+        }
+    }
+
+    @Nested
+    class RoomOfTheStoreOwner {
+        @ParameterizedTest(name = "slots {0}, load {1}: sold {2}")
+        @CsvSource({"2, 100, true", "1, 100, false", "2, 9, false"})
+        void privateStoreSell_shouldBuyOnly_whatTheOwnerCanCarry(int slots, int load, boolean expected) {
+            when(owner.getInventoryLimit()).thenReturn(slots);
+            when(owner.getMaxLoad()).thenReturn(load);
+            final boolean sold = WorldLoopExtension.callInPass(() -> {
+                final Item wanted = registered(new Item(registry.allocateTransient(), anvil));
+                held(ownerInventory, adena, 2 * PRICE);
+                final Item offered = held(playerInventory, anvil, 1);
+                held(playerInventory, adena, 1);
+                final TradeList list = new TradeList(owner);
+                list.addItem(wanted.getObjectId(), 1, PRICE);
+                return list.privateStoreSell(
+                        player, new RequestTrade[] {new RequestTrade(offered.getObjectId(), ANVIL_ID, 1, PRICE)});
+            });
+
+            assertThat(sold).isEqualTo(expected);
         }
     }
 

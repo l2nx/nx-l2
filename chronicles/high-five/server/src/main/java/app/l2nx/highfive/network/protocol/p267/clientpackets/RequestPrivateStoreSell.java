@@ -122,10 +122,6 @@ public class RequestPrivateStoreSell extends ClientPacket {
 
         if (!storeList.privateStoreSell(player, items)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
-            warn(
-                    "PrivateStore sell has failed due to invalid list or request. Player: {}, Private store of: {}",
-                    player.getName(),
-                    storePlayer.getName());
             return;
         }
 
