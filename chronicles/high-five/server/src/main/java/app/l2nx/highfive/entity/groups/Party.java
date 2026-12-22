@@ -511,7 +511,8 @@ public class Party extends AbstractPlayerGroup {
                         // The room number on the player outlives a room deleted without clearing it.
                         final PartyMatchRoom room =
                                 PartyMatchRoomList.getInstance().getPlayerRoom(player);
-                        if (room != null) {
+                        // Who leads the party does not become the owner of a room of somebody else.
+                        if ((room != null) && (room.getOwner() == temp)) {
                             room.changeLeader(player);
                         }
                     }
@@ -888,7 +889,9 @@ public class Party extends AbstractPlayerGroup {
 
     public void answerLootChangeRequest(Player member, boolean answer) {
         WorldPartition.assertOwner();
-        if ((changeRequestDistributionType == null) || changeDistributionTypeAnswers.contains(member.getObjectId())) {
+        if ((changeRequestDistributionType == null)
+                || isLeader(member)
+                || changeDistributionTypeAnswers.contains(member.getObjectId())) {
             return;
         }
 

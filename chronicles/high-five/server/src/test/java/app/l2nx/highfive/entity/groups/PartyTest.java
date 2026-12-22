@@ -14,6 +14,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,6 +23,8 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
+import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -40,6 +43,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -246,6 +250,27 @@ class PartyTest {
             });
 
             assertThat(actual).containsExactly(third, second, leader);
+        }
+
+        @ParameterizedTest(name = "the old leader owns the room: {0}")
+        @ValueSource(booleans = {true, false})
+        void setLeader_shouldPassOnTheMatchRoom_onlyOfTheOldLeader(boolean owned) {
+            final Party party = partyOfThree();
+            final PartyMatchRoom room = mock(PartyMatchRoom.class);
+            final Player owner = owned ? leader : player(268_200_009, "Stranger");
+            when(room.getOwner()).thenReturn(owner);
+            final PartyMatchRoomList rooms = mock(PartyMatchRoomList.class);
+            when(rooms.getPlayerRoom(third)).thenReturn(room);
+
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<PartyMatchRoomList> list = mockStatic(PartyMatchRoomList.class)) {
+                    list.when(PartyMatchRoomList::getInstance).thenReturn(rooms);
+                    PartyMatchingRooms.enter(third, 7);
+                    party.setLeader(third);
+                }
+            });
+
+            verify(room, times(owned ? 1 : 0)).changeLeader(third);
         }
 
         @Test
@@ -502,6 +527,20 @@ class PartyTest {
             });
 
             assertThat(actual).isEqualTo(PartyDistributionType.RANDOM);
+        }
+
+        @Test
+        void answerLootChangeRequest_shouldNotCount_theVoteOfTheLeader() {
+            final Party party = partyOfThree();
+
+            final PartyDistributionType actual = WorldLoopExtension.callInPass(() -> {
+                party.requestLootChange(PartyDistributionType.RANDOM);
+                party.answerLootChangeRequest(leader, true);
+                party.answerLootChangeRequest(second, true);
+                return party.getDistributionType();
+            });
+
+            assertThat(actual).isEqualTo(PartyDistributionType.FINDERS_KEEPERS);
         }
 
         @Test
