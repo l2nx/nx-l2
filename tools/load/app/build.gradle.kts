@@ -24,6 +24,7 @@ dependencies {
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(testFixtures(project(":libs:database")))
+    testImplementation(testFixtures(project(":tools:load:core")))
     testImplementation(libs.testcontainers)
     testImplementation(libs.l2.protocol.game.p267.packet)
     testImplementation(project(":libs:protocol-p557"))

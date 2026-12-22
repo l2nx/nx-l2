@@ -34,6 +34,8 @@ import app.l2nx.load.report.model.RunSummary;
 import app.l2nx.load.report.model.RunValidity;
 import app.l2nx.load.report.model.ServerStats;
 import app.l2nx.load.report.model.StepStats;
+import app.l2nx.load.run.LoadRun;
+import app.l2nx.load.run.VirtualLoadRun;
 import app.l2nx.load.scenario.model.MeasuredPhase;
 import io.netty.channel.EventLoop;
 import io.netty.channel.IoHandlerFactory;
@@ -62,6 +64,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.SpringApplication;
+import org.springframework.context.support.GenericApplicationContext;
 
 // Each test boots the application, and Boot sets up logging for the whole JVM: the boots must not overlap.
 @Execution(ExecutionMode.SAME_THREAD)
@@ -79,7 +82,7 @@ class LoadCommandRunnerTest {
     class Run {
         @Test
         void run_shouldWriteACompleteClientReport_whenRoamingOnTheInMemoryProtocol() throws IOException {
-            final int exitCode = execute(
+            final int exitCode = executeInVirtualTime(
                     LoadCommandRunner.RUN,
                     "--l2nx.load.scenario=" + RoamLoadScenario.ID,
                     "--l2nx.load.protocol=" + InMemoryProtocol.ID,
@@ -91,8 +94,6 @@ class LoadCommandRunnerTest {
                     "--l2nx.load.ramp-down=200ms",
                     "--l2nx.load.seed=42",
                     "--l2nx.load.event-loop-threads=2",
-                    // Longer than the run: the lag is the speed of this machine. LoadRunTest covers the limit.
-                    "--l2nx.load.max-generator-lag-p99=1m",
                     "--l2nx.load.output-dir=" + root);
 
             final List<Path> summaries = summaries(root);
@@ -100,7 +101,7 @@ class LoadCommandRunnerTest {
             assertThat(summaries).hasSize(1);
             final RunSummary actual = reportWriter.readSummary(summaries.getFirst());
             assertThat(actual.validity()).isEqualTo(RunValidity.VALID);
-            assertThat(actual.generatorLagP99Millis()).isPositive();
+            assertThat(actual.generatorLagP99Millis()).isZero();
             assertThat(actual.reachedFinalState()).isEqualTo(20);
             assertThat(actual.stoppedShare()).isZero();
             assertThat(actual.timeoutShare()).isZero();
@@ -117,7 +118,7 @@ class LoadCommandRunnerTest {
 
         @Test
         void run_shouldReportEveryLevelAndTheCapacity_whenLevelsAreGiven() throws IOException {
-            final int exitCode = execute(
+            final int exitCode = executeInVirtualTime(
                     LoadCommandRunner.RUN,
                     "--l2nx.load.scenario=" + RoamLoadScenario.ID,
                     "--l2nx.load.protocol=" + InMemoryProtocol.ID,
@@ -131,7 +132,6 @@ class LoadCommandRunnerTest {
                     "--l2nx.load.ramp-down=200ms",
                     "--l2nx.load.seed=42",
                     "--l2nx.load.event-loop-threads=2",
-                    "--l2nx.load.max-generator-lag-p99=100ms",
                     "--l2nx.load.output-dir=" + root);
 
             final List<Path> summaries = summaries(root);
@@ -299,7 +299,12 @@ class LoadCommandRunnerTest {
                     .create(() -> new InMemoryProtocol(properties))
                     .build();
             final LoadCommandRunner runner = new LoadCommandRunner(
-                    properties, List.of(new RoamLoadScenario()), List.of(unselected, selected), null, null);
+                    properties,
+                    List.of(new RoamLoadScenario()),
+                    List.of(unselected, selected),
+                    null,
+                    null,
+                    VirtualLoadRun.startedAt(STARTED_AT));
 
             runner.run(new DefaultApplicationArguments(LoadCommandRunner.RUN));
 
@@ -313,8 +318,13 @@ class LoadCommandRunnerTest {
                     .id(StandIn.ID)
                     .create(() -> new StandIn(new InMemoryProtocol(properties)))
                     .build();
-            final LoadCommandRunner runner =
-                    new LoadCommandRunner(properties, List.of(new RoamLoadScenario()), List.of(standIn), null, null);
+            final LoadCommandRunner runner = new LoadCommandRunner(
+                    properties,
+                    List.of(new RoamLoadScenario()),
+                    List.of(standIn),
+                    null,
+                    null,
+                    VirtualLoadRun.startedAt(STARTED_AT));
 
             runner.run(new DefaultApplicationArguments(LoadCommandRunner.RUN));
 
@@ -402,7 +412,7 @@ class LoadCommandRunnerTest {
         void run_shouldRunTheDatabaseCommandOfItsName(String command) throws Exception {
             final DatabaseCommands database = mock(DatabaseCommands.class);
             final LoadCommandRunner runner =
-                    new LoadCommandRunner(LoadProperties.builder().build(), List.of(), List.of(), database, null);
+                    new LoadCommandRunner(LoadProperties.builder().build(), List.of(), List.of(), database, null, null);
 
             runner.run(new DefaultApplicationArguments(command));
 
@@ -547,6 +557,18 @@ class LoadCommandRunnerTest {
 
     private static int execute(String... args) {
         return SpringApplication.exit(SpringApplication.run(LoadApplication.class, args));
+    }
+
+    /** As fast as the machine can, and with the same result on each: the time of the run is the test's own. */
+    private static int executeInVirtualTime(String... args) {
+        final SpringApplication application = new SpringApplication(LoadApplication.class);
+        application.addInitializers(context -> ((GenericApplicationContext) context)
+                .registerBean(
+                        "virtualLoadRun",
+                        LoadRun.class,
+                        () -> VirtualLoadRun.startedAt(STARTED_AT),
+                        definition -> definition.setPrimary(true)));
+        return SpringApplication.exit(application.run(args));
     }
 
     /** Bound but not listening: a connect is refused, and nothing else can take the port while the socket is held. */
