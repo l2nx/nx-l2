@@ -101,6 +101,21 @@ class ItemSkillsTemplateTest {
         verify(bag, never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
     }
 
+    /** Else the second scroll would be gone although its skill is refused. */
+    @ParameterizedTest(name = "a skill of {0} ms beside another: taken {1} times")
+    @CsvSource({"500, 0", "0, 1"})
+    void onItemUse_shouldKeepAScroll_whileAnotherIsCastBesideIt(int hitTime, int taken) {
+        final Skill skill = skill(0, hitTime);
+        when(skill.isSimultaneousCast()).thenReturn(true);
+        holds(skill);
+        when(player.isCastingSimultaneouslyNow()).thenReturn(true);
+
+        use();
+
+        verify(player, times(taken)).doSimultaneousCast(skill);
+        verify(bag, times(taken)).destroyItem(any(), eq(item), eq(1L), any(), any());
+    }
+
     private boolean use() {
         return WorldLoopExtension.callInPass(() -> new ItemSkillsTemplate().onItemUse(player, item, false));
     }

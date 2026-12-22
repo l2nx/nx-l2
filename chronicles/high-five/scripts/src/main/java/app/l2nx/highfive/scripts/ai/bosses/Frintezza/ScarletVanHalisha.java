@@ -158,20 +158,17 @@ public class ScarletVanHalisha extends Script {
 
         final Creature target = this.target;
         if ((target == null) || target.isDead()) {
-            // npc.setCastingNow(false);
             return;
         }
 
         if (LocationUtil.checkIfInRange(skill.getCastRange(), npc, target, true)) {
             npc.getAI().setIntentionIdle();
             npc.setTarget(target);
-            // npc.setCastingNow(true);
             this.target = null;
             npc.doCast(skill);
         } else {
             npc.getAI().setIntentionFollow(target);
             npc.getAI().setIntentionAttack(target);
-            // npc.setCastingNow(false);
         }
     }
 

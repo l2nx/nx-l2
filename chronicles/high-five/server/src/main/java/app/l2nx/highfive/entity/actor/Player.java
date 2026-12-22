@@ -2516,7 +2516,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if ((currentSkill != null)
                 && !checkUseMagicConditions(skill, currentSkill.isCtrlPressed(), currentSkill.isShiftPressed())) {
-            setCastingNow(false);
+            getAI().setIntentionActive();
             return;
         }
 
@@ -4569,15 +4569,12 @@ public class Player extends Playable {
             return false;
         }
 
-        setCastingNow(true);
-
         setCurrentSkill(skill, forceUse, dontMove);
         if (queuedSkill != null) {
             setQueuedSkill(null, false, false);
         }
 
         if (!checkUseMagicConditions(skill, forceUse, dontMove)) {
-            setCastingNow(false);
             return false;
         }
 
