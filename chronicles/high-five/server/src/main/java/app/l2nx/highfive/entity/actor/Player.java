@@ -7091,7 +7091,7 @@ public class Player extends Playable {
             new ExGetOnAirShip(this, getAirShip()).sendToAll(seeing);
         }
 
-        seeing.forEach(viewer -> RelationUpdates.tellIfChanged(this, viewer));
+        RelationUpdates.tellIfChanged(this, seeing);
 
         if (PrivateStores.kindOf(this) == PrivateStoreType.MANUFACTURE) {
             new RecipeShopMsg(this).sendToAll(seeing);
