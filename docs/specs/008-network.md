@@ -238,8 +238,17 @@ included, since selecting, creating and entering load and create world objects
     event about it ([replication.md §1](003-engine-core/replication.md#1-client-view)).
 - **Network hand-off:** the world loop opens a hand-off before the phases of a pass and closes it in the flush phase
   ([#194](https://github.com/l2nx/nx-l2/issues/194), [#307](https://github.com/l2nx/nx-l2/issues/307)):
-  - inside an open hand-off a send appends `(frame, connection)` to the batch of the connection's event loop, a plain list only
-    the loop writes; closing hands every batch over as one task, so a pass costs one task and one wake-up per event loop;
+  - inside an open hand-off a send appends `(frame, connections)` to the batch of their event loop, a plain list only
+    the loop writes. **A broadcast to the viewers of an object is one entry per event loop,** whatever their number: `Viewers` keeps
+    them by event loop and protocol in arrays, and `GameClientGroup` is the one port of such an array. The array a batch
+    keeps is never changed, so a broadcast reaches who had the object at that moment. A group remembers its event loop and protocol, never a
+    connection, and so does the view of a player, which finds the group again after its client has left. A viewer that comes or goes
+    changes its own group only, in place, and the
+    port of that group is made again at the next broadcast, once however many came or went. An object that leaves the world drops its
+    viewers as a whole, with one despawn per event loop. In a crowd of 2,000 over 24 event loops one player who leaves is looked
+    up in 2,000 groups of about 84 and copies nothing (computed). Rejected: all groups built at the next broadcast after a change, 24 times that. What differs per client (relation, NPC info, texts by language) stays an entry
+    per connection, and so do broadcasts to a party, a clan or everybody online;
+  - closing hands every batch over as one task, so a pass costs one task and one wake-up per event loop;
   - the event loop walks the batch in the order of sending, copies and encrypts each frame into the buffer of its connection and
     then flushes the connections it touched. `sendAndClose` and `closeBehind` are entries marked as the last one, so a
     close from the world loop cannot overtake what the same pass has sent; a direct close of the channel would;
@@ -250,10 +259,7 @@ included, since selecting, creating and entering load and create world objects
     busy with earlier ones, is released and
     its connections are closed with `outbound-limit`: they lost a frame, so their clients no longer see what the server
     believes. The others of that event loop lost nothing and stay. Gauge `l2nx.network.outbound.backlog`.
-    A frame shared by many receivers counts once per receiver, so the limit is reached before the memory is. By
-    calculation an event loop of 24 is there after about 6 seconds with 1,000 players in one spot and after 0.8 seconds with 2,000,
-    which would drop them all. The second half of [#307](https://github.com/l2nx/nx-l2/issues/307) counts the frame once per
-    event loop and has to come before any run with more than 1,000 in one spot;
+    A frame handed to many connections counts once per event loop, as it is in memory once;
   - the flush runs in a `finally` around the phases and catches a `Throwable` per event loop, so a failed phase or
     an `Error` never strands frames;
   - outside an open hand-off (startup before the first pass, shutdown hooks, the stop drains) and on any other

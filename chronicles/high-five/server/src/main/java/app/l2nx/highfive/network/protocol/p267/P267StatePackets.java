@@ -62,7 +62,7 @@ public final class P267StatePackets implements StateSender {
         switch (creature) {
             case Player player -> sendAppearance(player);
             case Door door -> door.showToViewers();
-            case Decoy decoy -> new CharInfo(decoy, false).sendTo(decoy::forEachViewer);
+            case Decoy decoy -> new CharInfo(decoy, false).sendToPorts(decoy::forEachViewerPort);
             case Summon summon -> summon.broadcastNpcInfo(Summon.UPDATED);
             case Npc npc -> npc.forEachViewer(viewer -> viewer.sendPacket(info(npc, viewer)));
             default -> {}
@@ -78,20 +78,16 @@ public final class P267StatePackets implements StateSender {
 
     private static void sendAppearance(Player player) {
         // An invisible character is in the view of GMs only.
-        new CharInfo(player, player.isInvisible())
-                .<Player>sendTo(info -> new ExBrExtraUserInfo(player)
-                        .<Player>sendTo(extra -> player.forEachViewer(viewer -> {
-                            info.accept(viewer);
-                            extra.accept(viewer);
-                            player.sendRelationIfChanged(viewer);
-                        })));
+        new CharInfo(player, player.isInvisible()).sendToPorts(player::forEachViewerPort);
+        new ExBrExtraUserInfo(player).sendToPorts(player::forEachViewerPort);
+        player.forEachViewer(player::sendRelationIfChanged);
     }
 
     private static void sendSpeed(Creature creature) {
         final StatusUpdate su = new StatusUpdate(creature);
         su.addAttribute(StatusUpdate.ATK_SPD, (int) creature.getPAtkSpd());
         su.addAttribute(StatusUpdate.CAST_SPD, creature.getMAtkSpd());
-        su.sendTo(creature::forEachViewer);
+        su.sendToPorts(creature::forEachViewerPort);
     }
 
     private static void sendStatus(Creature creature) {

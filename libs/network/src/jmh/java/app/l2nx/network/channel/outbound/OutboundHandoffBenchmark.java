@@ -10,6 +10,7 @@ import app.l2nx.protocol.codec.FrameCipher;
 import app.l2nx.protocol.codec.Frames;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.bootstrap.ServerBootstrap;
+import io.netty.buffer.ByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandler;
@@ -19,6 +20,7 @@ import io.netty.channel.ChannelInitializer;
 import io.netty.channel.ChannelOption;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
+import io.netty.channel.EventLoop;
 import io.netty.channel.EventLoopGroup;
 import io.netty.channel.MultiThreadIoEventLoopGroup;
 import io.netty.channel.nio.NioIoHandler;
@@ -29,13 +31,17 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.Fork;
+import org.openjdk.jmh.annotations.Level;
 import org.openjdk.jmh.annotations.Measurement;
 import org.openjdk.jmh.annotations.Mode;
 import org.openjdk.jmh.annotations.OutputTimeUnit;
@@ -47,8 +53,8 @@ import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
 
 /**
- * One frame to each of N loopback connections until every server event loop wrote it: a wake-up per connection
- * (no hand-off) against one per event loop (hand-off closed after the fan-out).
+ * One frame to N loopback connections. {@code sender} is what the world loop pays for it, {@code delivered} the time until
+ * every server event loop wrote it.
  */
 @State(Scope.Benchmark)
 @BenchmarkMode(Mode.AverageTime)
@@ -57,19 +63,30 @@ import org.openjdk.jmh.annotations.Warmup;
 @Measurement(iterations = 10, time = 1)
 @Fork(2)
 public class OutboundHandoffBenchmark {
-    @Param({"50", "200", "1000"})
+    public enum Fanout {
+        /** A frame of its own for each connection. */
+        PRIVATE,
+        /** One frame, an entry of the batch per connection. */
+        SHARED,
+        /** One frame, an entry of the batch per event loop. */
+        GROUPED
+    }
+
+    @Param({"50", "500", "2000"})
     private int connections;
 
-    @Param({"4"})
+    @Param({"4", "8", "24"})
     private int eventLoops;
 
-    @Param({"false", "true"})
-    private boolean handoff;
+    @Param
+    private Fanout fanout;
 
     private final List<OutboundQueue> queues = new CopyOnWriteArrayList<>();
+    private final Map<OutboundQueue, EventLoop> eventLoopOf = new ConcurrentHashMap<>();
+    private final List<OutboundGroup> groups = new ArrayList<>();
     private final List<Channel> clients = new ArrayList<>();
     private final AtomicLong written = new AtomicLong();
-    private final OutboundHandoff passHandoff = new OutboundHandoff();
+    private final OutboundHandoff handoff = new OutboundHandoff();
     private EventLoopGroup serverLoops;
     private EventLoopGroup clientLoops;
     private Channel server;
@@ -93,6 +110,7 @@ public class OutboundHandoffBenchmark {
                     protected void initChannel(Channel ch) {
                         final OutboundQueue queue = new OutboundQueue(FrameCipher.NONE, properties, metrics);
                         ch.pipeline().addLast(new WriteCounter(written), queue);
+                        eventLoopOf.put(queue, ch.eventLoop());
                         queues.add(queue);
                     }
                 })
@@ -109,6 +127,13 @@ public class OutboundHandoffBenchmark {
         while (queues.size() < connections) {
             Thread.onSpinWait();
         }
+        final Map<EventLoop, List<OutboundQueue>> byEventLoop = new LinkedHashMap<>();
+        for (OutboundQueue queue : queues) {
+            byEventLoop
+                    .computeIfAbsent(eventLoopOf.get(queue), _ -> new ArrayList<>())
+                    .add(queue);
+        }
+        byEventLoop.values().forEach(members -> groups.add(new OutboundGroup(members)));
     }
 
     @TearDown
@@ -122,22 +147,49 @@ public class OutboundHandoffBenchmark {
     }
 
     @Benchmark
-    public void fanOut() {
-        final OutboundHandoff passed = handoff ? passHandoff : null;
-        if (handoff) {
-            passHandoff.open();
-        }
-        for (int i = 0; i < queues.size(); i++) {
-            queues.get(i)
-                    .send(Frames.allocate(PooledByteBufAllocator.DEFAULT, 8).writeLongLE(i), passed);
-        }
-        if (handoff) {
-            passHandoff.wake();
-        }
-        expected += queues.size();
+    public void sender() {
+        broadcast();
+    }
+
+    @Benchmark
+    public void delivered() {
+        broadcast();
+        awaitWritten();
+    }
+
+    @TearDown(Level.Invocation)
+    public void awaitWritten() {
         while (written.get() < expected) {
             Thread.onSpinWait();
         }
+    }
+
+    private void broadcast() {
+        handoff.open();
+        if (fanout == Fanout.PRIVATE) {
+            for (int i = 0; i < queues.size(); i++) {
+                queues.get(i).send(frame(), handoff);
+            }
+        } else {
+            final ByteBuf frame = frame();
+            if (fanout == Fanout.SHARED) {
+                for (int i = 0; i < queues.size(); i++) {
+                    queues.get(i).send(Frames.share(frame), handoff);
+                }
+            } else {
+                for (int i = 0; i < groups.size(); i++) {
+                    groups.get(i).send(Frames.share(frame), handoff);
+                }
+            }
+            frame.release();
+        }
+        handoff.wake();
+        expected += queues.size();
+    }
+
+    /** 45 bytes: the average packet of a crowd fight. */
+    private static ByteBuf frame() {
+        return Frames.allocate(PooledByteBufAllocator.DEFAULT, 45).writeZero(45);
     }
 
     private static final class WriteCounter extends ChannelOutboundHandlerAdapter {

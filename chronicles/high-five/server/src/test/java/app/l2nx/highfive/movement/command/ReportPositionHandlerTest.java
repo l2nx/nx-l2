@@ -103,16 +103,14 @@ class ReportPositionHandlerTest {
         void handle_shouldFollowAKeyboardMoveAndShowItToThePlayerAndItsObservers() {
             final RecordingPort own = new RecordingPort();
             final RecordingPort seen = new RecordingPort();
-            final Player observer = mock(Player.class);
             when(player.isCursorKeyMovement()).thenReturn(true);
             when(player.getPort()).thenReturn(own);
-            when(observer.getPort()).thenReturn(seen);
             doAnswer(call -> {
-                        call.<Consumer<Player>>getArgument(0).accept(observer);
+                        call.<Consumer<ClientPort>>getArgument(0).accept(seen);
                         return null;
                     })
                     .when(player)
-                    .forEachViewer(any());
+                    .forEachViewerPort(any());
 
             WorldLoopExtension.runInPass(() ->
                     handle(ReportPosition.builder().x(REAL_X + 10).y(20).z(30).build()));

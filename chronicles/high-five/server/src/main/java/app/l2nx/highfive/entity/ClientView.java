@@ -7,6 +7,8 @@ package app.l2nx.highfive.entity;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.network.GameClientGroup;
+import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.List;
@@ -19,6 +21,8 @@ import java.util.List;
 public final class ClientView {
     private final Player viewer;
     private final ReferenceLinkedOpenHashSet<WorldObject> objects = new ReferenceLinkedOpenHashSet<>();
+    // Of the one client a player has in its life: it loses that client before its view is emptied.
+    private Lane lane;
 
     public ClientView(Player viewer) {
         this.viewer = viewer;
@@ -41,7 +45,10 @@ public final class ClientView {
             return false;
         }
 
-        object.addViewer(viewer);
+        if (lane == null) {
+            lane = GameClientGroup.laneOf(viewer.getPort());
+        }
+        object.addViewer(viewer, lane);
         send(object);
         return true;
     }
@@ -87,7 +94,7 @@ public final class ClientView {
             return false;
         }
 
-        object.removeViewer(viewer);
+        object.removeViewer(viewer, lane);
         if (object instanceof Player player) {
             player.removeKnownRelation(viewer.getObjectId());
         }

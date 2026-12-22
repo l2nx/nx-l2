@@ -56,6 +56,7 @@ public final class OutboundQueue extends ChannelDuplexHandler {
     private final long slowClientNanos;
     private final Runnable drainTask = this::drain;
     private final OutboundBatch.Receiver batched = new Batched();
+    private final OutboundBatch.Receiver[] alone = {batched};
     private volatile ChannelHandlerContext ctx;
     private volatile Counter handoffs;
     private volatile boolean closing;
@@ -111,7 +112,7 @@ public final class OutboundQueue extends ChannelDuplexHandler {
             return;
         }
         if ((handoff != null) && handoff.isOpen()) {
-            handoff.add(ctx.executor(), batched, frame, false);
+            handoff.add(ctx.executor(), alone, frame, false);
         } else {
             enqueue(frame);
         }
@@ -131,7 +132,7 @@ public final class OutboundQueue extends ChannelDuplexHandler {
         }
         closing = true;
         if ((handoff != null) && handoff.isOpen()) {
-            handoff.add(ctx.executor(), batched, frame, true);
+            handoff.add(ctx.executor(), alone, frame, true);
         } else {
             closeAfter = frame;
             enqueue(frame);
@@ -152,6 +153,18 @@ public final class OutboundQueue extends ChannelDuplexHandler {
 
     public boolean isClosing() {
         return closing;
+    }
+
+    EventExecutor eventLoop() {
+        return ctx.executor();
+    }
+
+    public OutboundLane lane() {
+        return new OutboundLane(ctx.executor());
+    }
+
+    OutboundBatch.Receiver receiver() {
+        return batched;
     }
 
     public long pendingBytes() {

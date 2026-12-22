@@ -173,8 +173,8 @@ class MonsterPathTest {
             }
 
             @Override
-            public void forEachViewer(Consumer<Player> action) {
-                action.accept(viewer);
+            public void forEachViewerPort(Consumer<ClientPort> action) {
+                action.accept(viewer.getPort());
             }
         };
         place(monster, 0, 0, 0);

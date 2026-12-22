@@ -23,6 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.engine.core.session.SessionState;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -127,6 +128,21 @@ public abstract class ServerPacket implements LegacyPacket {
         } finally {
             releaseBroadcast();
         }
+    }
+
+    /** {@link #sendTo} for the clients that have an object in view: {@code creature::forEachViewerPort}. */
+    public final void sendToPorts(Consumer<Consumer<ClientPort>> ports) {
+        broadcast = true;
+        try {
+            ports.accept(port -> port.legacy(this));
+        } finally {
+            releaseBroadcast();
+        }
+    }
+
+    /** Whether the packet is being sent to many who all get the same frame. */
+    public final boolean shared() {
+        return broadcast && !receiverDependent();
     }
 
     /** {@link #sendTo} for a list, which may hold {@code null}. */

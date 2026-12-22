@@ -50,6 +50,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
+import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
@@ -59,7 +60,6 @@ import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.Receivers;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.util.LocationUtil;
-import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.HashMap;
 import java.util.function.Consumer;
 
@@ -79,7 +79,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     private boolean invisible;
 
     // Null until the first viewer: most items never lie on the ground.
-    private ReferenceLinkedOpenHashSet<Player> viewers;
+    private Viewers viewers;
     // By receivers; null until the first change.
     private ChangedState[] changedState;
 
@@ -144,15 +144,25 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         this.spawned = spawned;
     }
 
-    void addViewer(Player viewer) {
+    void addViewer(Player viewer, Lane lane) {
         if (viewers == null) {
-            viewers = new ReferenceLinkedOpenHashSet<>();
+            viewers = new Viewers();
         }
-        viewers.add(viewer);
+        viewers.add(viewer, lane);
     }
 
-    void removeViewer(Player viewer) {
-        viewers.remove(viewer);
+    void removeViewer(Player viewer, Lane lane) {
+        // Null while they all go at once.
+        if (viewers != null) {
+            viewers.remove(viewer, lane);
+        }
+    }
+
+    /** Leaves the object without viewers; {@code null} when it had none. The caller takes it out of their views. */
+    Viewers dropViewers() {
+        final Viewers last = viewers;
+        viewers = null;
+        return (last == null) || last.isEmpty() ? null : last;
     }
 
     public ChangedState changedState(Receivers receivers) {
@@ -165,7 +175,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     /**
      * The players whose clients have this object, never the player itself. The action may change who they are. One
-     * packet for all of them goes through {@link ServerPacket#sendTo}, an event through {@link Audience#emit}.
+     * packet or event for all of them goes to {@link #forEachViewerPort}.
      */
     public void forEachViewer(Consumer<Player> action) {
         WorldPartition.assertOwner();
@@ -173,13 +183,18 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
             return;
         }
 
-        try (ScratchBuffers.Snapshot<Player> current = ScratchBuffers.snapshot(viewers)) {
-            for (int i = 0; i < current.size(); i++) {
-                final Player viewer = current.get(i);
-                if (viewers.contains(viewer)) {
-                    action.accept(viewer);
-                }
+        viewers.forEach(viewer -> {
+            if (viewer.clientView().contains(this)) {
+                action.accept(viewer);
             }
+        });
+    }
+
+    /** The clients of {@link #forEachViewer} for a broadcast; one port may stand for many of them. */
+    public void forEachViewerPort(Consumer<ClientPort> action) {
+        WorldPartition.assertOwner();
+        if (viewers != null) {
+            viewers.forEachPort(action);
         }
     }
 

@@ -584,6 +584,49 @@ class OutboundQueueTest {
         }
 
         @Test
+        void send_shouldCountASharedFrameOnce_andKeepTheOrderOfEachConnection() {
+            final EmbeddedChannel first = onExecutor();
+            final EmbeddedChannel second = onExecutor();
+            final OutboundGroup both = new OutboundGroup(List.of(OutboundQueue.of(first), OutboundQueue.of(second)));
+            final ByteBuf shared = frame(2);
+            handoff.open();
+
+            OutboundQueue.of(first).send(frame(1), handoff);
+            both.send(shared, handoff);
+            OutboundQueue.of(first).send(frame(3), handoff);
+            handoff.wake();
+
+            assertThat(registry.get("l2nx.network.outbound.backlog").gauge().value())
+                    .isEqualTo(3.0 * (Frames.HEADER + Integer.BYTES));
+            executor.runAll();
+            assertThat(readPayloads(first, 3)).containsExactly(1, 2, 3);
+            assertThat(readPayloads(second, 1)).containsExactly(2);
+            assertThat(shared.refCnt()).isZero();
+            first.finishAndReleaseAll();
+            second.finishAndReleaseAll();
+        }
+
+        @Test
+        void send_shouldReachTheOthersOfAGroup_whenOneOfThemHasClosed() {
+            final EmbeddedChannel gone = onExecutor();
+            final EmbeddedChannel other = onExecutor();
+            final OutboundGroup both = new OutboundGroup(List.of(OutboundQueue.of(gone), OutboundQueue.of(other)));
+            final ByteBuf shared = frame(1);
+            handoff.open();
+            OutboundQueue.of(gone).closeBehind(handoff);
+
+            both.send(shared, handoff);
+            handoff.wake();
+            executor.runAll();
+
+            assertThat(readPayloads(other, 1)).containsExactly(1);
+            assertThat(gone.isOpen()).isFalse();
+            assertThat(shared.refCnt()).isZero();
+            gone.finishAndReleaseAll();
+            other.finishAndReleaseAll();
+        }
+
+        @Test
         void wake_shouldDeliverABatchOverTheLimit_whenTheEventLoopIsNotBehind() {
             final OutboundHandoff limited = new OutboundHandoff(1);
             final EmbeddedChannel channel = onExecutor();
@@ -625,7 +668,7 @@ class OutboundQueueTest {
 
             for (int value = 2; value <= 3; value++) {
                 handoff.open();
-                handoff.add(executor, failing, lost.retain(), false);
+                handoff.add(executor, new OutboundBatch.Receiver[] {failing}, lost.retain(), false);
                 OutboundQueue.of(other).send(frame(value), handoff);
                 handoff.wake();
                 executor.runAll();

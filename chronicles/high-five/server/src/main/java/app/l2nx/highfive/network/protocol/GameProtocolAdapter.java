@@ -40,6 +40,9 @@ public interface GameProtocolAdapter {
     /** Whether every client of this protocol gets the same frames for the event. */
     boolean sharesFrames(ViewEvent event);
 
+    /** Whether every client of this protocol gets the same frame of the packet, which {@code serializeLegacy} then shares. */
+    boolean sharesLegacy(LegacyPacket packet);
+
     ByteBuf serializeLegacy(LegacyPacket packet, GameClient viewer, ByteBufAllocator alloc);
 
     List<OpcodeTable.Route> inboundRoutes();

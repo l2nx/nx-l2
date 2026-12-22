@@ -102,6 +102,11 @@ public final class P557Adapter implements GameProtocolAdapter {
 
     /** Legacy packets write High Five bytes, which this client would misread: none is ever sent. */
     @Override
+    public boolean sharesLegacy(LegacyPacket packet) {
+        return true;
+    }
+
+    @Override
     public ByteBuf serializeLegacy(LegacyPacket packet, GameClient viewer, ByteBufAllocator alloc) {
         viewer.connection().metrics().unsupportedOutbound(ID, packet.getClass());
         return null;

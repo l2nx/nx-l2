@@ -7,7 +7,11 @@ package app.l2nx.highfive.entity;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.LegacyPacket;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 
 public final class WorldTestObjects {
     private WorldTestObjects() {}
@@ -21,7 +25,26 @@ public final class WorldTestObjects {
         when(player.controller()).thenReturn(player);
         final ClientView view = new ClientView(player);
         when(player.clientView()).thenReturn(view);
+        final ClientPort port = new PacketPort(player);
+        when(player.getPort()).thenReturn(port);
         return player;
+    }
+
+    /** Brings a broadcast packet to {@link Player#sendPacket}, where the tests look for it. */
+    private record PacketPort(Player player) implements ClientPort {
+        @Override
+        public void emit(ViewEvent event) {}
+
+        @Override
+        public void emitAndClose(ViewEvent event) {}
+
+        @Override
+        public void legacy(LegacyPacket packet) {
+            player.sendPacket((ServerPacket) packet);
+        }
+
+        @Override
+        public void legacyAndClose(LegacyPacket packet) {}
     }
 
     public static void show(Player viewer, WorldObject object) {

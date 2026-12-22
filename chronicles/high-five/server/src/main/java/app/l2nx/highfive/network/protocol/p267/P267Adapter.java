@@ -93,6 +93,11 @@ public final class P267Adapter implements GameProtocolAdapter {
     }
 
     @Override
+    public boolean sharesLegacy(LegacyPacket packet) {
+        return ((ServerPacket) packet).shared();
+    }
+
+    @Override
     public ByteBuf serializeLegacy(LegacyPacket packet, GameClient viewer, ByteBufAllocator alloc) {
         return ((ServerPacket) packet).serialize(viewer, alloc);
     }

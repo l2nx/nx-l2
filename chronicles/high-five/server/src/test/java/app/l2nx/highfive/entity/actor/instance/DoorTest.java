@@ -11,6 +11,7 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -74,6 +75,12 @@ class DoorTest {
                     })
                     .when(door)
                     .forEachViewer(any());
+            doAnswer(call -> {
+                        List.of(toGameMaster, toPlayer).forEach(call.<Consumer<ClientPort>>getArgument(0));
+                        return null;
+                    })
+                    .when(door)
+                    .forEachViewerPort(any());
         }
 
         @ParameterizedTest(name = "a target by its data {0}")

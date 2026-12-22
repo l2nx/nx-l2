@@ -1665,7 +1665,7 @@ public class Npc extends Creature {
 
     private void say(ChatType type, NpcLine line) {
         final NpcSpoke speech = speech(type, line);
-        Audience.emit(speech, send -> forEachViewer(player -> send.accept(player.getPort())));
+        Audience.emit(speech, this::forEachViewerPort);
     }
 
     public void sayInRange(int range, ChatType type, NpcLine line) {

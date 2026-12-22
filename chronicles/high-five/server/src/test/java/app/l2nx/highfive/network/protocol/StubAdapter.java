@@ -97,6 +97,11 @@ public class StubAdapter implements GameProtocolAdapter {
     }
 
     @Override
+    public boolean sharesLegacy(LegacyPacket packet) {
+        return true;
+    }
+
+    @Override
     public ByteBuf serializeLegacy(LegacyPacket packet, GameClient viewer, ByteBufAllocator alloc) {
         return null;
     }
