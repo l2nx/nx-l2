@@ -54,7 +54,6 @@ import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -483,7 +482,7 @@ class CrashRunTest {
             await(
                     "what has to happen in " + round.name(),
                     () -> {
-                        assertNoneFailed(bots);
+                        bots.forEach(CrashBot::assertNotBroken);
                         return loop.submit(duties::left).get();
                     },
                     List::isEmpty);
@@ -516,6 +515,7 @@ class CrashRunTest {
                     .isZero();
         }
 
+        bots.forEach(CrashBot::assertNotBroken);
         final Instant killedAt = Instant.now();
         killGame(connection);
         final Map<Integer, Holder> stored = holders(connection);
@@ -758,6 +758,8 @@ class CrashRunTest {
         await(
                 asking.account() + " and " + asked.account() + " have exchanged",
                 () -> {
+                    asking.assertNotBroken();
+                    asked.assertNotBroken();
                     if (done.call()) {
                         return "";
                     }
@@ -776,11 +778,14 @@ class CrashRunTest {
     private static void awaitIdle(EventLoop loop, List<CrashBot> bots) throws Exception {
         await(
                 "the bots come to rest",
-                () -> loop.submit(() -> bots.stream()
-                                .filter(bot -> !bot.isIdle())
-                                .map(CrashBot::unfinished)
-                                .toList())
-                        .get(),
+                () -> {
+                    bots.forEach(CrashBot::assertNotBroken);
+                    return loop.submit(() -> bots.stream()
+                                    .filter(bot -> !bot.isIdle())
+                                    .map(CrashBot::unfinished)
+                                    .toList())
+                            .get();
+                },
                 List::isEmpty);
     }
 
@@ -853,16 +858,8 @@ class CrashRunTest {
         }
     }
 
-    /** Throws the error of a bot that ended by one: whoever waits for it would wait in vain. */
-    private static void assertNoneFailed(List<CrashBot> bots) {
-        bots.stream()
-                .map(CrashBot::stopped)
-                .filter(CompletableFuture::isCompletedExceptionally)
-                .forEach(CompletableFuture::join);
-    }
-
     private static List<CrashBot> playing(EventLoop loop, List<CrashBot> bots) throws Exception {
-        assertNoneFailed(bots);
+        bots.forEach(CrashBot::assertNotBroken);
         return loop.submit(() -> bots.stream().filter(bot -> !bot.hasLeft()).toList())
                 .get();
     }
@@ -1239,8 +1236,7 @@ class CrashRunTest {
     /** @param whenChoosingCharacter run while the server loads the character */
     private CrashBot returnWithBag(Connection connection, EventLoop loop, CrashBot left, Runnable whenChoosingCharacter)
             throws Exception {
-        // Throws when it ended by an error of its own.
-        left.stopped().get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        left.assertNotBroken();
         final CrashBot back = join(loop, left.account(), whenChoosingCharacter);
         assertSameBag(connection, left, back);
         return back;

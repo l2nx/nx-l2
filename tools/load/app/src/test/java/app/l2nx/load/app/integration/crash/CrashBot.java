@@ -21,6 +21,7 @@ import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -142,6 +143,7 @@ final class CrashBot extends StoreClient {
     private final Set<Integer> expected = new HashSet<>();
 
     private boolean exchangeArrived;
+    private volatile Throwable broken;
     private boolean exchangeSuccessful;
     // What is left of a visit to the warehouse keeper or the freight merchant.
     private final Deque<Runnable> errand = new ArrayDeque<>();
@@ -446,6 +448,22 @@ final class CrashBot extends StoreClient {
     /** Called on the event loop. */
     void stopPlaying() {
         playing = false;
+    }
+
+    /** A connection the server cuts is no error of the bot: it does so when a second client comes. */
+    @Override
+    public void failed(Throwable cause) {
+        if (!(cause instanceof IOException)) {
+            broken = cause;
+        }
+        super.failed(cause);
+    }
+
+    /** Whoever waits for a bot that is broken would wait in vain. */
+    void assertNotBroken() {
+        if (broken != null) {
+            throw new AssertionError(account() + " is broken", broken);
+        }
     }
 
     private void turnLater() {
