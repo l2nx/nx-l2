@@ -162,8 +162,8 @@ The client shows a command only to who may use it, but any member can send its p
   given up by who may declare it, the time of a siege is chosen by the leader of the clan that owns the castle, and nobody chooses it for a castle without an owner.
 - `ClanRightsArchitectureTest` refuses a packet that changes one of them and asks nothing. The packets where a player decides only for
   themselves, by answering an invitation, entering or leaving, are listed there.
-- `ClanRightsTest` and `PartyRoomRightsTest` (the matching rooms) send each such packet twice, without the right and with it: the first changes nothing, the second does. A new packet
-  gets a line there.
+- `ClanRightsTest` and `PartyRoomRightsTest` (the matching rooms) send each packet of such a right twice, without the right and with it: the first changes nothing, the second
+  does. A new packet gets a line there.
 
 ## 4. Known limit
 
