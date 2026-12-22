@@ -662,7 +662,8 @@ public abstract class Summon extends Playable {
             }
 
             // Summons can cast skills on NPCs inside peace zones.
-            if (isInsidePeaceZone(this, target) && !owner.getAccessLevel().allowPeaceAttack()) {
+            if ((isInsidePeaceZone(this, target) || owner.isInsidePeaceZone(owner, (WorldObject) target))
+                    && !owner.getAccessLevel().allowPeaceAttack()) {
                 sendPacket(SystemMessageId.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
                 return false;
             }
@@ -672,7 +673,7 @@ public abstract class Summon extends Playable {
                 return false;
             }
 
-            if (owner.isSiegeFriend(target)) {
+            if (Hostility.areSiegeAllies(owner, target)) {
                 if (TerritoryWarManager.getInstance().isTWInProgress()) {
                     sendPacket(SystemMessageId.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
                 } else {
@@ -947,7 +948,7 @@ public abstract class Summon extends Playable {
             return false;
         }
 
-        if (owner.isSiegeFriend(target)) {
+        if (Hostility.areSiegeAllies(owner, target)) {
             if (TerritoryWarManager.getInstance().isTWInProgress()) {
                 sendPacket(SystemMessageId.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
             } else {

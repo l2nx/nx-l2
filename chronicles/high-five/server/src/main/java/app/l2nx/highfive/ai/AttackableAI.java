@@ -295,14 +295,7 @@ public class AttackableAI extends CreatureAI {
                 return false;
             }
 
-            if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                    && FactionSystemConfig.FACTION_GUARDS_ENABLED
-                    && ((player.isGood()
-                                    && actor.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME))
-                            || (player.isEvil()
-                                    && actor.asNpc()
-                                            .getTemplate()
-                                            .isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)))) {
+            if (Hostility.isOfOtherFaction(me, player)) {
                 return true;
             }
 

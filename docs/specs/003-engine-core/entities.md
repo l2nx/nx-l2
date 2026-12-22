@@ -59,8 +59,8 @@ flowchart LR
     systems, and no game rule asks whether there is a session.
   - `looks` holds the form shown: the model of an NPC template or the figure of a character (race, class, hair, items). A fake
     player and a decoy are NPCs with the figure of a character. A mapper chooses the packet by the form, never by the kind.
-- **Hostility.** One rules class, `Hostility` in `world.combat`, answers four questions: `attacksOnClick(attacker, target)`, `mayAttack(target)`,
-  `aggressiveTo(npc, target)` and `takesDamage(npc)`. The relation belongs to a pair, so it is never state of one entity, and the shared state of
+- **Hostility.** One rules class, `Hostility` in `world.combat`, answers `attacksOnClick(attacker, target)`, `mayAttack(target)`,
+  `aggressiveTo(npc, target)`, `takesDamage(target)` and `areSiegeAllies(player, target)`. The relation belongs to a pair, so it is never state of one entity, and the shared state of
   an entity can be serialized once for all viewers.
   - The rules of a question stand in their order of precedence, and the first one that applies answers. `HostilityTest` is that order as a table.
   - The side an NPC takes is data, its `Disposition` (peaceful, dummy, monster, guard, escort, friendly, defender, siege feature). A script changes the
@@ -68,6 +68,19 @@ flowchart LR
   - Whether an NPC takes damage follows from its disposition and not from its class ([#353](https://github.com/l2nx/nx-l2/issues/353)): a peaceful NPC
     loses no HP by any way, a hit, an area, a reflection or a damage over time.
   - Range, sight and stealth are what an AI perceives, not hostility: the AI asks for them itself.
+  - **Kept:** the class was first a port of about 30 overrides. A test asked the old and the new rules the same 895,920 questions (831,600 between players, the rest
+    about NPCs, doors and siege objects) and found no difference; it was deleted together with the overrides.
+  - **Changed on purpose, each in its own commit.** These are decisions and not facts about the retail server:
+    - a peace zone protects from both sides: it is enough that the attacker, its master or the target is in one;
+    - a summon is judged by its master, as attacker and as target;
+    - a command channel is spared like a party, but opponents of an olympiad match or an event fight even if they share one;
+    - allies in a siege are read from the registration of the siege, in a territory war from the territory, never from the siege state stored in the
+      player: a fort siege overwrites that state, and joining or leaving a clan does not update it. A click, a forced attack, a skill, an area skill
+      and a cubic get the same answer, and it holds both ways when only one of the two is in the siege zone. In the siege of a fort or a clan hall only area
+      skills and cubics spare the own side;
+    - no harmful skill, trap or area reaches the opponent before the olympiad match starts;
+    - a hit that takes no HP has no consequence: no absorption, no reflection, no hate, no triggered skill;
+    - a guard looks for the summon it attacks, not for its hidden master.
   - `Hostility` still asks the class of siege objects, traps and beasts. These cases become dispositions or checks of their slice with steps 4 and 9. The
     template flag `attackable`, which nothing reads, gets its meaning with the roles of step 4.
 - **NPC roles.** What an NPC offers in a talk is a stateless handler chosen by the template's `type`, registered as a bean.
