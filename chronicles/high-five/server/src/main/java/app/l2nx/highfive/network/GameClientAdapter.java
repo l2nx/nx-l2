@@ -29,8 +29,13 @@ public final class GameClientAdapter implements ClientPort {
 
     @Override
     public void emit(ViewEvent event) {
+        final List<ByteBuf> frames = serialize(event);
+        if (frames.isEmpty()) {
+            return;
+        }
+        connection.metrics().viewEventSent(event.getClass(), 1);
         final OutboundHandoff handoff = handoff();
-        for (ByteBuf frame : serialize(event)) {
+        for (ByteBuf frame : frames) {
             connection.outbound().send(frame, handoff);
         }
     }
@@ -42,6 +47,10 @@ public final class GameClientAdapter implements ClientPort {
             emit(broadcast.event());
             return;
         }
+        if (frames.isEmpty()) {
+            return;
+        }
+        connection.metrics().viewEventSent(broadcast.event().getClass(), 1);
         final OutboundHandoff handoff = handoff();
         // By index: an iterator per receiver would be garbage.
         for (int i = 0; i < frames.size(); i++) {
@@ -70,6 +79,7 @@ public final class GameClientAdapter implements ClientPort {
             connection.outbound().closeBehind(handoff());
             return;
         }
+        connection.metrics().viewEventSent(event.getClass(), 1);
         frames.subList(0, frames.size() - 1)
                 .forEach(frame -> connection.outbound().send(frame, handoff()));
         connection.outbound().sendAndClose(frames.getLast(), handoff());
@@ -104,7 +114,14 @@ public final class GameClientAdapter implements ClientPort {
 
     private List<ByteBuf> serialize(ViewEvent event) {
         final GameProtocolAdapter adapter = connection.adapter();
-        return adapter == null ? List.of() : adapter.serialize(event, connection.client(), connection.alloc());
+        if (adapter == null) {
+            return List.of();
+        }
+        final List<ByteBuf> frames = adapter.serialize(event, connection.client(), connection.alloc());
+        if (!frames.isEmpty()) {
+            connection.metrics().viewEventWritten(event.getClass());
+        }
+        return frames;
     }
 
     private ByteBuf serializeLegacy(LegacyPacket packet) {

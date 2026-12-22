@@ -318,7 +318,7 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"configuredLevel":"DEBU
 ```
 
 Метрики — стандартные для Spring Boot (JVM, процесс, система, события лога, `hikaricp.*`, `tomcat.*`, `executor.*` для
-пулов потоков) с тегом `application`, плюс `l2nx.network.*` (соединения, байты, отброшенное, закрытия по причинам, `l2nx.network.outbound.handoffs` — исходящие drain, переданные event loop, по циклам; `l2nx.network.outbound.flushes` — отправки в socket),
+пулов потоков) с тегом `application`, плюс `l2nx.network.*` (соединения, байты, отброшенное, закрытия по причинам, `l2nx.network.outbound.handoffs` — исходящие drain, переданные event loop, по циклам; `l2nx.network.outbound.flushes` — отправки в socket; `l2nx.network.view.events` и `l2nx.network.view.deliveries` — что игра показывает клиентам, по видам: сколько раз это записано и скольким клиентам ушло),
 `grpc.server.*` / `grpc.client.*` для GS-link, `l2nx.players.online`, `l2nx.session.queue.depth` (число элементов во
 входной очереди клиента после каждого присланного им пакета, одна histogram по всем клиентам для p99 и максимума) и, на игровом сервере, метрики циклов `l2nx.engine.*` (время pass и фаз, pass сверх
 бюджета, `l2nx.engine.pass.running` (сколько секунд уже идёт текущий pass, 0 между pass, так что зависший pass виден до его конца), глубина inbox, таймеры, сбои, вызовы с потока, который не владеет циклом) и `l2nx.legacy.packet`
