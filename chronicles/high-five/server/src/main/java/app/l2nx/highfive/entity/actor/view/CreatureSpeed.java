@@ -8,30 +8,30 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.world.view.SpeedView;
 
-public record CreatureSpeed(Creature creature) implements SpeedView {
+/** @param movementMultiplier calculated from the stats, so asked once for all speeds */
+public record CreatureSpeed(Creature creature, double movementMultiplier) implements SpeedView {
+    public CreatureSpeed(Creature creature) {
+        this(creature, creature.getMovementSpeedMultiplier());
+    }
+
     @Override
     public double run() {
-        return creature.getRunSpeed() / creature.getMovementSpeedMultiplier();
+        return creature.getRunSpeed() / movementMultiplier;
     }
 
     @Override
     public double walk() {
-        return creature.getWalkSpeed() / creature.getMovementSpeedMultiplier();
+        return creature.getWalkSpeed() / movementMultiplier;
     }
 
     @Override
     public double swimRun() {
-        return creature.getSwimRunSpeed() / creature.getMovementSpeedMultiplier();
+        return creature.getSwimRunSpeed() / movementMultiplier;
     }
 
     @Override
     public double swimWalk() {
-        return creature.getSwimWalkSpeed() / creature.getMovementSpeedMultiplier();
-    }
-
-    @Override
-    public double movementMultiplier() {
-        return creature.getMovementSpeedMultiplier();
+        return creature.getSwimWalkSpeed() / movementMultiplier;
     }
 
     @Override

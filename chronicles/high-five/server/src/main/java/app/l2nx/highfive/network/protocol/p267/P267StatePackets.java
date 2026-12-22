@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267;
 
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
 import app.l2nx.highfive.duel.Duels;
@@ -19,14 +20,10 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelUpdateUserInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.AppearanceSender;
@@ -34,6 +31,7 @@ import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.StateSender;
+import app.l2nx.highfive.replication.view.HealthShown;
 import java.util.Collection;
 import java.util.Set;
 import org.springframework.stereotype.Component;
@@ -84,16 +82,9 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
             case Door door -> door.showToViewers();
             case Decoy decoy -> new CharInfo(decoy, false).sendToPorts(decoy::forEachViewerPort);
             case Summon summon -> summon.broadcastNpcInfo(Summon.UPDATED);
-            case Npc npc -> npc.forEachViewer(viewer -> viewer.sendPacket(info(npc, viewer)));
+            case Npc npc -> npc.broadcastInfo();
             default -> {}
         }
-    }
-
-    private static ServerPacket info(Npc npc, Player viewer) {
-        if (npc.isFakePlayer()) {
-            return new FakePlayerInfo(npc);
-        }
-        return npc.getRunSpeed() == 0 ? new ServerObjectInfo(npc, viewer) : new AbstractNpcInfo.NpcInfo(npc, viewer);
     }
 
     private static void sendAppearance(Player player) {
@@ -130,10 +121,18 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
             return;
         }
 
-        final StatusUpdate su = new StatusUpdate(creature);
-        su.addAttribute(StatusUpdate.MAX_HP, creature.getMaxHp());
-        su.addAttribute(StatusUpdate.CUR_HP, (int) creature.getCurrentHp());
-        su.sendTo(creature.getStatus()::forEachStatusListener);
+        final HealthShown health = HealthShown.builder()
+                .handle(creature.getObjectId())
+                .hp((int) creature.getCurrentHp())
+                .maxHp(creature.getMaxHp())
+                .build();
+        Audience.emit(
+                health,
+                send -> creature.getStatus().forEachStatusListener(selecting -> {
+                    if (selecting instanceof Player player) {
+                        send.accept(player.getPort());
+                    }
+                }));
     }
 
     // The party gets HP, MP and level only; the status listeners get no HP or MP from here.

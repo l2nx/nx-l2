@@ -61,7 +61,6 @@ class NpcServiceArchitectureTest {
     /** They only show something, or what answers them belongs to no NPC. */
     private static final Set<String> NO_SERVICES = Set.of(
             "AbstractMessagePacket",
-            "AbstractNpcInfo",
             "ActionFailed",
             "AgitDecoInfo",
             "ExChangeNpcState",
@@ -75,16 +74,13 @@ class NpcServiceArchitectureTest {
             "InventoryUpdate",
             "MagicSkillLaunched",
             "MagicSkillUse",
-            "NpcInfo",
             "RecipeShopMsg",
-            "ServerObjectInfo",
             "ServerPacket",
             "SetupGauge",
             "SocialAction",
             "StatusUpdate",
             "StopMove",
-            "SystemMessage",
-            "TrapInfo");
+            "SystemMessage");
 
     @ArchTest
     static void everyPacketAnNpcSends_shouldBeListed(JavaClasses classes) {

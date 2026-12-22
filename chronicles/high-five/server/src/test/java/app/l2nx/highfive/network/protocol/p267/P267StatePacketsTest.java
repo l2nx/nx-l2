@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -15,16 +16,21 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
 import app.l2nx.highfive.entity.Crowd;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.replication.view.HealthShown;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,6 +111,31 @@ class P267StatePacketsTest {
 
             verify(crowded ? whole : all).legacy(any(StatusUpdate.class));
             verify(crowded ? all : whole, never()).legacy(any());
+        }
+    }
+
+    @Nested
+    class TargetHealth {
+        @ParameterizedTest(name = "HP bar moved {0}")
+        @ValueSource(booleans = {true, false})
+        void send_shouldTellThoseWhoHaveTheCreatureAsTarget_whenTheHpBarMoved(boolean moved) {
+            final Creature monster = mock(Creature.class);
+            final CreatureStatus status = new CreatureStatus(monster);
+            final Player selecting = mock(Player.class);
+            final RecordingPort port = new RecordingPort();
+            when(selecting.getPort()).thenReturn(port);
+            when(monster.getStatus()).thenReturn(status);
+            when(monster.getObjectId()).thenReturn(7);
+            when(monster.getCurrentHp()).thenReturn(150.7);
+            when(monster.getMaxHp()).thenReturn(300);
+            when(monster.needHpUpdate()).thenReturn(moved);
+
+            WorldLoopExtension.runInPass(() -> {
+                status.addStatusListener(selecting);
+                packets.send(monster, Set.of(StateChange.STATUS));
+            });
+
+            assertThat(port.events()).isEqualTo(moved ? List.of(new HealthShown(7, 150, 300)) : List.of());
         }
     }
 
