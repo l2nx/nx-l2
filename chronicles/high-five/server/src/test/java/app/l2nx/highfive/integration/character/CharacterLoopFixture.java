@@ -270,8 +270,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
         maxAdena = PlayerConfig.MAX_ADENA;
         PlayerConfig.MAX_ADENA = 1_000_000;
         WorldLoopExtension.runInPass(World::init);
-        WorldLoopExtension.installWriteBehind(
-                new AggregateWriter(jdbcTemplate, transactions, executor::add, new SimpleMeterRegistry()));
+        startWriteBehind();
         loader = new CharacterLoader(
                 StoredCharacterRepositories.of(jdbc, jdbcTemplate, registry, quests, reentries, macros),
                 parts(),
@@ -295,6 +294,11 @@ abstract class CharacterLoopFixture extends RepositoryTest {
             PlayerConfig.MAX_SUBCLASS_LEVEL = maxSubclassLevel;
             PlayerConfig.MAX_ADENA = maxAdena;
         }
+    }
+
+    void startWriteBehind() {
+        WorldLoopExtension.installWriteBehind(
+                new AggregateWriter(jdbcTemplate, transactions, executor::add, new SimpleMeterRegistry()));
     }
 
     UUID storedCharacter() {
