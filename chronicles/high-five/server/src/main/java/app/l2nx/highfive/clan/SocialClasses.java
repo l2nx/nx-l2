@@ -63,6 +63,10 @@ public final class SocialClasses {
     }
 
     private static Role roleOf(ClanMember member) {
+        // The leader may have been in a subunit before and stays in it.
+        if (member.getClan().getLeaderId() == member.getObjectId()) {
+            return Role.LEADS_THE_CLAN;
+        }
         return switch (member.getPledgeType()) {
             case Clan.SUBUNIT_ACADEMY -> Role.IN_THE_ACADEMY;
             case Clan.SUBUNIT_ROYAL1, Clan.SUBUNIT_ROYAL2 -> Role.IN_A_ROYAL_GUARD;
@@ -73,11 +77,7 @@ public final class SocialClasses {
     }
 
     private static Role roleInTheMainUnit(ClanMember member) {
-        final Clan clan = member.getClan();
-        if (clan.getLeaderId() == member.getObjectId()) {
-            return Role.LEADS_THE_CLAN;
-        }
-        return switch (clan.getLeaderSubPledge(member.getObjectId())) {
+        return switch (member.getClan().getLeaderSubPledge(member.getObjectId())) {
             case Clan.SUBUNIT_ROYAL1, Clan.SUBUNIT_ROYAL2 -> Role.LEADS_A_ROYAL_GUARD;
             case Clan.SUBUNIT_KNIGHT1, Clan.SUBUNIT_KNIGHT2, Clan.SUBUNIT_KNIGHT3, Clan.SUBUNIT_KNIGHT4 ->
                 Role.LEADS_A_KNIGHT_ORDER;

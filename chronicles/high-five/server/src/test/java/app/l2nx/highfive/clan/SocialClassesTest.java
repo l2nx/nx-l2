@@ -14,6 +14,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -97,5 +98,10 @@ class SocialClassesTest {
     @CsvSource({"100, 5, 8", "200, 5, 8", "1001, 4, 7", "1002, 4, 7", "2001, 4, 7", "2002, 4, 7"})
     void of_shouldKnowEverySubunit(int subunit, int inIt, int leadsIt) {
         assertThat(List.of(in(9, subunit, 0, false), in(9, 0, subunit, false))).containsExactly(inIt, leadsIt);
+    }
+
+    @Test
+    void of_shouldBeThatOfTheLeader_whateverSubunitTheyAreIn() {
+        assertThat(in(8, Clan.SUBUNIT_ROYAL1, 0, true)).isEqualTo(8);
     }
 }
