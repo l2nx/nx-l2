@@ -43,8 +43,8 @@ What players, NPCs and the server say, who hears it, and how a GM listens in. Sl
   `LineSnooped` (whose window, the line).
 - **D8. Who listens to whom is state of the slice** (`Snooping`), not of the player; leaving the world ends it both
   ways.
-- The forwarded line goes to the GM's port directly, so two GMs who snoop each other do not loop. The GM gets the line
-  in the chat as well as in the snooping window.
+- The forwarded line goes to the GM's port directly, so two GMs who snoop each other do not loop. It is shown in the
+  snooping window alone: a GM who also hears the player has the line in the chat once.
 
 ## 3. What players notice
 

@@ -5,7 +5,6 @@
 package app.l2nx.highfive.chat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.chat.view.LineSnooped;
 import app.l2nx.highfive.entity.actor.Player;
@@ -61,9 +60,7 @@ public class Snooping {
                 .build();
         // To the port, not through ChatService: two GMs snooping each other must not loop.
         for (Player snooper : listeners) {
-            final ClientPort port = snooper.getPort();
-            port.emit(message);
-            port.emit(line);
+            snooper.getPort().emit(line);
         }
     }
 }

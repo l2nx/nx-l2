@@ -43,13 +43,13 @@ class SnoopingTest {
     }
 
     @Test
-    void forward_shouldShowTheLineInTheChatAndInTheWindowOfTheSnoopedPlayer() {
+    void forward_shouldShowTheLineInTheWindowOfTheSnoopedPlayerOnly() {
         WorldLoopExtension.runInPass(() -> {
             snooping.start(gm, snooped);
             snooping.forward(snooped, LINE);
         });
 
-        verify(port).emit(LINE);
+        verify(port, never()).emit(LINE);
         verify(port)
                 .emit(LineSnooped.builder()
                         .snoopedHandle(7)
@@ -83,7 +83,7 @@ class SnoopingTest {
         });
 
         verify(port, never()).emit(any());
-        verify(otherPort).emit(LINE);
+        verify(otherPort).emit(any(LineSnooped.class));
     }
 
     @ParameterizedTest(name = "the snooper left: {0}")
