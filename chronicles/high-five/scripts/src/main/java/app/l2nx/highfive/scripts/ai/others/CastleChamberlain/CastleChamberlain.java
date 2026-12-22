@@ -64,6 +64,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedSetting;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.FormatUtil;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -1046,7 +1047,7 @@ public class CastleChamberlain extends Script {
                             ? "manor.html"
                             : "chamberlain-21.html";
                 } else {
-                    player.sendMessage("Manor system is deactivated.");
+                    player.tell(ScriptText.MANOR_DISABLED);
                 }
                 break;
             }

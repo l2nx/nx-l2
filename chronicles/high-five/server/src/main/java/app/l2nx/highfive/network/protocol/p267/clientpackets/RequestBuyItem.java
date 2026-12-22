@@ -40,6 +40,7 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -88,7 +89,7 @@ public class RequestBuyItem extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are buying too fast.");
+            player.tell(ServerText.BUYING_TOO_FAST);
             return;
         }
 
@@ -172,7 +173,7 @@ public class RequestBuyItem extends ClientPacket {
             }
 
             if ((price == 0) && !player.isGM() && GeneralConfig.ONLY_GM_ITEMS_FREE) {
-                player.sendMessage("Ohh Cheat does not work? You have a problem now!");
+                player.tell(ServerText.CHEAT_DOES_NOT_WORK);
                 PunishmentManager.handleIllegalPlayerAction(
                         player,
                         "Warning!! Character " + player.getName() + " of account " + player.getAccountName()

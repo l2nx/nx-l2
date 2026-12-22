@@ -249,16 +249,6 @@ public class SiegeZone extends ZoneType {
         }
     }
 
-    public void announceToPlayers(String message) {
-        WorldPartition.assertOwner();
-        try (Snapshot<Player> players = ScratchBuffers.empty()) {
-            collectPlayersInside(players);
-            for (Player player : players) {
-                player.sendMessage(message);
-            }
-        }
-    }
-
     public int getSiegeObjectId() {
         WorldPartition.assertOwner();
         return siegeableId;

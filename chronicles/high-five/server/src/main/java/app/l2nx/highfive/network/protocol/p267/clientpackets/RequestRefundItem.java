@@ -40,6 +40,7 @@ import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import java.util.ArrayList;
@@ -76,7 +77,7 @@ public class RequestRefundItem extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are using refund too fast.");
+            player.tell(ServerText.REFUNDING_TOO_FAST);
             return;
         }
 

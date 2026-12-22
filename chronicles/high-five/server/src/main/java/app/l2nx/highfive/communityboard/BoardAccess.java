@@ -30,6 +30,8 @@ import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /** When a player may use the community board, by the settings of the server. */
@@ -49,9 +51,9 @@ public final class BoardAccess {
             return false;
         }
 
-        final String refusal = refusal(player, true);
+        final TextKey refusal = refusal(player, true);
         if (refusal != null) {
-            player.sendMessage(refusal);
+            player.tell(refusal);
         }
         return refusal == null;
     }
@@ -60,17 +62,17 @@ public final class BoardAccess {
      * @param service whether the board sells or does something, not only shows a page
      * @return what to tell the player who may not; {@code null} for one who may
      */
-    public static String refusal(Player player, boolean service) {
+    public static TextKey refusal(Player player, boolean service) {
         if (service && CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED && isBusy(player)) {
-            return "You can't use the Community Board right now.";
+            return ServerText.BOARD_NOT_NOW;
         }
 
         if (CommunityBoardConfig.COMMUNITYBOARD_KARMA_DISABLED && (player.getKarma() > 0)) {
-            return "Players with Karma cannot use the Community Board.";
+            return ServerText.BOARD_NOT_WITH_KARMA;
         }
 
         return CommunityBoardConfig.COMMUNITYBOARD_PEACE_ONLY && !player.isInsideZone(ZoneId.PEACE)
-                ? "Community Board cannot be used out of peace zone."
+                ? ServerText.BOARD_ONLY_IN_PEACE_ZONE
                 : null;
     }
 

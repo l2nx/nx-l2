@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
@@ -85,7 +86,7 @@ public class RequestPledgeSetAcademyMaster extends ClientPacket {
                     || (apprenticeMember.getApprentice() != 0)
                     || (sponsorMember.getSponsor() != 0)) {
                 // TODO retail message
-                player.sendMessage("Remove previous connections first.");
+                player.tell(ServerText.REMOVE_CONNECTIONS_FIRST);
                 return;
             }
 

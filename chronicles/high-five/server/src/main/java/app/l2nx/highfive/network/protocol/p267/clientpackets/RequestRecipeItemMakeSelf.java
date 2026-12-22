@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.RecipeManager;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.trade.PrivateStores;
 
 public class RequestRecipeItemMakeSelf extends ClientPacket {
@@ -46,7 +47,7 @@ public class RequestRecipeItemMakeSelf extends ClientPacket {
         }
 
         if (PrivateStores.isOpen(player)) {
-            player.sendMessage("You cannot create items while trading.");
+            player.tell(ServerText.CANNOT_CRAFT_WHILE_TRADING);
             return;
         }
 

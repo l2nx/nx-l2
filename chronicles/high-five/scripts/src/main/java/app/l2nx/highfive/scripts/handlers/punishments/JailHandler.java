@@ -43,9 +43,11 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
-import org.apache.commons.lang3.time.DurationFormatUtils;
 
 /**
  * This class handles jail punishment.
@@ -74,14 +76,9 @@ public class JailHandler implements IPunishmentHandler {
             if (task != null) {
                 long timeRemaining = task.getExpirationTime() - ClockBridge.wallMillis();
                 if (timeRemaining > 0) {
-                    // Round up to nearest second to avoid showing 1 second less.
-                    timeRemaining = ((timeRemaining + 999) / 1000) * 1000;
-
-                    String message = "Jail time remaining: "
-                            + DurationFormatUtils.formatDurationWords(timeRemaining, true, true) + ".";
-                    player.sendMessage(message);
+                    player.tell(durationOf(ScriptText.JAIL_TIME_LEFT, timeRemaining));
                 } else {
-                    player.sendMessage("You are jailed forever.");
+                    player.tell(ScriptText.JAILED_FOREVER);
                 }
             }
         } else if (!player.isJailed() && player.isInsideZone(ZoneId.JAIL) && !player.isGM()) {
@@ -130,14 +127,9 @@ public class JailHandler implements IPunishmentHandler {
         if (task != null) {
             long jailDuration = task.getExpirationTime() - ClockBridge.wallMillis();
             if (jailDuration > 0) {
-                // Round up to nearest second to avoid showing 1 second less.
-                jailDuration = ((jailDuration + 999) / 1000) * 1000;
-
-                String message = "You've been jailed for "
-                        + DurationFormatUtils.formatDurationWords(jailDuration, true, true) + "!";
-                player.sendMessage(message);
+                player.tell(durationOf(ScriptText.JAILED_FOR, jailDuration));
             } else {
-                player.sendMessage("You've been jailed forever.");
+                player.tell(ScriptText.SENT_TO_JAIL_FOREVER);
             }
         }
     }
@@ -170,5 +162,15 @@ public class JailHandler implements IPunishmentHandler {
     @Override
     public PunishmentType getType() {
         return PunishmentType.JAIL;
+    }
+
+    private static ServerTextShown durationOf(ScriptText text, long millis) {
+        // Rounded up, so that the first second is not missing.
+        final Duration duration = Duration.ofSeconds((millis + 999) / 1_000);
+        return ServerTextShown.builder(text)
+                .number(duration.toHours())
+                .number(duration.toMinutesPart())
+                .number(duration.toSecondsPart())
+                .build();
     }
 }

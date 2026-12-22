@@ -9,6 +9,7 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
@@ -27,11 +28,11 @@ class DismissPartyMemberHandler implements ContextCommandHandler<Player, Dismiss
             return;
         }
         if (UndergroundColiseum.isFighting(leader)) {
-            leader.sendMessage("You can't dismiss party member when you are in Underground Coliseum.");
+            leader.tell(ServerText.CANNOT_DISMISS_IN_COLISEUM);
             return;
         }
         if (party.isInDimensionalRift() && !party.getDimensionalRift().isRevivedAtWaitingRoom(leader)) {
-            leader.sendMessage("You can't dismiss party member when you are in Dimensional Rift.");
+            leader.tell(ServerText.CANNOT_DISMISS_IN_RIFT);
             return;
         }
         party.removePartyMember(command.name(), PartyMessageType.EXPELLED);

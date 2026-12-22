@@ -23,6 +23,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.L2FriendSay;
 import app.l2nx.highfive.util.PacketLimit;
 import org.slf4j.Logger;
@@ -58,7 +59,7 @@ public class RequestSendFriendMsg extends ClientPacket {
         }
 
         if (!player.isGM() && !getClient().getFloodProtectors().admits(PacketLimit.GROUP_CHAT)) {
-            player.sendMessage("You are talking too fast.");
+            player.tell(ServerText.TALKING_TOO_FAST);
             return;
         }
 

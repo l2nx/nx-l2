@@ -36,6 +36,7 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
@@ -104,12 +105,12 @@ public class DlgAnswer extends ClientPacket {
                 }
 
                 if (OfflinePlayConfig.OFFLINE_PLAY_PREMIUM && !player.hasPremiumStatus()) {
-                    player.sendMessage("This command is only available to premium players.");
+                    player.tell(ServerText.PREMIUM_ONLY_COMMAND);
                     return;
                 }
 
                 if (!player.isAutoPlaying()) {
-                    player.sendMessage("You need to enable auto play before exiting.");
+                    player.tell(ServerText.AUTO_PLAY_NEEDED_TO_EXIT);
                     return;
                 }
 
@@ -119,7 +120,7 @@ public class DlgAnswer extends ClientPacket {
                 }
 
                 if (player.isRegisteredOnEvent()) {
-                    player.sendMessage("Cannot use this command while registered on an event.");
+                    player.tell(ServerText.CANNOT_USE_COMMAND_IN_EVENT);
                     return;
                 }
 

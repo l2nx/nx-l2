@@ -4,20 +4,34 @@
  */
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
+import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import app.l2nx.protocol.game.p557.wire.SExShowScreenMessage;
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class ChatMappers implements P557Table {
+    private final ServerTexts texts;
+
     @Override
     public List<ViewMapping<?>> rows() {
-        return List.of(shared(ScreenLineShown.class, ChatMappers::screenLine));
+        return List.of(
+                shared(ScreenLineShown.class, ChatMappers::screenLine),
+                perViewer(
+                                ScreenTextShown.class,
+                                (event, viewer) -> screenLine(
+                                        event.line(texts.text(event.key(), event.params(), viewer.language()))))
+                        .sharedByLanguage());
     }
 
     private static SExShowScreenMessage screenLine(ScreenLineShown event) {

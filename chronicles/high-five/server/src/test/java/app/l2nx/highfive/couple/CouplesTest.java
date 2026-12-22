@@ -5,7 +5,7 @@
 package app.l2nx.highfive.couple;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -18,6 +18,8 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.List;
@@ -87,7 +89,7 @@ class CouplesTest {
             });
 
             verifyNoInteractions(manager);
-            verify(first).sendMessage(anyString());
+            verify(first).tell(ServerText.ENGAGEMENT_DENIED);
         }
 
         @Test
@@ -150,7 +152,7 @@ class CouplesTest {
                 assertThat(Couples.isMarried(second)).isTrue();
             });
 
-            verify(first).sendMessage(anyString());
+            verify(first).tell(ServerText.PARTNER_LOGGED_IN);
         }
 
         @Test
@@ -163,7 +165,7 @@ class CouplesTest {
                 assertThat(Couples.isInCouple(single)).isFalse();
             });
 
-            verify(first, never()).sendMessage(anyString());
+            verify(first, never()).tell(any(TextKey.class));
         }
     }
 }

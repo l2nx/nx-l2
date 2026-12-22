@@ -40,6 +40,8 @@ import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -263,7 +265,7 @@ class MultiSellChooseTest {
             }
 
             assertThat(held(TOKEN_ID)).isEqualTo(5);
-            verify(player).sendMessage("You can't use the Community Board right now.");
+            verify(player).tell((TextKey) ServerText.BOARD_NOT_NOW);
         }
 
         @Test

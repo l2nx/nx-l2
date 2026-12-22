@@ -31,8 +31,10 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
@@ -162,7 +164,7 @@ public class BlockList {
         }
 
         if (listOwner.getBlockList().blockList.contains(targetId)) {
-            listOwner.sendMessage("Already in ignore list.");
+            listOwner.tell(ServerText.ALREADY_IN_BLOCK_LIST);
             return;
         }
 
@@ -227,7 +229,10 @@ public class BlockList {
         int i = 1;
         listOwner.tell(MessageKey.IGNORE_LIST);
         for (int playerId : listOwner.getBlockList().blockList.toIntArray()) {
-            listOwner.sendMessage((i++) + ". " + CharInfoTable.getInstance().getNameById(playerId));
+            listOwner.tell(ServerTextShown.builder(ServerText.BLOCK_LIST_ENTRY)
+                    .number(i++)
+                    .text(CharInfoTable.getInstance().getNameById(playerId))
+                    .build());
         }
 
         listOwner.tell(MessageKey.EMPTY_3);

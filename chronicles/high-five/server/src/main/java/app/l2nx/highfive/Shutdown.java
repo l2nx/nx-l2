@@ -39,6 +39,7 @@ import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.PrecautionaryRestartManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.Disconnection;
@@ -223,7 +224,7 @@ public class Shutdown {
 
     private static void tooLate(Player player) {
         if (player != null) {
-            player.sendMessage("Too late: the countdown has finished and the server is stopping.");
+            player.tell(ServerText.SHUTDOWN_TOO_LATE);
         }
     }
 

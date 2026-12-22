@@ -27,6 +27,7 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -51,7 +52,7 @@ public class RequestWithDrawPremiumItem extends ClientPacket {
         } else if (itemCount < 1) {
             return;
         } else if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are doing that too fast.");
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
             return;
         } else if (!NpcServices.admits(player, NpcService.PREMIUM_ITEMS)) {
             return;

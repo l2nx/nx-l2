@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.managers.RebirthManager;
+import app.l2nx.highfive.message.ServerText;
 
 /**
  * Handles rebirth-related bypass commands and delegates each action to the rebirth manager.<br>
@@ -75,7 +76,7 @@ public final class Rebirth implements IBypassHandler {
         } else if (command.startsWith("rebirth_previewSkill")) {
             final Integer skillId = parseSkillId(command);
             if (skillId == null) {
-                player.sendMessage("Invalid skill.");
+                player.tell(ServerText.INVALID_SKILL);
                 return true;
             }
 
@@ -84,7 +85,7 @@ public final class Rebirth implements IBypassHandler {
         } else if (command.startsWith("rebirth_confirmSkill")) {
             final Integer skillId = parseSkillId(command);
             if (skillId == null) {
-                player.sendMessage("Invalid skill.");
+                player.tell(ServerText.INVALID_SKILL);
                 return true;
             }
 
@@ -93,7 +94,7 @@ public final class Rebirth implements IBypassHandler {
         } else if (command.startsWith("rebirth_resetSkill")) {
             final Integer skillId = parseSkillId(command);
             if (skillId == null) {
-                player.sendMessage("Invalid skill.");
+                player.tell(ServerText.INVALID_SKILL);
                 return true;
             }
 

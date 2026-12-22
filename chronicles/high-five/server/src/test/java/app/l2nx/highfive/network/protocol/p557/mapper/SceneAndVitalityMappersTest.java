@@ -52,7 +52,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class SceneAndVitalityMappersTest {
     private static final List<ViewMapping<?>> ROWS = Stream.of(
-                    new ChatMappers(),
+                    new ChatMappers(null),
                     new HtmlMappers(),
                     new MessageMappers(new MessageShownMapper(null, null)),
                     new SevenSignsMappers(),

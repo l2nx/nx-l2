@@ -44,13 +44,14 @@ import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.time.DurationFormatUtils;
 
 /**
  * @author evill33t
@@ -90,19 +91,19 @@ public class Wedding implements IVoicedCommandHandler {
         final long coupleId = Couples.coupleOf(activeChar);
         long adenaAmount = 0;
         if (Couples.isMarried(activeChar)) {
-            activeChar.sendMessage("You are now divorced.");
+            activeChar.tell(ScriptText.DIVORCED);
             adenaAmount = (activeChar.getAdena() / 100) * WeddingConfig.WEDDING_DIVORCE_COSTS;
             ItemTransfers.take(ItemProcessType.FEE, activeChar, Inventory.ADENA_ID, adenaAmount, null);
         } else {
-            activeChar.sendMessage("You have broken up as a couple.");
+            activeChar.tell(ScriptText.ENGAGEMENT_BROKEN);
         }
 
         final Player partner = World.getPlayer(partnerId);
         if (partner != null) {
             if (Couples.isMarried(partner)) {
-                partner.sendMessage("Your spouse has decided to divorce you.");
+                partner.tell(ScriptText.SPOUSE_DIVORCED_YOU);
             } else {
-                partner.sendMessage("Your fiance has decided to break the engagement with you.");
+                partner.tell(ScriptText.FIANCE_BROKE_ENGAGEMENT);
             }
 
             ItemTransfers.give(ItemProcessType.REFUND, partner, Inventory.ADENA_ID, adenaAmount, null);
@@ -114,13 +115,13 @@ public class Wedding implements IVoicedCommandHandler {
 
     public boolean engage(Player activeChar) {
         if (activeChar.getTarget() == null) {
-            activeChar.sendMessage("You have no one targeted.");
+            activeChar.tell(ScriptText.ENGAGE_NO_TARGET);
             return false;
         } else if (!activeChar.getTarget().isPlayer()) {
-            activeChar.sendMessage("You can only ask another player to engage you.");
+            activeChar.tell(ScriptText.ENGAGE_ONLY_PLAYERS);
             return false;
         } else if (Couples.isInCouple(activeChar)) {
-            activeChar.sendMessage("You are already engaged.");
+            activeChar.tell(ScriptText.ALREADY_ENGAGED);
             if (WeddingConfig.WEDDING_PUNISH_INFIDELITY) {
                 activeChar.startAbnormalVisualEffect(true, AbnormalVisualEffect.BIG_HEAD);
 
@@ -148,35 +149,33 @@ public class Wedding implements IVoicedCommandHandler {
         final Player ptarget = activeChar.getTarget().asPlayer();
 
         if (ptarget.getObjectId() == activeChar.getObjectId()) {
-            activeChar.sendMessage("Is there something wrong with you, are you trying to go out with youself?");
+            activeChar.tell(ScriptText.CANNOT_ENGAGE_YOURSELF);
             return false;
         }
 
         if (Couples.isMarried(ptarget)) {
-            activeChar.sendMessage("Player already married.");
+            activeChar.tell(ScriptText.PARTNER_ALREADY_MARRIED);
             return false;
         }
 
         if (Couples.hasProposal(ptarget)) {
-            activeChar.sendMessage("Player already asked by someone else.");
+            activeChar.tell(ScriptText.PARTNER_ALREADY_ASKED);
             return false;
         }
 
         if (Couples.isInCouple(ptarget)) {
-            activeChar.sendMessage("Player already engaged with someone else.");
+            activeChar.tell(ScriptText.PARTNER_ALREADY_ENGAGED);
             return false;
         }
 
         if ((ptarget.getAppearance().isFemale() == activeChar.getAppearance().isFemale())
                 && !WeddingConfig.WEDDING_SAMESEX) {
-            activeChar.sendMessage("Gay marriage is not allowed on this server!");
+            activeChar.tell(ScriptText.SAME_SEX_MARRIAGE_NOT_ALLOWED);
             return false;
         }
 
         if (!ptarget.isFriend(activeChar.getObjectId())) {
-            activeChar.sendMessage(
-                    "The player you want to ask is not on your friends list, you must first be on each others friends"
-                            + " list before you choose to engage.");
+            activeChar.tell(ScriptText.PARTNER_NOT_A_FRIEND);
             return false;
         }
 
@@ -194,141 +193,141 @@ public class Wedding implements IVoicedCommandHandler {
         final int teleportTimer = WeddingConfig.WEDDING_TELEPORT_DURATION * 1000;
 
         if (!WeddingConfig.WEDDING_TELEPORT) {
-            activeChar.sendMessage("The 'Go to Love' teleport feature has been disabled.");
+            activeChar.tell(ScriptText.GO_TO_LOVE_DISABLED);
             return false;
         }
 
         if (!Couples.isMarried(activeChar)) {
-            activeChar.sendMessage("You're not married.");
+            activeChar.tell(ScriptText.NOT_MARRIED);
             return false;
         }
 
         if (GrandBossManager.getInstance().getZone(activeChar) != null) {
-            activeChar.sendMessage("You are inside a Boss Zone.");
+            activeChar.tell(ScriptText.LOVE_IN_BOSS_ZONE);
             return false;
         }
 
         if (activeChar.isCombatFlagEquipped()) {
-            activeChar.sendMessage("While you are holding a Combat Flag or Territory Ward you can't go to your love!");
+            activeChar.tell(ScriptText.LOVE_WITH_COMBAT_FLAG);
             return false;
         }
 
         if (activeChar.isCursedWeaponEquipped()) {
-            activeChar.sendMessage("While you are holding a Cursed Weapon you can't go to your love!");
+            activeChar.tell(ScriptText.LOVE_WITH_CURSED_WEAPON);
             return false;
         }
 
         if (GrandBossManager.getInstance().getZone(activeChar) != null) {
-            activeChar.sendMessage("You are inside a Boss Zone.");
+            activeChar.tell(ScriptText.LOVE_IN_BOSS_ZONE);
             return false;
         }
 
         if (activeChar.isJailed()) {
-            activeChar.sendMessage("You are in Jail!");
+            activeChar.tell(ScriptText.LOVE_IN_JAIL);
             return false;
         }
 
         if (activeChar.isInOlympiadMode()) {
-            activeChar.sendMessage("You are in the Olympiad now.");
+            activeChar.tell(ScriptText.LOVE_IN_OLYMPIAD);
             return false;
         }
 
         if (activeChar.isRegisteredOnEvent()) {
-            activeChar.sendMessage("You are registered in an event.");
+            activeChar.tell(ScriptText.LOVE_IN_EVENT);
             return false;
         }
 
         if (Duels.isInDuel(activeChar)) {
-            activeChar.sendMessage("You are in a duel!");
+            activeChar.tell(ScriptText.LOVE_IN_DUEL);
             return false;
         }
 
         if (activeChar.inObserverMode()) {
-            activeChar.sendMessage("You are in the observation.");
+            activeChar.tell(ScriptText.LOVE_OBSERVING);
             return false;
         }
 
         if ((SiegeManager.getInstance().getSiege(activeChar) != null)
                 && SiegeManager.getInstance().getSiege(activeChar).isInProgress()) {
-            activeChar.sendMessage("You are in a siege, you cannot go to your partner.");
+            activeChar.tell(ScriptText.LOVE_IN_SIEGE);
             return false;
         }
 
         if (activeChar.isFestivalParticipant()) {
-            activeChar.sendMessage("You are in a festival.");
+            activeChar.tell(ScriptText.LOVE_IN_FESTIVAL);
             return false;
         }
 
         if (activeChar.isInParty() && activeChar.getParty().isInDimensionalRift()) {
-            activeChar.sendMessage("You are in the dimensional rift.");
+            activeChar.tell(ScriptText.LOVE_IN_RIFT);
             return false;
         }
 
         if (activeChar.isInsideZone(ZoneId.NO_SUMMON_FRIEND)) {
-            activeChar.sendMessage("You are in area which blocks summoning.");
+            activeChar.tell(ScriptText.LOVE_IN_NO_SUMMON_ZONE);
             return false;
         }
 
         final Player partner = World.getPlayer(Couples.partnerOf(activeChar));
 
         if ((partner == null) || !partner.isOnline()) {
-            activeChar.sendMessage("Your partner is not online.");
+            activeChar.tell(ScriptText.PARTNER_OFFLINE);
             return false;
         }
 
         if (activeChar.getInstanceId() != partner.getInstanceId()) {
-            activeChar.sendMessage("Your partner is in another World!");
+            activeChar.tell(ScriptText.PARTNER_IN_OTHER_WORLD);
             return false;
         }
 
         if (partner.isJailed()) {
-            activeChar.sendMessage("Your partner is in Jail.");
+            activeChar.tell(ScriptText.PARTNER_IN_JAIL);
             return false;
         }
 
         if (partner.isCursedWeaponEquipped()) {
-            activeChar.sendMessage("Your partner is holding a Cursed Weapon and you can't go to your love!");
+            activeChar.tell(ScriptText.PARTNER_WITH_CURSED_WEAPON);
             return false;
         }
 
         if (GrandBossManager.getInstance().getZone(partner) != null) {
-            activeChar.sendMessage("Your partner is inside a Boss Zone.");
+            activeChar.tell(ScriptText.PARTNER_IN_BOSS_ZONE);
             return false;
         }
 
         if (partner.isInOlympiadMode()) {
-            activeChar.sendMessage("Your partner is in the Olympiad now.");
+            activeChar.tell(ScriptText.PARTNER_IN_OLYMPIAD);
             return false;
         }
 
         if (partner.isRegisteredOnEvent()) {
-            activeChar.sendMessage("Your partner is registered in an event.");
+            activeChar.tell(ScriptText.PARTNER_IN_EVENT);
             return false;
         }
 
         if (Duels.isInDuel(partner)) {
-            activeChar.sendMessage("Your partner is in a duel.");
+            activeChar.tell(ScriptText.PARTNER_IN_DUEL);
             return false;
         }
 
         if (partner.isFestivalParticipant()) {
-            activeChar.sendMessage("Your partner is in a festival.");
+            activeChar.tell(ScriptText.PARTNER_IN_FESTIVAL);
             return false;
         }
 
         if (partner.isInParty() && partner.getParty().isInDimensionalRift()) {
-            activeChar.sendMessage("Your partner is in dimensional rift.");
+            activeChar.tell(ScriptText.PARTNER_IN_RIFT);
             return false;
         }
 
         if (partner.inObserverMode()) {
-            activeChar.sendMessage("Your partner is in the observation.");
+            activeChar.tell(ScriptText.PARTNER_OBSERVING);
             return false;
         }
 
         if ((SiegeManager.getInstance().getSiege(partner) != null)
                 && SiegeManager.getInstance().getSiege(partner).isInProgress()) {
-            activeChar.sendMessage("Your partner is in a siege, you cannot go to your partner.");
+            activeChar.tell(ScriptText.PARTNER_IN_SIEGE);
             return false;
         }
 
@@ -339,20 +338,19 @@ public class Wedding implements IVoicedCommandHandler {
 
             if (isSealValidationPeriod) {
                 if (playerCabal != compWinner) {
-                    activeChar.sendMessage(
-                            "Your Partner is in a Seven Signs Dungeon and you are not in the winner Cabal!");
+                    activeChar.tell(ScriptText.PARTNER_IN_OTHER_CABAL_DUNGEON);
                     return false;
                 }
             } else {
                 if (playerCabal == SevenSigns.CABAL_NULL) {
-                    activeChar.sendMessage("Your Partner is in a Seven Signs Dungeon and you are not registered!");
+                    activeChar.tell(ScriptText.PARTNER_IN_DUNGEON_UNREGISTERED);
                     return false;
                 }
             }
         }
 
         if (partner.isInsideZone(ZoneId.NO_SUMMON_FRIEND)) {
-            activeChar.sendMessage("Your partner is in area which blocks summoning.");
+            activeChar.tell(ScriptText.PARTNER_IN_NO_SUMMON_ZONE);
             return false;
         }
 
@@ -361,8 +359,9 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        String formattedTime = DurationFormatUtils.formatDurationWords(teleportTimer, true, true);
-        activeChar.sendMessage("You will be teleported to your partner in " + formattedTime + ".");
+        activeChar.tell(ServerTextShown.builder(ScriptText.LOVE_TELEPORT_IN)
+                .number(TimeUnit.MILLISECONDS.toSeconds(teleportTimer))
+                .build());
 
         activeChar.getAI().setIntentionIdle();
 
@@ -400,7 +399,7 @@ public class Wedding implements IVoicedCommandHandler {
 
             if ((SiegeManager.getInstance().getSiege(partnerLoc) != null)
                     && SiegeManager.getInstance().getSiege(partnerLoc).isInProgress()) {
-                player.sendMessage("Your partner is in siege, you can't go to your partner.");
+                player.tell(ScriptText.PARTNER_IN_SIEGE);
                 return;
             }
 

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.ai.bosses.Valakas;
 
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GrandBossConfig;
@@ -619,8 +620,9 @@ public class Valakas extends Script {
                 if (player.isHero()) {
                     lairZone()
                             .tell(ScreenLineShown.of(
-                                    player.getName() + "!!!! You cannot hope to defeat me with your meager strength.",
-                                    Duration.ofSeconds(4)));
+                                    NpcStringId.S1_YOU_CANNOT_HOPE_TO_DEFEAT_ME_WITH_YOUR_MEAGER_STRENGTH,
+                                    Duration.ofSeconds(4),
+                                    player.getName()));
                     break;
                 }
             }

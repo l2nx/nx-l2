@@ -25,6 +25,8 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.taskmanagers.AutoPotionTaskManager;
 
 /**
@@ -40,8 +42,9 @@ public class AutoPotion implements IVoicedCommandHandler {
         }
 
         if (activeChar.getLevel() < AutoPotionsConfig.AUTO_POTION_MIN_LEVEL) {
-            activeChar.sendMessage(
-                    "You need to be at least " + AutoPotionsConfig.AUTO_POTION_MIN_LEVEL + " to use auto potions.");
+            activeChar.tell(ServerTextShown.builder(ScriptText.AUTO_POTIONS_LEVEL)
+                    .number(AutoPotionsConfig.AUTO_POTION_MIN_LEVEL)
+                    .build());
             return false;
         }
 
@@ -49,13 +52,13 @@ public class AutoPotion implements IVoicedCommandHandler {
             case "apon":
             case "potionon": {
                 AutoPotionTaskManager.getInstance().add(activeChar);
-                activeChar.sendMessage("Auto potions is enabled.");
+                activeChar.tell(ScriptText.AUTO_POTIONS_ON);
                 break;
             }
             case "apoff":
             case "potionoff": {
                 AutoPotionTaskManager.getInstance().remove(activeChar);
-                activeChar.sendMessage("Auto potions is disabled.");
+                activeChar.tell(ScriptText.AUTO_POTIONS_OFF);
                 break;
             }
         }

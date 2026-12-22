@@ -27,6 +27,7 @@ import static java.util.concurrent.TimeUnit.MINUTES;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
+import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.duel.Duels;
@@ -66,6 +67,7 @@ import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -649,7 +651,7 @@ public class TvT extends Event {
                 RED_TEAM.remove(player);
                 player.setOnEvent(false);
                 removeListeners(player);
-                player.sendMessage("You have been kicked for been inactive.");
+                player.tell(ScriptText.EVENT_KICKED_INACTIVE);
                 if (PVP_WORLD != null) {
                     // Manage forfeit.
                     if ((BLUE_TEAM.isEmpty() && !RED_TEAM.isEmpty())
@@ -745,79 +747,79 @@ public class TvT extends Event {
 
     private boolean canRegister(Player player) {
         if (PLAYER_LIST.contains(player)) {
-            player.sendMessage("You are already registered on this event.");
+            player.tell(ScriptText.EVENT_REGISTERED);
             return false;
         }
 
         if (player.getLevel() < MINIMUM_PARTICIPANT_LEVEL) {
-            player.sendMessage("Your level is too low to participate.");
+            player.tell(ScriptText.EVENT_LEVEL_TOO_LOW);
             return false;
         }
 
         if (player.getLevel() > MAXIMUM_PARTICIPANT_LEVEL) {
-            player.sendMessage("Your level is too high to participate.");
+            player.tell(ScriptText.EVENT_LEVEL_TOO_HIGH);
             return false;
         }
 
         if (player.isRegisteredOnEvent() || BlockChecker.isPlaying(player)) {
-            player.sendMessage("You are already registered on an event.");
+            player.tell(ScriptText.EVENT_OTHER_REGISTERED);
             return false;
         }
 
         if (PLAYER_LIST.size() >= MAXIMUM_PARTICIPANT_COUNT) {
-            player.sendMessage("There are too many players registered on the event.");
+            player.tell(ScriptText.EVENT_FULL);
             return false;
         }
 
         if (player.isFlyingMounted()) {
-            player.sendMessage("You cannot register on the event while flying.");
+            player.tell(ScriptText.EVENT_FLYING);
             return false;
         }
 
         if (player.isTransformed()) {
-            player.sendMessage("You cannot register on the event while on a transformed state.");
+            player.tell(ScriptText.EVENT_TRANSFORMED);
             return false;
         }
 
         if (!player.isInventoryUnder80(false)) {
-            player.sendMessage("There are too many items in your inventory.");
-            player.sendMessage("Try removing some items.");
+            player.tell(ScriptText.EVENT_INVENTORY_SLOTS);
+            player.tell(ScriptText.EVENT_REMOVE_ITEMS);
             return false;
         }
 
         if ((player.getWeightPenalty() != 0)) {
-            player.sendMessage("Your invetory weight has exceeded the normal limit.");
-            player.sendMessage("Try removing some items.");
+            player.tell(ScriptText.EVENT_INVENTORY_WEIGHT);
+            player.tell(ScriptText.EVENT_REMOVE_ITEMS);
             return false;
         }
 
         if (player.isCursedWeaponEquipped() || (player.getKarma() > 0)) {
-            player.sendMessage("People with bad reputation can't register.");
+            player.tell(ScriptText.EVENT_CHAOTIC);
             return false;
         }
 
         if (Duels.isInDuel(player)) {
-            player.sendMessage("You cannot register while on a duel.");
+            player.tell(ScriptText.EVENT_IN_DUEL);
             return false;
         }
 
         if (player.isInOlympiadMode() || OlympiadManager.getInstance().isRegistered(player)) {
-            player.sendMessage("You cannot participate while registered on the Olympiad.");
+            player.tell(ScriptText.EVENT_IN_OLYMPIAD);
             return false;
         }
 
         if (player.isInInstance()) {
-            player.sendMessage("You cannot register while in an instance.");
+            player.tell(ScriptText.EVENT_IN_REFLECTION);
             return false;
         }
 
         if (player.isInSiege() || player.isInsideZone(ZoneId.SIEGE)) {
-            player.sendMessage("You cannot register while on a siege.");
+            player.tell(ScriptText.EVENT_IN_SIEGE);
             return false;
         }
 
         if (Angling.isFishing(player)) {
-            player.sendMessage("You cannot register while fishing.");
+            player.tell(ScriptText.EVENT_FISHING);
             return false;
         }
 
@@ -839,9 +841,12 @@ public class TvT extends Event {
     }
 
     private void broadcastScoreMessage() {
-        PVP_WORLD.tell(ScreenLineShown.of("Blue: " + BLUE_SCORE + " - Red: " + RED_SCORE, Duration.ofSeconds(15))
-                .at(Position.BOTTOM_RIGHT)
-                .fading());
+        PVP_WORLD.tell(ScreenTextShown.builder(ScriptText.TEAM_SCORE, Duration.ofSeconds(15))
+                .number(BLUE_SCORE)
+                .number(RED_SCORE)
+                .position(Position.BOTTOM_RIGHT)
+                .fade(true)
+                .build());
     }
 
     private void addLogoutListener(Player player) {

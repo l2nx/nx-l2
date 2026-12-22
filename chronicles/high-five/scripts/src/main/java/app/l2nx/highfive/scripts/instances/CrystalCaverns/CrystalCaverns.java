@@ -67,6 +67,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
@@ -1002,14 +1003,14 @@ public class CrystalCaverns extends InstanceScript {
             final Party party = player.getParty();
             if (party == null) {
                 // This can happen only if GM enters solo.
-                player.sendMessage("Welcome to Crystal Caverns.");
+                player.tell(ScriptText.WELCOME_TO_CRYSTAL_CAVERNS);
                 teleportPlayer(player, START_LOC, world.getInstanceId());
                 world.addAllowed(player);
             } else {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player partyMember : members) {
-                        partyMember.sendMessage("Welcome to Crystal Caverns.");
+                        partyMember.tell(ScriptText.WELCOME_TO_CRYSTAL_CAVERNS);
                         teleportPlayer(partyMember, START_LOC, world.getInstanceId());
                         world.addAllowed(partyMember);
                     }

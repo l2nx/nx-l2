@@ -6,6 +6,7 @@ package app.l2nx.highfive.communityboard;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -25,7 +26,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class OwnerQueries {
     static final int MAX_WAITING = 5;
-    private static final String NO_ANSWER = "The community board does not answer, please try again later.";
 
     // What waits behind the running query of an owner; an owner without one is absent.
     private final Map<UUID, Queue<Runnable>> waiting = new HashMap<>();
@@ -44,7 +44,7 @@ class OwnerQueries {
         } else if (before.size() < MAX_WAITING) {
             before.add(() -> start(player, owner, query, onResult));
         } else {
-            player.sendMessage(NO_ANSWER);
+            player.tell(ServerText.BOARD_DOES_NOT_ANSWER);
         }
     }
 
@@ -61,7 +61,7 @@ class OwnerQueries {
                 },
                 failure -> {
                     log.error("A community board query of {} failed", player, failure);
-                    player.sendMessage(NO_ANSWER);
+                    player.tell(ServerText.BOARD_DOES_NOT_ANSWER);
                     startNext(owner);
                 });
     }

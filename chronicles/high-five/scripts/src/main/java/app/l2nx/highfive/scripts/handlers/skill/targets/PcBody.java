@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -76,7 +77,7 @@ public class PcBody implements ITargetTypeHandler {
                             .isFestivalParticipant()) // Check to see if the current player target is in a festival.
                     {
                         condGood = false;
-                        creature.sendMessage("You may not resurrect participants in a festival.");
+                        creature.tell(ScriptText.FESTIVAL_NO_RESURRECTION);
                     }
                 }
 

@@ -45,6 +45,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Calendar;
 import java.util.List;
@@ -133,7 +134,7 @@ public class Festival implements IBypassHandler {
 
                     // Check if a festival is in progress, if it is don't register the score.
                     if (SevenSignsFestival.getInstance().isFestivalInProgress()) {
-                        player.sendMessage("You cannot register a score while a festival is in progress.");
+                        player.tell(ScriptText.FESTIVAL_SCORE_NOT_NOW);
                         return true;
                     }
 
@@ -165,7 +166,7 @@ public class Festival implements IBypassHandler {
 
                     // Check if the player collected any blood offerings during the festival.
                     if (bloodOfferings == null) {
-                        player.sendMessage("You do not have any blood offerings to contribute.");
+                        player.tell(ScriptText.NO_BLOOD_OFFERINGS);
                         return true;
                     }
 
@@ -288,8 +289,7 @@ public class Festival implements IBypassHandler {
                         if (party.getMemberCount() > FeatureConfig.ALT_FESTIVAL_MIN_PLAYER) {
                             party.removePartyMember(player, PartyMessageType.EXPELLED);
                         } else {
-                            player.sendMessage(
-                                    "Only the party leader can leave a festival when a party has minimum number of members.");
+                            player.tell(ScriptText.FESTIVAL_ONLY_LEADER_LEAVES);
                         }
                     }
                     break;
@@ -297,7 +297,7 @@ public class Festival implements IBypassHandler {
                 case 0: // Distribute Accumulated Bonus
                 {
                     if (!SevenSigns.getInstance().isSealValidationPeriod()) {
-                        player.sendMessage("Bonuses cannot be paid during the competition period.");
+                        player.tell(ScriptText.FESTIVAL_BONUS_NOT_NOW);
                         return true;
                     }
 
@@ -339,7 +339,7 @@ public class Festival implements IBypassHandler {
 
         // Check if a festival is in progress, then don't allow registration yet.
         if (SevenSignsFestival.getInstance().isFestivalInitialized()) {
-            player.sendMessage("You cannot sign up while a festival is in progress.");
+            player.tell(ScriptText.FESTIVAL_SIGN_UP_NOT_NOW);
             return false;
         }
 
