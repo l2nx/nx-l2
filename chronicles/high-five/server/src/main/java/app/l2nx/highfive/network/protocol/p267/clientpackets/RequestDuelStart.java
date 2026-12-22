@@ -30,6 +30,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelAskStart;
+import app.l2nx.highfive.request.PlayerRequests;
 
 /**
  * Format:(ch) Sd
@@ -134,7 +135,7 @@ public class RequestDuelStart extends ClientPacket {
 
             // Send request to targetChar's party leader.
             if (partyLeader != null) {
-                if (!partyLeader.isProcessingRequest()) {
+                if (PlayerRequests.mayAsk(player, partyLeader)) {
                     player.onTransactionRequest(partyLeader, RequestKind.PARTY_DUEL);
                     partyLeader.sendPacket(new ExDuelAskStart(player.getName(), partyDuel));
                     MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_S_PARTY_HAS_BEEN_CHALLENGED_TO_A_DUEL);
@@ -144,17 +145,12 @@ public class RequestDuelStart extends ClientPacket {
                     msg = MessageShown.builder(MessageKey.C1_S_PARTY_HAS_CHALLENGED_YOUR_PARTY_TO_A_DUEL);
                     msg.text(player.getName());
                     targetChar.tell(msg.build());
-                } else {
-                    final MessageShownBuilder msg =
-                            MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-                    msg.text(partyLeader.getName());
-                    player.tell(msg.build());
                 }
             }
         } else
         // 1vs1 duel
         {
-            if (!targetChar.isProcessingRequest()) {
+            if (PlayerRequests.mayAsk(player, targetChar)) {
                 player.onTransactionRequest(targetChar, RequestKind.DUEL);
                 targetChar.sendPacket(new ExDuelAskStart(player.getName(), partyDuel));
                 MessageShownBuilder msg = MessageShown.builder(MessageKey.C1_HAS_BEEN_CHALLENGED_TO_A_DUEL);
@@ -164,11 +160,6 @@ public class RequestDuelStart extends ClientPacket {
                 msg = MessageShown.builder(MessageKey.C1_HAS_CHALLENGED_YOU_TO_A_DUEL);
                 msg.text(player.getName());
                 targetChar.tell(msg.build());
-            } else {
-                final MessageShownBuilder msg =
-                        MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-                msg.text(targetChar.getName());
-                player.tell(msg.build());
             }
         }
     }

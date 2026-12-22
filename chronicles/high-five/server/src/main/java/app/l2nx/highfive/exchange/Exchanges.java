@@ -48,9 +48,12 @@ public class Exchanges implements PlayerLifecycle {
         return EXCHANGE.get(player) != null;
     }
 
-    /** An exchange is open, or a question to or from the player waits for its answer: no other deal with items. */
+    /**
+     * An exchange is open or may be about to: no other deal with items. An invitation into a clan or a party is no reason,
+     * or anybody could keep a player from their own items.
+     */
     public static boolean isBusy(Player player) {
-        return isOpen(player) || player.isProcessingRequest();
+        return isOpen(player) || (player.getActiveRequester() != null) || player.isRequestRunning();
     }
 
     public static boolean isRefusing(Player player) {

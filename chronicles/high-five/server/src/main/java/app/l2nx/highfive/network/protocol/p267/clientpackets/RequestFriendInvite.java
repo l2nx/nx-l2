@@ -31,6 +31,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendAddRequest;
+import app.l2nx.highfive.request.PlayerRequests;
 import java.util.Optional;
 
 public class RequestFriendInvite extends ClientPacket {
@@ -66,11 +67,6 @@ public class RequestFriendInvite extends ClientPacket {
             return;
         }
 
-        if (BlockList.isBlocked(friend, player)) {
-            player.sendMessage("You are in target's block list.");
-            return;
-        }
-
         MessageShownBuilder sm;
 
         if (BlockList.isBlocked(player, friend)) {
@@ -92,10 +88,7 @@ public class RequestFriendInvite extends ClientPacket {
             return;
         }
 
-        if (friend.isProcessingRequest()) {
-            sm = MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-            sm.text(name);
-            player.tell(sm.build());
+        if (!PlayerRequests.mayAsk(player, friend)) {
             return;
         }
 

@@ -324,6 +324,7 @@ import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
+import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
@@ -1279,6 +1280,7 @@ public class Player extends Playable {
     public void setActiveRequester(Player activeRequester) {
         WorldPartition.assertOwner();
         this.activeRequester = activeRequester;
+        requestExpireTime = 0;
     }
 
     public RequestPartner getRequest() {
@@ -4118,8 +4120,8 @@ public class Player extends Playable {
     public Player getActiveRequester() {
         WorldPartition.assertOwner();
         // A requester that left the world can no longer answer or be stored: a relog is a new object.
-        if ((activeRequester != null) && (!activeRequester.isOnline() || activeRequester.isRequestExpired())) {
-            activeRequester = null;
+        if ((activeRequester != null) && (!activeRequester.isOnline() || !isRequestRunning())) {
+            setActiveRequester(null);
         }
 
         return activeRequester;
@@ -4131,21 +4133,29 @@ public class Player extends Playable {
         return (activeRequestKind == kind) ? getActiveRequester() : null;
     }
 
+    /** Has asked another player for something, or is asked, whatever it is. */
     public boolean isProcessingRequest() {
         WorldPartition.assertOwner();
-        return (getActiveRequester() != null) || (requestExpireTime > GameTime.ticks());
+        return (getActiveRequester() != null)
+                || isRequestRunning()
+                || request.isProcessingRequest()
+                || PlayerRequests.isOpen(this);
     }
 
     public void onTransactionRequest(Player partner, RequestKind kind) {
         WorldPartition.assertOwner();
+        // Who asked this player before in vain does not come back with the new time.
+        activeRequester = null;
         requestExpireTime = GameTime.ticks() + (REQUEST_TIMEOUT * GameTime.TICKS_PER_SECOND);
         partner.activeRequester = this;
         partner.activeRequestKind = kind;
+        partner.requestExpireTime = requestExpireTime;
     }
 
-    public boolean isRequestExpired() {
+    /** The player has asked for something, or is asked, and the time to answer runs. */
+    public boolean isRequestRunning() {
         WorldPartition.assertOwner();
-        return requestExpireTime <= GameTime.ticks();
+        return requestExpireTime > GameTime.ticks();
     }
 
     public void onTransactionResponse() {
@@ -7610,7 +7620,14 @@ public class Player extends Playable {
             }
         });
 
-        setActiveRequester(null);
+        PlayerLifecycles.guarded("requests", this, () -> {
+            final Player requester = getActiveRequester();
+            if (requester != null) {
+                requester.onTransactionResponse();
+            }
+            setActiveRequester(null);
+            request.onRequestResponse();
+        });
         PlayerLifecycles.guarded(
                 "petition", this, () -> PetitionManager.getInstance().leaveConsultation(this));
         PlayerLifecycles.guarded(
