@@ -7,9 +7,11 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.combat.RestartPoint;
+import app.l2nx.highfive.combat.view.AttackStarted;
 import app.l2nx.highfive.combat.view.DeathShown;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.protocol.game.p267.serverpackets.SAttack;
 import app.l2nx.protocol.game.p267.serverpackets.SDie;
 import app.l2nx.protocol.game.p267.serverpackets.SRevive;
 import java.util.List;
@@ -17,9 +19,15 @@ import org.springframework.stereotype.Component;
 
 @Component
 final class CombatMappers implements P267Table {
+    private static final int SHOT_USED = 0x10;
+    private static final int CRITICAL = 0x20;
+    private static final int BLOCKED = 0x40;
+    private static final int MISSED = 0x80;
+
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(AttackStarted.class, CombatMappers::attack),
                 shared(
                         DeathShown.class,
                         event -> SDie.builder()
@@ -33,5 +41,33 @@ final class CombatMappers implements P267Table {
                                 .toFortress(event.restartPoints().contains(RestartPoint.FORTRESS))
                                 .build()),
                 shared(Revived.class, event -> new SRevive(event.handle())));
+    }
+
+    private static SAttack attack(AttackStarted event) {
+        final List<SAttack.Hit> hits =
+                event.blows().stream().map(CombatMappers::hit).toList();
+        return SAttack.builder()
+                .attackerObjectId(event.handle())
+                .hit(hits.getFirst())
+                .extraHits(hits.subList(1, hits.size()))
+                .x(event.place().x())
+                .y(event.place().y())
+                .z(event.place().z())
+                .targetX(event.targetPlace().x())
+                .targetY(event.targetPlace().y())
+                .targetZ(event.targetPlace().z())
+                .build();
+    }
+
+    // The grade of the shot shares the byte with the flags.
+    private static SAttack.Hit hit(AttackStarted.Blow blow) {
+        return SAttack.Hit.builder()
+                .targetObjectId(blow.targetHandle())
+                .damage(blow.damage())
+                .flags((blow.shotGrade() == null ? 0 : SHOT_USED | blow.shotGrade())
+                        | (blow.critical() ? CRITICAL : 0)
+                        | (blow.blocked() ? BLOCKED : 0)
+                        | (blow.missed() ? MISSED : 0))
+                .build();
     }
 }

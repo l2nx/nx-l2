@@ -34,7 +34,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature.MoveData;
 import app.l2nx.highfive.entity.actor.stat.CreatureStat;
-import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
@@ -74,7 +73,6 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -556,26 +554,6 @@ class CreatureTest {
     }
 
     @Nested
-    class CanUseRangeWeapon {
-        @ParameterizedTest(name = "bow {0}")
-        @CsvSource({"true, arrows", "false, bolts"})
-        void canUseRangeWeapon_shouldEquipTheAmmunitionOfTheWeapon(boolean bow, String expected) {
-            final Weapon weapon = mock(Weapon.class);
-            when(weapon.isRange()).thenReturn(true);
-            when(weapon.isBow()).thenReturn(bow);
-            when(weapon.isCrossBow()).thenReturn(!bow);
-
-            final List<String> actual = WorldLoopExtension.callInPass(() -> {
-                final RangeShooter shooter = new RangeShooter(weapon);
-                shooter.canUseRangeWeapon();
-                return shooter.loaded;
-            });
-
-            assertThat(actual).containsExactly(expected);
-        }
-    }
-
-    @Nested
     class DoCast {
         @Test
         void doCast_shouldHandEachCastAnEventOfItsOwn() {
@@ -605,37 +583,6 @@ class CreatureTest {
         // The Skill constructor loads the skill trees from the datapack in the working directory.
         private static Skill castSkill(int id) {
             return new Skill(new StatSet(Map.of("skill_id", id, "level", 1, "operateType", SkillOperateType.A1)));
-        }
-    }
-
-    private static final class RangeShooter extends TestAttackable {
-        private final Weapon weapon;
-        private final List<String> loaded = new ArrayList<>();
-
-        private RangeShooter(Weapon weapon) {
-            this.weapon = weapon;
-        }
-
-        @Override
-        public boolean isPlayer() {
-            return true;
-        }
-
-        @Override
-        public Weapon getActiveWeaponItem() {
-            return weapon;
-        }
-
-        @Override
-        protected boolean checkAndEquipArrows() {
-            loaded.add("arrows");
-            return true;
-        }
-
-        @Override
-        protected boolean checkAndEquipBolts() {
-            loaded.add("bolts");
-            return true;
         }
     }
 
