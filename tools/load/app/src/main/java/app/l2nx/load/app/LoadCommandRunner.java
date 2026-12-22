@@ -69,6 +69,7 @@ public class LoadCommandRunner implements ApplicationRunner, ExitCodeGenerator {
     private final List<ClientProtocolFactory> protocols;
     private final DatabaseCommands database;
     private final PrometheusClient prometheus;
+    private final LoadRun loadRun;
     private final ReportWriter reportWriter = new ReportWriter();
     private int exitCode;
 
@@ -107,8 +108,8 @@ public class LoadCommandRunner implements ApplicationRunner, ExitCodeGenerator {
         final LatencyRecorder latencies = new LatencyRecorder();
         final PrometheusServerMeters meters =
                 protocol.hasServer() ? new PrometheusServerMeters(prometheus, properties.prometheus()) : null;
-        final RunSummary summary = new LoadRun()
-                .execute(settings, scenario, protocol, identities(scenario), latencies, meters, this::claimReport);
+        final RunSummary summary = loadRun.execute(
+                settings, scenario, protocol, identities(scenario), latencies, meters, this::claimReport);
         final Path directory = write(summary, latencies, meters == null ? Map.of() : meters.snapshots());
         System.out.print(reportWriter.consoleTable(summary));
         log.info("Report of run {} written to {}", summary.runId(), directory);
@@ -140,14 +141,8 @@ public class LoadCommandRunner implements ApplicationRunner, ExitCodeGenerator {
                 new SeedLoadScenario(plan, properties.accounts().prefix(), properties.bots());
         final ClientProtocol protocol = protocol(SEED);
         // Seeding is not measured: the servers run with the profile load-seed.
-        final RunSummary summary = new LoadRun()
-                .execute(
-                        settings(scenario, protocol),
-                        scenario,
-                        protocol,
-                        identities(scenario),
-                        new LatencyRecorder(),
-                        null);
+        final RunSummary summary = loadRun.execute(
+                settings(scenario, protocol), scenario, protocol, identities(scenario), new LatencyRecorder(), null);
         System.out.print(reportWriter.consoleTable(summary));
         final int failed = properties.bots() - Math.min(scenario.seeded(), summary.loggedOut());
         if (failed > 0) {
