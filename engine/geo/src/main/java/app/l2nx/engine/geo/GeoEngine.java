@@ -7,6 +7,9 @@ package app.l2nx.engine.geo;
 /**
  * World coordinates; instance 0 is the open world. Where {@link #covers} is false every direction is open and the ground
  * is at the height asked for. One user thread, the loop of its world.
+ *
+ * <p>Any numbers may be asked about. A place outside the world is never seen, stood on or walked to, nor is one more than
+ * 16,384 away on either axis; the work of an answer does not depend on the heights.
  */
 public interface GeoEngine {
     boolean covers(int x, int y);
@@ -14,7 +17,7 @@ public interface GeoEngine {
     /** The height of the ground nearest to {@code z}. */
     int height(int x, int y, int z);
 
-    /** Whether a creature sent here could leave again; always true without {@link #pathfinding()}. */
+    /** Whether a creature sent here could leave again; without {@link #pathfinding()} only whether it is in the world. */
     boolean standable(int x, int y, int z);
 
     boolean canSee(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);

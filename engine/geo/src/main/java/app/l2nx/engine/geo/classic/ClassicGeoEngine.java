@@ -41,6 +41,8 @@ public final class ClassicGeoEngine implements GeoEngine {
     private static final int MAX_SEE_OVER_HEIGHT = 48;
     private static final int HEIGHT_INCREASE_LIMIT = 40;
     private static final int SURFACE_TOLERANCE = 16;
+    // A click moves a player up to 9,900 away, the longest leg of a walking route is under 7,500.
+    private static final int LONGEST_LINE = 1_024 * Geodata.CELL_SIZE;
 
     private final Geodata geodata;
     private final Obstacles obstacles;
@@ -72,7 +74,7 @@ public final class ClassicGeoEngine implements GeoEngine {
 
     @Override
     public boolean standable(int x, int y, int z) {
-        return !isEnclosed(Geodata.toGeoX(x), Geodata.toGeoY(y), z);
+        return Geodata.isInWorld(x, y, z) && !isEnclosed(Geodata.toGeoX(x), Geodata.toGeoY(y), z);
     }
 
     private boolean isEnclosed(int geoX, int geoY, int z) {
@@ -81,7 +83,8 @@ public final class ClassicGeoEngine implements GeoEngine {
 
     @Override
     public boolean canSee(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
-        if (obstacles.blockSight(x, y, z, targetX, targetY, targetZ, instanceId)) {
+        if (!isLine(x, y, z, targetX, targetY, targetZ)
+                || obstacles.blockSight(x, y, z, targetX, targetY, targetZ, instanceId)) {
             return false;
         }
 
@@ -156,6 +159,10 @@ public final class ClassicGeoEngine implements GeoEngine {
 
     @Override
     public boolean canMove(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
+        if (!isLine(x, y, z, targetX, targetY, targetZ)) {
+            return false;
+        }
+
         final int geoX = Geodata.toGeoX(x);
         final int geoY = Geodata.toGeoY(y);
         final int fromZ = geodata.nearestZ(geoX, geoY, z);
@@ -172,6 +179,10 @@ public final class ClassicGeoEngine implements GeoEngine {
 
     @Override
     public GeoPoint reachable(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
+        if (!isLine(x, y, z, targetX, targetY, targetZ)) {
+            return new GeoPoint(x, y, z);
+        }
+
         final int geoX = Geodata.toGeoX(x);
         final int geoY = Geodata.toGeoY(y);
         final int fromZ = geodata.nearestZ(geoX, geoY, z);
@@ -242,7 +253,18 @@ public final class ClassicGeoEngine implements GeoEngine {
     @Override
     public GeoPath findPath(
             int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
+        if (!isLine(x, y, z, targetX, targetY, targetZ)) {
+            return GeoPath.NONE;
+        }
         return pathFinder.findPath(x, y, z, targetX, targetY, targetZ, instanceId, playable);
+    }
+
+    // The numbers may come from a client as they are: what is refused here costs nothing further on.
+    private static boolean isLine(int x, int y, int z, int targetX, int targetY, int targetZ) {
+        return Geodata.isInWorld(x, y, z)
+                && Geodata.isInWorld(targetX, targetY, targetZ)
+                && (Math.abs(targetX - x) <= LONGEST_LINE)
+                && (Math.abs(targetY - y) <= LONGEST_LINE);
     }
 
     @Override
