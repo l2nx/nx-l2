@@ -119,7 +119,6 @@ public class Castle extends AbstractResidence {
     private long treasury = 0;
 
     private boolean showNpcCrest = false;
-    private Clan formerOwner = null;
 
     private final ObjectLinkedOpenHashSet<Artefact> artefacts = new ObjectLinkedOpenHashSet<>(1);
 
@@ -426,9 +425,6 @@ public class Castle extends AbstractResidence {
         if ((ownerId > 0) && ((clan == null) || (clan.getId() != ownerId))) {
             final Clan oldOwner = ClanTable.getInstance().getClan(getOwnerId());
             if (oldOwner != null) {
-                if (formerOwner == null) {
-                    formerOwner = oldOwner;
-                }
                 if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
                     CastleManager.getInstance().removeCirclet(oldOwner, getResidenceId());
                 }
@@ -474,9 +470,8 @@ public class Castle extends AbstractResidence {
     public void removeOwner(Clan clan) {
         WorldPartition.assertOwner();
         if (clan != null) {
-            formerOwner = clan;
             if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
-                CastleManager.getInstance().removeCirclet(formerOwner, getResidenceId());
+                CastleManager.getInstance().removeCirclet(clan, getResidenceId());
             }
 
             for (Player member : clan.getOnlineMembers(0)) {
@@ -735,13 +730,12 @@ public class Castle extends AbstractResidence {
         this.showNpcCrest = showNpcCrest;
     }
 
-    public void updateClansReputation() {
+    /** @param ownerBefore the clan that held the castle when the siege began, 0 for none */
+    public void updateClansReputation(int ownerBefore) {
         WorldPartition.assertOwner();
         final Clan owner = ClanTable.getInstance().getClan(getOwnerId());
-        // A dissolved former owner has nothing to lose and does not cap the winner's reward.
-        final Clan former = (formerOwner != null) && (ClanTable.getInstance().getClan(formerOwner.getId()) != null)
-                ? formerOwner
-                : null;
+        // Null also when it has been dissolved: it has nothing to lose and does not cap the winner's reward.
+        final Clan former = ClanTable.getInstance().getClan(ownerBefore);
         if (former != null) {
             if (former != owner) {
                 final int maxreward = Math.max(0, former.getReputationScore());

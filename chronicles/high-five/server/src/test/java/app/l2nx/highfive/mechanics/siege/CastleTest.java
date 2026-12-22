@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -196,7 +197,7 @@ class CastleTest {
                     Named.of("getTimeRegistrationOverDate", Castle::getTimeRegistrationOverDate),
                     Named.of("getShowNpcCrest", Castle::getShowNpcCrest),
                     Named.of("setShowNpcCrest", c -> c.setShowNpcCrest(true)),
-                    Named.of("updateClansReputation", Castle::updateClansReputation),
+                    Named.of("updateClansReputation", c -> c.updateClansReputation(0)),
                     Named.of("giveResidentialSkills (override)", c -> c.giveResidentialSkills(null)),
                     Named.of("removeResidentialSkills (override)", c -> c.removeResidentialSkills(null)),
                     Named.of("getTrapUpgradeLevel", c -> c.getTrapUpgradeLevel(0)),
@@ -421,26 +422,82 @@ class CastleTest {
 
     @Nested
     class UpdateClansReputation {
-        private static final int WINNER_CLAN = 268_435_457;
+        private static final int BEFORE = 268_435_457;
+        private static final int NOW = 268_435_458;
+        private static final int REPUTATION = 10_000;
 
-        private final Clan dissolved = mock(Clan.class);
-        private final Clan winner = mock(Clan.class);
+        private final List<Integer> configured = List.of(
+                FeatureConfig.TAKE_CASTLE_POINTS,
+                FeatureConfig.LOOSE_CASTLE_POINTS,
+                FeatureConfig.CASTLE_DEFENDED_POINTS);
 
-        @Test
-        void updateClansReputation_shouldRewardWinnerInFull_whenFormerOwnerIsDissolved() {
-            when(dissolved.getId()).thenReturn(ownerClan);
-            when(winner.getId()).thenReturn(WINNER_CLAN);
-            when(clans.getClan(WINNER_CLAN)).thenReturn(winner);
+        @BeforeEach
+        void configurePoints() {
+            FeatureConfig.TAKE_CASTLE_POINTS = 1_500;
+            FeatureConfig.LOOSE_CASTLE_POINTS = 3_000;
+            FeatureConfig.CASTLE_DEFENDED_POINTS = 750;
+        }
+
+        @AfterEach
+        void restorePoints() {
+            FeatureConfig.TAKE_CASTLE_POINTS = configured.get(0);
+            FeatureConfig.LOOSE_CASTLE_POINTS = configured.get(1);
+            FeatureConfig.CASTLE_DEFENDED_POINTS = configured.get(2);
+        }
+
+        /** The castle has changed hands before the siege, which has to make no difference. */
+        @ParameterizedTest(name = "held by {0} before the siege, by {1} after it")
+        @CsvSource({
+            "BEFORE, NOW, -3000, 1500",
+            "NOW, NOW, 0, 750",
+            "NONE, NOW, 0, 1500",
+            "DISSOLVED, NOW, 0, 1500",
+            "BEFORE, NONE, -3000, 0"
+        })
+        void updateClansReputation_shouldCompareTheOwnersBeforeAndAfterTheSiege(
+                String before, String after, int expectedBefore, int expectedNow) {
+            final Clan earlier = clan(ownerClan);
+            final Clan loser = clan(BEFORE);
+            final Clan holder = clan(NOW);
             when(territories.getTerritory(CASTLE_ID)).thenReturn(mock(TerritoryWarManager.Territory.class));
+
             WorldLoopExtension.runInPass(() -> {
                 final Castle castle = castle();
-                castle.removeOwner(dissolved);
-                castle.setOwner(winner);
-                castle.updateClansReputation();
+                castle.setOwner(earlier);
+                castle.setOwner(loser);
+                castle.setOwner(after.equals("NOW") ? holder : null);
+                castle.updateClansReputation(idOf(before));
             });
 
-            verify(dissolved, never()).takeReputationScore(anyInt());
-            verify(winner).addReputationScore(FeatureConfig.TAKE_CASTLE_POINTS);
+            assertThat(List.of(change(earlier), change(loser), change(holder)))
+                    .containsExactly(0, expectedBefore, expectedNow);
+        }
+
+        private static int idOf(String name) {
+            return switch (name) {
+                case "BEFORE" -> BEFORE;
+                case "NOW" -> NOW;
+                case "DISSOLVED" -> 268_435_459;
+                default -> 0;
+            };
+        }
+
+        private Clan clan(int id) {
+            final Clan clan = mock(Clan.class);
+            when(clan.getId()).thenReturn(id);
+            when(clan.getReputationScore()).thenReturn(REPUTATION);
+            when(clans.getClan(id)).thenReturn(clan);
+            return clan;
+        }
+
+        private static int change(Clan clan) {
+            return mockingDetails(clan).getInvocations().stream()
+                    .mapToInt(call -> switch (call.getMethod().getName()) {
+                        case "addReputationScore" -> call.<Integer>getArgument(0);
+                        case "takeReputationScore" -> -call.<Integer>getArgument(0);
+                        default -> 0;
+                    })
+                    .sum();
         }
     }
 

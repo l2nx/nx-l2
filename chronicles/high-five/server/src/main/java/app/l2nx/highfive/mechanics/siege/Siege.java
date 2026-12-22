@@ -333,7 +333,7 @@ public class Siege implements Siegable {
                 clan.clearSiegeDeaths();
             }
 
-            castle.updateClansReputation();
+            castle.updateClansReputation(firstOwnerClanId);
             removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
             teleportPlayer(
                     SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN); // Teleport to the second closest town.

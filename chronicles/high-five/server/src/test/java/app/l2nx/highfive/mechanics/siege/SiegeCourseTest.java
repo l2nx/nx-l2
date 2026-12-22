@@ -135,6 +135,7 @@ class SiegeCourseTest {
                         siege.getAttackerClans().size(),
                         siege.getDefenderClans().size())))
                 .containsExactly(0, 0);
+        verify(castle).updateClansReputation(OWNER);
         verify(sieges).deleteSiegeClans(CASTLE_ID, OWNER);
         verify(guardSpawn, times(2)).stopRespawn();
         verify(guard).deleteMe();
