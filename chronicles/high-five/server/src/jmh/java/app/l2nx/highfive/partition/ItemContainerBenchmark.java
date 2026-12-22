@@ -15,6 +15,7 @@ import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.managers.IdManager;
@@ -79,6 +80,9 @@ public class ItemContainerBenchmark {
             bag.put(resident[i]);
         }
 
+        resident[1].setElementAttr(Elementals.FIRE, 10);
+        resident[1].getVariables().set("visualId", 12);
+
         turnover = new Item[TURNOVER];
         for (int i = 0; i < TURNOVER; i++) {
             turnover[i] = new Item(registry.allocateTransient(), template(FIRST_ITEM_ID + RESIDENT + i));
@@ -125,6 +129,23 @@ public class ItemContainerBenchmark {
         }
 
         return sum;
+    }
+
+    /** What each shot does to the arrows. */
+    @Benchmark
+    public long takeOne() {
+        return takeOne(resident[0]);
+    }
+
+    /** The same of an item with an element and a variable, which its stored value holds as sets. */
+    @Benchmark
+    public long takeOneWithChildren() {
+        return takeOne(resident[1]);
+    }
+
+    private static long takeOne(Item item) {
+        item.setCount(item.getCount() <= 1 ? Integer.MAX_VALUE : item.getCount() - 1);
+        return item.getCount();
     }
 
     private static EtcItem template(int id) {

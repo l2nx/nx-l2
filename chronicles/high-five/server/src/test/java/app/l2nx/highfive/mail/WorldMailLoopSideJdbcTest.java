@@ -270,18 +270,16 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
 
     private Item stored(ItemContainer container, int itemTemplateId, long count, ItemLocation location) {
         final UUID itemId = insertItem(characterId, itemTemplateId, count);
-        final Item item = Item.restoreCommitted(
-                handle,
+        final Item item = Item.restore(
+                registry.handleOf(itemId),
                 ItemRow.builder()
-                        .objectId(registry.handleOf(itemId))
                         .itemId(itemTemplateId)
+                        .ownerId(handle)
                         .count(count)
                         .location(location)
                         .mana(-1)
-                        .version(1)
                         .build(),
-                null,
-                List.of());
+                1);
         container.addCommitted(item);
         return item;
     }

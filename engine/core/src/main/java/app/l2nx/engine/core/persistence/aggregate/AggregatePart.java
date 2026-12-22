@@ -55,7 +55,8 @@ public final class AggregatePart<K, R> {
         this(table, loaded, current, writer, reader, movable, () -> null);
     }
 
-    private AggregatePart(
+    /** @param state see {@link #keyed(String, Collection, Supplier, Function, PartWriter, Supplier, Supplier)} */
+    public AggregatePart(
             String table,
             Map<K, R> loaded,
             Supplier<Map<K, R>> current,

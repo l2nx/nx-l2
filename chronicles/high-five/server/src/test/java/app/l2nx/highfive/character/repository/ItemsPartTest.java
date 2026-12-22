@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.GroundItem;
@@ -41,13 +40,18 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.RepetitionInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -95,7 +99,6 @@ class ItemsPartTest {
         item.setOwnerId(characterHandle);
         item.setItemLocation(ItemLocation.INVENTORY);
         item.setVersion(1);
-        item.addScript(new ItemVariables(List.of()));
         item.setHolder(holding);
         return item;
     }
@@ -327,6 +330,181 @@ class ItemsPartTest {
             final RowChanges<UUID, ItemEntity> pickedUp = actual.getLast();
             assertThat(pickedUp.isEmpty()).isTrue();
             assertThat(pickedUp.releases()).hasSize(1);
+        }
+    }
+
+    /** What a save asks before it builds a row: whether an item came, went or stores something else. */
+    @Nested
+    class AfterACommit {
+        private AggregatePart<UUID, ItemEntity> savedWith(Item... held) {
+            owned.addAll(List.of(held));
+            final AggregatePart<UUID, ItemEntity> part =
+                    part(Stream.of(held).map(ItemsPartTest.this::row).toList());
+            part.committed(part.changes());
+            return part;
+        }
+
+        @Test
+        void changes_shouldBeThoseOfTheCommittedState_whileNothingChanged() {
+            WorldLoopExtension.runInPass(() -> {
+                final AggregatePart<UUID, ItemEntity> part = savedWith(stored(), stored());
+                final Object committed = part.changes().state();
+
+                assertThat(part.changes().state()).isSameAs(committed);
+                assertThat(part.changes().isEmpty()).isTrue();
+            });
+        }
+
+        @Test
+        void changes_shouldHoldTheNewItem_whenOneIsExchangedForAnother() {
+            WorldLoopExtension.runInPass(() -> {
+                final Item given = stored();
+                final Item received = stored();
+                final AggregatePart<UUID, ItemEntity> part = savedWith(given);
+
+                owned.set(0, received);
+                given.setHolder(new ItemHolding(() -> null));
+
+                final RowChanges<UUID, ItemEntity> changes = part.changes();
+                assertThat(changes.inserts()).containsOnlyKeys(registry.idOf(received.getObjectId()));
+                assertThat(changes.releases()).containsExactly(registry.idOf(given.getObjectId()));
+            });
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("changesThroughAnotherObject")
+        void changes_shouldHoldTheItem_whenAnObjectOfItsOwnChanges(Consumer<Item> change) {
+            WorldLoopExtension.runInPass(() -> {
+                final Item item = stored();
+                final AggregatePart<UUID, ItemEntity> part = savedWith(item);
+
+                change.accept(item);
+
+                assertThat(part.changes().updates()).containsOnlyKeys(registry.idOf(item.getObjectId()));
+            });
+        }
+
+        static Stream<Named<Consumer<Item>>> changesThroughAnotherObject() {
+            return Stream.of(
+                    Named.of("variables", item -> item.getVariables().set("visualId", 12)),
+                    Named.of(
+                            "pet",
+                            item -> item.setPet(
+                                    PetEntity.builder().name("Wolf").level(13).build())));
+        }
+
+        @Test
+        void changes_shouldDeleteTheRow_whenAnItemCameAndWasDestroyedSince() {
+            WorldLoopExtension.runInPass(() -> {
+                final AggregatePart<UUID, ItemEntity> part = savedWith(stored());
+                final Item received = stored();
+                final UUID receivedId = registry.idOf(received.getObjectId());
+
+                ItemManager.destroyItem(ItemProcessType.DESTROY, received, null, null);
+
+                assertThat(part.changes().deletes()).containsOnlyKeys(receivedId);
+            });
+        }
+    }
+
+    /** Two characters that change, exchange, gain and destroy items and save whenever they like. */
+    @Nested
+    class AnyOrder {
+        private static final int STEPS = 60;
+
+        private final Map<UUID, ItemEntity> table = new HashMap<>();
+
+        private record Holder(
+                UUID id, int handle, ItemHolding held, List<Item> bag, AggregatePart<UUID, ItemEntity> part) {}
+
+        @RepeatedTest(200)
+        void table_shouldEqualMemory_afterAnyOrderOfChangesAndSaves(RepetitionInfo repetition) {
+            final Random random = new Random(repetition.getCurrentRepetition());
+            WorldLoopExtension.runInPass(() -> {
+                final Holder first = holder();
+                final Holder second = holder();
+                for (int step = 1; step <= STEPS; step++) {
+                    final boolean firstActs = random.nextBoolean();
+                    act(random.nextInt(8), step, firstActs ? first : second, firstActs ? second : first);
+                }
+                save(first);
+                save(second);
+
+                final Map<UUID, ItemEntity> memory = new HashMap<>();
+                for (Holder holder : List.of(first, second)) {
+                    holder.bag().forEach(item -> {
+                        final UUID itemId = registry.idOf(item.getObjectId());
+                        memory.put(itemId, item.toEntity(itemId, holder.id()));
+                    });
+                }
+                assertThat(table).isEqualTo(memory);
+            });
+        }
+
+        private void act(int action, int value, Holder holder, Holder other) {
+            if ((action == 0) || holder.bag().isEmpty()) {
+                final Item created = new Item(registry.handleOf(EntityIds.next()), template);
+                created.setItemLocation(ItemLocation.INVENTORY);
+                give(created, holder);
+                return;
+            }
+            final Item item = holder.bag().get(value % holder.bag().size());
+            switch (action) {
+                case 1 -> item.setCount(value);
+                case 2 -> item.getVariables().set("visualId", value);
+                case 3 -> {
+                    holder.bag().remove(item);
+                    ItemManager.destroyItem(ItemProcessType.DESTROY, item, null, null);
+                }
+                case 4 -> {
+                    holder.bag().remove(item);
+                    if (!other.bag().isEmpty()) {
+                        give(other.bag().removeFirst(), holder);
+                    }
+                    give(item, other);
+                }
+                // Asked whether there is something to save.
+                case 5 -> holder.part().changes();
+                default -> save(holder);
+            }
+        }
+
+        private void give(Item item, Holder to) {
+            item.setOwnerId(to.handle());
+            item.setHolder(to.held());
+            to.bag().add(item);
+        }
+
+        private Holder holder() {
+            final UUID id = EntityIds.next();
+            final ItemHolding held = new ItemHolding(() -> null);
+            final List<Item> bag = new ArrayList<>();
+            return new Holder(
+                    id,
+                    registry.handleOf(id),
+                    held,
+                    bag,
+                    new ItemsPart(id, () -> List.copyOf(bag), held, registry)
+                            .part(List.of(), new NoWrites(), _ -> Map.of()));
+        }
+
+        private void save(Holder holder) {
+            final RowChanges<UUID, ItemEntity> changes = holder.part().changes();
+            final RowChanges<UUID, ItemEntity> written = changes.toBuilder()
+                    .inserts(nextVersions(changes.inserts()))
+                    .updates(nextVersions(changes.updates()))
+                    .build();
+            table.putAll(written.inserts());
+            table.putAll(written.updates());
+            table.keySet().removeAll(written.deletes().keySet());
+            holder.part().committed(written);
+        }
+
+        private static Map<UUID, ItemEntity> nextVersions(Map<UUID, ItemEntity> rows) {
+            final Map<UUID, ItemEntity> written = new HashMap<>();
+            rows.forEach((id, row) ->
+                    written.put(id, row.toBuilder().version(row.version() + 1).build()));
+            return written;
         }
     }
 

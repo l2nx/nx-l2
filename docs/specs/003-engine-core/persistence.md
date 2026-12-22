@@ -339,7 +339,11 @@ flowchart TB
   - The state travels with the changes of a save and becomes the committed one with them, not when the diff is taken: the part is
     also asked for its changes while a save runs, and memory may be newer than the rows being written.
   - Rows written by a value transaction forget the state, so the next save compares the rows again.
-  - First user: the learned skills (`LearnedSkills`). Shortcuts and macros, items and the small parts follow; quests once the
+  - **Items:** what is stored of an item is one immutable value (`ItemRow`: owner, place, count, elements, variables, pet, place on
+    the ground), which `Item.store` alone replaces; the version stays outside, as every save changes it. The state of the items part is
+    the list of these values, the same list while each of them is the instance the last save saw. An item destroyed since then always
+    asks for the full comparison: one that came and went in between is in no list, but its row has to go.
+  - The learned skills (`LearnedSkills`) are one value too. Shortcuts, macros and the small parts follow; quests once the
     scripts no longer change `QuestState` in place. Measured 2026-12-22 before it (`CharacterDiffBenchmark`, 1,000 items,
     800 skills, nothing changed): 298 µs a character, 114 of them items and 58 skills. The target is at most 50 µs.
 - **Saved-rows change only after a commit.** A failed write leaves them as they were, so the next diff finds the same

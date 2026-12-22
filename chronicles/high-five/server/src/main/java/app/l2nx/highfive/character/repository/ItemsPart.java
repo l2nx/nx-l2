@@ -13,8 +13,11 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.item.model.ItemRow;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -33,6 +36,8 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
     private final IdentityRegistry registry;
     // Items of the last diff: the commit hands the saved versions back to them.
     private final Map<UUID, Item> diffed = new HashMap<>();
+    // What each of the character's items stores, as the last save saw it.
+    private List<ItemRow> lastSeen = List.of();
     private AggregatePart<UUID, ItemEntity> part;
 
     /** @param owned the items of the character's containers, pending ones included */
@@ -48,7 +53,7 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
             Collection<ItemEntity> loaded, PartWriter<ItemEntity> writer, PartReader<UUID, ItemEntity> reader) {
         final Map<UUID, ItemEntity> rows = new HashMap<>();
         loaded.forEach(item -> rows.put(item.id(), item));
-        part = new AggregatePart<>(TABLE, rows, this::rows, writer, reader, this);
+        part = new AggregatePart<>(TABLE, rows, this::rows, writer, reader, this, this::state);
         return part;
     }
 
@@ -85,6 +90,30 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
                 }
             });
         }
+    }
+
+    /** The same list as long as the character holds the same items and nothing stored of them changes. */
+    private List<ItemRow> state() {
+        final List<ItemRow> now = new ArrayList<>(lastSeen.size());
+        owned.get().forEach(item -> now.add(item.toRow()));
+        holding.onGround().forEach(item -> now.add(item.toRow()));
+        // An item that came and was destroyed since the last save is in neither list, but its row has to go.
+        if (!holding.destroyed().isEmpty() || !sameInstances(now, lastSeen)) {
+            lastSeen = now;
+        }
+        return lastSeen;
+    }
+
+    private static boolean sameInstances(List<ItemRow> now, List<ItemRow> before) {
+        if (now.size() != before.size()) {
+            return false;
+        }
+        for (int i = 0; i < now.size(); i++) {
+            if (now.get(i) != before.get(i)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private Map<UUID, ItemEntity> rows() {

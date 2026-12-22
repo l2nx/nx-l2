@@ -30,6 +30,7 @@ import app.l2nx.highfive.util.StatSet;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -148,13 +149,16 @@ class ItemSnapshotsTest {
 
     private static AttachmentSnapshot snapshot(
             ItemRow row, Integer augmentationId, List<ItemElemental> elementals, int slot, long count) {
-        return WorldLoopExtension.callInPass(
-                () -> ItemSnapshots.of(Item.restoreCommitted(1, row, augmentationId, elementals), slot, count));
+        final ItemRow stored = row.toBuilder()
+                .ownerId(1)
+                .augmentationId(augmentationId)
+                .elementals(Set.copyOf(elementals))
+                .build();
+        return WorldLoopExtension.callInPass(() -> ItemSnapshots.of(Item.restore(0x1000_0001, stored, 0), slot, count));
     }
 
     private static ItemRow row(int itemTemplateId) {
         return ItemRow.builder()
-                .objectId(0x1000_0001)
                 .itemId(itemTemplateId)
                 .count(1)
                 .location(ItemLocation.INVENTORY)
