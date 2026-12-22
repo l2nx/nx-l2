@@ -3114,6 +3114,14 @@ public abstract class Creature extends WorldObject {
 
         move.moveTimestamp = now;
 
+        if ((this instanceof Player player)
+                && player.isInVehicle()
+                && player.getVehicle().leaveBehind(player)) {
+            move.onGeodataPathIndex = -1;
+            stopMove(null);
+            return true;
+        }
+
         if (arrived && !isOnGeodataPath()) {
             broadcastMoveToLocation(true);
         } else if (isAttackable() && (target != null)) {
@@ -3260,10 +3268,10 @@ public abstract class Creature extends WorldObject {
         move.disregardingGeodata = (region == null) || !region.areNeighborsActive();
         move.onGeodataPathIndex = -1;
         if (!move.disregardingGeodata && !flying && !isInWater && !isVehicle() && !cursorKeyMovement) {
-            // The deck and the way from it to the shore are not in the geodata; farther away it has the say again.
+            // The deck and the way between it and the shore are not in the geodata. How far that may lead, see below.
             final boolean isInVehicle = (this instanceof Player player)
                     && (player.getVehicle() != null)
-                    && player.getVehicle().isNear(x, y, z);
+                    && player.getVehicle().isNear(curX, curY, curZ);
             if (isInVehicle) {
                 move.disregardingGeodata = true;
             }

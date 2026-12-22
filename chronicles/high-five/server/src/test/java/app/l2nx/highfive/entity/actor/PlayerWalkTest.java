@@ -242,4 +242,47 @@ class PlayerWalkTest {
 
         assertThat(goal).as("the edge, not the ground behind it").isEqualTo(120);
     }
+
+    /** On its way from the deck to the shore the geodata would hold it back, however far away it is sent. */
+    @ParameterizedTest(name = "the vehicle is near: {0}")
+    @ValueSource(booleans = {true, false})
+    void moveToLocation_shouldLeaveTheGeodataOut_onlyNextToItsVehicle(boolean near) {
+        final Vehicle boat = mock(Vehicle.class);
+        when(boat.isNear(100, 0, 0)).thenReturn(near);
+        ReflectionTestUtils.setField(player, "vehicle", boat);
+        final WorldRegion region = mock(WorldRegion.class);
+        when(region.areNeighborsActive()).thenReturn(true);
+        doReturn(region).when(player).getWorldRegion();
+        final GeoEngine geo = mock(GeoEngine.class);
+
+        WorldLoopExtension.runInPass(() -> {
+            Geo.bind(geo, null);
+            try {
+                player.moveToLocation(1_500, 0, 0, 0);
+            } finally {
+                Geo.bind(null, null);
+            }
+        });
+
+        final Creature.MoveData move = (Creature.MoveData) ReflectionTestUtils.getField(player, "move");
+        assertThat(move.disregardingGeodata).isEqualTo(near);
+        assertThat(move.xDestination).isEqualTo(1_500);
+    }
+
+    @Test
+    void updatePosition_shouldEndTheWalk_whereThePlayerLeavesItsVehicleBehind() {
+        final Vehicle boat = mock(Vehicle.class);
+        when(boat.leaveBehind(player)).thenReturn(true);
+        ReflectionTestUtils.setField(player, "vehicle", boat);
+        ReflectionTestUtils.setField(player, "spawned", true);
+        doNothing().when(player).revalidateZone(anyBoolean());
+        doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
+        doNothing().when(player).stopMove(any());
+        WorldLoopExtension.runInPass(() -> player.moveToLocation(1_500, 0, 0, 0));
+        WorldLoopExtension.passAfter(Duration.ofMillis(100));
+
+        assertThat(WorldLoopExtension.callInPass(player::updatePosition)).isTrue();
+
+        verify(player).stopMove(null);
+    }
 }

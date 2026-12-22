@@ -188,6 +188,18 @@ class VehicleTest {
             verify(rider).setVehicle(null);
         }
 
+        @ParameterizedTest(name = "{0} units from the boat, left: {1}")
+        @CsvSource({"900, false", "1100, true"})
+        void leaveBehind_shouldTakeOffWhoHasWalkedAway(int away, boolean left) {
+            final Player player = mock(Player.class);
+            when(player.getX()).thenReturn(away);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> newBoat().leaveBehind(player));
+
+            assertThat(actual).isEqualTo(left);
+            verify(player, times(left ? 1 : 0)).setVehicle(null);
+        }
+
         @Test
         void setVehicle_shouldGiveUpTheOldBoat_andCountThePeaceOfABoatOnce() {
             final Player player = mock(Player.class);
