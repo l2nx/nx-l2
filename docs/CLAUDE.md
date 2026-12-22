@@ -17,3 +17,4 @@ Finished one-time specs are kept in [archive/](archive/).
 | 010 | mail                | 2026-11-01 | [010-mail/spec.md](specs/010-mail/spec.md)                     |
 | 011 | chat                | 2026-12-21 | [011-chat.md](specs/011-chat.md)                               |
 | 012 | client input        | 2026-12-21 | [012-client-input.md](specs/012-client-input.md)               |
+| 015 | script API          | 2026-12-22 | [015-script-api.md](specs/015-script-api.md)                   |
