@@ -55,7 +55,12 @@ class AnswerPartyInvitationHandler implements ContextCommandHandler<Player, Answ
         if (refusal != null) {
             inviter.tell(new PartyInvitationAnswered(PartyAnswer.DECLINED, null));
             inviter.tell(refusal);
-            invited.tell(inviter.isPartyBanned() ? PartyRules.refusalOfTheBanned(inviter) : refusal);
+            // The reason is said to the one who invites. Only a full party means the same to both.
+            if (refusal == PartyRules.FULL) {
+                invited.tell(refusal);
+            } else {
+                invited.sendMessage("The invitation is no longer valid.");
+            }
             return;
         }
         final Party party = inviter.isInParty() ? inviter.getParty() : new Party(inviter, invitation.distribution());
