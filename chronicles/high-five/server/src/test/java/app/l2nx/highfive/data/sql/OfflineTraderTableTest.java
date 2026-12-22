@@ -91,7 +91,7 @@ class OfflineTraderTableTest {
             WorldLoopExtension.runInPass(table::restoreOfflineTraders);
 
             verify(loader).read(characterId);
-            verify(loader, never()).build(any());
+            verify(loader, never()).restore(any());
         }
     }
 

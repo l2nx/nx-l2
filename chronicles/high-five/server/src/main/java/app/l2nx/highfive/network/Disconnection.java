@@ -27,12 +27,10 @@ import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.CharacterAggregate;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.partition.LoadedCharacters;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import io.micrometer.core.instrument.Counter;
@@ -147,7 +145,6 @@ public class Disconnection {
 
     private void saveFailed(UUID characterId, BackOffExecution pauses, Throwable failure) {
         SAVE_FAILURES.increment();
-        keepLoaded(characterId);
         final long pause = pauses.nextBackOff();
         log.error("Could not save {} on logout; it stays loaded and is saved again in {} ms", player, pause, failure);
         WorldPartition.loop().schedule(() -> retry(characterId, pauses), pause, TimeUnit.MILLISECONDS);
@@ -184,17 +181,6 @@ public class Disconnection {
             logOut();
         } finally {
             WorldPartition.loadedCharacters().release(characterId, player);
-        }
-    }
-
-    // A player restored without a selection (an offline trader) is registered too, so a selection waits for its save.
-    private void keepLoaded(UUID characterId) {
-        final LoadedCharacters loaded = WorldPartition.loadedCharacters();
-        if (loaded.find(characterId).isEmpty()) {
-            loaded.loaded(characterId, player);
-            if (World.getPlayer(player.getObjectId()) == player) {
-                loaded.entered(characterId, player);
-            }
         }
     }
 

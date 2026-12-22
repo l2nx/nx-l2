@@ -95,7 +95,7 @@ public class OfflinePlayTable {
                         continue;
                     }
 
-                    player = characterLoader.build(stored);
+                    player = characterLoader.restore(stored);
                     player.setOnlineStatus(true, false);
                     player.spawnMe(player.getX(), player.getY(), player.getZ());
 

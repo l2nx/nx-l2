@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.LoadedCharacters;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
@@ -390,6 +391,27 @@ class CharacterLoaderTest {
     }
 
     @Nested
+    class Restore {
+        @Test
+        void restore_shouldCountAsLoadedAndSettled_untilItIsReleased() {
+            when(parts.aggregate(stored, player)).thenReturn(aggregate);
+            try (MockedStatic<Player> players = mockStatic(Player.class)) {
+                players.when(() -> Player.load(any())).thenReturn(player);
+
+                WorldLoopExtension.runInPass(() -> loader.restore(stored));
+            }
+
+            WorldLoopExtension.runInPass(() -> {
+                final LoadedCharacters loaded = WorldPartition.loadedCharacters();
+                assertThat(loaded.find(characterId)).contains(player);
+                assertThat(loaded.isBusy(characterId)).isFalse();
+                loaded.release(characterId, player);
+                assertThat(loaded.find(characterId)).isEmpty();
+            });
+        }
+    }
+
+    @Nested
     class ReadAndMarkOnline {
         @Test
         void readAndMarkOnline_shouldReadAgain_whenTheSnapshotFailsToSerialize() {
@@ -517,6 +539,9 @@ class CharacterLoaderTest {
                             .parts()))
                     .extracting(part -> part.table())
                     .contains("character_offline_play_settings", "character_shortcuts", "character_item_reuse_saves");
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> WorldPartition.loadedCharacters().find(characterId)))
+                    .contains(player);
         }
     }
 }
