@@ -42,7 +42,7 @@ public class RequestUnEquipItem extends ClientPacket {
      */
     @Override
     protected void readImpl() {
-        slot = BodyPart.fromPaperdollSlot(readInt());
+        slot = BodyPart.fromMask(readInt());
     }
 
     @Override
