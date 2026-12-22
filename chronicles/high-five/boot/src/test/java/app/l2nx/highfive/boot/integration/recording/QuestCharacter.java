@@ -1,0 +1,182 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.integration.recording;
+
+import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.entity.SavedRows;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.enums.player.Sex;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
+import java.util.UUID;
+import lombok.Getter;
+
+/**
+ * A character that plays the cases of its class: never stored and not in the visible world, so no monster
+ * reacts to it. World loop only.
+ */
+final class QuestCharacter {
+    static final String NAME = "Recorder";
+    /** Quest.STATE_VARIABLE: the row of the state itself. */
+    static final String STATE_ROW = "<state>";
+
+    private static final int X = 83_400;
+    private static final int Y = 147_943;
+    private static final int Z = -3_404;
+
+    @Getter
+    private final Player player;
+
+    @Getter
+    private final RecordingClient client = new RecordingClient();
+
+    private final PlayerClass playerClass;
+    private final Collection<String> questNames;
+
+    /** @param questNames every script that may keep a quest state */
+    QuestCharacter(PlayerClass playerClass, Collection<String> questNames, Instant now) {
+        this.playerClass = playerClass;
+        this.questNames = List.copyOf(questNames);
+        player = Player.load(stored(playerClass, now));
+        client.setAccountName(NAME);
+        client.setPlayer(player);
+        player.setClient(client);
+    }
+
+    void reset(Quest quest, QuestPoint point) {
+        if (player.isDead()) {
+            player.doRevive();
+        }
+        player.stopAllEffects();
+        player.setTeleporting(false);
+        player.setTarget(null);
+        player.setInstanceId(0);
+        player.setXYZInvisible(X, Y, Z);
+        if (player.getLevel() != point.level()) {
+            player.getStat().setLevel((byte) point.level());
+        }
+        player.getStat().setExp(ExperienceData.getInstance().getExpForLevel(point.level()));
+        player.getStat().setSp(0);
+        player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
+        player.addScript(new PlayerVariables(player.getCharacterId(), Map.of()));
+        questNames.forEach(player::delQuestState);
+        resetItems(point.items());
+        if (point.state() != null) {
+            final QuestState state = quest.newQuestState(player);
+            point.variables().forEach(state::setInternal);
+            state.setState(point.state());
+        }
+        client.takePages();
+    }
+
+    SortedMap<Integer, Long> items() {
+        final SortedMap<Integer, Long> counts = new TreeMap<>();
+        for (Item item : player.getInventory().getItems()) {
+            counts.merge(item.getId(), item.getCount(), Long::sum);
+        }
+        return counts;
+    }
+
+    QuestPoint point(Quest quest) {
+        final Map<String, String> variables = new TreeMap<>();
+        final QuestState state = player.getQuestState(quest.getName());
+        if (state != null) {
+            state.rows(player.getCharacterId()).stream()
+                    .filter(row -> !STATE_ROW.equals(row.id().name()))
+                    .forEach(row -> variables.put(row.id().name(), row.content()));
+        }
+        return QuestPoint.builder()
+                .playerClass(playerClass)
+                .level(player.getLevel())
+                // An old script makes an empty state with the first talk, a new one with the start.
+                .state((state == null) || (state.isCreated() && variables.isEmpty()) ? null : state.getState())
+                .variables(variables)
+                .items(items())
+                .build();
+    }
+
+    // Creating items costs more than the rest of a case, and most cases change none.
+    private void resetItems(SortedMap<Integer, Long> wanted) {
+        if (items().equals(wanted)) {
+            return;
+        }
+
+        player.getInventory().destroyAllItems(ItemProcessType.NONE, player, null);
+        wanted.forEach(
+                (itemId, count) -> player.getInventory().addItem(ItemProcessType.NONE, itemId, count, player, null));
+    }
+
+    private static StoredCharacter stored(PlayerClass playerClass, Instant now) {
+        final UUID characterId = UUID.nameUUIDFromBytes(playerClass.name().getBytes(StandardCharsets.UTF_8));
+        final CharacterEntity character = CharacterEntity.builder()
+                .id(characterId)
+                .accountId(UUID.nameUUIDFromBytes(new byte[] {2}))
+                .name(NAME)
+                .race(playerClass.getRace())
+                .sex(Sex.MALE)
+                .classId(playerClass.getId())
+                .baseClassId(playerClass.getId())
+                .level(QuestStart.HIGHEST_LEVEL)
+                .exp(ExperienceData.getInstance().getExpForLevel(QuestStart.HIGHEST_LEVEL))
+                .maxHp(1)
+                .currentHp(1)
+                .maxCp(1)
+                .maxMp(1)
+                .x(X)
+                .y(Y)
+                .z(Z)
+                .createdAt(now)
+                .build();
+        return StoredCharacter.builder()
+                .characterId(characterId)
+                .character(character)
+                .subclasses(List.of())
+                .otherCharacters(Map.of())
+                .inventory(List.of())
+                .warehouse(List.of())
+                .freight(List.of())
+                .skills(Map.of())
+                .skillSaves(Map.of())
+                .macros(List.of())
+                .shortcuts(Map.of())
+                .ofSlices(SavedRows.NONE)
+                .bookmarks(List.of())
+                .recipes(List.of())
+                .recipeShop(List.of())
+                .premiumItems(List.of())
+                .petItems(List.of())
+                .itemReuses(List.of())
+                .friends(List.of())
+                .blocked(List.of())
+                .contacts(Map.of())
+                .variables(Map.of())
+                .accountVariables(Map.of())
+                .rebirthSkillIds(List.of())
+                .summons(List.of())
+                .summonSkillSaves(List.of())
+                .instanceTimes(Map.of())
+                .offlineTradeItems(List.of())
+                .offlinePlaySettings(List.of())
+                .worldEntry(StoredCharacter.WorldEntry.builder()
+                        .questStates(List.of())
+                        .questVariables(List.of())
+                        .transmogItemIds(List.of())
+                        .build())
+                .build();
+    }
+}

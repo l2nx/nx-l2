@@ -43,3 +43,38 @@ tasks.withType<Test>().configureEach {
         providers.gradleProperty("archunit.$key").orNull?.let { systemProperty("archunit.$key", it) }
     }
 }
+
+val questRecordTag = "quest-record"
+
+// Only the recording binds the clock of the server fixtures. They stay off the classpath of `test`, whose architecture
+// rules read every jar there as production code.
+val questRecordFixtures = configurations.create("questRecordFixtures") {
+    isCanBeConsumed = false
+    isTransitive = false
+    attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME)) }
+}
+
+dependencies {
+    testCompileOnly(testFixtures(project(":chronicles:high-five:server")))
+    questRecordFixtures(testFixtures(project(":chronicles:high-five:server")))
+}
+
+tasks.test {
+    useJUnitPlatform { excludeTags(questRecordTag) }
+}
+
+// It plays every quest for minutes and checks nothing, so `test`, and with it `build`, leaves it out.
+tasks.register<Test>("recordQuests") {
+    group = "verification"
+    description = "Writes the answers of every quest to build/quest-records, to compare a rewritten script with its old version."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath + questRecordFixtures
+    useJUnitPlatform { includeTags(questRecordTag) }
+    systemProperty("quest.sources", layout.projectDirectory.dir("../scripts/src/main/java").asFile.absolutePath)
+    // quest.names: a regular expression; quest.plans: the folder of an older record whose cases are played again.
+    listOf("quest.names", "quest.plans").forEach { key ->
+        providers.gradleProperty(key).orNull?.let { systemProperty(key, it) }
+    }
+    systemProperty("quest.records", layout.buildDirectory.dir("quest-records").get().asFile.absolutePath)
+    outputs.upToDateWhen { false }
+}

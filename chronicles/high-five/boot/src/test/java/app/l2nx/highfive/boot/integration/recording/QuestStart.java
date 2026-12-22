@@ -1,0 +1,182 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.integration.recording;
+
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.mechanics.script.State;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.SortedMap;
+import java.util.SortedSet;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import lombok.Builder;
+
+/**
+ * What the character is and has when a case begins.
+ *
+ * @param memoState {@code null} when the script set none yet
+ * @param items the quest items it holds many of
+ * @param holds the name of that choice of items
+ */
+@Builder(toBuilder = true)
+record QuestStart(
+        PlayerClass playerClass,
+        int level,
+        byte state,
+        int step,
+        Integer memoState,
+        SortedSet<Integer> items,
+        String holds) {
+    static final PlayerClass USUAL_CLASS = PlayerClass.DUELIST;
+    static final int HIGHEST_LEVEL = 85;
+
+    private static final String NOTHING = "nothing";
+    private static final long MANY_ITEMS = 100_000;
+    private static final long ADENA = 100_000_000;
+    // The names QuestState stores the two under.
+    private static final String STEP = "cond";
+    private static final String MEMO_STATE = "memoState";
+    // A script that keeps both moves them together, so few of the pairs left out can be reached.
+    private static final int MAX_PAIRS = 64;
+    private static final int MAX_MISSING_ITEMS = 12;
+
+    static Set<QuestStart> allOf(QuestPlan plan) {
+        final QuestStart created = builder()
+                .playerClass(USUAL_CLASS)
+                .level(HIGHEST_LEVEL)
+                .state(State.CREATED)
+                .items(new TreeSet<>())
+                .holds(NOTHING)
+                .build();
+        final Set<QuestStart> starts = new LinkedHashSet<>();
+        addCreated(starts, plan, created);
+        addStarted(starts, plan, created.toBuilder().state(State.STARTED).build());
+        starts.add(created.toBuilder().state(State.COMPLETED).build());
+        return starts;
+    }
+
+    private static void addCreated(Set<QuestStart> starts, QuestPlan plan, QuestStart created) {
+        final SortedSet<Integer> levels = new TreeSet<>(plan.levels());
+        levels.add(HIGHEST_LEVEL);
+        for (PlayerClass playerClass : classesOf(plan)) {
+            for (int level : levels) {
+                starts.add(created.toBuilder()
+                        .playerClass(playerClass)
+                        .level(level)
+                        .build());
+            }
+        }
+        starts.add(created.withAll(plan));
+    }
+
+    private static void addStarted(Set<QuestStart> starts, QuestPlan plan, QuestStart started) {
+        final boolean paired = (plan.steps().size() * plan.memoStates().size()) <= MAX_PAIRS;
+        for (int step : plan.steps()) {
+            final QuestStart atStep = started.toBuilder().step(step).build();
+            for (PlayerClass playerClass : classesOf(plan)) {
+                addWithAndWithoutItems(
+                        starts,
+                        plan,
+                        atStep.toBuilder().playerClass(playerClass).build());
+            }
+            if (plan.items().size() <= MAX_MISSING_ITEMS) {
+                plan.items().forEach(item -> starts.add(atStep.withAllBut(plan, item)));
+            }
+            if (paired || (step == plan.steps().getFirst())) {
+                plan.memoStates()
+                        .forEach(memoState -> addWithAndWithoutItems(
+                                starts,
+                                plan,
+                                atStep.toBuilder().memoState(memoState).build()));
+            }
+        }
+    }
+
+    private static void addWithAndWithoutItems(Set<QuestStart> starts, QuestPlan plan, QuestStart start) {
+        starts.add(start);
+        starts.add(start.withAll(plan));
+    }
+
+    private static SortedSet<PlayerClass> classesOf(QuestPlan plan) {
+        final SortedSet<PlayerClass> classes = new TreeSet<>(plan.classes());
+        classes.add(USUAL_CLASS);
+        return classes;
+    }
+
+    private QuestStart withAll(QuestPlan plan) {
+        return toBuilder().items(plan.items()).holds("all").build();
+    }
+
+    private QuestStart withAllBut(QuestPlan plan, int item) {
+        final SortedSet<Integer> rest = new TreeSet<>(plan.items());
+        rest.remove(item);
+        return toBuilder().items(rest).holds("all but " + item).build();
+    }
+
+    QuestPoint point() {
+        final Map<String, String> variables = new TreeMap<>();
+        if (state == State.STARTED) {
+            variables.put(STEP, Integer.toString(step));
+        }
+        if (memoState != null) {
+            variables.put(MEMO_STATE, memoState.toString());
+        }
+        return QuestPoint.builder()
+                .playerClass(playerClass)
+                .level(level)
+                .state(state == State.CREATED ? null : state)
+                .variables(variables)
+                .items(NOTHING.equals(holds) ? new TreeMap<>() : manyOf(items))
+                .build();
+    }
+
+    private static SortedMap<Integer, Long> manyOf(Set<Integer> itemIds) {
+        final SortedMap<Integer, Long> counts = new TreeMap<>();
+        counts.put(Inventory.ADENA_ID, ADENA);
+        for (int itemId : itemIds) {
+            final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
+            if (template != null) {
+                counts.put(itemId, template.isStackable() ? MANY_ITEMS : 1);
+            }
+        }
+        return counts;
+    }
+
+    @Override
+    public String toString() {
+        final List<String> parts = new ArrayList<>();
+        parts.add(nameOf(state));
+        if (state == State.STARTED) {
+            parts.add("step " + step);
+        }
+        if (memoState != null) {
+            parts.add("memo " + memoState);
+        }
+        parts.add("holds " + holds);
+        if (playerClass != USUAL_CLASS) {
+            parts.add(playerClass.name());
+        }
+        if (level != HIGHEST_LEVEL) {
+            parts.add("level " + level);
+        }
+        return String.join(", ", parts);
+    }
+
+    static String nameOf(byte state) {
+        return switch (state) {
+            case State.CREATED -> "CREATED";
+            case State.STARTED -> "STARTED";
+            case State.COMPLETED -> "COMPLETED";
+            default -> throw new IllegalArgumentException("Quest state " + state);
+        };
+    }
+}

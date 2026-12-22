@@ -1,0 +1,63 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.integration.recording;
+
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.script.Quest;
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import lombok.Builder;
+
+/**
+ * What to play of a quest, stored beside the record: a rewritten script no longer names the old cases.
+ *
+ * @param levels to begin the quest at, besides the highest
+ * @param classes to play besides the usual one
+ * @param events the links and timers the old source names, to tell which of them no case reached
+ */
+@Builder(toBuilder = true)
+record QuestPlan(
+        SortedSet<Integer> steps,
+        SortedSet<Integer> memoStates,
+        SortedSet<Integer> levels,
+        SortedSet<PlayerClass> classes,
+        SortedSet<Integer> items,
+        SortedSet<Integer> talks,
+        SortedSet<Integer> firstTalks,
+        SortedSet<Integer> kills,
+        SortedSet<String> events) {
+    static QuestPlan of(Quest quest, QuestSources sources) {
+        final SortedSet<Integer> talks = npcIds(quest, EventType.ON_NPC_TALK);
+        talks.addAll(npcIds(quest, EventType.ON_NPC_QUEST_START));
+        return builder()
+                .steps(sources.steps())
+                .memoStates(sources.memoStates())
+                .levels(sources.levels())
+                .classes(sources.classes())
+                .items(Stream.ofNullable(quest.getRegisteredItemIds())
+                        .flatMapToInt(Arrays::stream)
+                        .boxed()
+                        .collect(Collectors.toCollection(TreeSet::new)))
+                .talks(talks)
+                .firstTalks(npcIds(quest, EventType.ON_NPC_FIRST_TALK))
+                .kills(npcIds(quest, EventType.ON_ATTACKABLE_KILL))
+                .events(sources.events())
+                .build();
+    }
+
+    private static SortedSet<Integer> npcIds(Quest quest, EventType type) {
+        return quest.getListeners().stream()
+                .filter(listener -> listener.getType() == type)
+                .map(listener -> listener.getContainer() instanceof NpcTemplate template ? template.getId() : null)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+}

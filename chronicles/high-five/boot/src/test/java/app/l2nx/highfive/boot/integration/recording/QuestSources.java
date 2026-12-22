@@ -1,0 +1,124 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.integration.recording;
+
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.mechanics.script.Quest;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import lombok.Builder;
+
+/** What the source of an old quest names. A value the script only computes is not found. */
+@Builder(toBuilder = true)
+record QuestSources(
+        SortedSet<Integer> steps,
+        SortedSet<Integer> memoStates,
+        SortedSet<Integer> levels,
+        SortedSet<PlayerClass> classes,
+        SortedSet<String> events) {
+    private static final List<Pattern> STEPS = List.of(
+            Pattern.compile("\\b(?:setCond|isCond)\\(\\s*(\\d+)"),
+            Pattern.compile("\\bgetCond\\(\\)\\s*[=!<>]=?\\s*(\\d+)"),
+            Pattern.compile("\\b(?:set|setInternal)\\(\\s*\"cond\"\\s*,\\s*\"?(\\d+)"));
+    private static final List<Pattern> MEMO_STATES = List.of(
+            Pattern.compile("\\b(?:setMemoState|isMemoState)\\(\\s*(\\d+)\\s*\\)"),
+            Pattern.compile("\\bgetMemoState\\(\\)\\s*[=!<>]=?\\s*(\\d+)"));
+    private static final List<Pattern> LEVELS = List.of(
+            Pattern.compile("\\b\\w*(?:LEVEL|LVL|LV)\\w*\\s*=\\s*(\\d+)"),
+            Pattern.compile("\\bgetLevel\\(\\)\\s*[=!<>]=?\\s*(\\d+)"));
+    private static final List<Pattern> EVENTS = List.of(
+            Pattern.compile("\\bcase\\s+\"([^\"]+)\""),
+            Pattern.compile("\\bevent\\.equals(?:IgnoreCase)?\\(\\s*\"([^\"]+)\""),
+            Pattern.compile("\"([^\"]+)\"\\.equals(?:IgnoreCase)?\\(\\s*event\\s*\\)"));
+    private static final Pattern CLASS = Pattern.compile("\\bPlayerClass\\.([A-Z_]+)\\b");
+    private static final Pattern ASKS_FOR_CLASS =
+            Pattern.compile("\\bRace\\.|\\bCategoryType\\.|\\bisMageClass\\(|\\bgetPlayerClass\\(");
+
+    static QuestSources read(Quest quest, Path sources) {
+        final QuestSources found = QuestSources.builder()
+                .steps(new TreeSet<>())
+                .memoStates(new TreeSet<>())
+                .levels(new TreeSet<>())
+                .classes(new TreeSet<>())
+                .events(new TreeSet<>())
+                .build();
+        // The first step is set by QuestState.startQuest, which names no number.
+        found.steps.add(1);
+        // A saga quest has its steps and events in its superclass.
+        for (Class<?> type = quest.getClass(); type != Quest.class; type = type.getSuperclass()) {
+            final Path source = sources.resolve(type.getName().replace('.', '/') + ".java");
+            if (Files.exists(source)) {
+                found.add(text(source));
+            }
+        }
+        return found;
+    }
+
+    private void add(String source) {
+        // More than 31 steps do not fit the quest list of the client.
+        numbers(STEPS, source).filter(step -> (step > 0) && (step < 32)).forEach(steps::add);
+        numbers(MEMO_STATES, source).forEach(memoStates::add);
+        // Around the limit, so a limit that moved by one shows.
+        numbers(LEVELS, source)
+                .flatMap(limit -> Stream.of(limit - 1, limit, limit + 1))
+                .filter(level -> (level > 0) && (level < QuestStart.HIGHEST_LEVEL))
+                .forEach(levels::add);
+        EVENTS.forEach(pattern -> matches(pattern, source).forEach(events::add));
+        matches(CLASS, source)
+                .flatMap(name -> Arrays.stream(PlayerClass.values())
+                        .filter(playerClass -> playerClass.name().equals(name)))
+                .forEach(classes::add);
+        if (ASKS_FOR_CLASS.matcher(source).find()) {
+            addOneOfEachKind();
+        }
+    }
+
+    private void addOneOfEachKind() {
+        final Set<ClassKind> kinds = new HashSet<>();
+        for (PlayerClass playerClass : PlayerClass.values()) {
+            // Values without a race are not playable.
+            if ((playerClass.getRace() != null) && kinds.add(ClassKind.of(playerClass))) {
+                classes.add(playerClass);
+            }
+        }
+    }
+
+    private static Stream<Integer> numbers(List<Pattern> patterns, String source) {
+        return patterns.stream().flatMap(pattern -> matches(pattern, source)).map(Integer::valueOf);
+    }
+
+    private static Stream<String> matches(Pattern pattern, String source) {
+        return pattern.matcher(source).results().map(match -> match.group(1));
+    }
+
+    private static String text(Path file) {
+        try {
+            return Files.readString(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @Builder(toBuilder = true)
+    private record ClassKind(Object race, boolean mage, int level) {
+        static ClassKind of(PlayerClass playerClass) {
+            return builder()
+                    .race(playerClass.getRace())
+                    .mage(playerClass.isMage())
+                    .level(playerClass.level())
+                    .build();
+        }
+    }
+}
