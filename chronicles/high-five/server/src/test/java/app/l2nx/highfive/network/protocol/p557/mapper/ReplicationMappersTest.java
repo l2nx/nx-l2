@@ -14,6 +14,9 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.FenceShown;
+import app.l2nx.highfive.replication.view.GroundItemFell;
+import app.l2nx.highfive.replication.view.GroundItemShown;
+import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
@@ -24,9 +27,12 @@ import app.l2nx.highfive.world.view.SpeedView;
 import app.l2nx.highfive.world.view.VitalsView;
 import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate.Attribute;
+import app.l2nx.protocol.game.p557.wire.SDropItem;
 import app.l2nx.protocol.game.p557.wire.SExColosseumFenceInfo;
+import app.l2nx.protocol.game.p557.wire.SGetItem;
 import app.l2nx.protocol.game.p557.wire.SNpcInfo;
 import app.l2nx.protocol.game.p557.wire.SServerObjectInfo;
+import app.l2nx.protocol.game.p557.wire.SSpawnItem;
 import app.l2nx.protocol.game.p557.wire.SStaticObjectInfo;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -163,12 +169,63 @@ class ReplicationMappersTest {
                         .build());
     }
 
-    private static NpcShown npc(boolean immobile) {
+    @Test
+    void groundItem_shouldLieWhereItFell_withItsEnchant() {
+        final GroundItemShown sword = groundItem().enchant(5).augmented(true).build();
+        final SSpawnItem lying = SSpawnItem.builder()
+                .objectId(7)
+                .itemId(1_001)
+                .x(1)
+                .y(-2)
+                .z(3)
+                .count(1)
+                .enchant(5)
+                .augmented(true)
+                .build();
+
+        assertThat(packet(sword)).isEqualTo(lying);
+        assertThat(packet(new GroundItemFell(9, sword)))
+                .isEqualTo(SDropItem.builder()
+                        .dropperId(9)
+                        .objectId(7)
+                        .itemId(1_001)
+                        .x(1)
+                        .y(-2)
+                        .z(3)
+                        .count(1)
+                        .enchant(5)
+                        .augmented(true)
+                        .build());
+    }
+
+    @Test
+    void groundItem_shouldShowAPileAsOne() {
+        final SSpawnItem actual = (SSpawnItem) packet(groundItem().count(57L).build());
+
+        assertThat(actual.stackable()).isTrue();
+        assertThat(actual.count()).isEqualTo(57);
+    }
+
+    @Test
+    void groundItem_shouldBeTakenBySomebody() {
+        assertThat(packet(new GroundItemTaken(7, 9, place()))).isEqualTo(new SGetItem(9, 7, 1, -2, 3));
+    }
+
+    private static GroundItemShown.GroundItemShownBuilder groundItem() {
+        return GroundItemShown.builder().handle(7).displayId(1_001).place(place());
+    }
+
+    private static PlaceView place() {
         final PlaceView place = mock(PlaceView.class);
         when(place.x()).thenReturn(1);
         when(place.y()).thenReturn(-2);
         when(place.z()).thenReturn(3);
         when(place.heading()).thenReturn(4);
+        return place;
+    }
+
+    private static NpcShown npc(boolean immobile) {
+        final PlaceView place = place();
         final SpeedView speed = mock(SpeedView.class);
         when(speed.attackSpeed()).thenReturn(278);
         when(speed.castSpeed()).thenReturn(333);

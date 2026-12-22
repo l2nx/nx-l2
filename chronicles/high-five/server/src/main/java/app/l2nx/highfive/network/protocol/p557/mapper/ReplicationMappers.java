@@ -12,6 +12,9 @@ import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.replication.view.FenceShown;
+import app.l2nx.highfive.replication.view.GroundItemFell;
+import app.l2nx.highfive.replication.view.GroundItemShown;
+import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
@@ -22,10 +25,13 @@ import app.l2nx.highfive.world.view.VitalsView;
 import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate.Attribute;
 import app.l2nx.protocol.game.p557.wire.SDeleteObject;
+import app.l2nx.protocol.game.p557.wire.SDropItem;
 import app.l2nx.protocol.game.p557.wire.SEventTrigger;
 import app.l2nx.protocol.game.p557.wire.SExColosseumFenceInfo;
+import app.l2nx.protocol.game.p557.wire.SGetItem;
 import app.l2nx.protocol.game.p557.wire.SNpcInfo;
 import app.l2nx.protocol.game.p557.wire.SServerObjectInfo;
+import app.l2nx.protocol.game.p557.wire.SSpawnItem;
 import app.l2nx.protocol.game.p557.wire.SStaticObjectInfo;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -51,6 +57,17 @@ final class ReplicationMappers implements P557Table {
                                 .type(SIGN_OR_THRONE)
                                 .targetable(true)
                                 .meshIndex(event.meshIndex())
+                                .build()),
+                shared(GroundItemShown.class, ReplicationMappers::lyingItem),
+                shared(GroundItemFell.class, ReplicationMappers::fallingItem),
+                shared(
+                        GroundItemTaken.class,
+                        event -> SGetItem.builder()
+                                .takerId(event.byHandle())
+                                .objectId(event.handle())
+                                .x(event.place().x())
+                                .y(event.place().y())
+                                .z(event.place().z())
                                 .build()),
                 shared(NpcShown.class, event -> event.looks().immobile() ? immobile(event) : npc(event))
                         .sizeHint(NPC_FRAME),
@@ -79,6 +96,36 @@ final class ReplicationMappers implements P557Table {
                 .maxHp(event.maxHp())
                 .showHp(event.showHp())
                 .damage(event.damage())
+                .build();
+    }
+
+    private static Object lyingItem(GroundItemShown item) {
+        return SSpawnItem.builder()
+                .objectId(item.handle())
+                .itemId(item.displayId())
+                .x(item.place().x())
+                .y(item.place().y())
+                .z(item.place().z())
+                .stackable(item.count() != null)
+                .count(item.count() == null ? 1 : item.count())
+                .enchant(item.enchant())
+                .augmented(item.augmented())
+                .build();
+    }
+
+    private static Object fallingItem(GroundItemFell event) {
+        final GroundItemShown item = event.item();
+        return SDropItem.builder()
+                .dropperId(event.fromHandle())
+                .objectId(item.handle())
+                .itemId(item.displayId())
+                .x(item.place().x())
+                .y(item.place().y())
+                .z(item.place().z())
+                .stackable(item.count() != null)
+                .count(item.count() == null ? 1 : item.count())
+                .enchant(item.enchant())
+                .augmented(item.augmented())
                 .build();
     }
 
