@@ -7,9 +7,9 @@ package app.l2nx.highfive.integration.repository.character;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
+import app.l2nx.highfive.henna.repository.CharacterHenna;
+import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
-import app.l2nx.highfive.repository.character.CharacterHennaRepository;
-import app.l2nx.highfive.repository.character.model.CharacterHenna;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
