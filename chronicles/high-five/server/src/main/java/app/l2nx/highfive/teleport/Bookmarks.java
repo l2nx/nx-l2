@@ -15,7 +15,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.teleport.model.SavedBookmarks;
 import app.l2nx.highfive.teleport.repository.BookmarkTable;
@@ -140,11 +139,9 @@ public class Bookmarks implements PlayerLifecycle {
             tell(player, MessageKey.BOOKMARK_TELEPORT_ITEM_MISSING);
             return;
         }
-        player.getPort()
-                .emit(MessageShown.of(MessageKey.ITEM_DISAPPEARED, new MessageParam.ItemTemplate(TELEPORT_SCROLL)));
         final Bookmark bookmark = SavedBookmarks.KEY.get(player).getById().get(id);
         if (bookmark != null) {
-            player.destroyItem(ItemProcessType.NONE, scroll, 1, null, false);
+            player.destroyItem(ItemProcessType.NONE, scroll, 1, null, true);
             player.teleToLocation(new Location(bookmark.x(), bookmark.y(), bookmark.z()), false);
         }
         show(player);

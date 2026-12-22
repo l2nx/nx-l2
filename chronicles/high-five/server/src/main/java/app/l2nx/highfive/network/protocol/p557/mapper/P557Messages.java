@@ -65,7 +65,6 @@ final class P557Messages {
             case BOOKMARK_TELEPORT_ITEM_MISSING -> 2_359;
             case BOOKMARK_FLAG_MISSING -> 6_501;
             case INCORRECT_ITEM_COUNT -> 351;
-            case ITEM_DISAPPEARED -> 302;
         };
     }
 }
