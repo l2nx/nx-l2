@@ -75,6 +75,6 @@ l2nx:
     auto-create-accounts: true
     datapack-root: .
   password:
-    # Each Argon2id hash holds about 19.6 MiB of heap; 4 take 79 MiB of the -Xmx256m heap, so raise it with the heap.
+    # Each Argon2id hash holds about 19.8 MiB of heap; 4 take 79 MiB of the -Xmx256m heap, so raise it with the heap.
     max-concurrent-hashes: 4
     max-queued-hashes: 256

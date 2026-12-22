@@ -119,7 +119,7 @@ Setting and changing the password take the same way, and a change needs the old 
 
 - **Stored like the login password,** Argon2id by the same encoder ([008 §9](008-network.md#9-login)). A value in another
   encoding, such as the SHA-1 of Mobius, is a wrong password.
-- **Off the world loop,** on the threads of `PasswordHashing`: 21 ms are nearly half the budget of a pass, and a hash must not hold a
+- **Off the world loop,** on the threads of `PasswordHashing`: 18 ms are over a third of the budget of a pass, and a hash must not hold a
   thread that saves characters. The session takes no input until the answer, so one client has one attempt at a time.
 - **Too many hashes waiting** refuse the attempt before it is counted, and the client is asked again: it knows no "try
   again later".

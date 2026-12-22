@@ -649,15 +649,14 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   unpaired surrogate, whitespace at its edges, which the credentials block trims), compares the typed old password
   with the stored hash in Java and replaces the hash only if it is still the one it read.
   - Until an account logs in once, its older 16 MiB hash answers about 3 ms sooner than an unknown login.
-  - Cost: about 21 ms and 19.6 MiB of heap per hash, scaled from a JMH run at 16 MiB (18 ms, 16.6 MiB, about 165 hashes/s
-    on a 6-core desktop CPU with 12 hardware threads).
+  - Cost: about 18 ms and 19.8 MiB of heap per hash (`PasswordEncoderBenchmark.matches`, one thread of a desktop CPU).
   - Bounds: a hash is pure CPU, so unbounded a burst of logins would need heap in proportion to the core count.
     `libs/password` holds the one encoder of both servers and `PasswordHashing`, a plain `ThreadPoolExecutor` it runs on:
     `l2nx.password.max-concurrent-hashes` threads, a queue of `max-queued-hashes`, and a refusal past it. `encode` and
     `matches` run there, the anti-enumeration hash included, while the caller waits on its virtual thread;
     `upgradeEncoding` only parses the stored hash. A refused login is answered "system error, log in later" and counts as
-    no failure. A full queue of 256 takes four threads about 1.4 s, so no second limit on the wait is needed.
-  - The login server runs 4 at once: 4 × 19.6 MiB ≈ 79 MiB of the distribution's `-Xmx256m`; the key and the heap are
+    no failure. A full queue of 256 takes four threads about 1.2 s, so no second limit on the wait is needed.
+  - The login server runs 4 at once: 4 × 19.8 MiB ≈ 79 MiB of the distribution's `-Xmx256m`; the key and the heap are
     raised together. The game server runs 2, since they take cores from its world loop; it hashes only the
     [secondary password](012-client-input.md#37-an-attempt-at-the-secondary-password-is-counted-before-it-is-checked).
 - **Codecs and handlers:** the records, the frame cipher and the credentials block are
