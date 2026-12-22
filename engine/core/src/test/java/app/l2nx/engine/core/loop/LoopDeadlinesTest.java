@@ -256,6 +256,35 @@ class LoopDeadlinesTest {
         }
 
         @Test
+        void loop_shouldBeBehind_afterAPassThatFiredTimersLate() {
+            for (int i = 1; i <= 3; i++) {
+                budgeted.timers(TimeBase.GAME).schedule(T0 + i, slow(DEADLINE_BUDGET.dividedBy(2), "slow" + i));
+            }
+            final List<Boolean> behind = new ArrayList<>();
+            for (int pass = 0; pass < 4; pass++) {
+                budgeted.offer(l -> behind.add(l.isBehind()));
+                budgeted.runPass(T0 + 100 + pass);
+            }
+
+            assertThat(behind).containsExactly(false, true, true, false);
+        }
+
+        @Test
+        void passNanosLeft_shouldBeWhatThePassHasNotSpent() {
+            final List<Long> left = new ArrayList<>();
+            budgeted.offer(l -> monotonic.add(Duration.ofMillis(10)));
+            budgeted.offer(l -> left.add(l.passNanosLeft()));
+
+            budgeted.runPass(T0);
+
+            assertThat(left)
+                    .containsExactly(EngineProperties.defaults()
+                            .passBudget()
+                            .minusMillis(10)
+                            .toNanos());
+        }
+
+        @Test
         void wallTimer_shouldFire_whenGameTimersSpendTheWholeDeadlineBudget() {
             budgeted.timers(TimeBase.GAME).schedule(T0 + 1, slow(DEADLINE_BUDGET, "game1"));
             budgeted.timers(TimeBase.GAME).schedule(T0 + 2, slow(DEADLINE_BUDGET, "game2"));

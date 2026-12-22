@@ -19,12 +19,20 @@ import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class LogoutHandlerTest {
     private final CharacterService characters = mock(CharacterService.class);
     private final GameClient client = mock(GameClient.class);
@@ -97,7 +105,7 @@ class LogoutHandlerTest {
     private void handle() {
         try (MockedStatic<Disconnection> disconnections = mockStatic(Disconnection.class)) {
             disconnections.when(() -> Disconnection.of(client, player)).thenReturn(disconnection);
-            handler.handle(client, Logout.INSTANCE);
+            WorldLoopExtension.runInPass(() -> handler.handle(client, Logout.INSTANCE));
         }
     }
 }

@@ -23,6 +23,8 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
@@ -252,6 +254,40 @@ class CrowdArrivalTest {
 
         assertThat(looks).hasSize(CROWD * (CROWD - 1));
         assertThat(looks.values()).containsOnly(1);
+    }
+
+    @Test
+    void newcomer_shouldBeShownInTurns_whenManyOthersWaitToArrive() {
+        final List<Player> crowd = crowd(ClientView.MOST_AT_ONCE);
+        final Player newcomer = player();
+
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.run(Kind.PLAYER, () -> {
+                IntStream.range(0, 100).forEach(_ -> MassWork.run(Kind.PLAYER, () -> {}));
+                enter(newcomer);
+            });
+            assertThat(seenBy(crowd.getFirst())).isEmpty();
+        });
+
+        assertThat(crowd).allSatisfy(viewer -> assertThat(seenBy(viewer)).containsExactly(newcomer));
+    }
+
+    /** It stands there without a client: its connection is lost in a fight, or it sells offline. */
+    @Test
+    void newcomer_shouldNoLongerWait_whenItLosesItsClient() {
+        crowd(CROWD);
+        final Player newcomer = player();
+        WorldLoopExtension.runInPass(() -> enter(newcomer));
+
+        WorldLoopExtension.runInPass(() -> {
+            ReflectionTestUtils.setField(newcomer, "client", null);
+        });
+        final int before = looks.size();
+        passIntervals(3);
+
+        assertThat(looks).hasSize(before);
+        WorldLoopExtension.runInPass(
+                () -> assertThat(newcomer.clientView().isWaiting()).isFalse());
     }
 
     @Test

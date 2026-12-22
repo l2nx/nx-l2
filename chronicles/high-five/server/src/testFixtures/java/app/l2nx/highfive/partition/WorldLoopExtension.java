@@ -159,6 +159,7 @@ public final class WorldLoopExtension
     static Loop newLoop(ManualGameClock clock) {
         final EngineProperties settings = EngineProperties.defaults().toBuilder()
                 .deadlineBudget(Duration.ofDays(1))
+                .passBudget(Duration.ofDays(1))
                 .build();
         return new Loop(PartitionRuntime.WORLD, clock, SEED, settings, new SimpleMeterRegistry());
     }
@@ -222,6 +223,7 @@ public final class WorldLoopExtension
                 .loop(Optional.ofNullable(WorldPartition.swap(world.loop())))
                 .replication(Optional.ofNullable(Replication.swap(replication)))
                 .filling(Optional.ofNullable(Replication.swapFilling(filling)))
+                .massWork(Optional.ofNullable(MassWork.swap(new MassWork(() -> 0))))
                 .clock(FixedClockBinding.bindLoopsIfUnbound(clock))
                 .build();
         current = world;
@@ -287,6 +289,7 @@ public final class WorldLoopExtension
         WorldPartition.swap(previous.loop().orElse(null));
         Replication.swap(previous.replication().orElse(null));
         Replication.swapFilling(previous.filling().orElse(null));
+        MassWork.swap(previous.massWork().orElse(null));
         previous.clock().ifPresent(FixedClockBinding::close);
     }
 
@@ -327,5 +330,6 @@ public final class WorldLoopExtension
             Optional<Loop> loop,
             Optional<StateReplication> replication,
             Optional<ViewFilling> filling,
+            Optional<MassWork> massWork,
             Optional<FixedClockBinding> clock) {}
 }

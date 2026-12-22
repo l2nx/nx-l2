@@ -135,24 +135,29 @@ public final class ClientView {
     }
 
     /**
-     * Into the view without the send, as {@link #take}. The search asks the world again until it finds nobody, so whoever came or left
-     * meanwhile is in the view or not as if all had been shown at once.
+     * Into the view without the send, as {@link #take}. Whoever came or left since the last search is found by the next one: the view is
+     * whole when a search finds nobody.
      */
     public List<Playable> takeNearest(int most) {
         WorldPartition.assertOwner();
         final List<Playable> taken = new ArrayList<>(most);
-        while (waiting && taken.size() < most) {
-            if (next.isEmpty()) {
-                World.findUnseen(viewer, NEAREST, next);
-                waiting = !next.isEmpty();
-            } else {
-                final Playable nearest = next.removeLast();
-                if (mayShow(nearest) && World.areNeighbours(viewer, nearest) && take(nearest)) {
-                    taken.add(nearest);
-                }
-            }
+        takeFound(most, taken);
+        if (taken.size() < most) {
+            // Once in a turn, whatever becomes of those it finds. Who has no client is shown nobody.
+            World.findUnseen(viewer, NEAREST, next);
+            waiting = !next.isEmpty() && !viewer.isInOfflineMode();
+            takeFound(most, taken);
         }
         return taken;
+    }
+
+    private void takeFound(int most, List<Playable> taken) {
+        while (!next.isEmpty() && taken.size() < most) {
+            final Playable nearest = next.removeLast();
+            if (mayShow(nearest) && World.areNeighbours(viewer, nearest) && take(nearest)) {
+                taken.add(nearest);
+            }
+        }
     }
 
     /** @return whether the client has not been told this yet; one that is not in view is always told */
@@ -249,6 +254,7 @@ public final class ClientView {
     public void clear() {
         WorldPartition.assertOwner();
         next.clear();
+        waiting = false;
         try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
             for (int i = 0; i < shown.size(); i++) {
                 hide(shown.get(i));

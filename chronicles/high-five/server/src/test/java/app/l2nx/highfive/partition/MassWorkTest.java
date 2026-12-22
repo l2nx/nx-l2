@@ -1,0 +1,208 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.partition;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.MassWork.Kind;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.springframework.test.util.ReflectionTestUtils;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class MassWorkTest {
+    private static final Duration PIECE = MassWork.SHARE.dividedBy(2);
+
+    private final List<Integer> done = new ArrayList<>();
+    private long nanos;
+    private MassWork previous;
+
+    @BeforeEach
+    void setUp() {
+        previous = MassWork.swap(new MassWork(() -> nanos));
+    }
+
+    @AfterEach
+    void tearDown() {
+        MassWork.swap(previous);
+    }
+
+    private void piece(int number) {
+        nanos += PIECE.toNanos();
+        done.add(number);
+    }
+
+    private void runInOnePass(int pieces) {
+        WorldLoopExtension.runInPass(() ->
+                IntStream.range(0, pieces).forEach(number -> MassWork.run(Kind.CROWD, () -> piece(number))));
+    }
+
+    @Test
+    void run_shouldWorkAtOnce_whileTheShareLasts() {
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.run(Kind.CROWD, () -> piece(0));
+            assertThat(done).containsExactly(0);
+        });
+    }
+
+    @Test
+    void run_shouldLeaveTheRestToLaterIntervals_inOrder() {
+        runInOnePass(5);
+        assertThat(done).containsExactly(0, 1);
+
+        WorldLoopExtension.passAfter(MassWork.INTERVAL.minusMillis(1));
+        assertThat(done).hasSize(2);
+
+        WorldLoopExtension.passAfter(Duration.ofMillis(1));
+        assertThat(done).containsExactly(0, 1, 2, 3);
+
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        assertThat(done).containsExactly(0, 1, 2, 3, 4);
+    }
+
+    @Test
+    void run_shouldTakeLongerPauses_whileTimersAreLate() {
+        WorldLoopExtension.runInPass(() -> {
+            ReflectionTestUtils.setField(WorldPartition.loop(), "behind", true);
+            IntStream.range(0, 4).forEach(number -> MassWork.run(Kind.CROWD, () -> piece(number)));
+        });
+
+        WorldLoopExtension.passAfter(MassWork.BUSY_INTERVAL.minusMillis(1));
+        assertThat(done).hasSize(2);
+
+        WorldLoopExtension.passAfter(Duration.ofMillis(1));
+        assertThat(done).hasSize(4);
+    }
+
+    @Test
+    void run_shouldPutWhatAPieceAsksForBehindTheOthers() {
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.run(Kind.CROWD, () -> {
+                piece(0);
+                MassWork.run(Kind.CROWD, () -> piece(3));
+            });
+            MassWork.run(Kind.CROWD, () -> piece(1));
+            MassWork.run(Kind.CROWD, () -> piece(2));
+        });
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+        assertThat(done).containsExactly(0, 3, 1, 2);
+    }
+
+    @Test
+    void run_shouldGoOn_whenAPieceFails() {
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.run(Kind.CROWD, () -> piece(0));
+            MassWork.run(Kind.CROWD, () -> piece(1));
+            MassWork.run(Kind.CROWD, () -> {
+                throw new IllegalStateException("broken");
+            });
+            MassWork.run(Kind.CROWD, () -> piece(2));
+        });
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+        assertThat(done).containsExactly(0, 1, 2);
+    }
+
+    @Test
+    void run_shouldLetTheKindsTakeTurns() {
+        WorldLoopExtension.runInPass(() -> {
+            IntStream.range(0, 6).forEach(number -> MassWork.run(Kind.CROWD, () -> piece(number)));
+            MassWork.run(Kind.PLAYER, () -> piece(10));
+        });
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+        assertThat(done).hasSize(4).startsWith(0, 1).contains(2, 10);
+    }
+
+    @Test
+    void finish_shouldGiveThePlayerWhatIsDue_andLeaveTheOthersTheirPlace() {
+        final Player leaving = mock(Player.class);
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.run(Kind.CROWD, () -> piece(0));
+            MassWork.run(Kind.CROWD, () -> piece(1));
+            MassWork.run(Kind.CROWD, () -> piece(2));
+            MassWork.run(Kind.CROWD, leaving, () -> piece(3));
+            MassWork.run(Kind.CROWD, mock(Player.class), () -> piece(4));
+            MassWork.run(Kind.CROWD, leaving, () -> piece(5));
+
+            MassWork.finish(leaving);
+            assertThat(done).containsExactly(0, 1, 3, 5);
+        });
+    }
+
+    @Test
+    void finish_shouldDoAllOfIt_andWhateverComesLater_whenTheServerStops() {
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.run(Kind.CROWD, () -> piece(0));
+            MassWork.run(Kind.CROWD, () -> piece(1));
+            MassWork.run(Kind.CROWD, () -> {
+                piece(2);
+                MassWork.run(Kind.CROWD, () -> piece(3));
+            });
+
+            MassWork.finish();
+            MassWork.run(Kind.CROWD, () -> piece(4));
+            assertThat(done).containsExactly(0, 1, 2, 3, 4);
+        });
+    }
+
+    /** With assertions switched on, as under load. */
+    @Test
+    void run_shouldNotStop_whenAPieceBreaksThePass() {
+        assertThatThrownBy(() -> {
+                    WorldLoopExtension.runInPass(() -> {
+                        MassWork.run(Kind.CROWD, () -> piece(0));
+                        MassWork.run(Kind.CROWD, () -> piece(1));
+                        MassWork.run(Kind.CROWD, () -> {
+                            throw new AssertionError("broken");
+                        });
+                        MassWork.run(Kind.CROWD, () -> piece(2));
+                    });
+                    WorldLoopExtension.passAfter(MassWork.INTERVAL);
+                })
+                .isInstanceOf(AssertionError.class);
+
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+        assertThat(done).containsExactly(0, 1, 2);
+    }
+
+    @Test
+    void forEach_shouldAskAgainWhenTheTurnComes() {
+        final List<Player> players =
+                IntStream.range(0, 4).mapToObj(_ -> mock(Player.class)).toList();
+        players.forEach(player -> when(player.isOnline()).thenReturn(true));
+        final List<Player> inside = new ArrayList<>(players);
+        final List<Player> moved = new ArrayList<>();
+
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.forEach(players, inside::contains, player -> {
+                piece(0);
+                moved.add(player);
+            });
+            inside.remove(players.get(2));
+            when(players.get(3).isOnline()).thenReturn(false);
+        });
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+        assertThat(moved).containsExactly(players.get(0), players.get(1));
+    }
+}

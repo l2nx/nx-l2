@@ -30,13 +30,15 @@ public final class SceneLoop {
     /** @param scene drives the passes itself */
     public static void run(GameClock clock, long seed, Consumer<Loop> scene) {
         final Object ofTheServer = bound();
-        // The deadline budget is real time: a slow machine would spend it and put due timers off to the next pass.
+        // The budgets are real time: a slow machine would spend them and put due timers and sends off to the next pass.
         final EngineProperties settings = EngineProperties.defaults().toBuilder()
                 .deadlineBudget(Duration.ofDays(1))
+                .passBudget(Duration.ofDays(1))
                 .build();
         final SimpleMeterRegistry registry = new SimpleMeterRegistry();
         final Loop loop = new Loop(PartitionRuntime.WORLD, clock, seed, settings, registry);
         WorldPartition.bind(loop);
+        final MassWork workOfTheServer = MassWork.swap(new MassWork(() -> 0));
         try {
             loop.execute(() -> installWriteBehind(loop));
             scene.accept(loop);
@@ -48,6 +50,7 @@ public final class SceneLoop {
                 throw new IllegalStateException("Work of the scene failed, see the log: " + failures);
             }
         } finally {
+            MassWork.swap(workOfTheServer);
             bind(ofTheServer);
         }
     }

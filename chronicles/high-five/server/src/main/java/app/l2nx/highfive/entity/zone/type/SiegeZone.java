@@ -48,6 +48,8 @@ import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import lombok.extern.slf4j.Slf4j;
 
@@ -155,10 +157,12 @@ public class SiegeZone extends ZoneType {
 
     @Override
     protected void onExit(Creature creature) {
+        // Not of who was sent out before the siege began and arrives in the town now.
+        final boolean leavesASiege = activeSiege && creature.isInsideZone(ZoneId.SIEGE);
         creature.setInsideZone(ZoneId.PVP, false);
         creature.setInsideZone(ZoneId.SIEGE, false);
         creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
-        if (activeSiege && (creature instanceof Player player)) {
+        if (leavesASiege && (creature instanceof Player player)) {
             creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             if (player.getMountType() == MountType.WYVERN) {
                 player.exitedNoLanding();
@@ -222,29 +226,42 @@ public class SiegeZone extends ZoneType {
         }
     }
 
+    /** After {@link #setActive}. The whole garrison of a castle may be inside. */
     public void updateZoneStatusForCharactersInside() {
         WorldPartition.assertOwner();
+        final boolean active = activeSiege;
         // Entering may dismount or teleport, so the walk runs over a copy.
         try (Snapshot<Creature> inside = ScratchBuffers.empty()) {
             collectCharactersInside(inside);
-            if (activeSiege) {
-                for (Creature creature : inside) {
-                    onEnter(creature);
-                }
-            } else {
-                for (Creature creature : inside) {
-                    creature.setInsideZone(ZoneId.PVP, false);
-                    creature.setInsideZone(ZoneId.SIEGE, false);
-                    creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
-
-                    if (creature instanceof Player player) {
-                        creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
-                        player.stopFameTask();
-                        if (player.getMountType() == MountType.WYVERN) {
-                            player.exitedNoLanding();
-                        }
+            for (Creature creature : inside) {
+                MassWork.run(Kind.CROWD, () -> {
+                    // Who has left the zone meanwhile lost its state there, who has come back since has got it.
+                    // The zone lets a teleported one go only when it arrives.
+                    if (isCharacterInZone(creature)
+                            && !creature.isTeleporting()
+                            && active == activeSiege
+                            && active != creature.isInsideZone(ZoneId.SIEGE)) {
+                        updateStatus(creature);
                     }
-                }
+                });
+            }
+        }
+    }
+
+    private void updateStatus(Creature creature) {
+        if (activeSiege) {
+            onEnter(creature);
+            return;
+        }
+        creature.setInsideZone(ZoneId.PVP, false);
+        creature.setInsideZone(ZoneId.SIEGE, false);
+        creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
+
+        if (creature instanceof Player player) {
+            creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
+            player.stopFameTask();
+            if (player.getMountType() == MountType.WYVERN) {
+                player.exitedNoLanding();
             }
         }
     }
@@ -273,13 +290,10 @@ public class SiegeZone extends ZoneType {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            for (Player temp : players) {
-                if (temp.getClanId() == owningClanId) {
-                    continue;
-                }
-
-                temp.teleToLocation(TeleportWhereType.TOWN);
-            }
+            MassWork.forEach(
+                    players,
+                    player -> isCharacterInZone(player) && player.getClanId() != owningClanId,
+                    player -> player.teleToLocation(TeleportWhereType.TOWN));
         }
     }
 }

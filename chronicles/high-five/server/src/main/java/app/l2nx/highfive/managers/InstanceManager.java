@@ -34,6 +34,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceTemplates;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.script.Life;
@@ -192,14 +194,18 @@ public class InstanceManager implements IXmlReader {
         if (temp != null) {
             temp.removeNpcs();
             temp.removePlayers();
-            temp.removeDoors();
-            temp.cancelTimer();
-            instances.remove(instanceid);
             instanceWorlds.remove(instanceid);
             final Life life = lives.remove(instanceid);
             if (life != null) {
                 Lives.end(life);
             }
+            // The last one has to leave it before it is gone.
+            MassWork.run(Kind.CROWD, () -> {
+                temp.removeDoors();
+                // Whoever leaves last sets it again.
+                temp.cancelTimer();
+                instances.remove(instanceid, temp);
+            });
         }
     }
 

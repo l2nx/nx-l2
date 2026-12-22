@@ -112,7 +112,9 @@ public final class StateReplication {
             // The answers have a budget of their own, once in an interval: in the fight they are for, the others leave
             // nothing.
             final boolean ownBudget = lane.receivers == Receivers.RELATIONS;
-            next = Math.min(next, serve(lane, now, ownBudget ? nanoClock.getAsLong() : start));
+            // The rest of the pass belongs to the input and the systems of the next one.
+            final long budget = Math.min(budgetNanos, world.passNanosLeft());
+            next = Math.min(next, serve(lane, now, ownBudget ? nanoClock.getAsLong() : start, budget));
         }
         // Whatever a send marked, in either queue.
         for (int i = 0; i < lanes.size(); i++) {
@@ -129,7 +131,7 @@ public final class StateReplication {
     }
 
     /** Returns the game time at which the first of those left may go. */
-    private long serve(Lane lane, long now, long start) {
+    private long serve(Lane lane, long now, long start, long budget) {
         if (lane.waiting.isEmpty()) {
             return NO_WAKE_UP;
         }
@@ -151,7 +153,7 @@ public final class StateReplication {
                     continue;
                 }
                 // At least one per pass, or a lane before it could starve this one.
-                if ((longestWait >= 0) && (nanoClock.getAsLong() - start >= budgetNanos)) {
+                if ((longestWait >= 0) && (nanoClock.getAsLong() - start >= budget)) {
                     next = now + 1;
                     break;
                 }

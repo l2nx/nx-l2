@@ -118,7 +118,10 @@ final class CrowdReplication {
             wakeUpAt = NO_WAKE_UP;
         }
         final long start = nanoClock.getAsLong();
-        while (!due.isEmpty() && due.peek().dueAt <= now && nanoClock.getAsLong() - start < BUDGET_NANOS) {
+        final long budget = Math.min(BUDGET_NANOS, world.passNanosLeft());
+        boolean served = false;
+        while (!due.isEmpty() && due.peek().dueAt <= now && (nanoClock.getAsLong() - start < budget || !served)) {
+            served = true;
             final Shown shown = due.poll();
             if (serve(shown, now)) {
                 shown.dueAt = now + refreshMillis;

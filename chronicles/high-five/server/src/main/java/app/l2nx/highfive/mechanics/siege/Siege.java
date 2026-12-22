@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.actor.instance.FlameTower;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.managers.SiegeGuardManager;
@@ -59,6 +60,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
 import java.util.ArrayList;
@@ -70,11 +73,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @SingleWriter
 public class Siege implements Siegable {
+    /** Of sending enemies away before it begins: somebody may stand at the border and walk in again and again. */
+    static final int MOST_ROUNDS = 3;
 
     // typeId's
     public static final byte OWNER = -1;
@@ -94,6 +100,11 @@ public class Siege implements Siegable {
     private final Castle castle;
 
     boolean inProgress = false;
+    // Those inside are on their way out.
+    private boolean beginning;
+    // By a game master, before it has begun: it ends as soon as it has.
+    private boolean stopped;
+    private boolean ending;
 
     private boolean normalSide = true; // true = Atk is Atk, false = Atk is Def
 
@@ -278,7 +289,12 @@ public class Siege implements Siegable {
     @Override
     public void endSiege() {
         WorldPartition.assertOwner();
-        if (inProgress) {
+        if (beginning) {
+            stopped = true;
+            return;
+        }
+        if (inProgress && !ending) {
+            ending = true;
             MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_FINISHED);
             sm.residence(castle.getResidenceId());
             World.broadcastToAllOnlinePlayers(sm.build());
@@ -336,26 +352,31 @@ public class Siege implements Siegable {
             removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
             teleportPlayer(
                     SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN); // Teleport to the second closest town.
-            inProgress = false; // Flag so that siege instance can be started.
-            updatePlayerSiegeStateFlags(true);
-            saveCastleSiege(); // Save castle specific data.
-            clearSiegeClan();
-            removeTowers(); // Remove all towers from this castle.
-            siegeGuardManager.unspawnSiegeGuard(); // Remove all spawned siege guard from this castle.
-            if (castle.getOwnerId() > 0) {
-                siegeGuardManager.removeMercs();
-            }
+            MassWork.run(Kind.CROWD, this::finish);
+        }
+    }
 
-            castle.spawnDoor(); // Respawn door to castle.
-            castle.setFirstMidVictory(false);
-            castle.getZone().setActive(false);
-            castle.getZone().updateZoneStatusForCharactersInside();
-            castle.getZone().setSiegeInstance(null);
+    private void finish() {
+        ending = false;
+        inProgress = false; // Flag so that siege instance can be started.
+        updatePlayerSiegeStateFlags(true);
+        saveCastleSiege(); // Save castle specific data.
+        clearSiegeClan();
+        removeTowers(); // Remove all towers from this castle.
+        siegeGuardManager.unspawnSiegeGuard(); // Remove all spawned siege guard from this castle.
+        if (castle.getOwnerId() > 0) {
+            siegeGuardManager.removeMercs();
+        }
 
-            // Notify to scripts.
-            if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_FINISH, castle)) {
-                EventDispatcher.getInstance().notifyEventAsync(new OnCastleSiegeFinish(this), castle);
-            }
+        castle.spawnDoor(); // Respawn door to castle.
+        castle.setFirstMidVictory(false);
+        castle.getZone().setActive(false);
+        castle.getZone().updateZoneStatusForCharactersInside();
+        castle.getZone().setSiegeInstance(null);
+
+        // Notify to scripts.
+        if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_FINISH, castle)) {
+            EventDispatcher.getInstance().notifyEventAsync(new OnCastleSiegeFinish(this), castle);
         }
     }
 
@@ -394,7 +415,7 @@ public class Siege implements Siegable {
      */
     public void midVictory() {
         WorldPartition.assertOwner();
-        if (inProgress) // Siege still in progress.
+        if (inProgress && !ending) // Siege still in progress.
         {
             if (castle.getOwnerId() > 0) {
                 siegeGuardManager.removeMercs();
@@ -465,20 +486,24 @@ public class Siege implements Siegable {
                         TeleportWhereType.SIEGEFLAG); // Teleport to the second closest town.
                 teleportPlayer(
                         SiegeTeleportWhoType.Spectator, TeleportWhereType.TOWN); // Teleport to the second closest town.
-                removeDefenderFlags(); // Removes defenders' flags
-                castle.removeUpgrade(); // Remove all castle upgrade.
-                castle.spawnDoor(true); // Respawn door to castle but make them weaker (50% hp).
-                removeTowers(); // Remove all towers from this castle.
-                controlTowerCount = 0; // Each new siege midvictory CT are completely respawned.
-                spawnControlTower();
-                spawnFlameTower();
-                updatePlayerSiegeStateFlags(false);
-
-                // Notify to scripts.
-                if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_OWNER_CHANGE, castle)) {
-                    EventDispatcher.getInstance().notifyEventAsync(new OnCastleSiegeOwnerChange(this), castle);
-                }
+                MassWork.run(Kind.CROWD, this::continueWithNewOwner);
             }
+        }
+    }
+
+    private void continueWithNewOwner() {
+        removeDefenderFlags(); // Removes defenders' flags
+        castle.removeUpgrade(); // Remove all castle upgrade.
+        castle.spawnDoor(true); // Respawn door to castle but make them weaker (50% hp).
+        removeTowers(); // Remove all towers from this castle.
+        controlTowerCount = 0; // Each new siege midvictory CT are completely respawned.
+        spawnControlTower();
+        spawnFlameTower();
+        updatePlayerSiegeStateFlags(false);
+
+        // Notify to scripts.
+        if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_OWNER_CHANGE, castle)) {
+            EventDispatcher.getInstance().notifyEventAsync(new OnCastleSiegeOwnerChange(this), castle);
         }
     }
 
@@ -509,9 +534,31 @@ public class Siege implements Siegable {
 
             normalSide = true; // Atk is now atk.
             inProgress = true; // Flag so that same siege instance cannot be started again.
+            beginning = true;
             loadSiegeClan();
             updatePlayerSiegeStateFlags(false);
             teleportPlayer(SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN); // Teleport to the closest town.
+            MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(MOST_ROUNDS));
+        }
+    }
+
+    /** Its winner has been announced, and the last of its enemies are not out yet. */
+    public boolean isEnding() {
+        WorldPartition.assertOwner();
+        return ending;
+    }
+
+    /** Whoever stayed inside, or walked in while the others were sent away, would have a start over them. */
+    private void beginWithoutEnemies(int rounds) {
+        if (rounds > 0 && teleportPlayer(SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN)) {
+            MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(rounds - 1));
+        } else {
+            begin();
+        }
+    }
+
+    private void begin() {
+        try {
             controlTowerCount = 0;
             spawnControlTower(); // Spawn control tower
             spawnFlameTower(); // Spawn control tower
@@ -519,24 +566,35 @@ public class Siege implements Siegable {
             spawnSiegeGuard(); // Spawn siege guard
             MercTicketManager.getInstance()
                     .deleteTickets(castle.getResidenceId()); // remove the tickets from the ground
-            castle.getZone().setSiegeInstance(this);
-            castle.getZone().setActive(true);
-            castle.getZone().updateZoneStatusForCharactersInside();
+        } finally {
+            // Behind its guards.
+            MassWork.run(Kind.CROWD, this::open);
+        }
+    }
 
-            // Schedule a task to prepare auto siege end.
-            siegeEndDate = ClockBridge.calendar();
-            siegeEndDate.add(Calendar.MINUTE, SiegeManager.getInstance().getSiegeLength());
-            WorldPartition.loop()
-                    .schedule(new ScheduleEndSiegeTask(castle), 1000, TimeUnit.MILLISECONDS); // Prepare auto end task.
+    private void open() {
+        beginning = false;
+        castle.getZone().setSiegeInstance(this);
+        castle.getZone().setActive(true);
+        castle.getZone().updateZoneStatusForCharactersInside();
 
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_STARTED);
-            sm.residence(castle.getResidenceId());
-            World.broadcastToAllOnlinePlayers(sm.build());
+        // Schedule a task to prepare auto siege end.
+        siegeEndDate = ClockBridge.calendar();
+        siegeEndDate.add(Calendar.MINUTE, SiegeManager.getInstance().getSiegeLength());
+        WorldPartition.loop()
+                .schedule(new ScheduleEndSiegeTask(castle), 1000, TimeUnit.MILLISECONDS); // Prepare auto end task.
 
-            // Notify to scripts.
-            if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_START, castle)) {
-                EventDispatcher.getInstance().notifyEventAsync(new OnCastleSiegeStart(this), castle);
-            }
+        final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_STARTED);
+        sm.residence(castle.getResidenceId());
+        World.broadcastToAllOnlinePlayers(sm.build());
+
+        // Notify to scripts.
+        if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_START, castle)) {
+            EventDispatcher.getInstance().notifyEventAsync(new OnCastleSiegeStart(this), castle);
+        }
+        if (stopped) {
+            stopped = false;
+            endSiege();
         }
     }
 
@@ -994,7 +1052,8 @@ public class Siege implements Siegable {
      * @param teleportWho
      * @param teleportWhere
      */
-    public void teleportPlayer(SiegeTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
+    /** @return whether there is anybody to send away */
+    public boolean teleportPlayer(SiegeTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
         WorldPartition.assertOwner();
         final List<Player> players;
         switch (teleportWho) {
@@ -1021,14 +1080,15 @@ public class Siege implements Siegable {
             }
         }
 
-        for (Player player : players) {
-            // An observer returns to where it came from when it stops watching.
-            if (player.isGM() || player.isJailed() || player.inObserverMode()) {
-                continue;
-            }
-
-            player.teleToLocation(teleportWhere);
-        }
+        final SiegeZone zone = castle.getZone();
+        // An observer returns to where it came from when it stops watching.
+        final Predicate<Player> isSentAway = player -> zone.isCharacterInZone(player)
+                && !player.isTeleporting()
+                && !player.isGM()
+                && !player.isJailed()
+                && !player.inObserverMode();
+        MassWork.forEach(players, isSentAway, player -> player.teleToLocation(teleportWhere));
+        return players.stream().anyMatch(isSentAway);
     }
 
     /**

@@ -44,6 +44,8 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -431,14 +433,16 @@ public class Instance {
         // A teleport out takes the player off the list through his instance id change.
         try (IntSnapshot walk = ScratchBuffers.intSnapshot(players)) {
             for (int i = 0; i < walk.size(); i++) {
-                final Player player = World.getPlayer(walk.getInt(i));
-                if (player != null) {
-                    eject(player);
-                }
+                final int handle = walk.getInt(i);
+                MassWork.run(Kind.CROWD, () -> {
+                    final Player player = World.getPlayer(handle);
+                    if (player != null) {
+                        eject(player);
+                    }
+                });
             }
         }
-
-        players.clear();
+        MassWork.run(Kind.CROWD, players::clear);
     }
 
     /** Takes the player out to the exit location, or to town without one; a player outside this instance stays. */
