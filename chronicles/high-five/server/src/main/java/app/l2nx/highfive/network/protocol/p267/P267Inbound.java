@@ -292,7 +292,7 @@ public final class P267Inbound {
         table.exExtraCost(SET_PRIVATE_STORE_WHOLE_MSG, COSTLY);
     }
 
-    /** The client asks for them each time the map opens. The longest answer has 3 KB, so none costs more than a packet. */
+    /** What the map of the client asks for. */
     private static void map(OpcodeTable.Builder table) {
         table.command(OPEN_MAP, OpenMap.class, SevenSignsDecoders::openMap);
         table.exCommand(CURSED_WEAPON_LIST, ListCursedWeapons.class, CursedWeaponDecoders::list);
