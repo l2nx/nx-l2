@@ -234,6 +234,7 @@ public final class Casts {
 
     private static void takePlace(Cast cast) {
         final RunningCasts running = attached(cast.caster);
+        cast.running = running;
         if (cast.beside) {
             if (running.beside == null) {
                 running.beside = cast;
@@ -441,7 +442,7 @@ public final class Casts {
             cast.timer.cancel(false);
         }
         final Creature caster = cast.caster;
-        final RunningCasts running = RUNNING_CASTS.get(caster);
+        final RunningCasts running = cast.running;
         if (running.main == cast) {
             running.main = null;
         } else if (running.beside == cast) {
@@ -545,7 +546,7 @@ public final class Casts {
 
     /** Neither has a new cast begun since, nor does the player walk or wait to begin one. */
     private static boolean isTheLatest(Cast cast) {
-        return !isCasting(cast.caster) && !((cast.caster.getAI() instanceof PlayerAI mind) && mind.isAboutToCast());
+        return (cast.running.main == null) && !((cast.caster.getAI() instanceof PlayerAI mind) && mind.isAboutToCast());
     }
 
     private static void step(Cast cast, long millis, Runnable step) {

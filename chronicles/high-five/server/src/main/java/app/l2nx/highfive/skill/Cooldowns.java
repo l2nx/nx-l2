@@ -90,10 +90,14 @@ public final class Cooldowns {
         }
     }
 
+    /** Neither on cooldown nor held back, and the skills are not turned off. */
     public static boolean isReady(Creature creature, Skill skill) {
         final RunningCooldowns running = RUNNING_COOLDOWNS.get(creature);
         if (running == null) {
             return true;
+        }
+        if (running.allOff) {
+            return false;
         }
         final int hash = skill.getReuseHashCode();
         final long now = ClockBridge.gameMillis();
