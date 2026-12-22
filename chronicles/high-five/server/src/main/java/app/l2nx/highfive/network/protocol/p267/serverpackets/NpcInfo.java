@@ -40,7 +40,15 @@ public class NpcInfo extends ServerPacket {
     private static final int SWIMMING = 1;
     private static final int FLYING = 2;
 
+    /** 210 bytes, a name and a title. */
+    private static final int SIZE_HINT = 256;
+
     private final NpcShown npc;
+
+    @Override
+    protected int sizeHint() {
+        return SIZE_HINT;
+    }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {

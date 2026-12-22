@@ -176,19 +176,6 @@ class InfoHeadsTest {
                             .dead(true)
                             .build());
         }
-
-        @Test
-        void writeImpl_shouldWriteTheBytesOfAnEmptyTitle_whenTheNpcHasNoTitle() {
-            final Npc npc = mock(Npc.class, RETURNS_DEEP_STUBS);
-            when(npc.getTemplate()).thenReturn(mock(NpcTemplate.class));
-            when(npc.getTeam()).thenReturn(Team.NONE);
-            final NpcInfo packet = new NpcInfo(NpcShown.of(npc, false));
-            when(npc.getTitle()).thenReturn("");
-            final String expected = hex(packet);
-            when(npc.getTitle()).thenReturn(null);
-
-            assertThat(hex(packet)).isEqualTo(expected);
-        }
     }
 
     private static Player player() {

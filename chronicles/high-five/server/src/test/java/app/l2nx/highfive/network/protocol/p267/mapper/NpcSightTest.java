@@ -60,6 +60,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 /** What the client of a viewer gets for each kind of NPC, byte by byte. */
@@ -239,29 +240,49 @@ class NpcSightTest {
     }
 
     @Test
-    void broadcastInfo_shouldGiveOneFrameToAllViewersWithTheSameAnswer() {
-        final Player enemy = mock(Player.class);
-        final Player friend = mock(Player.class);
-        final Player anotherFriend = mock(Player.class);
-        final RecordingPort toEnemy = new RecordingPort();
-        final RecordingPort toFriend = new RecordingPort();
-        final RecordingPort toAnotherFriend = new RecordingPort();
-        when(enemy.getPort()).thenReturn(toEnemy);
-        when(friend.getPort()).thenReturn(toFriend);
-        when(anotherFriend.getPort()).thenReturn(toAnotherFriend);
-        hostility.when(() -> Hostility.attacksOnClick(eq(enemy), any())).thenReturn(true);
+    void broadcastInfo_shouldMakeTwoFrames_whenTheClickOfSomeAttacksIt() {
+        final RecordingPort enemy = new RecordingPort();
+        final RecordingPort friend = new RecordingPort();
+        final RecordingPort anotherFriend = new RecordingPort();
 
+        broadcast(Map.of(friend, false, enemy, true, anotherFriend, false));
+
+        assertThat(enemy.events()).singleElement().extracting("attackable").isEqualTo(true);
+        assertThat(friend.events()).singleElement().extracting("attackable").isEqualTo(false);
+        assertThat(anotherFriend.events().getFirst()).isSameAs(friend.events().getFirst());
+    }
+
+    @ParameterizedTest(name = "attackable {0}")
+    @ValueSource(booleans = {true, false})
+    void broadcastInfo_shouldMakeOneFrame_whenAllHaveTheSameAnswer(boolean attackable) {
+        final RecordingPort one = new RecordingPort();
+        final RecordingPort other = new RecordingPort();
+
+        broadcast(Map.of(one, attackable, other, attackable));
+
+        assertThat(one.events()).singleElement().extracting("attackable").isEqualTo(attackable);
+        assertThat(other.events().getFirst()).isSameAs(one.events().getFirst());
+    }
+
+    private void broadcast(Map<RecordingPort, Boolean> answers) {
+        final List<Player> viewers = new ArrayList<>();
+        answers.forEach((port, attacks) -> {
+            final Player player = mock(Player.class);
+            when(player.getPort()).thenReturn(port);
+            hostility.when(() -> Hostility.attacksOnClick(eq(player), any())).thenReturn(attacks);
+            viewers.add(player);
+        });
         WorldLoopExtension.runInPass(() -> new Monster(template(Map.of())) {
             @Override
             public void forEachViewer(Consumer<Player> action) {
-                List.of(friend, enemy, anotherFriend).forEach(action);
+                viewers.forEach(action);
+            }
+
+            @Override
+            public void forEachViewerPort(Consumer<ClientPort> action) {
+                answers.keySet().forEach(action);
             }
         }.broadcastInfo());
-
-        assertThat(toEnemy.events()).singleElement().extracting("attackable").isEqualTo(true);
-        assertThat(toFriend.events()).singleElement().extracting("attackable").isEqualTo(false);
-        assertThat(toAnotherFriend.events().getFirst())
-                .isSameAs(toFriend.events().getFirst());
     }
 
     private static NpcTemplate template(Map<String, Object> changes) {

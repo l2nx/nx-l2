@@ -28,8 +28,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 final class ReplicationMappers implements P267Table {
-    private static final int NPC_FRAME = 256;
-
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
@@ -37,9 +35,8 @@ final class ReplicationMappers implements P267Table {
                 shared(DoorShown.class, event -> List.of(new StaticObjectInfo(event), new DoorStatusUpdate(event))),
                 shared(StaticObjectShown.class, StaticObjectInfo::new),
                 shared(
-                                NpcShown.class,
-                                event -> event.looks().immobile() ? new ServerObjectInfo(event) : new NpcInfo(event))
-                        .sizeHint(NPC_FRAME),
+                        NpcShown.class,
+                        event -> event.looks().immobile() ? new ServerObjectInfo(event) : new NpcInfo(event)),
                 shared(
                         HealthShown.class,
                         event -> new SStatusUpdate(

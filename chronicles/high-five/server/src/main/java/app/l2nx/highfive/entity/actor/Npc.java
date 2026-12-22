@@ -1282,14 +1282,16 @@ public class Npc extends Creature {
             super.broadcastInfo();
             return;
         }
-        Audience.emit(
-                NpcShown.of(this, true),
-                attackers -> Audience.emit(
-                        NpcShown.of(this, false),
-                        others -> forEachViewer(viewer -> {
-                            final boolean attacks = Hostility.attacksOnClick(viewer, this);
-                            (attacks ? attackers : others).accept(viewer.getPort());
-                        })));
+        final List<Player> attackers = new ArrayList<>();
+        final List<Player> others = new ArrayList<>();
+        forEachViewer(viewer -> (Hostility.attacksOnClick(viewer, this) ? attackers : others).add(viewer));
+        if (attackers.isEmpty() || others.isEmpty()) {
+            // One hand-over per event loop, not per viewer.
+            Audience.emit(NpcShown.of(this, others.isEmpty()), this::forEachViewerPort);
+        } else {
+            Replication.tell(attackers, NpcShown.of(this, true));
+            Replication.tell(others, NpcShown.of(this, false));
+        }
     }
 
     public void showNoTeachHtml(Player player) {

@@ -155,7 +155,7 @@ public record NpcLooks(Npc npc) implements NpcLooksView {
 
     @Override
     public int karma() {
-        return (npc instanceof Trap trap) ? trap.getKarma() : 0;
+        return npc.getKarma();
     }
 
     @Override
