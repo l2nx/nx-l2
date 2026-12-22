@@ -41,7 +41,6 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
 import app.l2nx.highfive.mail.WorldMail;
@@ -57,7 +56,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
-import java.lang.invoke.MethodHandles;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -110,14 +108,11 @@ class ClanHallAuctionTest {
     private ClanHallAuction auction;
 
     @BeforeEach
-    void createAuction() throws IllegalAccessException {
-        // Class init before the config is set: the order that froze the adena cap at 0 in production.
-        MethodHandles.lookup().ensureInitialized(Inventory.class);
+    void createAuction() {
         maxAdena = PlayerConfig.MAX_ADENA;
         PlayerConfig.MAX_ADENA = 99_900_000_000L;
         auctions = new ClanHallAuctionManager(repository);
         mayBid(bidder, BIDDER_CLAN, bidderClan);
-        when(warehouse.getAdena()).thenReturn(1_000L);
         when(warehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
         when(warehouse.hasRoomForAdena(anyLong())).thenReturn(true);
         when(warehouse.destroyItemByItemId(any(), eq(ADENA_ID), anyLong(), any(), any()))
@@ -401,29 +396,10 @@ class ClanHallAuctionTest {
         @Test
         void cancelBid_shouldMailTheRestToTheLeader_whenTheWarehouseCannotHoldTheRefund() {
             final UUID leader = UUID.randomUUID();
-            when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
-            when(bidderClan.getLeaderId()).thenReturn(LEADER);
-            when(warehouse.adenaRoom()).thenReturn(100L);
-            final IdManager ids = mock(IdManager.class);
-            when(ids.findId(LEADER)).thenReturn(Optional.of(leader));
             final WorldMail mails = mock(WorldMail.class);
 
-            try (MockedStatic<IdManager> idManager = mockStatic(IdManager.class);
-                    MockedStatic<WorldMail> mail = mockStatic(WorldMail.class)) {
-                idManager.when(IdManager::getInstance).thenReturn(ids);
-                mail.when(WorldMail::getInstance).thenReturn(mails);
-                WorldLoopExtension.runInPass(() -> {
-                    WorldPartition.writeBehind()
-                            .register(new ClanHallAuctionAggregate(
-                                    AggregateIds.named(ClanHallAuctionAggregate.TYPE, HALL), List.of()));
-                    auction.setBid(bidder, BID);
-                    auction.cancelBid(BIDDER_CLAN);
-                    // A crash now would bring the bid back: no mail may be on its way.
-                    verifyNoInteractions(mails);
-                });
-                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
-                WorldLoopExtension.runInPass(() -> {});
-            }
+            // A crash before the commit would bring the bid back: no mail may be on its way.
+            cancelTheBidWithRoomFor100(leader, mails, () -> verifyNoInteractions(mails));
 
             verify(warehouse).addItem(ItemProcessType.REFUND, ADENA_ID, 100, null, null);
             final ArgumentCaptor<SystemMail> actual = ArgumentCaptor.forClass(SystemMail.class);
@@ -438,10 +414,6 @@ class ClanHallAuctionTest {
 
         @Test
         void cancelBid_shouldSendTheSameMailAgain_whenItFailed() {
-            when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
-            when(warehouse.adenaRoom()).thenReturn(100L);
-            final IdManager ids = mock(IdManager.class);
-            when(ids.findId(anyInt())).thenReturn(Optional.of(UUID.randomUUID()));
             final List<SystemMail> sent = new ArrayList<>();
             final WorldMail mails = mock(WorldMail.class);
             doAnswer(call -> {
@@ -453,6 +425,18 @@ class ClanHallAuctionTest {
                     .when(mails)
                     .sendSystem(any(), any());
 
+            cancelTheBidWithRoomFor100(UUID.randomUUID(), mails, () -> {});
+
+            assertThat(sent).hasSize(2);
+            assertThat(sent.getLast()).isEqualTo(sent.getFirst());
+        }
+
+        private void cancelTheBidWithRoomFor100(UUID leader, WorldMail mails, Runnable beforeTheCommit) {
+            when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
+            when(bidderClan.getLeaderId()).thenReturn(LEADER);
+            when(warehouse.adenaRoom()).thenReturn(100L);
+            final IdManager ids = mock(IdManager.class);
+            when(ids.findId(LEADER)).thenReturn(Optional.of(leader));
             try (MockedStatic<IdManager> idManager = mockStatic(IdManager.class);
                     MockedStatic<WorldMail> mail = mockStatic(WorldMail.class)) {
                 idManager.when(IdManager::getInstance).thenReturn(ids);
@@ -463,14 +447,12 @@ class ClanHallAuctionTest {
                                     AggregateIds.named(ClanHallAuctionAggregate.TYPE, HALL), List.of()));
                     auction.setBid(bidder, BID);
                     auction.cancelBid(BIDDER_CLAN);
+                    beforeTheCommit.run();
                 });
                 WorldLoopExtension.passAfter(Duration.ofSeconds(1));
                 WorldLoopExtension.passAfter(Duration.ofSeconds(60));
                 WorldLoopExtension.passAfter(Duration.ofSeconds(60));
             }
-
-            assertThat(sent).hasSize(2);
-            assertThat(sent.getLast()).isEqualTo(sent.getFirst());
         }
 
         @Test
@@ -602,7 +584,6 @@ class ClanHallAuctionTest {
 
         @Test
         void confirmAuction_shouldRefuseTheSale_whenTheDepositWasNotTaken() {
-            when(sellerWarehouse.getAdena()).thenReturn(LEASE);
             when(sellerWarehouse.destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, LEASE, null, null))
                     .thenReturn(null);
 

@@ -462,7 +462,7 @@ public abstract class ItemContainer {
     /** A stack of adena ends at the limit, and what is added above it is lost: whoever pays asks first. */
     public boolean hasRoomForAdena(long count) {
         WorldPartition.assertOwner();
-        return (count <= 0) || (count <= adenaRoom());
+        return count <= adenaRoom();
     }
 
     /** @return how much adena still fits, never negative */

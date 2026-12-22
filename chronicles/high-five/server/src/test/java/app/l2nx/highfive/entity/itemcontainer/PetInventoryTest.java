@@ -112,6 +112,7 @@ class PetInventoryTest {
             final PlayerInventory purse = mock(PlayerInventory.class);
             when(master.getInventory()).thenReturn(purse);
             when(purse.adenaRoom()).thenReturn(room);
+            when(purse.hasRoomForAdena(500)).thenReturn(room >= 500);
             final Item adena = WorldLoopExtension.callInPass(() -> {
                 final Item stack = new Item(
                         registry.handleOf(EntityIds.next()),
