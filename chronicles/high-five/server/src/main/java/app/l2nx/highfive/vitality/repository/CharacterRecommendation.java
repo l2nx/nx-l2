@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.repository.character.model;
+package app.l2nx.highfive.vitality.repository;
 
 import java.time.LocalDate;
 import java.util.UUID;
