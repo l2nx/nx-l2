@@ -7,8 +7,11 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.highfive.action.CoupleAnswer;
+import app.l2nx.highfive.action.command.AnswerCoupleGesture;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
+import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -36,6 +39,19 @@ class ActionDecodersTest {
         final ByteBuf cut = body("00");
 
         assertThatThrownBy(() -> ActionDecoders.targetCancel(cut, null)).isInstanceOf(PacketDecodeException.class);
+    }
+
+    @Test
+    void use_shouldBeTheNumberOfTheAction() {
+        assertThat(ActionDecoders.use(body("1a000000" + "00000000" + "00"), null))
+                .isEqualTo(new UseAction(26));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"00000000, DECLINED", "01000000, ACCEPTED", "ffffffff, REFUSES_ALL"})
+    void answerCouple_shouldBeTheAnswer(String number, CoupleAnswer answer) {
+        assertThat(ActionDecoders.answerCouple(body("10000000" + number + "07000000"), null))
+                .isEqualTo(new AnswerCoupleGesture(answer));
     }
 
     private static ByteBuf body(String hex) {

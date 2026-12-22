@@ -15,6 +15,7 @@ import app.l2nx.engine.mail.command.OpenSentMail;
 import app.l2nx.engine.mail.command.ReceiveAttachments;
 import app.l2nx.engine.mail.command.ReturnMail;
 import app.l2nx.engine.mail.command.SendMail;
+import app.l2nx.highfive.action.command.AnswerCoupleGesture;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
 import app.l2nx.highfive.character.command.CheckCharacterName;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
+import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
@@ -141,6 +143,8 @@ final class P557Inbound {
     /** The highest extended opcode seen from the client, sent by its interface scripts. */
     static final int LAST_EX_OPCODE = 0x348;
 
+    private static final int ICON_ACTION = 0x56;
+    private static final int ANSWER_COUPLE_ACTION = 0x07A;
     private static final int LEAVE_PARTY = 0x44;
     private static final int QUEST_LIST = 0x62;
     private static final int CLOSE_SELL_STORE = 0x96;
@@ -179,6 +183,8 @@ final class P557Inbound {
         table.command(GameClientOpcode.APPEARING.opcode(), CompleteTeleport.class, MovementDecoders::appearing);
         table.command(GameClientOpcode.LOGOUT.opcode(), Logout.class, CharacterDecoders::logout);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
+        table.command(ICON_ACTION, UseAction.class, ActionDecoders::use);
+        table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
         table.command(GameClientOpcode.TARGET_UNSELECTED.opcode(), ClearTarget.class, ActionDecoders::targetUnselected);
         table.command(QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
         table.command(CDestroyQuest.OPCODE, AbandonQuest.class, QuestDecoders::destroy);

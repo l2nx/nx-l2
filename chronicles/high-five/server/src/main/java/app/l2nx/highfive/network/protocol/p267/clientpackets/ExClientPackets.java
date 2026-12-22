@@ -140,7 +140,6 @@ public enum ExClientPackets {
     REQUEST_EX_EVENT_MATCH_OBSERVER_END(0x77, null),
     REQUEST_PARTY_LOOT_MODIFICATION(0x78, RequestPartyLootModification::new),
     ANSWER_PARTY_LOOT_MODIFICATION(0x79, AnswerPartyLootModification::new),
-    ANSWER_COUPLE_ACTION(0x7A, AnswerCoupleAction::new),
     BR_EVENT_RANKER_LIST(0x7B, BrEventRankerList::new),
     REQUEST_ASK_MEMBERSHIP(0x7C, null),
     REQUEST_ADD_EXPAND_QUEST_ALARM(0x7D, null),

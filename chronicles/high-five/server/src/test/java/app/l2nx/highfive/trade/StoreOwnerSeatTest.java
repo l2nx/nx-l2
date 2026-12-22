@@ -23,11 +23,12 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.movement.SitAnimation;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.lang.reflect.Field;
 import java.time.Duration;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,6 +48,8 @@ class StoreOwnerSeatTest {
 
     private final Player owner = mock(Player.class, CALLS_REAL_METHODS);
 
+    private final MockedStatic<Replication> replication = mockStatic(Replication.class);
+
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
         // A mock runs no initializers.
@@ -61,8 +64,12 @@ class StoreOwnerSeatTest {
         doReturn(false).when(owner).isAlikeDead();
         doNothing().when(owner).breakAttack();
         doNothing().when(owner).broadcastUserInfo();
-        doNothing().when(owner).broadcastPacket(any(ChangeWaitType.class));
         doReturn(mock(PlayerAI.class)).when(owner).getAI();
+    }
+
+    @AfterEach
+    void tearDown() {
+        replication.close();
     }
 
     private void set(Class<?> declaring, String name, Object value) throws ReflectiveOperationException {

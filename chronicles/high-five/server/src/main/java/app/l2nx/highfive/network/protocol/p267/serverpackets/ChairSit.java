@@ -22,33 +22,19 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-public class ChairSit extends ServerPacket implements CrowdEvent {
-    private final Player player;
-    private final int staticObjectId;
-
-    /**
-     * @param player
-     * @param staticObjectId
-     */
-    public ChairSit(Player player, int staticObjectId) {
-        this.player = player;
-        this.staticObjectId = staticObjectId;
-    }
+@RequiredArgsConstructor
+public class ChairSit extends ServerPacket {
+    private final int objectId;
+    private final int seat;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.CHAIR_SIT.writeId(this, buffer);
-        buffer.writeInt(player.getObjectId());
-        buffer.writeInt(staticObjectId);
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.LIFE;
+        buffer.writeInt(objectId);
+        buffer.writeInt(seat);
     }
 }

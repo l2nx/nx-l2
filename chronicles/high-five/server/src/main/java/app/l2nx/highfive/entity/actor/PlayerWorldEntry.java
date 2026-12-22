@@ -28,6 +28,7 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.action.view.ActionsListed;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.view.OwnStateShown;
@@ -102,13 +103,12 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Die;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendList;
@@ -381,7 +381,7 @@ public final class PlayerWorldEntry {
 
         player.getPort().emit(ShortcutsShown.of(player));
 
-        player.sendPacket(ExBasicActionList.STATIC_PACKET);
+        player.tell(ActionsListed.ALL);
 
         QuestLog.open(player);
         OldScriptEvents.enter(player);
@@ -421,7 +421,7 @@ public final class PlayerWorldEntry {
         }
 
         player.spawnMe(player.getX(), player.getY(), player.getZ());
-        player.sendPacket(new ExRotation(player.getObjectId(), player.getHeading()));
+        player.tell(Turned.of(player));
 
         if (player.isCursedWeaponEquipped()) {
             CursedWeaponsManager.getInstance()
