@@ -23,6 +23,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyLoot.Share;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Nested;
@@ -67,6 +68,17 @@ class PartyLootTest {
                     .containsOnly(1L);
         }
 
+        /** Killed from afar: the adena must not be lost. */
+        @Test
+        void shares_shouldLeaveAllTheAdenaWithWhoFoundIt_whenNobodyIsNear() {
+            final Party party = party(PartyDistributionType.RANDOM);
+
+            final List<Share> actual =
+                    near(_ -> false, () -> PartyLoot.shares(party, second, Inventory.ADENA_ID, 11, false, monster));
+
+            assertThat(actual).containsExactly(new Share(second, 11));
+        }
+
         @ParameterizedTest
         @CsvSource({
             "FINDERS_KEEPERS, false, 1 1 1 1",
@@ -80,7 +92,7 @@ class PartyLootTest {
             final Party party = party(distribution);
 
             final List<Integer> actual = IntStream.range(0, 4)
-                    .mapToObj(_ -> near(null, () -> PartyLoot.shares(party, second, RING, 1, spoil, monster)))
+                    .mapToObj(_ -> near(_ -> true, () -> PartyLoot.shares(party, second, RING, 1, spoil, monster)))
                     .map(shares -> members.indexOf(shares.getFirst().player()))
                     .toList();
 
@@ -105,15 +117,17 @@ class PartyLootTest {
 
         private List<Share> shares(PartyDistributionType distribution, int itemTemplateId, long count, Player farAway) {
             final Party party = party(distribution);
-            return near(farAway, () -> PartyLoot.shares(party, second, itemTemplateId, count, false, monster));
+            return near(
+                    member -> member != farAway,
+                    () -> PartyLoot.shares(party, second, itemTemplateId, count, false, monster));
         }
     }
 
-    private static <T> T near(Player farAway, Supplier<T> body) {
+    private static <T> T near(Predicate<WorldObject> isNear, Supplier<T> body) {
         try (MockedStatic<LocationUtil> distances = mockStatic(LocationUtil.class)) {
             distances
                     .when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
-                    .thenAnswer(call -> call.getArgument(2) != farAway);
+                    .thenAnswer(call -> isNear.test(call.getArgument(2)));
             return WorldLoopExtension.callInPass(body);
         }
     }
