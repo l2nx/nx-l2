@@ -184,6 +184,11 @@ public final class Stats {
         return modified.asksSide;
     }
 
+    public boolean isMarked() {
+        WorldPartition.assertOwner();
+        return marked != null;
+    }
+
     /** @return whether these are the first since {@link #takeMarked()} */
     public boolean mark(Collection<Stat> stats) {
         WorldPartition.assertOwner();
