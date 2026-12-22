@@ -134,9 +134,10 @@ knows, plus the routing of events to the clients that know the object.
   corrected place goes after a way that waits, or not at all while the player walks: the way starts from the place of its
   moment. Anything else the viewers get of the player sends a waiting movement first, since a stop behind a hit or a cast
   would end the animation. Monsters, summons and vehicles get their orders from the server and send at once.
-- **An arrival is not sent.** Every client has the goal since the creature set out and walks its copy there. Until
-  2026-12-22 the way was sent again from the goal to the goal: 10,457 ways for 6,001 orders of 200 walking bots. A walk
-  toward somebody still ends with a stop, and a vehicle still repeats its way.
+- **The arrival of a player is not sent.** Every client has the goal since the player set out and walks its copy there:
+  with a real client the copy stands at the goal also after a haste or a slow on the way. A walk toward somebody still
+  ends with a stop. Monsters, summons and vehicles repeat their way at the goal; whether a client needs that is not
+  looked at yet.
 - **A movement does not send a waiting appearance first.** The client moves an object at the speed it was last shown, so
   a haste that comes with the first step shows for up to an interval too slow, about 3 units of way at 100 ms. Rejected: sending
   it ahead, as `Die` does with the HP. An appearance costs about 3 ms of the loop for 2,000 viewers, and 500
