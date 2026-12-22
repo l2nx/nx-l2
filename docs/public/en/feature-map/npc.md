@@ -87,7 +87,7 @@ ID: `npc.bypass` · Shared: **partial**
 
 Routing of `bypass` links from HTML windows and the community board to server handlers (NPC links, voice commands,
 community board, item bypass), with a registry of handlers and allow-listing of the links the server actually sent.
-Sub-features: NPC bypass handlers (`Buy`, `Multisell`, `Link`, `ChatLink`, `Observation`, ...) · community board bypass · voice
+Sub-features: typed links (talk, page, shop, multisell, skills, admin command) · NPC bypass handlers (`Observation`, `Wear`, ...) · community board bypass · voice
 commands via bypass · item bypass · admin build-command bypass.
 
 | Chronicle | Present | Builds (evidence)                      | Difference                                                                                                                                                  |

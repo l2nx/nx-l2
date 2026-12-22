@@ -6,6 +6,7 @@ package app.l2nx.highfive.html.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -66,8 +67,19 @@ class FollowLinkHandler implements ContextCommandHandler<Player, FollowLink> {
         final DialogActionHandler<?> handler = handlers.get(followed.action().getClass());
         if (handler == null) {
             untyped.follow(player, npc, link);
+        } else if (npc == null) {
+            if (!handler.needsNpc()) {
+                follow(handler, player, null, followed);
+            }
         } else {
-            follow(handler, player, npc, followed);
+            try {
+                if (npc.answers(player)) {
+                    follow(handler, player, npc, followed);
+                }
+            } finally {
+                // The client waits for an answer after a click on the page of an NPC.
+                player.getPort().emit(ActionCancelled.INSTANCE);
+            }
         }
     }
 

@@ -39,13 +39,9 @@ public class DuskPriest extends SignsPriest {
     }
 
     @Override
-    public void onBypassFeedback(Player player, String command) {
+    public void openTalk(Player player, int page) {
         WorldPartition.assertOwner();
-        if (command.startsWith("Chat")) {
-            showChatWindow(player);
-        } else {
-            super.onBypassFeedback(player, command);
-        }
+        showChatWindow(player);
     }
 
     @Override

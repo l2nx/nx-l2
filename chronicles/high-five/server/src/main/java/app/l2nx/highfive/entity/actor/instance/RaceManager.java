@@ -55,7 +55,7 @@ public class RaceManager extends Npc {
             if (!GeneralConfig.ALLOW_RACE
                     || (MonsterRaceManager.getInstance().getCurrentRaceState() != RaceState.ACCEPTING_BETS)) {
                 player.sendPacket(SystemMessageId.MONSTER_RACE_TICKETS_ARE_NO_LONGER_AVAILABLE);
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 
@@ -146,7 +146,7 @@ public class RaceManager extends Npc {
                     return;
                 }
 
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 
@@ -159,7 +159,7 @@ public class RaceManager extends Npc {
                     || (MonsterRaceManager.getInstance().getCurrentRaceState() == RaceState.ACCEPTING_BETS)) {
                 player.sendPacket(
                         SystemMessageId.MONSTER_RACE_PAYOUT_INFORMATION_IS_NOT_AVAILABLE_WHILE_TICKETS_ARE_BEING_SOLD);
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 
@@ -205,7 +205,7 @@ public class RaceManager extends Npc {
             player.sendPacket(ActionFailed.STATIC_PACKET);
         } else if (command.equals("ShowTickets")) {
             if (!GeneralConfig.ALLOW_RACE) {
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 
@@ -236,13 +236,13 @@ public class RaceManager extends Npc {
         } else if (command.startsWith("ShowTicket")) {
             final int val = Integer.parseInt(command.substring(11));
             if (!GeneralConfig.ALLOW_RACE || (val == 0)) {
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 
             final Item ticket = player.getInventory().getItemByObjectId(val);
             if (ticket == null) {
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 
@@ -250,7 +250,7 @@ public class RaceManager extends Npc {
 
             final HistoryInfo info = MonsterRaceManager.getInstance().getHistoryInfo(raceId);
             if (info == null) {
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 
@@ -274,13 +274,13 @@ public class RaceManager extends Npc {
         } else if (command.startsWith("CalculateWin")) {
             final int val = Integer.parseInt(command.substring(13));
             if (!GeneralConfig.ALLOW_RACE || (val == 0)) {
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 
             final Item ticket = player.getInventory().getItemByObjectId(val);
             if (ticket == null) {
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 
@@ -288,7 +288,7 @@ public class RaceManager extends Npc {
 
             final HistoryInfo info = MonsterRaceManager.getInstance().getHistoryInfo(raceId);
             if (info == null) {
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 
@@ -302,11 +302,11 @@ public class RaceManager extends Npc {
                         true);
             }
 
-            super.onBypassFeedback(player, "Chat 0");
+            openTalk(player, 0);
             return;
         } else if (command.equals("ViewHistory")) {
             if (!GeneralConfig.ALLOW_RACE) {
-                super.onBypassFeedback(player, "Chat 0");
+                openTalk(player, 0);
                 return;
             }
 

@@ -43,12 +43,15 @@ public class Doorman extends Folk {
     }
 
     @Override
+    public void openTalk(Player player, int page) {
+        WorldPartition.assertOwner();
+        showChatWindow(player);
+    }
+
+    @Override
     public void onBypassFeedback(Player player, String command) {
         WorldPartition.assertOwner();
-        if (command.startsWith("Chat")) {
-            showChatWindow(player);
-            return;
-        } else if (command.startsWith("open_doors")) {
+        if (command.startsWith("open_doors")) {
             if (isOwnerClan(player)) {
                 if (isUnderSiege()) {
                     cannotManageDoors(player);

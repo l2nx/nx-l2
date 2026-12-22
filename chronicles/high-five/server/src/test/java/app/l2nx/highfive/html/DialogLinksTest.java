@@ -6,6 +6,7 @@ package app.l2nx.highfive.html;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.html.DialogAction.AdminCommand;
 import app.l2nx.highfive.html.DialogAction.LearnSkills;
 import app.l2nx.highfive.html.DialogAction.ListQuests;
@@ -45,7 +46,9 @@ class DialogLinksTest {
                 Arguments.of("npc_7_Buy 382", new OpenShop(382)),
                 Arguments.of("npc_7_multisell 2010", new OpenMultisell(2010, false)),
                 Arguments.of("npc_7_exc_multisell 90002004", new OpenMultisell(90002004, true)),
-                Arguments.of("npc_7_SkillList", new LearnSkills()),
+                Arguments.of("npc_7_SkillList", new LearnSkills(null)),
+                Arguments.of("npc_7_SkillList 88", new LearnSkills(PlayerClass.getPlayerClass(88))),
+                Arguments.of("admin_kick ", new AdminCommand("admin_kick ")),
                 Arguments.of("admin_move_to 1 2 3", new AdminCommand("admin_move_to 1 2 3")));
     }
 
@@ -66,6 +69,8 @@ class DialogLinksTest {
                 "Buy x",
                 "multisell 99999999999",
                 "Chat 1 2",
+                "SkillList 9999",
+                "SkillList x",
                 "TerritoryStatus"
             })
     void parse_shouldKeepTheText_whenItDoesNotUnderstandTheLink(String link) {

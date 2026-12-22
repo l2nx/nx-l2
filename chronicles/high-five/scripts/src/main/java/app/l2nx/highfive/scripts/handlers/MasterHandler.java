@@ -68,16 +68,13 @@ import app.l2nx.highfive.scripts.handlers.bypass.communityboard.MailBoard;
 import app.l2nx.highfive.scripts.handlers.bypass.communityboard.MemoBoard;
 import app.l2nx.highfive.scripts.handlers.bypass.communityboard.RegionBoard;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Augment;
-import app.l2nx.highfive.scripts.handlers.bypass.npc.Buy;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.BuyShadowItem;
-import app.l2nx.highfive.scripts.handlers.bypass.npc.ChatLink;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.ClanWarehouse;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Festival;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.FindPvP;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Freight;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.ItemAuctionLink;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Loto;
-import app.l2nx.highfive.scripts.handlers.bypass.npc.Multisell;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.NpcViewMod;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Observation;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadManagerLink;
@@ -91,7 +88,6 @@ import app.l2nx.highfive.scripts.handlers.bypass.npc.ReleaseAttribute;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.RentPet;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Rift;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.ScriptLink;
-import app.l2nx.highfive.scripts.handlers.bypass.npc.SkillList;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.SupportBlessing;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.SupportMagic;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.TerritoryStatus;
@@ -423,16 +419,13 @@ public class MasterHandler {
         {
             // Bypass Handlers
             Augment.class,
-            Buy.class,
             BuyShadowItem.class,
-            ChatLink.class,
             ClanWarehouse.class,
             Festival.class,
             FindPvP.class,
             Freight.class,
             ItemAuctionLink.class,
             Loto.class,
-            Multisell.class,
             NpcViewMod.class,
             Observation.class,
             OlympiadObservation.class,
@@ -445,7 +438,6 @@ public class MasterHandler {
             RentPet.class,
             Rift.class,
             ScriptLink.class,
-            SkillList.class,
             SupportBlessing.class,
             SupportMagic.class,
             TerritoryStatus.class,

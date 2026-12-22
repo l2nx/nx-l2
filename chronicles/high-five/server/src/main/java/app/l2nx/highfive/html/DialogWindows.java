@@ -106,7 +106,7 @@ public final class DialogWindows {
 
         open.setLastNpcHandle(page.npcHandle());
         final FollowedLink.FollowedLinkBuilder followed =
-                FollowedLink.builder().action(offered.action()).input(offered.inputOf(link));
+                FollowedLink.builder().action(offered.actionOf(link)).input(offered.inputOf(link));
         if (page.npcHandle() != 0) {
             return followed.npcHandle(page.npcHandle()).npcId(page.npcId()).build();
         }

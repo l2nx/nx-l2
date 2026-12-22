@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.html;
 
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import lombok.Builder;
 
 /** What a link of a dialog page does, as data; the module that owns the meaning registers a {@link DialogActionHandler}. */
@@ -28,9 +29,10 @@ public sealed interface DialogAction {
     @Builder(toBuilder = true)
     record OpenMultisell(int list, boolean keepsEnchantment) implements DialogAction {}
 
-    /** The skills the NPC teaches. */
-    record LearnSkills() implements DialogAction {}
+    /** @param playerClass the class the player picked, on a server that teaches any class; {@code null} for none */
+    record LearnSkills(PlayerClass playerClass) implements DialogAction {}
 
+    /** @param line with what the game master typed into it, as the client sent it */
     record AdminCommand(String line) implements DialogAction {}
 
     /** A command that has no type yet. */

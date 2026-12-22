@@ -6,6 +6,7 @@ package app.l2nx.highfive.html.command;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -55,6 +57,7 @@ class FollowLinkHandlerTest {
     private final UntypedLinks untyped = mock(UntypedLinks.class);
     private final DialogActionHandler<OpenShop> shop = shopHandler();
     private final FollowLinkHandler handler = new FollowLinkHandler(List.of(shop), untyped);
+    private final ClientPort port = mock(ClientPort.class);
     private MockedStatic<World> world;
 
     @BeforeEach
@@ -63,10 +66,11 @@ class FollowLinkHandlerTest {
         when(client.getFloodProtectors()).thenReturn(flood);
         when(flood.canUseServerBypass()).thenReturn(true);
         when(player.getClient()).thenReturn(client);
-        when(player.getPort()).thenReturn(mock(ClientPort.class));
+        when(player.getPort()).thenReturn(port);
         when(npc.isNpc()).thenReturn(true);
         when(npc.asNpc()).thenReturn(npc);
         when(npc.getId()).thenReturn(TEMPLATE);
+        when(npc.answers(player)).thenReturn(true);
         world = mockStatic(World.class);
         world.when(() -> World.findObject(NPC)).thenReturn(npc);
         show(NPC, "<a action=\"bypass " + UNTYPED + "\"><a action=\"bypass -h " + SHOP + "\">");
@@ -157,6 +161,44 @@ class FollowLinkHandlerTest {
     }
 
     @Test
+    void handle_shouldNotRunTheHandler_whenTheNpcDoesNotAnswer() {
+        when(npc.answers(player)).thenReturn(false);
+
+        follow("Buy 382 cheap");
+
+        verify(shop, never()).follow(any(), any(), any(), any());
+        verify(port).emit(ActionCancelled.INSTANCE);
+    }
+
+    @Test
+    void handle_shouldNotRunAHandlerThatNeedsAnNpc_whenThePageHasNone() {
+        show(0, "<a action=\"bypass Buy 1\">");
+
+        follow("Buy 1");
+
+        verify(shop, never()).follow(any(), any(), any(), any());
+    }
+
+    @Test
+    void handle_shouldRunAHandlerThatNeedsNoNpc_onAPageOfNone() {
+        when(shop.needsNpc()).thenReturn(false);
+        show(0, "<a action=\"bypass Buy 1\">");
+
+        follow("Buy 1");
+
+        verify(shop).follow(player, null, new OpenShop(1), null);
+    }
+
+    @Test
+    void handle_shouldAnswerTheClient_whenTheHandlerFails() {
+        doThrow(new IllegalStateException()).when(shop).follow(any(), any(), any(), any());
+
+        assertThatThrownBy(() -> follow("Buy 382 cheap")).isInstanceOf(IllegalStateException.class);
+
+        verify(port).emit(ActionCancelled.INSTANCE);
+    }
+
+    @Test
     void constructor_shouldFail_whenTwoHandlersClaimOneType() {
         final List<DialogActionHandler<?>> two = List.of(shop, shopHandler());
 
@@ -175,6 +217,7 @@ class FollowLinkHandlerTest {
     private static DialogActionHandler<OpenShop> shopHandler() {
         final DialogActionHandler<OpenShop> shop = mock(DialogActionHandler.class);
         when(shop.actionType()).thenReturn(OpenShop.class);
+        when(shop.needsNpc()).thenCallRealMethod();
         return shop;
     }
 }

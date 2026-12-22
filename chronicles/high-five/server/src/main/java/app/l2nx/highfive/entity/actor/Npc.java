@@ -88,6 +88,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcCanBeSeen;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcEventReceived;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcTeleport;
@@ -642,26 +643,46 @@ public class Npc extends Creature {
         return inTown;
     }
 
+    /** @return {@code false} when it does not react to a link of its page now; it tells the player why, if there is a reason to tell */
+    public boolean answers(Player player) {
+        WorldPartition.assertOwner();
+        if (!canInteract(player)) {
+            return false;
+        }
+
+        if (busy && (busyMessage != null)) {
+            final HtmlDialog html = new HtmlDialog(getObjectId());
+            html.setFile(player, "data/html/npcbusy.htm");
+            html.replace("%busymessage%", busyMessage);
+            html.replace("%npcname%", getName());
+            html.replace("%playername%", player.getName());
+            player.showHtml(html);
+            return false;
+        }
+        return true;
+    }
+
+    /** @param page 0 is the first page */
+    public void openTalk(Player player, int page) {
+        WorldPartition.assertOwner();
+        if ((page == 0) && hasListener(EventType.ON_NPC_FIRST_TALK)) {
+            EventDispatcher.getInstance().notifyEventAsync(new OnNpcFirstTalk(this, player), this);
+        } else {
+            showChatWindow(player, page);
+        }
+    }
+
     public void onBypassFeedback(Player player, String command) {
         WorldPartition.assertOwner();
-        if (canInteract(player)) {
-            if (busy && (busyMessage != null)) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
+        if (!answers(player)) {
+            return;
+        }
 
-                final HtmlDialog html = new HtmlDialog(getObjectId());
-                html.setFile(player, "data/html/npcbusy.htm");
-                html.replace("%busymessage%", busyMessage);
-                html.replace("%npcname%", getName());
-                html.replace("%playername%", player.getName());
-                player.showHtml(html);
-            } else {
-                final IBypassHandler handler = BypassHandler.getInstance().getHandler(command);
-                if (handler != null) {
-                    handler.onCommand(command, player, this);
-                } else {
-                    LoggerFactory.getLogger(getClass()).info("Unknown NPC bypass: \"{}\" NpcId: {}", command, getId());
-                }
-            }
+        final IBypassHandler handler = BypassHandler.getInstance().getHandler(command);
+        if (handler != null) {
+            handler.onCommand(command, player, this);
+        } else {
+            LoggerFactory.getLogger(getClass()).info("Unknown NPC bypass: \"{}\" NpcId: {}", command, getId());
         }
     }
 

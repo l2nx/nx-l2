@@ -64,7 +64,7 @@ a window like any other: its two packets look only at the tutorial's own actions
 NPC action cannot lose its range check by coming through them.
 
 Commands the client builds itself need no page: `_match`, `_diary` and `_olympiad` (they read, or need an Olympiad
-manager near), `manor_menu_select` (needs the manor NPC near and checks the castle's owner), `report` (the captcha, only
+manager near), `manor_menu_select` (needs the manor NPC near; what changes a castle's manor checks its owner), `report` (the captcha, only
 while one is pending) and the tabs of the community board (exact names). The tutorial's question mark and client events
 carry a number and only open pages.
 

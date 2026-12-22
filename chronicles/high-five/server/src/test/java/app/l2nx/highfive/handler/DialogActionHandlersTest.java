@@ -1,0 +1,63 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.handler;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Merchant;
+import app.l2nx.highfive.html.DialogAction.AdminCommand;
+import app.l2nx.highfive.html.DialogAction.OpenShop;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+
+/** An action that runs on a page of no NPC says so itself; every other one is refused there. */
+class DialogActionHandlersTest {
+    @Test
+    void needsNpc_shouldBeFalse_onlyForAdminCommands() {
+        assertThat(new AdminCommandLinkHandler().needsNpc()).isFalse();
+        assertThat(new OpenTalkHandler().needsNpc()).isTrue();
+        assertThat(new OpenShopHandler().needsNpc()).isTrue();
+        assertThat(new OpenMultisellHandler().needsNpc()).isTrue();
+        assertThat(new LearnSkillsHandler().needsNpc()).isTrue();
+    }
+
+    @Test
+    void openShop_shouldDoNothing_whenTheNpcIsNoMerchant() {
+        final Player player = mock(Player.class);
+
+        new OpenShopHandler().follow(player, mock(Npc.class), new OpenShop(1), null);
+
+        verifyNoInteractions(player);
+    }
+
+    @Test
+    void openShop_shouldShowTheListOfTheMerchant() {
+        final Player player = mock(Player.class);
+        final Merchant merchant = mock(Merchant.class);
+
+        new OpenShopHandler().follow(player, merchant, new OpenShop(7), null);
+
+        verify(merchant).showBuyWindow(player, 7);
+    }
+
+    @Test
+    void adminCommand_shouldAskForConfirmation_likeATypedOne() {
+        final Player player = mock(Player.class);
+        final AdminCommandHandler commands = mock(AdminCommandHandler.class);
+        try (MockedStatic<AdminCommandHandler> handlers = mockStatic(AdminCommandHandler.class)) {
+            handlers.when(AdminCommandHandler::getInstance).thenReturn(commands);
+
+            new AdminCommandLinkHandler().follow(player, null, new AdminCommand("admin_kick Bob"), "Bob");
+        }
+
+        verify(commands).onCommand(player, "admin_kick Bob", true);
+    }
+}

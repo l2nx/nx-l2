@@ -5,6 +5,7 @@
 package app.l2nx.highfive.handler;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -49,6 +50,17 @@ class LinkCommandRouteTest {
         }
 
         verify(boards).handleParseCommand("_friendlist", player);
+    }
+
+    @Test
+    void followBuiltByClient_shouldEndTheCommand_whenItsHandlerFails() {
+        final CommunityBoardHandler boards = mock(CommunityBoardHandler.class);
+        doThrow(new IllegalStateException()).when(boards).handleParseCommand("_bbshome", player);
+        try (MockedStatic<CommunityBoardHandler> handlers = mockStatic(CommunityBoardHandler.class)) {
+            handlers.when(CommunityBoardHandler::getInstance).thenReturn(boards);
+
+            assertThat(route.followBuiltByClient(player, "_bbshome")).isTrue();
+        }
     }
 
     @Test

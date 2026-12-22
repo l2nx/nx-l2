@@ -153,7 +153,7 @@ public final class HtmlDialog {
         replace(pattern, String.valueOf(value));
     }
 
-    public PageLinks links() {
+    PageLinks links() {
         return actionsAllowed ? PageLinks.of(html, file) : PageLinks.NONE;
     }
 

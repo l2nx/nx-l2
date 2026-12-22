@@ -16,7 +16,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.HtmlUtil;
-import java.lang.reflect.Field;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +23,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -35,7 +35,7 @@ class PageActionsTest {
     private final Player player = mock(Player.class, CALLS_REAL_METHODS);
 
     @BeforeEach
-    void playerWithNoPages() throws ReflectiveOperationException {
+    void playerWithNoPages() {
         doReturn(mock(ClientPort.class)).when(player).getPort();
         doNothing().when(player).sendPacket(any(ServerPacket.class));
     }
@@ -117,6 +117,24 @@ class PageActionsTest {
         assertThat(dialog.shown().html()).hasSize(17_200);
     }
 
+    @ParameterizedTest(name = "{0}: [{1}]")
+    @CsvSource(
+            ignoreLeadingAndTrailingWhitespace = false,
+            value = {
+                "admin_set_mod Rate=$qbox,admin_set_mod Rate=5",
+                "admin_kick $qbox,admin_kick Bob 3",
+                "admin_kick $qbox,admin_kick ",
+                "admin_kick $qbox,admin_kick"
+            })
+    void aPage_shouldKeepAnAdminCommandAsTheClientSentIt(String offered, String sent) {
+        final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
+            player.showHtml(new HtmlDialog("<a action=\"bypass " + offered + "\">"));
+            return DialogWindows.follow(player, sent);
+        });
+
+        assertThat(actual.action()).isEqualTo(new DialogAction.AdminCommand(sent));
+    }
+
     @Test
     void replace_shouldPutTheTextInAsItIs_whenItHoldsReplacementSyntax() {
         final HtmlDialog dialog = new HtmlDialog("%text%");
@@ -124,11 +142,5 @@ class PageActionsTest {
         dialog.replace("%text%", "5$1 back\\slash\\");
 
         assertThat(dialog.shown().html()).contains("5$1 back\\slash\\");
-    }
-
-    private void install(String name, Object value) throws ReflectiveOperationException {
-        final Field field = Player.class.getDeclaredField(name);
-        field.setAccessible(true);
-        field.set(player, value);
     }
 }

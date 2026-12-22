@@ -17,6 +17,11 @@ class OpenPageHandler implements DialogActionHandler<OpenPage> {
     }
 
     @Override
+    public boolean needsNpc() {
+        return false;
+    }
+
+    @Override
     public void follow(Player player, Npc npc, OpenPage action, String input) {
         final int npcHandle = (npc == null) ? 0 : npc.getObjectId();
         final HtmlDialog dialog = new HtmlDialog(npcHandle);

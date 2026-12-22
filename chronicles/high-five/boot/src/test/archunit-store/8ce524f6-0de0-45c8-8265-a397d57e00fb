@@ -679,7 +679,6 @@ app.l2nx.highfive.scripts.handlers.bypass.npc.ReceivePremium references app.l2nx
 app.l2nx.highfive.scripts.handlers.bypass.npc.ReleaseAttribute references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowBaseAttributeCancelWindow
 app.l2nx.highfive.scripts.handlers.bypass.npc.RentPet references app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge
 app.l2nx.highfive.scripts.handlers.bypass.npc.ScriptLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
-app.l2nx.highfive.scripts.handlers.bypass.npc.SkillList references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.bypass.npc.Wear references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.bypass.npc.Wear references app.l2nx.highfive.network.protocol.p267.serverpackets.ShopPreviewList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminBuffs references app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime

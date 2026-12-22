@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.html;
 
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.html.DialogAction.AdminCommand;
 import app.l2nx.highfive.html.DialogAction.LearnSkills;
 import app.l2nx.highfive.html.DialogAction.ListQuests;
@@ -46,7 +47,7 @@ public final class DialogLinks {
             case "buy" -> numbered(link, line, OpenShop::new);
             case "multisell" -> numbered(link, line, list -> new OpenMultisell(list, false));
             case "exc_multisell" -> numbered(link, line, list -> new OpenMultisell(list, true));
-            case "skilllist" -> rest == null ? new LearnSkills() : new Unparsed(link);
+            case "skilllist" -> rest == null ? new LearnSkills(null) : skillsOf(link, line);
             default -> name.startsWith("admin_") ? new AdminCommand(command) : new Unparsed(link);
         };
     }
@@ -69,6 +70,12 @@ public final class DialogLinks {
                         .script(script.name())
                         .event(script.rest())
                         .build();
+    }
+
+    private static DialogAction skillsOf(String link, CommandLine line) {
+        final PlayerClass playerClass =
+                PlayerClass.getPlayerClass(line.number(0).orElse(-1));
+        return playerClass == null ? new Unparsed(link) : new LearnSkills(playerClass);
     }
 
     private static DialogAction numbered(String link, CommandLine line, IntFunction<DialogAction> action) {

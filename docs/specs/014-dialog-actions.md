@@ -1,6 +1,6 @@
 # 014 — Dialog actions
 
-Status: 2026-12-22, delivery 1 of 3 (§7). What a link on a dialog page does, as a value. Part of the module `html`; the rules on
+Status: 2026-12-22, deliveries 1 and 2 of 3 (§7). What a link on a dialog page does, as a value. Part of the module `html`; the rules on
 what a client may click stay in [012](012-client-input.md) §3.4–3.6.
 
 ## 1. Today
@@ -14,11 +14,11 @@ scripts name do not exist ([#357](https://github.com/l2nx/nx-l2/issues/357)).
 | Action type | Links | Handler |
 | --- | --- | --- |
 | `ListQuests`, `TalkToScript`, `ScriptEvent` | 15,243 | delivery 3, with the script API |
-| `AdminCommand` | 3,167 | delivery 2 |
-| `OpenTalk` | 1,307 | delivery 2 |
+| `AdminCommand` | 3,167 | `handler` |
+| `OpenTalk` | 1,307 | `handler` |
 | `OpenPage` | 769 | `html` |
-| `OpenMultisell`, `OpenShop` | 674, 311 | delivery 2 |
-| `LearnSkills` | 252 | delivery 2 |
+| `OpenMultisell`, `OpenShop` | 674, 311 | `handler`, until the modules `multisell` and `shop` exist |
+| `LearnSkills` | 252 | `handler`, until the module of skill learning exists |
 | `Unparsed` | 2,780 | about 60 commands of single NPC professions, §4 |
 
 ## 2. Model
@@ -33,7 +33,8 @@ public sealed interface DialogAction {
     record OpenPage(String path) implements DialogAction {}
     record OpenShop(int list) implements DialogAction {}
     record OpenMultisell(int list, boolean keepsEnchantment) implements DialogAction {}
-    record LearnSkills() implements DialogAction {}
+    /** @param playerClass the class the player picked, on a server that teaches any class; {@code null} for none */
+    record LearnSkills(PlayerClass playerClass) implements DialogAction {}
     record AdminCommand(String line) implements DialogAction {}
     /** A command that has no type yet; the number of links that end here only falls. */
     record Unparsed(String command) implements DialogAction {}
@@ -50,10 +51,13 @@ public sealed interface DialogAction {
   is dropped and logged with the file of the page, or its first words when code built it.
 - **D3. Following a link is a command,** `FollowLink(link)`. Its handler checks the flood limit, looks the link up,
   checks the NPC and calls the handler of the action type with `(player, npc, action, input)`. Typed input is a
-  separate argument, never part of the action, so no action can be widened by it.
+  separate argument, never part of the action, so no action can be widened by it. The one exception is `AdminCommand`,
+  whose commands read a whole line; its right is checked for every click.
   - **The NPC is checked at the click, not when the page was shown:** it is in the world under the same handle with
     the same template, alive, in the player's instance and within reach. A page stays open when the player teleports,
     and a handle is given out again after its NPC is gone.
+  - **The NPC may refuse any typed action** (`Npc.answers`): the player is casting, dead, sitting or in a store, the NPC is busy, or a teleporter does not
+    serve a transformed player. A handler that needs an NPC (`needsNpc`) is not called on a page of none.
   - **The right to an admin command is checked at the click** too: it may be gone since the page was shown.
   - The hero lists, the arena switch, the manor window, the captcha and the tabs of the community board are commands the
     client builds itself. They pass without a lookup, parsed into a `ClientCommand`, also when a page holds one;
@@ -67,6 +71,9 @@ public sealed interface DialogAction {
     name. The other wrong names were links to scripts under an old name and lead to the right one now.
   - **Events of scripts are not checked yet.** A script in the old shape compares strings in code, so a test could only
     search its source. The new script API lists its events, the check comes with it.
+
+- **D6. `DialogWindows` is a class of static methods over the component.** It holds no state and needs no bean: besides
+  the component it reads the NPC of a page from `World` and sends to the port of the player it was given.
 
 ## 3. What the framework gives, what stays own
 
@@ -89,10 +96,13 @@ public sealed interface DialogAction {
 
 - An empty link does nothing; before, it disconnected the client.
 - A handler that throws is logged; before, a game master also got a page with the stack trace.
-- The listeners of `ON_PLAYER_BYPASS` hear a click only on a page of no NPC and in the tutorial. On the page of an NPC
+- The listeners of `ON_PLAYER_BYPASS` hear a click only in the tutorial and, on a page of no NPC, on a link without a
+  typed handler. On the page of an NPC
   the class master ran twice, once as the script and once as the listener (#347). Its popup still does when the NPC
   clicked last is in reach; the second run finds the class changed and gives nothing.
 - A link to a page by its path counts towards the flood limit of clicks, like every other link.
+- A link to a page by its path, and the talk of a doorman or a priest of the Seven Signs, do nothing while the player
+  casts, sits or has a store open, like every other typed link. A teleporter refuses them to a transformed player.
 
 ## 6. Cost
 

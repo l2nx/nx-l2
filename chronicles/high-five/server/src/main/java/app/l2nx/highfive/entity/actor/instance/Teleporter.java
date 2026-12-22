@@ -58,13 +58,26 @@ public class Teleporter extends Merchant {
     }
 
     @Override
-    public void onBypassFeedback(Player player, String command) {
+    public boolean answers(Player player) {
         WorldPartition.assertOwner();
+        return !refusesTransformed(player) && super.answers(player);
+    }
+
+    private boolean refusesTransformed(Player player) {
         for (CommonSkill skill : FORBIDDEN_TRANSFORM) {
             if (player.isAffectedBySkill(skill.getId())) {
                 sendHtmlMessage(player, "data/html/teleporter/epictransformed.htm");
-                return;
+                return true;
             }
+        }
+        return false;
+    }
+
+    @Override
+    public void onBypassFeedback(Player player, String command) {
+        WorldPartition.assertOwner();
+        if (refusesTransformed(player)) {
+            return;
         }
 
         final StringTokenizer st = new StringTokenizer(command, " ");
@@ -99,16 +112,6 @@ public class Teleporter extends Merchant {
                 }
 
                 holder.doTeleport(player, this, parseNextInt(st, -1));
-                break;
-            }
-            case "chat": {
-                int val = 0;
-                try {
-                    val = Integer.parseInt(command.substring(5));
-                } catch (IndexOutOfBoundsException | NumberFormatException ignored) {
-                }
-
-                showChatWindow(player, val);
                 break;
             }
             default: {

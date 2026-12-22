@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -134,9 +138,7 @@ class LinkCommandRoute implements UntypedLinks {
                 EventDispatcher.getInstance().notifyEventAsync(new OnPlayerBypass(player, command), player);
             }
 
-            if (command.startsWith("admin_")) {
-                AdminCommandHandler.getInstance().onCommand(player, command, true);
-            } else if (CommunityBoardHandler.getInstance().isCommunityBoardCommand(command)) {
+            if (CommunityBoardHandler.getInstance().isCommunityBoardCommand(command)) {
                 CommunityBoardHandler.getInstance().handleParseCommand(command, player);
             } else if (command.equals("come_here") && player.isGM()) {
                 comeHere(player);

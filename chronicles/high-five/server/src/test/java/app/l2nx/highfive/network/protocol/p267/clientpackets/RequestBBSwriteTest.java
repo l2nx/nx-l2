@@ -21,7 +21,6 @@ import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.HtmlUtil;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,8 +32,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
-// A real Player needs the static data and the database; the mock runs the real html action cache on the collections
-// installed here, so the board pages register their write forms the way they do in game.
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -143,15 +140,5 @@ class RequestBBSwriteTest {
     private static void writeString(ByteBuf frame, String value) {
         frame.writeCharSequence(value, StandardCharsets.UTF_16LE);
         frame.writeShortLE(0);
-    }
-
-    private void install(String name, Object value) {
-        try {
-            final Field field = Player.class.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(player, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

@@ -5,6 +5,7 @@
 package app.l2nx.highfive.html.model;
 
 import app.l2nx.highfive.html.DialogAction;
+import app.l2nx.highfive.html.DialogAction.AdminCommand;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.html.HtmlDialog;
 import java.util.ArrayList;
@@ -155,7 +156,7 @@ public final class PageLinks {
             final String text = (input < 0) ? link : link.substring(0, input);
             return builder()
                     .text(text)
-                    .action(DialogLinks.parse(text.trim()))
+                    .action(DialogLinks.parse(text))
                     .takesInput(input >= 0)
                     .build();
         }
@@ -163,6 +164,11 @@ public final class PageLinks {
         /** The text keeps the space before the input, so "cmd 1 $" does not admit "cmd 1234"; without it the input is empty. */
         boolean admitsWithInput(String link) {
             return link.startsWith(text) || link.equals(text.trim());
+        }
+
+        /** An admin command is a line of text with its input in it; the right to it is checked when it runs. */
+        public DialogAction actionOf(String link) {
+            return (action instanceof AdminCommand) ? DialogLinks.parse(link) : action;
         }
 
         /** @return {@code null} when the player typed nothing */
