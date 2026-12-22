@@ -76,7 +76,10 @@ tasks.register<Test>("crashTest") {
 
 tasks.withType<Test>().configureEach {
     scenarioDistributions.forEach { (name, distribution) ->
-        dependsOn(distribution.first)
+        // An input: a change of a server alone would otherwise take the result of the last one from the build cache.
+        inputs.files(distribution.first)
+            .withPropertyName("${name}Distribution")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
         systemProperty("l2nx.load.test.$name-distribution", distribution.second.get().asFile.absolutePath)
     }
 }
