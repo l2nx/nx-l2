@@ -745,8 +745,6 @@ public class Player extends Playable {
 
     private Party party;
 
-    private PartyDistributionType partyDistributionType;
-
     // The inviter, needed for the party response; only one party request can be active at once.
     private Player activeRequester;
     private RequestKind activeRequestKind;
@@ -1672,16 +1670,6 @@ public class Player extends Playable {
         if (trap != null) {
             World.updateVisibility(trap);
         }
-    }
-
-    public PartyDistributionType getPartyDistributionType() {
-        WorldPartition.assertOwner();
-        return partyDistributionType;
-    }
-
-    public void setPartyDistributionType(PartyDistributionType partyDistributionType) {
-        WorldPartition.assertOwner();
-        this.partyDistributionType = partyDistributionType;
     }
 
     public void setActiveRequester(Player activeRequester) {
