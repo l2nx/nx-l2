@@ -194,7 +194,11 @@ class VehicleTest {
             final Player player = mock(Player.class);
             when(player.getX()).thenReturn(away);
 
-            final boolean actual = WorldLoopExtension.callInPass(() -> newBoat().leaveBehind(player));
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final Vehicle boat = newBoat();
+                when(player.getZ()).thenReturn(boat.getZ());
+                return boat.leaveBehind(player);
+            });
 
             assertThat(actual).isEqualTo(left);
             verify(player, times(left ? 1 : 0)).setVehicle(null);
