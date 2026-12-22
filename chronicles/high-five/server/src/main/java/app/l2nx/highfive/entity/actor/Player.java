@@ -8809,8 +8809,6 @@ public class Player extends Playable {
                         1500,
                         TimeUnit.MILLISECONDS);
 
-        // Prevent falling under ground.
-        sendPacket(new ValidateLocation(this));
         setFalling();
 
         return false;

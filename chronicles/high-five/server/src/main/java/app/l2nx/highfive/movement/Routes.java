@@ -14,6 +14,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -111,11 +112,15 @@ public final class Routes {
             return ground;
         }
 
-        final WaterZone water = player.isInsideZone(ZoneId.CASTLE)
-                ? null
-                : ZoneManager.getInstance().getZone(x, y, ground, WaterZone.class);
-        if (water != null) {
-            return Math.max(ground, Math.min(z, water.getWaterZ()));
+        if (!player.isInsideZone(ZoneId.CASTLE)) {
+            // By the surface: the zones of the open sea end above its bottom.
+            for (ZoneType zone : ZoneManager.getInstance().getZones(x, y)) {
+                if ((zone instanceof WaterZone water)
+                        && (water.getWaterZ() > ground)
+                        && ((water.getWaterZ() <= z) || player.isInsideZone(ZoneId.WATER))) {
+                    return Math.min(z, water.getWaterZ());
+                }
+            }
         }
         player.isFalling(ground);
         return ground;
