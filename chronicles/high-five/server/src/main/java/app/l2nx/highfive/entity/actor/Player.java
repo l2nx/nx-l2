@@ -30,6 +30,7 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import static app.l2nx.highfive.repository.LegacyValues.positiveOrNull;
 import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
+import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.loop.SingleWriter;
@@ -4612,7 +4613,7 @@ public class Player extends Playable {
             player.activeClass = activeClassId;
         }
 
-        player.setLvlJoinedAcademy(nullToZero(character.academyJoinLevel()));
+        player.setLvlJoinedAcademy(zeroIfNull(character.academyJoinLevel()));
         player.setIn7sDungeon(character.inSevenSignsDungeon());
         CursedWeaponsManager.getInstance().checkPlayer(player);
 
@@ -4685,10 +4686,6 @@ public class Player extends Playable {
 
     private static int handleOrZero(UUID id) {
         return id == null ? 0 : IdManager.getInstance().handleOf(id);
-    }
-
-    private static int nullToZero(Integer value) {
-        return value == null ? 0 : value;
     }
 
     // Only the active class is applied; the rows of the others wait in memory for a class switch.

@@ -14,6 +14,7 @@ import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.replication.view.FenceShown;
+import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -69,6 +70,12 @@ class ReplicationMappersTest {
                 .containsExactly(
                         "9f111f2501010000100100000001000000010000000100000001000000ee020000e80300000100000002000000",
                         "4d01000010010000000200000001000000111f2501ee020000e8030000");
+    }
+
+    @Test
+    void health_shouldBeTheMaximumAndThenTheHp() {
+        assertThat(frames(new HealthShown(0x10000001, 150, 300)))
+                .containsExactly("1801000010" + "02000000" + "0a0000002c010000" + "0900000096000000");
     }
 
     @Test

@@ -362,8 +362,10 @@ class CreatureTest {
         private final List<String> sent = new ArrayList<>();
 
         private Creature recording() {
-            final Creature attacker = mock(Creature.class);
-            doAnswer(_ -> sent.add("state")).when(attacker).sendPacket(any(ServerPacket.class));
+            final Player attacker = mock(Player.class);
+            final ClientPort port = mock(ClientPort.class);
+            when(attacker.getPort()).thenReturn(port);
+            doAnswer(_ -> sent.add("state")).when(port).emitShared(any());
             return WorldLoopExtension.callInPass(() -> {
                 final Creature creature = new TestAttackable() {
                     @Override

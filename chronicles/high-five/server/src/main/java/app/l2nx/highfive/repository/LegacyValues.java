@@ -22,6 +22,10 @@ public final class LegacyValues {
         return value == 0 ? null : value;
     }
 
+    public static int zeroIfNull(Integer value) {
+        return value == null ? 0 : value;
+    }
+
     public static Integer positiveOrNull(int value) {
         return value > 0 ? value : null;
     }
