@@ -175,9 +175,6 @@ app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.
 app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.holders.player.MacroList references app.l2nx.highfive.network.protocol.p267.serverpackets.SendMacroList
-app.l2nx.highfive.entity.actor.holders.player.Nevit references app.l2nx.highfive.network.protocol.p267.serverpackets.ExNevitAdventEffect
-app.l2nx.highfive.entity.actor.holders.player.Nevit references app.l2nx.highfive.network.protocol.p267.serverpackets.ExNevitAdventPointInfoPacket
-app.l2nx.highfive.entity.actor.holders.player.Nevit references app.l2nx.highfive.network.protocol.p267.serverpackets.ExNevitAdventTimeChange
 app.l2nx.highfive.entity.actor.holders.player.Radar references app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl
 app.l2nx.highfive.entity.actor.holders.player.Shortcuts references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot
 app.l2nx.highfive.entity.actor.holders.player.Shortcuts references app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit
@@ -356,7 +353,6 @@ app.l2nx.highfive.managers.CHSiegeManager references app.l2nx.highfive.network.p
 app.l2nx.highfive.managers.CaptchaManager references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.managers.CaptchaManager references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest
 app.l2nx.highfive.managers.CursedWeaponsManager references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.managers.DailyResetManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExNevitAdventTimeChange
 app.l2nx.highfive.managers.DuelManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.managers.FishingChampionshipManager references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.managers.FortSiegeManager references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage

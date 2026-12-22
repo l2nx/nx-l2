@@ -45,9 +45,9 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNevitAdventTimeChange;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
+import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Recommendations;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -294,8 +294,7 @@ public class DailyResetManager {
                 continue;
             }
 
-            player.getVariables().set("hunting_time", 0);
-            player.sendPacket(new ExNevitAdventTimeChange(0, true));
+            Nevit.resetHuntingTime(player);
         }
     }
 
