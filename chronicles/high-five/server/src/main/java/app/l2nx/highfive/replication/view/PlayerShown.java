@@ -6,9 +6,12 @@ package app.l2nx.highfive.replication.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.ObjectPlace;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.view.CreatureSpeed;
+import app.l2nx.highfive.entity.actor.view.CreatureVitals;
+import app.l2nx.highfive.entity.actor.view.FakePlayer;
 import app.l2nx.highfive.entity.actor.view.PlayerActivity;
 import app.l2nx.highfive.entity.actor.view.PlayerClan;
 import app.l2nx.highfive.entity.actor.view.PlayerEquipment;
@@ -64,6 +67,24 @@ public record PlayerShown(
                 .handle(decoy.getObjectId())
                 .original(original.getObjectId())
                 .place(new ObjectPlace(decoy))
+                .build();
+    }
+
+    /** Of an NPC that is drawn as a player. */
+    public static PlayerShown of(Npc npc) {
+        final FakePlayer looks = new FakePlayer(npc);
+        return builder()
+                .handle(npc.getObjectId())
+                .place(new ObjectPlace(npc))
+                .health(new CreatureVitals(npc))
+                .speed(new CreatureSpeed(npc))
+                .identity(looks)
+                .looks(looks)
+                .equipment(looks)
+                .standing(looks)
+                .clan(looks)
+                .activity(looks)
+                .invisible(npc.isInvisible())
                 .build();
     }
 
