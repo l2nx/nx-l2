@@ -39,10 +39,11 @@ import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.managers.TownManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.network.codec.PacketWriter;
 
-public abstract class AbstractNpcInfo extends ServerPacket {
+public abstract class AbstractNpcInfo extends ServerPacket implements CrowdEvent {
     protected int x;
     protected int y;
     protected int z;
@@ -448,5 +449,15 @@ public abstract class AbstractNpcInfo extends ServerPacket {
             buffer.writeByte(1);
             buffer.writeInt(summon.getAbnormalVisualEffectSpecial());
         }
+
+        @Override
+        public Kind crowdKind() {
+            return Kind.APPEARANCE;
+        }
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
     }
 }

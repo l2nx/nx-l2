@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse;
 import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse.GroundLocation;
@@ -35,7 +36,7 @@ import java.util.List;
  * MagicSkillUse server packet implementation.
  * @author Mobius
  */
-public class MagicSkillUse extends ServerPacket {
+public class MagicSkillUse extends ServerPacket implements CrowdEvent {
     private final SMagicSkillUse wire;
 
     public MagicSkillUse(Creature creature, Creature target, int skillId, int skillLevel, int hitTime, int reuseDelay) {
@@ -77,5 +78,10 @@ public class MagicSkillUse extends ServerPacket {
                 .y(groundLocation.getY())
                 .z(groundLocation.getZ())
                 .build());
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.CAST;
     }
 }

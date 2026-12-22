@@ -24,12 +24,13 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
 import java.util.ArrayList;
 import java.util.List;
 
-public class StatusUpdate extends ServerPacket {
+public class StatusUpdate extends ServerPacket implements CrowdEvent {
     public static final int LEVEL = SStatusUpdate.LEVEL;
     public static final int EXP = SStatusUpdate.EXP;
     public static final int STR = SStatusUpdate.STR;
@@ -109,5 +110,10 @@ public class StatusUpdate extends ServerPacket {
             buffer.writeInt(temp.id);
             buffer.writeInt(temp.value);
         }
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
     }
 }

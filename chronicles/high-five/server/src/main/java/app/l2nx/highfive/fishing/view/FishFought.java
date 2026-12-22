@@ -5,6 +5,7 @@
 package app.l2nx.highfive.fishing.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.replication.CrowdEvent;
 import lombok.Builder;
 
 /**
@@ -22,7 +23,7 @@ public record FishFought(
         Action action,
         Outcome outcome,
         int penalty)
-        implements ViewEvent {
+        implements ViewEvent, CrowdEvent {
     public enum Action {
         PUMPING,
         REELING
@@ -31,5 +32,10 @@ public record FishFought(
     public enum Outcome {
         HURT,
         HEALED
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
     }
 }

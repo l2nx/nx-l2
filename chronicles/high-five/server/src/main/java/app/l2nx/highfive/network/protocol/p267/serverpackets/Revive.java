@@ -24,10 +24,11 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SRevive;
 
-public class Revive extends ServerPacket {
+public class Revive extends ServerPacket implements CrowdEvent {
     private final SRevive wire;
 
     public Revive(WorldObject obj) {
@@ -38,5 +39,10 @@ public class Revive extends ServerPacket {
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.REVIVE.debug(this);
         wire.write(buffer.buffer());
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.LIFE;
     }
 }

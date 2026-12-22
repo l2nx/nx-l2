@@ -37,10 +37,11 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SDie;
 
-public class Die extends ServerPacket {
+public class Die extends ServerPacket implements CrowdEvent {
     private final int objectId;
     private final boolean canTeleport;
     private final boolean sweepable;
@@ -122,5 +123,10 @@ public class Die extends ServerPacket {
         // buffer.writeByte(0); // show die animation
         // buffer.writeInt(0); // agathion ress button
         // buffer.writeInt(0); // additional free space
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.LIFE;
     }
 }

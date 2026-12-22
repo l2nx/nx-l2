@@ -6,6 +6,7 @@ package app.l2nx.highfive.replication.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.replication.CrowdEvent;
 import lombok.Builder;
 
 /**
@@ -27,7 +28,7 @@ public record DoorShown(
         int hp,
         int maxHp,
         int damage)
-        implements ViewEvent {
+        implements ViewEvent, CrowdEvent {
     public static DoorShown of(Door door, boolean targetable) {
         return builder()
                 .handle(door.getObjectId())
@@ -41,5 +42,10 @@ public record DoorShown(
                 .maxHp(door.getMaxHp())
                 .damage(door.getDamage())
                 .build();
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
     }
 }

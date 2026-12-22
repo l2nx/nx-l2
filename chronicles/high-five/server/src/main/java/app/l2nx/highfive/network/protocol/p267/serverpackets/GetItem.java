@@ -24,9 +24,10 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class GetItem extends ServerPacket {
+public class GetItem extends ServerPacket implements CrowdEvent {
     private final Item item;
     private final int playerId;
 
@@ -43,5 +44,10 @@ public class GetItem extends ServerPacket {
         buffer.writeInt(item.getX());
         buffer.writeInt(item.getY());
         buffer.writeInt(item.getZ());
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.GESTURE;
     }
 }

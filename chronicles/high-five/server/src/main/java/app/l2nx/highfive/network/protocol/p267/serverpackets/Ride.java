@@ -25,9 +25,10 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class Ride extends ServerPacket {
+public class Ride extends ServerPacket implements CrowdEvent {
     private final int objectId;
     private final boolean mounted;
     private final int rideType;
@@ -52,5 +53,10 @@ public class Ride extends ServerPacket {
         buffer.writeInt(loc.getX());
         buffer.writeInt(loc.getY());
         buffer.writeInt(loc.getZ());
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.SHAPE;
     }
 }

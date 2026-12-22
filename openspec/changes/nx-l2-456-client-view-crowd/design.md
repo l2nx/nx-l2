@@ -7,7 +7,8 @@ The rules are expected to change often: the numbers are first values, and what a
 | Change                                        | What it takes                                                                                                                               |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | a number                                      | `l2nx.replication.crowd.near-viewers`, `.near-refresh` in the settings of the server, a restart. A new default also changes its requirement |
-| show or hide a kind of event for far viewers  | one row of the rule table in the code, the requirement the Purpose names for it, one test                                                   |
+| show or hide a kind of event for far viewers  | the value of its row in the table `CrowdEvent.Kind` (`AT_ONCE`, `LATER`, `NEVER`), the requirement the Purpose names for it, one test |
+| another rule for one packet or event only     | the kind its class returns from `crowdKind()`; a new row when no kind fits                                                                  |
 | another reason to see a player whole          | one condition in the one place that asks "does this viewer see it whole", a new requirement "Whole at any distance: …", one test            |
 | all rules off                                 | `near-viewers` above the number of players online                                                                                           |
 
@@ -16,8 +17,9 @@ What a change costs is estimated with the table under "What it costs" and proved
 
 ## Decisions
 
-1. **The rules are one table in the code: kind of event → who gets it.** Three values: everybody, whole viewers only, whole viewers now and the others later. The
-   code that sends an event names its kind and asks nothing else. Rejected: a condition at each place that sends, as rules would then be spread over a hundred places and drift apart.
+1. **The rules are one table in the code: kind of event → who gets it.** Far viewers get it at once, later or never. The
+   class of a packet or view event names its kind, so the hundred places that send one stay as they are. `broadcastPacket`, `broadcastSkillPacket` and
+   the methods of `Replication` take nothing else; `OTHER` says that the rules do not name it. An appearance and the speeds go out as a `StateChange`, which gets a row of its own. Rejected: a condition at each place that sends, as rules would then be spread over a hundred places and drift apart.
 2. **Near is a number of viewers, not a distance.** Around an epic boss everybody stands within a few hundred units, and a radius would let all of them through. Rejected: a
    radius; a radius that shrinks with the crowd, which is the same number computed in a harder way.
 3. **400, not 300.** The client of High Five can be set to draw 10 to 400 characters or all of them, so 400 is the largest limit it knows itself. It costs 7 MB/s more than 300.
@@ -31,14 +33,14 @@ What a change costs is estimated with the table under "What it costs" and proved
    nobody heals by the swings of another party.
 8. **No margin at the border.** The 400th viewer may see swings now and not 2 seconds later. A second number (near from 400 on, far from 450 on) would hide that; it is
    added when somebody sees it in the client.
-9. **The near viewers are taken from the cells of a grid of 128 units, nearest cells first.** The distances of all pairs would be 3.1 million every second for 2,500 players. All players of
-   one cell share the list, so a choice costs the number of cells, not of players; the last cell is cut to the number, or a crowd piled up at a boss would all be near.
-10. **"Sees it whole" is a set that is kept, not a question at each event.** Beside the shared near list every player in a crowd has a small set of its own: who has selected it (the server
-   keeps that list for the HP already), its party, whom it has attacked, game masters and observers. Each reason adds or removes a viewer when it begins or ends; an event is
-   sent to the near groups and to this set. "Attacked in the last 15 seconds" is therefore an entry with a time, dropped at the next choice after it has run out. An area skill
-   can add hundreds, but they stand around its target, mostly near anyway.
-11. **An area is asked for once more at the start of a cast,** with the search the skill itself uses at its launch: only for area skills, only in a crowd. At 250 such casts a second about
-   1 ms `[C]`. The launch needs nothing, it knows its targets.
+9. **The near viewers are taken from the cells of a grid of 128 units, nearest cells first.** The distances of all pairs would be 3.1 million every second for 2,500 players. A choice
+   looks at about as many players as it takes. The last cell is cut to the number, or a crowd piled up at a boss would all be near, and each player begins at another place of that cell:
+   otherwise all 2,500 would be shown to the same 400 clients, and the rest would see nobody fight.
+10. **"Sees it whole" is a set that is chosen anew, not a question at each event.** At each choice every player in a crowd gets its set: the nearest, and whoever is linked to it: who has
+   selected it (the server keeps that list for the HP already), its party, whom it has attacked in the last 15 seconds, game masters and observers. Between two choices only a selection and an
+   attack add somebody, at once. Nobody is taken out in between, so no event that ends a reason can be forgotten; it costs a viewer up to 2 seconds of events too many.
+11. **An area is asked for once more at the start of a cast,** from the cells of the grid around its target: only for area skills, only in a crowd. The search the skill itself uses looks at every
+   object the caster sees; at 250 such casts a second in a crowd of 2,500 that would be 21 to 64 ms a second `[C]`. The launch needs nothing, it knows its targets.
 12. **Whether a viewer has the current appearance is one bit for each pair, and that is cheap:** each player online has a small number, each player in a crowd a bit set over these numbers,
    3 MB for 2,500 players in a crowd with 10,000 online. A change clears the set and sets the bits of those who get it; who begins to see the player whole and has no bit gets the
    appearance. Rejected: a version for each pair (25 to 50 MB); the appearance at every becoming near (424 bytes each time, also when nothing has changed).
@@ -71,9 +73,17 @@ A new shape for everybody adds up to 7 MB/s, when each of 2,500 changes it every
 
 ## How it is sent
 
-A broadcast stays one entry per event loop. `Viewers` keeps a second set of groups, the near viewers, for a player with more viewers than `near-viewers`. An event for everybody
-goes to all groups; an event for whole viewers goes to the near groups, and one by one to the few who see the player whole for another reason. The near viewers are chosen
-through the queue of the replication phase and within its budget, from the cells of the visibility grid, not from the distances of all pairs.
+A broadcast stays one entry per event loop. A player with more viewers than `near-viewers` has a second set of groups, those who see it whole. An event for everybody
+goes to all groups; an event for whole viewers goes to the groups of those who see the player whole. They are chosen in the replication phase and within its budget.
+
+Rules for the code of the sending, from the review of the first part `[C]`:
+
+- **The grid is filled by time, every 500 ms,** not before each pass that chooses: 10,000 players cost 0.3 to 1 ms. It is emptied when no player is in a crowd, or it would hold players
+  who have left.
+- **The choices are spread over the 2 s and served after both queues of the state.** A crowd that forms at once makes 2,500 of them due together, 35 to 103 ms, and nobody's HP may wait for that.
+- **One set is reused for all choices;** a new one each time would be 50 MB of garbage a second.
+- **`WholeViewers` lives as long as its player is in a crowd.** Kept longer, it would hold victims who have logged out. So an attack from before the crowd is not remembered.
+- **To measure first:** whether 400 questions to the views of 400 clients for each choice are too many (17 to 52 ms a second); the way out is a bit for each viewer at the shown player.
 
 ## Risks
 

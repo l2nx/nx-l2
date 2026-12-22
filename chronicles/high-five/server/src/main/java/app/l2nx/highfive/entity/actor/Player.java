@@ -321,6 +321,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -3440,7 +3441,7 @@ public class Player extends Playable {
     }
 
     @Override
-    public void broadcastPacket(ServerPacket packet) {
+    public <P extends ServerPacket & CrowdEvent> void broadcastPacket(P packet) {
         WorldPartition.assertOwner();
         packet.sendToPorts(send -> {
             send.accept(getPort());

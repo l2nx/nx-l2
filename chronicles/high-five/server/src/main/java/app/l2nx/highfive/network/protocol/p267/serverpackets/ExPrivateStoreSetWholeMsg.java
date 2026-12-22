@@ -21,12 +21,13 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author KenM
  */
-public class ExPrivateStoreSetWholeMsg extends ServerPacket {
+public class ExPrivateStoreSetWholeMsg extends ServerPacket implements CrowdEvent {
     private final int objectId;
     private final String message;
 
@@ -49,5 +50,10 @@ public class ExPrivateStoreSetWholeMsg extends ServerPacket {
         ServerPackets.EX_PRIVATE_STORE_PACKAGE_MSG.writeId(this, buffer);
         buffer.writeInt(objectId);
         buffer.writeString(message);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.GESTURE;
     }
 }

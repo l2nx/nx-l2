@@ -22,12 +22,13 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author KenM
  */
-public class ExSpawnEmitter extends ServerPacket {
+public class ExSpawnEmitter extends ServerPacket implements CrowdEvent {
     private final int playerObjectId;
     private final int npcObjectId;
 
@@ -46,5 +47,10 @@ public class ExSpawnEmitter extends ServerPacket {
         buffer.writeInt(npcObjectId);
         buffer.writeInt(playerObjectId);
         buffer.writeInt(0); // ?
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.CAST;
     }
 }

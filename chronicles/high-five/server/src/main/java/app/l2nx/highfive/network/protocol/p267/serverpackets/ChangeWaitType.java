@@ -24,9 +24,10 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class ChangeWaitType extends ServerPacket {
+public class ChangeWaitType extends ServerPacket implements CrowdEvent {
     public static final int WT_SITTING = 0;
     public static final int WT_STANDING = 1;
     public static final int WT_START_FAKEDEATH = 2;
@@ -54,5 +55,10 @@ public class ChangeWaitType extends ServerPacket {
         buffer.writeInt(x);
         buffer.writeInt(y);
         buffer.writeInt(z);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.LIFE;
     }
 }

@@ -24,13 +24,14 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SAttack;
 import app.l2nx.protocol.game.p267.serverpackets.SAttack.Hit;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Attack extends ServerPacket {
+public class Attack extends ServerPacket implements CrowdEvent {
     private final boolean soulshot;
     private final int ssGrade;
     private final SAttack.SAttackBuilder wire;
@@ -103,5 +104,10 @@ public class Attack extends ServerPacket {
             packet = wire.hit(firstHit).extraHits(extraHits).build();
         }
         packet.write(buffer.buffer());
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.HIT;
     }
 }

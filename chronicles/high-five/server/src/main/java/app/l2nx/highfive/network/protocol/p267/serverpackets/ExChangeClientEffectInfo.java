@@ -20,12 +20,13 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author UnAfraid
  */
-public class ExChangeClientEffectInfo extends ServerPacket {
+public class ExChangeClientEffectInfo extends ServerPacket implements CrowdEvent {
     public static final ExChangeClientEffectInfo STATIC_FREYA_DEFAULT = new ExChangeClientEffectInfo(0, 0, 1);
     public static final ExChangeClientEffectInfo STATIC_FREYA_DESTROYED = new ExChangeClientEffectInfo(0, 0, 2);
 
@@ -55,5 +56,10 @@ public class ExChangeClientEffectInfo extends ServerPacket {
         buffer.writeInt(type);
         buffer.writeInt(key);
         buffer.writeInt(value);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
     }
 }

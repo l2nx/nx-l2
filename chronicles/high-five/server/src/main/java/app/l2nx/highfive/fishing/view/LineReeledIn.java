@@ -5,7 +5,14 @@
 package app.l2nx.highfive.fishing.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.replication.CrowdEvent;
 import lombok.Builder;
 
 @Builder(toBuilder = true)
-public record LineReeledIn(int handle, boolean caught) implements ViewEvent {}
+public record LineReeledIn(int handle, boolean caught) implements ViewEvent, CrowdEvent {
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
+    }
+}

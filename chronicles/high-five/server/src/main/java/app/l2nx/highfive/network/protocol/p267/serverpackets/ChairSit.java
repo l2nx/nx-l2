@@ -24,9 +24,10 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class ChairSit extends ServerPacket {
+public class ChairSit extends ServerPacket implements CrowdEvent {
     private final Player player;
     private final int staticObjectId;
 
@@ -44,5 +45,10 @@ public class ChairSit extends ServerPacket {
         ServerPackets.CHAIR_SIT.writeId(this, buffer);
         buffer.writeInt(player.getObjectId());
         buffer.writeInt(staticObjectId);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.LIFE;
     }
 }

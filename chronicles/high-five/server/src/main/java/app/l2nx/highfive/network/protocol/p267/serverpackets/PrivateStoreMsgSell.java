@@ -24,9 +24,10 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class PrivateStoreMsgSell extends ServerPacket {
+public class PrivateStoreMsgSell extends ServerPacket implements CrowdEvent {
     private final int objectId;
     private final String message;
 
@@ -45,5 +46,10 @@ public class PrivateStoreMsgSell extends ServerPacket {
         ServerPackets.PRIVATE_STORE_SELL_MSG.writeId(this, buffer);
         buffer.writeInt(objectId);
         buffer.writeString(message);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.GESTURE;
     }
 }

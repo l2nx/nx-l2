@@ -23,9 +23,10 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class MagicSkillCanceled extends ServerPacket {
+public class MagicSkillCanceled extends ServerPacket implements CrowdEvent {
     private final int objectId;
 
     public MagicSkillCanceled(int objectId) {
@@ -36,5 +37,10 @@ public class MagicSkillCanceled extends ServerPacket {
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.MAGIC_SKILL_CANCELED.writeId(this, buffer);
         buffer.writeInt(objectId);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.CAST;
     }
 }
