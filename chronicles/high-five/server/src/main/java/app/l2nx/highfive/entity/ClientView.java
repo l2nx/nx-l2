@@ -48,6 +48,15 @@ public final class ClientView {
 
     /** Returns true only when this call put the object on the client; a player without a client sees nothing. */
     boolean show(WorldObject object) {
+        if (!take(object)) {
+            return false;
+        }
+        send(object);
+        return true;
+    }
+
+    /** {@link #show} without the send, which the caller owes the client before anything else about the object. */
+    boolean take(WorldObject object) {
         WorldPartition.assertOwner();
         // An earlier send of the same walk may have taken either of them out of the world.
         if (viewer.isInOfflineMode()
@@ -66,7 +75,6 @@ public final class ClientView {
             TAKEN_NUMBERS.set(number);
         }
         object.addViewer(viewer, lane);
-        send(object);
         return true;
     }
 

@@ -64,8 +64,10 @@ import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.Receivers;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.util.LocationUtil;
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -816,7 +818,13 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     public void broadcastInfo() {
         WorldPartition.assertOwner();
-        forEachViewer(this::sendInfo);
+        if (this instanceof Player player) {
+            final List<Player> all = new ArrayList<>();
+            forEachViewer(all::add);
+            player.showTo(all);
+        } else {
+            forEachViewer(this::sendInfo);
+        }
         final Crowd crowd = crowd();
         if (crowd != null) {
             crowd.appearanceSentToAll();
