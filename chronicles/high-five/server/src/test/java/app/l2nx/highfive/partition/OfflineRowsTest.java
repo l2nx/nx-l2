@@ -6,10 +6,12 @@ package app.l2nx.highfive.partition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import java.time.Clock;
@@ -68,6 +70,44 @@ class OfflineRowsTest {
             WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().entered(characterId, player));
 
             assertThat(ran).containsExactly("decided");
+        }
+    }
+
+    @Nested
+    class WhenInWorld {
+        @Test
+        void whenInWorld_shouldRunForAPlayerWhoWasStillLoading_onceTheyEnter() {
+            when(player.getObjectId()).thenReturn(handle);
+            when(player.isPlayer()).thenReturn(true);
+            final List<Player> reached = new ArrayList<>();
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.loadedCharacters().startLoading(characterId);
+                OfflineRows.whenInWorld(handle, reached::add);
+                WorldPartition.loadedCharacters().loaded(characterId, player);
+                WorldPartition.loadedCharacters().loadEnded(characterId);
+            });
+            final List<Player> beforeTheEntry = List.copyOf(reached);
+
+            WorldLoopExtension.runInPass(() -> {
+                World.addObject(player);
+                try {
+                    WorldPartition.loadedCharacters().entered(characterId, player);
+                } finally {
+                    World.removeObject(player);
+                }
+            });
+
+            assertThat(beforeTheEntry).isEmpty();
+            assertThat(reached).containsExactly(player);
+        }
+
+        @Test
+        void whenInWorld_shouldDoNothing_forAnOfflineCharacter() {
+            final List<Player> reached = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(() -> OfflineRows.whenInWorld(handle, reached::add));
+
+            assertThat(reached).isEmpty();
         }
     }
 

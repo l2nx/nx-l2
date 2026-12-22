@@ -36,7 +36,7 @@ public class RequestPledgePowerGradeList extends ClientPacket {
         final Player player = getPlayer();
         final Clan clan = player.getClan();
         if (clan != null) {
-            player.sendPacket(new PledgePowerGradeList(clan));
+            player.sendPacket(new PledgePowerGradeList());
         }
     }
 }

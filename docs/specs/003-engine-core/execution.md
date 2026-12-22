@@ -472,8 +472,8 @@ the `CreatureStat` and `CreatureStatus` hierarchies and the variables family (`A
 `AccountVariables`, `ItemVariables`, `NpcVariables`, `GlobalVariablesManager`), which extended `StatSet` and now holds
 one, since the public methods of a shared base cannot carry the check; the player groups (`AbstractPlayerGroup`,
 `Party`, `CommandChannel`) with the party matching lists (`PartyMatchRoom`, `PartyMatchRoomList`,
-`PartyMatchWaitingList`), and the clan (`Clan` with its sub-units and rank privileges, `ClanMember`,
-`ClanPrivileges`); then the rest of `entity/`: zones with their settings and spawn territories, spawns and the
+`PartyMatchWaitingList`), and the clan (`Clan` with its sub-units, `ClanMember`);
+then the rest of `entity/`: zones with their settings and spawn territories, spawns and the
 auto-spawn handler, the NPC holders (minions, walks, aggro, absorbers, damage done), the cubic tasks, instances with
 their parameters and the instance worlds of the scripts, residences with their functions (clan halls, castles, forts,
 siegeable halls), the clan hall and item auctions, cursed weapons, couples, the block checker teams, the player
@@ -507,7 +507,7 @@ friend, premium item, sell buff, manufacture and recipe lookups and counts, the 
 `chargeAutoShots`/`disableAutoShots`, `forEachStatusListener` and the trait mutators of `CreatureStat`; for the
 groups: `collectMembers` and `collectParties` into a scratch buffer, `containsPlayer`, `getMemberCount`,
 `getMember(index)`, `getPartyCount`; for the clan: `collectMembers`, `collectWarList`, `collectAttackerList`,
-`collectRankPrivs`, `getSkill`; for zones: `collectCharactersInside`, `collectPlayersInside`, `hasPlayersInside`,
+`getSkill`; for zones: `collectCharactersInside`, `collectPlayersInside`, `hasPlayersInside`,
 `getCharacterCount`, `isCharacterInZone`; for instances: `collectPlayers`, `collectNpcs`, `getPlayerCount`, `anyDoor`),
 so the
 snapshot rule below costs no copy on those paths. The `StampedLock` around `Creature.doAttack` was also a re-entry

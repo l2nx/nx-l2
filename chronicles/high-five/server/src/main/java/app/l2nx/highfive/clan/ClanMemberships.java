@@ -7,6 +7,7 @@ package app.l2nx.highfive.clan;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.clan.ClanPrivileges;
 
 /** What a player is in their clan. Kept by the {@link ClanMember}, who stays in the clan while the player is offline. */
 public final class ClanMemberships {
@@ -28,6 +29,12 @@ public final class ClanMemberships {
     public static int rankOf(Player player) {
         final ClanMember member = memberOf(player);
         return member == null ? 0 : member.getPowerGrade();
+    }
+
+    /** Those of the rank, all for the leader, none without a clan. */
+    public static ClanPrivileges privilegesOf(Player player) {
+        final ClanMember member = memberOf(player);
+        return member == null ? ClanPrivileges.NONE : member.getPrivileges();
     }
 
     /** @return the object id of the member of the academy this player looks after, 0 for none */

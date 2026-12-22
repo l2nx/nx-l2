@@ -52,7 +52,6 @@ class LoadedCharacterArchitectureTest {
                     "updateAccessLevel",
                     "updateKarmaAndPkKills",
                     "updatePositionByName",
-                    "updateClanPrivileges",
                     "updatePledgeType",
                     "updatePowerGrade",
                     "updateApprenticeAndSponsor",
