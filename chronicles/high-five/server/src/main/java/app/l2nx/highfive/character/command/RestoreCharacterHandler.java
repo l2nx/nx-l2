@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerRestore;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +55,10 @@ class RestoreCharacterHandler implements ContextCommandHandler<GameClient, Resto
     @Override
     public void handle(GameClient client, RestoreCharacter command) {
         if (!client.getFloodProtectors().canSelectCharacter()) {
+            return;
+        }
+
+        if (SecondaryPasswordAuth.askIfMissing(client)) {
             return;
         }
 
