@@ -43,11 +43,9 @@ public class ConditionPlayerCanSummonSiegeGolem extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        if ((effector == null) || !effector.isPlayer()) {
+        if (!(effector instanceof Player player)) {
             return !value;
         }
-
-        final Player player = effector.controller();
         boolean canSummonSiegeGolem = true;
         if (player.isAlikeDead() || player.isCursedWeaponEquipped() || (player.getClan() == null)) {
             canSummonSiegeGolem = false;

@@ -47,11 +47,9 @@ public class ConditionPlayerCanCreateBase extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        if ((effector == null) || !effector.isPlayer()) {
+        if (!(effector instanceof Player player)) {
             return !value;
         }
-
-        final Player player = effector.controller();
         boolean canCreateBase = true;
         final Clan clan = player.getClan();
         if (player.isAlikeDead() || player.isCursedWeaponEquipped() || (clan == null)) {

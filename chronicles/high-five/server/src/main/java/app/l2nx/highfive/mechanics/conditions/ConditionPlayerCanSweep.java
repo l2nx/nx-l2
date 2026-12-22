@@ -51,8 +51,7 @@ public class ConditionPlayerCanSweep extends Condition {
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
         boolean canSweep = false;
-        if (effector.isPlayer() && (skill != null)) {
-            final Player sweeper = effector.controller();
+        if ((effector instanceof Player sweeper) && (skill != null)) {
             final List<WorldObject> targets = skill.getTargetList(sweeper);
             if (targets != null) {
                 Attackable target;

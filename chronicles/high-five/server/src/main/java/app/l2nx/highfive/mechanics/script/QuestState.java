@@ -525,11 +525,9 @@ public class QuestState {
      * @param creature the {@link Creature} object of the character to get notification of death
      */
     public void addNotifyOfDeath(Creature creature) {
-        if (!creature.isPlayer()) {
-            return;
+        if (creature instanceof Player mourned) {
+            mourned.addNotifyQuestOfDeath(this);
         }
-
-        creature.controller().addNotifyQuestOfDeath(this);
     }
 
     /**

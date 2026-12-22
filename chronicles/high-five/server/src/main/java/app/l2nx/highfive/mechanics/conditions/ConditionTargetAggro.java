@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 
@@ -45,8 +46,8 @@ public class ConditionTargetAggro extends Condition {
                 return effected.asMonster().isAggressive() == aggro;
             }
 
-            if (effected.isPlayer()) {
-                return effected.controller().getKarma() > 0;
+            if (effected instanceof Player player) {
+                return player.getKarma() > 0;
             }
         }
 

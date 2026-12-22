@@ -44,9 +44,9 @@ public class ConditionPlayerCallPc extends Condition {
         final Player player = effector.controller();
         if (player == null) {
             canCallPlayer = false;
-        } else if ((effected != null) && effected.isPlayer() && effected.isDead()) {
+        } else if ((effected instanceof Player effectedPlayer) && effected.isDead()) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.C1_IS_DEAD_AT_THE_MOMENT_AND_CANNOT_BE_SUMMONED);
-            sm.addPcName(effected.controller());
+            sm.addPcName(effectedPlayer);
             player.sendPacket(sm);
             canCallPlayer = false;
         } else if (player.isInOlympiadMode()) {

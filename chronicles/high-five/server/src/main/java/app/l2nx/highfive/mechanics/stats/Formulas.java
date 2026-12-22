@@ -91,8 +91,8 @@ public class Formulas {
     }
 
     public static double calcHpRegen(Creature creature) {
-        double init = creature.isPlayer()
-                ? creature.controller().getTemplate().getBaseHpRegen(creature.getLevel())
+        double init = (creature instanceof Player player)
+                ? player.getTemplate().getBaseHpRegen(creature.getLevel())
                 : creature.getTemplate().getBaseHpReg();
         double hpRegenMultiplier =
                 creature.isRaid() ? NpcConfig.RAID_HP_REGEN_MULTIPLIER : PlayerConfig.HP_REGEN_MULTIPLIER;
@@ -102,9 +102,7 @@ public class Formulas {
             hpRegenMultiplier *= ChampionMonstersConfig.CHAMPION_HP_REGEN;
         }
 
-        if (creature.isPlayer()) {
-            final Player player = creature.controller();
-
+        if (creature instanceof Player player) {
             if (SevenSignsFestival.getInstance().isFestivalInProgress() && player.isFestivalParticipant()) {
                 hpRegenMultiplier *= calcFestivalRegenModifier(player);
             } else {
@@ -185,16 +183,14 @@ public class Formulas {
     }
 
     public static double calcMpRegen(Creature creature) {
-        double init = creature.isPlayer()
-                ? creature.controller().getTemplate().getBaseMpRegen(creature.getLevel())
+        double init = (creature instanceof Player player)
+                ? player.getTemplate().getBaseMpRegen(creature.getLevel())
                 : creature.getTemplate().getBaseMpReg();
         double mpRegenMultiplier =
                 creature.isRaid() ? NpcConfig.RAID_MP_REGEN_MULTIPLIER : PlayerConfig.MP_REGEN_MULTIPLIER;
         double mpRegenBonus = 0;
 
-        if (creature.isPlayer()) {
-            final Player player = creature.controller();
-
+        if (creature instanceof Player player) {
             if (SevenSignsFestival.getInstance().isFestivalInProgress() && player.isFestivalParticipant()) {
                 mpRegenMultiplier *= calcFestivalRegenModifier(player);
             }
@@ -974,9 +970,7 @@ public class Formulas {
             shldSuccess = SHIELD_DEFENSE_SUCCEED;
         }
 
-        if (sendSysMsg && target.isPlayer()) {
-            final Player enemy = target.controller();
-
+        if (sendSysMsg && (target instanceof Player enemy)) {
             switch (shldSuccess) {
                 case SHIELD_DEFENSE_SUCCEED: {
                     enemy.sendPacket(SystemMessageId.YOUR_SHIELD_DEFENSE_HAS_SUCCEEDED);
@@ -1279,16 +1273,16 @@ public class Formulas {
         }
 
         if (ClockBridge.random().nextInt(100) < target.calcStat(Stat.P_SKILL_EVASION, 0, null, skill)) {
-            if (creature.isPlayer()) {
+            if (creature instanceof Player player) {
                 final SystemMessage sm = new SystemMessage(SystemMessageId.C1_DODGES_THE_ATTACK);
                 sm.addString(target.getName());
-                creature.controller().sendPacket(sm);
+                player.sendPacket(sm);
             }
 
-            if (target.isPlayer()) {
+            if (target instanceof Player targetPlayer) {
                 final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_AVOIDED_C1_S_ATTACK_2);
                 sm.addString(creature.getName());
-                target.controller().sendPacket(sm);
+                targetPlayer.sendPacket(sm);
             }
 
             return true;
@@ -1298,7 +1292,7 @@ public class Formulas {
     }
 
     public static boolean calcSkillMastery(Creature actor, Skill sk) {
-        if (!actor.isPlayer()) {
+        if (!(actor instanceof Player player)) {
             return false;
         }
 
@@ -1327,7 +1321,7 @@ public class Formulas {
         return (ClockBridge.random().nextInt(100)
                 < (chance
                         * ClassBalanceConfig.SKILL_MASTERY_CHANCE_MULTIPLIERS[
-                                actor.controller().getPlayerClass().getId()]));
+                                player.getPlayerClass().getId()]));
     }
 
     /** {@code skill} may be null. Skills without an element still use the attacker's biggest attack attribute. */

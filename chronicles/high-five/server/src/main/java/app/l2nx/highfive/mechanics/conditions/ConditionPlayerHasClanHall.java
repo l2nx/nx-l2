@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -46,11 +47,11 @@ public class ConditionPlayerHasClanHall extends Condition {
      */
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        if (!effector.isPlayer()) {
+        if (!(effector instanceof Player player)) {
             return false;
         }
 
-        final Clan clan = effector.controller().getClan();
+        final Clan clan = player.getClan();
         if (clan == null) {
             return (clanHall.size() == 1) && (clanHall.get(0) == 0);
         }

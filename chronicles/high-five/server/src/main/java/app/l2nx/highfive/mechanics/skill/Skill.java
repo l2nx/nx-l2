@@ -553,8 +553,8 @@ public class Skill {
             return true;
         }
 
-        if (creature.isPlayer()
-                && creature.controller().isMounted()
+        if ((creature instanceof Player player)
+                && player.isMounted()
                 && hasNegativeEffect()
                 && !MountEnabledSkillList.contains(id)) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);

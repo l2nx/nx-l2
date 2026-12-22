@@ -36,11 +36,9 @@ import app.l2nx.highfive.util.LocationUtil;
 public class ConditionPlayerCanTakeCastle extends Condition {
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        if ((effector == null) || !effector.isPlayer()) {
+        if (!(effector instanceof Player player)) {
             return false;
         }
-
-        final Player player = effector.controller();
         if (player.isAlikeDead() || player.isCursedWeaponEquipped() || !player.isClanLeader()) {
             return false;
         }

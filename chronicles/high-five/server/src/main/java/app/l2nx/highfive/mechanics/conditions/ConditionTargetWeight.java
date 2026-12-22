@@ -41,8 +41,7 @@ public class ConditionTargetWeight extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        if ((effected != null) && effected.isPlayer()) {
-            final Player target = effected.controller();
+        if (effected instanceof Player target) {
             if (!target.getDietMode() && (target.getMaxLoad() > 0)) {
                 return (((target.getCurrentLoad() - target.getBonusWeightPenalty()) * 100) / target.getMaxLoad())
                         < weight;

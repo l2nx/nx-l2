@@ -23,6 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -203,9 +204,9 @@ public class SkillChannelizer implements Runnable {
 
                             // Update PvP status
                             if (creature.isPlayable()
-                                    && channelizer.isPlayer()
+                                    && (channelizer instanceof Player player)
                                     && channelingSkill.hasNegativeEffect()) {
-                                channelizer.controller().updatePvPStatus(creature);
+                                player.updatePvPStatus(creature);
                             }
 
                             channelingSkill.applyEffects(channelizer, creature);

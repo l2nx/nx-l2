@@ -92,11 +92,9 @@ public class ConditionSiegeZone extends Condition {
      * @return true, if successful
      */
     public static boolean checkIfOk(Creature creature, Castle castle, int value) {
-        if ((creature == null) || !creature.isPlayer()) {
+        if (!(creature instanceof Player player)) {
             return false;
         }
-
-        final Player player = creature.controller();
         if ((castle == null) || (castle.getResidenceId() <= 0)) {
             if ((value & COND_NOT_ZONE) != 0) {
                 return true;
@@ -128,11 +126,9 @@ public class ConditionSiegeZone extends Condition {
      * @return true, if successful
      */
     public static boolean checkIfOk(Creature creature, Fort fort, int value) {
-        if ((creature == null) || !creature.isPlayer()) {
+        if (!(creature instanceof Player player)) {
             return false;
         }
-
-        final Player player = creature.controller();
         if ((fort == null) || (fort.getResidenceId() <= 0)) {
             if ((value & COND_NOT_ZONE) != 0) {
                 return true;

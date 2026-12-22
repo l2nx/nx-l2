@@ -29,6 +29,7 @@ package app.l2nx.highfive.mechanics.skill;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -198,8 +199,8 @@ public class BuffInfo {
             return;
         }
 
-        if (effected.isPlayer()
-                && (effected.controller().hasEnteredWorld() || PlayerConfig.SHOW_EFFECT_MESSAGES_ON_LOGIN)
+        if ((effected instanceof Player player)
+                && (player.hasEnteredWorld() || PlayerConfig.SHOW_EFFECT_MESSAGES_ON_LOGIN)
                 && !skill.isPassive()) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.S1_S_EFFECT_CAN_BE_FELT);
             sm.addSkillName(skill);

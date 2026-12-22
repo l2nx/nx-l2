@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 
@@ -51,6 +52,6 @@ public class ConditionPlayerGrade extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
-        return effector.isPlayer() && (value == (byte) effector.controller().getExpertiseLevel());
+        return (effector instanceof Player player) && (value == (byte) player.getExpertiseLevel());
     }
 }

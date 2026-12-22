@@ -387,8 +387,8 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
         // Update pvp flag for winners when siege zone becomes inactive.
         for (Creature chr : hall.getSiegeZone().getCharactersInside()) {
-            if ((chr != null) && chr.isPlayer()) {
-                chr.controller().startPvPFlag();
+            if (chr instanceof Player chrPlayer) {
+                chrPlayer.startPvPFlag();
             }
         }
 

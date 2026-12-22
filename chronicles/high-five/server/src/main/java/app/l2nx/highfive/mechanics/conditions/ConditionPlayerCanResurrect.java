@@ -53,8 +53,7 @@ public class ConditionPlayerCanResurrect extends Condition {
         }
 
         boolean canResurrect = true;
-        if (effected.isPlayer()) {
-            final Player player = effected.controller();
+        if (effected instanceof Player player) {
             if (!player.isDead()) {
                 canResurrect = false;
                 if (effector.isPlayer()) {
