@@ -7,8 +7,6 @@ package app.l2nx.highfive.entity;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Arrays;
 import java.util.Objects;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
 
 /**
  * The only access to one feature component of world objects. The slice that owns the component holds the key in a
@@ -61,10 +59,6 @@ public final class ComponentKey<T> {
         object.components = last == 0 ? null : Arrays.copyOf(components, last);
     }
 
-    public Attachment<T> with(T component) {
-        return new Attachment<>(this, Objects.requireNonNull(component));
-    }
-
     // An object has few components: a walk over them beats a hash and needs no numbering of keys.
     private int indexIn(Object[] components) {
         if (components != null) {
@@ -75,16 +69,5 @@ public final class ComponentKey<T> {
             }
         }
         return -1;
-    }
-
-    /** A component built for an object and not attached yet. */
-    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    public static final class Attachment<T> {
-        private final ComponentKey<T> key;
-        private final T component;
-
-        public void attachTo(WorldObject object) {
-            key.attach(object, component);
-        }
     }
 }

@@ -45,7 +45,6 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
-import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
@@ -977,42 +976,21 @@ class PlayerLoadTest {
 
     @Nested
     class SetActiveClass {
-        private final ComponentKey<String> key = ComponentKey.of(String.class);
-
         @Test
-        void setActiveClass_shouldKeepTheClassItsRowsAndItsComponents_whenTheLastSliceCannotSwitch() {
-            final Skill subclassSkill = skill(1177, 5);
-            when(skills.getSkill(1177, 5)).thenReturn(subclassSkill);
-            when(hennas.getHenna(20)).thenReturn(mock(Henna.class));
-            final PlayerLifecycle switching = mock(PlayerLifecycle.class);
-            when(switching.switching(any(), eq(1))).thenReturn(List.of(key.with("rows of class 1")));
+        void setActiveClass_shouldChangeTheClass_whenASliceFails() {
             final PlayerLifecycle failing = mock(PlayerLifecycle.class);
-            when(failing.switching(any(), eq(1))).thenThrow(new IllegalStateException("bad row"));
+            doThrow(new IllegalStateException("bad state")).when(failing).classChanged(any());
 
-            withSlices(List.of(switching, failing), () -> {
-                final Player player = Player.load(withSubclass(stored(null).toBuilder())
-                        .skills(Map.of(1, List.of(skillRow(1, 1177, 5))))
-                        .hennas(Map.of(1, List.of(hennaRow(1, 2, 20))))
-                        .build());
-                key.attach(player, "rows of class 0");
-                final List<Object> before = classState(player);
+            withSlices(List.of(failing), () -> {
+                final Player player =
+                        Player.load(withSubclass(stored(null).toBuilder()).build());
 
-                assertThat(player.setActiveClass(1)).isFalse();
+                assertThat(player.setActiveClass(1)).isTrue();
 
-                assertThat(classState(player)).isEqualTo(before);
+                assertThat(player.getClassIndex()).isEqualTo(1);
                 assertThat(player.isChangingClass()).isFalse();
                 return null;
             });
-        }
-
-        private List<Object> classState(Player player) {
-            return List.of(
-                    player.getClassIndex(),
-                    player.getPlayerClass(),
-                    player.skillRows(),
-                    player.hennaRows(),
-                    player.shortcutRows(),
-                    key.get(player));
         }
 
         @Test

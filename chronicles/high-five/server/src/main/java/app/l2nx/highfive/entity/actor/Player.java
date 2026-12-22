@@ -94,7 +94,6 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ClientView;
-import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -8794,6 +8793,7 @@ public class Player extends Playable {
         classSkillSaves.remove(index);
         classHennas.remove(index);
         shortcuts.forgetClass(index);
+        PlayerLifecycles.current().classRemoved(this, index);
         // The active class is the one replaced: the switch to it that follows takes nothing of the old class.
         if (index == classIndex) {
             Arrays.fill(hennaList, null);
@@ -8851,12 +8851,6 @@ public class Player extends Playable {
                 return false;
             }
 
-            final Optional<List<ComponentKey.Attachment<?>>> switched =
-                    PlayerLifecycles.current().switching(this, classIndex);
-            if (switched.isEmpty()) {
-                return false;
-            }
-
             // Item skills go before saving: the worn items can differ next time this class is chosen.
             for (Item item : inventory.getAugmentedItems()) {
                 if ((item != null) && item.isEquipped()) {
@@ -8902,7 +8896,6 @@ public class Player extends Playable {
             }
 
             this.classIndex = classIndex;
-            switched.get().forEach(attachment -> attachment.attachTo(this));
             keepClassRows(leftClassIndex, leftSkillSaves);
             setLearningClass(getPlayerClass());
 
@@ -8945,6 +8938,7 @@ public class Player extends Playable {
             restoreHenna(classHennas.getOrDefault(classIndex, List.of()));
             classHennas.remove(classIndex);
             sendPacket(new HennaInfo(this));
+            PlayerLifecycles.current().classChanged(this);
             if (getCurrentHp() > getMaxHp()) {
                 setCurrentHp(getMaxHp());
             }
@@ -8968,7 +8962,6 @@ public class Player extends Playable {
             broadcastPacket(new SocialAction(getObjectId(), SocialAction.LEVEL_UP));
             sendPacket(new SkillCoolTime(this));
             sendPacket(new ExStorageMaxCount(this));
-            PlayerLifecycles.current().classChanged(this);
             return true;
         } finally {
             changingClass = false;

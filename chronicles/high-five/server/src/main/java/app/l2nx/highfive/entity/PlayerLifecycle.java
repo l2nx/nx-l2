@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity;
 
 import app.l2nx.highfive.entity.actor.Player;
-import java.util.List;
 
 /** One bean per slice that keeps state for a player. No slice may depend on another's order inside a step. */
 public interface PlayerLifecycle {
@@ -23,13 +22,11 @@ public interface PlayerLifecycle {
     default void leaving(Player player) {}
 
     /**
-     * Builds the components for the class about to become active and changes nothing yet. A failure keeps the class the
-     * character has.
+     * Another class is active, its skills are in. The limits of HP, MP and CP follow and then the client is shown the
+     * new class. State per class is kept for all classes at once, so there is nothing to load here.
      */
-    default List<ComponentKey.Attachment<?>> switching(Player player, int classIndex) {
-        return List.of();
-    }
-
-    /** The class is active and the stats are calculated. */
     default void classChanged(Player player) {}
+
+    /** The class at this index is gone or about to be replaced: forgets what was kept for it. */
+    default void classRemoved(Player player, int classIndex) {}
 }
