@@ -1,0 +1,252 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.movement;
+
+import app.l2nx.engine.geo.GeoPath;
+import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.movement.model.LastPathSearch;
+import app.l2nx.highfive.movement.model.WayAround;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The way of a creature to its target when the straight one is blocked: the table of spec 001 §7. A monster in pursuit
+ * goes as near as it can get and waits there; any other walk without a path goes straight to its end.
+ *
+ * <p>TODO (#41): a bean with the geo engine, once its callers are beans.
+ */
+public final class Routes {
+    private Routes() {}
+
+    /** An attack or a cast is on its way to the target. */
+    public static boolean hasPendingTargetAction(Creature creature) {
+        final Intention intention = creature.hasAI() ? creature.getAI().getIntention() : null;
+        return (intention == Intention.ATTACK) || (intention == Intention.CAST);
+    }
+
+    public static boolean isPursuing(Creature creature) {
+        return creature.isAttackable() && hasPendingTargetAction(creature);
+    }
+
+    /**
+     * The way of an order the straight line does not fulfil.
+     *
+     * @param target the place asked for
+     * @param end the point on the straight line that is {@code distance} before the target
+     */
+    public static Route around(Creature creature, GeoPoint target, GeoPoint end, int distance) {
+        if (isPursuing(creature)) {
+            return pursue(creature, target, distance);
+        }
+
+        // A player walks to the point before the target, everybody else to the target itself: the point may be out of
+        // reach, on a crate or in a ditch.
+        final GeoPoint goal = creature.isPlayer() ? end : target;
+        final GeoPath path = search(creature, goal);
+        if ((path == null) || !path.complete()) {
+            return Route.straight(List.of());
+        }
+        if (!creature.isPlayer()) {
+            final List<GeoPoint> turns = endBefore(creature, path.turns(), goal, distance);
+            return Route.along(turns, turns.size() < path.turns().size());
+        }
+        return path.turns().size() > 1
+                ? Route.along(
+                        endAt(
+                                path.turns(),
+                                new GeoPoint(
+                                        goal.x(),
+                                        goal.y(),
+                                        path.turns().getLast().z())),
+                        false)
+                : Route.straight(path.turns());
+    }
+
+    private static Route pursue(Creature creature, GeoPoint target, int distance) {
+        if (Math.max(Math.abs(target.x() - creature.getX()), Math.abs(target.y() - creature.getY()))
+                > Geo.longestPath()) {
+            return Route.AS_FAR_AS_OPEN;
+        }
+
+        final GeoPath path = search(creature, target);
+        final List<GeoPoint> wanted =
+                path.complete() ? endBefore(creature, path.turns(), target, distance) : path.turns();
+        final List<GeoPoint> open = openTurns(creature, wanted, target);
+        return open.isEmpty()
+                ? Route.STAND
+                : Route.along(
+                        open, !path.complete() || (open.size() < path.turns().size()));
+    }
+
+    /**
+     * Whether it stands where the last search found no place nearer to the target, or a closed door before the next one,
+     * and neither end has moved since. Asks for no search.
+     */
+    public static boolean cannotGetNearer(Creature creature, WorldObject target) {
+        final LastPathSearch known = LastPathSearch.KEY.get(creature);
+        final GeoPoint goal = placeOf(target);
+        return (known != null)
+                && known.from().equals(placeOf(creature))
+                && known.goal().equals(goal)
+                && openTurns(creature, known.path().turns(), goal).isEmpty();
+    }
+
+    /**
+     * Whether the terrain leaves a way to the target; doors do not count, as the target may be one. The order that follows
+     * takes the path from memory. True without a search when the player's searches are used up.
+     */
+    public static boolean canReach(Creature creature, WorldObject target) {
+        if (!Geo.pathfinding() || Geo.canMove(creature, target)) {
+            return true;
+        }
+
+        final GeoPath path = search(creature, placeOf(target));
+        return (path == null) || path.complete();
+    }
+
+    /** A door closed before the next turn of a monster in pursuit. */
+    public static boolean isBarred(Creature creature, GeoPoint next) {
+        return isPursuing(creature) && openTurns(creature, List.of(next), next).isEmpty();
+    }
+
+    /** Remembers an order carried out by a way around; any other order, {@code null} too, forgets the last one. */
+    public static void start(Creature creature, GeoPoint target, int distance, Route route) {
+        if ((route != null) && ((route.kind() == Route.Kind.PATH) || route.endsShort())) {
+            WayAround.KEY.attach(
+                    creature,
+                    WayAround.builder()
+                            .target(target)
+                            .distance(distance)
+                            .endsShort(route.endsShort())
+                            .build());
+        } else {
+            WayAround.KEY.detach(creature);
+        }
+    }
+
+    /** Whether the move under way is the answer to this order already. */
+    public static boolean isCarryingOut(Creature creature, GeoPoint target, int distance) {
+        final WayAround way = creature.isMoving() ? WayAround.KEY.get(creature) : null;
+        if ((way == null) || !keepsDistance(creature, way, distance)) {
+            return false;
+        }
+        return (way.endsShort() && way.target().equals(target))
+                || (creature.isOnGeodataPath()
+                        && isInCellOf(way.target(), target)
+                        && (way.target().z() == target.z()));
+    }
+
+    /** Whether the move under way ends before the target, so that the client must be sent the place and not the target. */
+    public static boolean endsShort(Creature creature) {
+        final WayAround way = creature.isMoving() ? WayAround.KEY.get(creature) : null;
+        return (way != null) && way.endsShort();
+    }
+
+    /**
+     * Not asked of a monster, which decides again every second, nor of a follower, who gets another random distance each
+     * time.
+     */
+    private static boolean keepsDistance(Creature creature, WayAround way, int distance) {
+        return !creature.isPlayable()
+                || (creature.hasAI() && (creature.getAI().getIntention() == Intention.FOLLOW))
+                || (way.distance() == distance);
+    }
+
+    private static boolean isInCellOf(GeoPoint a, GeoPoint b) {
+        return ((a.x() >> 4) == (b.x() >> 4)) && ((a.y() >> 4) == (b.y() >> 4));
+    }
+
+    /** {@code null} over the limit of the player whose click or summon it is; a monster always gets an answer. */
+    private static GeoPath search(Creature creature, GeoPoint goal) {
+        final GeoPoint from = placeOf(creature);
+        final LastPathSearch known = LastPathSearch.KEY.get(creature);
+        if ((known != null) && known.from().equals(from) && known.goal().equals(goal)) {
+            return known.path();
+        }
+
+        final Player player = creature.isPlayable() ? creature.asPlayer() : null;
+        if ((player != null) && !player.getPathSearches().tryConsume(1)) {
+            return null;
+        }
+
+        final GeoPath path = Geo.findPath(
+                from.x(),
+                from.y(),
+                from.z(),
+                goal.x(),
+                goal.y(),
+                goal.z(),
+                creature.getInstanceId(),
+                creature.isPlayer());
+        LastPathSearch.KEY.attach(
+                creature,
+                LastPathSearch.builder().from(from).goal(goal).path(path).build());
+        return path;
+    }
+
+    /**
+     * The turns before the first closed door or fence, as a search knows the terrain only. None when that leaves only a
+     * place no nearer than this one: the monster would walk to and fro.
+     */
+    private static List<GeoPoint> openTurns(Creature creature, List<GeoPoint> turns, GeoPoint goal) {
+        if (creature.getAI().getTarget() instanceof Door) {
+            return turns;
+        }
+
+        final GeoPoint start = placeOf(creature);
+        GeoPoint from = start;
+        for (int i = 0; i < turns.size(); i++) {
+            final GeoPoint next = turns.get(i);
+            if (Geo.obstructed(from, next, creature.getInstanceId())) {
+                return (i > 0) && (distance(from, goal) < distance(start, goal)) ? turns.subList(0, i) : List.of();
+            }
+            from = next;
+        }
+        return turns;
+    }
+
+    /** The way up to the first turn within the distance of the goal, or to the point that far before it. */
+    private static List<GeoPoint> endBefore(Creature creature, List<GeoPoint> turns, GeoPoint goal, int distance) {
+        // A little nearer, as rounding must not leave it out of range.
+        final int offset = Math.max(distance - 5, 0);
+        int last = turns.size() - 1;
+        while ((last > 0) && (distance(turns.get(last - 1), goal) <= offset)) {
+            last--;
+        }
+        if (last < (turns.size() - 1)) {
+            return turns.subList(0, last + 1);
+        }
+
+        final GeoPoint from = last == 0 ? placeOf(creature) : turns.get(last - 1);
+        final double part = Math.max(0, 1 - (offset / distance(from, goal)));
+        final int x = from.x() + (int) Math.round((goal.x() - from.x()) * part);
+        final int y = from.y() + (int) Math.round((goal.y() - from.y()) * part);
+        final int z = from.z() + (int) Math.round((goal.z() - from.z()) * part);
+        return endAt(turns, new GeoPoint(x, y, Geo.height(x, y, z)));
+    }
+
+    private static List<GeoPoint> endAt(List<GeoPoint> turns, GeoPoint end) {
+        final List<GeoPoint> ended = new ArrayList<>(turns);
+        ended.set(ended.size() - 1, end);
+        return ended;
+    }
+
+    private static GeoPoint placeOf(WorldObject object) {
+        return new GeoPoint(object.getX(), object.getY(), object.getZ());
+    }
+
+    private static double distance(GeoPoint from, GeoPoint to) {
+        final double dx = to.x() - from.x();
+        final double dy = to.y() - from.y();
+        final double dz = to.z() - from.z();
+        return Math.sqrt((dx * dx) + (dy * dy) + (dz * dz));
+    }
+}

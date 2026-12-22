@@ -29,6 +29,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
@@ -106,8 +107,7 @@ public class CreatureFollowTaskManager {
                         // GeoEngine can reject a route without raising ARRIVED; revalidate instead of waiting forever.
                         final boolean stuck = creature.isAttackable()
                                 && !creature.isMoving()
-                                && creature.cannotGetNearerTo(
-                                        followTarget.getX(), followTarget.getY(), followTarget.getZ());
+                                && Routes.cannotGetNearer(creature, followTarget);
                         if (stuck) {
                             // An attack has a timeout of its own, a cast would wait for ever.
                             if (ai.getIntention() == Intention.CAST) {

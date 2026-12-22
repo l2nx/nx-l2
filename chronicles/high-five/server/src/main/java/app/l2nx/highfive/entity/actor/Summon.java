@@ -67,6 +67,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.SummonInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -649,7 +650,7 @@ public abstract class Summon extends Playable {
             return false;
         }
 
-        if ((this != target) && skill.isPhysical() && !canReach(target)) {
+        if ((this != target) && skill.isPhysical() && !Routes.canReach(this, target)) {
             sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
             return false;
         }

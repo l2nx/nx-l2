@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -62,7 +63,7 @@ public class SummonAI extends PlayableAI implements Runnable {
             return;
         }
 
-        if (!actor.canReach(creatureTarget)) {
+        if (!Routes.canReach(actor, creatureTarget)) {
             return;
         }
 
@@ -102,7 +103,7 @@ public class SummonAI extends PlayableAI implements Runnable {
             return;
         }
 
-        if (!actor.canReach(creatureTarget)) {
+        if (!Routes.canReach(actor, creatureTarget)) {
             clientActionFailed();
             return;
         }

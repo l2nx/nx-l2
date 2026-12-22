@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop;
@@ -194,7 +195,7 @@ public abstract class AbstractAI {
 
             if (pawn.isCreature()) {
                 // MoveToPawn would take the client all the way to the pawn, also where the path ends before it.
-                if (actor.isOnGeodataPath() || actor.isMoveEndingShort()) {
+                if (actor.isOnGeodataPath() || Routes.endsShort(actor)) {
                     clientMovingToPawnOffset = 0;
                     actor.broadcastMoveToLocation();
                 } else {

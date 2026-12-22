@@ -29,6 +29,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.movement.Movement;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.system.MovementSystems;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn;
@@ -163,6 +164,12 @@ class MonsterPathTest {
         ((Location) ReflectionTestUtils.getField(monster, WorldObject.class, "location")).setXYZ(x, y, z);
     }
 
+    private TestAttackable target() {
+        final TestAttackable target = monster();
+        place(target, TARGET_X, TARGET_Y, 0);
+        return target;
+    }
+
     private TestAttackable pursuer() {
         final TestAttackable monster = monster();
         ReflectionTestUtils.setField(monster.getAI(), "intention", Intention.ATTACK);
@@ -198,7 +205,7 @@ class MonsterPathTest {
         });
 
         assertThat(WorldLoopExtension.callInPass(actual::isMoving)).isFalse();
-        assertThat(WorldLoopExtension.callInPass(() -> actual.cannotGetNearerTo(TARGET_X, TARGET_Y, 0)))
+        assertThat(WorldLoopExtension.callInPass(() -> Routes.cannotGetNearer(actual, target())))
                 .isTrue();
         verifySearches(1);
 
@@ -216,7 +223,7 @@ class MonsterPathTest {
             place(monster, 100, 100, 0);
             monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
 
-            assertThat(monster.isMoveEndingShort()).isTrue();
+            assertThat(Routes.endsShort(monster)).isTrue();
         });
 
         verifySearches(1);
@@ -234,6 +241,22 @@ class MonsterPathTest {
 
             assertThat(monster.moveToNextRoutePoint()).isTrue();
             assertThat(monster.getXdestination()).isEqualTo(NEAREST.x());
+        });
+
+        verifySearches(1);
+    }
+
+    @Test
+    void moveToLocation_shouldKeepAPathThatEndsShort_whileTheTargetMovesWithinItsCell() {
+        path(new GeoPath(List.of(new GeoPoint(200, 0, 0), NEAREST), false));
+
+        WorldLoopExtension.runInPass(() -> {
+            final TestAttackable monster = pursuer();
+            monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+            place(monster, 100, 0, 0);
+            monster.moveToLocation(TARGET_X + 1, TARGET_Y, 0, 0);
+
+            assertThat(monster.isOnGeodataPath()).isTrue();
         });
 
         verifySearches(1);
@@ -267,7 +290,7 @@ class MonsterPathTest {
 
             assertThat(monster.getYdestination()).isEqualTo(inRange.y());
             assertThat(monster.isOnGeodataPath()).isFalse();
-            assertThat(monster.isMoveEndingShort()).isTrue();
+            assertThat(Routes.endsShort(monster)).isTrue();
         });
     }
 
@@ -295,7 +318,7 @@ class MonsterPathTest {
             monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
 
             assertThat(monster.getXdestination()).isEqualTo(500);
-            assertThat(monster.isMoveEndingShort()).isTrue();
+            assertThat(Routes.endsShort(monster)).isTrue();
         });
 
         verifySearches(0);
@@ -364,7 +387,7 @@ class MonsterPathTest {
             final TestAttackable target = monster();
             place(target, TARGET_X, TARGET_Y, 0);
             final TestAttackable monster = monster();
-            monster.canReach(target);
+            Routes.canReach(monster, target);
             monster.moveToLocation(TARGET_X, TARGET_Y, 0, 205);
             monster.moveToNextRoutePoint();
 
@@ -401,14 +424,14 @@ class MonsterPathTest {
             final TestAttackable monster = pursuer();
             monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
             assertThat(monster.getXdestination()).isEqualTo(NEAREST.x());
-            assertThat(monster.isMoveEndingShort()).isTrue();
+            assertThat(Routes.endsShort(monster)).isTrue();
 
             place(monster, NEAREST.x(), NEAREST.y(), NEAREST.z());
             monster.moveToNextRoutePoint();
             path(new GeoPath(List.of(new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
             monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
             assertThat(monster.isMoving()).isFalse();
-            assertThat(monster.cannotGetNearerTo(TARGET_X, TARGET_Y, 0)).isTrue();
+            assertThat(Routes.cannotGetNearer(monster, target())).isTrue();
 
             door(false);
             monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
@@ -504,7 +527,7 @@ class MonsterPathTest {
             monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
 
             assertThat(monster.isMoving()).isFalse();
-            assertThat(monster.cannotGetNearerTo(TARGET_X, TARGET_Y, 0)).isTrue();
+            assertThat(Routes.cannotGetNearer(monster, target())).isTrue();
         });
     }
 
@@ -646,7 +669,7 @@ class MonsterPathTest {
             place(target, TARGET_X, TARGET_Y, 0);
             final TestAttackable monster = pursuer();
 
-            assertThat(monster.canReach(target)).isTrue();
+            assertThat(Routes.canReach(monster, target)).isTrue();
             monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
 
             assertThat(monster.getXdestination()).isEqualTo(NEAREST.x());

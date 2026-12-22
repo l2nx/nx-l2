@@ -107,7 +107,7 @@ app.l2nx.highfive
   login       the game server's side of the login server: online accounts, server listing, LoginPort
   character   character list, selection, creation, deletion, restore, restart and enter world: commands and view events
   movement    the periodic systems `player-movement` and `npc-movement`, the root bridge `Movement` for legacy callers;
-              move commands and position view events
+              the way around what blocks a move (`Routes`); move commands and position view events
   replication what the clients are shown: the `Despawned` view event, the changed state of creatures sent in the
               replication phase (the root bridge `Replication` for legacy callers); `ClientView` itself lies in `entity`, where
               `World` and `WorldObject` keep it without opening it to other packages

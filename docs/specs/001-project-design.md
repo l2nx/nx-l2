@@ -372,7 +372,8 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
   `//reload config` does not change a running engine.
 - **A path search answers for an unreachable target too:** the walk to the reachable place nearest to it, by distance in
   all three axes and then by the shorter walk, and says that it ends short (`GeoPath.complete`). A monster in pursuit
-  (an attackable whose intention is attack or cast) uses it so; the first row that fits decides:
+  (an attackable whose intention is attack or cast) uses it so; `Creature` asks `Routes` of the
+  slice `movement` for the way, and the first row that fits decides:
 
   | The way to the target                                                  | Where it walks                                                          | When it decides again                            |
   | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
