@@ -22,6 +22,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.vitality.model.Recommendation;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -71,7 +72,7 @@ class PlayerStatTest {
             WorldLoopExtension.runInPass(() -> stat.addExpAndSp(1, 0, false));
 
             assertThat(recommendation.isPaused()).isFalse();
-            assertThat(recommendation.getCountdown()).isNotNull();
+            assertThat((Future<?>) recommendation.getCountdown()).isNotNull();
         }
 
         @Test
@@ -81,7 +82,7 @@ class PlayerStatTest {
             WorldLoopExtension.runInPass(() -> stat.addExpAndSp(1, 0, false));
 
             assertThat(recommendation.isPaused()).isTrue();
-            assertThat(recommendation.getCountdown()).isNull();
+            assertThat((Future<?>) recommendation.getCountdown()).isNull();
         }
     }
 }
