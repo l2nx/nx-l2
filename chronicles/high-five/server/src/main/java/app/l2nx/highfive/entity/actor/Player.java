@@ -4922,6 +4922,9 @@ public class Player extends Playable {
     public void setPrivateStoreType(PrivateStoreType privateStoreType) {
         WorldPartition.assertOwner();
         this.privateStoreType = privateStoreType;
+        if (privateStoreType == PrivateStoreType.NONE) {
+            sellingBuffs = false;
+        }
         if (OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED
                 && (privateStoreType == PrivateStoreType.NONE)
                 && ((client == null) || client.isDetached())) {
