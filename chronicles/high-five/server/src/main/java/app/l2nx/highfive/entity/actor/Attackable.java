@@ -1095,6 +1095,21 @@ public class Attackable extends Npc {
         }
     }
 
+    /**
+     * Whether it would attack this one of its attackers. Unlike {@link #getHating} it takes nobody off the list, with
+     * whom the damage would go that decides about the reward.
+     */
+    public boolean hates(Creature attacker) {
+        WorldPartition.assertOwner();
+        final AggroInfo info = aggroList.get(attacker);
+        return (info != null)
+                && (info.getHate() > 0)
+                && attacker.isSpawned()
+                && !attacker.isAlikeDead()
+                && !attacker.isInvisible()
+                && !((attacker instanceof Player player) && (player.isInvul() || player.isSpawnProtected()));
+    }
+
     public long getHating(Creature target) {
         WorldPartition.assertOwner();
         if (aggroList.isEmpty() || (target == null)) {

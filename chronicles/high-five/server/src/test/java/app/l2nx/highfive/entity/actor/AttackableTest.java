@@ -152,6 +152,44 @@ class AttackableTest {
     }
 
     @Nested
+    class Hates {
+        @Test
+        void hates_shouldKeepTheDamageOfWhoCannotBeAttackedNow() {
+            final List<Object> actual = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(() -> {
+                final TestAttackable attackable = new TestAttackable();
+                final TestAttackable attacker = new TestAttackable();
+                attackable.addDamageHate(attacker, 90, 10);
+                attacker.setSpawned(true);
+                actual.add(attackable.hates(attacker));
+                attacker.setInvisible(true);
+                actual.add(attackable.hates(attacker));
+                actual.add(attackable.getAggroInfo(attacker).getDamage());
+            });
+
+            assertThat(actual).containsExactly(true, false, 90L);
+        }
+
+        @Test
+        void hates_shouldBeFalse_whenTheAttackerIsForgottenOrUnknown() {
+            final List<Boolean> actual = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(() -> {
+                final TestAttackable attackable = new TestAttackable();
+                final TestAttackable attacker = new TestAttackable();
+                attacker.setSpawned(true);
+                actual.add(attackable.hates(attacker));
+                attackable.addDamageHate(attacker, 90, 10);
+                attackable.getAggroInfo(attacker).stopHate();
+                actual.add(attackable.hates(attacker));
+            });
+
+            assertThat(actual).containsExactly(false, false);
+        }
+    }
+
+    @Nested
     class GetMostHated {
         @Test
         void getMostHated_shouldAnswerTheFirstAttacker_whenTwoHateEqually() {
