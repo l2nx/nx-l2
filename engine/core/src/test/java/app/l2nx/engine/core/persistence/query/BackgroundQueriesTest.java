@@ -13,10 +13,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.log.RecordedLogs;
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
@@ -36,7 +35,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
-import org.slf4j.LoggerFactory;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -211,20 +209,12 @@ class BackgroundQueriesTest {
 
     @Nested
     class RunUntilCommitted {
-        private final Logger queriesLog = (Logger) LoggerFactory.getLogger(BackgroundQueries.class);
-        private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        private final RecordedLogs logs = RecordedLogs.of(BackgroundQueries.class);
         private final String work = "Store of punishment " + UUID.randomUUID();
-
-        @BeforeEach
-        void captureTheLog() {
-            logs.start();
-            queriesLog.addAppender(logs);
-        }
 
         @AfterEach
         void releaseTheLog() {
-            queriesLog.detachAppender(logs);
-            logs.stop();
+            logs.close();
         }
 
         @Test
@@ -320,7 +310,7 @@ class BackgroundQueriesTest {
             assertThat(refusals).containsExactly(failure);
             assertThat(delivered).isEmpty();
             verify(scheduler, never()).schedule(any(Runnable.class), any(Instant.class));
-            assertThat(logs.list)
+            assertThat(logs.events())
                     .filteredOn(event -> event.getFormattedMessage().contains(work))
                     .singleElement()
                     .satisfies(event -> {
@@ -391,7 +381,7 @@ class BackgroundQueriesTest {
                     .as("the retry the shutdown reported runs no write")
                     .hasValue(1);
             assertThat(refusals).containsExactly(failure);
-            assertThat(logs.list)
+            assertThat(logs.events())
                     .filteredOn(event -> event.getFormattedMessage().contains(work))
                     .extracting(ILoggingEvent::getLevel)
                     .containsExactly(Level.ERROR);
@@ -404,7 +394,7 @@ class BackgroundQueriesTest {
 
             queries.destroy();
 
-            assertThat(logs.list)
+            assertThat(logs.events())
                     .filteredOn(event -> event.getFormattedMessage().contains(work))
                     .isEmpty();
         }

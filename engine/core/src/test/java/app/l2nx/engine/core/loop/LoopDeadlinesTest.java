@@ -8,25 +8,21 @@ import static app.l2nx.engine.core.loop.TestLoops.T0;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
+import app.l2nx.engine.core.log.RecordedLogs;
 import app.l2nx.engine.core.loop.timer.RecordingTimerHandler;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
-import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.AppenderBase;
 import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.slf4j.LoggerFactory;
 
 class LoopDeadlinesTest {
     private static final Duration DEADLINE_BUDGET = EngineProperties.defaults().deadlineBudget();
@@ -137,25 +133,11 @@ class LoopDeadlinesTest {
 
     @Nested
     class OverBudgetLog {
-        private final Logger logger = (Logger) LoggerFactory.getLogger(Loop.class);
-        // Other test classes log through the same logger at the same time.
-        private final List<String> messages = new CopyOnWriteArrayList<>();
-        private final AppenderBase<ILoggingEvent> logs = new AppenderBase<>() {
-            @Override
-            protected void append(ILoggingEvent event) {
-                messages.add(event.getFormattedMessage());
-            }
-        };
-
-        @BeforeEach
-        void capture() {
-            logs.start();
-            logger.addAppender(logs);
-        }
+        private final RecordedLogs logs = RecordedLogs.of(Loop.class);
 
         @AfterEach
         void release() {
-            logger.detachAppender(logs);
+            logs.close();
         }
 
         private record HeavyTask(MockClock clock, Duration cost, String text) implements Runnable {
@@ -173,7 +155,8 @@ class LoopDeadlinesTest {
 
             budgeted.runPass(T0);
 
-            assertThat(messages)
+            assertThat(logs.events())
+                    .extracting(ILoggingEvent::getFormattedMessage)
                     .anySatisfy(message ->
                             assertThat(message).endsWith("slowest task 50.00 ms: " + HeavyTask.class.getName()));
         }

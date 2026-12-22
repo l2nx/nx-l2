@@ -8,10 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.log.RecordedLogs;
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.sql.Connection;
@@ -38,7 +37,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -269,11 +267,7 @@ class AggregateWriterTest {
 
         @Test
         void write_shouldDeliverFailedAndWarn_whenAnOptimisticLockFails() throws Exception {
-            final Logger writerLog = (Logger) LoggerFactory.getLogger(AggregateWriter.class);
-            final ListAppender<ILoggingEvent> logs = new ListAppender<>();
-            logs.start();
-            writerLog.addAppender(logs);
-            try {
+            try (RecordedLogs logs = RecordedLogs.of(AggregateWriter.class)) {
                 final TestAggregate aggregate = aggregate(childWriter(rows -> {
                     throw new OptimisticLockingFailureException("moved by another save");
                 }));
@@ -281,13 +275,10 @@ class AggregateWriterTest {
                 final SaveOutcome actual = write(aggregate, inserts());
 
                 assertThat(actual).isInstanceOf(SaveOutcome.Failed.class);
-                assertThat(logs.list)
+                assertThat(logs.events())
                         .filteredOn(event -> event.getFormattedMessage().contains(parentId.toString()))
                         .extracting(ILoggingEvent::getLevel)
                         .containsExactly(Level.WARN);
-            } finally {
-                writerLog.detachAppender(logs);
-                logs.stop();
             }
         }
 

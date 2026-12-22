@@ -12,6 +12,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.log.RecordedLogs;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.CommandDispatcher;
@@ -35,9 +36,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.network.config.NetworkProperties;
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.Timestamp;
 import io.grpc.CallOptions;
@@ -75,7 +73,6 @@ import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
@@ -121,8 +118,7 @@ class LoginServerLinkTest {
     private final Map<Object, Optional<Loop>> submittedOn = new ConcurrentHashMap<>();
     private final CommandDispatcher dispatcher = mock(CommandDispatcher.class);
     private final ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-    private final Logger linkLog = (Logger) LoggerFactory.getLogger(LoginServerLink.class);
-    private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
+    private final RecordedLogs logs = RecordedLogs.of(LoginServerLink.class);
     private Server server;
     private ManagedChannel channel;
     private LoginServerLink link;
@@ -152,8 +148,6 @@ class LoginServerLinkTest {
         ServerConfig.MAXIMUM_ONLINE_USERS = 100;
         ServerConfig.HEX_ID = HEX_ID;
         ServerConfig.SERVER_ID = 1;
-        logs.start();
-        linkLog.addAppender(logs);
 
         final String name = InProcessServerBuilder.generateName();
         server = InProcessServerBuilder.forName(name)
@@ -213,8 +207,7 @@ class LoginServerLinkTest {
     @AfterEach
     void stop() throws Exception {
         link.destroy();
-        linkLog.detachAppender(logs);
-        logs.stop();
+        logs.close();
         scheduler.shutdown();
         server.shutdownNow().awaitTermination(5, TimeUnit.SECONDS);
         ServerConfig.ACCEPT_ALTERNATE_ID = savedAcceptAlternate;
@@ -416,7 +409,7 @@ class LoginServerLinkTest {
             awaitCommands(1);
             assertThat(commands).containsExactly(new KickAccount(FIRST));
             assertThat(connection.received().isEnded()).isFalse();
-            assertThat(logs.list)
+            assertThat(logs.events())
                     .filteredOn(event -> event.getLevel() == Level.WARN)
                     .hasSize(1);
         }
@@ -532,7 +525,7 @@ class LoginServerLinkTest {
             connection.responses().fail(Status.fromCode(code).withDescription("Refused by the test."));
 
             awaitCommands(1);
-            assertThat(logs.list)
+            assertThat(logs.events())
                     .filteredOn(event -> (event.getArgumentArray() != null)
                             && Arrays.asList(event.getArgumentArray()).contains(code))
                     .extracting(event -> event.getLevel().toString())
