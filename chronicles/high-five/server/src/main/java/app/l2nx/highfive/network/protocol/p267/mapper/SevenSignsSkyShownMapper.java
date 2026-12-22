@@ -4,21 +4,20 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.wire.SSsqInfo;
 import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class SevenSignsSkyShownMapper implements OutboundMapper<SevenSignsSkyShown> {
+public final class SevenSignsSkyShownMapper implements SharedMapper<SevenSignsSkyShown> {
     @Override
     public Class<SevenSignsSkyShown> eventType() {
         return SevenSignsSkyShown.class;
     }
 
     @Override
-    public WirePacket map(SevenSignsSkyShown event, GameClient viewer) {
+    public WirePacket map(SevenSignsSkyShown event) {
         return new SSsqInfo(
                 switch (event.sky()) {
                     case NORMAL -> 0x100;

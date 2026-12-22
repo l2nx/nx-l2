@@ -5,13 +5,16 @@
 package app.l2nx.highfive.network;
 
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.session.outbound.Broadcast;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.network.channel.OutboundHandoff;
 import app.l2nx.network.metrics.model.Direction;
+import app.l2nx.protocol.codec.Frames;
 import io.netty.buffer.ByteBuf;
+import java.util.List;
 
 /**
  * Serializes through the connection's adapter on the calling thread; before the handshake chose an adapter there is
@@ -26,20 +29,41 @@ public final class GameClientAdapter implements ClientPort {
 
     @Override
     public void emit(ViewEvent event) {
-        final ByteBuf frame = serialize(event);
-        if (frame != null) {
-            connection.outbound().send(frame, handoff());
+        final OutboundHandoff handoff = handoff();
+        for (ByteBuf frame : serialize(event)) {
+            connection.outbound().send(frame, handoff);
+        }
+    }
+
+    @Override
+    public void emitShared(Broadcast broadcast) {
+        final GameProtocolAdapter adapter = connection.adapter();
+        List<ByteBuf> frames = broadcast.frames(adapter);
+        if (frames == null) {
+            if ((adapter == null) || !adapter.sharesFrames(broadcast.event())) {
+                emit(broadcast.event());
+                return;
+            }
+            frames = serialize(broadcast.event());
+            broadcast.keep(adapter, frames);
+        }
+        final OutboundHandoff handoff = handoff();
+        // By index: an iterator per receiver would be garbage.
+        for (int i = 0; i < frames.size(); i++) {
+            connection.outbound().send(Frames.share(frames.get(i)), handoff);
         }
     }
 
     @Override
     public void emitAndClose(ViewEvent event) {
-        final ByteBuf frame = serialize(event);
-        if (frame == null) {
+        final List<ByteBuf> frames = serialize(event);
+        if (frames.isEmpty()) {
             connection.channel().close();
             return;
         }
-        connection.outbound().sendAndClose(frame);
+        frames.subList(0, frames.size() - 1)
+                .forEach(frame -> connection.outbound().send(frame, handoff()));
+        connection.outbound().sendAndClose(frames.getLast());
     }
 
     @Override
@@ -65,9 +89,9 @@ public final class GameClientAdapter implements ClientPort {
         return loop == null ? null : loop.networkHandoff().outbound();
     }
 
-    private ByteBuf serialize(ViewEvent event) {
+    private List<ByteBuf> serialize(ViewEvent event) {
         final GameProtocolAdapter adapter = connection.adapter();
-        return adapter == null ? null : adapter.serialize(event, connection.client(), connection.alloc());
+        return adapter == null ? List.of() : adapter.serialize(event, connection.client(), connection.alloc());
     }
 
     private ByteBuf serializeLegacy(LegacyPacket packet) {

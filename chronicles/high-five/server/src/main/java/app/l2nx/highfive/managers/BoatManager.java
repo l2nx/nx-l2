@@ -136,31 +136,15 @@ public class BoatManager {
     }
 
     private void broadcastPacketsToPlayers(VehiclePathPoint point1, VehiclePathPoint point2, ServerPacket... packets) {
-        final double radSq = (double) GeneralConfig.BOAT_BROADCAST_RADIUS * GeneralConfig.BOAT_BROADCAST_RADIUS;
-        for (Player player : World.getPlayers()) {
-            final int px = player.getX();
-            final int py = player.getY();
-
-            final double dx1 = px - point1.getX();
-            final double dy1 = py - point1.getY();
-            final double dx1Sq = dx1 * dx1;
-            final double dy1Sq = dy1 * dy1;
-            if ((dx1Sq + dy1Sq) < radSq) {
-                for (ServerPacket p : packets) {
-                    player.sendPacket(p);
+        for (ServerPacket packet : packets) {
+            packet.<Player>sendTo(send -> {
+                for (Player player : World.getPlayers()) {
+                    if (player.isInsideRadius2D(point1, GeneralConfig.BOAT_BROADCAST_RADIUS)
+                            || player.isInsideRadius2D(point2, GeneralConfig.BOAT_BROADCAST_RADIUS)) {
+                        send.accept(player);
+                    }
                 }
-                continue;
-            }
-
-            final double dx2 = px - point2.getX();
-            final double dy2 = py - point2.getY();
-            final double dx2Sq = dx2 * dx2;
-            final double dy2Sq = dy2 * dy2;
-            if ((dx2Sq + dy2Sq) < radSq) {
-                for (ServerPacket p : packets) {
-                    player.sendPacket(p);
-                }
-            }
+            });
         }
     }
 

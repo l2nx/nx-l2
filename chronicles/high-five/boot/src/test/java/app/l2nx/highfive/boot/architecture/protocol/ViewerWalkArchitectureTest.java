@@ -18,7 +18,8 @@ import java.util.stream.Collectors;
 
 /**
  * A walk over the viewers that sends one packet by hand serializes it for each of them. A class joins the list only
- * when what it sends differs per viewer or it hands the walk to {@code ServerPacket.sendTo}.
+ * when what it sends differs per viewer or it hands the walk to {@code ServerPacket.sendTo} or
+ * {@code Audience.emit}.
  */
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class ViewerWalkArchitectureTest {
@@ -31,6 +32,7 @@ class ViewerWalkArchitectureTest {
             "app.l2nx.highfive.entity.actor.Player",
             "app.l2nx.highfive.entity.actor.Summon",
             "app.l2nx.highfive.mechanics.siege.Siege",
+            "app.l2nx.highfive.movement.command.ReportPositionHandler",
             "app.l2nx.highfive.network.protocol.p267.P267StatePackets",
             "app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExMagicSkillUseGround",
             "app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminTargetSay");

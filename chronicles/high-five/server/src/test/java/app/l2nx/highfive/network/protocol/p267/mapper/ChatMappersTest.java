@@ -41,7 +41,7 @@ class ChatMappersTest {
     class ChatMessageMapping {
         @Test
         void map_shouldBeTheCreatureSayOfAPlayerLine() {
-            assertThat(new ChatMessageMapper().map(SHOUT, null)).isEqualTo(SHOUT_PACKET);
+            assertThat(new ChatMessageMapper().map(SHOUT)).isEqualTo(SHOUT_PACKET);
         }
 
         @Test
@@ -51,7 +51,7 @@ class ChatMappersTest {
                     .recipientName("Bob")
                     .build();
 
-            assertThat(new ChatMessageMapper().map(echo, null))
+            assertThat(new ChatMessageMapper().map(echo))
                     .isEqualTo(SHOUT_PACKET.toBuilder()
                             .channel(ChatChannel.WHISPER)
                             .senderName("->Bob")
@@ -62,7 +62,7 @@ class ChatMappersTest {
         @Test
         void map_shouldKeepTheLegacyBytes_whenTheServerSpeaksWithoutAName() {
             final SSay2 actual =
-                    (SSay2) new ChatMessageMapper().map(ChatMessage.ofServer(ChatType.ANNOUNCEMENT, null, "Hi"), null);
+                    (SSay2) new ChatMessageMapper().map(ChatMessage.ofServer(ChatType.ANNOUNCEMENT, null, "Hi"));
 
             assertThat(GoldenBytes.written(actual::write)).isEqualTo("4a000000000a0000000000ffffffff480069000000");
         }
@@ -70,7 +70,8 @@ class ChatMappersTest {
         @Test
         void serialize_shouldWriteTheRecordThroughTheAdapterTable() {
             final ByteBuf frame = new P267Mappers(List.of(new ChatMessageMapper()))
-                    .serialize(SHOUT, null, UnpooledByteBufAllocator.DEFAULT);
+                    .serialize(SHOUT, null, UnpooledByteBufAllocator.DEFAULT)
+                    .getFirst();
             try {
                 final String actual = HexFormat.of()
                         .formatHex(ByteBufUtil.getBytes(frame, Frames.HEADER, frame.readableBytes() - Frames.HEADER));

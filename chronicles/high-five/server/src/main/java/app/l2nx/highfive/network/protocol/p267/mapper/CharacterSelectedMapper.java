@@ -5,20 +5,19 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.character.view.CharacterSelected;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SCharacterSelected;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class CharacterSelectedMapper implements OutboundMapper<CharacterSelected> {
+public final class CharacterSelectedMapper implements SharedMapper<CharacterSelected> {
     @Override
     public Class<CharacterSelected> eventType() {
         return CharacterSelected.class;
     }
 
     @Override
-    public GameServerPacket map(CharacterSelected event, GameClient viewer) {
+    public GameServerPacket map(CharacterSelected event) {
         return SCharacterSelected.builder()
                 .name(event.name())
                 .objectId(event.playerHandle())

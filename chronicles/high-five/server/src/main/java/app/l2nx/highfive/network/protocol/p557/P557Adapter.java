@@ -86,8 +86,14 @@ public final class P557Adapter implements GameProtocolAdapter {
     }
 
     @Override
-    public ByteBuf serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
+    public List<ByteBuf> serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
         return mappers.serialize(event, viewer, alloc);
+    }
+
+    /** No mapper sees the viewer yet. */
+    @Override
+    public boolean sharesFrames(ViewEvent event) {
+        return true;
     }
 
     /** Legacy packets write High Five bytes, which this client would misread: none is ever sent. */

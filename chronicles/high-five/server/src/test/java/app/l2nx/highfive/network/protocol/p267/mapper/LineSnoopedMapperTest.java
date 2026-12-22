@@ -31,7 +31,7 @@ class LineSnoopedMapperTest {
                         .build())
                 .build();
 
-        final SSnoop actual = (SSnoop) new LineSnoopedMapper().map(event, null);
+        final SSnoop actual = (SSnoop) new LineSnoopedMapper().map(event);
 
         assertThat(GoldenBytes.written(actual::write)).isEqualTo("db" + BODY);
         assertThat(GoldenBytes.read(BODY, SSnoop::read)).isEqualTo(actual);

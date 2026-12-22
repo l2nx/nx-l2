@@ -23,6 +23,8 @@
 package app.l2nx.highfive.entity;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -163,7 +165,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     /**
      * The players whose clients have this object, never the player itself. The action may change who they are. One
-     * packet for all of them goes through {@link ServerPacket#sendTo}.
+     * packet for all of them goes through {@link ServerPacket#sendTo}, an event through {@link Audience#emit}.
      */
     public void forEachViewer(Consumer<Player> action) {
         WorldPartition.assertOwner();
@@ -291,9 +293,13 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     public abstract void sendInfo(Player player);
 
-    /** Undoes {@link #sendInfo}: an object that spawns more than itself on the client takes the rest back too. */
-    protected void sendDespawn(Player player) {
-        player.getPort().emit(new Despawned(objectId));
+    /**
+     * Undoes {@link #sendInfo}: an object that spawns more than itself on the client takes the rest back too.
+     *
+     * @param viewers as in {@link Audience#emit}, walked once per object taken back
+     */
+    protected void sendDespawn(Consumer<Consumer<ClientPort>> viewers) {
+        Audience.emit(new Despawned(objectId), viewers);
     }
 
     public void sendPacket(ServerPacket packet) {

@@ -1283,39 +1283,41 @@ public class TerritoryWarManager implements Siegable {
 
     public void announceToParticipants(ServerPacket sm, int exp, int sp) {
         WorldPartition.assertOwner();
-        for (Territory ter : territoryList.values()) {
-            if (ter.getOwnerClan() != null) {
-                for (Player member : ter.getOwnerClan().getOnlineMembers(0)) {
-                    member.sendPacket(sm);
-                    if ((exp > 0) || (sp > 0)) {
-                        member.addExpAndSp(exp, sp);
+        sm.<Player>sendTo(send -> {
+            for (Territory ter : territoryList.values()) {
+                if (ter.getOwnerClan() != null) {
+                    for (Player member : ter.getOwnerClan().getOnlineMembers(0)) {
+                        send.accept(member);
+                        if ((exp > 0) || (sp > 0)) {
+                            member.addExpAndSp(exp, sp);
+                        }
                     }
                 }
             }
-        }
 
-        for (List<Clan> list : registeredClans.values()) {
-            for (Clan c : list) {
-                for (Player member : c.getOnlineMembers(0)) {
-                    member.sendPacket(sm);
-                    if ((exp > 0) || (sp > 0)) {
-                        member.addExpAndSp(exp, sp);
+            for (List<Clan> list : registeredClans.values()) {
+                for (Clan c : list) {
+                    for (Player member : c.getOnlineMembers(0)) {
+                        send.accept(member);
+                        if ((exp > 0) || (sp > 0)) {
+                            member.addExpAndSp(exp, sp);
+                        }
                     }
                 }
             }
-        }
 
-        for (List<Integer> list : registeredMercenaries.values()) {
-            for (int objId : list) {
-                final Player player = World.getPlayer(objId);
-                if ((player != null) && ((player.getClan() == null) || !checkIsRegistered(-1, player.getClan()))) {
-                    player.sendPacket(sm);
-                    if ((exp > 0) || (sp > 0)) {
-                        player.addExpAndSp(exp, sp);
+            for (List<Integer> list : registeredMercenaries.values()) {
+                for (int objId : list) {
+                    final Player player = World.getPlayer(objId);
+                    if ((player != null) && ((player.getClan() == null) || !checkIsRegistered(-1, player.getClan()))) {
+                        send.accept(player);
+                        if ((exp > 0) || (sp > 0)) {
+                            player.addExpAndSp(exp, sp);
+                        }
                     }
                 }
             }
-        }
+        });
     }
 
     @SingleWriter

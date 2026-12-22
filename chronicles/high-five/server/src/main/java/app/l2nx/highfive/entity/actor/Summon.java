@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.chat.ChatType;
@@ -1110,6 +1111,6 @@ public abstract class Summon extends Playable {
                 .type(type)
                 .line(NpcLine.localized(string))
                 .build();
-        forEachViewer(player -> player.getPort().emit(speech));
+        Audience.emit(speech, send -> forEachViewer(player -> send.accept(player.getPort())));
     }
 }

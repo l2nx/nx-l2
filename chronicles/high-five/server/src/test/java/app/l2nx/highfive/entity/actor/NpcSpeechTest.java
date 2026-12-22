@@ -4,16 +4,16 @@
  */
 package app.l2nx.highfive.entity.actor;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
@@ -39,8 +39,8 @@ class NpcSpeechTest {
     private static final int SHOWN_AS = 20_120;
 
     private final Npc npc = mock(Npc.class, CALLS_REAL_METHODS);
-    private final ClientPort near = mock(ClientPort.class);
-    private final ClientPort far = mock(ClientPort.class);
+    private final RecordingPort near = new RecordingPort();
+    private final RecordingPort far = new RecordingPort();
     private final Player nearPlayer = player(near);
     private final Player farPlayer = player(far);
 
@@ -65,8 +65,8 @@ class NpcSpeechTest {
         WorldLoopExtension.runInPass(() -> npc.say(ChatType.NPC_GENERAL, NpcStringId.STAGE));
 
         final NpcSpoke expected = speech(ChatType.NPC_GENERAL, NpcLine.localized(NpcStringId.STAGE));
-        verify(near).emit(expected);
-        verify(far).emit(expected);
+        assertThat(near.events()).containsExactly(expected);
+        assertThat(far.events()).containsExactly(expected);
     }
 
     @Test
@@ -75,8 +75,8 @@ class NpcSpeechTest {
 
         WorldLoopExtension.runInPass(() -> npc.sayInRange(500, ChatType.NPC_GENERAL, line));
 
-        verify(near).emit(speech(ChatType.NPC_GENERAL, line));
-        verifyNoInteractions(far);
+        assertThat(near.events()).containsExactly(speech(ChatType.NPC_GENERAL, line));
+        assertThat(far.events()).isEmpty();
     }
 
     @Test
@@ -85,8 +85,8 @@ class NpcSpeechTest {
 
         WorldLoopExtension.runInPass(() -> npc.sayTo(farPlayer, ChatType.WHISPER, line));
 
-        verify(far).emit(speech(ChatType.WHISPER, line));
-        verifyNoInteractions(near);
+        assertThat(far.events()).containsExactly(speech(ChatType.WHISPER, line));
+        assertThat(near.events()).isEmpty();
     }
 
     @Test
@@ -103,7 +103,7 @@ class NpcSpeechTest {
 
         WorldLoopExtension.runInPass(() -> summon.say(ChatType.NPC_GENERAL, NpcStringId.STAGE));
 
-        verify(near).emit(speech(ChatType.NPC_GENERAL, NpcLine.localized(NpcStringId.STAGE)));
+        assertThat(near.events()).containsExactly(speech(ChatType.NPC_GENERAL, NpcLine.localized(NpcStringId.STAGE)));
     }
 
     private static Player player(ClientPort port) {

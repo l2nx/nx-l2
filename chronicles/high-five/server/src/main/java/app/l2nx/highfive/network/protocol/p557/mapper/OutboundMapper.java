@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.network.GameClient;
 
 /** Runs on the emitting thread and must be free of side effects. */
 public interface OutboundMapper<E extends ViewEvent> {
@@ -15,9 +14,10 @@ public interface OutboundMapper<E extends ViewEvent> {
      * A {@code GameServerPacket} of l2-protocol, or a {@code WirePacket} while l2-protocol lacks the record: its
      * interface is sealed.
      *
-     * @return {@code null} when the client cannot be shown the event yet, which is counted as unsupported
+     * @return a {@code List} of them for an event that takes several packets, sent in order; {@code null} when the client
+     *     cannot be shown the event yet, which is counted as unsupported
      */
-    Object map(E event, GameClient viewer);
+    Object map(E event);
 
     default int sizeHint() {
         return 64;

@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.character.view.RestartAnswered;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.wire.SRestartResponse;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +16,7 @@ public final class RestartAnsweredMapper implements OutboundMapper<RestartAnswer
     }
 
     @Override
-    public Object map(RestartAnswered event, GameClient viewer) {
+    public Object map(RestartAnswered event) {
         return new SRestartResponse(event.accepted());
     }
 }

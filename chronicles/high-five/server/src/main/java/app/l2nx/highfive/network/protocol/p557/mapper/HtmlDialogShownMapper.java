@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.html.view.HtmlDialogShown;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.serverpackets.SNpcHtmlMessage;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -18,7 +17,7 @@ public final class HtmlDialogShownMapper implements OutboundMapper<HtmlDialogSho
     }
 
     @Override
-    public Object map(HtmlDialogShown event, GameClient viewer) {
+    public Object map(HtmlDialogShown event) {
         return switch (event.scope()) {
             case NPC_HTML, NPC_ITEM_HTML ->
                 SNpcHtmlMessage.builder()

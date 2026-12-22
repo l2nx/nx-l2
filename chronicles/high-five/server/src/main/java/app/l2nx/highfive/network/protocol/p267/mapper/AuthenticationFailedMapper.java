@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.login.view.AuthenticationFailed;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SLoginResult;
 import app.l2nx.protocol.game.p267.serverpackets.reason.LoginFailReason;
@@ -13,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /** The login failure "system error, log in later", the only reason the game server sends. */
 @Component
-public final class AuthenticationFailedMapper implements OutboundMapper<AuthenticationFailed> {
+public final class AuthenticationFailedMapper implements SharedMapper<AuthenticationFailed> {
     private static final SLoginResult SYSTEM_ERROR_LOGIN_LATER =
             new SLoginResult(LoginFailReason.SYSTEM_ERROR_LOGIN_LATER);
 
@@ -23,7 +22,7 @@ public final class AuthenticationFailedMapper implements OutboundMapper<Authenti
     }
 
     @Override
-    public GameServerPacket map(AuthenticationFailed event, GameClient viewer) {
+    public GameServerPacket map(AuthenticationFailed event) {
         return SYSTEM_ERROR_LOGIN_LATER;
     }
 

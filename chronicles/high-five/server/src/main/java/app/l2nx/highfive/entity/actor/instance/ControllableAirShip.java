@@ -23,6 +23,8 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.ControllableAirShipStat;
@@ -34,6 +36,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.view.Despawned;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 @SingleWriter
 public class ControllableAirShip extends AirShip {
@@ -274,9 +277,9 @@ public class ControllableAirShip extends AirShip {
     }
 
     @Override
-    protected void sendDespawn(Player player) {
-        super.sendDespawn(player);
-        player.getPort().emit(new Despawned(helmObjectId));
+    protected void sendDespawn(Consumer<Consumer<ClientPort>> viewers) {
+        super.sendDespawn(viewers);
+        Audience.emit(new Despawned(helmObjectId), viewers);
     }
 
     protected class ConsumeFuelTask implements Runnable {

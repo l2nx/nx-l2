@@ -85,10 +85,15 @@ public class StubAdapter implements GameProtocolAdapter {
     }
 
     @Override
-    public ByteBuf serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
+    public List<ByteBuf> serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
         return event instanceof Shown shown
-                ? Frames.allocate(alloc, 5).writeByte(0x77).writeIntLE(shown.value())
-                : null;
+                ? List.of(Frames.allocate(alloc, 5).writeByte(0x77).writeIntLE(shown.value()))
+                : List.of();
+    }
+
+    @Override
+    public boolean sharesFrames(ViewEvent event) {
+        return true;
     }
 
     @Override

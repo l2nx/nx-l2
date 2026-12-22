@@ -136,7 +136,10 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             // setSyncedXYZ also moves the active move's accurate coordinates; plain setXYZ would let the next
             // MovementSystems tick snap the player back to them.
             player.setSyncedXYZ(x, y, z);
-            Audience.emit(PositionCorrected.of(player), player.viewerPorts(true));
+            Audience.emit(PositionCorrected.of(player), send -> {
+                send.accept(player.getPort());
+                player.forEachViewer(viewer -> send.accept(viewer.getPort()));
+            });
         }
     }
 }

@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.character.view.WorldLeft;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.serverpackets.SLogoutOk;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +16,7 @@ public final class WorldLeftMapper implements OutboundMapper<WorldLeft> {
     }
 
     @Override
-    public Object map(WorldLeft event, GameClient viewer) {
+    public Object map(WorldLeft event) {
         return SLogoutOk.INSTANCE;
     }
 }

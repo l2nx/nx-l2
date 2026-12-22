@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.html.view.HtmlDialogShown;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.wire.SExNpcQuestHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.wire.SNpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.wire.STutorialShowHtml;
@@ -13,14 +12,14 @@ import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class HtmlDialogShownMapper implements OutboundMapper<HtmlDialogShown> {
+public final class HtmlDialogShownMapper implements SharedMapper<HtmlDialogShown> {
     @Override
     public Class<HtmlDialogShown> eventType() {
         return HtmlDialogShown.class;
     }
 
     @Override
-    public WirePacket map(HtmlDialogShown event, GameClient viewer) {
+    public WirePacket map(HtmlDialogShown event) {
         return switch (event.scope()) {
             case NPC_HTML, NPC_ITEM_HTML ->
                 SNpcHtmlMessage.builder()

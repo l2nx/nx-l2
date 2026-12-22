@@ -33,7 +33,9 @@ class P267MappersTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("packets")
     void serialize_shouldWriteEveryFormAMapperReturns(String form, Object packet, String expected) {
-        final ByteBuf frame = mappers(packet).serialize(new Shown(), viewer, UnpooledByteBufAllocator.DEFAULT);
+        final ByteBuf frame = mappers(packet)
+                .serialize(new Shown(), viewer, UnpooledByteBufAllocator.DEFAULT)
+                .getFirst();
 
         try {
             assertThat(ByteBufUtil.hexDump(frame, 2, frame.readableBytes() - 2)).isEqualTo(expected);
@@ -52,7 +54,7 @@ class P267MappersTest {
     @Test
     void serialize_shouldSendNothing_whenTheMapperHasNothingForTheViewer() {
         assertThat(mappers(null).serialize(new Shown(), viewer, UnpooledByteBufAllocator.DEFAULT))
-                .isNull();
+                .isEmpty();
     }
 
     @Test
@@ -63,7 +65,7 @@ class P267MappersTest {
         when(viewer.connection()).thenReturn(connection);
 
         assertThat(new P267Mappers(List.of()).serialize(new Shown(), viewer, UnpooledByteBufAllocator.DEFAULT))
-                .isNull();
+                .isEmpty();
         assertThat(meters.get("l2nx.network.unsupported")
                         .tags("protocol", "p267", "direction", "out", "type", Shown.class.getName())
                         .counter()
@@ -71,8 +73,9 @@ class P267MappersTest {
                 .isEqualTo(1);
     }
 
-    private static P267Mappers mappers(Object packet) {
-        return new P267Mappers(List.of(new OutboundMapper<Shown>() {
+    @Test
+    void sharesFrames_shouldFollowTheKindOfTheMapper() {
+        final OutboundMapper<Shown> perViewer = new OutboundMapper<>() {
             @Override
             public Class<Shown> eventType() {
                 return Shown.class;
@@ -80,6 +83,24 @@ class P267MappersTest {
 
             @Override
             public Object map(Shown event, GameClient viewer) {
+                return SLogoutOk.INSTANCE;
+            }
+        };
+
+        assertThat(mappers(SLogoutOk.INSTANCE).sharesFrames(new Shown())).isTrue();
+        assertThat(new P267Mappers(List.of(perViewer)).sharesFrames(new Shown()))
+                .isFalse();
+    }
+
+    private static P267Mappers mappers(Object packet) {
+        return new P267Mappers(List.of(new SharedMapper<Shown>() {
+            @Override
+            public Class<Shown> eventType() {
+                return Shown.class;
+            }
+
+            @Override
+            public Object map(Shown event) {
                 return packet;
             }
         }));

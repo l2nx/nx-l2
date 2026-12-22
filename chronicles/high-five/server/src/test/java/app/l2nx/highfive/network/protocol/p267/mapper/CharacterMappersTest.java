@@ -81,14 +81,15 @@ class CharacterMappersTest {
     class AuthenticationFailedMapping {
         @Test
         void map_shouldBeLoginFailWithSystemErrorLoginLater() {
-            assertThat(new AuthenticationFailedMapper().map(AuthenticationFailed.INSTANCE, null))
+            assertThat(new AuthenticationFailedMapper().map(AuthenticationFailed.INSTANCE))
                     .isEqualTo(new SLoginResult(LoginFailReason.SYSTEM_ERROR_LOGIN_LATER));
         }
 
         @Test
         void serialize_shouldWriteTheLoginFailFrame() {
             final ByteBuf frame = new P267Mappers(List.of(new AuthenticationFailedMapper()))
-                    .serialize(AuthenticationFailed.INSTANCE, null, UnpooledByteBufAllocator.DEFAULT);
+                    .serialize(AuthenticationFailed.INSTANCE, null, UnpooledByteBufAllocator.DEFAULT)
+                    .getFirst();
             try {
                 assertThat(HexFormat.of().formatHex(ByteBufUtil.getBytes(frame, 2, frame.readableBytes() - 2)))
                         .isEqualTo("0a" + "01000000");
@@ -109,7 +110,7 @@ class CharacterMappersTest {
                     .activeSlot(CharacterListShown.NO_SLOT)
                     .build();
 
-            assertThat(new CharacterListShownMapper(mock(ExperienceData.class)).map(event, null))
+            assertThat(new CharacterListShownMapper(mock(ExperienceData.class)).map(event))
                     .usingRecursiveComparison()
                     .isEqualTo(new SCharacterSelectionInfo(ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, List.of()));
         }
@@ -133,7 +134,7 @@ class CharacterMappersTest {
             when(experience.getExpForLevel(LEVEL)).thenReturn(LEVEL_EXP);
             when(experience.getExpForLevel(LEVEL + 1)).thenReturn(NEXT_LEVEL_EXP);
 
-            assertThat(new CharacterListShownMapper(experience).map(event, null))
+            assertThat(new CharacterListShownMapper(experience).map(event))
                     .usingRecursiveComparison()
                     .isEqualTo(new SCharacterSelectionInfo(
                             ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT,
@@ -147,7 +148,7 @@ class CharacterMappersTest {
     class SelectionEventsMapping {
         @Test
         void map_shouldBeCharCreateOk_whenTheCharacterIsCreated() {
-            assertThat(new CharacterCreatedMapper().map(CharacterCreated.INSTANCE, null))
+            assertThat(new CharacterCreatedMapper().map(CharacterCreated.INSTANCE))
                     .isEqualTo(SCharacterCreateSuccess.INSTANCE);
         }
 
@@ -161,13 +162,13 @@ class CharacterMappersTest {
         })
         void map_shouldCarryTheClientReason_whenTheCharacterCreateFailed(
                 CreateFailure failure, CharCreateFailReason expected) {
-            assertThat(new CharacterCreateFailedMapper().map(new CharacterCreateFailed(failure), null))
+            assertThat(new CharacterCreateFailedMapper().map(new CharacterCreateFailed(failure)))
                     .isEqualTo(new SCharacterCreateFail(expected));
         }
 
         @Test
         void map_shouldBeCharDeleteSuccess_whenTheCharacterIsDeleted() {
-            assertThat(new CharacterDeletedMapper().map(CharacterDeleted.INSTANCE, null))
+            assertThat(new CharacterDeletedMapper().map(CharacterDeleted.INSTANCE))
                     .isEqualTo(SCharacterDeleteSuccess.INSTANCE);
         }
 
@@ -179,15 +180,14 @@ class CharacterMappersTest {
         })
         void map_shouldCarryTheClientReason_whenTheCharacterDeleteFailed(
                 DeleteFailure failure, CharDeleteFailReason expected) {
-            assertThat(new CharacterDeleteFailedMapper().map(new CharacterDeleteFailed(failure), null))
+            assertThat(new CharacterDeleteFailedMapper().map(new CharacterDeleteFailed(failure)))
                     .isEqualTo(new SCharacterDeleteFail(expected));
         }
 
         @Test
         void map_shouldBeTheirFixedPackets_whenTheServerClosedOrTheWorldLeft() {
-            assertThat(new ServerClosedMapper().map(ServerClosed.INSTANCE, null))
-                    .isEqualTo(SServerClose.INSTANCE);
-            assertThat(new WorldLeftMapper().map(WorldLeft.INSTANCE, null)).isEqualTo(SLogoutOk.INSTANCE);
+            assertThat(new ServerClosedMapper().map(ServerClosed.INSTANCE)).isEqualTo(SServerClose.INSTANCE);
+            assertThat(new WorldLeftMapper().map(WorldLeft.INSTANCE)).isEqualTo(SLogoutOk.INSTANCE);
         }
 
         @Test
@@ -220,7 +220,7 @@ class CharacterMappersTest {
                     .gameMinute(615)
                     .build();
 
-            assertThat(new CharacterSelectedMapper().map(event, null))
+            assertThat(new CharacterSelectedMapper().map(event))
                     .isEqualTo(SCharacterSelected.builder()
                             .name("Alice")
                             .objectId(0x10000001)
@@ -270,8 +270,8 @@ class CharacterMappersTest {
         void map_shouldCarryTheAnswer() {
             final RestartAnsweredMapper mapper = new RestartAnsweredMapper();
 
-            assertThat(mapper.map(RestartAnswered.ACCEPTED, null)).isEqualTo(new SRestartResponse(true));
-            assertThat(mapper.map(RestartAnswered.REFUSED, null)).isEqualTo(new SRestartResponse(false));
+            assertThat(mapper.map(RestartAnswered.ACCEPTED)).isEqualTo(new SRestartResponse(true));
+            assertThat(mapper.map(RestartAnswered.REFUSED)).isEqualTo(new SRestartResponse(false));
         }
 
         @Test
@@ -297,7 +297,8 @@ class CharacterMappersTest {
     }
 
     private static String payload(ViewEvent event) {
-        final ByteBuf frame = MAPPERS.serialize(event, null, UnpooledByteBufAllocator.DEFAULT);
+        final ByteBuf frame =
+                MAPPERS.serialize(event, null, UnpooledByteBufAllocator.DEFAULT).getFirst();
         try {
             return HexFormat.of()
                     .formatHex(ByteBufUtil.getBytes(frame, Frames.HEADER, frame.readableBytes() - Frames.HEADER));

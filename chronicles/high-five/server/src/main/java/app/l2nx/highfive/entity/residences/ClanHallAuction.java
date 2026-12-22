@@ -32,6 +32,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
@@ -515,9 +516,7 @@ public class ClanHallAuction {
                 returnItem(clan, b.bid, false);
                 final MessageShown ended =
                         MessageShown.of(MessageKey.CLAN_HALL_AUCTION_ENDED, new MessageParam.Text(itemName));
-                for (Player member : clan.getOnlineMembers(0)) {
-                    member.getPort().emit(ended);
-                }
+                Audience.emit(ended, send -> clan.getOnlineMembers(0).forEach(member -> send.accept(member.getPort())));
                 clan.setAuctionBiddedAt(0);
             }
         }

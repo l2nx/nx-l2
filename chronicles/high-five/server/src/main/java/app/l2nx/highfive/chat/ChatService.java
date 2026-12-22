@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.chat;
 
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.entity.actor.Player;
 import java.util.Collection;
@@ -70,8 +71,11 @@ public class ChatService {
     }
 
     public void deliverAll(Collection<Player> receivers, ChatMessage message) {
-        for (Player receiver : receivers) {
-            deliver(receiver, message);
-        }
+        Audience.emit(message, send -> {
+            for (Player receiver : receivers) {
+                send.accept(receiver.getPort());
+                snooping.forward(receiver, message);
+            }
+        });
     }
 }

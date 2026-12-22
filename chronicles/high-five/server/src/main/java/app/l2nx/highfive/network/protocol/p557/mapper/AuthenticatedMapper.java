@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.login.view.Authenticated;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.wire.SLoginResult;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +16,7 @@ public final class AuthenticatedMapper implements OutboundMapper<Authenticated> 
     }
 
     @Override
-    public Object map(Authenticated event, GameClient viewer) {
+    public Object map(Authenticated event) {
         return SLoginResult.SUCCESS;
     }
 }

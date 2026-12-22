@@ -20,6 +20,8 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.data.xml.FenceData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -28,6 +30,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExColosseumFenceInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.view.Despawned;
+import java.util.function.Consumer;
 
 /**
  * @author HorridoJoho
@@ -130,11 +133,11 @@ public class Fence extends WorldObject {
     }
 
     @Override
-    protected void sendDespawn(Player player) {
-        super.sendDespawn(player);
+    protected void sendDespawn(Consumer<Consumer<ClientPort>> viewers) {
+        super.sendDespawn(viewers);
         if (heightFences != null) {
             for (int objId : heightFences) {
-                player.getPort().emit(new Despawned(objId));
+                Audience.emit(new Despawned(objId), viewers);
             }
         }
     }
