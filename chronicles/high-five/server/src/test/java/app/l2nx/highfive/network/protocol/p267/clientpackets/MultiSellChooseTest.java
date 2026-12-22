@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -295,6 +296,55 @@ class MultiSellChooseTest {
 
             assertThat(held(TOKEN_ID)).isEqualTo(5);
             verify(player.getPort()).emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT));
+        }
+    }
+
+    /** Points are no items: what does not fit under their maximum is lost. */
+    @Nested
+    class PointsForTokens {
+        private final int maxFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
+
+        @BeforeEach
+        void fameForTokens() {
+            PlayerConfig.MAX_PERSONAL_FAME_POINTS = 1_000;
+            sells(ingredient(MultisellData.FAME, 600_000_000));
+        }
+
+        @AfterEach
+        void restore() {
+            PlayerConfig.MAX_PERSONAL_FAME_POINTS = maxFame;
+        }
+
+        @Test
+        void run_shouldTakeNothing_whenNoPointFits() {
+            when(player.getFame()).thenReturn(1_000);
+
+            WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
+
+            assertThat(held(TOKEN_ID)).isEqualTo(5);
+            verify(player, never()).setFame(anyInt());
+            verify(player).tell(ServerText.NO_ROOM_FOR_POINTS);
+        }
+
+        @Test
+        void run_shouldFillThePointsUp_whenSomeFit() {
+            when(player.getFame()).thenReturn(999);
+            final List<Ingredient> token = List.of(ingredient(TOKEN_ID, 1));
+            when(entry.getIngredients()).thenReturn(token);
+
+            WorldLoopExtension.runInPass(() -> choose(5));
+
+            assertThat(held(TOKEN_ID)).isZero();
+            verify(player).setFame(1_000);
+        }
+
+        @Test
+        void run_shouldTakeNothing_forTheReputationOfNoClan() {
+            sells(ingredient(MultisellData.CLAN_REPUTATION, 50));
+
+            WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
+
+            assertThat(held(TOKEN_ID)).isEqualTo(5);
         }
     }
 
