@@ -25,7 +25,6 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.ai.CreatureAI;
-import app.l2nx.highfive.ai.FortSiegeGuardAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.SiegeGuardAI;
 import app.l2nx.highfive.chat.ChatService;
@@ -906,7 +905,7 @@ public class Attackable extends Npc {
 
     public void reduceHate(Creature target, long amount) {
         WorldPartition.assertOwner();
-        if ((getAI() instanceof SiegeGuardAI) || (getAI() instanceof FortSiegeGuardAI)) {
+        if (getAI() instanceof SiegeGuardAI) {
             // TODO: this just prevents error until siege guards are handled properly
             stopHating(target);
             setTarget(null);

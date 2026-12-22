@@ -283,6 +283,11 @@ final class FightScene {
         return this;
     }
 
+    FightScene like(Consumer<Attackable> trait) {
+        traits.add(trait);
+        return this;
+    }
+
     /** As after a buff it has cast on itself. */
     FightScene looksAtItself() {
         target = npc;

@@ -78,15 +78,8 @@ public class FortCommander extends Defender {
     }
 
     @Override
-    public void returnHome() {
-        WorldPartition.assertOwner();
-        if (!isInsideRadius2D(getSpawn(), 200)) {
-            clearAggroList();
-
-            if (hasAI()) {
-                getAI().setIntentionMoveTo(getSpawn().getLocation());
-            }
-        }
+    protected int strayRange() {
+        return 200;
     }
 
     @Override
