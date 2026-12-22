@@ -5,6 +5,7 @@
 package app.l2nx.engine.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.clock.ManualGameClock;
@@ -41,14 +42,13 @@ class MailAutoConfigurationTest {
                     SyncTaskExecutor::new)
             .withBean(TaskScheduler.class, ThreadPoolTaskScheduler::new)
             .withBean(JdbcClient.class, () -> JdbcClient.create(new SimpleDriverDataSource()))
-            .withBean(ValueTransactions.class, FakeTransactions::new)
-            .withBean(AggregateHolds.class, FakeParticipants::new);
+            .withBean(ValueTransactions.class, FakeTransactions::new);
 
     @Nested
     class Conditions {
         @Test
         void context_shouldHaveThePostbox_whenTheChronicleImplementsTheSpi() {
-            runner.withBean(MailParticipants.class, FakeParticipants::new)
+            runner.withBean(FakeParticipants.class)
                     .withBean(MailItems.class, FakeItems::new)
                     .withBean(MailItemStore.class, () -> new TestItemStore(null))
                     .run(context -> {
@@ -61,11 +61,12 @@ class MailAutoConfigurationTest {
 
         @Test
         void context_shouldStartWithoutThePostbox_whenTheChronicleHasNoSpi() {
-            runner.run(context -> {
-                assertThat(context).hasNotFailed();
-                assertThat(context).doesNotHaveBean(MailService.class);
-                assertThat(context).doesNotHaveBean(MailSettings.class);
-            });
+            runner.withBean(AggregateHolds.class, () -> mock(AggregateHolds.class))
+                    .run(context -> {
+                        assertThat(context).hasNotFailed();
+                        assertThat(context).doesNotHaveBean(MailService.class);
+                        assertThat(context).doesNotHaveBean(MailSettings.class);
+                    });
         }
     }
 }

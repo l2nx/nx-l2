@@ -41,7 +41,7 @@ class MailExpiryTest {
 
     private final MailExpiry expiry = new MailExpiry(
             world.settings,
-            null,
+            world.scheduler,
             world.clock,
             world.mails,
             world.attachments,
