@@ -80,7 +80,8 @@ class NpcServicePacketsTest {
                 Arguments.of(Named.of("release an attribute", new RequestExRemoveItemAttribute()), 2),
                 Arguments.of(Named.of("send freight", new RequestPackageSend()), 5),
                 Arguments.of(Named.of("bid for an item", new RequestBidItemAuction()), 3),
-                Arguments.of(Named.of("take a premium item", new RequestWithDrawPremiumItem()), 4));
+                Arguments.of(Named.of("take a premium item", new RequestWithDrawPremiumItem()), 4),
+                Arguments.of(Named.of("register for a siege", new RequestJoinSiege()), 3));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -106,6 +107,7 @@ class NpcServicePacketsTest {
         verify(hennas, never()).drawnOn(any());
         verify(hennas, never()).freeSlots(any());
         verify(player, never()).hasPremiumItems();
+        verify(player, never()).hasAccess(any());
         verify(auctions, never()).getManagerInstance(anyInt());
     }
 }

@@ -111,9 +111,11 @@ class NpcServiceArchitectureTest {
     }
 
     @ArchTest
-    static void everyService_shouldBeAskedForByAPacket(JavaClasses classes) {
+    static void everyService_shouldBeOpenedByAnNpcAndAskedForByAPacket(JavaClasses classes) {
         for (NpcService service : NpcService.values()) {
-            assertThat(SERVICES).as("windows of the services").containsValue(service);
+            assertThat(classes.stream().filter(type -> names(type, service) && calls(type, "open")))
+                    .as("the NPCs that open %s", service)
+                    .isNotEmpty();
             assertThat(classes.stream().filter(type -> names(type, service) && calls(type, "admits")))
                     .as("the packets that ask for %s", service)
                     .isNotEmpty();

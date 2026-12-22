@@ -61,6 +61,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegis
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowManorDefaultInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedSetting;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.FormatUtil;
 import java.util.Arrays;
@@ -1023,6 +1025,7 @@ public class CastleChamberlain extends Script {
             }
             case "list_siege_clans": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_SIEGE)) {
+                    NpcServices.open(player, NpcService.SIEGE_REGISTRATION, npc);
                     castle.getSiege().listRegisterClan(player);
                 } else {
                     htmltext = "chamberlain-21.html";

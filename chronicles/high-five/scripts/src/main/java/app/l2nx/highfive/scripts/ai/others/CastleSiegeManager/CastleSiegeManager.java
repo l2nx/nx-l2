@@ -22,6 +22,8 @@ package app.l2nx.highfive.scripts.ai.others.CastleSiegeManager;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 
 /**
  * Castle Siege Manager AI.
@@ -59,8 +61,10 @@ public class CastleSiegeManager extends Script {
         } else if (isInSiege(npc)) {
             htmltext = "CastleSiegeManager-02.html";
         } else if (npc.getConquerableHall() != null) {
+            NpcServices.open(player, NpcService.SIEGE_REGISTRATION, npc);
             npc.getConquerableHall().showSiegeInfo(player);
         } else {
+            NpcServices.open(player, NpcService.SIEGE_REGISTRATION, npc);
             npc.getCastle().getSiege().listRegisterClan(player);
         }
 
