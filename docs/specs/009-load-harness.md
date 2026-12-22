@@ -439,7 +439,9 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   of each stackable template there is as much as was seeded. Adena only falls, in each commit by the fee of what the commit adds: 1,000
   for a freight line and 100 plus 1,000 an item for a mail, exactly; at least 30 for a warehouse line and always a multiple of it, since a line put in and taken out between two
   saves leaves only its fee. Such fees without a line may add up to five lines in a run. A mail holds items
-  exactly until it is settled. No item
+  exactly until it is settled, and payment on delivery is in the commit that hands them over. In the first two rounds two goods change hands in stores only, for a fixed price, and adena only as a payment:
+  then what a character holds in adena and goods is worth the same after each commit, a warehouse fee aside. This is what sees a sale that commits
+  apart from its payment; the totals would not. No item
   has a place on the ground while somebody holds it. What a start removes from the ground on purpose leaves the seed as well.
 - **The kills** (`destroyForcibly`) show what the stream cannot: the server starts on the state left behind, everybody logs
   in, and the bag of every character and the ground on the wire equal the rows. A client is told of a move before its save, so the
@@ -448,14 +450,23 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   warehouses, the freight and the mailboxes on the wire equal their rows too.
 - **The bots** (`CrashBot`) exchange, drop, pick up, use a pet, put into and take out of their own and their clan's warehouse,
   send freight to the second character of their account, and mail each other, with and without payment on delivery: a mail is received, returned or
-  cancelled. Warehouses open through the dialogs, as the server accepts no link it has not shown. Every item that does not stack has a template of its own, pet collars aside, so
-  the wire, the journal and the database know it by one number. A round in which one of these ways was never taken fails, the one with late answers aside.
+  cancelled. They keep private stores that sell, sell as a package or buy, and trade in those of others. In each round three log out with an open store
+  and their characters go on selling: one owner comes back before the kill, and the start puts the others back into the world, where they sell until
+  their owners come. Warehouses open through the dialogs, as the server accepts no link it has not shown. Every item that does not stack has a template of its own, pet collars aside, so
+  the wire, the journal and the database know it by one number. Chance decides when a way is taken, not
+  whether: a round keeps the list of what has not happened yet (`Duties`), a bot with nothing to do takes one of these every other time, and the kill waits until
+  the list is empty. The round with late answers has no list; it waits for a drop and a value transaction that commit late. It starts with one mail that
+  commits so late that the receiver takes its item while the server still does not know that it was sent. Every trader left in the database must be back after a start.
+- **Two pets die with items** before the bots of the first round begin: a game master, a client of its own, kills them, and their owners log out at once. One
+  owner is back while the body lies there, empties the pet, has it raised and calls it again; the other one comes when the body is gone. Both must have
+  exactly what they had before, on the client and in the database. A body lies for a minute instead of a day. Not covered: a body that goes while its owner is there.
 - **Once with the ground not saved, once saved** (`SaveDroppedItem`). On a saved ground every dropped item must have its place in the same
   commit: the next start deletes a dropped item without one. Before the place became a part of the item
   ([#381](https://github.com/l2nx/nx-l2/issues/381)) one kill cost seven items this way.
 - **One round with answers that do not come** ([#350](https://github.com/l2nx/nx-l2/issues/350)): every 12 s the commit of a dropped part of a stack takes 6 s, and so does one of a value transaction, while the
   server waits 3 s for an answer (`socketTimeout`). It takes the save for failed and goes on, and the database commits it later; the outcome of a mail is unknown
-  until its key is looked up. A mail to a mailbox that a late one still locks fails and is refused. A deferred
+  until its key is looked up. A mail to a mailbox that a late one still locks fails and is refused.
+  In the same round one sale of a restored trader commits late, and its owner logs in at that moment: the load has to wait for the last save. A deferred
   constraint trigger in the test database holds the commit (`LateCommits`). Rejected: a proxy that cuts the connection, which loses the answer
   but cannot make the commit last, and lasting is what brings used-up items back. The bots of this round stand still, drop a part of
   a stack and take it back: their character is as it was, so the save tried again has nothing to write and only the fix makes it wait.
@@ -469,11 +480,13 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   commit, or is missing from the stored bag. Without
   the move that links a character with its clan's warehouse the laws break at the first deposit. Without the save before a value transaction
   ([#434](https://github.com/l2nx/nx-l2/issues/434)) a mail takes adena that is not its fee, and with an unknown outcome taken for a failure the
-  sender's bag still shows what the mail has.
-- **Where it runs:** the job `crash` (about 8 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
+  sender's bag still shows what the mail has. When the owner of a trader does not wait for its last save, or a restored trader is not registered as loaded
+  ([#437](https://github.com/l2nx/nx-l2/issues/437)), the owner gets back what was sold; and a sale that is not paid, or is paid a second later, breaks
+  the laws at the first commit.
+- **Where it runs:** the job `crash` (about 9 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
   High Five, and the protocol is not developed further.
-- **A green run says nothing about a way no bot takes.** Not covered: private stores, logout after a move, a mail to somebody just coming in or leaving; items with
+- **A green run says nothing about a way no bot takes.** Not covered: workshops, logout after a move, a mail to somebody just coming in or leaving; items with
   an augmentation, pets with saved effects; whatever uses up, creates or changes an item (shops, crafting, enchanting, fees, quests, drops of
   monsters, manor, bids), loss on death, GM commands, purges and the deletion of a character; a crash of PostgreSQL.
   Open steps: [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).

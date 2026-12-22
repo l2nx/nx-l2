@@ -4,7 +4,10 @@
  */
 package app.l2nx.load.app.integration.crash;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
@@ -17,7 +20,13 @@ final class LateCommits {
     static final Duration PATIENCE = Duration.ofSeconds(3);
 
     /** Must end after the retry has started (patience plus first pause) and before the patience of the retry ends. */
-    private static final Duration COMMIT = PATIENCE.plusSeconds(3);
+    static final Duration COMMIT = PATIENCE.plusSeconds(3);
+
+    /**
+     * The server has asked twice for the outcome, without an answer both times, and waits five seconds before it asks
+     * again: what happens in them, the server does while it does not know that the mail was sent.
+     */
+    private static final Duration MAIL_COMMIT = PATIENCE.multipliedBy(3).plusMillis(2_500);
 
     /** Leaves the server time to save what piled up; without it every retry would fail and wait longer and longer. */
     private static final Duration BETWEEN = Duration.ofSeconds(12);
@@ -37,25 +46,103 @@ final class LateCommits {
                     due regclass := TG_ARGV[0];
                 BEGIN
                     IF moment >= coalesce(pg_sequence_last_value(due), 1) THEN
-                        PERFORM setval(due, moment + %d);
-                        PERFORM pg_sleep(%d);
+                        PERFORM setval(due, moment + %1$d);
+                        PERFORM pg_sleep(%2$d);
                     END IF;
                     RETURN NULL;
                 END
                 $$;
+                CREATE TABLE crash_test.returning_trader (character_id uuid);
+                CREATE SEQUENCE crash_test.late_sales MINVALUE 0;
+                SELECT setval('crash_test.late_sales', 0);
+                CREATE FUNCTION crash_test.wait_at_sale() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF (SELECT last_value FROM crash_test.late_sales) = 0
+                            AND EXISTS (SELECT FROM crash_test.returning_trader WHERE character_id = OLD.owner_id) THEN
+                        PERFORM setval('crash_test.late_sales', 1);
+                        PERFORM pg_sleep(%2$d);
+                    END IF;
+                    RETURN NULL;
+                END
+                $$;
+                CREATE CONSTRAINT TRIGGER late_sale AFTER UPDATE ON game.items
+                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                    WHEN (OLD.location = 'INVENTORY' AND OLD.item_template_id <> %3$d)
+                    EXECUTE FUNCTION crash_test.wait_at_sale();
+                CREATE TABLE crash_test.late_sender (character_id uuid);
+                CREATE SEQUENCE crash_test.late_mails MINVALUE 0;
+                SELECT setval('crash_test.late_mails', 0);
+                CREATE FUNCTION crash_test.wait_at_mail() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF (SELECT last_value FROM crash_test.late_mails) = 0
+                            AND EXISTS (SELECT FROM crash_test.late_sender WHERE character_id = NEW.sender_id) THEN
+                        PERFORM setval('crash_test.late_mails', 1);
+                        PERFORM pg_sleep(%4$s);
+                    END IF;
+                    RETURN NULL;
+                END
+                $$;
+                CREATE CONSTRAINT TRIGGER late_mail AFTER INSERT ON game.mails
+                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                    EXECUTE FUNCTION crash_test.wait_at_mail();
                 CREATE CONSTRAINT TRIGGER late_commit AFTER INSERT ON game.items
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.location = 'VOID')
                     EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_drop');
                 CREATE CONSTRAINT TRIGGER late_commit AFTER INSERT ON game.value_transactions
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
                     EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_value_transaction')
-                """.formatted(BETWEEN.toSeconds(), COMMIT.toSeconds()));
+                """.formatted(
+                            BETWEEN.toSeconds(),
+                            COMMIT.toSeconds(),
+                            SeededItems.ADENA,
+                            BigDecimal.valueOf(MAIL_COMMIT.toMillis(), 3)));
         }
         stop(connection);
     }
 
     static void start(Connection connection) throws SQLException {
         nextAt(connection, 1);
+    }
+
+    /** Whether drops as well as value transactions were late since {@link #start}. */
+    static boolean wereBothLate(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT least(
+                        (SELECT last_value FROM crash_test.next_late_drop),
+                        (SELECT last_value FROM crash_test.next_late_value_transaction))
+                    """)) {
+            row.next();
+            return row.getLong(1) > 1;
+        }
+    }
+
+    /** The next commit that takes goods from this character is late, once; a payment it gets is none. */
+    static void delaySaleOf(Connection connection, String character) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+            INSERT INTO crash_test.returning_trader SELECT id FROM game.characters WHERE name = ?
+            """)) {
+            statement.setString(1, character);
+            statement.executeUpdate();
+        }
+    }
+
+    /** The next mail of this character is committed late, once. */
+    static void delayMailOf(Connection connection, String character) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+            INSERT INTO crash_test.late_sender SELECT id FROM game.characters WHERE name = ?
+            """)) {
+            statement.setString(1, character);
+            statement.executeUpdate();
+        }
+    }
+
+    static boolean isSaleLate(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("SELECT last_value FROM crash_test.late_sales")) {
+            row.next();
+            return row.getLong(1) == 1;
+        }
     }
 
     static void stop(Connection connection) throws SQLException {
