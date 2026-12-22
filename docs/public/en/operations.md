@@ -311,7 +311,7 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"configuredLevel":"DEBU
 ```
 
 Metrics are the standard Spring Boot ones (JVM, process, system, log events, `hikaricp.*`, `tomcat.*`, `executor.*`
-for the thread pools), tagged with `application`, plus `l2nx.network.*` (connections, bytes, drops, closes by reason, `l2nx.network.outbound.handoffs`: outbound drains handed to an event loop, per loop; `l2nx.network.outbound.flushes`: sends to a socket),
+for the thread pools), tagged with `application`, plus `l2nx.network.*` (connections, bytes, drops, closes by reason, `l2nx.network.outbound.handoffs`: outbound drains handed to an event loop, per loop; `l2nx.network.outbound.flushes`: sends to a socket; `l2nx.network.view.events` and `l2nx.network.view.deliveries`: what the game shows its clients by kind, how often it was written and to how many clients it went),
 `grpc.server.*` / `grpc.client.*` for the GS-link, `l2nx.players.online`, `l2nx.session.queue.depth` (items in a
 client's input queue after each packet it sends, one histogram across all clients for p99 and maximum) and, on the game server, the `l2nx.engine.*` loop metrics (pass time and phases, passes over
 budget, `l2nx.engine.pass.running` (seconds the running pass has taken so far, 0 between passes, so a blocked pass shows before it ends), inbox depth, timers, failures, calls from a thread that does not own the loop) and `l2nx.legacy.packet` (run time per client

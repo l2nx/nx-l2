@@ -85,6 +85,7 @@ public final class GameClientGroup implements ClientPort {
             }
             // Empty for a client on its way out: the next one is asked.
             if (!frames.isEmpty()) {
+                connection(member).metrics().viewEventSent(broadcast.event().getClass(), members.length);
                 for (int i = 0; i < frames.size(); i++) {
                     outbound.send(Frames.share(frames.get(i)), handoff);
                 }

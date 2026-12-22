@@ -30,6 +30,7 @@ import app.l2nx.network.test.RecordingExecutor;
 import app.l2nx.network.test.TestChannels;
 import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -40,6 +41,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -143,11 +145,37 @@ class GameClientAdapterTest {
         }
 
         @Test
+        void emit_shouldCountNothing_whenTheClientGetsNoFrame() {
+            doReturn(List.of()).when(shared).serialize(any(), any(), any());
+
+            viewer(shared).emit(new StubAdapter.Shown(1));
+
+            assertThat(TestChannels.registry(channels.getFirst())
+                            .find("l2nx.network.view.events")
+                            .counter())
+                    .isNull();
+        }
+
+        /** Of all viewers together: each has a registry of its own. */
+        private double count(String meter) {
+            return channels.stream()
+                    .map(viewer -> TestChannels.registry(viewer)
+                            .find(meter)
+                            .tag("type", StubAdapter.Shown.class.getName())
+                            .counter())
+                    .filter(Objects::nonNull)
+                    .mapToDouble(Counter::count)
+                    .sum();
+        }
+
+        @Test
         void emit_shouldReachEveryMember_whenThePortIsAGroup() {
             final ClientPort group = group(3);
 
             inPass(() -> Audience.emit(new StubAdapter.Shown(1), send -> send.accept(group)));
 
+            assertThat(count("l2nx.network.view.events")).as("written").isEqualTo(1);
+            assertThat(count("l2nx.network.view.deliveries")).as("sent to").isEqualTo(3);
             final List<String> actual = received();
             assertThat(actual).hasSize(3);
             assertThat(Set.copyOf(actual)).as("the same frame").hasSize(1);
