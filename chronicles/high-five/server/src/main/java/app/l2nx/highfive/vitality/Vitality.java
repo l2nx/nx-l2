@@ -45,7 +45,7 @@ public class Vitality implements PlayerLifecycle {
     }
 
     public static int levelOf(Player player) {
-        return player.getNevitSystem().isAdventBlessingActive()
+        return Nevit.isBlessed(player)
                 ? MAX_LEVEL
                 : level(VITALITY_RESERVE.get(player).getPoints());
     }
@@ -101,9 +101,8 @@ public class Vitality implements PlayerLifecycle {
         float change = points;
         if (change < 0) {
             // The blessing turns what is used up into a gain.
-            final int rate = player.getNevitSystem().isAdventBlessingActive()
-                    ? -1
-                    : (int) player.calcStat(Stat.VITALITY_CONSUME_RATE, 1, player, null);
+            final int rate =
+                    Nevit.isBlessed(player) ? -1 : (int) player.calcStat(Stat.VITALITY_CONSUME_RATE, 1, player, null);
             if (rate == 0) {
                 return;
             }

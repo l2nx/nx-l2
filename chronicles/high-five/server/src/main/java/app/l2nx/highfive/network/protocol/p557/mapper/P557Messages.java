@@ -31,6 +31,11 @@ final class P557Messages {
             case VITALITY_EXHAUSTED -> 2_317;
             case VITALITY_AT_MAXIMUM -> 2_314;
             case RECOMMENDATIONS_OBTAINED -> 3_207;
+            case NEVIT_BLESSING_STARTS_TO_SHOW -> 3_267;
+            case NEVIT_BLESSING_GROWS -> 3_268;
+            case NEVIT_BLESSING_IS_NEAR -> 3_269;
+            case NEVIT_BLESSED -> 3_266;
+            case NEVIT_BLESSING_ENDED -> 3_275;
         };
     }
 }

@@ -52,6 +52,24 @@ public final class P267Messages {
         table.put(MessageKey.VITALITY_EXHAUSTED, SystemMessageId.YOUR_VITALITY_IS_FULLY_EXHAUSTED);
         table.put(MessageKey.VITALITY_AT_MAXIMUM, SystemMessageId.YOUR_VITALITY_IS_AT_MAXIMUM);
         table.put(MessageKey.RECOMMENDATIONS_OBTAINED, SystemMessageId.YOU_OBTAINED_S1_RECOMMENDATION_S);
+        table.put(
+                MessageKey.NEVIT_BLESSING_STARTS_TO_SHOW,
+                SystemMessageId.YOU_ARE_STARTING_TO_FEEL_THE_EFFECTS_OF_NEVIT_S_ADVENT_BLESSING);
+        table.put(
+                MessageKey.NEVIT_BLESSING_GROWS,
+                SystemMessageId
+                        .YOU_ARE_FURTHER_INFUSED_WITH_THE_BLESSINGS_OF_NEVIT_CONTINUE_TO_BATTLE_EVIL_WHEREVER_IT_MAY_LURK);
+        table.put(
+                MessageKey.NEVIT_BLESSING_IS_NEAR,
+                SystemMessageId.NEVIT_S_ADVENT_BLESSING_SHINES_STRONGLY_FROM_ABOVE_YOU_CAN_ALMOST_SEE_HIS_DIVINE_AURA);
+        table.put(
+                MessageKey.NEVIT_BLESSED,
+                SystemMessageId
+                        .THE_ANGEL_NEVIT_HAS_BLESSED_YOU_FROM_ABOVE_YOU_ARE_IMBUED_WITH_FULL_VITALITY_AS_WELL_AS_A_VITALITY_REPLENISHING_EFFECT_AND_SHOULD_YOU_DIE_YOU_WILL_NOT_LOSE_EXP);
+        table.put(
+                MessageKey.NEVIT_BLESSING_ENDED,
+                SystemMessageId
+                        .NEVIT_S_ADVENT_BLESSING_HAS_ENDED_CONTINUE_YOUR_JOURNEY_AND_YOU_WILL_SURELY_MEET_HIS_FAVOR_AGAIN_SOMETIME_SOON);
         for (MessageKey key : MessageKey.values()) {
             if (table.get(key) == null) {
                 throw new IllegalStateException("No High Five message for " + key);
