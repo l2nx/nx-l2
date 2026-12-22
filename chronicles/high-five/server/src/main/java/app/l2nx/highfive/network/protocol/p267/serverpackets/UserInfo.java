@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
+import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.network.codec.PacketWriter;
 
 public class UserInfo extends ServerPacket {
@@ -238,7 +239,7 @@ public class UserInfo extends ServerPacket {
         // T2 Starts
         buffer.writeInt(player.getFame());
         buffer.writeInt(player.isMinimapAllowed()); // Minimap on Hellbound
-        buffer.writeInt(player.getVitalityPoints());
+        buffer.writeInt(Vitality.pointsOf(player));
         buffer.writeInt(player.getAbnormalVisualEffectSpecial());
         // buffer.writeInt((_isDisguised ? 1: 0)); // CT2.3
         // buffer.writeInt(territoryId); // CT2.3

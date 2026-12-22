@@ -78,6 +78,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vitality.Vitality;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
@@ -655,8 +656,7 @@ public class Attackable extends Npc {
 
                     attacker.addExpAndSp(addExp, addSp, death.useVitalityRate());
                     if ((addExp > 0) && death.useVitalityRate()) {
-                        attacker.updateVitalityPoints(
-                                getVitalityPoints(attacker.getLevel(), damage, death.maxHp()), true, false);
+                        Vitality.applyKill(attacker, getVitalityPoints(attacker.getLevel(), damage, death.maxHp()));
                         PcCafePointsManager.getInstance().givePcCafePoint(attacker, exp);
                     }
                 }

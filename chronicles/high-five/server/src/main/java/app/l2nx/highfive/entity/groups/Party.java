@@ -60,6 +60,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.vitality.Vitality;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -699,7 +700,7 @@ public class Party extends AbstractPlayerGroup {
                 final double addsp = member.calcStat(Stat.EXPSP_RATE, spReward * preCalculation, null, null);
                 addexp = calculateExpSpPartyCutoff(member.controller(), topLvl, addexp, addsp, useVitalityRate);
                 if (addexp > 0) {
-                    member.updateVitalityPoints(vitalityPoints, true, false);
+                    Vitality.applyKill(member, vitalityPoints);
                     PcCafePointsManager.getInstance().givePcCafePoint(member, addexp);
                 }
             } else {

@@ -50,6 +50,7 @@ public final class SliceLayoutRules {
             "minigame",
             "party",
             "partymatchingroom",
+            "vitality",
             "chat",
             "manor",
             "shortcut",

@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
+import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.network.codec.PacketWriter;
 
 public class GMViewCharacterInfo extends ServerPacket {
@@ -155,6 +156,6 @@ public class GMViewCharacterInfo extends ServerPacket {
         }
 
         buffer.writeInt(player.getFame());
-        buffer.writeInt(player.getVitalityPoints());
+        buffer.writeInt(Vitality.pointsOf(player));
     }
 }

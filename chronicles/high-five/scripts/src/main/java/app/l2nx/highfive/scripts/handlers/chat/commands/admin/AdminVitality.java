@@ -21,8 +21,8 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.vitality.Vitality;
 import java.util.StringTokenizer;
 
 /**
@@ -63,7 +63,7 @@ public class AdminVitality implements IAdminCommandHandler {
                     activeChar.sendSysMessage("Incorrect vitality");
                 }
 
-                target.setVitalityPoints(vitality, true);
+                Vitality.set(target, vitality);
                 target.sendMessage("Admin set your Vitality points to " + vitality);
             } else if (cmd.equals("admin_set_vitality_level")) {
                 try {
@@ -74,25 +74,25 @@ public class AdminVitality implements IAdminCommandHandler {
 
                 if ((level >= 0) && (level <= 4)) {
                     if (level == 0) {
-                        vitality = PlayerStat.MIN_VITALITY_POINTS;
+                        vitality = Vitality.MIN_POINTS;
                     } else {
-                        vitality = PlayerStat.VITALITY_LEVELS[level - 1];
+                        vitality = Vitality.limitOf(level - 1);
                     }
 
-                    target.setVitalityPoints(vitality, true);
+                    Vitality.set(target, vitality);
                     target.sendMessage("Admin set your Vitality level to " + level);
                 } else {
                     activeChar.sendSysMessage("Incorrect vitality level (0-4)");
                 }
             } else if (cmd.equals("admin_full_vitality")) {
-                target.setVitalityPoints(PlayerStat.MAX_VITALITY_POINTS, true);
+                Vitality.set(target, Vitality.MAX_POINTS);
                 target.sendMessage("Admin completly recharged your Vitality");
             } else if (cmd.equals("admin_empty_vitality")) {
-                target.setVitalityPoints(PlayerStat.MIN_VITALITY_POINTS, true);
+                Vitality.set(target, Vitality.MIN_POINTS);
                 target.sendMessage("Admin completly emptied your Vitality");
             } else if (cmd.equals("admin_get_vitality")) {
-                level = target.getVitalityLevel();
-                vitality = target.getVitalityPoints();
+                level = Vitality.levelOf(target);
+                vitality = Vitality.pointsOf(target);
                 activeChar.sendSysMessage("Player vitality level: " + level);
                 activeChar.sendSysMessage("Player vitality points: " + vitality);
             }

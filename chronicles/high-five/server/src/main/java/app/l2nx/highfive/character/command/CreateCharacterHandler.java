@@ -52,7 +52,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.InitialEquipment;
@@ -213,8 +212,6 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
     }
 
     private static void refuse(GameClient client, Player newChar, CreateFailure failure) {
-        // Its constructor starts a timer, which would hold the refused player until the restart.
-        newChar.stopAllTasks();
         IdManager.getInstance().releaseId(newChar.getObjectId());
         client.port().emit(new CharacterCreateFailed(failure));
     }
@@ -254,11 +251,6 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
 
         newChar.setTitle(
                 StartingTitleConfig.ENABLE_CUSTOM_STARTING_TITLE ? StartingTitleConfig.CUSTOM_STARTING_TITLE : null);
-
-        if (PlayerConfig.ENABLE_VITALITY) {
-            newChar.setVitalityPoints(
-                    Math.min(PlayerConfig.STARTING_VITALITY_POINTS, PlayerStat.MAX_VITALITY_POINTS), true);
-        }
 
         if (PlayerConfig.STARTING_LEVEL > 1) {
             newChar.getStat().addLevel((byte) (PlayerConfig.STARTING_LEVEL - 1));

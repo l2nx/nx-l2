@@ -47,6 +47,10 @@ public final class P267Messages {
         table.put(MessageKey.CLAN_HALL_AUCTION_ENDED, SystemMessageId.S1_S_AUCTION_HAS_ENDED);
         table.put(MessageKey.ITEMS_EARNED, SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
         table.put(MessageKey.HENNA_ERASED, SystemMessageId.THE_SYMBOL_HAS_BEEN_DELETED);
+        table.put(MessageKey.VITALITY_DECREASED, SystemMessageId.YOUR_VITALITY_HAS_DECREASED);
+        table.put(MessageKey.VITALITY_INCREASED, SystemMessageId.YOUR_VITALITY_HAS_INCREASED);
+        table.put(MessageKey.VITALITY_EXHAUSTED, SystemMessageId.YOUR_VITALITY_IS_FULLY_EXHAUSTED);
+        table.put(MessageKey.VITALITY_AT_MAXIMUM, SystemMessageId.YOUR_VITALITY_IS_AT_MAXIMUM);
         for (MessageKey key : MessageKey.values()) {
             if (table.get(key) == null) {
                 throw new IllegalStateException("No High Five message for " + key);

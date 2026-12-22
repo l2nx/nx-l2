@@ -126,6 +126,7 @@ import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vitality.Vitality;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -330,6 +331,21 @@ class PlayerLoadTest {
             });
 
             assertThat(actual).doesNotContain("addName");
+        }
+
+        @Test
+        void create_shouldGiveACharacterWhoseRowCanBeInserted_onceItsSlicesAreLoaded() {
+            final int actual = inWorld(() -> {
+                final Player created = Player.create(
+                        PlayerTemplateData.getInstance().getTemplate(0),
+                        accountId,
+                        "Newbie",
+                        new PlayerAppearance((byte) 0, (byte) 0, (byte) 0, false));
+                new Vitality().loaded(created, SavedRows.NONE);
+                return created.insertRow().vitalityPoints();
+            });
+
+            assertThat(actual).isEqualTo(Vitality.MIN_POINTS);
         }
     }
 

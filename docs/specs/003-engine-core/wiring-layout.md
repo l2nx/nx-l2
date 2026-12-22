@@ -121,6 +121,7 @@ app.l2nx.highfive
               games themselves are still in `managers` and `mechanics`
   party       the loot sharing a player offers with an invitation; the party itself is still in `entity/groups`
   partymatchingroom  which party matching room a player is in; the rooms are still in `entity/groups/matching`
+  vitality    the vitality points of a player, their use by kills and their recovery
   chat        chat commands, rules and delivery, the `ChatMessage` view event
   shortcut    the key mappings of a character, one per client format; shortcuts and macros are still in `entity/actor`
   manor       the list of castles with a manor; the rest is still in `managers`

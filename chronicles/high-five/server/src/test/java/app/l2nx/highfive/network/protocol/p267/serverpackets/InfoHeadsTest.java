@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.NpcInfo;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerOpcode;
@@ -220,6 +221,7 @@ class InfoHeadsTest {
         when(player.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
         when(player.getCubicIds()).thenReturn(new int[0]);
         when(player.getMovementSpeedMultiplier()).thenReturn(1.0);
+        WorldLoopExtension.runInPass(() -> Vitality.startWith(player, Vitality.MIN_POINTS));
         return player;
     }
 
