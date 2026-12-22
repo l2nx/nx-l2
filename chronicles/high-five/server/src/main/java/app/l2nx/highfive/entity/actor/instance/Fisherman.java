@@ -42,6 +42,8 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 
@@ -69,6 +71,7 @@ public class Fisherman extends Merchant {
     public void onBypassFeedback(Player player, String command) {
         WorldPartition.assertOwner();
         if (command.equalsIgnoreCase("FishSkillList")) {
+            NpcServices.open(player, NpcService.SKILL_LEARNING, this);
             showFishSkillList(player);
         } else if (command.startsWith("FishingChampionship")) {
             if (GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {

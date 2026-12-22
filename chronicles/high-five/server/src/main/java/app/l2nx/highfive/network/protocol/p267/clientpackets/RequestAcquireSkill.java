@@ -38,7 +38,6 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -58,6 +57,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.UUID;
@@ -113,8 +114,11 @@ public class RequestAcquireSkill extends ClientPacket {
             return;
         }
 
-        final Npc trainer = Talks.npcOf(player);
-        if ((trainer == null) || !trainer.isNpc() || (!trainer.canInteract(player) && !player.isGM())) {
+        final Npc trainer = NpcServices.npcOf(player, NpcService.SKILL_LEARNING);
+        // A game master may be far from the trainer, but the fee and the next list need one.
+        if (!getClient().getFloodProtectors().canPerformPlayerAction()
+                || !NpcServices.admits(player, NpcService.SKILL_LEARNING)
+                || (trainer == null)) {
             return;
         }
 

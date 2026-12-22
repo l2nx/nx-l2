@@ -32,6 +32,8 @@ import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.Collection;
 
 /**
@@ -99,6 +101,7 @@ public class HealerTrainer extends Script {
                 }
 
                 if (count > 0) {
+                    NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
                     player.sendPacket(asl);
                 } else {
                     player.sendPacket(SystemMessageId.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);

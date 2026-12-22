@@ -42,6 +42,8 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestAcquireSkill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.scripts.custom.Validators.SubClassSkills;
 import java.util.List;
 import java.util.UUID;
@@ -76,10 +78,12 @@ public class AvantGarde extends Script {
     public void onAcquireSkill(Npc npc, Player player, Skill skill, AcquireSkillType type) {
         switch (type) {
             case TRANSFORM: {
+                NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
                 showTransformSkillList(player);
                 break;
             }
             case SUBCLASS: {
+                NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
                 showSubClassSkillList(player);
                 break;
             }
@@ -104,6 +108,7 @@ public class AvantGarde extends Script {
             }
             case "LearnTransformationSkill": {
                 if (RequestAcquireSkill.canTransform(player)) {
+                    NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
                     showTransformSkillList(player);
                 } else {
                     htmltext = "32323-03.html";
@@ -135,6 +140,7 @@ public class AvantGarde extends Script {
                     }
 
                     if (hasItems) {
+                        NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
                         showSubClassSkillList(player);
                     } else {
                         htmltext = "32323-08.html";

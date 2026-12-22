@@ -141,7 +141,8 @@ is not asked where the player stands, so the server remembers it.
 - **Each packet of a service asks `NpcServices.admits`** before it touches anything. The service has to be open, its NPC has to be in the world and
   able to serve the player (in reach, the same instance, the player alive, no store), and the player may not be in a trade. Which NPC the player clicked last does
   not count: that can be a monster.
-- **What the packet names has to be what this NPC offers:** a bid goes to the auction of the auctioneer who opened the window, not to the one the packet names.
+- **What the packet names has to be what this NPC offers:** a bid goes to the auction of the auctioneer who opened the window, a clan registers for the siege of the castle or
+  hall whose messenger or chamberlain it talks to, whatever the packet names.
 - **A service stays open after it is used,** since a player uses it many times. A teleport and leaving the world end it.
 - **A game master needs no NPC.** That exception exists in this one place.
 - A refusal is one line in the log with the service, and the player is told to talk to the NPC again. The packets are under the flood limit of transactions, asked first.

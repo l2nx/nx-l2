@@ -24,6 +24,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestAcquireSkill;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 
 /**
  * Support Unit Captain AI.
@@ -209,6 +211,7 @@ public class SupportUnitCaptain extends Script {
             }
             case "squadSkill": {
                 if (player.isClanLeader() || player.hasAccess(ClanAccess.MEMBER_FAME)) {
+                    NpcServices.open(player, NpcService.SKILL_LEARNING, npc);
                     RequestAcquireSkill.showSubUnitSkillList(player);
                 } else {
                     htmltext = "unitcaptain-03.html";

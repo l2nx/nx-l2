@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -32,8 +31,11 @@ import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -74,11 +76,16 @@ class RequestAcquireSkillTest {
     @BeforeEach
     void leaderFacesTheTrainer() {
         when(client.getPlayer()).thenReturn(leader);
-        when(trainer.isNpc()).thenReturn(true);
         when(trainer.canInteract(leader)).thenReturn(true);
-        final MockedStatic<Talks> talks = mockStatic(Talks.class);
-        talks.when(() -> Talks.npcOf(leader)).thenReturn(trainer);
-        bridges.add(talks);
+        final MockedStatic<NpcServices> services = mockStatic(NpcServices.class);
+        services.when(() -> NpcServices.npcOf(leader, NpcService.SKILL_LEARNING))
+                .thenReturn(trainer);
+        services.when(() -> NpcServices.admits(leader, NpcService.SKILL_LEARNING))
+                .thenReturn(true);
+        bridges.add(services);
+        final FloodProtectors floodProtectors = mock(FloodProtectors.class);
+        when(floodProtectors.canPerformPlayerAction()).thenReturn(true);
+        when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(leader.isClanLeader()).thenReturn(true);
         when(leader.getClan()).thenReturn(clan);
         when(clan.getReputationScore()).thenReturn(1_000);
