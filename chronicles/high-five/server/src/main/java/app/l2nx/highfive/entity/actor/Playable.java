@@ -24,7 +24,6 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.character.view.StatusIconsShown;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.PlayableStat;
 import app.l2nx.highfive.entity.actor.status.PlayableStatus;
@@ -285,8 +284,6 @@ public abstract class Playable extends Creature {
         return Items.charge(
                 ItemProcessType.NONE, controller(), skill.getItemConsumeId(), skill.getItemConsumeCount(), null);
     }
-
-    public abstract void doPickupItem(WorldObject object);
 
     public abstract byte getPvpFlag();
 

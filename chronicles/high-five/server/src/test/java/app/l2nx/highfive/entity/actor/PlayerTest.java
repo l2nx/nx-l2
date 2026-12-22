@@ -7,7 +7,6 @@ package app.l2nx.highfive.entity.actor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
@@ -23,7 +22,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -34,7 +32,6 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -334,26 +331,6 @@ class PlayerTest {
             when(item.getTemplate()).thenReturn(template);
             when(item.getEtcItem()).thenReturn(template);
             return item;
-        }
-    }
-
-    @Nested
-    class AddAdena {
-        @Test
-        void addAdena_shouldAddNothing_whenAPendingStackHoldsTheLimit() {
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            install("inventory", inventory);
-            final long maxAdena = PlayerConfig.MAX_ADENA;
-            PlayerConfig.MAX_ADENA = 1_000;
-            when(inventory.getAdenaIncludingPending()).thenReturn(1_000L);
-
-            try {
-                WorldLoopExtension.runInPass(() -> player.addAdena(ItemProcessType.SELL, 50, null, false));
-            } finally {
-                PlayerConfig.MAX_ADENA = maxAdena;
-            }
-
-            verify(inventory, never()).addAdena(any(), anyLong(), any(), any());
         }
     }
 

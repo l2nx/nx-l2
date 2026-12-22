@@ -15,7 +15,6 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.IdManager;
@@ -165,9 +164,6 @@ class SummonTest {
         public int getLevel() {
             return 1;
         }
-
-        @Override
-        public void doPickupItem(WorldObject object) {}
 
         @Override
         public void storeMe() {}

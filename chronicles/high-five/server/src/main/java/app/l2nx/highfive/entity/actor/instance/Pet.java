@@ -29,7 +29,6 @@ package app.l2nx.highfive.entity.actor.instance;
 import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -43,19 +42,16 @@ import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.PetStat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -63,8 +59,6 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.CursedWeaponsManager;
-import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -73,11 +67,9 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -138,6 +130,18 @@ public class Pet extends Summon {
     public int getCurrentFed() {
         WorldPartition.assertOwner();
         return currentFed;
+    }
+
+    public void putIntoItsBag(Item item) {
+        WorldPartition.assertOwner();
+        final Item held = ItemTransfers.put(ItemProcessType.PICKUP, inventory, item, getOwner(), this);
+        final PetInventoryUpdate update = new PetInventoryUpdate();
+        if (held == item) {
+            update.addNewItem(held);
+        } else {
+            update.addModifiedItem(held);
+        }
+        sendPacket(update);
     }
 
     @Override
@@ -373,155 +377,6 @@ public class Pet extends Summon {
                         ? Items.lost(skill.getItemConsumeId(), skill.getItemConsumeCount())
                         : MessageShown.of(MessageKey.INCORRECT_ITEM_COUNT));
         return used;
-    }
-
-    /** As a pickup by the master, see {@link Player#doPickupItem}. */
-    @Override
-    public void doPickupItem(WorldObject object) {
-        WorldPartition.assertOwner();
-        if (WorldPartition.writeBehind().isLastSaves()) {
-            return;
-        }
-
-        if ((object instanceof Item item) && ItemHolding.hasHolderOrRow(item)) {
-            WorldPartition.writeBehind().move(() -> {
-                ItemHolding.link(item.getHolder(), null);
-                pickUp(item);
-            });
-        } else {
-            pickUp(object);
-        }
-    }
-
-    private void pickUp(WorldObject object) {
-        if (isDead()) {
-            return;
-        }
-
-        getAI().setIntentionIdle();
-        Replication.emit(this, MovementStopped.of(this));
-        if (!object.isItem()) {
-            log.warn("{} trying to pickup wrong target.{}", this, object);
-            tell(ActionCancelled.INSTANCE);
-            return;
-        }
-
-        final Item target = (Item) object;
-
-        if (CursedWeaponsManager.getInstance().isCursed(target.getId())) {
-            final MessageShownBuilder smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-            smsg.item(target.getId());
-            tell(smsg.build());
-            return;
-        }
-
-        if (FortSiegeManager.getInstance().isCombat(target.getId())) {
-            return;
-        }
-
-        final boolean follow = getFollowStatus();
-        MessageShownBuilder smsg = null;
-        if (!target.isSpawned()) {
-            tell(ActionCancelled.INSTANCE);
-            return;
-        }
-
-        if (!target.getDropProtection().tryPickUp(this)) {
-            tell(ActionCancelled.INSTANCE);
-            smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-            smsg.item(target.getId());
-            tell(smsg.build());
-            return;
-        }
-
-        if (((isInParty() && (getParty().getDistributionType() == PartyDistributionType.FINDERS_KEEPERS))
-                        || !isInParty())
-                && !inventory.validateCapacity(target)) {
-            tell(ActionCancelled.INSTANCE);
-            tell(MessageKey.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
-            return;
-        }
-
-        if ((target.getOwnerId() != 0)
-                && (target.getOwnerId() != getOwner().getObjectId())
-                && !getOwner().isInLooterParty(target.getOwnerId())) {
-            if (target.getId() == Inventory.ADENA_ID) {
-                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA);
-                smsg.number(target.getCount());
-            } else if (target.getCount() > 1) {
-                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S);
-                smsg.item(target.getId());
-                smsg.number(target.getCount());
-            } else {
-                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-                smsg.item(target.getId());
-            }
-
-            tell(ActionCancelled.INSTANCE);
-            tell(smsg.build());
-            return;
-        }
-
-        if ((target.getItemLootShedule() != null)
-                && ((target.getOwnerId() == getOwner().getObjectId())
-                        || getOwner().isInLooterParty(target.getOwnerId()))) {
-            target.resetOwnerTimer();
-        }
-
-        target.pickupMe(this);
-
-        if (target.getTemplate().hasExImmediateEffect()) {
-            final IItemHandler handler = ItemHandler.getInstance().getHandler(target.getEtcItem());
-            if (handler == null) {
-                log.warn("No item handler registered for item ID: {}.", target.getId());
-            } else {
-                handler.onItemUse(this, target, false);
-            }
-
-            ItemManager.destroyItem(ItemProcessType.NONE, target, getOwner(), null);
-            broadcastStatusUpdate();
-        } else {
-            if (target.getId() == Inventory.ADENA_ID) {
-                smsg = MessageShown.builder(MessageKey.YOUR_PET_PICKED_UP_S1_ADENA);
-                smsg.number(target.getCount());
-                tell(smsg.build());
-            } else if (target.isEnchanted()) {
-                smsg = MessageShown.builder(MessageKey.YOUR_PET_PICKED_UP_S1_S2);
-                smsg.number(target.getEnchantLevel());
-                smsg.item(target.getId());
-                tell(smsg.build());
-            } else if (target.getCount() > 1) {
-                smsg = MessageShown.builder(MessageKey.YOUR_PET_PICKED_UP_S2_S1_S);
-                smsg.number(target.getCount());
-                smsg.item(target.getId());
-                tell(smsg.build());
-            } else {
-                smsg = MessageShown.builder(MessageKey.YOUR_PET_PICKED_UP_S1);
-                smsg.item(target.getId());
-                tell(smsg.build());
-            }
-
-            if (getOwner().isInParty()
-                    && (getOwner().getParty().getDistributionType() != PartyDistributionType.FINDERS_KEEPERS)) {
-                getOwner().getParty().distributeItem(getOwner(), target);
-            } else {
-                final Item item = inventory.addItem(ItemProcessType.PICKUP, target, getOwner(), this);
-
-                final PetInventoryUpdate update = new PetInventoryUpdate();
-                if (item == target) {
-                    update.addNewItem(item);
-                } else {
-                    update.addModifiedItem(item);
-                }
-                sendPacket(update);
-            }
-        }
-
-        getAI().setIntentionIdle();
-
-        if (follow) {
-            followOwner();
-        }
     }
 
     @Override

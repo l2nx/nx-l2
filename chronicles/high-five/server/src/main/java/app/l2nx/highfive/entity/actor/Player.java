@@ -150,10 +150,8 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -164,9 +162,7 @@ import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.type.ActionType;
-import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
-import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
@@ -178,7 +174,6 @@ import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
-import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
@@ -203,7 +198,6 @@ import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
@@ -236,7 +230,6 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
@@ -263,7 +256,6 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.SitAnimation;
-import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
@@ -2317,88 +2309,6 @@ public class Player extends Playable {
         return inventory.getAdena();
     }
 
-    public void addAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        final long currentAdena = inventory.getAdenaIncludingPending();
-        final long limitRemaining = PlayerConfig.MAX_ADENA - currentAdena;
-        final long amountToAdd = count;
-
-        if (count > limitRemaining) {
-            count = limitRemaining;
-        }
-
-        if (sendMessage) {
-            if ((count == 0) && (amountToAdd > 0)) {
-                final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_EARN_S1_ADENA);
-                sm.number(amountToAdd);
-                tell(sm.build());
-            } else {
-                final MessageShownBuilder sm = MessageShown.builder(MessageKey.ADENA_EARNED);
-                sm.number(count);
-                tell(sm.build());
-            }
-        }
-
-        if (count > 0) {
-            inventory.addAdena(process, count, this, reference);
-
-            if (count == inventory.getAdenaIncludingPending()) {
-                inventory.show(false);
-            }
-        }
-
-        if ((inventory.getAdenaIncludingPending() == PlayerConfig.MAX_ADENA) && sendMessage) {
-            tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
-        }
-    }
-
-    public void addItem(ItemProcessType process, Item item, WorldObject reference, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        if (item.getCount() > 0) {
-            if (sendMessage) {
-                final MessageShownBuilder sm;
-                if (item.getCount() > 1) {
-                    sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S2_S1);
-                    sm.item(item.getId());
-                    sm.number(item.getCount());
-                } else if (item.isEnchanted()) {
-                    sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_A_S1_S2);
-                    sm.number(item.getEnchantLevel());
-                    sm.item(item.getId());
-                } else {
-                    sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S1);
-                    sm.item(item.getId());
-                }
-
-                tell(sm.build());
-            }
-
-            final Item newitem = inventory.addItem(process, item, this, reference);
-
-            if (!isGM()
-                    && !inventory.validateCapacity(0, item.isQuestItem())
-                    && newitem.isDropable()
-                    && (!newitem.isStackable() || (newitem == item))) {
-                dropItem(ItemProcessType.DROP, newitem, null, true, true);
-            } else if (CursedWeaponsManager.getInstance().isCursed(newitem.getId())) {
-                CursedWeaponsManager.getInstance().activate(this, newitem);
-            } else if (FortSiegeManager.getInstance().isCombat(item.getId())) {
-                if (FortSiegeManager.getInstance().activateCombatFlag(this, item)) {
-                    final Fort fort = FortManager.getInstance().getFort(this);
-                    fort.getSiege()
-                            .announceToPlayer(MessageShown.builder(MessageKey.C1_HAS_ACQUIRED_THE_FLAG)
-                                    .text(getName())
-                                    .build());
-                }
-            } else if ((item.getId() >= 13560) && (item.getId() <= 13568)) {
-                final TerritoryWard ward = TerritoryWarManager.getInstance().getTerritoryWard(item.getId() - 13479);
-                if (ward != null) {
-                    ward.activate(this, item);
-                }
-            }
-        }
-    }
-
     public boolean dropItem(
             ItemProcessType process, Item item, WorldObject reference, boolean sendMessage, boolean protectItem) {
         WorldPartition.assertOwner();
@@ -2733,163 +2643,6 @@ public class Player extends Playable {
             }
         } else {
             target.onAction(this);
-        }
-    }
-
-    /**
-     * The pickup is one move: what the picker or the party gains commits with the dropper, who still holds the item
-     * while it lies on the ground. A fresh drop needs none, see {@link ItemHolding#hasHolderOrRow}, but a cursed weapon:
-     * the karma and PK count it takes from its holder are kept in the weapon's row only.
-     */
-    @Override
-    public void doPickupItem(WorldObject object) {
-        WorldPartition.assertOwner();
-        // Timers of a stopping server still play for those who left theirs to auto-play.
-        if (WorldPartition.writeBehind().isLastSaves()) {
-            return;
-        }
-
-        if ((object instanceof Item item)
-                && (ItemHolding.hasHolderOrRow(item)
-                        || CursedWeaponsManager.getInstance().isCursed(item.getId()))) {
-            WorldPartition.writeBehind().move(() -> {
-                ItemHolding.link(item.getHolder(), null);
-                pickUp(item);
-            });
-        } else {
-            pickUp(object);
-        }
-    }
-
-    private void pickUp(WorldObject object) {
-        if (isAlikeDead() || fakeDeath) {
-            return;
-        }
-
-        if (Exchanges.isOpen(this)) {
-            tell(MessageKey.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
-            tell(ActionCancelled.INSTANCE);
-            return;
-        }
-
-        getAI().setIntentionIdle();
-
-        if (!object.isItem()) {
-            log.warn("{} trying to pickup wrong target.{}", this, getTarget());
-            return;
-        }
-
-        final Item target = (Item) object;
-        getPort().emit(MovementStopped.of(this));
-        MessageShownBuilder smsg = null;
-        if (!target.isSpawned()) {
-            tell(ActionCancelled.INSTANCE);
-            return;
-        }
-
-        if (!target.getDropProtection().tryPickUp(this)) {
-            tell(ActionCancelled.INSTANCE);
-            smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-            smsg.item(target.getId());
-            tell(smsg.build());
-            return;
-        }
-
-        if (((isInParty() && (party.getDistributionType() == PartyDistributionType.FINDERS_KEEPERS)) || !isInParty())
-                && !inventory.validateCapacity(target)) {
-            tell(ActionCancelled.INSTANCE);
-            tell(MessageKey.YOUR_INVENTORY_IS_FULL);
-            return;
-        }
-
-        if (isInvisible() && !isGM()) {
-            return;
-        }
-
-        if ((target.getOwnerId() != 0)
-                && (target.getOwnerId() != getObjectId())
-                && !isInLooterParty(target.getOwnerId())) {
-            if (target.getId() == Inventory.ADENA_ID) {
-                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA);
-                smsg.number(target.getCount());
-            } else if (target.getCount() > 1) {
-                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S);
-                smsg.item(target.getId());
-                smsg.number(target.getCount());
-            } else {
-                smsg = MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1);
-                smsg.item(target.getId());
-            }
-
-            tell(ActionCancelled.INSTANCE);
-            tell(smsg.build());
-            return;
-        }
-
-        // You can pickup only 1 combat flag.
-        if (FortSiegeManager.getInstance().isCombat(target.getId())
-                && !FortSiegeManager.getInstance().checkIfCanPickup(this)) {
-            return;
-        }
-
-        if ((target.getItemLootShedule() != null)
-                && ((target.getOwnerId() == getObjectId()) || isInLooterParty(target.getOwnerId()))) {
-            target.resetOwnerTimer();
-        }
-
-        target.pickupMe(this);
-
-        if (target.getTemplate().hasExImmediateEffect()) {
-            final IItemHandler handler = ItemHandler.getInstance().getHandler(target.getEtcItem());
-            if (handler != null) {
-                handler.onItemUse(this, target, false);
-            } else {
-                log.warn("No item handler registered for item ID: {}.", target.getId());
-            }
-
-            ItemManager.destroyItem(ItemProcessType.NONE, target, this, null);
-        }
-        // Cursed Weapons are not distributed.
-        else if (CursedWeaponsManager.getInstance().isCursed(target.getId())) {
-            addItem(ItemProcessType.PICKUP, target, null, true);
-        } else if (FortSiegeManager.getInstance().isCombat(target.getId())) {
-            addItem(ItemProcessType.PICKUP, target, null, true);
-        } else {
-            if ((target.getItemType() instanceof ArmorType) || (target.getItemType() instanceof WeaponType)) {
-                if (target.isEnchanted()) {
-                    smsg = MessageShown.builder(MessageKey.ATTENTION_C1_HAS_PICKED_UP_S2_S3);
-                    smsg.player(getAppearance().getVisibleName());
-                    smsg.number(target.getEnchantLevel());
-                } else {
-                    smsg = MessageShown.builder(MessageKey.ATTENTION_C1_HAS_PICKED_UP_S2);
-                    smsg.player(getAppearance().getVisibleName());
-                }
-
-                smsg.item(target.getId());
-                Replication.emit(this, smsg.build());
-            }
-
-            if (isInParty()) {
-                party.distributeItem(this, target);
-            } else if ((target.getId() == Inventory.ADENA_ID) && (inventory.getAdenaInstance() != null)) {
-                addAdena(ItemProcessType.PICKUP, target.getCount(), null, true);
-                ItemManager.destroyItem(ItemProcessType.PICKUP, target, this, null);
-            } else {
-                addItem(ItemProcessType.PICKUP, target, null, true);
-
-                final Item weapon = inventory.getPaperdollItem(Inventory.PAPERDOLL_RHAND);
-                if (weapon != null) {
-                    final EtcItem etcItem = target.getEtcItem();
-                    if (etcItem != null) {
-                        final EtcItemType itemType = etcItem.getItemType();
-                        if ((weapon.getItemType() == WeaponType.BOW) && (itemType == EtcItemType.ARROW)) {
-                            checkAndEquipArrows();
-                        } else if ((weapon.getItemType() == WeaponType.CROSSBOW) && (itemType == EtcItemType.BOLT)) {
-                            checkAndEquipBolts();
-                        }
-                    }
-                }
-            }
         }
     }
 

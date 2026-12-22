@@ -7,10 +7,10 @@ package app.l2nx.highfive.loot;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -25,13 +25,11 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
-import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -40,13 +38,10 @@ import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.util.LocationUtil;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 
 /** Two players with small bags: what reaches them from the ground or from a monster, and what they are told. */
 final class LootScene implements AutoCloseable {
@@ -61,7 +56,6 @@ final class LootScene implements AutoCloseable {
     final EtcItem stone = held.template(20_000_064);
     final EtcItem adena = held.adena();
     final CursedWeaponsManager cursedWeapons = mock(CursedWeaponsManager.class);
-    final FortSiegeManager forts = mock(FortSiegeManager.class);
     final Player player = held.player(SLOTS, SLOTS, 1000);
     final Player member = held.player(SLOTS, SLOTS, 1000);
     final List<String> told = new ArrayList<>();
@@ -71,7 +65,7 @@ final class LootScene implements AutoCloseable {
     private final Set<Integer> autoLootItems = PlayerConfig.AUTO_LOOT_ITEM_IDS;
     private final boolean multipleItemDrop = GeneralConfig.MULTIPLE_ITEM_DROP;
     private final Set<Integer> protectedItems = GeneralConfig.LIST_PROTECTED_ITEMS;
-    private final Map<Class<?>, MockedStatic<?>> bridges = new HashMap<>();
+    private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
     LootScene() {
         PlayerConfig.MAX_ADENA = MAX_ADENA;
@@ -81,7 +75,7 @@ final class LootScene implements AutoCloseable {
         GeneralConfig.LIST_PROTECTED_ITEMS = Set.of();
 
         bind(CursedWeaponsManager.class, CursedWeaponsManager::getInstance, cursedWeapons);
-        bind(FortSiegeManager.class, FortSiegeManager::getInstance, forts);
+        usePickUpRules(cursedWeapons);
         bind(MercTicketManager.class, MercTicketManager::getInstance, mock(MercTicketManager.class));
         final MockedStatic<Geo> geo = bridge(Geo.class);
         geo.when(() -> Geo.reachable(any(), anyInt(), anyInt(), anyInt()))
@@ -94,9 +88,14 @@ final class LootScene implements AutoCloseable {
         prepare(member, "Member", "member: ");
     }
 
-    @SuppressWarnings("unchecked")
     <T> MockedStatic<T> bridge(Class<T> type) {
-        return (MockedStatic<T>) bridges.computeIfAbsent(type, Mockito::mockStatic);
+        final MockedStatic<T> bridge = mockStatic(type);
+        bridges.add(bridge);
+        return bridge;
+    }
+
+    static void usePickUpRules(PickUpRule... rules) {
+        new PickUpRules(List.of(rules)).install(null);
     }
 
     <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -106,7 +105,8 @@ final class LootScene implements AutoCloseable {
     @Override
     public void close() {
         WorldLoopExtension.runInPass(() -> onTheGround().forEach(Item::decayMe));
-        bridges.values().forEach(MockedStatic::close);
+        usePickUpRules();
+        bridges.forEach(MockedStatic::close);
         held.close();
         PlayerConfig.MAX_ADENA = maxAdena;
         PlayerConfig.AUTO_LOOT_SLOT_LIMIT = autoLootSlotLimit;
@@ -168,6 +168,7 @@ final class LootScene implements AutoCloseable {
 
     private void prepare(Player who, String name, String prefix) {
         PartyTestObjects.shownInAParty(who);
+        when(who.controller()).thenReturn(who);
         when(who.getName()).thenReturn(name);
         final PlayerAppearance appearance = mock(PlayerAppearance.class);
         when(appearance.getVisibleName()).thenReturn(name);
@@ -182,13 +183,6 @@ final class LootScene implements AutoCloseable {
         doCallRealMethod().when(port).emitShared(any());
         doCallRealMethod().when(who).tell(any(ViewEvent.class));
         doCallRealMethod().when(who).tell(any(MessageKey.class));
-        doCallRealMethod().when(who).doPickupItem(any());
-        doCallRealMethod().when(who).addAdena(any(), anyLong(), any(), anyBoolean());
-        doCallRealMethod().when(who).addItem(any(), any(Item.class), any(), anyBoolean());
-        doCallRealMethod()
-                .when(who)
-                .dropItem(any(ItemProcessType.class), any(Item.class), any(), anyBoolean(), anyBoolean());
-        doCallRealMethod().when(who).dropItem(any(ItemProcessType.class), any(Item.class), any(), anyBoolean());
     }
 
     private void note(String prefix, ViewEvent event) {

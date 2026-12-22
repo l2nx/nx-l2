@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
@@ -52,7 +53,7 @@ import org.mockito.MockedStatic;
 public final class HeldItems implements AutoCloseable {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
-    private final Map<Integer, EtcItem> templates = new HashMap<>();
+    private final Map<Integer, ItemTemplate> templates = new HashMap<>();
     private final MockedStatic<ItemData> itemData;
 
     public HeldItems() {
@@ -75,8 +76,12 @@ public final class HeldItems implements AutoCloseable {
         for (int i = 0; i < stats.length; i += 2) {
             values.put((String) stats[i], stats[i + 1]);
         }
-        final EtcItem template = new EtcItem(new StatSet(values));
-        templates.put(id, template);
+        return known(new EtcItem(new StatSet(values)));
+    }
+
+    /** For what is no {@link EtcItem}, as a weapon. */
+    public <T extends ItemTemplate> T known(T template) {
+        templates.put(template.getId(), template);
         return template;
     }
 

@@ -31,6 +31,7 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -50,6 +51,7 @@ import app.l2nx.highfive.entity.actor.instance.RiftInvader;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.loot.PickUpRule;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -81,7 +83,7 @@ import org.w3c.dom.Node;
 @Slf4j
 @Component
 @SingleWriter
-public class CursedWeaponsManager implements CharacterRowHolder {
+public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
     private static final UUID AGGREGATE_ID = AggregateIds.named(CursedWeaponsAggregate.TYPE);
 
     private static CursedWeaponsManager instance;
@@ -326,6 +328,29 @@ public class CursedWeaponsManager implements CharacterRowHolder {
                 break;
             }
         }
+    }
+
+    @Override
+    public boolean covers(int itemTemplateId) {
+        WorldPartition.assertOwner();
+        return isCursed(itemTemplateId);
+    }
+
+    /** The curse takes its holder off the mount, where that is possible. */
+    @Override
+    public ViewEvent refusal(Player player, Item weapon) {
+        WorldPartition.assertOwner();
+        return player.isMounted() && !player.dismount()
+                ? MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1)
+                        .item(weapon.getId())
+                        .build()
+                : null;
+    }
+
+    @Override
+    public void pickedUp(Player player, Item weapon) {
+        WorldPartition.assertOwner();
+        activate(player, weapon);
     }
 
     public void activate(Player player, Item item) {

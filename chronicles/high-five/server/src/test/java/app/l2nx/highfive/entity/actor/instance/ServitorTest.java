@@ -70,7 +70,6 @@ class ServitorTest {
                     call("getItemConsumeInterval (accessor)", ServitorTest::servitor, Servitor::getItemConsumeInterval),
                     call("getReferenceSkill (accessor)", ServitorTest::servitor, Servitor::getReferenceSkill),
                     call("setReferenceSkill (accessor)", ServitorTest::servitor, s -> s.setReferenceSkill(1)),
-                    call("doPickupItem (empty body)", ServitorTest::servitor, s -> s.doPickupItem(null)),
                     call("run (life task)", ServitorTest::servitor, Servitor::run));
         }
     }

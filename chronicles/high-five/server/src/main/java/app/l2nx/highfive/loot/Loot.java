@@ -85,7 +85,7 @@ public final class Loot {
 
     private static void useHerb(Player looter, ItemTemplate herb, long count) {
         if (!looter.isCastingNow()) {
-            looter.getPort().emit(obtained(ItemProcessType.LOOT, herb.getId(), count));
+            looter.getPort().emit(obtained(herb.getId(), count));
         }
         for (SkillHolder skill : herb.getSkills()) {
             looter.doSimultaneousCast(skill.getSkill());
@@ -106,9 +106,10 @@ public final class Loot {
     }
 
     private static MessageShown obtained(ItemProcessType process, int itemTemplateId, long count) {
-        if (process == ItemProcessType.SWEEP) {
-            return Items.earned(itemTemplateId, count);
-        }
+        return process == ItemProcessType.SWEEP ? Items.earned(itemTemplateId, count) : obtained(itemTemplateId, count);
+    }
+
+    static MessageShown obtained(int itemTemplateId, long count) {
         final MessageParam item = new MessageParam.ItemTemplate(itemTemplateId);
         return count > 1
                 ? MessageShown.of(MessageKey.YOU_HAVE_OBTAINED_S2_S1, item, new MessageParam.Numeric(count))

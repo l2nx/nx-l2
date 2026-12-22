@@ -21,18 +21,12 @@ import java.util.stream.Stream;
 
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class ItemMovesArchitectureTest {
-    private static final Set<String> MOVES = Set.of(
-            "addItem", "addAdena", "destroyItem", "destroyItemByItemId", "destroyAllItems", "dropItem", "transferItem");
+    private static final Set<String> MOVES =
+            Set.of("addItem", "destroyItem", "destroyItemByItemId", "destroyAllItems", "dropItem", "transferItem");
 
-    // TODO: loot, pick up and drop leave the list when they are moved. Nothing joins it.
-    private static final Set<String> LEFT = Set.of(
-            "ClanTable.destroyClan",
-            "Pet.dropItemHere",
-            "Pet.pickUp",
-            "Player.addAdena",
-            "Player.addItem",
-            "Player.dropItem",
-            "Summon.deleteMe");
+    // TODO: putting an item on the ground leaves the list when it is moved. Nothing joins it.
+    private static final Set<String> LEFT =
+            Set.of("ClanTable.destroyClan", "Pet.dropItemHere", "Player.dropItem", "Summon.deleteMe");
 
     @ArchTest
     static void items_shouldMoveThroughItemTransfers(JavaClasses classes) {

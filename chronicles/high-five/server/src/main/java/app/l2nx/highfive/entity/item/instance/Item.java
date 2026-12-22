@@ -338,11 +338,6 @@ public class Item extends WorldObject {
         return elementals != null;
     }
 
-    public ScheduledFuture<?> getItemLootShedule() {
-        WorldPartition.assertOwner();
-        return itemLootShedule;
-    }
-
     public void setItemLootShedule(ScheduledFuture<?> itemLootShedule) {
         WorldPartition.assertOwner();
         this.itemLootShedule = itemLootShedule;

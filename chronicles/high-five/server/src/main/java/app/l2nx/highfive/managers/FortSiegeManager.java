@@ -31,11 +31,13 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.loot.PickUpRule;
 import app.l2nx.highfive.mechanics.siege.CombatFlag;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
@@ -44,6 +46,7 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
 import app.l2nx.highfive.repository.siege.model.FortSiegeClan;
@@ -68,7 +71,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class FortSiegeManager {
+public class FortSiegeManager implements PickUpRule {
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static FortSiegeManager instance;
 
@@ -295,54 +298,50 @@ public class FortSiegeManager {
         return itemId == 9819;
     }
 
-    public boolean activateCombatFlag(Player player, Item item) {
+    @Override
+    public boolean covers(int itemTemplateId) {
         WorldPartition.assertOwner();
-        if (!checkIfCanPickup(player)) {
-            return false;
-        }
-
-        final Fort fort = FortManager.getInstance().getFort(player);
-        final List<CombatFlag> fcf = flagList.get(fort.getResidenceId());
-        for (CombatFlag cf : fcf) {
-            if (cf.getCombatFlagInstance() == item) {
-                cf.activate(player, item);
-            }
-        }
-
-        return true;
+        return isCombat(itemTemplateId);
     }
 
-    public boolean checkIfCanPickup(Player player) {
+    @Override
+    public ViewEvent refusal(Player player, Item flag) {
         WorldPartition.assertOwner();
-        if (player.isCombatFlagEquipped()) {
-            return false;
-        }
-
         if (!player.isClanLeader()) {
-            player.tell(ServerText.FLAG_ONLY_FOR_CLAN_LEADER);
-            return false;
+            return ServerTextShown.of(ServerText.FLAG_ONLY_FOR_CLAN_LEADER);
         }
 
         final Fort fort = FortManager.getInstance().getFort(player);
-        if ((fort == null)
-                || (fort.getResidenceId() <= 0)
+        if (player.isCombatFlagEquipped()
+                || (fort == null)
                 || (fort.getSiege().getAttackerClan(player.getClan()) == null)) {
-            return false;
+            return MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1)
+                    .item(flag.getId())
+                    .build();
         }
-
         if (!fort.getSiege().isInProgress()) {
-            player.tell(MessageShown.builder(MessageKey.THE_FORTRESS_BATTLE_OF_S1_HAS_FINISHED)
-                    .item(9819)
-                    .build());
-            return false;
+            return MessageShown.builder(MessageKey.THE_FORTRESS_BATTLE_OF_S1_HAS_FINISHED)
+                    .item(flag.getId())
+                    .build();
         }
+        return player.isMounted()
+                ? MessageShown.of(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM)
+                : null;
+    }
 
-        if (player.isMounted()) {
-            player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
-            return false;
+    @Override
+    public void pickedUp(Player player, Item flag) {
+        WorldPartition.assertOwner();
+        final Fort fort = FortManager.getInstance().getFort(player);
+        for (CombatFlag known : flagList.get(fort.getResidenceId())) {
+            if (known.getCombatFlagInstance() == flag) {
+                known.activate(player, flag);
+            }
         }
-
-        return true;
+        fort.getSiege()
+                .announceToPlayer(MessageShown.builder(MessageKey.C1_HAS_ACQUIRED_THE_FLAG)
+                        .text(player.getName())
+                        .build());
     }
 
     public void dropCombatFlag(Player player, int fortId) {
