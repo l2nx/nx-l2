@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vitality.Recommendations;
 
 /**
  * NevitsHourglass effect handler.
@@ -50,15 +51,14 @@ public class NevitsHourglass extends AbstractEffect {
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
         final Player player = effected.asPlayer();
-        player.pauseNevitHourglassTask();
-        player.getStat().setPausedNevitHourglassStatus(true);
+        Recommendations.pauseBonus(player);
     }
 
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
         final Player player = effected.asPlayer();
         if (!player.isInsideZone(ZoneId.PEACE)) {
-            player.getStat().setPausedNevitHourglassStatus(false);
+            Recommendations.endPause(player);
         }
     }
 }

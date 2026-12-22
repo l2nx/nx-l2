@@ -49,7 +49,6 @@ import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.security.SecondaryPasswords;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendationRepository;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -87,7 +86,6 @@ public class StoredCharacterRepository {
     private final CharacterItemReuseRepository itemReuses;
     private final CharacterVariableRepository variables;
     private final CharacterQuestRepository quests;
-    private final CharacterRecommendationRepository recommendations;
     private final CharacterSkillSaveRepository skillSaves;
     private final CharacterPremiumRepository characterPremiums;
     private final AccountVariableRepository accountVariables;
@@ -169,7 +167,6 @@ public class StoredCharacterRepository {
                 .worldEntry(StoredCharacter.WorldEntry.builder()
                         .questStates(quests.findStates(characterId))
                         .questVariables(quests.findVariables(characterId))
-                        .recommendation(recommendations.findById(characterId).orElse(null))
                         .premiumEndsAt(premiumEndsAt(characterId))
                         .transmogItemIds(transmogItemIds(characterId, accountId))
                         .build())

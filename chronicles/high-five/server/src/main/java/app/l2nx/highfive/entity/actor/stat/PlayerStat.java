@@ -44,12 +44,12 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
 
 @SingleWriter
@@ -60,7 +60,6 @@ public class PlayerStat extends PlayableStat {
     private int talismanSlots;
 
     private boolean cloakSlot = false;
-    private boolean pausedNevitHourglass = false;
 
     public PlayerStat(Player player) {
         super(player);
@@ -110,10 +109,10 @@ public class PlayerStat extends PlayableStat {
         double bonusSp = 1;
 
         if (PlayerConfig.NEVIT_ENABLED && (addToExp > 0) && !player.isInsideZone(ZoneId.PEACE)) {
-            player.startNevitHourglassTask();
+            Recommendations.startBonus(player);
 
             if (player.getEffectList().getFirstEffect(EffectType.NEVITS_HOURGLASS) == null) {
-                setPausedNevitHourglassStatus(false);
+                Recommendations.endPause(player);
             }
         }
 
@@ -284,7 +283,7 @@ public class PlayerStat extends PlayableStat {
         player.updateUserInfo();
 
         if (PlayerConfig.NEVIT_ENABLED) {
-            player.sendPacket(new ExVoteSystemInfo(player));
+            Recommendations.show(player);
             player.getNevitSystem().addPoints(2000);
         }
 
@@ -389,18 +388,6 @@ public class PlayerStat extends PlayableStat {
     public void setCloakSlotStatus(boolean cloakSlot) {
         WorldPartition.assertOwner();
         this.cloakSlot = cloakSlot;
-    }
-
-    public boolean hasPausedNevitHourglass() {
-        WorldPartition.assertOwner();
-        return pausedNevitHourglass;
-    }
-
-    public void setPausedNevitHourglassStatus(boolean value) {
-        WorldPartition.assertOwner();
-        pausedNevitHourglass = value;
-        final Player player = getActiveChar();
-        player.sendPacket(new ExVoteSystemInfo(player));
     }
 
     @Override
@@ -584,7 +571,7 @@ public class PlayerStat extends PlayableStat {
         vitality = Vitality.multiplierOf(getActiveChar());
 
         // Bonus from Nevit's Blessing
-        nevits = getActiveChar().getNevitHourglassMultiplier();
+        nevits = Recommendations.multiplierOf(getActiveChar());
 
         // Bonus from Nevit's Hunting
         // TODO: Nevit's hunting bonus
@@ -628,7 +615,7 @@ public class PlayerStat extends PlayableStat {
         vitality = Vitality.multiplierOf(getActiveChar());
 
         // Bonus from Nevit's Blessing
-        nevits = getActiveChar().getNevitHourglassMultiplier();
+        nevits = Recommendations.multiplierOf(getActiveChar());
 
         // Bonus from Nevit's Hunting
         // TODO: Nevit's hunting bonus

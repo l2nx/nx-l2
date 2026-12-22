@@ -21,7 +21,6 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 
 class StoredCharacterRepositoryTest extends RepositoryTest {
     private final StoredCharacterRepository repository = StoredCharacterRepositories.of(JDBC, JDBC_TEMPLATE, registry);
@@ -99,11 +98,13 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
                 INSERT INTO pets (
                     item_id, name, pet_level, current_hp, current_mp, exp, sp, fed, restore_on_login,
                     effects_saved_at_game_ms)
-                VALUES (?, 'Rex', 55, 900, 300, 1000, 20, 80, true, 9000000000)                """).param(collar).update();
+                VALUES (?, 'Rex', 55, 900, 300, 1000, 20, 80, true, 9000000000)\
+                """).param(collar).update();
             JDBC.sql("""
                 INSERT INTO character_pet_skill_saves (item_id, skill_id, skill_level, ends_at_game_ms,
                                                        tick_origin_game_ms, buff_index)
-                VALUES (?, 1204, 2, NULL, 8999999600, 1), (?, 1068, 3, 9000052700, 9000000000, 0)                """).params(collar, collar).update();
+                VALUES (?, 1204, 2, NULL, 8999999600, 1), (?, 1068, 3, 9000052700, 9000000000, 0)\
+                """).params(collar, collar).update();
 
             final StoredCharacter actual = repository.find(character).orElseThrow();
 
@@ -173,7 +174,6 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
         }
 
         @Test
-        @ResourceLock("character_recommendations")
         void find_shouldReadReferencesAsIds_andTheWorldEntryRows() {
             final UUID character = insertCharacter();
             final UUID friend = insertCharacter();
@@ -195,10 +195,6 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
                 INSERT INTO character_quests (character_id, quest_name, name, content)
                 VALUES (?, 'Q00001_LettersOfLove', '<state>', 'Started'), (?, 'Q00001_LettersOfLove', 'cond', '2')\
                 """).params(character, character).update();
-            JDBC.sql("""
-                INSERT INTO character_recommendations (character_id, received, left_to_give, bonus_time_left_ms)
-                VALUES (?, 4, 9, 3600000)\
-                """).param(character).update();
             registry.handleOf(character);
             final int allocatedBefore = registry.allocatedCount();
 
@@ -210,7 +206,6 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
             assertThat(actual.variables()).containsExactly(Map.entry("EXPOFF", "true"));
             assertThat(actual.worldEntry().questStates()).hasSize(1);
             assertThat(actual.worldEntry().questVariables()).hasSize(1);
-            assertThat(actual.worldEntry().recommendation().received()).isEqualTo(4);
             assertThat(actual.worldEntry().premiumEndsAt()).isNull();
             assertThat(actual.worldEntry().transmogItemIds()).isEqualTo(List.of());
             assertThat(registry.allocatedCount())

@@ -108,7 +108,6 @@ import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.util.StatSet;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendationRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
@@ -542,7 +541,6 @@ public class CharacterDiffBenchmark {
                 mock(CharacterRecipeRepository.class),
                 mock(CharacterRecipeShopRepository.class),
                 mock(CharacterTeleportBookmarkRepository.class),
-                mock(CharacterRecommendationRepository.class),
                 mock(CharacterQuestRepository.class),
                 mock(CharacterVariableRepository.class),
                 mock(CharacterContactRepository.class),

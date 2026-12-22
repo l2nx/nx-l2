@@ -105,7 +105,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
@@ -120,6 +119,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
+import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
 import java.net.Inet4Address;
 import java.time.ZonedDateTime;
@@ -366,10 +366,6 @@ public final class PlayerWorldEntry {
             }
         }
 
-        if (PlayerConfig.NEVIT_ENABLED) {
-            player.checkRecoBonusTask();
-        }
-
         player.getMacros().sendUpdate();
 
         player.sendItemListNow(false);
@@ -485,7 +481,7 @@ public final class PlayerWorldEntry {
 
         player.sendPacket(new SkillCoolTime(player));
         if (PlayerConfig.NEVIT_ENABLED) {
-            player.sendPacket(new ExVoteSystemInfo(player));
+            Recommendations.show(player);
         }
 
         player.sendPacket(new ExShowContactList(player));

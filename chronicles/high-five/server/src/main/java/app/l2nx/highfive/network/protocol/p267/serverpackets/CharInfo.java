@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.network.codec.PacketWriter;
 
 public class CharInfo extends ServerPacket {
@@ -194,7 +195,7 @@ public class CharInfo extends ServerPacket {
                         ? (player.getAbnormalVisualEffects() | AbnormalVisualEffect.STEALTH.getMask())
                         : player.getAbnormalVisualEffects());
         buffer.writeByte(player.isInsideZone(ZoneId.WATER) ? 1 : player.isFlyingMounted() ? 2 : 0);
-        buffer.writeShort(player.getRecomHave()); // Blue value for name (0 = white, 255 = pure blue)
+        buffer.writeShort(Recommendations.receivedBy(player)); // Blue value for name (0 = white, 255 = pure blue)
         buffer.writeInt(player.getMountNpcId() + 1000000);
         buffer.writeInt(player.getPlayerClass().getId());
         buffer.writeInt(0);

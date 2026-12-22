@@ -147,8 +147,6 @@ import app.l2nx.highfive.entity.actor.tasks.player.FameTask;
 import app.l2nx.highfive.entity.actor.tasks.player.InventoryEnableTask;
 import app.l2nx.highfive.entity.actor.tasks.player.LookingForFishTask;
 import app.l2nx.highfive.entity.actor.tasks.player.PetFeedTask;
-import app.l2nx.highfive.entity.actor.tasks.player.RecoBonusTaskEnd;
-import app.l2nx.highfive.entity.actor.tasks.player.RecoGiveTask;
 import app.l2nx.highfive.entity.actor.tasks.player.RentPetTask;
 import app.l2nx.highfive.entity.actor.tasks.player.ResetChargesTask;
 import app.l2nx.highfive.entity.actor.tasks.player.ResetSoulsTask;
@@ -296,7 +294,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCod
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendStatusPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
@@ -382,7 +379,6 @@ import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vitality.Vitality;
-import app.l2nx.highfive.vitality.repository.CharacterRecommendation;
 import app.l2nx.highfive.world.combat.Hostility;
 import io.github.bucket4j.Bucket;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -398,7 +394,6 @@ import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -423,32 +418,11 @@ import org.apache.commons.lang3.StringUtils;
 @Slf4j
 @SingleWriter
 public class Player extends Playable {
-    // One hour of bonus time when nothing is stored, as the legacy default.
-    private static final long DEFAULT_RECO_BONUS_TIME_MS = 3_600_000;
-
     public static final String NEWBIE_KEY = "NEWBIE";
 
     public static final int REQUEST_TIMEOUT = 15;
 
     private int pcCafePoints = 0;
-
-    // @formatter:off
-    private static final int[][] NEVIT_HOURGLASS_BONUS = {
-        {25, 50, 50, 50, 50, 50, 50, 50, 50, 50},
-        {16, 33, 50, 50, 50, 50, 50, 50, 50, 50},
-        {12, 25, 37, 50, 50, 50, 50, 50, 50, 50},
-        {10, 20, 30, 40, 50, 50, 50, 50, 50, 50},
-        {8, 16, 25, 33, 41, 50, 50, 50, 50, 50},
-        {7, 14, 21, 28, 35, 42, 50, 50, 50, 50},
-        {6, 12, 18, 25, 31, 37, 43, 50, 50, 50},
-        {5, 11, 16, 22, 27, 33, 38, 44, 50, 50},
-        {5, 10, 15, 20, 25, 30, 35, 40, 45, 50},
-    };
-    // @formatter:on
-
-    private static final int NEVIT_HOURGLASS_ACTIVE = 0;
-    private static final int NEVIT_HOURGLASS_PAUSED = 1;
-    private static final int NEVIT_HOURGLASS_MAINTAIN = 10;
 
     private GameClient client;
     private final ClientView clientView = new ClientView(this);
@@ -601,15 +575,6 @@ public class Player extends Playable {
     private final Location lastServerPosition = new Location(0, 0, 0);
 
     private boolean blinkActive;
-
-    private int recomHave;
-    private int recomLeft;
-    private long recoBonusTimeLeftMs = DEFAULT_RECO_BONUS_TIME_MS;
-    // The day of the last daily reset of the recommendations, null before the first.
-    private LocalDate recommendationResetOn;
-    private ScheduledFuture<?> nevitHourglassTask;
-    private ScheduledFuture<?> recoGiveTask;
-    protected boolean recoTwoHoursGiven = false;
 
     private final PlayerInventory inventory = new PlayerInventory(this);
 
@@ -1256,26 +1221,6 @@ public class Player extends Playable {
     public Location getLastServerPosition() {
         WorldPartition.assertOwner();
         return lastServerPosition;
-    }
-
-    public int getRecomHave() {
-        WorldPartition.assertOwner();
-        return recomHave;
-    }
-
-    public int getRecomLeft() {
-        WorldPartition.assertOwner();
-        return recomLeft;
-    }
-
-    public boolean isRecoTwoHoursGiven() {
-        WorldPartition.assertOwner();
-        return recoTwoHoursGiven;
-    }
-
-    public void setRecoTwoHoursGiven(boolean recoTwoHoursGiven) {
-        WorldPartition.assertOwner();
-        this.recoTwoHoursGiven = recoTwoHoursGiven;
     }
 
     public PlayerInventory getInventory() {
@@ -1970,8 +1915,6 @@ public class Player extends Playable {
 
         player.setNewbie(1);
 
-        player.setRecomLeft(20);
-
         player.characterId = PlayerPersistenceManager.getInstance().characterIdOf(player.getObjectId());
         return player;
     }
@@ -2516,34 +2459,6 @@ public class Player extends Playable {
     public void setPkKills(int pkKills) {
         WorldPartition.assertOwner();
         this.pkKills = pkKills;
-    }
-
-    protected void incRecomHave() {
-        if (recomHave < 255) {
-            recomHave++;
-        }
-    }
-
-    public void setRecomHave(int value) {
-        WorldPartition.assertOwner();
-        recomHave = Math.clamp(value, 0, 255);
-    }
-
-    public void setRecomLeft(int value) {
-        WorldPartition.assertOwner();
-        recomLeft = Math.clamp(value, 0, 255);
-    }
-
-    protected void decRecomLeft() {
-        if (recomLeft > 0) {
-            recomLeft--;
-        }
-    }
-
-    public void giveRecom(Player target) {
-        WorldPartition.assertOwner();
-        target.incRecomHave();
-        decRecomLeft();
     }
 
     @Override
@@ -5028,8 +4943,6 @@ public class Player extends Playable {
         stopSoulTask();
         stopChargeTask();
         stopFameTask();
-        stopNevitHourglassTask();
-        stopRecoGiveTask();
     }
 
     public boolean hasSummon() {
@@ -5899,7 +5812,6 @@ public class Player extends Playable {
                 .toList();
         player.premiumEndsAt = stored.worldEntry().premiumEndsAt();
         player.transmogItemIds.addAll(stored.worldEntry().transmogItemIds());
-        player.applyRecommendation(stored.worldEntry().recommendation());
         player.setName(character.name());
         player.setLastAccess(epochMillisOrZero(character.lastAccessAt()));
 
@@ -8963,9 +8875,6 @@ public class Player extends Playable {
             log.error("leaveWorld()", e);
         }
 
-        // The bonus time left is taken before the timers stop.
-        pauseNevitHourglassTask();
-
         try {
             stopAllTimers();
         } catch (Exception e) {
@@ -10516,146 +10425,6 @@ public class Player extends Playable {
     public void setPetInvItems(boolean haveit) {
         WorldPartition.assertOwner();
         petItems = haveit;
-    }
-
-    private void applyRecommendation(CharacterRecommendation stored) {
-        if (stored != null) {
-            setRecomHave(stored.received());
-            setRecomLeft(stored.leftToGive());
-            recoBonusTimeLeftMs = stored.bonusTimeLeftMs();
-            recommendationResetOn = stored.dailyResetOn();
-        }
-    }
-
-    /** Stops the hourglass countdown and keeps the bonus time it had left. */
-    public void pauseNevitHourglassTask() {
-        WorldPartition.assertOwner();
-        if (nevitHourglassTask == null) {
-            return;
-        }
-        if (!getStat().hasPausedNevitHourglass()) {
-            recoBonusTimeLeftMs = nevitBonusTimeLeftMs();
-        }
-        stopNevitHourglassTask();
-    }
-
-    private long nevitBonusTimeLeftMs() {
-        if (nevitHourglassTask == null) {
-            return recoBonusTimeLeftMs;
-        }
-        return nevitHourglassTask.isDone() ? 0 : nevitHourglassTask.getDelay(TimeUnit.MILLISECONDS);
-    }
-
-    public CharacterRecommendation recommendationRow() {
-        WorldPartition.assertOwner();
-        return CharacterRecommendation.builder()
-                .characterId(characterId)
-                .received(recomHave)
-                .leftToGive(recomLeft)
-                .bonusTimeLeftMs(getStat().hasPausedNevitHourglass() ? recoBonusTimeLeftMs : nevitBonusTimeLeftMs())
-                .dailyResetOn(recommendationResetOn)
-                .build();
-    }
-
-    public LocalDate getRecommendationResetOn() {
-        WorldPartition.assertOwner();
-        return recommendationResetOn;
-    }
-
-    public void setRecommendationResetOn(LocalDate day) {
-        WorldPartition.assertOwner();
-        recommendationResetOn = day;
-    }
-
-    public void setRecoBonusTimeLeftMs(long recoBonusTimeLeftMs) {
-        WorldPartition.assertOwner();
-        this.recoBonusTimeLeftMs = recoBonusTimeLeftMs;
-    }
-
-    public void checkRecoBonusTask() {
-        WorldPartition.assertOwner();
-        startNevitHourglassTask();
-
-        recoGiveTask = WorldPartition.loop()
-                .scheduleAtFixedRate(new RecoGiveTask(this), 7200000, 3600000, TimeUnit.MILLISECONDS);
-    }
-
-    public void startNevitHourglassTask() {
-        WorldPartition.assertOwner();
-        if (nevitHourglassTask == null) {
-            final long taskTime = recoBonusTimeLeftMs;
-            if (taskTime > 0) {
-                nevitHourglassTask =
-                        WorldPartition.loop().schedule(new RecoBonusTaskEnd(this), taskTime, TimeUnit.MILLISECONDS);
-            }
-
-            sendPacket(new ExVoteSystemInfo(this));
-        }
-    }
-
-    public void stopNevitHourglassTask() {
-        WorldPartition.assertOwner();
-        if (nevitHourglassTask != null) {
-            nevitHourglassTask.cancel(false);
-            nevitHourglassTask = null;
-        }
-    }
-
-    public void stopRecoGiveTask() {
-        WorldPartition.assertOwner();
-        if (recoGiveTask != null) {
-            recoGiveTask.cancel(false);
-            recoGiveTask = null;
-        }
-    }
-
-    public int getNevitHourglassTime() {
-        WorldPartition.assertOwner();
-        if (nevitHourglassTask != null) {
-            return (int) Math.max(0, nevitHourglassTask.getDelay(TimeUnit.SECONDS));
-        }
-
-        return 0;
-    }
-
-    public boolean isNevitHourglassActive() {
-        WorldPartition.assertOwner();
-        return (getNevitHourglassTime() > 0) || getStat().hasPausedNevitHourglass();
-    }
-
-    public int getNevitHourglassStatus() {
-        WorldPartition.assertOwner();
-        if (getStat().hasPausedNevitHourglass()) {
-            return NEVIT_HOURGLASS_PAUSED;
-        } else if (getNevitHourglassTime() > 0) {
-            return NEVIT_HOURGLASS_ACTIVE;
-        } else {
-            return NEVIT_HOURGLASS_MAINTAIN;
-        }
-    }
-
-    public int getNevitHourglassBonus() {
-        WorldPartition.assertOwner();
-        if (online && (recomHave != 0) && isNevitHourglassActive()) {
-            final int lvl = getLevel() / 10;
-            final int exp = (Math.min(100, recomHave) - 1) / 10;
-            return NEVIT_HOURGLASS_BONUS[lvl][exp];
-        }
-
-        return 0;
-    }
-
-    public double getNevitHourglassMultiplier() {
-        WorldPartition.assertOwner();
-        double multiplier = 1.0;
-        if (online && (recomHave != 0) && isNevitHourglassActive()) {
-            final double bonus = getNevitHourglassBonus();
-            if (bonus > 0) {
-                multiplier += (bonus / 100);
-            }
-        }
-
-        return multiplier;
     }
 
     public boolean hasPremiumStatus() {

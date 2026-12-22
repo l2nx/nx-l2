@@ -23,5 +23,7 @@ public enum MessageKey {
     VITALITY_DECREASED,
     VITALITY_INCREASED,
     VITALITY_EXHAUSTED,
-    VITALITY_AT_MAXIMUM
+    VITALITY_AT_MAXIMUM,
+    /** {@code Numeric}: how many. */
+    RECOMMENDATIONS_OBTAINED
 }

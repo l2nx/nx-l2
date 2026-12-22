@@ -54,6 +54,8 @@ final class LoopSideJdbcRules {
                     + " BackgroundQueries",
             "app.l2nx.highfive.login.LoginService#storeCommand",
             "called only inside the off-loop transaction of the game record the command belongs to",
+            "app.l2nx.highfive.vitality.Recommendations#resetStored",
+            "called only by the daily reset, in the startup pass and inside work handed to BackgroundQueries",
             "app.l2nx.highfive.security.SecondaryPasswords#exists",
             "read by the session lane while a login is accepted, before the world loop drains the session");
 
