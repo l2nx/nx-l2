@@ -79,7 +79,6 @@ class NpcServiceArchitectureTest {
             "RecipeShopMsg",
             "ServerObjectInfo",
             "ServerPacket",
-            "SetupGauge",
             "SocialAction",
             "StatusUpdate",
             "StopMove",
