@@ -76,8 +76,6 @@ public enum ClientPackets {
     FINISH_ROTATING(0x5C, FinishRotating::new),
     REQUEST_SHOW_BOARD(0x5E, RequestShowBoard::new),
     REQUEST_ENCHANT_ITEM(0x5F, RequestEnchantItem::new),
-    REQUEST_QUEST_LIST(0x62, RequestQuestList::new),
-    REQUEST_QUEST_ABORT(0x63, RequestQuestAbort::new),
     REQUEST_PLEDGE_INFO(0x65, RequestPledgeInfo::new),
     REQUEST_PLEDGE_EXTENDED_INFO(0x66, RequestPledgeExtendedInfo::new),
     REQUEST_PLEDGE_CREST(0x67, RequestPledgeCrest::new),

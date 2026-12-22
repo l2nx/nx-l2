@@ -46,7 +46,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialEnableClientEvent;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
+import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -2914,7 +2914,7 @@ public class Q00255_Tutorial extends Quest {
     }
 
     private void showQuestionMark(Player talker, int number) {
-        talker.sendPacket(new TutorialShowQuestionMark(number));
+        talker.tell(new TutorialMarkShown(number));
     }
 
     public void playTutorialVoice(Player player, String voice) {

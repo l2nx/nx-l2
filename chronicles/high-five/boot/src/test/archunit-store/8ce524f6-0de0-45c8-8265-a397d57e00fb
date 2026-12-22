@@ -80,7 +80,6 @@ app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.net
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeStatusChanged
-app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo
@@ -224,9 +223,6 @@ app.l2nx.highfive.mechanics.olympiad.OlympiadGameTeams references app.l2nx.highf
 app.l2nx.highfive.mechanics.olympiad.OlympiadGameTeams references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo
 app.l2nx.highfive.mechanics.options.Options references app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime
 app.l2nx.highfive.mechanics.petition.Petition references app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket
-app.l2nx.highfive.mechanics.script.QuestState references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestMark
-app.l2nx.highfive.mechanics.script.QuestState references app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList
-app.l2nx.highfive.mechanics.script.QuestState references app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark
 app.l2nx.highfive.mechanics.sevensigns.DimensionalRift references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
 app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.mechanics.siege.Castle references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate
@@ -264,7 +260,6 @@ app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain referenc
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowManorDefaultInfo
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedSetting
-app.l2nx.highfive.scripts.ai.others.ClassMaster.ClassMaster references app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark
 app.l2nx.highfive.scripts.ai.others.HealerTrainer.HealerTrainer references app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList
 app.l2nx.highfive.scripts.ai.others.ManorManager.ManorManager references app.l2nx.highfive.network.protocol.p267.serverpackets.BuyListSeed
 app.l2nx.highfive.scripts.ai.others.ManorManager.ManorManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropInfo
@@ -301,7 +296,6 @@ app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadManagerLink references app
 app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadManagerLink references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadObservation references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchList
 app.l2nx.highfive.scripts.handlers.bypass.npc.PrivateWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
-app.l2nx.highfive.scripts.handlers.bypass.npc.QuestList references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestInfo
 app.l2nx.highfive.scripts.handlers.bypass.npc.ReceivePremium references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList
 app.l2nx.highfive.scripts.handlers.bypass.npc.ReleaseAttribute references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowBaseAttributeCancelWindow
 app.l2nx.highfive.scripts.handlers.bypass.npc.RentPet references app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge
@@ -330,8 +324,6 @@ app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPledge references ap
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminRegions references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminShop references app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminShop references app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList
-app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminShowQuests references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestMark
-app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminShowQuests references app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminSkill references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminTest references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminZoneBuild references app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg
@@ -396,10 +388,7 @@ app.l2nx.highfive.scripts.quests.AbstractSagaQuest references app.l2nx.highfive.
 app.l2nx.highfive.scripts.quests.Q00125_TheNameOfEvil1.Q00125_TheNameOfEvil1 references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.quests.Q00126_TheNameOfEvil2.Q00126_TheNameOfEvil2 references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial references app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialEnableClientEvent
-app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial references app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark
 app.l2nx.highfive.scripts.quests.Q00311_ExpulsionOfEvilSpirits.Q00311_ExpulsionOfEvilSpirits references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
-app.l2nx.highfive.scripts.quests.Q00453_NotStrongEnoughAlone.Q00453_NotStrongEnoughAlone references app.l2nx.highfive.network.protocol.p267.serverpackets.ExQuestNpcLogList
-app.l2nx.highfive.scripts.quests.Q00458_PerfectForm.Q00458_PerfectForm references app.l2nx.highfive.network.protocol.p267.serverpackets.ExQuestNpcLogList
 app.l2nx.highfive.scripts.quests.Q00508_AClansReputation.Q00508_AClansReputation references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate
 app.l2nx.highfive.scripts.quests.Q00509_AClansFame.Q00509_AClansFame references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate
 app.l2nx.highfive.scripts.quests.Q00510_AClansPrestige.Q00510_AClansPrestige references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate

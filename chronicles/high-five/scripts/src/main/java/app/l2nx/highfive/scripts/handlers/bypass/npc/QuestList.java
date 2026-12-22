@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Adventurer;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestInfo;
+import app.l2nx.highfive.quest.view.QuestGuideOpened;
 
 public class QuestList implements IBypassHandler {
     private static final String[] COMMANDS = {"questlist"};
@@ -37,7 +37,7 @@ public class QuestList implements IBypassHandler {
             return false;
         }
 
-        player.sendPacket(ExShowQuestInfo.STATIC_PACKET);
+        player.tell(QuestGuideOpened.INSTANCE);
         return true;
     }
 

@@ -1,0 +1,9 @@
+# Design
+
+- **The event carries the step and the mask of the steps done,** and each protocol writes the one its client wants. High Five keeps the comparison that never lets the mask
+  through (#493): a fix is visible to players and goes on its own.
+- **`QuestMarked` carries the step too.** Only the 557 packet has a place for it.
+- **The log is told twice when a quest is abandoned,** by the exit and as the answer, as today. One is enough, but the bytes stay in this change.
+- **The guide and the tutorial mark** belong to `quest`: the scripts that show them are the tutorial and the adventurers' guild.
+- **557 is not confirmed.** No recording has these frames; the layouts are in the tests and are looked at with the first real client. The numbers of the quests are those of High
+  Five, which the data patch of the client names.

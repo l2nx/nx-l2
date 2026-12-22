@@ -22,20 +22,14 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.view.QuestLogShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class QuestList extends ServerPacket {
-    final Player player;
-
-    public QuestList(Player player) {
-        this.player = player;
-    }
+    private final QuestLogShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
@@ -71,25 +65,14 @@ public class QuestList extends ServerPacket {
          * the 10th but the 6th and 9th are not to be shown at all (not completed, either).
          * </pre>
          */
-        final List<Quest> quests = QuestLog.startedBy(player);
         ServerPackets.QUEST_LIST.writeId(this, buffer);
-        buffer.writeShort(quests.size());
-        for (Quest q : quests) {
-            buffer.writeInt(q.getId());
-            final QuestState qs = player.getQuestState(q.getName());
-            if (qs == null) {
-                buffer.writeInt(0);
-                continue;
-            }
-
-            final int states = qs.getInt("__compltdStateFlags");
-            if (states > 0) {
-                buffer.writeInt(states);
-            } else {
-                buffer.writeInt(qs.getCond());
-            }
+        buffer.writeShort(event.quests().size());
+        for (QuestLogShown.Entry quest : event.quests()) {
+            buffer.writeInt(quest.questId());
+            // TODO: a mask has the highest bit set and is never above 0, so the client is not told of skipped steps
+            // (#493).
+            buffer.writeInt(quest.stepsDone() > 0 ? quest.stepsDone() : quest.step());
         }
-
         buffer.writeBytes(new byte[128]);
     }
 }

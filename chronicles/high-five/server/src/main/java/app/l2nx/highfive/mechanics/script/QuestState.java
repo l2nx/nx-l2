@@ -25,10 +25,9 @@ package app.l2nx.highfive.mechanics.script;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestMark;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.view.QuestMarked;
+import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
@@ -161,7 +160,7 @@ public class QuestState {
             savedState = state;
         }
 
-        player.sendPacket(new QuestList(player));
+        QuestLog.show(player);
     }
 
     /**
@@ -323,11 +322,11 @@ public class QuestState {
         }
 
         // Send a packet to the client to inform it of the quest progress (step change).
-        player.sendPacket(new QuestList(player));
+        QuestLog.show(player);
 
         final Quest q = getQuest();
         if (!q.isCustomQuest() && (cond > 0)) {
-            player.sendPacket(new ExShowQuestMark(q.getId()));
+            player.tell(new QuestMarked(q.getId(), cond));
         }
     }
 
@@ -584,7 +583,7 @@ public class QuestState {
 
         if (repeatable) {
             QuestLog.remove(player, questName);
-            player.sendPacket(new QuestList(player));
+            QuestLog.show(player);
         } else {
             setState(State.COMPLETED);
         }
@@ -609,8 +608,13 @@ public class QuestState {
         }
     }
 
+    /** @return 0 when no step was skipped, else the mask {@link #setCond(int, int)} keeps */
+    public int getStepsDone() {
+        return getInt("__compltdStateFlags");
+    }
+
     public void showQuestionMark(int number) {
-        player.sendPacket(new TutorialShowQuestionMark(number));
+        player.tell(new TutorialMarkShown(number));
     }
 
     /**

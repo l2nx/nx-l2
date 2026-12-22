@@ -45,7 +45,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPressTuto
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.SoundPlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
+import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -740,7 +740,7 @@ public class ClassMaster extends Script implements IXmlReader {
                 || (player.isInCategory(CategoryType.THIRD_CLASS_GROUP) && (player.getLevel() >= 76)))
         // @formatter:on
         {
-            player.sendPacket(new TutorialShowQuestionMark(1001));
+            player.tell(new TutorialMarkShown(1001));
         }
     }
 

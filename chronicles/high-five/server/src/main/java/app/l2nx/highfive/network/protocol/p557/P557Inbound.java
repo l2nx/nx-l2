@@ -59,10 +59,13 @@ import app.l2nx.highfive.network.protocol.p557.decoder.InventoryDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.QuestDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShortcutDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
+import app.l2nx.highfive.quest.command.AbandonQuest;
+import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
 import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
@@ -85,6 +88,7 @@ import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CDelShortcut;
 import app.l2nx.protocol.game.p557.wire.CDeleteMacro;
 import app.l2nx.protocol.game.p557.wire.CDestroyItem;
+import app.l2nx.protocol.game.p557.wire.CDestroyQuest;
 import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
@@ -127,6 +131,7 @@ final class P557Inbound {
     /** The highest extended opcode seen from the client, sent by its interface scripts. */
     static final int LAST_EX_OPCODE = 0x348;
 
+    private static final int QUEST_LIST = 0x62;
     private static final int CLOSE_SELL_STORE = 0x96;
     private static final int CLOSE_BUY_STORE = 0x9C;
 
@@ -164,6 +169,8 @@ final class P557Inbound {
         table.command(GameClientOpcode.LOGOUT.opcode(), Logout.class, CharacterDecoders::logout);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
         table.command(GameClientOpcode.TARGET_UNSELECTED.opcode(), ClearTarget.class, ActionDecoders::targetUnselected);
+        table.command(QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
+        table.command(CDestroyQuest.OPCODE, AbandonQuest.class, QuestDecoders::destroy);
         table.command(CShortcutReg.OPCODE, PlaceShortcut.class, ShortcutDecoders::register);
         table.command(CDelShortcut.OPCODE, RemoveShortcut.class, ShortcutDecoders::remove);
         table.command(CMakeMacro.OPCODE, SaveMacro.class, ShortcutDecoders::makeMacro);

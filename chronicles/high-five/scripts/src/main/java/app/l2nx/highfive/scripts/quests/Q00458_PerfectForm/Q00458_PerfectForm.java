@@ -27,7 +27,9 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExQuestNpcLogList;
+import app.l2nx.highfive.quest.view.QuestKillsShown;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Perfect Form (458)
@@ -215,12 +217,12 @@ public class Q00458_PerfectForm extends Quest {
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
 
-                final ExQuestNpcLogList log = new ExQuestNpcLogList(getId());
-                log.addNpc(18879, qs.getInt("18879"));
-                log.addNpc(18886, qs.getInt("18886"));
-                log.addNpc(18893, qs.getInt("18893"));
-                log.addNpc(18900, qs.getInt("18900"));
-                player.sendPacket(log);
+                final List<QuestKillsShown.Kills> kills = new ArrayList<>();
+                kills.add(new QuestKillsShown.Kills(18879, qs.getInt("18879")));
+                kills.add(new QuestKillsShown.Kills(18886, qs.getInt("18886")));
+                kills.add(new QuestKillsShown.Kills(18893, qs.getInt("18893")));
+                kills.add(new QuestKillsShown.Kills(18900, qs.getInt("18900")));
+                player.tell(new QuestKillsShown(getId(), kills));
             }
         }
     }

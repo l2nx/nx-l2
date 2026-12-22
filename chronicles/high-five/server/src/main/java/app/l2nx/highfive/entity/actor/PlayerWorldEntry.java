@@ -112,7 +112,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberLis
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeStatusChanged;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -407,7 +406,7 @@ public final class PlayerWorldEntry {
             }
         }
 
-        player.sendPacket(new QuestList(player));
+        QuestLog.show(player);
         if (PlayerConfig.PLAYER_SPAWN_PROTECTION > 0) {
             player.setSpawnProtection(true);
         }

@@ -33,9 +33,8 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestMark;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.view.QuestMarked;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
@@ -343,8 +342,8 @@ public class AdminShowQuests implements IAdminCommandHandler {
                 case "DELETE": {
                     qs.exitQuest(true);
                     QuestLog.remove(target, qs.getQuestName());
-                    target.sendPacket(new QuestList(target));
-                    target.sendPacket(new ExShowQuestMark(qs.getQuest().getId()));
+                    QuestLog.show(target);
+                    target.tell(new QuestMarked(qs.getQuest().getId(), qs.getCond()));
                     break;
                 }
                 case "CREATE": {
@@ -353,8 +352,8 @@ public class AdminShowQuests implements IAdminCommandHandler {
                             .newQuestState(target);
                     qs.setState(State.STARTED);
                     qs.setCond(1);
-                    target.sendPacket(new QuestList(target));
-                    target.sendPacket(new ExShowQuestMark(qs.getQuest().getId()));
+                    QuestLog.show(target);
+                    target.tell(new QuestMarked(qs.getQuest().getId(), qs.getCond()));
                     val[0] = qs.getQuest().getName();
                     break;
                 }
@@ -363,8 +362,8 @@ public class AdminShowQuests implements IAdminCommandHandler {
                             .getQuest(Integer.parseInt(val[0]))
                             .newQuestState(target);
                     qs.exitQuest(false);
-                    target.sendPacket(new QuestList(target));
-                    target.sendPacket(new ExShowQuestMark(qs.getQuest().getId()));
+                    QuestLog.show(target);
+                    target.tell(new QuestMarked(qs.getQuest().getId(), qs.getCond()));
                     val[0] = qs.getQuest().getName();
                     break;
                 }
@@ -376,8 +375,8 @@ public class AdminShowQuests implements IAdminCommandHandler {
                 qs.set(val[1], val[2]);
             }
 
-            target.sendPacket(new QuestList(target));
-            target.sendPacket(new ExShowQuestMark(qs.getQuest().getId()));
+            QuestLog.show(target);
+            target.tell(new QuestMarked(qs.getQuest().getId(), qs.getCond()));
         }
 
         actor.sendMessage("");

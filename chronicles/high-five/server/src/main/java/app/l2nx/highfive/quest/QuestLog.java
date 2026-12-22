@@ -15,6 +15,7 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.quest.model.QuestStates;
 import app.l2nx.highfive.quest.repository.CharacterQuestVariable;
 import app.l2nx.highfive.quest.repository.QuestTable;
+import app.l2nx.highfive.quest.view.QuestLogShown;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -53,6 +54,31 @@ public class QuestLog implements PlayerLifecycle {
                 .filter(Objects::nonNull)
                 .filter(QuestLog::isQuest)
                 .toList();
+    }
+
+    public static void show(Player player) {
+        player.tell(new QuestLogShown(startedBy(player).stream()
+                .map(quest -> stateOf(player, quest.getName()))
+                .map(QuestLog::entryOf)
+                .toList()));
+    }
+
+    private static QuestLogShown.Entry entryOf(QuestState state) {
+        return QuestLogShown.Entry.builder()
+                .questId(state.getQuest().getId())
+                .step(state.getCond())
+                .stepsDone(state.getStepsDone())
+                .build();
+    }
+
+    /** Nothing happens for a quest the player does not have. */
+    public static void abandon(Player player, int questId) {
+        final Quest quest = ScriptManager.getInstance().getQuest(questId);
+        final QuestState state = quest == null ? null : stateOf(player, quest.getName());
+        if (state != null) {
+            state.exitQuest(true);
+            show(player);
+        }
     }
 
     /** Replaces the state the character had in this quest. */

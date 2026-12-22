@@ -60,6 +60,8 @@ import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
+import app.l2nx.highfive.quest.command.AbandonQuest;
+import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.ShortcutType;
@@ -107,6 +109,7 @@ import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CDelShortcut;
 import app.l2nx.protocol.game.p557.wire.CDeleteMacro;
 import app.l2nx.protocol.game.p557.wire.CDestroyItem;
+import app.l2nx.protocol.game.p557.wire.CDestroyQuest;
 import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
@@ -249,6 +252,8 @@ class P557AdapterTest {
                                 .characterType(1)
                                 .build()::write),
                 command(new RemoveShortcut(13), new CDelShortcut(13)::write),
+                command(ShowQuestLog.INSTANCE, out -> out.writeByte(0x62)),
+                command(new AbandonQuest(255), new CDestroyQuest(255)::write),
                 command(
                         new SaveMacro(new Macro(
                                 0, 5, "A", "B", "C", List.of(new Macro.Step(MacroType.TEXT, 7, 2, "/target")))),
