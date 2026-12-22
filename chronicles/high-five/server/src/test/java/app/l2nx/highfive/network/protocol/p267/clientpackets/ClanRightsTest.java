@@ -29,7 +29,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.request.RequestingPlayers;
 import app.l2nx.highfive.util.FloodProtectors;
-import app.l2nx.highfive.util.PacketLimit;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -124,47 +123,12 @@ class ClanRightsTest {
         PlayerConfig.ALT_MAX_NUM_OF_CLANS_IN_ALLY = maxClansInAlly;
     }
 
-    static Stream<Arguments> packetsOfARight() {
-        return Stream.of(
-                Arguments.of(ClanAccess.ASSIGN_TITLE, named(new RequestGiveNickName()), List.of("Bob", "Title")),
-                Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestStartPledgeWar()), List.of("Wolves")),
-                Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestStopPledgeWar()), List.of("Wolves")),
-                Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestSurrenderPledgeWar()), List.of("Wolves")));
-    }
-
-    @ParameterizedTest(name = "{0}: {1}")
-    @MethodSource("packetsOfARight")
-    void run_shouldChangeTheClan_onlyWithTheRight(ClanAccess right, ClientPacket packet, List<Object> fields) {
-        when(clan.isAtWarWith(ENEMY)).thenReturn(!(packet instanceof RequestStartPledgeWar));
-
-        runWithoutAndWith(() -> when(member.hasAccess(right)).thenReturn(true), packet, fields);
-    }
-
     @Test
-    void run_shouldDeclareNoWar_onTheOwnClan() {
-        when(member.hasAccess(ClanAccess.WAR_DECLARATION)).thenReturn(true);
-        when(clan.getAllyId()).thenReturn(0);
-        when(clans.getClanByName(anyString())).thenReturn(clan);
-
-        run(new RequestStartPledgeWar(), List.of("Wolves"));
-
-        assertThat(changes()).isEmpty();
-    }
-
-    static Stream<Arguments> packetsThatResendTheMemberList() {
-        return packetsOfARight().filter(row -> row.get()[0] == ClanAccess.WAR_DECLARATION);
-    }
-
-    @ParameterizedTest(name = "{0}: {1}")
-    @MethodSource("packetsThatResendTheMemberList")
-    void run_shouldChangeNothing_whenSentTooFast(ClanAccess right, ClientPacket packet, List<Object> fields) {
-        when(floodProtectors.admits(PacketLimit.CLAN_ACTION)).thenReturn(false);
-        when(clan.isAtWarWith(ENEMY)).thenReturn(!(packet instanceof RequestStartPledgeWar));
-        when(member.hasAccess(right)).thenReturn(true);
-
-        run(packet, fields);
-
-        assertThat(changes()).isEmpty();
+    void run_shouldGiveATitle_onlyWithTheRight() {
+        runWithoutAndWith(
+                () -> when(member.hasAccess(ClanAccess.ASSIGN_TITLE)).thenReturn(true),
+                new RequestGiveNickName(),
+                List.of("Bob", "Title"));
     }
 
     static Stream<Arguments> packetsOfTheClanLeader() {

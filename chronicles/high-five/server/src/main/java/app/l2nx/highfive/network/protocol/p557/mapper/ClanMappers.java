@@ -22,6 +22,7 @@ import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.clan.view.MemberRankShown;
 import app.l2nx.highfive.clan.view.RankPrivilegesShown;
 import app.l2nx.highfive.clan.view.RanksShown;
+import app.l2nx.highfive.clan.view.WarsShown;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.CManagePledgePower;
@@ -31,6 +32,7 @@ import app.l2nx.protocol.game.p557.wire.SAskJoinPledge;
 import app.l2nx.protocol.game.p557.wire.SExPledgePowerGradeList;
 import app.l2nx.protocol.game.p557.wire.SExViewPledgeMemberInfo;
 import app.l2nx.protocol.game.p557.wire.SExViewPledgePower;
+import app.l2nx.protocol.game.p557.wire.SExViewPledgeWarlist;
 import app.l2nx.protocol.game.p557.wire.SJoinPledge;
 import app.l2nx.protocol.game.p557.wire.SManagePledgePower;
 import app.l2nx.protocol.game.p557.wire.SPledgeCrest;
@@ -74,7 +76,8 @@ final class ClanMappers implements P557Table {
                 shared(
                         MemberRankShown.class,
                         event -> new SExViewPledgePower(event.rank(), event.memberName(), event.privileges())),
-                shared(ClanMemberShown.class, ClanMappers::member));
+                shared(ClanMemberShown.class, ClanMappers::member),
+                shared(WarsShown.class, ClanMappers::wars));
     }
 
     private static WirePacket crest(CrestShown event) {
@@ -179,6 +182,16 @@ final class ClanMappers implements P557Table {
                 .linkedName(event.linkedName())
                 .titleColor(event.titleColor())
                 .build();
+    }
+
+    private static SExViewPledgeWarlist wars(WarsShown event) {
+        final int oneSided = event.against() ? SExViewPledgeWarlist.DECLARED_AGAINST : SExViewPledgeWarlist.DECLARED;
+        return new SExViewPledgeWarlist(
+                event.against() ? 1 : 0,
+                event.wars().stream()
+                        .map(war -> new SExViewPledgeWarlist.War(
+                                war.clanName(), war.mutual() ? SExViewPledgeWarlist.MUTUAL : oneSided))
+                        .toList());
     }
 
     private static SAskJoinPledge invited(ClanInvited event) {

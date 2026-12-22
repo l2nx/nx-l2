@@ -142,6 +142,19 @@ class RelationUpdatesTest {
     }
 
     @Test
+    void changedFor_shouldAskOnlyForTheGivenPlayers() {
+        final Player bystander = player(2, new RecordingPort());
+        WorldLoopExtension.runInPass(() -> {
+            RelationUpdates.changedFor(List.of(viewer));
+
+            assertThat(List.of(viewer, bystander))
+                    .extracting(
+                            player -> player.changedState(Receivers.RELATIONS).isEmpty())
+                    .containsExactly(false, true);
+        });
+    }
+
+    @Test
     void changed_shouldTellEverybodyOfItsTargetFirst() {
         WorldLoopExtension.runInPass(() -> {
             final List<Player> others = inView(2);
