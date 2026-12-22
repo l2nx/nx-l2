@@ -825,9 +825,6 @@ public class Player extends Playable {
     public static final int UC_STATE_POINT = 1;
     public static final int UC_STATE_ARENA = 2;
 
-    private final int[] loto = new int[5];
-    private final int[] raceTickets = new int[2];
-
     private final BlockList blockList = new BlockList(this);
 
     private Fish fish;
@@ -8177,26 +8174,6 @@ public class Player extends Playable {
     public boolean inObserverMode() {
         WorldPartition.assertOwner();
         return observerMode;
-    }
-
-    public void setLoto(int i, int value) {
-        WorldPartition.assertOwner();
-        loto[i] = value;
-    }
-
-    public int getLoto(int i) {
-        WorldPartition.assertOwner();
-        return loto[i];
-    }
-
-    public void setRaceTicket(int i, int value) {
-        WorldPartition.assertOwner();
-        raceTickets[i] = value;
-    }
-
-    public int getRaceTicket(int i) {
-        WorldPartition.assertOwner();
-        return raceTickets[i];
     }
 
     public boolean getMessageRefusal() {

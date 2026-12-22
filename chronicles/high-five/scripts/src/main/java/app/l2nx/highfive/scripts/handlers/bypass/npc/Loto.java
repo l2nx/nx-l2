@@ -32,12 +32,14 @@ import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.games.LotteryManager;
+import app.l2nx.highfive.minigame.Lottery;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.MathUtil;
+import it.unimi.dsi.fastutil.ints.IntSortedSet;
 import java.text.DateFormat;
 import java.util.Optional;
 
@@ -58,10 +60,7 @@ public class Loto implements IBypassHandler {
         }
 
         if (val == 0) {
-            // new loto ticket
-            for (int i = 0; i < 5; i++) {
-                player.setLoto(i, 0);
-            }
+            Lottery.takeBlankTicket(player);
         }
 
         showLotoWindow(player, target.asNpc(), val);
@@ -114,49 +113,21 @@ public class Loto implements IBypassHandler {
             filename = (npc.getHtmlPath(npcId, 5));
             html.setFile(player, filename);
 
-            int count = 0;
-            int found = 0;
-
-            // counting buttons and unsetting button if found
-            for (int i = 0; i < 5; i++) {
-                if (player.getLoto(i) == value) {
-                    // unsetting button
-                    player.setLoto(i, 0);
-                    found = 1;
-                } else if (player.getLoto(i) > 0) {
-                    count++;
-                }
+            if (value <= 20) {
+                Lottery.toggle(player, value);
             }
 
-            // if not rearched limit 5 and not unseted value
-            if ((count < 5) && (found == 0) && (value <= 20)) {
-                for (int i = 0; i < 5; i++) {
-                    if (player.getLoto(i) == 0) {
-                        player.setLoto(i, value);
-                        break;
-                    }
-                }
+            final IntSortedSet marked = Lottery.markedBy(player);
+            for (int number : marked) {
+                final String button = number < 10 ? "0" + number : String.valueOf(number);
+                final String search =
+                        "fore=\"L2UI.lottoNum" + button + "\" back=\"L2UI.lottoNum" + button + "a_check\"";
+                final String replace =
+                        "fore=\"L2UI.lottoNum" + button + "a_check\" back=\"L2UI.lottoNum" + button + "\"";
+                html.replace(search, replace);
             }
 
-            // setting pusshed buttons
-            count = 0;
-            for (int i = 0; i < 5; i++) {
-                if (player.getLoto(i) > 0) {
-                    count++;
-                    String button = String.valueOf(player.getLoto(i));
-                    if (player.getLoto(i) < 10) {
-                        button = "0" + button;
-                    }
-
-                    final String search =
-                            "fore=\"L2UI.lottoNum" + button + "\" back=\"L2UI.lottoNum" + button + "a_check\"";
-                    final String replace =
-                            "fore=\"L2UI.lottoNum" + button + "a_check\" back=\"L2UI.lottoNum" + button + "\"";
-                    html.replace(search, replace);
-                }
-            }
-
-            if (count == 5) {
+            if (marked.size() == Lottery.NUMBERS_ON_TICKET) {
                 final String search = "0\">Return";
                 final String replace = "22\">Your lucky numbers have been selected above.";
                 html.replace(search, replace);
@@ -177,18 +148,18 @@ public class Loto implements IBypassHandler {
 
             final long price = GeneralConfig.ALT_LOTTERY_TICKET_PRICE;
             final int lotonumber = LotteryManager.getInstance().getId();
+            final IntSortedSet marked = Lottery.markedBy(player);
+            if (marked.size() < Lottery.NUMBERS_ON_TICKET) {
+                return;
+            }
+
             int enchant = 0;
             int type2 = 0;
-
-            for (int i = 0; i < 5; i++) {
-                if (player.getLoto(i) == 0) {
-                    return;
-                }
-
-                if (player.getLoto(i) < 17) {
-                    enchant += MathUtil.pow(2, player.getLoto(i) - 1);
+            for (int number : marked) {
+                if (number < 17) {
+                    enchant += MathUtil.pow(2, number - 1);
                 } else {
-                    type2 += MathUtil.pow(2, player.getLoto(i) - 17);
+                    type2 += MathUtil.pow(2, number - 17);
                 }
             }
 
