@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -63,6 +64,16 @@ class BoatPacketsTest {
                         (player, boat) -> when(player.isInsideRadius3D(eq(boat), anyInt()))
                                 .thenReturn(false)),
                 Named.of("in jail", (player, boat) -> when(player.isJailed()).thenReturn(true)),
+                Named.of("dead", (player, boat) -> when(player.isAlikeDead()).thenReturn(true)),
+                Named.of(
+                        "casting", (player, boat) -> when(player.isCastingNow()).thenReturn(true)),
+                Named.of(
+                        "in the olympiad",
+                        (player, boat) -> when(player.isInOlympiadMode()).thenReturn(true)),
+                Named.of(
+                        "in a siege",
+                        (player, boat) ->
+                                when(player.isInsideZone(ZoneId.SIEGE)).thenReturn(true)),
                 Named.of(
                         "in an instance",
                         (player, boat) -> when(player.getInstanceId()).thenReturn(7)),
@@ -123,11 +134,23 @@ class BoatPacketsTest {
         verify(player, times(1)).setInVehiclePosition(any());
     }
 
-    /** @param places the coordinates after the id of the boat, all different */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("boarding")
+    void run_shouldRefuseAPlaceThatIsNotOnTheDeck(ClientPacket packet) {
+        run(packet, packet instanceof RequestGetOnVehicle ? 3 : 6, 5_000);
+
+        verify(player, never()).setInVehiclePosition(any());
+    }
+
     private void run(ClientPacket packet, int places) {
+        run(packet, places, 0);
+    }
+
+    /** @param places the coordinates after the id of the boat, all different */
+    private void run(ClientPacket packet, int places, int offset) {
         final ByteBuf frame = Unpooled.buffer().writeIntLE(BOAT);
         for (int i = 0; i < places; i++) {
-            frame.writeIntLE(i);
+            frame.writeIntLE(offset + i);
         }
 
         final BoatManager boats = mock(BoatManager.class);

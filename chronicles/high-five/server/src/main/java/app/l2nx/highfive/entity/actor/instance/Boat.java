@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleStarted;
@@ -37,6 +38,9 @@ import app.l2nx.highfive.partition.WorldPartition;
 @SingleWriter
 public class Boat extends Vehicle {
     private static final int BOARDING_RANGE = 1_000;
+
+    // No data says how large a boat is; far more than any deck.
+    private static final int DECK_REACH = 1_000;
 
     public Boat(CreatureTemplate template) {
         super(template);
@@ -67,12 +71,23 @@ public class Boat extends Vehicle {
         return result;
     }
 
+    /** @return whether a place relative to the boat, as clients report it, can be one on its deck */
+    public static boolean isOnDeck(int x, int y, int z) {
+        return (Math.abs((long) x) <= DECK_REACH)
+                && (Math.abs((long) y) <= DECK_REACH)
+                && (Math.abs((long) z) <= DECK_REACH);
+    }
+
     /** Whether the player may be on deck: it rides already, or it stands next to the boat while the boat waits. */
     public boolean admits(Player player) {
         WorldPartition.assertOwner();
         return getPassengers().contains(player)
                 || (!isMoving()
                         && !player.isJailed()
+                        && !player.isAlikeDead()
+                        && !player.isCastingNow()
+                        && !player.isInOlympiadMode()
+                        && !player.isInsideZone(ZoneId.SIEGE)
                         && (player.getInstanceId() == getInstanceId())
                         && player.isInsideRadius3D(this, BOARDING_RANGE));
     }
