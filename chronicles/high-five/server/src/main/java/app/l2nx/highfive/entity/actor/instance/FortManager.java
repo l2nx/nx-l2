@@ -41,6 +41,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Fort.FortFunction;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.enums.WarehouseListType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -324,7 +325,7 @@ public class FortManager extends Merchant {
                     if (val.equalsIgnoreCase("recovery")) {
                         if (st.countTokens() >= 1) {
                             if (getFort().getOwnerClan() == null) {
-                                player.sendMessage("This fortress has no owner, you cannot change the configuration.");
+                                player.tell(ServerText.FORTRESS_WITHOUT_OWNER);
                                 return;
                             }
 
@@ -683,7 +684,7 @@ public class FortManager extends Merchant {
                     } else if (val.equalsIgnoreCase("other")) {
                         if (st.countTokens() >= 1) {
                             if (getFort().getOwnerClan() == null) {
-                                player.sendMessage("This fortress has no owner, you cannot change the configuration.");
+                                player.tell(ServerText.FORTRESS_WITHOUT_OWNER);
                                 return;
                             }
 
@@ -980,10 +981,10 @@ public class FortManager extends Merchant {
                         html.replace("%mp%", String.valueOf((int) getCurrentMp()));
                         sendHtmlMessage(player, html);
                     } catch (Exception e) {
-                        player.sendMessage("Invalid skill level, contact your admin!");
+                        player.tell(ServerText.INVALID_SKILL_LEVEL);
                     }
                 } catch (Exception e) {
-                    player.sendMessage("Invalid skill level, contact your admin!");
+                    player.tell(ServerText.INVALID_SKILL_LEVEL);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("support_back")) {

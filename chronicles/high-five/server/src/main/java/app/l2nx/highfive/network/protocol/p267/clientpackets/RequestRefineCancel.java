@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationCancelResult;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -52,7 +53,7 @@ public class RequestRefineCancel extends ClientPacket {
 
         // The flood limit comes first, so forged packets do not flood the log.
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are doing that too fast.");
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
             player.sendPacket(new ExVariationCancelResult(0));
             return;
         }

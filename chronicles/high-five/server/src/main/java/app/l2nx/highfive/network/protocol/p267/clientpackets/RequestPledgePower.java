@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ManagePledgePower;
 import app.l2nx.highfive.util.PacketLimit;
 
@@ -52,7 +53,7 @@ public class RequestPledgePower extends ClientPacket {
 
         if (action == 2) {
             if (!getClient().getFloodProtectors().admits(PacketLimit.CLAN_ACTION)) {
-                player.sendMessage("You are doing that too fast.");
+                player.tell(ServerText.DOING_THAT_TOO_FAST);
                 return;
             }
 

@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 
 /**
  * Player Can Transform condition implementation.
@@ -55,7 +56,7 @@ public class ConditionPlayerCanTransform extends Condition {
             player.tell(MessageKey.YOU_CANNOT_POLYMORPH_WHILE_RIDING_A_PET);
             canTransform = false;
         } else if (player.isRegisteredOnEvent()) {
-            player.sendMessage("You cannot transform while registered on an event.");
+            player.tell(ServerText.CANNOT_TRANSFORM_IN_EVENT);
             canTransform = false;
         }
 

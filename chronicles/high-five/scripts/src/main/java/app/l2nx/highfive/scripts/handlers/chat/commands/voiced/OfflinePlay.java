@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import java.time.Duration;
 import java.util.function.Consumer;
@@ -63,31 +64,29 @@ public class OfflinePlay implements IVoicedCommandHandler {
     public boolean onCommand(String command, Player player, String target) {
         if (command.equals("offlineplay") && OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND) {
             if (OfflinePlayConfig.OFFLINE_PLAY_PREMIUM && !player.hasPremiumStatus()) {
-                player.tell(ScreenLineShown.of(
-                        "This command is only available to premium players.", Duration.ofSeconds(5)));
-                player.sendMessage("This command is only available to premium players.");
+                player.tell(ScreenTextShown.of(ServerText.PREMIUM_ONLY_COMMAND, Duration.ofSeconds(5)));
+                player.tell(ServerText.PREMIUM_ONLY_COMMAND);
                 player.tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if (!player.isAutoPlaying()) {
-                player.tell(ScreenLineShown.of("You need to enable auto play before exiting.", Duration.ofSeconds(5)));
-                player.sendMessage("You need to enable auto play before exiting.");
+                player.tell(ScreenTextShown.of(ServerText.AUTO_PLAY_NEEDED_TO_EXIT, Duration.ofSeconds(5)));
+                player.tell(ServerText.AUTO_PLAY_NEEDED_TO_EXIT);
                 player.tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if (player.isInVehicle() || player.isInsideZone(ZoneId.PEACE)) {
-                player.tell(ScreenLineShown.of("You may not log out from this location.", Duration.ofSeconds(5)));
+                player.tell(ScreenTextShown.of(ServerText.CANNOT_LOG_OUT_HERE, Duration.ofSeconds(5)));
                 player.tell(MessageKey.YOU_MAY_NOT_LOG_OUT_FROM_THIS_LOCATION);
                 player.tell(ActionCancelled.INSTANCE);
                 return false;
             }
 
             if (player.isRegisteredOnEvent()) {
-                player.tell(ScreenLineShown.of(
-                        "Cannot use this command while registered on an event.", Duration.ofSeconds(5)));
-                player.sendMessage("Cannot use this command while registered on an event.");
+                player.tell(ScreenTextShown.of(ServerText.CANNOT_USE_COMMAND_IN_EVENT, Duration.ofSeconds(5)));
+                player.tell(ServerText.CANNOT_USE_COMMAND_IN_EVENT);
                 player.tell(ActionCancelled.INSTANCE);
                 return false;
             }

@@ -10,6 +10,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.party.PartyAnswer;
 import app.l2nx.highfive.party.PartyInvitation;
@@ -59,7 +60,7 @@ class AnswerPartyInvitationHandler implements ContextCommandHandler<Player, Answ
             if (refusal == PartyRules.FULL) {
                 invited.tell(refusal);
             } else {
-                invited.sendMessage("The invitation is no longer valid.");
+                invited.tell(ServerText.INVITATION_NO_LONGER_VALID);
             }
             return;
         }

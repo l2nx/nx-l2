@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.tasks.player.TeleportTask;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.TimeUnit;
 
@@ -74,8 +75,7 @@ public class JailZone extends ZoneType {
             if (player.isJailed()) {
                 WorldPartition.loop()
                         .schedule(new TeleportTask(player, JAIL_IN_LOC.clone()), 2000, TimeUnit.MILLISECONDS);
-                creature.sendMessage(
-                        "You cannot cheat your way out of here. You must wait until your jail time is over.");
+                creature.tell(ServerText.CANNOT_ESCAPE_JAIL);
             }
 
             if (GeneralConfig.JAIL_DISABLE_TRANSACTION) {

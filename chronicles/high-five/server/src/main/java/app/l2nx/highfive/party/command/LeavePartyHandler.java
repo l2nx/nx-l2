@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
@@ -28,11 +29,11 @@ class LeavePartyHandler implements ContextCommandHandler<Player, LeaveParty> {
             return;
         }
         if (UndergroundColiseum.isFighting(player)) {
-            player.sendMessage("You can't leave the party when you are in Underground Coliseum.");
+            player.tell(ServerText.CANNOT_LEAVE_PARTY_IN_COLISEUM);
             return;
         }
         if (party.isInDimensionalRift() && !party.getDimensionalRift().isRevivedAtWaitingRoom(player)) {
-            player.sendMessage("You can't exit party when you are in Dimensional Rift.");
+            player.tell(ServerText.CANNOT_LEAVE_PARTY_IN_RIFT);
             return;
         }
         party.removePartyMember(player, PartyMessageType.LEFT);

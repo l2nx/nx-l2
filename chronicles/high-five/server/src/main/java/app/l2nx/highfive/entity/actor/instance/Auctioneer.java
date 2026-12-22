@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.time.Duration;
@@ -93,7 +94,7 @@ public class Auctioneer extends Npc {
         WorldPartition.assertOwner();
         final int condition = validateCondition();
         if (condition <= COND_ALL_FALSE) {
-            player.sendMessage("Wrong conditions.");
+            player.tell(ServerText.WRONG_CONDITIONS);
             return;
         } else if (condition == COND_BUSY_BECAUSE_OF_SIEGE) {
             final String filename = "data/html/auction/auction-busy.htm";
@@ -152,7 +153,7 @@ public class Auctioneer extends Npc {
             } else if (actualCommand.equalsIgnoreCase("confirmAuction")) {
                 final ClanHallAuction a = pendingAuctions.remove(clan.getHideoutId());
                 if (a == null) {
-                    player.sendMessage("Invalid auction");
+                    player.tell(ServerText.INVALID_AUCTION);
                 } else {
                     a.confirmAuction(player);
                 }
@@ -216,13 +217,13 @@ public class Auctioneer extends Npc {
 
                     player.showHtml(html);
                 } catch (Exception e) {
-                    player.sendMessage("Invalid auction!");
+                    player.tell(ServerText.INVALID_AUCTION);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("bid")) {
                 final ClanHallAuction a = ClanHallAuctionManager.getInstance().getAuction(NumberUtils.toInt(val));
                 if (a == null) {
-                    player.sendMessage("Invalid auction!");
+                    player.tell(ServerText.INVALID_AUCTION);
                 } else {
                     a.setBid(player, Math.min(typedAmount(st), PlayerConfig.MAX_ADENA));
                 }
@@ -230,7 +231,7 @@ public class Auctioneer extends Npc {
             } else if (actualCommand.equalsIgnoreCase("bid1")) {
                 final ClanHallAuction a = ClanHallAuctionManager.getInstance().getAuction(NumberUtils.toInt(val));
                 if (a == null) {
-                    player.sendMessage("Invalid auction!");
+                    player.tell(ServerText.INVALID_AUCTION);
                     return;
                 }
 

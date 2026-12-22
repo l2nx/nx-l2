@@ -35,6 +35,8 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.util.List;
 
 /**
@@ -77,9 +79,11 @@ public class BankingAutoConvert extends Script {
             return;
         }
 
-        player.sendMessage("Automatically converted " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT + " Adena to "
-                + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " Gold "
-                + (BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT > 1 ? "Bars." : "Bar."));
+        player.tell(ServerTextShown.builder(ScriptText.AUTO_CONVERTED_ADENA)
+                .number(BankingConfig.BANKING_SYSTEM_ADENA_COUNT)
+                .number(BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT)
+                .item(3470)
+                .build());
     }
 
     public static void main(String[] args) {

@@ -43,6 +43,7 @@ import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.io.File;
@@ -238,7 +239,7 @@ public class ClanHallManager extends Merchant {
                     if (val.equalsIgnoreCase("recovery")) {
                         if (st.countTokens() >= 1) {
                             if (getClanHall().getOwnerId() == 0) {
-                                player.sendMessage("This clan hall has no owner, you cannot change the configuration.");
+                                player.tell(ServerText.CLAN_HALL_WITHOUT_OWNER);
                                 return;
                             }
 
@@ -914,7 +915,7 @@ public class ClanHallManager extends Merchant {
                     } else if (val.equalsIgnoreCase("other")) {
                         if (st.countTokens() >= 1) {
                             if (getClanHall().getOwnerId() == 0) {
-                                player.sendMessage("This clan hall has no owner, you cannot change the configuration.");
+                                player.tell(ServerText.CLAN_HALL_WITHOUT_OWNER);
                                 return;
                             }
 
@@ -1052,8 +1053,7 @@ public class ClanHallManager extends Merchant {
                             } else if (val.equalsIgnoreCase("item")) {
                                 if (st.countTokens() >= 1) {
                                     if (getClanHall().getOwnerId() == 0) {
-                                        player.sendMessage(
-                                                "This clan hall has no owner, you cannot change the configuration.");
+                                        player.tell(ServerText.CLAN_HALL_WITHOUT_OWNER);
                                         return;
                                     }
 
@@ -1395,7 +1395,7 @@ public class ClanHallManager extends Merchant {
                     } else if (val.equalsIgnoreCase("deco") && !getClanHall().isSiegableHall()) {
                         if (st.countTokens() >= 1) {
                             if (getClanHall().getOwnerId() == 0) {
-                                player.sendMessage("This clan hall has no owner, you cannot change the configuration.");
+                                player.tell(ServerText.CLAN_HALL_WITHOUT_OWNER);
                                 return;
                             }
 
@@ -1660,7 +1660,7 @@ public class ClanHallManager extends Merchant {
                 return;
             } else if (actualCommand.equalsIgnoreCase("support")) {
                 if (player.isCursedWeaponEquipped()) {
-                    player.sendMessage("The wielder of a cursed weapon cannot receive outside heals or buffs");
+                    player.tell(ServerText.CURSED_WEAPON_NO_BUFFS);
                     return;
                 }
 
@@ -1706,10 +1706,10 @@ public class ClanHallManager extends Merchant {
                         html.replace("%mp%", String.valueOf((int) getCurrentMp()));
                         sendHtmlMessage(player, html);
                     } catch (Exception e) {
-                        player.sendMessage("Invalid skill level, contact your admin!");
+                        player.tell(ServerText.INVALID_SKILL_LEVEL);
                     }
                 } catch (Exception e) {
-                    player.sendMessage("Invalid skill level, contact your admin!");
+                    player.tell(ServerText.INVALID_SKILL_LEVEL);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("list_back")) {

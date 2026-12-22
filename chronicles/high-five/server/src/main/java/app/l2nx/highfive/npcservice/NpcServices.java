@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.NpcRef;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.message.ServerText;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -21,9 +22,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class NpcServices {
     private static final ComponentKey<OpenServices> OPEN_SERVICES = ComponentKey.of(OpenServices.class);
-
-    private static final String REFUSAL =
-            "Talk to the NPC again: it serves you next to it, standing, with no trade or store open.";
 
     private NpcServices() {}
 
@@ -56,7 +54,7 @@ public final class NpcServices {
         final NpcRef opener = open == null ? null : open.get(service);
         if (opener == null) {
             log.warn("{} used {}, which no NPC opened", player, service);
-            player.sendMessage(REFUSAL);
+            player.tell(ServerText.TALK_TO_THE_NPC_AGAIN);
             return false;
         }
 
@@ -65,7 +63,7 @@ public final class NpcServices {
                 (npc != null) && npc.canInteract(player) && !Exchanges.isOpen(player) && offers.test(npc);
         if (!served) {
             log.warn("{} used {} which the NPC {} that opened it does not do now", player, service, opener.npcId());
-            player.sendMessage(REFUSAL);
+            player.tell(ServerText.TALK_TO_THE_NPC_AGAIN);
         }
         return served;
     }

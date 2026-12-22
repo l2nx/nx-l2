@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.util.PacketLimit;
 
 /**
@@ -55,12 +56,12 @@ public class RequestSetAllyCrest extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().admits(PacketLimit.CREST)) {
-            player.sendMessage("You are changing the crest too often.");
+            player.tell(ServerText.CHANGING_CREST_TOO_FAST);
             return;
         }
 
         if (length < 0) {
-            player.sendMessage("File transfer error.");
+            player.tell(ServerText.FILE_TRANSFER_ERROR);
             return;
         }
 

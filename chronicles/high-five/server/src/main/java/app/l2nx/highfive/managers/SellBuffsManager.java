@@ -34,6 +34,7 @@ import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
@@ -434,31 +435,31 @@ public class SellBuffsManager implements IXmlReader {
     /** Tells the player why not. */
     public boolean canStartSellBuffs(Player player) {
         if (player.isAlikeDead()) {
-            player.sendMessage("You can't sell buffs in fake death!");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_FEIGNING_DEATH);
             return false;
         } else if (player.isInOlympiadMode() || OlympiadManager.getInstance().isRegistered(player)) {
-            player.sendMessage("You can't sell buffs with Olympiad status!");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_IN_OLYMPIAD);
             return false;
         } else if (player.isRegisteredOnEvent()) {
-            player.sendMessage("You can't sell buffs while registered in an event!");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_IN_EVENT);
             return false;
         } else if (player.isCursedWeaponEquipped() || (player.getKarma() > 0)) {
-            player.sendMessage("You can't sell buffs in Chaotic state!");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_WHILE_CHAOTIC);
             return false;
         } else if (Duels.isInDuel(player)) {
-            player.sendMessage("You can't sell buffs in Duel state!");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_IN_DUEL);
             return false;
         } else if (Angling.isFishing(player)) {
-            player.sendMessage("You can't sell buffs while fishing.");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_WHILE_FISHING);
             return false;
         } else if (player.isMounted() || player.isFlyingMounted() || player.isFlying()) {
-            player.sendMessage("You can't sell buffs in Mount state!");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_MOUNTED);
             return false;
         } else if (player.isTransformed()) {
-            player.sendMessage("You can't sell buffs in Transform state!");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_TRANSFORMED);
             return false;
         } else if (player.isInsideZone(ZoneId.NO_STORE) || !player.isInsideZone(ZoneId.PEACE) || player.isJailed()) {
-            player.sendMessage("You can't sell buffs here!");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_HERE);
             return false;
         }
 
@@ -468,12 +469,12 @@ public class SellBuffsManager implements IXmlReader {
         }
 
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(player)) {
-            player.sendMessage("You can't sell buffs in combat!");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_IN_COMBAT);
             return false;
         }
 
         if (player.isCastingNow()) {
-            player.sendMessage("You can't sell buffs while casting!");
+            player.tell(ServerText.CANNOT_SELL_BUFFS_WHILE_CASTING);
             return false;
         }
 

@@ -44,6 +44,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -393,9 +394,8 @@ public class Duel {
             return false;
         } else if ((playerA.getPvpFlag() != 0) || (playerB.getPvpFlag() != 0)) {
             if (sendMessage) {
-                final String engagedInPvP = "The duel was canceled because a duelist engaged in PvP combat.";
-                playerA.sendMessage(engagedInPvP);
-                playerB.sendMessage(engagedInPvP);
+                playerA.tell(ServerText.DUEL_CANCELLED_BY_PVP);
+                playerB.tell(ServerText.DUEL_CANCELLED_BY_PVP);
             }
 
             return true;
@@ -433,7 +433,7 @@ public class Duel {
                 player.broadcastUserInfo();
             }
             release(player);
-            player.sendMessage("The duel does not take place.");
+            player.tell(ServerText.DUEL_CANCELLED);
         }
         if (dueldInstanceId != 0) {
             InstanceManager.getInstance().destroyInstance(dueldInstanceId);

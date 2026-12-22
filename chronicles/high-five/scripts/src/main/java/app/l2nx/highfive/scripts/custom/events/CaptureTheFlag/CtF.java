@@ -29,6 +29,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
+import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.duel.Duels;
@@ -69,11 +70,13 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -730,7 +733,7 @@ public class CtF extends Event {
                 RED_TEAM.remove(player);
                 player.setOnEvent(false);
                 removeListeners(player);
-                player.sendMessage("You have been kicked for been inactive.");
+                player.tell(ScriptText.EVENT_KICKED_INACTIVE);
                 if (PVP_WORLD != null) {
                     // Manage forfeit.
                     if ((BLUE_TEAM.isEmpty() && !RED_TEAM.isEmpty())
@@ -781,16 +784,21 @@ public class CtF extends Event {
                 if (flag.equals(team)) {
                     if (player.equals(getTeamCarrier(player))) {
                         if (distance > 70) {
-                            player.sendMessage(npc.getName() + " : Your request cannot be completed.");
-                            player.sendMessage(npc.getName() + " : you are not at the correct distance.");
+                            player.tell(ServerTextShown.builder(ScriptText.NPC_REQUEST_REFUSED)
+                                    .text(npc.getName())
+                                    .build());
+                            player.tell(ServerTextShown.builder(ScriptText.NPC_TOO_FAR)
+                                    .text(npc.getName())
+                                    .build());
                         } else {
                             // Player has returned with enemy flag.
                             player.broadcastPacket(new MagicSkillUse(player, npc, 1034, 1, 1, 1));
                             removeFlagCarrier(player);
                             enemyTeamFlag(player);
-                            PVP_WORLD.tell(ScreenLineShown.of(
-                                    player.getName() + " has captured the " + enemyteam + " flag!",
-                                    Duration.ofSeconds(5)));
+                            PVP_WORLD.tell(ScreenTextShown.builder(ScriptText.FLAG_CAPTURED, Duration.ofSeconds(5))
+                                    .text(player.getName())
+                                    .text(enemyteam)
+                                    .build());
 
                             increasePoints(player);
                         }
@@ -821,8 +829,12 @@ public class CtF extends Event {
                         player.showHtml(html);
                     } else {
                         if (distance > 70) {
-                            player.sendMessage(npc.getName() + " : Your request cannot be completed.");
-                            player.sendMessage(npc.getName() + " : you are not at the correct distance.");
+                            player.tell(ServerTextShown.builder(ScriptText.NPC_REQUEST_REFUSED)
+                                    .text(npc.getName())
+                                    .build());
+                            player.tell(ServerTextShown.builder(ScriptText.NPC_TOO_FAR)
+                                    .text(npc.getName())
+                                    .build());
                         } else {
                             try {
                                 // player has flag
@@ -849,9 +861,10 @@ public class CtF extends Event {
                                 player.broadcastUserInfo();
                                 setTeamCarrier(player);
                                 deleteTeamFlag(player);
-                                PVP_WORLD.tell(ScreenLineShown.of(
-                                        player.getName() + " has taken the " + enemyteam + " flag!",
-                                        Duration.ofSeconds(7)));
+                                PVP_WORLD.tell(ScreenTextShown.builder(ScriptText.FLAG_TAKEN, Duration.ofSeconds(7))
+                                        .text(player.getName())
+                                        .text(enemyteam)
+                                        .build());
                             } catch (Exception e) {
                                 log.warn(e.getMessage());
                             }
@@ -947,79 +960,79 @@ public class CtF extends Event {
 
     private boolean canRegister(Player player) {
         if (PLAYER_LIST.contains(player)) {
-            player.sendMessage("You are already registered on this event.");
+            player.tell(ScriptText.EVENT_REGISTERED);
             return false;
         }
 
         if (player.getLevel() < MINIMUM_PARTICIPANT_LEVEL) {
-            player.sendMessage("Your level is too low to participate.");
+            player.tell(ScriptText.EVENT_LEVEL_TOO_LOW);
             return false;
         }
 
         if (player.getLevel() > MAXIMUM_PARTICIPANT_LEVEL) {
-            player.sendMessage("Your level is too high to participate.");
+            player.tell(ScriptText.EVENT_LEVEL_TOO_HIGH);
             return false;
         }
 
         if (player.isRegisteredOnEvent() || BlockChecker.isPlaying(player)) {
-            player.sendMessage("You are already registered on an event.");
+            player.tell(ScriptText.EVENT_OTHER_REGISTERED);
             return false;
         }
 
         if (PLAYER_LIST.size() >= MAXIMUM_PARTICIPANT_COUNT) {
-            player.sendMessage("There are too many players registered on the event.");
+            player.tell(ScriptText.EVENT_FULL);
             return false;
         }
 
         if (player.isFlyingMounted()) {
-            player.sendMessage("You cannot register on the event while flying.");
+            player.tell(ScriptText.EVENT_FLYING);
             return false;
         }
 
         if (player.isTransformed()) {
-            player.sendMessage("You cannot register on the event while on a transformed state.");
+            player.tell(ScriptText.EVENT_TRANSFORMED);
             return false;
         }
 
         if (!player.isInventoryUnder80(false)) {
-            player.sendMessage("There are too many items in your inventory.");
-            player.sendMessage("Try removing some items.");
+            player.tell(ScriptText.EVENT_INVENTORY_SLOTS);
+            player.tell(ScriptText.EVENT_REMOVE_ITEMS);
             return false;
         }
 
         if ((player.getWeightPenalty() != 0)) {
-            player.sendMessage("Your invetory weight has exceeded the normal limit.");
-            player.sendMessage("Try removing some items.");
+            player.tell(ScriptText.EVENT_INVENTORY_WEIGHT);
+            player.tell(ScriptText.EVENT_REMOVE_ITEMS);
             return false;
         }
 
         if (player.isCursedWeaponEquipped() || (player.getKarma() > 0)) {
-            player.sendMessage("People with bad reputation can't register.");
+            player.tell(ScriptText.EVENT_CHAOTIC);
             return false;
         }
 
         if (Duels.isInDuel(player)) {
-            player.sendMessage("You cannot register while on a duel.");
+            player.tell(ScriptText.EVENT_IN_DUEL);
             return false;
         }
 
         if (player.isInOlympiadMode() || OlympiadManager.getInstance().isRegistered(player)) {
-            player.sendMessage("You cannot participate while registered on the Olympiad.");
+            player.tell(ScriptText.EVENT_IN_OLYMPIAD);
             return false;
         }
 
         if (player.isInInstance()) {
-            player.sendMessage("You cannot register while in an instance.");
+            player.tell(ScriptText.EVENT_IN_REFLECTION);
             return false;
         }
 
         if (player.isInSiege() || player.isInsideZone(ZoneId.SIEGE)) {
-            player.sendMessage("You cannot register while on a siege.");
+            player.tell(ScriptText.EVENT_IN_SIEGE);
             return false;
         }
 
         if (Angling.isFishing(player)) {
-            player.sendMessage("You cannot register while fishing.");
+            player.tell(ScriptText.EVENT_FISHING);
             return false;
         }
 
@@ -1133,7 +1146,7 @@ public class CtF extends Event {
             if (BLUE_TEAM_CARRIER == null) {
                 BLUE_TEAM_CARRIER = player;
             } else {
-                player.sendMessage("The Blue flag has already been taken");
+                player.tell(ScriptText.BLUE_FLAG_TAKEN);
             }
         }
 
@@ -1141,7 +1154,7 @@ public class CtF extends Event {
             if (RED_TEAM_CARRIER == null) {
                 RED_TEAM_CARRIER = player;
             } else {
-                player.sendMessage("The Red flag has already been taken");
+                player.tell(ScriptText.RED_FLAG_TAKEN);
             }
         }
     }
@@ -1161,9 +1174,12 @@ public class CtF extends Event {
     }
 
     private static void broadcastScoreMessage() {
-        PVP_WORLD.tell(ScreenLineShown.of("Blue: " + BLUE_SCORE + " - Red: " + RED_SCORE, Duration.ofSeconds(15))
-                .at(Position.BOTTOM_RIGHT)
-                .fading());
+        PVP_WORLD.tell(ScreenTextShown.builder(ScriptText.TEAM_SCORE, Duration.ofSeconds(15))
+                .number(BLUE_SCORE)
+                .number(RED_SCORE)
+                .position(Position.BOTTOM_RIGHT)
+                .fade(true)
+                .build());
     }
 
     private void addLogoutListener(Player player) {

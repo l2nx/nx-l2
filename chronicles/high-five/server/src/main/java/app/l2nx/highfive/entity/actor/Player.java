@@ -260,9 +260,11 @@ import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.SitAnimation;
 import app.l2nx.highfive.movement.view.MovementStopped;
@@ -2318,7 +2320,9 @@ public class Player extends Playable {
 
         if (PlayerConfig.AUTO_LEARN_SKILLS && (skillCounter > 0)) {
             getPort().emit(ShortcutsShown.of(this));
-            sendMessage("You have learned " + skillCounter + " new skills.");
+            tell(ServerTextShown.builder(ServerText.NEW_SKILLS_LEARNED)
+                    .number(skillCounter)
+                    .build());
         }
 
         return skillCounter;
@@ -2413,7 +2417,7 @@ public class Player extends Playable {
         }
 
         if (checkCast && isCastingNow()) {
-            sendMessage("Cannot sit while casting");
+            tell(ServerText.CANNOT_SIT_WHILE_CASTING);
             return;
         }
 
@@ -4250,7 +4254,7 @@ public class Player extends Playable {
                             == CastleManager.getInstance().getCastle(this).getOwnerId());
 
             if (!isAllowed) {
-                sendMessage("You cannot mount during a siege.");
+                tell(ServerText.CANNOT_MOUNT_IN_SIEGE);
                 return false;
             }
         }
@@ -4325,7 +4329,7 @@ public class Player extends Playable {
                 tell(ActionCancelled.INSTANCE);
 
                 // TODO: replace with the client system message for mounting while holding a flag
-                sendMessage("You cannot mount a steed while holding a flag.");
+                tell(ServerText.CANNOT_MOUNT_WITH_FLAG);
                 return false;
             } else if (pet.isHungry()) {
                 tell(ActionCancelled.INSTANCE);
@@ -5296,7 +5300,9 @@ public class Player extends Playable {
                                 DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP)) {
             String limit = String.valueOf(AntiFeedManager.getInstance()
                     .getLimit(this, DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP));
-            sendMessage("Only " + limit + " offline players allowed per IP.");
+            tell(ServerTextShown.builder(ServerText.OFFLINE_PLAYERS_PER_IP)
+                    .text(limit)
+                    .build());
             return;
         } else if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP > 0)
                 && !AntiFeedManager.getInstance()
@@ -5306,7 +5312,9 @@ public class Player extends Playable {
                                 DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP)) {
             String limit = String.valueOf(AntiFeedManager.getInstance()
                     .getLimit(this, DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP));
-            sendMessage("Only " + limit + " offline players allowed per IP.");
+            tell(ServerTextShown.builder(ServerText.OFFLINE_PLAYERS_PER_IP)
+                    .text(limit)
+                    .build());
             return;
         }
 
@@ -5528,14 +5536,14 @@ public class Player extends Playable {
         }
 
         if (isRegisteredOnEvent()) {
-            sendMessage("A superior power doesn't allow you to leave.");
+            tell(ServerText.CANNOT_LEAVE_BOSS_ZONE);
             return false;
         }
 
         // A festival participant cannot log out while the festival runs; otherwise the party is told they left it.
         if (isFestivalParticipant()) {
             if (SevenSignsFestival.getInstance().isFestivalInitialized()) {
-                sendMessage("You cannot log out while you are a participant in a Festival.");
+                tell(ServerText.CANNOT_LOG_OUT_IN_FESTIVAL);
                 return false;
             }
 
@@ -5729,7 +5737,7 @@ public class Player extends Playable {
         if (Duels.isInDuel(this) && target.isPlayable()) {
             final Player cha = target.controller();
             if (!Duels.areInOneDuel(this, cha)) {
-                sendMessage("You cannot do this while duelling.");
+                tell(ServerText.CANNOT_DO_WHILE_DUELLING);
                 tell(ActionCancelled.INSTANCE);
                 return false;
             }
@@ -6983,8 +6991,7 @@ public class Player extends Playable {
                             != SevenSigns.getInstance().getCabalHighestScore())) {
                 teleToLocation(TeleportWhereType.TOWN);
                 setIn7sDungeon(false);
-                sendMessage("You have been teleported to the nearest town due to the beginning of the Seal Validation"
-                        + " period.");
+                tell(ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION);
             }
         } else {
             if (!isGM()
@@ -6992,7 +6999,7 @@ public class Player extends Playable {
                     && (SevenSigns.getInstance().getPlayerCabal(getObjectId()) == SevenSigns.CABAL_NULL)) {
                 teleToLocation(TeleportWhereType.TOWN);
                 setIn7sDungeon(false);
-                sendMessage("You have been teleported to the nearest town because you have not signed for any cabal.");
+                tell(ServerText.SENT_TO_TOWN_WITHOUT_CABAL);
             }
         }
 
@@ -7211,7 +7218,7 @@ public class Player extends Playable {
         if (isTeleportProtected()) {
             setTeleportProtection(false);
             if (!isInsideZone(ZoneId.PEACE)) {
-                sendMessage("Teleport spawn protection ended.");
+                tell(ServerText.SPAWN_PROTECTION_ENDED);
             }
         }
     }

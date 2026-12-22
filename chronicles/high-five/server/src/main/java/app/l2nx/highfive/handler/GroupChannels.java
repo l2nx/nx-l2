@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -50,7 +51,7 @@ class GroupChannels {
     @Bean
     ChatChannel partyChannel() {
         return ofGroup(ChatType.PARTY)
-                .refusal(speaker -> speaker.isInParty() ? null : ChatRefusal.of("You are not in a party."))
+                .refusal(speaker -> speaker.isInParty() ? null : ChatRefusal.of(ServerText.NOT_IN_PARTY))
                 .audience(speaker -> speaker.getParty().getMembers())
                 .build();
     }
@@ -87,7 +88,7 @@ class GroupChannels {
     @Bean
     ChatChannel clanChannel() {
         return ofGroup(ChatType.CLAN)
-                .refusal(speaker -> speaker.getClan() == null ? ChatRefusal.of("You are not in a clan.") : null)
+                .refusal(speaker -> speaker.getClan() == null ? ChatRefusal.of(ServerText.NOT_IN_CLAN) : null)
                 .audience(speaker -> speaker.getClan().getOnlineMembers(0))
                 .build();
     }
@@ -97,7 +98,7 @@ class GroupChannels {
         return ofGroup(ChatType.ALLIANCE)
                 .refusal(speaker ->
                         (speaker.getClan() == null) || (speaker.getClan().getAllyId() == 0)
-                                ? ChatRefusal.of("You are not in an alliance.")
+                                ? ChatRefusal.of(ServerText.NOT_IN_ALLIANCE)
                                 : null)
                 .audience(GroupChannels::alliesOf)
                 .build();

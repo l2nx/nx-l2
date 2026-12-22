@@ -26,6 +26,8 @@ import app.l2nx.highfive.config.custom.OnlineInfoConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 
 /**
  * @author Mobius
@@ -38,9 +40,11 @@ public class Online implements IVoicedCommandHandler {
         if (command.equals("online") && OnlineInfoConfig.ENABLE_ONLINE_COMMAND) {
             final int count = World.getPlayersCount();
             if (count > 1) {
-                player.sendMessage("There are " + count + " players online!");
+                player.tell(ServerTextShown.builder(ScriptText.PLAYERS_ONLINE)
+                        .number(count)
+                        .build());
             } else {
-                player.sendMessage("There is 1 player online!");
+                player.tell(ScriptText.ONE_PLAYER_ONLINE);
             }
         }
 

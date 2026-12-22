@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.FortSpawnHolder;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
@@ -318,7 +319,7 @@ public class FortSiegeManager {
         }
 
         if (!player.isClanLeader()) {
-            player.sendMessage("The flag can only be picked up by a clan leader.");
+            player.tell(ServerText.FLAG_ONLY_FOR_CLAN_LEADER);
             return false;
         }
 

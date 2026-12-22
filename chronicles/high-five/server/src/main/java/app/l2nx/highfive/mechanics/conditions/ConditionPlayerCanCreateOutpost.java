@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 
 /**
  * Player Can Create Outpost condition implementation.
@@ -61,14 +62,14 @@ public class ConditionPlayerCanCreateOutpost extends Condition {
         }
 
         if (((fort != null) && (fort.getResidenceId() == 0)) || ((castle != null) && (castle.getResidenceId() == 0))) {
-            player.sendMessage("You must be on fort or castle ground to construct an outpost or flag.");
+            player.tell(ServerText.OUTPOST_NEEDS_RESIDENCE);
             canCreateOutpost = false;
         } else if (((fort != null) && !fort.getZone().isActive())
                 || ((castle != null) && !castle.getZone().isActive())) {
-            player.sendMessage("You can only construct an outpost or flag on siege field.");
+            player.tell(ServerText.OUTPOST_ONLY_IN_SIEGE_FIELD);
             canCreateOutpost = false;
         } else if (!player.isClanLeader()) {
-            player.sendMessage("You must be a clan leader to construct an outpost or flag.");
+            player.tell(ServerText.OUTPOST_NEEDS_CLAN_LEADER);
             canCreateOutpost = false;
         } else if (TerritoryWarManager.getInstance().getHQForClan(clan) != null) {
             player.tell(MessageKey.AN_OUTPOST_OR_HEADQUARTERS_CANNOT_BE_BUILT_BECAUSE_ONE_ALREADY_EXISTS);

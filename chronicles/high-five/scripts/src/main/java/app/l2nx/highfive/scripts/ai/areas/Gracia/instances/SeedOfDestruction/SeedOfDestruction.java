@@ -52,6 +52,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
@@ -1029,7 +1030,7 @@ public class SeedOfDestruction extends Script {
 
         final Party party = player.getParty();
         if (party == null) {
-            player.sendMessage("Welcome to Seed of Destruction. Time to finish the instance is 130 minutes.");
+            player.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION);
             InstanceManager.getInstance().setInstanceTime(player, INSTANCE_ID, (ClockBridge.wallMillis()));
             teleportplayer(player, teleto, (SODWorld) world);
             if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
@@ -1041,7 +1042,7 @@ public class SeedOfDestruction extends Script {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 party.getCommandChannel().collectMembers(members);
                 for (Player channelMember : members) {
-                    player.sendMessage("Welcome to Seed of Destruction. Time to finish the instance is 130 minutes.");
+                    player.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION);
                     InstanceManager.getInstance()
                             .setInstanceTime(channelMember, INSTANCE_ID, (ClockBridge.wallMillis()));
                     teleportplayer(channelMember, teleto, (SODWorld) world);
@@ -1056,7 +1057,7 @@ public class SeedOfDestruction extends Script {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 party.collectMembers(members);
                 for (Player partyMember : members) {
-                    player.sendMessage("Welcome to Seed of Destruction. Time to finish the instance is 130 minutes.");
+                    player.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION);
                     InstanceManager.getInstance().setInstanceTime(partyMember, INSTANCE_ID, (ClockBridge.wallMillis()));
                     teleportplayer(partyMember, teleto, (SODWorld) world);
                     if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {

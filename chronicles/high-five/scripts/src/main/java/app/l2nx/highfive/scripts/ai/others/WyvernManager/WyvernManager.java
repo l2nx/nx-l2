@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.ArrayUtil;
 import java.util.HashMap;
 import java.util.Map;
@@ -242,7 +243,7 @@ public class WyvernManager extends Script {
                         final Castle castle = CastleManager.getInstance().getCastle(npc);
                         final boolean isCastleLord = (castle != null) && (player.getClanId() == castle.getOwnerId());
                         if (!isCastleLord) {
-                            player.sendMessage("You cannot summon a wyvern during a siege.");
+                            player.tell(ScriptText.WYVERN_NOT_IN_SIEGE);
                             return null;
                         }
                     }

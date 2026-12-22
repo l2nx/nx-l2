@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.GMAudit;
@@ -94,7 +95,7 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
         }
 
         if (!AdminData.getInstance().hasAccess(command, player.getAccessLevel())) {
-            player.sendMessage("You don't have the access rights to use this command!");
+            player.tell(ServerText.NO_ACCESS_TO_COMMAND);
             log.warn("{} tried to use admin command '{}', without proper access level!", player, command);
             return;
         }

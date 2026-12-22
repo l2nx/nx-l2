@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelAskStart;
@@ -91,7 +92,7 @@ public class RequestDuelStart extends ClientPacket {
             // Player must be in a party & the party leader.
             final Party party = player.getParty();
             if (!player.isInParty() || !party.isLeader(player)) {
-                player.sendMessage("You have to be the leader of a party in order to request a party duel.");
+                player.tell(ServerText.DUEL_NEEDS_PARTY_LEADER);
                 return;
             }
             // Target must be in a party.
@@ -103,7 +104,7 @@ public class RequestDuelStart extends ClientPacket {
             }
             // Target may not be of the same party.
             else if (party.containsPlayer(targetChar)) {
-                player.sendMessage("This player is a member of your own party.");
+                player.tell(ServerText.DUEL_WITH_OWN_PARTY);
                 return;
             }
 
@@ -112,7 +113,7 @@ public class RequestDuelStart extends ClientPacket {
                 party.collectMembers(groupMembers);
                 for (Player temp : groupMembers) {
                     if (Duels.refusalOf(temp) != null) {
-                        player.sendMessage("Not all the members of your party are ready for a duel.");
+                        player.tell(ServerText.PARTY_NOT_READY_FOR_DUEL);
                         return;
                     }
                 }
