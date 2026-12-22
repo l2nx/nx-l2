@@ -59,6 +59,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -306,12 +307,11 @@ public class World {
     }
 
     private static void revealAround(WorldObject object) {
-        final List<Player> newViewers = new ArrayList<>();
+        final Newcomer newcomer = new Newcomer(object);
         try {
-            forEachVisibleObject(object, WorldObject.class, wo -> reveal(object, wo, newViewers));
+            forEachVisibleObject(object, WorldObject.class, newcomer::meet);
         } finally {
-            // Whoever has it in view already has to be shown it, however the walk ends.
-            showNewcomer(object, newViewers);
+            newcomer.show();
         }
     }
 
@@ -419,7 +419,7 @@ public class World {
             }
         }
 
-        final List<Player> newViewers = new ArrayList<>();
+        final Newcomer newcomer = new Newcomer(object);
         final WorldRegion[] newSurroundingRegions = newRegion.surroundingRegionsArray();
         try (ScratchBuffers.Snapshot<WorldObject> snapshot = ScratchBuffers.empty()) {
             for (int i = 0; i < newSurroundingRegions.length; i++) {
@@ -433,49 +433,57 @@ public class World {
                 for (int j = 0; j < snapshot.size(); j++) {
                     final WorldObject wo = snapshot.get(j);
                     if ((wo != object) && wo.isSpawned() && (wo.getInstanceId() == object.getInstanceId())) {
-                        reveal(object, wo, newViewers);
+                        newcomer.meet(wo);
                     }
                 }
             }
         } finally {
-            showNewcomer(object, newViewers);
+            newcomer.show();
         }
     }
 
-    /** @param newViewers takes those who have to be shown the object by {@link #showNewcomer} */
-    private static void reveal(WorldObject object, WorldObject wo, List<Player> newViewers) {
-        if (object instanceof Player player) {
-            show(player, wo);
-            if (wo instanceof Player viewer && viewer.clientView().take(object)) {
-                newViewers.add(viewer);
+    /** One that comes into views and is shown to all of them at once, after the walk around it. */
+    @RequiredArgsConstructor
+    private static final class Newcomer {
+        private final WorldObject object;
+        private final List<Player> viewers = new ArrayList<>();
+        private boolean wakes;
+
+        void meet(WorldObject wo) {
+            if (object instanceof Player player && (player.clientView().show(wo) || seesWithoutClient(player, wo))) {
+                wake(wo);
             }
-        } else if (wo instanceof Player viewer) {
-            show(viewer, object);
+            if (wo instanceof Player viewer) {
+                if (viewer.clientView().take(object)) {
+                    viewers.add(viewer);
+                }
+                wakes |= seesWithoutClient(viewer, object);
+            }
         }
-    }
 
-    /** A player looks the same to everybody, so all who begin to see it share its frames. */
-    private static void showNewcomer(WorldObject object, List<Player> newViewers) {
-        if (newViewers.isEmpty()) {
-            return;
-        }
-        final Player newcomer = (Player) object;
-        newcomer.showTo(newViewers);
-        newcomer.getStats().shownMeanwhile();
-        if (newcomer.isMoving()) {
+        /** Whoever has it in view already has to be shown it, however the walk ends. */
+        void show() {
             // An earlier send of the same walk may have taken one of them out of the world.
-            newViewers.removeIf(viewer -> !viewer.clientView().contains(newcomer));
-            Replication.tell(newViewers, newcomer.getAI().movementUnderWay());
+            viewers.removeIf(viewer -> !viewer.clientView().contains(object));
+            if (!viewers.isEmpty()) {
+                ClientView.send(object, viewers);
+            }
+            if (wakes || !viewers.isEmpty()) {
+                wake(object);
+            }
         }
-    }
 
-    private static void show(Player player, WorldObject seen) {
-        final boolean shown = player.clientView().show(seen);
-        // A character playing without a client wakes those around it all the same.
-        if ((seen instanceof Attackable) && (shown || (player.isInOfflineMode() && seen.isVisibleFor(player)))) {
-            final CreatureAI ai = seen.asCreature().getAI();
-            if ((ai != null) && (ai.getIntention() == Intention.IDLE)) {
-                ai.setIntentionActive();
+        /** A character playing without a client wakes those around it all the same. */
+        private static boolean seesWithoutClient(Player player, WorldObject seen) {
+            return player.isInOfflineMode() && seen.isVisibleFor(player);
+        }
+
+        private static void wake(WorldObject seen) {
+            if (seen instanceof Attackable) {
+                final CreatureAI ai = seen.asCreature().getAI();
+                if (ai != null && ai.getIntention() == Intention.IDLE) {
+                    ai.setIntentionActive();
+                }
             }
         }
     }

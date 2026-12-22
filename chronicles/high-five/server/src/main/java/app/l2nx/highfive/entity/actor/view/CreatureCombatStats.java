@@ -4,93 +4,93 @@
  */
 package app.l2nx.highfive.entity.actor.view;
 
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.world.view.CombatStatsView;
 
-public record PlayerCombatStats(Player player) implements CombatStatsView {
+public record CreatureCombatStats(Creature creature) implements CombatStatsView {
     @Override
     public int strength() {
-        return player.getSTR();
+        return creature.getSTR();
     }
 
     @Override
     public int dexterity() {
-        return player.getDEX();
+        return creature.getDEX();
     }
 
     @Override
     public int constitution() {
-        return player.getCON();
+        return creature.getCON();
     }
 
     @Override
     public int intelligence() {
-        return player.getINT();
+        return creature.getINT();
     }
 
     @Override
     public int wit() {
-        return player.getWIT();
+        return creature.getWIT();
     }
 
     @Override
     public int mentality() {
-        return player.getMEN();
+        return creature.getMEN();
     }
 
     @Override
     public double physicalAttack() {
-        return player.getPAtk(null);
+        return creature.getPAtk(null);
     }
 
     @Override
     public double magicAttack() {
-        return player.getMAtk(null, null);
+        return creature.getMAtk(null, null);
     }
 
     @Override
     public double physicalDefence() {
-        return player.getPDef(null);
+        return creature.getPDef(null);
     }
 
     @Override
     public double magicDefence() {
-        return player.getMDef(null, null);
+        return creature.getMDef(null, null);
     }
 
     @Override
     public int evasion() {
-        return player.getEvasionRate(null);
+        return creature.getEvasionRate(null);
     }
 
     @Override
     public int accuracy() {
-        return player.getAccuracy();
+        return creature.getAccuracy();
     }
 
     @Override
     public int criticalRate() {
-        return player.getCriticalHit(null, null);
+        return creature.getCriticalHit(null, null);
     }
 
     @Override
     public int magicCriticalRate() {
-        return player.getMCriticalHit(null, null);
+        return creature.getMCriticalHit(null, null);
     }
 
     @Override
     public Byte attackElement() {
-        final byte element = player.getAttackElement();
+        final byte element = creature.getAttackElement();
         return (element < 0) ? null : element;
     }
 
     @Override
     public int attackElementPower() {
-        return player.getAttackElementValue(player.getAttackElement());
+        return creature.getAttackElementValue(creature.getAttackElement());
     }
 
     @Override
     public int elementDefence(byte element) {
-        return player.getDefenseElementValue(element);
+        return creature.getDefenseElementValue(element);
     }
 }

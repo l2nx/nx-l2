@@ -74,11 +74,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.Teleported;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.SummonInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetDelete;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
@@ -89,19 +85,22 @@ import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.replication.view.OwnSummonLeft;
+import app.l2nx.highfive.replication.view.OwnSummonShown;
+import app.l2nx.highfive.replication.view.SummonShown;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.world.combat.Hostility;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 @SingleWriter
 public abstract class Summon extends Playable {
-    private static final int SUMMONED = 0;
-    public static final int UPDATED = 1;
-
     private Player owner;
 
     private int attackRange = 36;
@@ -429,14 +428,14 @@ public abstract class Summon extends Playable {
     public void broadcastStatusUpdate() {
         WorldPartition.assertOwner();
         Replication.markChanged(this, StateChange.STATUS);
-        // The PetInfo packet of the status wipes the list of effect icons.
+        // The window that shows the status wipes the list of effect icons.
         Replication.markChanged(this, StateChange.EFFECTS);
     }
 
     public void deleteMe(Player owner) {
         WorldPartition.assertOwner();
         if (owner != null) {
-            owner.sendPacket(new PetDelete(getSummonType(), getObjectId()));
+            owner.tell(new OwnSummonLeft(getObjectId(), isPet()));
             PartyWindows.tellOthersOfASummon(this, PartySummonLeft::new);
         }
 
@@ -457,7 +456,7 @@ public abstract class Summon extends Playable {
         if (isSpawned() && !isDead()) {
             getAI().stopFollow();
             if (owner != null) {
-                owner.sendPacket(new PetDelete(getSummonType(), getObjectId()));
+                owner.tell(new OwnSummonLeft(getObjectId(), isPet()));
                 PartyWindows.tellOthersOfASummon(this, PartySummonLeft::new);
 
                 if ((getInventory() != null) && (getInventory().getSize() > 0)) {
@@ -813,38 +812,35 @@ public abstract class Summon extends Playable {
     }
 
     /** At once and with the animation of its arrival, which a later update would lose. */
+    /** Those around have been shown it as it came into their view. */
     public void showSummoned() {
         WorldPartition.assertOwner();
-        sendToOwner(SUMMONED);
-        broadcastNpcInfo(SUMMONED);
+        showToOwner(true);
         updateEffectIcons();
     }
 
-    public void sendToOwner(int animation) {
+    public void showToOwner(boolean appears) {
         WorldPartition.assertOwner();
         if (!isSpawned()) {
             return;
         }
 
-        sendPacket(new PetInfo(this, animation));
-        sendPacket(new PetStatusUpdate(this));
-
+        tell(OwnSummonShown.of(this, appears));
         PartyWindows.tellOthersOfASummon(this, PartySummonChanged::new);
     }
 
-    public void broadcastNpcInfo(int value) {
+    public void showChanged() {
         WorldPartition.assertOwner();
-        final CrowdEvent.Kind kind = value == UPDATED ? CrowdEvent.Kind.APPEARANCE : CrowdEvent.Kind.OTHER;
-        if (kind == CrowdEvent.Kind.APPEARANCE && crowd() != null) {
+        if (crowd() != null) {
             crowd().appearanceSentToWhole();
         }
-        forEachViewer(player -> {
-            if (player == owner || !Replication.reaches(this, kind, player)) {
-                return;
+        final List<Player> viewers = new ArrayList<>();
+        forEachViewer(viewer -> {
+            if (viewer != owner && Replication.reaches(this, CrowdEvent.Kind.APPEARANCE, viewer)) {
+                viewers.add(viewer);
             }
-
-            player.sendPacket(new SummonInfo(this, player, value));
         });
+        Replication.tellByClick(this, viewers, attackable -> SummonShown.of(this, attackable, false));
     }
 
     public boolean isHungry() {
@@ -865,17 +861,22 @@ public abstract class Summon extends Playable {
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        if (player == owner) {
-            player.sendPacket(new PetInfo(this, 0));
+        showTo(List.of(player));
+    }
 
-            // The PetInfo packet wipes the PartySpelled (list of active spells' icons). Re-add them.
+    @Override
+    public void showTo(Collection<Player> viewers) {
+        WorldPartition.assertOwner();
+        final List<Player> others = new ArrayList<>(viewers);
+        if (others.remove(owner)) {
+            owner.tell(OwnSummonShown.of(this, true));
+            // Its window wipes the list of effect icons.
             updateEffectIcons(true);
             if (isPet()) {
-                player.sendPacket(new PetItemList(getInventory().getItems()));
+                owner.sendPacket(new PetItemList(getInventory().getItems()));
             }
-        } else {
-            player.sendPacket(new SummonInfo(this, player, 0));
         }
+        Replication.tellByClick(this, others, attackable -> SummonShown.of(this, attackable, true));
     }
 
     @Override
