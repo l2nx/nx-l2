@@ -313,8 +313,13 @@ flowchart TB
 - **An unchanged item is compared, not rebuilt.** The diff asks an item whether it still equals its saved row, field by
   field, and gets that row back if it does (`Item.toEntity` with the saved row); only a changed item builds a new one. It
   stays an exact comparison with no mark to forget, and a test over the components of `ItemEntity` fails when a column is
-  left out of it. Which other tables are worth it is decided by `CharacterDiffBenchmark`
-  ([#340](https://github.com/l2nx/nx-l2/issues/340)).
+  left out of it.
+- **Target ([#340](https://github.com/l2nx/nx-l2/issues/340)): the same reference is the same part.** A part that moves out of `Player` into its slice
+  keeps its state as an immutable value (a record or an immutable collection) that every change replaces whole. The saved-rows
+  keep the reference, so an unchanged part costs one comparison of references. It is no dirty flag: the reference is the state,
+  there is nothing to forget to mark. Order: skills, shortcuts and macros, quests, item variables, then items. Measured
+  2026-12-22 (`CharacterDiffBenchmark`, 1,000 items, 800 skills, nothing changed): 298 µs a character, 114 of them items and 58
+  skills. The target is at most 50 µs once skills, shortcuts, macros, quests and item variables have moved.
 - **Saved-rows change only after a commit.** A failed write leaves them as they were, so the next diff finds the same
   changes again: no retry of its own. A value transaction that commits replaces the saved-rows of the rows it wrote,
   so the next diff neither writes them again nor reverts them.
