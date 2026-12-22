@@ -1,0 +1,161 @@
+account_variables | CHECK ((content <> ''::text)) | server
+account_variables | CHECK ((name <> ''::text)) | server
+buffer_schemes | CHECK ((name <> ''::text)) | client app.l2nx.highfive.entity.actor.instance.SchemeBufferTest#isSchemeName_shouldRefuseEverythingElse
+character_hennas | CHECK (((slot >= 1) AND (slot <= 3))) | server
+character_hennas | CHECK ((class_index >= 0)) | server
+character_item_reuse_saves | CHECK ((reuse_delay_ms >= 0)) | server
+character_key_mappings | CHECK (((octet_length(mapping) >= 1) AND (octet_length(mapping) <= 8192))) | client app.l2nx.highfive.shortcut.command.SaveKeyMappingHandlerTest#save_shouldStoreAMappingUpToTheLimit_andRefuseALongerOne
+character_key_mappings | CHECK ((client_format <> ''::text)) | server
+character_macros | CHECK ((acronym <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#macro_shouldStoreNoEmptyText
+character_macros | CHECK ((commands <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#macro_shouldStoreNoEmptyText
+character_macros | CHECK ((description <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#macro_shouldStoreNoEmptyText
+character_macros | CHECK ((name <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#macro_shouldBeRefused_withoutAName
+character_offline_play_party_members | CHECK ((character_id <> leader_character_id)) | server
+character_offline_play_party_members | CHECK ((distribution_type = ANY (ARRAY['FINDERS_KEEPERS'::text, 'RANDOM'::text, 'RANDOM_INCLUDING_SPOIL'::text, 'BY_TURN'::text, 'BY_TURN_INCLUDING_SPOIL'::text]))) | enum app.l2nx.highfive.entity.groups.PartyDistributionType
+character_offline_play_settings | CHECK (((entry_type = 'CUSTOM_AUTO_POTION_SYSTEM'::text) = (target_id IS NULL))) | server
+character_offline_play_settings | CHECK ((entry_type = ANY (ARRAY['ACTIVE_SOULSHOT'::text, 'AUTO_SUPPLY_ITEM'::text, 'AUTO_BUFF'::text, 'AUTO_SKILL'::text, 'AUTO_ACTION'::text, 'AUTO_POTION_ITEM'::text, 'CUSTOM_AUTO_POTION_SYSTEM'::text]))) | enum app.l2nx.highfive.repository.offline.model.OfflinePlayEntryType
+character_offline_play_settings | UNIQUE (character_id, entry_type, target_id) NULLS NOT DISTINCT | server
+character_offline_trade_items | CHECK ((item_count >= 0)) | server
+character_offline_trade_items | CHECK ((num_nonnulls(item_id, target_id) = 1)) | server
+character_offline_trade_items | CHECK ((price >= 0)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.SetPrivateStoreListBuyTest#run_shouldCloseTheStore_whenAPriceIsNegative
+character_offline_trade_items | CHECK ((sort_order >= 0)) | server
+character_offline_trade_items | UNIQUE (character_id, item_id, target_id) NULLS NOT DISTINCT | server
+character_offline_trades | CHECK ((store_type = ANY (ARRAY['SELL'::text, 'PACKAGE_SELL'::text, 'SELL_BUFFS'::text, 'BUY'::text, 'MANUFACTURE'::text]))) | server
+character_offline_trades | CHECK ((title <> ''::text)) | client app.l2nx.highfive.entity.actor.PlayerLoadTest#offlineTradeRow_shouldHaveNoTitle_whenTheOwnerLeftItEmpty
+character_premium_items | CHECK ((item_count > 0)) | server
+character_premium_items | CHECK ((sender_name <> ''::text)) | server
+character_quests | CHECK ((content <> ''::text)) | server
+character_quests | CHECK ((name <> ''::text)) | server
+character_quests | CHECK ((quest_name <> ''::text)) | server
+character_raid_points | CHECK ((points >= 0)) | server
+character_rebirths | CHECK ((rebirth_count >= 0)) | server
+character_recipe_shop_items | CHECK ((price >= 0)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#workshop_shouldNotOpen_withANegativePrice
+character_recipe_shop_items | CHECK ((sort_order >= 0)) | server
+character_recipes | CHECK ((class_index >= 0)) | server
+character_recipes | CHECK ((dwarven OR (class_index = 0))) | server
+character_recommendations | CHECK ((bonus_time_left_ms >= 0)) | server
+character_recommendations | CHECK ((left_to_give >= 0)) | server
+character_recommendations | CHECK ((received >= 0)) | server
+character_relations | CHECK ((relation = ANY (ARRAY['FRIEND'::text, 'BLOCK'::text]))) | enum app.l2nx.highfive.repository.social.model.RelationType
+character_shortcuts | CHECK (((shortcut_type = 'ITEM'::text) = (item_id IS NOT NULL))) | client app.l2nx.highfive.entity.actor.holders.player.ShortcutsTest#rows_shouldCarryTheShortcutsOfEveryClass_withoutTheShortcutOfAnItemNoLongerHeld
+character_shortcuts | CHECK (((shortcut_type = 'ITEM'::text) = (target_id IS NULL))) | client app.l2nx.highfive.entity.actor.holders.player.ShortcutsTest#rows_shouldCarryTheShortcutsOfEveryClass_withoutTheShortcutOfAnItemNoLongerHeld
+character_shortcuts | CHECK (((skill_level IS NULL) OR (shortcut_type = 'SKILL'::text))) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#shortcut_shouldStoreALevel_onlyOfASkillThatHasOne
+character_shortcuts | CHECK ((class_index >= 0)) | server
+character_shortcuts | CHECK ((page >= 0)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#shortcut_shouldBeRefused_outsideThePages
+character_shortcuts | CHECK ((shortcut_type = ANY (ARRAY['NONE'::text, 'ITEM'::text, 'SKILL'::text, 'ACTION'::text, 'MACRO'::text, 'RECIPE'::text, 'BOOKMARK'::text]))) | enum app.l2nx.highfive.entity.actor.enums.player.ShortcutType
+character_shortcuts | CHECK ((skill_level >= 1)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#shortcut_shouldStoreALevel_onlyOfASkillThatHasOne
+character_shortcuts | CHECK ((slot >= 0)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#shortcut_shouldBeRefused_outsideThePages
+character_skill_saves | CHECK ( CASE restore_type WHEN 'EFFECT'::text THEN (tick_origin_game_ms IS NOT NULL) ELSE ((reuse_ends_at IS NOT NULL) AND (ends_at_game_ms IS NULL) AND (tick_origin_game_ms IS NULL) AND (frozen_at_game_ms IS NULL)) END) | server
+character_skill_saves | CHECK ((buff_order > 0)) | server
+character_skill_saves | CHECK ((class_index >= 0)) | server
+character_skill_saves | CHECK ((restore_type = ANY (ARRAY['EFFECT'::text, 'REUSE'::text]))) | enum app.l2nx.highfive.repository.character.model.SkillRestoreType
+character_skill_saves | CHECK ((reuse_delay_ms >= 0)) | server
+character_skill_saves | CHECK ((skill_level >= 1)) | server
+character_skills | CHECK ((class_index >= 0)) | server
+character_skills | CHECK ((skill_level >= 1)) | server
+character_subclasses | CHECK ((class_index > 0)) | server
+character_subclasses | CHECK ((class_level >= 1)) | server
+character_subclasses | CHECK ((exp >= 0)) | server
+character_subclasses | CHECK ((sp >= 0)) | server
+character_subclasses | UNIQUE (character_id, class_id) | server
+character_summon_skill_saves | CHECK ((class_index >= 0)) | server
+character_summon_skill_saves | CHECK ((remaining_ms >= 0)) | server
+character_summon_skill_saves | CHECK ((tick_phase_ms >= 0)) | server
+character_summons | CHECK ((current_hp >= 0)) | server
+character_summons | CHECK ((current_mp >= 0)) | server
+character_summons | CHECK ((life_remaining_ms > 0)) | server
+character_teleport_bookmarks | CHECK ((name <> ''::text)) | client app.l2nx.highfive.teleport.BookmarksTest#save_shouldSaveNothing_whenATextIsBlankOrTooLong
+character_teleport_bookmarks | CHECK ((tag <> ''::text)) | client app.l2nx.highfive.teleport.BookmarksTest#change_shouldKeepThePlace_andReplaceTheRest
+character_transmogs | CHECK ((num_nonnulls(character_id, account_id) = 1)) | server
+character_transmogs | UNIQUE (character_id, account_id, item_template_id) NULLS NOT DISTINCT | server
+character_variables | CHECK ((content <> ''::text)) | server
+character_variables | CHECK ((name <> ''::text)) | server
+characters | CHECK (((power_grade >= 1) AND (power_grade <= 9))) | client app.l2nx.highfive.network.protocol.p267.clientpackets.ClanRightsTest#run_shouldKeepTheGrade_whenTheClanHasNoSuchOne
+characters | CHECK (((title_color >= 0) AND (title_color <= 16777215))) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#titleColour_shouldBeRefused_whenTheListHasNoSuchOne
+characters | CHECK ((academy_join_level > 0)) | server
+characters | CHECK ((bookmark_slots >= 0)) | server
+characters | CHECK ((character_level >= 1)) | server
+characters | CHECK ((current_cp >= 0)) | server
+characters | CHECK ((current_hp >= 0)) | server
+characters | CHECK ((current_mp >= 0)) | server
+characters | CHECK ((death_penalty_level >= 0)) | server
+characters | CHECK ((exp >= 0)) | server
+characters | CHECK ((exp_before_death >= 0)) | server
+characters | CHECK ((face >= 0)) | client app.l2nx.highfive.character.command.CreateCharacterHandlerTest#handle_shouldRefuse_whenTheNameIsEmptyOrTheLooksDoNotExist
+characters | CHECK ((faction = ANY (ARRAY['GOOD'::text, 'EVIL'::text]))) | enum app.l2nx.highfive.repository.character.model.Faction
+characters | CHECK ((fame >= 0)) | server
+characters | CHECK ((hair_color >= 0)) | client app.l2nx.highfive.character.command.CreateCharacterHandlerTest#handle_shouldRefuse_whenTheNameIsEmptyOrTheLooksDoNotExist
+characters | CHECK ((hair_style >= 0)) | client app.l2nx.highfive.character.command.CreateCharacterHandlerTest#handle_shouldRefuse_whenTheNameIsEmptyOrTheLooksDoNotExist
+characters | CHECK ((karma >= 0)) | server
+characters | CHECK ((language <> ''::text)) | server
+characters | CHECK ((max_cp >= 0)) | server
+characters | CHECK ((max_hp >= 0)) | server
+characters | CHECK ((max_mp >= 0)) | server
+characters | CHECK ((name <> ''::text)) | client app.l2nx.highfive.character.command.CreateCharacterHandlerTest#handle_shouldRefuse_whenTheNameIsEmptyOrTheLooksDoNotExist
+characters | CHECK ((online_status = ANY (ARRAY['OFFLINE'::text, 'ONLINE'::text, 'DETACHED'::text]))) | enum app.l2nx.highfive.repository.character.model.OnlineStatus
+characters | CHECK ((online_time_s >= 0)) | server
+characters | CHECK ((pc_cafe_points >= 0)) | server
+characters | CHECK ((pk_kills >= 0)) | server
+characters | CHECK ((pvp_kills >= 0)) | server
+characters | CHECK ((race = ANY (ARRAY['HUMAN'::text, 'ELF'::text, 'DARK_ELF'::text, 'ORC'::text, 'DWARF'::text, 'KAMAEL'::text]))) | server
+characters | CHECK ((sex = ANY (ARRAY['MALE'::text, 'FEMALE'::text]))) | server
+characters | CHECK ((sp >= 0)) | server
+characters | CHECK ((title <> ''::text)) | client app.l2nx.highfive.entity.actor.CreatureTest#setTitle_shouldHoldNoTitle_whenTheValueIsBlank
+characters | CHECK ((vitality_points >= 0)) | server
+characters | UNIQUE (name) | client app.l2nx.highfive.character.command.CreateCharacterHandlerTest#handle_shouldFreeTheIdOfTheNewPlayer_whenTheInsertIsRefused
+characters | UNIQUE (platform_id) | server
+clan_hall_auction_bids | CHECK ((bid_amount > 0)) | client app.l2nx.highfive.entity.residences.ClanHallAuctionTest#setBid_shouldTakeNothingAndTellThePlayer_whenTheBidIsBelowTheStartingPrice
+clan_hall_auction_bids | UNIQUE (clan_id) | server
+clan_hall_auctions | CHECK ((current_bid > 0)) | server
+clan_hall_auctions | CHECK ((starting_bid > 0)) | client app.l2nx.highfive.entity.residences.ClanHallAuctionTest#prepare_shouldRefuseAndTellThePlayer_whenTheStartingPriceIsWrong
+clan_hall_auctions | UNIQUE (seller_clan_id) | server
+clan_hall_functions | CHECK (((function_type >= 1) AND (function_type <= 8))) | server
+clan_hall_functions | CHECK ((function_level >= 0)) | server
+clan_hall_functions | CHECK ((lease >= 0)) | server
+clan_hall_functions | CHECK ((rate_ms > 0)) | server
+clan_notices | CHECK (((notice <> ''::text) AND (char_length(notice) <= 8192))) | client app.l2nx.highfive.entity.clan.ClanTest#setNotice_shouldCutNoticeToLimit_whenNoticeIsLonger
+clan_rank_privileges | CHECK (((power_grade >= 1) AND (power_grade <= 9))) | client app.l2nx.highfive.entity.clan.ClanTest#setRankPrivs_shouldIgnoreRank_whenOutsideOneToNine
+clan_skills | CHECK ((pledge_type = ANY (ARRAY[0, '-1'::integer, 100, 200, 1001, 1002, 2001, 2002]))) | server
+clan_skills | CHECK ((skill_level >= 1)) | server
+clan_skills | UNIQUE (clan_id, skill_id, pledge_type) NULLS NOT DISTINCT | server
+clan_subpledges | CHECK ((name <> ''::text)) | client app.l2nx.highfive.util.NamesTest#isPlain_shouldRefuseEverythingElse
+clan_subpledges | CHECK ((pledge_type = ANY (ARRAY['-1'::integer, 100, 200, 1001, 1002, 2001, 2002]))) | server
+clan_wars | CHECK ((clan_id <> enemy_clan_id)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.ClanRightsTest#run_shouldDeclareNoWar_onTheOwnClan
+clans | CHECK (((ally_clan_id IS NULL) OR (ally_name IS NOT NULL))) | server
+clans | CHECK (((ally_penalty_ends_at IS NULL) = (ally_penalty_type IS NULL))) | server
+clans | CHECK (((ally_penalty_type >= 1) AND (ally_penalty_type <= 4))) | server
+clans | CHECK (((clan_level >= 0) AND (clan_level <= 11))) | server
+clans | CHECK ((ally_name <> ''::text)) | client app.l2nx.highfive.util.NamesTest#isPlain_shouldRefuseEverythingElse
+clans | CHECK ((blood_alliance_count >= 0)) | server
+clans | CHECK ((blood_oath_count >= 0)) | server
+clans | CHECK ((name <> ''::text)) | client app.l2nx.highfive.util.NamesTest#isPlain_shouldRefuseEverythingElse
+clans | UNIQUE (name) | server
+clans | UNIQUE (platform_id) | server
+couples | CHECK ((first_character_id <> second_character_id)) | server
+couples | UNIQUE (first_character_id) | client app.l2nx.highfive.couple.CoupleManagerTest#createCouple_shouldRefuseAPartner_whoseEngagementIsBeingStored
+couples | UNIQUE (second_character_id) | client app.l2nx.highfive.couple.CoupleManagerTest#createCouple_shouldRefuseAPartner_whoseEngagementIsBeingStored
+item_auction_bids | CHECK ((bid_amount > 0)) | client app.l2nx.highfive.entity.item.auction.ItemAuctionTest#registerBid_shouldRefuseABid_belowTheMinimum
+item_auctions | CHECK ((starts_at < ends_at)) | server
+item_auctions | CHECK ((state = ANY (ARRAY['CREATED'::text, 'STARTED'::text, 'FINISHED'::text]))) | enum app.l2nx.highfive.entity.item.auction.ItemAuctionState
+item_auctions | UNIQUE (npc_id, starts_at) | server
+item_elementals | CHECK (((element >= 0) AND (element <= 5))) | server
+item_elementals | CHECK ((element_value >= 0)) | server
+item_variables | CHECK ((content <> ''::text)) | server
+item_variables | CHECK ((name <> ''::text)) | server
+items | CHECK (((location = 'MAIL'::text) = (mail_id IS NOT NULL))) | server
+items | CHECK (((location = ANY (ARRAY['INVENTORY'::text, 'PAPERDOLL'::text, 'PET_EQUIP'::text])) = (location_slot IS NOT NULL))) | server
+items | CHECK (((location = ANY (ARRAY['MAIL'::text, 'VOID'::text])) = (owner_id IS NULL))) | server
+items | CHECK ((count > 0)) | server
+items | CHECK ((enchant_level >= 0)) | server
+items | CHECK ((location = ANY (ARRAY['INVENTORY'::text, 'PAPERDOLL'::text, 'WAREHOUSE'::text, 'CLANWH'::text, 'PET'::text, 'PET_EQUIP'::text, 'MAIL'::text, 'FREIGHT'::text, 'VOID'::text]))) | server
+items | CHECK ((mana_left >= 0)) | server
+items | CHECK ((version >= 1)) | server
+items | UNIQUE (platform_id) | server
+pets | CHECK ((current_hp >= 0)) | server
+pets | CHECK ((current_mp >= 0)) | server
+pets | CHECK ((exp >= 0)) | server
+pets | CHECK ((fed >= 0)) | server
+pets | CHECK ((name <> ''::text)) | client app.l2nx.highfive.util.NamesTest#isPlain_shouldRefuseEverythingElse
+pets | CHECK ((pet_level > 0)) | server
+pets | CHECK ((sp >= 0)) | server
+siegable_hall_flag_war_attackers | UNIQUE (clan_hall_id, flag_npc_id) | server

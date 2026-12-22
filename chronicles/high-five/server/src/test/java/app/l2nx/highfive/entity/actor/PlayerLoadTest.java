@@ -90,6 +90,7 @@ import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
@@ -139,6 +140,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -615,6 +618,24 @@ class PlayerLoadTest {
                                     .price(5000)
                                     .sortOrder(1)
                                     .build()));
+        }
+
+        @ParameterizedTest
+        @EnumSource(names = {"SELL", "PACKAGE_SELL", "BUY", "MANUFACTURE"})
+        void offlineTradeRow_shouldHaveNoTitle_whenTheOwnerLeftItEmpty(PrivateStoreType type) {
+            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
+
+            final Optional<OfflineTrade> actual = inWorld(() -> {
+                final Player player = Player.load(stored(null));
+                player.getSellList().setTitle("");
+                player.getBuyList().setTitle("");
+                Workshops.setTitle(player, "");
+                player.setPrivateStoreType(type);
+                player.setOfflineStartTime(STARTED_AT);
+                return player.offlineTradeRow();
+            });
+
+            assertThat(actual).get().extracting(OfflineTrade::title).isNull();
         }
 
         @Test

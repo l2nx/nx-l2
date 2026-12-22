@@ -120,12 +120,13 @@ class PlayerAppearanceTest {
         }
 
         @Test
-        void setNameColor_shouldKeepTheColor_whenTheValueIsNegative() {
+        void setNameColor_shouldKeepTheColor_whenTheValueIsNone() {
             final PlayerAppearance appearance = appearance();
 
             final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
                 appearance.setNameColor(-1);
                 appearance.setTitleColor(-1);
+                appearance.setTitleColor(0x1000000);
                 return List.of(appearance.getNameColor(), appearance.getTitleColor());
             });
 

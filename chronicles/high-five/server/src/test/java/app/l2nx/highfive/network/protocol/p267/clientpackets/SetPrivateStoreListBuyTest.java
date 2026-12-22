@@ -100,6 +100,14 @@ class SetPrivateStoreListBuyTest {
             verify(player).setPrivateStoreType(PrivateStoreType.NONE);
             verify(player, never()).setPrivateStoreType(PrivateStoreType.BUY);
         }
+
+        @Test
+        void run_shouldCloseTheStore_whenAPriceIsNegative() {
+            WorldLoopExtension.runInPass(() -> send(-1, new int[] {STEM_ID}));
+
+            verify(player).setPrivateStoreType(PrivateStoreType.NONE);
+            verify(player, never()).setPrivateStoreType(PrivateStoreType.BUY);
+        }
     }
 
     private static EtcItem template(int itemTemplateId) {
@@ -107,12 +115,16 @@ class SetPrivateStoreListBuyTest {
     }
 
     private void send(int... itemTemplateIds) {
+        send(0, itemTemplateIds);
+    }
+
+    private void send(long price, int... itemTemplateIds) {
         final ByteBuf frame = Unpooled.buffer().writeIntLE(itemTemplateIds.length);
         for (int itemTemplateId : itemTemplateIds) {
             frame.writeIntLE(itemTemplateId)
                     .writeIntLE(0)
                     .writeLongLE(1)
-                    .writeLongLE(0)
+                    .writeLongLE(price)
                     .writeIntLE(0)
                     .writeIntLE(0)
                     .writeIntLE(0)
