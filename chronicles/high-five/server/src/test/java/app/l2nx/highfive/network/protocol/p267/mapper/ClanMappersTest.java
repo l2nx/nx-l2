@@ -17,11 +17,15 @@ import app.l2nx.highfive.clan.view.ClanJoined;
 import app.l2nx.highfive.clan.view.ClanMemberChanged;
 import app.l2nx.highfive.clan.view.ClanMemberJoined;
 import app.l2nx.highfive.clan.view.ClanMemberLeft;
+import app.l2nx.highfive.clan.view.ClanMemberShown;
 import app.l2nx.highfive.clan.view.ClanMemberView;
 import app.l2nx.highfive.clan.view.ClanNamed;
 import app.l2nx.highfive.clan.view.ClanShown;
 import app.l2nx.highfive.clan.view.ClanSubunitView;
 import app.l2nx.highfive.clan.view.CrestShown;
+import app.l2nx.highfive.clan.view.MemberRankShown;
+import app.l2nx.highfive.clan.view.RankPrivilegesShown;
+import app.l2nx.highfive.clan.view.RanksShown;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.network.GameClient;
 import io.netty.buffer.ByteBuf;
@@ -108,7 +112,23 @@ class ClanMappersTest {
                 arguments(new CrestShown(CrestType.ALLY, 5, 0, new byte[] {1, 2}), List.of("af05000000020000000102")),
                 arguments(
                         new CrestShown(CrestType.PLEDGE_LARGE, 5, 0, new byte[] {1, 2}),
-                        List.of("fe1b000000000005000000020000000102")));
+                        List.of("fe1b000000000005000000020000000102")),
+                arguments(
+                        new RanksShown(1, 3),
+                        List.of("fe3c0003000000010000000000000002000000000000000300000000000000")),
+                arguments(new RankPrivilegesShown(1, 8), List.of("2a000000000000000008000000")),
+                arguments(new MemberRankShown("B", 6, 8), List.of("fe3d00060000004200000008000000")),
+                arguments(
+                        ClanMemberShown.builder()
+                                .name("B")
+                                .title("T")
+                                .titleColor(255)
+                                .rank(6)
+                                .subunit(100)
+                                .unitName("G")
+                                .linkedName("A")
+                                .build(),
+                        List.of("fe3e00640000004200000054000000060000004700000041000000")));
     }
 
     private static String hexOf(ByteBuf frame) {

@@ -205,43 +205,27 @@ public class ClanMember {
         return apprentice;
     }
 
-    /**
-     * @return the apprentice's or sponsor's name, "Error" when the id names no member of the clan any more (the client
-     *     shows it as the name), or {@code null} when the member has neither.
-     */
+    /** @return {@code null} without one */
     public String getApprenticeOrSponsorName() {
         WorldPartition.assertOwner();
-        if (this.apprentice != 0) {
-            final ClanMember apprentice = clan.getClanMember(this.apprentice);
-            if (apprentice != null) {
-                return apprentice.getName();
-            }
-
-            return "Error";
-        }
-
-        if (this.sponsor != 0) {
-            final ClanMember sponsor = clan.getClanMember(this.sponsor);
-            if (sponsor != null) {
-                return sponsor.getName();
-            }
-
-            return "Error";
-        }
-
-        return null;
+        final ClanMember linked = clan.getClanMember(apprentice != 0 ? apprentice : sponsor);
+        return linked == null ? null : linked.getName();
     }
 
-    /** The two ends of a link are stored apart, so a crash may leave one of them. */
-    void forgetOneSidedLinks() {
+    /** The two ends of a link are stored apart, so a crash may leave one of them; nor is every stored link one there can be. */
+    void forgetBrokenLinks() {
         final ClanMember itsApprentice = clan.getClanMember(apprentice);
-        if ((itsApprentice == null) || (itsApprentice.sponsor != objectId)) {
+        if ((itsApprentice == null) || (itsApprentice.sponsor != objectId) || !mayJoin(this, itsApprentice)) {
             apprentice = 0;
         }
         final ClanMember itsSponsor = clan.getClanMember(sponsor);
-        if ((itsSponsor == null) || (itsSponsor.apprentice != objectId)) {
+        if ((itsSponsor == null) || (itsSponsor.apprentice != objectId) || !mayJoin(itsSponsor, this)) {
             sponsor = 0;
         }
+    }
+
+    private static boolean mayJoin(ClanMember sponsor, ClanMember apprentice) {
+        return (apprentice.pledgeType == Clan.SUBUNIT_ACADEMY) && (sponsor.pledgeType != Clan.SUBUNIT_ACADEMY);
     }
 
     public void setApprenticeAndSponsor(int apprentice, int sponsor) {

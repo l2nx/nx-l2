@@ -124,7 +124,6 @@ public enum ClientPackets {
     REQUEST_SSQ_STATUS(0xC8, RequestSSQStatus::new),
     REQUEST_PETITION_FEEDBACK(0xC9, RequestPetitionFeedback::new),
     GAME_GUARD_REPLY(0xCB, GameGuardReply::new),
-    REQUEST_PLEDGE_POWER(0xCC, RequestPledgePower::new),
     REQUEST_BUY_PROCURE(0xCF, null);
 
     @Getter

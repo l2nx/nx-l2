@@ -43,3 +43,5 @@ The numbered specs above move there when a task touches their feature.
 | `block-list` | Whom a player does not want to hear, and the refusal of everybody at once: who can be blocked and what it keeps away. | the same change |
 | `clan-crest` | The name of a clan and the crests of it and its alliance: what picture a crest is, who sets it, how often, and who sees it. | [change](../openspec/changes/nx-l2-348-clan-crests/proposal.md) |
 | `clan-membership` | Who is in a clan: joining, leaving, being expelled, and what the members see of their clan. Rights of a rank, wars, alliances and the growth of a clan are not part of it. | [change](../openspec/changes/nx-l2-348-clan-membership/proposal.md) |
+| `clan-rank` | The ranks of a clan: the rights of each, who gives a member a rank, what members see of it. What a right allows belongs where it is used. | [change](../openspec/changes/nx-l2-348-clan-ranks/proposal.md) |
+| `clan-subunit` | Which subunit a member is in, and who looks after a member of the academy. Founding a subunit and its skills are not part of it. | [change](../openspec/changes/nx-l2-348-clan-ranks/proposal.md) |

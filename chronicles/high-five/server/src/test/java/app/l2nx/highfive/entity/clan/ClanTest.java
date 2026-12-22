@@ -280,14 +280,19 @@ class ClanTest {
         }
 
         @Test
-        void members_shouldForgetALinkOnlyOneOfThemHas() {
+        void members_shouldForgetALink_onlyOneOfThemHas_orWithoutTheAcademy() {
             final StoredClan stored = stored(10, 10)
                     .members(List.of(
                             memberRow(10),
                             memberRow(20).toBuilder().apprenticeId(30).build(),
-                            memberRow(30).toBuilder().sponsorId(20).build(),
+                            memberRow(30).toBuilder()
+                                    .pledgeType(Clan.SUBUNIT_ACADEMY)
+                                    .sponsorId(20)
+                                    .build(),
                             memberRow(40).toBuilder().apprenticeId(50).build(),
-                            memberRow(50)))
+                            memberRow(50),
+                            memberRow(60).toBuilder().apprenticeId(70).build(),
+                            memberRow(70).toBuilder().sponsorId(60).build()))
                     .build();
 
             final Clan restored = restoredClan(stored);
@@ -296,6 +301,8 @@ class ClanTest {
                 assertThat(restored.getClanMember(20).getApprentice()).isEqualTo(30);
                 assertThat(restored.getClanMember(30).getSponsor()).isEqualTo(20);
                 assertThat(restored.getClanMember(40).getApprentice()).isZero();
+                assertThat(restored.getClanMember(60).getApprentice()).isZero();
+                assertThat(restored.getClanMember(70).getSponsor()).isZero();
             });
         }
     }
