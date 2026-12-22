@@ -49,6 +49,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -142,6 +143,7 @@ class CrashRunTest {
     private static final Pattern RESTORED = Pattern.compile("Loaded (\\d+) offline traders");
     private static final Pattern FAILED_SAVE =
             Pattern.compile(".*(Save of .* failed and was rolled back|Could not save .* on logout; it stays loaded).*");
+    private static final Pattern ROLLED_BACK_SAVE = Pattern.compile(".* Save of character .* was rolled back.*");
     private static final Pattern THREAD = Pattern.compile("\\[game-server] \\[([^]]+)]");
     private static final String LOST_ANSWER = " has an unknown outcome";
     /** A mail waits for the mailbox of a late one until the server gives up; it is sure not to have committed. */
@@ -150,6 +152,10 @@ class CrashRunTest {
     /** Spring's own line about a transaction whose connection broke before its commit. */
     private static final Pattern LOST_CONNECTION =
             Pattern.compile(".*Application exception overridden by rollback exception.*");
+
+    /** Waits for the row of a character whose last save commits late, like the save tried again. */
+    private static final Pattern LOST_ONLINE_MARK =
+            Pattern.compile(".*Online status \\w+ of character \\S+ not written.*");
 
     /** Spring's own line about the same save. */
     private static final Pattern LOST_COMMIT = Pattern.compile(".*Commit exception overridden by rollback exception.*");
@@ -408,6 +414,7 @@ class CrashRunTest {
         loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal, duties, round)))
                 .sync();
         if (round.lateCommits()) {
+            comeBackWhileSavesFail(connection, loop, bots, journal, duties, round);
             LateCommits.start(connection);
         }
         final Set<String> awaited = new HashSet<>(restored);
@@ -600,22 +607,76 @@ class CrashRunTest {
         return bot;
     }
 
+    /**
+     * One of two who exchanged an item leaves and is back at once, while the save of both fails three times in a row. Before
+     * other commits are late, or the chain would end by chance.
+     */
+    private void comeBackWhileSavesFail(
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
+        final CrashBot leaving = bots.stream()
+                .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS)
+                .findFirst()
+                .orElseThrow();
+        final UUID characterId = characterId(connection, leaving.account());
+        final long failedBefore = failedSaves(round.name(), characterId);
+        LateCommits.delayExchangeOf(connection, leaving.account());
+        final long notYetLate =
+                awaitLate("a late exchange of " + leaving.account(), () -> LateCommits.isExchangeLate(connection));
+        loop.submit(leaving::leaveNow).sync();
+        leaving.stopped().get(LateCommits.EXCHANGE_COMMIT.toSeconds(), TimeUnit.SECONDS);
+        bots.remove(leaving);
+        final CrashBot back = comeBack(loop, bots, leaving.account(), journal, duties, round);
+        assertThat(Duration.ofNanos(back.gameEnteredAt() - notYetLate))
+                .as("from the late exchange to the login of %s, which has to come before it commits", back.account())
+                .isBetween(Duration.ZERO, LateCommits.EXCHANGE_COMMIT);
+        assertThat(failedSaves(round.name(), characterId) - failedBefore)
+                .as("saves of %s that failed before it was back", back.account())
+                .isGreaterThanOrEqualTo(3);
+    }
+
+    private static UUID characterId(Connection connection, String name) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT id FROM game.characters WHERE name = ?")) {
+            statement.setString(1, name);
+            try (ResultSet row = statement.executeQuery()) {
+                row.next();
+                return row.getObject(1, UUID.class);
+            }
+        }
+    }
+
+    private long failedSaves(String phase, UUID characterId) throws IOException {
+        try (Stream<String> lines =
+                Files.lines(evidence.resolve("game-" + phase + ".log"), StandardCharsets.ISO_8859_1)) {
+            return lines.filter(
+                            line -> ROLLED_BACK_SAVE.matcher(line).matches() && line.contains(characterId.toString()))
+                    .count();
+        }
+    }
+
+    /** @return the last moment it was not late yet, by {@link System#nanoTime} */
+    private static long awaitLate(String event, Callable<Boolean> late) throws Exception {
+        final AtomicLong notYetLate = new AtomicLong(System.nanoTime());
+        await(event, () -> {
+            final long asked = System.nanoTime();
+            final boolean isLate = late.call();
+            if (!isLate) {
+                notYetLate.set(asked);
+            }
+            return isLate;
+        });
+        return notYetLate.get();
+    }
+
     /** Its last sale is neither answered nor visible to a load, and the load has to wait for it. */
     private void comeBackDuringALateSale(
             Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
             throws Exception {
         LateCommits.delaySaleOf(connection, keptTrader);
-        final AtomicLong notYetLate = new AtomicLong(System.nanoTime());
-        await("a late sale of " + keptTrader, () -> {
-            final long asked = System.nanoTime();
-            final boolean late = LateCommits.isSaleLate(connection);
-            if (!late) {
-                notYetLate.set(asked);
-            }
-            return late;
-        });
+        final long notYetLate = awaitLate("a late sale of " + keptTrader, () -> LateCommits.isSaleLate(connection));
         final CrashBot bot = comeBack(loop, bots, keptTrader, journal, duties, round);
-        assertThat(Duration.ofNanos(bot.gameEnteredAt() - notYetLate.get()))
+        assertThat(Duration.ofNanos(bot.gameEnteredAt() - notYetLate))
                 .as("from the late sale to the login of its owner, which has to come before the sale commits")
                 .isBetween(Duration.ZERO, LateCommits.COMMIT);
     }
@@ -1049,7 +1110,7 @@ class CrashRunTest {
         assertThat(errors.get(true)).as("late commits in %s", phase).isNotEmpty();
         assertThat(errors.get(false))
                 .as("errors of the game server in %s", phase)
-                .allMatch(line -> Stream.of(FAILED_SAVE, FAILED_MAIL, LOST_CONNECTION)
+                .allMatch(line -> Stream.of(FAILED_SAVE, FAILED_MAIL, LOST_CONNECTION, LOST_ONLINE_MARK)
                         .anyMatch(expected -> expected.matcher(line).matches()));
         assertThat(failedWithTheirConnectionIntact(errors.get(false)))
                 .as("mails that failed with their connection intact in %s", phase)

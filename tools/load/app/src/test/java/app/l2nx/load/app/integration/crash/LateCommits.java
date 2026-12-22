@@ -30,6 +30,14 @@ final class LateCommits {
     private static final Duration MAIL_COMMIT =
             PATIENCE.multipliedBy(4).plusSeconds(1 + 2).plusMillis(1_500);
 
+    /**
+     * The first save of an exchange loses its answer, and two more wait for its rows in vain, each after a pause of the
+     * server, of one second and of two. The offline mark of who left waits just as long before the second one. The next save
+     * starts after four more seconds, when this commit is through.
+     */
+    static final Duration EXCHANGE_COMMIT =
+            PATIENCE.multipliedBy(4).plusSeconds(1 + 2).plusSeconds(1);
+
     /** Leaves the server time to save what piled up; without it every retry would fail. */
     private static final Duration BETWEEN = Duration.ofSeconds(12);
 
@@ -87,6 +95,24 @@ final class LateCommits {
                 CREATE CONSTRAINT TRIGGER late_mail AFTER INSERT ON game.mails
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
                     EXECUTE FUNCTION crash_test.wait_at_mail();
+                CREATE TABLE crash_test.late_exchanger (character_id uuid);
+                CREATE SEQUENCE crash_test.late_exchanges MINVALUE 0;
+                SELECT setval('crash_test.late_exchanges', 0);
+                CREATE FUNCTION crash_test.wait_at_exchange() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF (SELECT last_value FROM crash_test.late_exchanges) = 0
+                            AND EXISTS (SELECT FROM crash_test.late_exchanger
+                                WHERE character_id IN (OLD.owner_id, NEW.owner_id)) THEN
+                        PERFORM setval('crash_test.late_exchanges', 1);
+                        PERFORM pg_sleep(%5$d);
+                    END IF;
+                    RETURN NULL;
+                END
+                $$;
+                CREATE CONSTRAINT TRIGGER late_exchange AFTER UPDATE ON game.items
+                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                    WHEN (OLD.location = 'INVENTORY' AND NEW.location = 'INVENTORY' AND OLD.owner_id <> NEW.owner_id)
+                    EXECUTE FUNCTION crash_test.wait_at_exchange();
                 CREATE CONSTRAINT TRIGGER late_commit AFTER INSERT ON game.items
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.location = 'VOID')
                     EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_drop');
@@ -97,7 +123,8 @@ final class LateCommits {
                             BETWEEN.toSeconds(),
                             COMMIT.toSeconds(),
                             SeededItems.ADENA,
-                            BigDecimal.valueOf(MAIL_COMMIT.toMillis(), 3)));
+                            BigDecimal.valueOf(MAIL_COMMIT.toMillis(), 3),
+                            EXCHANGE_COMMIT.toSeconds()));
         }
         stop(connection);
     }
@@ -126,6 +153,24 @@ final class LateCommits {
             """)) {
             statement.setString(1, character);
             statement.executeUpdate();
+        }
+    }
+
+    /** The next commit in which this character gives or gets an item of its own row is late, once. */
+    static void delayExchangeOf(Connection connection, String character) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+            INSERT INTO crash_test.late_exchanger SELECT id FROM game.characters WHERE name = ?
+            """)) {
+            statement.setString(1, character);
+            statement.executeUpdate();
+        }
+    }
+
+    static boolean isExchangeLate(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("SELECT last_value FROM crash_test.late_exchanges")) {
+            row.next();
+            return row.getLong(1) == 1;
         }
     }
 

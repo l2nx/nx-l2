@@ -134,6 +134,7 @@ final class CrashBot extends StoreClient {
     /** Until the store closes, 0 without one. */
     private int storeTurns;
 
+    private boolean leavesNow;
     private boolean leavesAsTrader;
     private boolean wellStocked;
     private boolean tradersStore;
@@ -186,6 +187,13 @@ final class CrashBot extends StoreClient {
      */
     long gameEnteredAt() {
         return gameEnteredAt;
+    }
+
+    /** Called on the event loop. It drops what it was about to do; only what the server still has to answer is waited for. */
+    void leaveNow() {
+        leavesNow = true;
+        errand.clear();
+        storeTurns = Math.min(storeTurns, 1);
     }
 
     /** Called on the event loop, once all bots are in the world. */
@@ -262,6 +270,10 @@ final class CrashBot extends StoreClient {
             keepStore();
         } else if (isSeated()) {
             standUp();
+        } else if (leavesNow) {
+            playing = false;
+            leave();
+            return;
         } else if (!errand.isEmpty()) {
             errand.poll().run();
         } else if (leavesAsTrader && System.nanoTime() - letterAskedAt >= LETTER_NANOS) {
@@ -426,7 +438,9 @@ final class CrashBot extends StoreClient {
 
     private void trade() {
         trade.turns++;
-        if (trade.turns == 1) {
+        if (leavesNow) {
+            write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(0));
+        } else if (trade.turns == 1) {
             offer();
         } else if (random.nextInt(20) == 0) {
             write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(0));
