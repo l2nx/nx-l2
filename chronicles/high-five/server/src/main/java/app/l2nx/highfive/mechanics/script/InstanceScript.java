@@ -35,7 +35,11 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import java.util.Calendar;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 
 /**
@@ -51,8 +55,6 @@ import java.util.List;
  */
 public abstract class InstanceScript extends Script {
     // Constants.
-    private static final int MIDNIGHT_HOUR = 12;
-    private static final int CALENDAR_DAY_OFFSET = 1;
     private static final long NO_TIME_SET = -1;
 
     protected InstanceScript() {}
@@ -155,33 +157,27 @@ public abstract class InstanceScript extends Script {
                 break;
             }
 
-            final Calendar calendar = ClockBridge.calendar();
-            calendar.set(Calendar.AM_PM, reenterData.getHour() >= MIDNIGHT_HOUR ? 1 : 0);
-            calendar.set(Calendar.HOUR_OF_DAY, reenterData.getHour());
-            calendar.set(Calendar.MINUTE, reenterData.getMinute());
-            calendar.set(Calendar.SECOND, 0);
-
-            if (calendar.getTimeInMillis() <= ClockBridge.wallMillis()) {
-                calendar.add(Calendar.DAY_OF_MONTH, CALENDAR_DAY_OFFSET);
-            }
-
-            if (reenterData.getDay() != null) {
-                while (calendar.get(Calendar.DAY_OF_WEEK)
-                        != (reenterData.getDay().getValue() + CALENDAR_DAY_OFFSET)) {
-                    calendar.add(Calendar.DAY_OF_MONTH, CALENDAR_DAY_OFFSET);
-                }
-            }
-
-            if (earliestReenterTime == NO_TIME_SET) {
-                earliestReenterTime = calendar.getTimeInMillis();
-            } else if (calendar.getTimeInMillis() < earliestReenterTime) {
-                earliestReenterTime = calendar.getTimeInMillis();
+            final long reset = nextReset(reenterData);
+            if ((earliestReenterTime == NO_TIME_SET) || (reset < earliestReenterTime)) {
+                earliestReenterTime = reset;
             }
         }
 
         if (earliestReenterTime > 0) {
             setReenterTime(world, earliestReenterTime);
         }
+    }
+
+    /** The first moment after now at this hour and minute, on this day of the week if one is named. */
+    static long nextReset(InstanceReenterTimeHolder reset) {
+        final Clock clock = ClockBridge.wallClock();
+        final ZonedDateTime now = clock.instant().atZone(clock.getZone());
+        final ZonedDateTime today = now.with(LocalTime.of(reset.getHour(), reset.getMinute()));
+        final ZonedDateTime ahead = today.isAfter(now) ? today : today.plusDays(1);
+        final DayOfWeek day = reset.getDay();
+        return (day == null ? ahead : ahead.with(TemporalAdjusters.nextOrSame(day)))
+                .toInstant()
+                .toEpochMilli();
     }
 
     /**
