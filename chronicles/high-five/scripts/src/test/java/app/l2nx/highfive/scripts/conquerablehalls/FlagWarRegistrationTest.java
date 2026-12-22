@@ -5,10 +5,7 @@
 package app.l2nx.highfive.scripts.conquerablehalls;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
@@ -20,6 +17,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -31,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -48,7 +47,14 @@ class FlagWarRegistrationTest {
     private static final int SECOND = 268_439_202;
     private static final int THIRD = 268_439_203;
 
+    private final HeldItems items = new HeldItems();
     private final SiegableHall hall = mock(SiegableHall.class);
+
+    @AfterEach
+    void releaseTheItems() {
+        WorldLoopExtension.runInPass(items::forgetTheItems);
+        items.close();
+    }
 
     /** Two rows with one flag are refused by the database, and the hall would no longer be saved. */
     @ParameterizedTest(name = "{0}")
@@ -113,14 +119,15 @@ class FlagWarRegistrationTest {
                 .toList();
     }
 
-    private static void register(ClanHallSiegeEngine siege, int clanId) {
+    private void register(ClanHallSiegeEngine siege, int clanId) {
         final Clan clan = mock(Clan.class);
         when(clan.getId()).thenReturn(clanId);
-        final Player leader = mock(Player.class);
+        final Player leader = items.player(80, 20, 1_000);
         when(leader.getClan()).thenReturn(clan);
         when(leader.isClanLeader()).thenReturn(true);
-        when(leader.destroyItemByItemId(any(), anyInt(), anyLong(), any(), anyBoolean()))
-                .thenReturn(true);
+        for (int questReward : new int[] {5009, 8293}) {
+            items.hold(leader.getInventory(), items.template(questReward), 1);
+        }
         siege.onEvent("Register wQuest", null, leader);
     }
 

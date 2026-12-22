@@ -561,7 +561,7 @@ public class Fort extends AbstractResidence {
             return false;
         }
 
-        if ((lease > 0) && !Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, lease, null)) {
+        if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, lease, null)) {
             return false;
         }
 

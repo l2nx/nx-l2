@@ -91,16 +91,14 @@ public class FortUpdater implements Runnable {
     }
 
     private boolean payFee() {
-        // A server may set no fee; a warehouse refuses to take zero.
-        if ((FeatureConfig.FS_FEE_FOR_CASTLE > 0)
-                && (ItemTransfers.take(
-                                ItemProcessType.FEE,
-                                clan.getWarehouse(),
-                                Inventory.ADENA_ID,
-                                FeatureConfig.FS_FEE_FOR_CASTLE,
-                                null,
-                                null)
-                        != null)) {
+        if (ItemTransfers.take(
+                        ItemProcessType.FEE,
+                        clan.getWarehouse(),
+                        Inventory.ADENA_ID,
+                        FeatureConfig.FS_FEE_FOR_CASTLE,
+                        null,
+                        null)
+                != null) {
             return false;
         }
 

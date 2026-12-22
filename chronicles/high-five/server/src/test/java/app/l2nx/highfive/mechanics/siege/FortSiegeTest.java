@@ -19,7 +19,8 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -51,7 +52,8 @@ class FortSiegeTest {
 
     private final Fort fort = mock(Fort.class);
     private final FortSiegeManager fortSieges = mock(FortSiegeManager.class);
-    private final Player player = mock(Player.class);
+    private final HeldItems items = new HeldItems();
+    private final Player player = items.player(80, 20, 1_000);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
     private FortSiege siege;
@@ -70,10 +72,8 @@ class FortSiegeTest {
         final Clan clan = mock(Clan.class);
         when(clan.getId()).thenReturn(CLAN_ID);
         when(player.getClan()).thenReturn(clan);
-        final PlayerInventory inventory = mock(PlayerInventory.class);
-        when(inventory.getAdena()).thenReturn(FEE);
-        when(player.getInventory()).thenReturn(inventory);
-        when(player.reduceAdena(ItemProcessType.FEE, FEE, null, true)).thenReturn(true);
+        WorldLoopExtension.runInPass(
+                () -> items.hold(player.getInventory(), items.template(Inventory.ADENA_ID, "is_stackable", true), FEE));
         siege = WorldLoopExtension.callInPass(() -> new FortSiege(fort));
         when(fort.getSiege()).thenReturn(siege);
     }
@@ -81,6 +81,12 @@ class FortSiegeTest {
     @AfterEach
     void releaseBridges() {
         bridges.forEach(MockedStatic::close);
+        WorldLoopExtension.runInPass(items::forgetTheItems);
+        items.close();
+    }
+
+    private long adenaLeft() {
+        return WorldLoopExtension.callInPass(player.getInventory()::getAdena);
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -110,7 +116,7 @@ class FortSiegeTest {
             final int actual = WorldLoopExtension.callInPass(() -> siege.addAttacker(player, false));
 
             assertThat(actual).isEqualTo(3);
-            verify(player, never()).reduceAdena(any(), anyLong(), any(), anyBoolean());
+            assertThat(adenaLeft()).isEqualTo(FEE);
             verify(player, never()).addAdena(any(), anyLong(), any(), anyBoolean());
         }
 
@@ -121,7 +127,7 @@ class FortSiegeTest {
             final int actual = WorldLoopExtension.callInPass(() -> siege.addAttacker(player, true));
 
             assertThat(actual).isEqualTo(4);
-            verify(player).reduceAdena(ItemProcessType.FEE, FEE, null, true);
+            assertThat(adenaLeft()).isZero();
             verify(player, never()).addAdena(any(), anyLong(), any(), anyBoolean());
             assertThat(WorldLoopExtension.callInPass(() -> siege.getAttackerClan(CLAN_ID)))
                     .isNotNull();

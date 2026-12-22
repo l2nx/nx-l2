@@ -12,11 +12,11 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -64,10 +65,10 @@ import org.mockito.MockedStatic;
 class RequestAcquireSkillTest {
     private static final int SKILL_ID = 370;
     private static final int CRYSTAL_ID = 8;
-    private static final int BOOK_HANDLE = 268_435_610;
     private static final String BOOK_VARIABLE = "EmergentAbility65-1";
 
-    private final Player leader = mock(Player.class);
+    private final HeldItems items = new HeldItems();
+    private final Player leader = items.player(80, 20, 1_000);
     private final GameClient client = mock(GameClient.class);
     private final Npc trainer = mock(Npc.class);
     private final Clan clan = mock(Clan.class);
@@ -90,8 +91,7 @@ class RequestAcquireSkillTest {
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(leader.isClanLeader()).thenReturn(true);
         when(leader.getClan()).thenReturn(clan);
-        when(leader.destroyItemByItemId(any(), eq(CRYSTAL_ID), eq(1L), eq(trainer), eq(false)))
-                .thenReturn(true);
+        WorldLoopExtension.runInPass(() -> items.hold(leader.getInventory(), items.template(CRYSTAL_ID), 1));
         when(clan.getReputationScore()).thenReturn(1_000);
 
         final SkillData skills = mock(SkillData.class);
@@ -101,7 +101,6 @@ class RequestAcquireSkillTest {
         when(learn.getRequiredItems()).thenReturn(Set.of(new ItemHolder(CRYSTAL_ID, 1)));
         when(trees.findOffered(any(), eq(SKILL_ID), eq(1), eq(leader))).thenReturn(learn);
         bind(SkillTreeData.class, SkillTreeData::getInstance, trees);
-        bind(ItemData.class, ItemData::getInstance, mock(ItemData.class));
         bridges.add(mockStatic(VillageMaster.class));
 
         lifeCrystalNeeded = PlayerConfig.LIFE_CRYSTAL_NEEDED;
@@ -112,6 +111,8 @@ class RequestAcquireSkillTest {
     void tearDown() {
         bridges.forEach(MockedStatic::close);
         PlayerConfig.LIFE_CRYSTAL_NEEDED = lifeCrystalNeeded;
+        WorldLoopExtension.runInPass(items::forgetTheItems);
+        items.close();
     }
 
     @Nested
@@ -119,12 +120,15 @@ class RequestAcquireSkillTest {
         @Test
         void run_shouldTakeTheLeadersItemsAndTeachTheClan_inOneMove() {
             final List<String> actual = new ArrayList<>();
-            when(leader.destroyItemByItemId(any(), eq(CRYSTAL_ID), eq(1L), eq(trainer), eq(false)))
-                    .thenAnswer(_ -> {
+            final PlayerInventory bag = spy(leader.getInventory());
+            when(leader.getInventory()).thenReturn(bag);
+            doAnswer(call -> {
                         actual.add("items taken, moving "
                                 + WorldPartition.writeBehind().isMoving());
-                        return true;
-                    });
+                        return call.callRealMethod();
+                    })
+                    .when(bag)
+                    .destroyItem(any(), any(Item.class), eq(1L), eq(leader), eq(trainer));
             doAnswer(_ -> {
                         actual.add("skill learned, moving "
                                 + WorldPartition.writeBehind().isMoving());
@@ -143,8 +147,6 @@ class RequestAcquireSkillTest {
         void run_shouldTeachASubunit_whatTheLeaderAlreadyKnows() {
             when(leader.getSkillLevel(SKILL_ID)).thenReturn(1);
             when(leader.hasAccess(ClanAccess.MEMBER_FAME)).thenReturn(true);
-            when(leader.destroyItemByItemId(any(), eq(CRYSTAL_ID), eq(1L), eq(trainer), eq(false)))
-                    .thenReturn(true);
             when(clan.getCastleId()).thenReturn(1);
             when(clan.isLearnableSubPledgeSkill(eq(skill), anyInt())).thenReturn(true);
 
@@ -195,16 +197,10 @@ class RequestAcquireSkillTest {
             subclasses = PlayerConfig.MAX_SUBCLASS;
             PlayerConfig.MAX_SUBCLASS = 1;
             final IdManager ids = mock(IdManager.class);
-            when(ids.findHandle(bookId)).thenReturn(OptionalInt.of(BOOK_HANDLE));
+            final int book = WorldLoopExtension.callInPass(
+                    () -> leader.getInventory().getItemByItemId(CRYSTAL_ID).getObjectId());
+            when(ids.findHandle(bookId)).thenReturn(OptionalInt.of(book));
             bind(IdManager.class, IdManager::getInstance, ids);
-            final Item book = mock(Item.class);
-            when(book.getId()).thenReturn(CRYSTAL_ID);
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            when(inventory.getItemByObjectId(BOOK_HANDLE)).thenReturn(book);
-            when(inventory.getInventoryItemCount(CRYSTAL_ID, -1)).thenReturn(1L);
-            when(leader.getInventory()).thenReturn(inventory);
-            when(leader.destroyItemByItemId(any(), eq(CRYSTAL_ID), eq(1L), eq(trainer), eq(true)))
-                    .thenReturn(true);
             when(leader.getQuestState("SubClassSkills")).thenReturn(mock(QuestState.class));
             when(learn.getSkillId()).thenReturn(SKILL_ID);
             when(learn.getSkillLevel()).thenReturn(1);

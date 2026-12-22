@@ -4,45 +4,30 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.identity.IdentityRegistry;
-import app.l2nx.engine.core.identity.WireHandleAllocator;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.Henna;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.henna.Hennas;
-import app.l2nx.highfive.mail.WorldMail;
-import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.FloodProtectors;
-import app.l2nx.highfive.util.StatSet;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.ints.IntList;
-import java.lang.reflect.Field;
-import java.time.Clock;
-import java.time.Duration;
-import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -64,14 +49,11 @@ class RequestHennaEquipTest {
     private static final int WEAR_COUNT = 10;
     private static final int WEAR_FEE = 100;
 
-    private final IdentityRegistry registry =
-            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
-    private final EtcItem dyes =
-            new EtcItem(new StatSet(Map.of("item_id", DYE_ID, "name", "Dye", "is_stackable", true)));
-    private final EtcItem adena =
-            new EtcItem(new StatSet(Map.of("item_id", Inventory.ADENA_ID, "name", "Adena", "is_stackable", true)));
-    private final Player player = mock(Player.class);
-    private final PlayerInventory inventory = new PlayerInventory(player);
+    private final HeldItems items = new HeldItems();
+    private final EtcItem dyes = items.template(DYE_ID, "is_stackable", true);
+    private final EtcItem adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+    private final Player player = items.player(80, 20, 1_000);
+    private final PlayerInventory inventory = player.getInventory();
     private final GameClient client = mock(GameClient.class);
     private final Henna henna = mock(Henna.class);
     private final Hennas hennas = mock(Hennas.class);
@@ -79,13 +61,7 @@ class RequestHennaEquipTest {
     private MockedStatic<Hennas> slice;
 
     @BeforeEach
-    void setUp() throws ReflectiveOperationException {
-        new IdManager(registry);
-        new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
-        final Field field = Player.class.getDeclaredField("inventory");
-        field.setAccessible(true);
-        field.set(player, inventory);
-        when(player.getInventory()).thenReturn(inventory);
+    void setUp() {
         when(player.getAdena()).thenCallRealMethod();
         when(hennas.freeSlots(player)).thenReturn(1);
         slice = mockStatic(Hennas.class);
@@ -110,6 +86,8 @@ class RequestHennaEquipTest {
     void tearDown() {
         hennaData.close();
         slice.close();
+        WorldLoopExtension.runInPass(items::forgetTheItems);
+        items.close();
     }
 
     @Nested
@@ -122,9 +100,8 @@ class RequestHennaEquipTest {
                 equip();
             });
 
-            verify(player)
-                    .destroyItemByItemId(eq(ItemProcessType.FEE), eq(DYE_ID), eq((long) WEAR_COUNT), any(), eq(true));
-            verify(player).reduceAdena(eq(ItemProcessType.FEE), eq((long) WEAR_FEE), any(), eq(false));
+            assertThat(left(dyes)).isZero();
+            assertThat(left(adena)).isZero();
             verify(hennas).draw(player, henna);
         }
 
@@ -143,17 +120,18 @@ class RequestHennaEquipTest {
                 }
             });
 
-            verify(player, never()).destroyItemByItemId(any(), anyInt(), anyLong(), any(), anyBoolean());
-            verify(player, never()).reduceAdena(any(), anyLong(), any(), anyBoolean());
+            assertThat(left(dyes)).isEqualTo(WEAR_COUNT);
+            assertThat(left(adena)).isEqualTo(WEAR_FEE);
             verify(hennas, never()).draw(any(), any());
         }
     }
 
     private Item held(EtcItem template, long count) {
-        final Item stack = new Item(registry.allocateTransient(), template);
-        stack.setCount(count);
-        inventory.addItem(ItemProcessType.NONE, stack, null, null);
-        return stack;
+        return items.hold(inventory, template, count);
+    }
+
+    private long left(EtcItem template) {
+        return WorldLoopExtension.callInPass(() -> inventory.getInventoryItemCount(template.getId(), -1));
     }
 
     private void equip() {

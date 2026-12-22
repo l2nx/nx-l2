@@ -32,9 +32,9 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -79,6 +79,7 @@ class AuctionableHallTest {
     private static final int UNLOADED_CLAN = 268_435_456;
     private static final long PAID_UNTIL = ClockBridgeExtension.WALL_START.toEpochMilli() + 86_400_000L;
 
+    private final HeldItems items = new HeldItems();
     private MockedStatic<ClanTable> clanTable;
 
     @BeforeEach
@@ -96,6 +97,8 @@ class AuctionableHallTest {
     @AfterEach
     void releaseClanTable() {
         clanTable.close();
+        WorldLoopExtension.runInPass(items::forgetTheItems);
+        items.close();
     }
 
     private static StatSet hallOwnedBy(int ownerId) {
@@ -214,18 +217,18 @@ class AuctionableHallTest {
         void chargeFee_shouldCommitThePaidHallWithTheLease_inOneLinkedSave() {
             final int clanId = 268_435_459;
             final Clan clan = mock(Clan.class);
-            final ItemContainer warehouse = mock(ItemContainer.class);
+            final ItemContainer warehouse = items.warehouse(clan);
             when(clan.getId()).thenReturn(clanId);
-            when(clan.getWarehouse()).thenReturn(warehouse);
-            when(warehouse.getAdena()).thenReturn(200_000L);
+            WorldLoopExtension.runInPass(
+                    () -> items.hold(warehouse, items.template(Inventory.ADENA_ID, "is_stackable", true), 200_000));
             when(ClanTable.getInstance().getClan(clanId)).thenReturn(clan);
             // The clan warehouse's side of the move: its rows commit with the hall.
-            when(warehouse.destroyItemByItemId(
-                            eq(ItemProcessType.FEE), eq(Inventory.ADENA_ID), eq(100_000L), any(), any()))
-                    .thenAnswer(_ -> {
+            doAnswer(call -> {
                         WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
-                        return mock(Item.class);
-                    });
+                        return call.callRealMethod();
+                    })
+                    .when(warehouse)
+                    .destroyItemByItemId(eq(ItemProcessType.FEE), eq(Inventory.ADENA_ID), eq(100_000L), any(), any());
             final List<ClanHallState> actual = new ArrayList<>();
             final StatSet due = hallOwnedBy(clanId);
             due.set("paidUntil", ClockBridgeExtension.WALL_START.toEpochMilli());
@@ -254,9 +257,7 @@ class AuctionableHallTest {
         void chargeFee_shouldLeaveTheHallUnpaid_whenTheWarehouseDoesNotPay() {
             final int clanId = 268_435_460;
             final Clan clan = mock(Clan.class);
-            final ItemContainer warehouse = mock(ItemContainer.class);
-            when(clan.getWarehouse()).thenReturn(warehouse);
-            when(warehouse.getAdena()).thenReturn(200_000L);
+            items.warehouse(clan);
             when(ClanTable.getInstance().getClan(clanId)).thenReturn(clan);
             final long dueAt = ClockBridgeExtension.WALL_START.toEpochMilli();
             final StatSet due = hallOwnedBy(clanId);
@@ -273,8 +274,7 @@ class AuctionableHallTest {
             final int ownerId = 268_435_461;
             final int bidderId = 268_435_462;
             final Clan owner = mock(Clan.class);
-            final ItemContainer ownerWarehouse = mock(ItemContainer.class);
-            when(owner.getWarehouse()).thenReturn(ownerWarehouse);
+            items.warehouse(owner);
             when(ClanTable.getInstance().getClan(ownerId)).thenReturn(owner);
             final Clan bidder = mock(Clan.class);
             final ItemContainer bidderWarehouse = mock(ItemContainer.class);

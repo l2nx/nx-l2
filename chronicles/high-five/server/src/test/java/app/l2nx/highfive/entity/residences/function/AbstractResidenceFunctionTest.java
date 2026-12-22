@@ -7,13 +7,16 @@ package app.l2nx.highfive.entity.residences.function;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
@@ -21,10 +24,11 @@ import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
@@ -34,6 +38,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -55,8 +60,8 @@ class AbstractResidenceFunctionTest {
     private static final long RATE = 86_400_000L;
     private static final UUID RESIDENCE = UUID.randomUUID();
 
-    private final ItemContainer warehouse = mock(ItemContainer.class);
-    private final Item adena = mock(Item.class);
+    private final HeldItems items = new HeldItems();
+    private final ItemContainer warehouse = items.warehouse(mock(Clan.class));
 
     static final class TestFunction extends AbstractResidenceFunction {
         private final boolean owned;
@@ -98,6 +103,12 @@ class AbstractResidenceFunctionTest {
                 throw new DataAccessResourceFailureException("delete failed");
             }
         }
+    }
+
+    @AfterEach
+    void releaseTheItems() {
+        WorldLoopExtension.runInPass(items::forgetTheItems);
+        items.close();
     }
 
     @Nested
@@ -180,10 +191,11 @@ class AbstractResidenceFunctionTest {
 
         @Test
         void chargeFee_shouldRetryTheCharge_whenTakingTheFeeFailsWithTheAdenaStillHeld() {
-            when(warehouse.getAdena()).thenReturn(5_000L);
-            when(warehouse.destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null))
-                    .thenThrow(new IllegalStateException("warehouse failed"))
-                    .thenReturn(adena);
+            whenTheWarehousePays();
+            doThrow(new IllegalStateException("warehouse failed"))
+                    .doCallRealMethod()
+                    .when(warehouse)
+                    .destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
             final TestFunction function =
                     WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0, true));
 
@@ -200,9 +212,13 @@ class AbstractResidenceFunctionTest {
 
         @Test
         void chargeFee_shouldRenewWithoutASecondFee_whenTakingTheFeeFailsAfterTheAdenaLeft() {
-            when(warehouse.getAdena()).thenReturn(5_000L, 4_000L);
-            when(warehouse.destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null))
-                    .thenThrow(new IllegalStateException("item log failed"));
+            whenTheWarehousePays();
+            doAnswer(call -> {
+                        call.callRealMethod();
+                        throw new IllegalStateException("item log failed");
+                    })
+                    .when(warehouse)
+                    .destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
             final TestFunction function =
                     WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0, true));
 
@@ -238,7 +254,7 @@ class AbstractResidenceFunctionTest {
             WorldLoopExtension.passAfter(Duration.ofMillis(RATE));
 
             assertThat(function.removals).isEqualTo(1);
-            verify(warehouse, times(1)).destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
+            verify(warehouse, times(1)).planTake(eq(Inventory.ADENA_ID), eq((long) LEASE), anyBoolean(), any());
         }
 
         @Test
@@ -256,11 +272,13 @@ class AbstractResidenceFunctionTest {
         @Test
         void chargeFee_shouldCommitTheRenewalWithTheLease_inOneLinkedSave() {
             // The warehouse's side of the move: its rows commit with the residence.
-            when(warehouse.destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null))
-                    .thenAnswer(_ -> {
+            whenTheWarehousePays();
+            doAnswer(call -> {
                         WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
-                        return adena;
-                    });
+                        return call.callRealMethod();
+                    })
+                    .when(warehouse)
+                    .destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
             final List<Long> actual = new ArrayList<>();
             WorldLoopExtension.runInPass(() -> {
                 final TestFunction function = new TestFunction(true, warehouse, 0, true);
@@ -281,12 +299,13 @@ class AbstractResidenceFunctionTest {
 
         @Test
         void chargeFee_shouldLeaveTheResidenceUnchanged_whenTakingTheFeeFailsWithTheAdenaStillHeld() {
-            when(warehouse.getAdena()).thenReturn(5_000L);
-            when(warehouse.destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null))
-                    .thenAnswer(_ -> {
+            whenTheWarehousePays();
+            doAnswer(_ -> {
                         WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
                         throw new IllegalStateException("warehouse failed");
-                    });
+                    })
+                    .when(warehouse)
+                    .destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
             final List<Long> actual = new ArrayList<>();
             final TestFunction function = WorldLoopExtension.callInPass(() -> {
                 final TestFunction created = new TestFunction(true, warehouse, 0, true);
@@ -350,8 +369,8 @@ class AbstractResidenceFunctionTest {
         }
 
         private void whenTheWarehousePays() {
-            when(warehouse.destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null))
-                    .thenReturn(adena);
+            WorldLoopExtension.runInPass(
+                    () -> items.hold(warehouse, items.template(Inventory.ADENA_ID, "is_stackable", true), 5_000));
         }
     }
 }

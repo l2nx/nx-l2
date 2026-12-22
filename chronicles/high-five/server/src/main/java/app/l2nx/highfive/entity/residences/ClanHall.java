@@ -346,8 +346,7 @@ public abstract class ClanHall {
 
     public boolean updateFunctions(Player player, int type, int level, int lease, long rate, boolean addNew) {
         WorldPartition.assertOwner();
-        if ((player == null)
-                || ((lease > 0) && !Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, lease, null))) {
+        if ((player == null) || !Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, lease, null)) {
             return false;
         }
 

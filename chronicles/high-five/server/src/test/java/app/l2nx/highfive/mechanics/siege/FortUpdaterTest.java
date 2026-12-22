@@ -18,9 +18,9 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
@@ -41,9 +41,10 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 class FortUpdaterTest {
     private static final long FEE = 25_000;
 
+    private final HeldItems items = new HeldItems();
     private final Fort fort = mock(Fort.class);
     private final Clan clan = mock(Clan.class);
-    private final ItemContainer warehouse = mock(ItemContainer.class);
+    private final ItemContainer warehouse = items.warehouse(clan);
     private final Castle castle = mock(Castle.class);
     private long fee;
 
@@ -54,13 +55,13 @@ class FortUpdaterTest {
         when(fort.getOwnerClan()).thenReturn(clan);
         when(fort.getFortState()).thenReturn(2);
         when(fort.getContractedCastle()).thenReturn(castle);
-        when(clan.getWarehouse()).thenReturn(warehouse);
-        when(warehouse.getAdena()).thenReturn(FEE);
     }
 
     @AfterEach
-    void restoreFee() {
+    void tearDown() {
         FeatureConfig.FS_FEE_FOR_CASTLE = (int) fee;
+        WorldLoopExtension.runInPass(items::forgetTheItems);
+        items.close();
     }
 
     @Nested
@@ -68,12 +69,15 @@ class FortUpdaterTest {
         @Test
         void run_shouldPayTheFeeToTheCastle_inOneMove() {
             final List<String> actual = new ArrayList<>();
-            when(warehouse.destroyItemByItemId(eq(ItemProcessType.FEE), eq(Inventory.ADENA_ID), eq(FEE), any(), any()))
-                    .thenAnswer(_ -> {
+            WorldLoopExtension.runInPass(
+                    () -> items.hold(warehouse, items.template(Inventory.ADENA_ID, "is_stackable", true), FEE));
+            doAnswer(call -> {
                         actual.add("fee taken, moving "
                                 + WorldPartition.writeBehind().isMoving());
-                        return mock(Item.class);
-                    });
+                        return call.callRealMethod();
+                    })
+                    .when(warehouse)
+                    .destroyItemByItemId(eq(ItemProcessType.FEE), eq(Inventory.ADENA_ID), eq(FEE), any(), any());
             doAnswer(_ -> actual.add(
                             "fee paid, moving " + WorldPartition.writeBehind().isMoving()))
                     .when(castle)
