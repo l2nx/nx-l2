@@ -830,12 +830,13 @@ public abstract class Creature extends WorldObject {
 
     public <P extends ServerPacket & CrowdEvent> void broadcastSkillPacket(P packet, WorldObject target) {
         WorldPartition.assertOwner();
-        broadcastPacket(packet);
+        broadcastSkillPacket(packet, target == null ? List.of() : List.of(target));
     }
 
     public <P extends ServerPacket & CrowdEvent> void broadcastSkillPacket(P packet, Collection<WorldObject> targets) {
         WorldPartition.assertOwner();
         broadcastPacket(packet);
+        Replication.toFarTargets(this, targets, target -> target.sendPacket(packet));
     }
 
     public void broadcastMoveToLocation() {
@@ -1374,6 +1375,7 @@ public abstract class Creature extends WorldObject {
             }
 
             if (attack.hasHits()) {
+                Replication.attacked(this, target);
                 broadcastPacket(attack);
             }
 
@@ -1564,6 +1566,7 @@ public abstract class Creature extends WorldObject {
                         continue;
                     }
 
+                    Replication.attacked(this, obj);
                     hitted |= doAttackHitSimple(attack, obj, attackpercent, sAtk, false);
                     attackpercent /= 1.15;
                     if (--attackCountMax <= 0) {
@@ -1877,10 +1880,13 @@ public abstract class Creature extends WorldObject {
         }
 
         if (!skill.isToggle()) {
+            if (skill.hasNegativeEffect()) {
+                targets.forEach(attacked -> Replication.attacked(this, attacked));
+            }
             broadcastSkillPacket(
                     new MagicSkillUse(
                             this, target, skill.getDisplayId(), skill.getDisplayLevel(), skillTime, reuseDelay),
-                    target);
+                    targets);
             broadcastSkillPacket(
                     new MagicSkillLaunched(this, skill.getDisplayId(), skill.getDisplayLevel(), targets), targets);
         }
@@ -5037,6 +5043,9 @@ public abstract class Creature extends WorldObject {
                     }
                 }
 
+                if (skill.hasNegativeEffect()) {
+                    targets.forEach(attacked -> Replication.attacked(this, attacked));
+                }
                 broadcastSkillPacket(
                         new MagicSkillUse(this, skillTarget, skill.getDisplayId(), skill.getLevel(), 0, 0),
                         skillTarget);

@@ -144,7 +144,7 @@ The server SHALL show the members of a party whole to each other.
 
 ### Requirement: Whole at any distance: the attacker
 
-The server SHALL show a player whole to a viewer whom this player or its summon has attacked, with a hit or a skill, for at least 15 seconds from the last attack, the time of the
+The server SHALL show a player whole to a viewer whom, or whose summon, this player or its summon has attacked, with a hit or a skill, for at least 15 seconds from the last attack, the time of the
 combat stance. Attacks from before the player was in a crowd do not count. It ends when the near viewers are chosen the next time after that.
 
 #### Scenario: An archer far away
@@ -154,8 +154,8 @@ combat stance. Attacks from before the player was in a crowd do not count. It en
 
 ### Requirement: Whole at any distance: what is aimed at the viewer
 
-The server SHALL send a far viewer each hit and cast that is aimed at it, and each cast on an area it stands in, whoever it comes from. For the start of a cast the area is
-the one around its target at that moment; the launch goes to those the skill reaches.
+The server SHALL send a far viewer each hit and cast that is aimed at it, and each cast on an area it stands in, whoever it comes from. Whom an area reaches is what the server
+finds at the start of the cast.
 
 #### Scenario: A far healer
 

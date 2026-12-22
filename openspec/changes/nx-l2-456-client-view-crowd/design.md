@@ -39,8 +39,8 @@ What a change costs is estimated with the table under "What it costs" and proved
 10. **"Sees it whole" is a set that is chosen anew, not a question at each event.** At each choice every player in a crowd gets its set: the nearest, and whoever is linked to it: who has
    selected it (the server keeps that list for the HP already), its party, whom it has attacked in the last 15 seconds, game masters and observers. Between two choices only a selection and an
    attack add somebody, at once. Nobody is taken out in between, so no event that ends a reason can be forgotten; it costs a viewer up to 2 seconds of events too many.
-11. **An area is asked for once more at the start of a cast,** from the cells of the grid around its target: only for area skills, only in a crowd. The search the skill itself uses looks at every
-   object the caster sees; at 250 such casts a second in a crowd of 2,500 that would be 21 to 64 ms a second `[C]`. The launch needs nothing, it knows its targets.
+11. **Whom an area cast reaches is known at its start,** since the server lists the targets of a cast before it sends it. Both the start and the launch go to those of them who are far, so no
+   search of its own is needed.
 12. **Whether a viewer has the current appearance is one bit for each pair, and that is cheap:** each player online has a small number, each player in a crowd a bit set over these numbers,
    3 MB for 2,500 players in a crowd with 10,000 online. A change clears the set and sets the bits of those who get it; who begins to see the player whole and has no bit gets the
    appearance. Rejected: a version for each pair (25 to 50 MB); the appearance at every becoming near (424 bytes each time, also when nothing has changed).

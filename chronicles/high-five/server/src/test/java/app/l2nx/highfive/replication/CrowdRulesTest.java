@@ -6,8 +6,11 @@ package app.l2nx.highfive.replication;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,6 +19,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.CrowdEvent.Kind;
 import java.util.ArrayList;
@@ -91,6 +95,55 @@ class CrowdRulesTest {
         reached(Kind.APPEARANCE);
 
         verify(crowd, times(1)).appearanceSentToWhole();
+    }
+
+    @Test
+    void showWhole_shouldSendTheAppearance_onlyWhenTheFarViewerMissedIt() {
+        final Player viewer = mock(Player.class);
+        when(player.crowd()).thenReturn(crowd);
+        when(crowd.isFar(viewer)).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> Replication.showWhole(player, viewer));
+        verify(crowd).showWholeTo(viewer);
+        verify(player, never()).sendInfo(viewer);
+
+        when(crowd.catchUp(viewer)).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Replication.showWhole(player, viewer));
+        verify(player).sendInfo(viewer);
+    }
+
+    @Test
+    void attacked_shouldShowTheOwnerOfTheAttackerToTheOwnerOfTheTarget() {
+        final Player victim = mock(Player.class);
+        final Summon attacker = mock(Summon.class);
+        final Summon target = mock(Summon.class);
+        when(attacker.controller()).thenReturn(player);
+        when(target.controller()).thenReturn(victim);
+        when(player.crowd()).thenReturn(crowd);
+        when(crowd.isFar(victim)).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> Replication.attacked(attacker, target));
+
+        verify(crowd).attacked(eq(victim), anyLong());
+        verify(crowd).showWholeTo(victim);
+    }
+
+    @Test
+    void toFarTargets_shouldReachAFarTargetOnce_andNobodyWhoSeesTheCasterWhole() {
+        final Player far = mock(Player.class);
+        when(far.controller()).thenReturn(far);
+        final Summon itsSummon = mock(Summon.class);
+        when(itsSummon.controller()).thenReturn(far);
+        final Player near = mock(Player.class);
+        when(near.controller()).thenReturn(near);
+        when(player.crowd()).thenReturn(crowd);
+        when(crowd.isFar(far)).thenReturn(true);
+        final List<Player> reached = new ArrayList<>();
+
+        WorldLoopExtension.runInPass(
+                () -> Replication.toFarTargets(player, List.of(near, far, itsSummon), reached::add));
+
+        assertThat(reached).containsExactly(far);
     }
 
     private List<ClientPort> reached(Kind kind) {

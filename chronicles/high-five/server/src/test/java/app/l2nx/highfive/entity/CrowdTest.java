@@ -49,7 +49,7 @@ class CrowdTest {
     @Test
     void catchUp_shouldFindAFarViewerBehindOnce_whenTheAppearanceHasChanged() {
         inPass(() -> {
-            viewers.crowd().showWholeTo(List.of(near));
+            viewers.crowd().choose(List.of(near));
             viewers.crowd().appearanceSentToWhole();
 
             assertThat(viewers.crowd().catchUp(near)).isFalse();
@@ -61,7 +61,7 @@ class CrowdTest {
     @Test
     void appearanceSentToAll_shouldLeaveNobodyBehind() {
         inPass(() -> {
-            viewers.crowd().showWholeTo(List.of(near));
+            viewers.crowd().choose(List.of(near));
             viewers.crowd().appearanceSentToWhole();
 
             viewers.crowd().appearanceSentToAll();
@@ -93,16 +93,56 @@ class CrowdTest {
     @Test
     void forEachWholePort_shouldReachOnlyTheChosen() {
         inPass(() -> {
-            viewers.crowd().showWholeTo(List.of(near));
+            viewers.crowd().choose(List.of(near));
 
             assertThat(wholePorts()).containsExactly(near.getPort());
         });
     }
 
     @Test
+    void showWholeTo_shouldAddAFarViewerOnce_untilTheNextChoice() {
+        inPass(() -> {
+            viewers.crowd().choose(List.of(near));
+            assertThat(viewers.crowd().isFar(far)).isTrue();
+
+            viewers.crowd().showWholeTo(far);
+            viewers.crowd().showWholeTo(far);
+            assertThat(viewers.crowd().isFar(far)).isFalse();
+            assertThat(wholePorts()).containsExactlyInAnyOrder(near.getPort(), far.getPort());
+
+            viewers.crowd().choose(List.of(near));
+            assertThat(viewers.crowd().isFar(far)).isTrue();
+        });
+    }
+
+    @Test
+    void forEachVictimSince_shouldCountFromTheLastAttack_andForgetTheOlderOnes() {
+        inPass(() -> {
+            viewers.crowd().attacked(near, 100);
+            viewers.crowd().attacked(far, 100);
+            viewers.crowd().attacked(far, 200);
+
+            assertThat(victimsSince(100)).containsExactlyInAnyOrder(near, far);
+            assertThat(victimsSince(101)).containsExactly(far);
+            assertThat(victimsSince(0)).containsExactly(far);
+        });
+    }
+
+    @Test
+    void remove_shouldForgetAVictim_soThatNoPlayerWhoLeftIsKept() {
+        inPass(() -> {
+            viewers.crowd().attacked(far, 100);
+
+            viewers.remove(far, null);
+
+            assertThat(victimsSince(0)).isEmpty();
+        });
+    }
+
+    @Test
     void remove_shouldForgetAViewer_soThatTheNextOneWithItsNumberIsNotTakenForIt() {
         inPass(() -> {
-            viewers.crowd().showWholeTo(List.of(near, far));
+            viewers.crowd().choose(List.of(near, far));
 
             viewers.remove(far, null);
 
@@ -123,6 +163,12 @@ class CrowdTest {
             assertThat(viewers.crowd().isSeenBy(newcomer)).isTrue();
             assertThat(viewers.crowd().catchUp(newcomer)).isFalse();
         });
+    }
+
+    private List<Player> victimsSince(long time) {
+        final List<Player> victims = new ArrayList<>();
+        viewers.crowd().forEachVictimSince(time, victims::add);
+        return victims;
     }
 
     private List<ClientPort> wholePorts() {

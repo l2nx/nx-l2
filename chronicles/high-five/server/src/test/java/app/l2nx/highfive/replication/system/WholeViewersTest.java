@@ -6,6 +6,7 @@ package app.l2nx.highfive.replication.system;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -44,9 +45,10 @@ class WholeViewersTest {
     private final Player shown = player(0);
     private final Player near = player(10);
     private final Player far = player(FAR);
-    private final WholeViewers viewers = new WholeViewers(shown);
     private final Set<Player> inView = new HashSet<>(Set.of(near, far));
     private Set<Creature> selecting = Set.of();
+    private Set<Player> victims = Set.of();
+    private long askedSince;
 
     @BeforeEach
     void nobodySelectsTheShownPlayer() {
@@ -82,21 +84,11 @@ class WholeViewersTest {
     }
 
     @Test
-    void choose_shouldAddTheVictim_forTheTimeOfTheCombatStance() {
-        WorldLoopExtension.runInPass(() -> viewers.attacked(far, NOW));
+    void choose_shouldAddAVictim_forTheTimeOfTheCombatStance() {
+        victims = Set.of(far);
 
-        assertThat(chosen(NOW + AttackStanceTaskManager.COMBAT_TIME)).containsExactlyInAnyOrder(near, far);
-        assertThat(chosen(NOW + AttackStanceTaskManager.COMBAT_TIME + 1)).containsExactly(near);
-    }
-
-    @Test
-    void choose_shouldCountTheTimeOfTheCombatStanceFromTheLastAttack() {
-        WorldLoopExtension.runInPass(() -> {
-            viewers.attacked(far, NOW);
-            viewers.attacked(far, NOW + 10_000);
-        });
-
-        assertThat(chosen(NOW + 10_000 + AttackStanceTaskManager.COMBAT_TIME)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen(NOW)).containsExactlyInAnyOrder(near, far);
+        assertThat(askedSince).isEqualTo(NOW - AttackStanceTaskManager.COMBAT_TIME);
     }
 
     @Test
@@ -156,7 +148,14 @@ class WholeViewersTest {
             final Crowd crowd = mock(Crowd.class);
             when(crowd.isSeenBy(any())).thenAnswer(call -> inView.contains(call.<Player>getArgument(0)));
             grid.refill(List.of(shown, near, far));
-            viewers.choose(crowd, grid, 1, now, chosen);
+            doAnswer(call -> {
+                        askedSince = call.getArgument(0);
+                        victims.forEach(call.<Consumer<Player>>getArgument(1));
+                        return null;
+                    })
+                    .when(crowd)
+                    .forEachVictimSince(anyLong(), any());
+            WholeViewers.choose(shown, crowd, grid, 1, now, chosen);
         });
         return chosen;
     }

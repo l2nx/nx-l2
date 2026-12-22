@@ -8,10 +8,14 @@ import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.Crowd;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.system.StateReplication;
+import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
+import java.util.Collection;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /** Bridge of legacy code to the replication phase of the running world. World loop only. */
@@ -76,6 +80,49 @@ public final class Replication {
             crowd.appearanceSentToWhole();
         }
         crowd.forEachWholePort(send);
+    }
+
+    /** A viewer begins to see the player whole at once: it has selected it, or is under its attack. */
+    public static void showWhole(Player shown, Player viewer) {
+        WorldPartition.assertOwner();
+        final Crowd crowd = shown.crowd();
+        if (crowd == null || !crowd.isFar(viewer)) {
+            return;
+        }
+        crowd.showWholeTo(viewer);
+        if (crowd.catchUp(viewer)) {
+            shown.sendInfo(viewer);
+        }
+    }
+
+    /** Before the hit or the cast is sent, so that whoever it is aimed at gets it. */
+    public static void attacked(Creature attacker, WorldObject target) {
+        WorldPartition.assertOwner();
+        final Player shown = attacker.controller();
+        final Player victim = target == null ? null : target.controller();
+        if (shown == null || victim == null || shown.crowd() == null) {
+            return;
+        }
+        shown.crowd().attacked(victim, WorldPartition.loop().gameNow());
+        showWhole(shown, victim);
+    }
+
+    /** For a cast at far viewers that is no attack: they get this one, and not the next. */
+    public static void toFarTargets(Creature caster, Collection<WorldObject> targets, Consumer<Player> send) {
+        WorldPartition.assertOwner();
+        final Crowd crowd = caster.crowd();
+        if (crowd == null) {
+            return;
+        }
+        // A target and its summon are one client.
+        final Set<Player> far = new ReferenceArraySet<>();
+        for (WorldObject target : targets) {
+            final Player viewer = target.controller();
+            if (viewer != null && crowd.isFar(viewer)) {
+                far.add(viewer);
+            }
+        }
+        far.forEach(send);
     }
 
     private static StateReplication current() {

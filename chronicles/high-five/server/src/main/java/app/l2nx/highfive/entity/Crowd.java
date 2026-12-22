@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.trade.PrivateStores;
+import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 import java.util.BitSet;
 import java.util.function.Consumer;
 
@@ -19,6 +20,9 @@ public final class Crowd {
     // Both by the number of a viewer.
     private final BitSet viewers = new BitSet();
     private final BitSet upToDate = new BitSet();
+    private final BitSet seesWhole = new BitSet();
+    // Whom the player or its summon has attacked, with the game time of the last attack.
+    private final Reference2LongOpenHashMap<Player> victims = new Reference2LongOpenHashMap<>();
     private final Viewers all;
     // Null until the first choice: everybody.
     private Viewers whole;
@@ -48,6 +52,8 @@ public final class Crowd {
         final int number = viewer.clientView().number();
         viewers.clear(number);
         upToDate.clear(number);
+        seesWhole.clear(number);
+        victims.removeLong(viewer);
         if (whole != null) {
             whole.remove(viewer, viewer.clientView().lane());
         }
@@ -60,12 +66,48 @@ public final class Crowd {
     }
 
     /** @param chosen viewers only, each once */
-    public void showWholeTo(Iterable<Player> chosen) {
+    public void choose(Iterable<Player> chosen) {
         WorldPartition.assertOwner();
         whole = new Viewers();
+        seesWhole.clear();
         for (Player viewer : chosen) {
-            whole.add(viewer, viewer.clientView().lane());
+            addWhole(viewer);
         }
+    }
+
+    /** At once and until the next choice; nothing happens for somebody who does not have the player in view. */
+    public void showWholeTo(Player viewer) {
+        WorldPartition.assertOwner();
+        if (isFar(viewer)) {
+            addWhole(viewer);
+        }
+    }
+
+    private void addWhole(Player viewer) {
+        whole.add(viewer, viewer.clientView().lane());
+        seesWhole.set(viewer.clientView().number());
+    }
+
+    /** Has the player in view, but does not see it whole. */
+    public boolean isFar(Player viewer) {
+        WorldPartition.assertOwner();
+        return whole != null
+                && isSeenBy(viewer)
+                && !seesWhole.get(viewer.clientView().number());
+    }
+
+    public void attacked(Player victim, long now) {
+        WorldPartition.assertOwner();
+        if (isSeenBy(victim)) {
+            victims.put(victim, now);
+        }
+    }
+
+    /** Forgets the older ones. */
+    public void forEachVictimSince(long time, Consumer<Player> action) {
+        WorldPartition.assertOwner();
+        victims.values().removeIf(attackedAt -> attackedAt < time);
+        victims.keySet().forEach(action);
     }
 
     public void forEachWholePort(Consumer<ClientPort> action) {

@@ -14,7 +14,7 @@
   speeds (a row for `StateChange`), a changed shape and an opened or closed shop as a change of its own that goes to all, `SummonInfo`, soulshots and dice
   (`World.broadcastTo…VisiblePlayers`). Hits and casts aimed at a far viewer are sent to it one by one.
 - [ ] 2.3 The current appearance is sent when a viewer becomes near or begins to see the player whole, if it changed meanwhile: a bit for each pair, cleared by a change. Property test with random walks, changes and selections.
-- [ ] 2.4 A selection and an attack add a viewer to those who see a player whole at once; the area of a cast at its start.
+- [ ] 2.4 A selection and an attack add a viewer to those who see a player whole at once; a cast that is no attack goes to its far targets one by one.
 - [ ] 2.5 With `near-viewers` viewers or fewer the bytes are the ones of today: test for both protocols.
 
 ## 3. Proof

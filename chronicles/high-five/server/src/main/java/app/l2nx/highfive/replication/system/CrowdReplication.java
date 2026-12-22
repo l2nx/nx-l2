@@ -42,13 +42,11 @@ final class CrowdReplication {
     private static final class Shown {
         private final Player player;
         private final Crowd crowd;
-        private final WholeViewers viewers;
         private long dueAt;
 
         private Shown(Player player, long dueAt) {
             this.player = player;
             crowd = player.becomeCrowd();
-            viewers = new WholeViewers(player);
             this.dueAt = dueAt;
         }
     }
@@ -118,8 +116,8 @@ final class CrowdReplication {
     private void choose(Shown shown, long now) {
         try {
             chosen.clear();
-            shown.viewers.choose(shown.crowd, grid, nearViewers, now, chosen);
-            shown.crowd.showWholeTo(chosen);
+            WholeViewers.choose(shown.player, shown.crowd, grid, nearViewers, now, chosen);
+            shown.crowd.choose(chosen);
             for (Player viewer : chosen) {
                 catchUp(shown.player, shown.crowd, viewer);
             }

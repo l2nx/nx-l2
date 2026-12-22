@@ -56,7 +56,7 @@ class CrowdReplicationTest {
                     return choices.add(choice);
                 })
                 .when(crowd)
-                .showWholeTo(any());
+                .choose(any());
         when(shown.viewerCount()).thenReturn(2);
         when(shown.getStatus()).thenReturn(mock(PlayerStatus.class));
         when(shown.crowd()).thenAnswer(_ -> current);
