@@ -6,10 +6,10 @@ package app.l2nx.logging;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 class RecordedLogsTest {
@@ -17,9 +17,13 @@ class RecordedLogsTest {
 
     @Test
     void of_shouldRecordEveryLine_whileAnotherThreadLogs() throws InterruptedException {
-        final Logger logger = LoggerFactory.getLogger(SHARED);
+        final Logger logger = (Logger) LoggerFactory.getLogger(SHARED);
+        // A recorder of its own, or the noise would fill the console and the report.
+        final LogRecorder recorder = new LogRecorder();
+        recorder.start();
+        logger.setAdditive(false);
+        logger.addAppender(recorder);
         final AtomicBoolean running = new AtomicBoolean(true);
-        // A level that is written: the other thread goes through the appenders all the time.
         final Thread other = Thread.ofPlatform().start(() -> {
             while (running.get()) {
                 logger.error("noise");
