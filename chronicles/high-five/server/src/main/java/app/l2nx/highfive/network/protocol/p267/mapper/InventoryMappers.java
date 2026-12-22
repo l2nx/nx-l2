@@ -48,7 +48,7 @@ final class InventoryMappers implements P267Table {
         }
         packets.add(new InventoryUpdate(event.changes().stream().map(this::info).toList()));
         final StatusUpdate load = new StatusUpdate(event.player());
-        load.addAttribute(StatusUpdate.CUR_LOAD, event.load());
+        load.addAttribute(StatusUpdate.CUR_LOAD, event.totals().load());
         packets.add(load);
         return packets;
     }

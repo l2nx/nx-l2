@@ -31,6 +31,7 @@ import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
 import app.l2nx.highfive.item.view.InventoryShown;
+import app.l2nx.highfive.item.view.InventoryTotals;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import app.l2nx.highfive.network.GameClient;
@@ -69,6 +70,12 @@ class InventoryMappersTest {
     private static final int MAIL_ID = 20_000_072;
     private static final int PLAYER = 0x1000_0002;
     private static final int LOAD = 0x0304;
+    private static final InventoryTotals TOTALS = InventoryTotals.builder()
+            .load(LOAD)
+            .maxLoad(9_000)
+            .usedSlots(2)
+            .adena(70)
+            .build();
     private static final String LOAD_SHOWN = "18" + "02000010" + "01000000" + "0e000000" + "04030000";
 
     private final Map<Integer, ItemTemplate> templates = Map.of(
@@ -184,14 +191,18 @@ class InventoryMappersTest {
             when(player.getInventory()).thenReturn(inventory);
 
             final List<String> actual = bytes(new InventoryShown(
-                    bag.stream().map(ItemViews::of).toList(), true, new InventoryShown.Block(true, List.of(MAIL_ID))));
+                    PLAYER,
+                    bag.stream().map(ItemViews::of).toList(),
+                    TOTALS,
+                    true,
+                    new InventoryShown.Block(true, List.of(MAIL_ID))));
 
             assertThat(actual).containsExactly(old(new ItemList(player, true)), old(new ExQuestItemList(player)));
         });
     }
 
     private static InventoryChanged changed(Change change) {
-        return new InventoryChanged(PLAYER, List.of(change), LOAD);
+        return new InventoryChanged(PLAYER, List.of(change), TOTALS);
     }
 
     private static ItemRow row(int itemTemplateId) {
