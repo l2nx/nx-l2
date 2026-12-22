@@ -460,6 +460,35 @@ class ItemLawsTest {
     }
 
     @Nested
+    class RefusedValue {
+        @Test
+        void violation_shouldBeEmpty_whenTheDatabaseTakesTheLevelItRefused() {
+            commit(StreamMark.REFUSED_VALUE_TAKEN);
+            commit(item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, SeededItems.REFUSED_ENCHANT_LEVEL));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenTheLevelIsLostAgain() {
+            commit(StreamMark.REFUSED_VALUE_TAKEN);
+            commit(item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, SeededItems.REFUSED_ENCHANT_LEVEL));
+            commit(item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, 3));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("lost StoredItem[templateId=2,"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenTheLevelIsStoredBefore() {
+            commit(item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, SeededItems.REFUSED_ENCHANT_LEVEL));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("lost StoredItem[templateId=2,"));
+        }
+    }
+
+    @Nested
     class Collars {
         @BeforeEach
         void seedAgain() {

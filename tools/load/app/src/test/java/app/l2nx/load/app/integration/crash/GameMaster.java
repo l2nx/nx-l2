@@ -33,6 +33,11 @@ final class GameMaster extends GameClient {
         command("res", objectId);
     }
 
+    /** Of the weapon the character has in its hand. */
+    void enchantWeapon(int characterObjectId, int level) {
+        command("setew " + level, characterObjectId);
+    }
+
     /** Whether the object has left the world this client sees. */
     boolean isGone(int objectId) {
         return gone.contains(objectId);

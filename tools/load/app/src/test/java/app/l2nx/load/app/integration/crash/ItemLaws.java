@@ -51,6 +51,9 @@ final class ItemLaws {
 
     private static final String TRANSACTIONS = "game.value_transactions";
     private static final String LEDGER = "game.value_ledger";
+    /** Of no seeded item. */
+    private static final int NO_LEVEL = -1;
+
     private static final Set<String> WAREHOUSES = Set.of("WAREHOUSE", "CLANWH");
 
     private static final List<String> ELEMENT_CODES = List.of("0", "1", "2", "3", "4", "5");
@@ -72,6 +75,10 @@ final class ItemLaws {
 
     private boolean starting;
     private int collarsToGo;
+    private boolean refusedValueTaken;
+    /** 0 until it is stored. */
+    private int enchantedTemplate;
+
     private boolean groundSaved;
     private boolean goodsOnlySold;
     private String violation;
@@ -125,6 +132,9 @@ final class ItemLaws {
         }
         if (commit.marks().contains(StreamMark.GOODS_ONLY_SOLD)) {
             goodsOnlySold = true;
+        }
+        if (commit.marks().contains(StreamMark.REFUSED_VALUE_TAKEN)) {
+            refusedValueTaken = true;
         }
         if (commit.marks().contains(StreamMark.COLLAR_GOES)) {
             collarsToGo++;
@@ -206,11 +216,32 @@ final class ItemLaws {
         return StoredItem.builder()
                 .templateId(Integer.parseInt(row.get("item_template_id")))
                 .count(Long.parseLong(row.get("count")))
-                .enchantLevel(Integer.parseInt(row.get("enchant_level")))
+                .enchantLevel(enchantLevel(row))
                 .augmentation(augmentation == null ? null : augmentation.get("augmentation_id"))
                 .elements(elements)
                 .pet(tables.get(PETS).containsKey(List.of(id)))
                 .build();
+    }
+
+    /** The first item stored with the level that was refused counts as the seeded one, as long as it keeps the level. */
+    private int enchantLevel(Map<String, String> row) {
+        final int level = Integer.parseInt(row.get("enchant_level"));
+        final int templateId = Integer.parseInt(row.get("item_template_id"));
+        if (refusedValueTaken && enchantedTemplate == 0 && level == SeededItems.REFUSED_ENCHANT_LEVEL) {
+            enchantedTemplate = templateId;
+        }
+        if (templateId != enchantedTemplate) {
+            return level;
+        }
+        return level == SeededItems.REFUSED_ENCHANT_LEVEL ? seededEnchantLevel(templateId) : NO_LEVEL;
+    }
+
+    private int seededEnchantLevel(int templateId) {
+        return whole.keySet().stream()
+                .filter(item -> item.templateId() == templateId)
+                .mapToInt(StoredItem::enchantLevel)
+                .findFirst()
+                .orElse(NO_LEVEL);
     }
 
     private boolean apply(RowChange change) {

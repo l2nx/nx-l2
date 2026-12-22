@@ -343,6 +343,11 @@ final class CrashBot extends StoreClient {
         nextOffer = templateId;
     }
 
+    /** Called on the event loop of a bot that rests. Takes a weapon into the hand, or puts it back. */
+    void use(HeldItem item) {
+        write(out -> out.writeByte(USE_ITEM).writeIntLE(item.objectId()).writeIntLE(0));
+    }
+
     /** Called on the event loop of a bot that rests. */
     void requestTradeWith(CrashBot partner) {
         // Too far away the server refuses a trade, and bots walk to merchants and dropped items.
