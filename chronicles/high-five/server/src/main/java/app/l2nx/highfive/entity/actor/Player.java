@@ -337,6 +337,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeOtherDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
+import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -8714,6 +8715,7 @@ public class Player extends Playable {
     public void onTeleported() {
         WorldPartition.assertOwner();
         super.onTeleported();
+        NpcServices.closeAll(this);
         // A maximum that rose on the loading screen started no regeneration.
         getStatus().followMaximum();
 

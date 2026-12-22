@@ -23,16 +23,17 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.freight.WorldFreight;
-import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
@@ -80,8 +81,8 @@ public class RequestPackageSend extends ClientPacket {
             return;
         }
 
-        final Npc manager = Talks.npcOf(player);
-        if (((manager == null) || !player.isInsideRadius2D(manager, Npc.INTERACTION_DISTANCE))) {
+        if (!NpcServices.admits(player, NpcService.FREIGHT_SEND)) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 

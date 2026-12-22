@@ -24,6 +24,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaEquipList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaRemoveList;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 
 /**
  * Symbol Maker AI.
@@ -63,10 +65,12 @@ public class SymbolMaker extends Script {
                 break;
             }
             case "Draw": {
+                NpcServices.open(player, NpcService.HENNA_DRAW, npc);
                 player.sendPacket(new HennaEquipList(player));
                 break;
             }
             case "Remove": {
+                NpcServices.open(player, NpcService.HENNA_ERASE, npc);
                 player.sendPacket(new HennaRemoveList(player));
                 break;
             }
