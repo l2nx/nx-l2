@@ -74,6 +74,9 @@ public class RequestStartPledgeWar extends ClientPacket {
             player.sendPacket(SystemMessageId.A_CLAN_WAR_CANNOT_BE_DECLARED_AGAINST_A_CLAN_THAT_DOES_NOT_EXIST);
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
+        } else if (clan == playerClan) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
+            return;
         } else if ((playerClan.getAllyId() == clan.getAllyId()) && (playerClan.getAllyId() != 0)) {
             player.sendPacket(SystemMessageId.A_DECLARATION_OF_CLAN_WAR_AGAINST_AN_ALLIED_CLAN_CAN_T_BE_MADE);
             player.sendPacket(ActionFailed.STATIC_PACKET);
