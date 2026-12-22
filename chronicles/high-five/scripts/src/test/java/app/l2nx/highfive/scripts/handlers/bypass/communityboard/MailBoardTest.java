@@ -14,6 +14,8 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
+import app.l2nx.highfive.html.ClientCommand;
+import app.l2nx.highfive.html.ClientCommand.OpenBoard;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.io.File;
@@ -31,8 +33,8 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class MailBoardTest {
-    // The client's sixth board button.
-    private static final int MAIL_SLOT = 5;
+    // What the High Five client sends for its button.
+    private static final String BUTTON = "_maillist_0_1_0_";
 
     private final Player player = mock(Player.class);
     private final MailBoard board = new MailBoard();
@@ -67,7 +69,7 @@ class MailBoardTest {
                     () -> HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/mail.html"));
 
             WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance()
-                    .handleParseCommand(CommunityBoardHandler.TABS.get(MAIL_SLOT), player));
+                    .handleParseCommand(((OpenBoard) ClientCommand.parse(BUTTON)).command(), player));
 
             assertThat(expected).as("mail page in the datapack").isNotNull();
             assertThat(page(player)).isEqualTo(expected);

@@ -65,7 +65,8 @@ NPC action cannot lose its range check by coming through them.
 
 Commands the client builds itself need no page: `_match`, `_diary` and `_olympiad` (they read, or need an Olympiad
 manager near), `manor_menu_select` (needs the manor NPC near and checks the castle's owner), `report` (the captcha, only
-while one is pending) and the tabs of the community board (exact names). The tutorial's question mark and client events
+while one is pending) and the buttons of the community board (exact texts; Homepage, Mail and Friends send
+one the client has built in). The tutorial's question mark and client events
 carry a number and only open pages.
 
 The event runs with the NPC whose page offered it (`Player.processScriptEvent`), not with the one the player clicked

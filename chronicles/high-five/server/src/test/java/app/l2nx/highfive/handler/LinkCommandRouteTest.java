@@ -16,8 +16,11 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -39,16 +42,26 @@ class LinkCommandRouteTest {
         assertThat(route.followBuiltByClient(player, link)).isFalse();
     }
 
-    @Test
-    void followBuiltByClient_shouldOpenTheTabOfTheBoard() {
+    static Stream<Arguments> buttons() {
+        return Stream.concat(
+                CommunityBoardHandler.TABS.stream().map(tab -> Arguments.of(tab, tab)),
+                Stream.of(
+                        Arguments.of("_bbslink", "_bbslink"),
+                        Arguments.of("_maillist_0_1_0_", "_maillist"),
+                        Arguments.of("_friendlist_0_", "_friendlist")));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("buttons")
+    void followBuiltByClient_shouldOpenTheBoardOfEveryButton(String sent, String board) {
         final CommunityBoardHandler boards = mock(CommunityBoardHandler.class);
         try (MockedStatic<CommunityBoardHandler> handlers = mockStatic(CommunityBoardHandler.class)) {
             handlers.when(CommunityBoardHandler::getInstance).thenReturn(boards);
 
-            assertThat(route.followBuiltByClient(player, "_friendlist")).isTrue();
+            assertThat(route.followBuiltByClient(player, sent)).isTrue();
         }
 
-        verify(boards).handleParseCommand("_friendlist", player);
+        verify(boards).handleParseCommand(board, player);
     }
 
     @Test

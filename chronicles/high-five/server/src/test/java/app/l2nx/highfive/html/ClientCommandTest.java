@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import app.l2nx.highfive.html.ClientCommand.AnswerCaptcha;
+import app.l2nx.highfive.html.ClientCommand.OpenBoard;
 import app.l2nx.highfive.html.ClientCommand.OpenCaptcha;
 import app.l2nx.highfive.html.ClientCommand.SelectManorMenu;
 import app.l2nx.highfive.html.ClientCommand.ShowHeroDiary;
@@ -33,6 +34,10 @@ class ClientCommandTest {
                 Arguments.of("_olympiad?command=move_op_field&field=3", new WatchOlympiadArena(3)),
                 Arguments.of("manor_menu_select?ask=3&state=-1&time=1", new SelectManorMenu(3, -1, true)),
                 Arguments.of("manor_menu_select?ask=7&state=5&time=0", new SelectManorMenu(7, 5, false)),
+                // As the High Five client sends them for Homepage, Mail and Friends.
+                Arguments.of("_bbslink", new OpenBoard("_bbslink")),
+                Arguments.of("_maillist_0_1_0_", new OpenBoard("_maillist")),
+                Arguments.of("_friendlist_0_", new OpenBoard("_friendlist")),
                 Arguments.of("report_continue", new OpenCaptcha()),
                 Arguments.of("report_ 1234", new AnswerCaptcha("1234")),
                 Arguments.of("report_ continue", new AnswerCaptcha("continue")),
@@ -58,6 +63,9 @@ class ClientCommandTest {
                 "_olympiad?command=3",
                 "manor_menu_select?ask=3&state=-1",
                 "_matches?class=88&page=1",
+                "_friendlist_0_1",
+                "_friendlist_268435456",
+                "_bbsloc;5",
                 "Chat 1"
             })
     void parse_shouldRefuse_whenAValueIsMissingOrTheCommandIsAnother(String text) {

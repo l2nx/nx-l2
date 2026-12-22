@@ -30,6 +30,8 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
+import app.l2nx.highfive.html.ClientCommand;
+import app.l2nx.highfive.html.ClientCommand.OpenBoard;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.FollowedLink;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
@@ -66,8 +68,8 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class FriendsBoardTest {
-    // The client's seventh board button.
-    private static final int FRIENDS_SLOT = 6;
+    // What the High Five client sends for its button.
+    private static final String BUTTON = "_friendlist_0_";
     private static final int OWNER = 268_300_000;
     private static final int ALICE = 268_300_001;
     private static final int BOB = 268_300_002;
@@ -129,7 +131,7 @@ class FriendsBoardTest {
             addFriends(ALICE);
 
             WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance()
-                    .handleParseCommand(CommunityBoardHandler.TABS.get(FRIENDS_SLOT), player));
+                    .handleParseCommand(((OpenBoard) ClientCommand.parse(BUTTON)).command(), player));
 
             assertThat(page(player)).contains("Friends List", link(ALICE, "_friendlist_" + ALICE));
         }
