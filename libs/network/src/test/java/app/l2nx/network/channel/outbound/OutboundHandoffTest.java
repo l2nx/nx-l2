@@ -6,7 +6,6 @@ package app.l2nx.network.channel.outbound;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.network.test.RecordingExecutor;
 import org.junit.jupiter.api.Nested;
@@ -53,16 +52,51 @@ class OutboundHandoffTest {
         }
 
         @Test
-        void wake_shouldWakeTheOthersAndRethrow_whenOneEventLoopFails() {
-            final WakeFailure failure = new WakeFailure();
-            first.failExecuteWith(failure);
+        void wake_shouldWakeTheOthers_andThisOneAfterTheNextPass_whenWakingItFails() {
+            first.failExecuteWith(new WakeFailure());
             handoff.open();
             TestHandoffs.defer(handoff, first);
             TestHandoffs.defer(handoff, second);
 
-            assertThatThrownBy(handoff::wake).isSameAs(failure);
+            handoff.wake();
             assertThat(second.immediate()).isEqualTo(1);
-            assertThat(handoff.isOpen()).isFalse();
+
+            first.failExecuteWith(null);
+            handoff.open();
+            TestHandoffs.defer(handoff, first);
+            handoff.wake();
+            assertThat(first.immediate()).isEqualTo(1);
+        }
+
+        @Test
+        void wake_shouldLeaveOneWakeUpToTheSender_whenAThreadWakesForIt() {
+            final RecordingExecutor waker = new RecordingExecutor();
+            handoff.wakeOn(waker);
+            handoff.open();
+            TestHandoffs.defer(handoff, first);
+            TestHandoffs.defer(handoff, second);
+
+            handoff.wake();
+
+            assertThat(waker.immediate()).isEqualTo(1);
+            assertThat(first.immediate() + second.immediate()).isZero();
+            waker.runAll();
+            assertThat(first.immediate()).isEqualTo(1);
+            assertThat(second.immediate()).isEqualTo(1);
+        }
+
+        @Test
+        void wake_shouldNotWakeAgain_untilTheEventLoopStartsOnItsBatches() {
+            for (int pass = 0; pass < 3; pass++) {
+                handoff.open();
+                TestHandoffs.defer(handoff, first);
+                TestHandoffs.defer(handoff, second);
+                handoff.wake();
+                second.runAll();
+            }
+
+            assertThat(first.immediate()).as("stands still").isEqualTo(1);
+            assertThat(second.immediate()).as("as if nothing was wrong").isEqualTo(3);
         }
 
         @Test

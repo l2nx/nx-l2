@@ -49,8 +49,6 @@ final class OutboundBatch implements Runnable {
     private boolean[] last;
     private int size;
     private long bytes;
-    // Written by the event loop, or by the listener of its termination, which comes after it.
-    private volatile boolean done;
 
     OutboundBatch(int capacity, AtomicLong backlog) {
         this.backlog = backlog;
@@ -100,7 +98,7 @@ final class OutboundBatch implements Runnable {
             }
             frames[i].release();
         }
-        finish();
+        backlog.addAndGet(-bytes);
         for (Receiver receiver : touched) {
             try {
                 receiver.flushReceived();
@@ -121,7 +119,7 @@ final class OutboundBatch implements Runnable {
         for (int i = 0; i < size; i++) {
             frames[i].release();
         }
-        finish();
+        backlog.addAndGet(-bytes);
     }
 
     /** Instead of {@link #run}, when the event loop is too far behind. */
@@ -132,16 +130,5 @@ final class OutboundBatch implements Runnable {
                 receiver.frameLost(CloseReason.OUTBOUND_LIMIT);
             }
         }
-    }
-
-    void discardIfNotRun() {
-        if (!done) {
-            discard();
-        }
-    }
-
-    private void finish() {
-        done = true;
-        backlog.addAndGet(-bytes);
     }
 }
