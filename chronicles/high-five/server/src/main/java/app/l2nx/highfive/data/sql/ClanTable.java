@@ -757,20 +757,13 @@ public class ClanTable {
     }
 
     /** The row of an offline member; an online one is saved with the player, who asks the member. */
-    public void changeMemberPledgeType(int objectId, int pledgeType) {
-        WorldPartition.assertOwner();
-        persistence.applyToCharacter(
-                objectId, _ -> {}, id -> characterRepository.updatePledgeType(objectId, pledgeType));
-    }
-
-    /** As {@link #changeMemberPledgeType}. */
     public void changeMemberPowerGrade(int objectId, int powerGrade) {
         WorldPartition.assertOwner();
         persistence.applyToCharacter(
                 objectId, _ -> {}, id -> characterRepository.updatePowerGrade(objectId, powerGrade));
     }
 
-    /** As {@link #changeMemberPledgeType}. */
+    /** As {@link #changeMemberPowerGrade}. */
     public void changeMemberApprenticeAndSponsor(int objectId, int apprenticeId, int sponsorId) {
         WorldPartition.assertOwner();
         persistence.applyToCharacter(

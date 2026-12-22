@@ -5,8 +5,6 @@
 package app.l2nx.highfive.friend;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.engine.core.persistence.ScheduledRetry;
-import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -21,6 +19,7 @@ import app.l2nx.highfive.friend.view.FriendsShown;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.HeldRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -35,13 +34,11 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.util.backoff.BackOffExecution;
 
 /** Makes and ends friendships, for both sides at once, and shows them. What each side has is in {@link FriendLists}. */
 @Component
@@ -88,7 +85,7 @@ public class Friendships implements PlayerLifecycle {
         final UUID playerId = player.getCharacterId();
         final Optional<UUID> friendId = IdManager.getInstance().findId(friendHandle);
         if (friendId.isPresent() && ending.add(Set.of(playerId, friendId.get()))) {
-            holdAndEnd(playerId, friendId.get(), ScheduledRetry.pauses());
+            endHeld(playerId, friendId.get());
         }
     }
 
@@ -101,47 +98,20 @@ public class Friendships implements PlayerLifecycle {
                 .orElse(false);
     }
 
-    // A character whose rows are being read would come into memory with the friendship.
-    private void holdAndEnd(UUID playerId, UUID friendId, BackOffExecution pauses) {
-        final Runnable again = () -> holdAndEnd(playerId, friendId, pauses);
-        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-        for (UUID id : List.of(playerId, friendId)) {
-            if (WorldPartition.loadedCharacters().isLoading(id)) {
-                WorldPartition.loadedCharacters().whenLoaded(id, again);
-                return;
-            }
-            if (inFlight.isInFlight(id)) {
-                inFlight.whenIdle(id, again);
-                return;
-            }
-        }
+    private void endHeld(UUID playerId, UUID friendId) {
         final Set<UUID> both = Set.of(playerId, friendId);
-        WorldPartition.writeBehind()
-                .hold(
-                        both,
-                        () -> queries.runUntilCommitted(
-                                "End of the friendship of " + both,
-                                () -> {
-                                    relationRepository.deleteFriendship(playerId, friendId);
-                                    return both;
-                                },
-                                WorldPartition::offer,
-                                _ -> {
-                                    // Memory first: a save that waits for the hold would write the rows again.
-                                    try {
-                                        ended(playerId, friendId);
-                                    } finally {
-                                        release(both);
-                                    }
-                                },
-                                refusal -> release(both)),
-                        // One of them waits in a group of saves, or a save has failed.
-                        () -> WorldPartition.loop().schedule(again, pauses.nextBackOff(), TimeUnit.MILLISECONDS));
-    }
-
-    private void release(Set<UUID> both) {
-        ending.remove(both);
-        WorldPartition.writeBehind().end(both);
+        HeldRows.change(
+                queries,
+                "End of the friendship of " + both,
+                both,
+                () -> () -> relationRepository.deleteFriendship(playerId, friendId),
+                committed -> {
+                    ending.remove(both);
+                    // Before the hold ends: a save that waits for it would write the rows again.
+                    if (committed) {
+                        ended(playerId, friendId);
+                    }
+                });
     }
 
     private static void ended(UUID playerId, UUID friendId) {

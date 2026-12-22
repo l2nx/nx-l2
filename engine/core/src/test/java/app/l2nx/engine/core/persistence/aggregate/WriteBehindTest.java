@@ -632,6 +632,21 @@ class WriteBehindTest {
             assertThat(statements).containsExactly("update level");
             assertThat(table).isEqualTo(Map.of("level", 3, "exp", 5));
         }
+
+        // Memory went back before the statement's answer: against the saved rows there is nothing to write.
+        @Test
+        void save_shouldDiffAgainstTheDatabaseRows_whenAStatementBesideTheSavesHasChangedThem() {
+            tickAt(2_000);
+            tickAt(32_000);
+            table.put("level", 9);
+            statements.clear();
+
+            writeBehind.reconcileNext(FIRST);
+            tickAt(62_000);
+
+            assertThat(statements).containsExactly("read", "update level");
+            assertThat(table).isEqualTo(memory);
+        }
     }
 
     @Nested

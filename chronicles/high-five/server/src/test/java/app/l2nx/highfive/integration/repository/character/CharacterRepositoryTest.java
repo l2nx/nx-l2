@@ -19,6 +19,7 @@ import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
+import app.l2nx.highfive.repository.character.model.ClanPlace;
 import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import java.sql.Timestamp;
@@ -424,14 +425,28 @@ class CharacterRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class UpdatePledgeType {
+    class UpdateClanPlaces {
         @Test
-        void updatePledgeType_shouldWritePledge() {
-            final UUID id = insertCharacter();
+        void updateClanPlaces_shouldWriteThePlacesOfThoseInTheClan() {
+            final UUID clanId = insertClan();
+            final UUID member = insertCharacter();
+            final UUID stranger = insertCharacter();
+            setColumn(member, "clan_id", clanId);
+            final ClanPlace place = ClanPlace.builder()
+                    .characterId(member)
+                    .clanId(clanId)
+                    .pledgeType(-1)
+                    .sponsorId(stranger)
+                    .build();
 
-            repository.updatePledgeType(registry.handleOf(id), -1);
+            repository.updateClanPlaces(
+                    List.of(place, place.toBuilder().characterId(stranger).build()));
 
-            assertThat(character(id)).containsEntry("pledge_type", -1);
+            assertThat(character(member))
+                    .containsEntry("pledge_type", -1)
+                    .containsEntry("apprentice_id", null)
+                    .containsEntry("sponsor_id", stranger);
+            assertThat(character(stranger)).containsEntry("pledge_type", 0);
         }
     }
 

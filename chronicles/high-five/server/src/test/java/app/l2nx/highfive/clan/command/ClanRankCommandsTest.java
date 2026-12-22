@@ -6,6 +6,7 @@ package app.l2nx.highfive.clan.command;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.highfive.clan.ClanMemberPairs;
 import app.l2nx.highfive.clan.view.ClanMemberChanged;
 import app.l2nx.highfive.clan.view.ClanMemberShown;
 import app.l2nx.highfive.clan.view.MemberRankShown;
@@ -30,6 +32,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.request.RequestingPlayers;
 import app.l2nx.highfive.util.FloodProtectors;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,8 +61,19 @@ class ClanRankCommandsTest {
     private final ClanMember bobsMembership = member(bob);
     private final ClanMember carolsMembership = member(carol);
 
+    private final ClanMemberPairs pairs = mock(ClanMemberPairs.class);
+    /** Changes something before the two can be stored. */
+    private Runnable meanwhile = () -> {};
+
     @BeforeEach
     void annIsInAClan() {
+        doAnswer(call -> {
+                    meanwhile.run();
+                    call.<BooleanSupplier>getArgument(2).getAsBoolean();
+                    return null;
+                })
+                .when(pairs)
+                .change(any(), any(), any());
         when(ann.getClan()).thenReturn(clan);
         when(clan.getId()).thenReturn(5);
         when(clan.getName()).thenReturn("Wolves");
@@ -225,7 +239,7 @@ class ClanRankCommandsTest {
         when(bobsMembership.getPledgeType()).thenReturn(from);
         when(carolsMembership.getPledgeType()).thenReturn(carolIn);
 
-        ann(new ExchangeMembersHandler(), new ExchangeMembers("Bob", to, "Carol"));
+        ann(new ExchangeMembersHandler(pairs), new ExchangeMembers("Bob", to, "Carol"));
 
         verify(bobsMembership, times(changes ? 1 : 0)).setPledgeType(to);
         verify(carolsMembership, times(changes ? 1 : 0)).setPledgeType(from);
@@ -238,7 +252,7 @@ class ClanRankCommandsTest {
         when(clan.getLeaderSubPledge(bobsHandle)).thenReturn(200);
         when(carolsMembership.getPledgeType()).thenReturn(100);
 
-        ann(new ExchangeMembersHandler(), new ExchangeMembers("Bob", 100, "Carol"));
+        ann(new ExchangeMembersHandler(pairs), new ExchangeMembers("Bob", 100, "Carol"));
 
         verify(bobsMembership, never()).setPledgeType(anyInt());
         verify(carolsMembership, never()).setPledgeType(anyInt());
@@ -258,14 +272,10 @@ class ClanRankCommandsTest {
         when(carolsMembership.getPledgeType()).thenReturn(carolIn);
         final ClanMember apprentice = bobIn == ACADEMY ? bobsMembership : carolsMembership;
         final ClanMember sponsor = bobIn == ACADEMY ? carolsMembership : bobsMembership;
-        final int apprenticeHandle = apprentice.getObjectId();
-        final int sponsorHandle = sponsor.getObjectId();
 
-        ann(new ChangeSponsorHandler(), new ChangeSponsor(true, "Bob", "Carol"));
+        ann(new ChangeSponsorHandler(pairs), new ChangeSponsor(true, "Bob", "Carol"));
 
-        verify(apprentice, times(linked ? 1 : 0)).setApprenticeAndSponsor(0, sponsorHandle);
         verify(clan, times(linked ? 1 : 0)).broadcastToOnlineMembers(any(ClanMemberChanged.class));
-        verify(sponsor, times(linked ? 1 : 0)).setApprenticeAndSponsor(apprenticeHandle, 0);
         final MessageShown message = MessageShown.builder(
                         MessageKey.S2_HAS_BEEN_DESIGNATED_AS_THE_APPRENTICE_OF_CLAN_MEMBER_S1)
                 .text(sponsor.getName())
@@ -283,10 +293,32 @@ class ClanRankCommandsTest {
         when(bobsMembership.getPledgeType()).thenReturn(ACADEMY);
         when(bobsMembership.getSponsor()).thenReturn(own ? carolsHandle : carolsHandle + 1);
 
-        ann(new ChangeSponsorHandler(), new ChangeSponsor(false, "Bob", "Carol"));
+        ann(new ChangeSponsorHandler(pairs), new ChangeSponsor(false, "Bob", "Carol"));
 
-        verify(bobsMembership, times(own ? 1 : 0)).setApprenticeAndSponsor(0, 0);
-        verify(carolsMembership, times(own ? 1 : 0)).setApprenticeAndSponsor(0, 0);
+        verify(pairs, times(own ? 1 : 0)).change(any(), any(), any());
+    }
+
+    // The two may have to wait for another write of one of them.
+    @ParameterizedTest
+    @ValueSource(strings = {"right", "clan", "member", "place"})
+    void exchange_shouldNotHappen_whenItIsNotAllowedAnyMore(String gone) {
+        annMay(ClanAccess.MODIFY_RANKS);
+        final int bobsHandle = bobsMembership.getObjectId();
+        when(carolsMembership.getPledgeType()).thenReturn(100);
+        meanwhile = () -> {
+            switch (gone) {
+                case "right" -> when(ann.hasAccess(ClanAccess.MODIFY_RANKS)).thenReturn(false);
+                case "clan" -> when(ann.getClan()).thenReturn(null);
+                case "member" -> when(clan.getClanMember(bobsHandle)).thenReturn(null);
+                default -> when(carolsMembership.getPledgeType()).thenReturn(200);
+            }
+        };
+
+        ann(new ExchangeMembersHandler(pairs), new ExchangeMembers("Bob", 100, "Carol"));
+
+        verify(pairs).change(any(), any(), any());
+        verify(bobsMembership, never()).setPledgeType(anyInt());
+        verify(carolsMembership, never()).setPledgeType(anyInt());
     }
 
     @Test
@@ -299,8 +331,8 @@ class ClanRankCommandsTest {
 
         ann(new SetMemberRankHandler(), new SetMemberRank("Bob", 3));
         ann(new ManageRankHandler(), new ManageRank(3, true, 7));
-        ann(new ExchangeMembersHandler(), new ExchangeMembers("Bob", 100, "Carol"));
-        ann(new ChangeSponsorHandler(), new ChangeSponsor(true, "Bob", "Carol"));
+        ann(new ExchangeMembersHandler(pairs), new ExchangeMembers("Bob", 100, "Carol"));
+        ann(new ChangeSponsorHandler(pairs), new ChangeSponsor(true, "Bob", "Carol"));
 
         verify(ann, times(4)).tell(ServerText.DOING_THAT_TOO_FAST);
         verify(clan, never()).setRankPrivs(anyInt(), anyInt());

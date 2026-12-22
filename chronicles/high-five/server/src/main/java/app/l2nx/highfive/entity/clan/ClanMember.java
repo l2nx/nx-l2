@@ -30,9 +30,12 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
+import app.l2nx.highfive.repository.character.model.ClanPlace;
+import java.util.UUID;
 
 @SingleWriter
 public class ClanMember {
@@ -163,10 +166,10 @@ public class ClanMember {
         return pledgeType;
     }
 
+    /** In memory: {@code ClanMemberPairs} stores the two who change places. */
     public void setPledgeType(int pledgeType) {
         WorldPartition.assertOwner();
         this.pledgeType = pledgeType;
-        ClanTable.getInstance().changeMemberPledgeType(getObjectId(), pledgeType);
     }
 
     public int getPowerGrade() {
@@ -226,6 +229,35 @@ public class ClanMember {
 
     private static boolean mayJoin(ClanMember sponsor, ClanMember apprentice) {
         return (apprentice.pledgeType == Clan.SUBUNIT_ACADEMY) && (sponsor.pledgeType != Clan.SUBUNIT_ACADEMY);
+    }
+
+    /** In memory, as {@link #setPledgeType}. */
+    public static void link(ClanMember apprentice, ClanMember sponsor) {
+        WorldPartition.assertOwner();
+        apprentice.sponsor = sponsor.getObjectId();
+        sponsor.apprentice = apprentice.getObjectId();
+    }
+
+    /** In memory, as {@link #setPledgeType}. */
+    public static void unlink(ClanMember apprentice, ClanMember sponsor) {
+        WorldPartition.assertOwner();
+        apprentice.sponsor = 0;
+        sponsor.apprentice = 0;
+    }
+
+    public ClanPlace getPlace() {
+        WorldPartition.assertOwner();
+        return ClanPlace.builder()
+                .characterId(idOf(getObjectId()))
+                .clanId(clan.getPersistentId())
+                .pledgeType(pledgeType)
+                .apprenticeId(apprentice == 0 ? null : idOf(apprentice))
+                .sponsorId(sponsor == 0 ? null : idOf(sponsor))
+                .build();
+    }
+
+    private static UUID idOf(int handle) {
+        return IdManager.getInstance().findId(handle).orElseThrow();
     }
 
     public void setApprenticeAndSponsor(int apprentice, int sponsor) {

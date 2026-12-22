@@ -70,7 +70,7 @@ character_transmogs | CHECK ((num_nonnulls(character_id, account_id) = 1)) | ser
 character_transmogs | UNIQUE (character_id, account_id, item_template_id) NULLS NOT DISTINCT | server
 character_variables | CHECK ((content <> ''::text)) | server
 character_variables | CHECK ((name <> ''::text)) | server
-characters | CHECK (((power_grade >= 1) AND (power_grade <= 9))) | client app.l2nx.highfive.network.protocol.p267.clientpackets.ClanRightsTest#run_shouldKeepTheGrade_whenTheClanHasNoSuchOne
+characters | CHECK (((power_grade >= 1) AND (power_grade <= 9))) | client app.l2nx.highfive.clan.command.ClanRankCommandsTest#setMemberRank_shouldKeepTheRank_whenThereIsNoSuchOne
 characters | CHECK (((title_color >= 0) AND (title_color <= 16777215))) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#titleColour_shouldBeRefused_whenTheListHasNoSuchOne
 characters | CHECK ((academy_join_level > 0)) | server
 characters | CHECK ((bookmark_slots >= 0)) | server
