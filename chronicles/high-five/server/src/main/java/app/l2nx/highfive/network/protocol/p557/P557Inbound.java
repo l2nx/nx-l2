@@ -4,6 +4,17 @@
  */
 package app.l2nx.highfive.network.protocol.p557;
 
+import app.l2nx.engine.mail.command.CancelMail;
+import app.l2nx.engine.mail.command.DeleteReceivedMail;
+import app.l2nx.engine.mail.command.DeleteSentMail;
+import app.l2nx.engine.mail.command.ListMailableItems;
+import app.l2nx.engine.mail.command.ListReceivedMail;
+import app.l2nx.engine.mail.command.ListSentMail;
+import app.l2nx.engine.mail.command.OpenReceivedMail;
+import app.l2nx.engine.mail.command.OpenSentMail;
+import app.l2nx.engine.mail.command.ReceiveAttachments;
+import app.l2nx.engine.mail.command.ReturnMail;
+import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
 import app.l2nx.highfive.character.command.CheckCharacterName;
@@ -34,6 +45,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShortcutDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
@@ -49,6 +61,9 @@ import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CDelShortcut;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
+import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
+import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
+import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
@@ -110,6 +125,7 @@ final class P557Inbound {
         table.command(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), FollowLink.class, HtmlDecoders::passCmdToServer);
         table.command(CTutorialLinkHtml.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialLink);
         table.command(CTutorialPassCmdToServer.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialPassCmdToServer);
+        mail(table);
         // As for the High Five client; a key mapping is up to 8 KiB either way.
         table.extraCost(CSay2.OPCODE, 3);
         table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);
@@ -127,6 +143,33 @@ final class P557Inbound {
             }
         }
         return table.build();
+    }
+
+    private static void mail(OpcodeTable.Builder table) {
+        table.exCommand(CExRequestPostItemList.EX_OPCODE, ListMailableItems.class, MailDecoders::requestPostItemList);
+        table.exCommand(GameClientExOpcode.EX_SEND_POST.opcode(), SendMail.class, MailDecoders::sendPost);
+        table.exCommand(
+                CExRequestReceivedPostList.EX_OPCODE, ListReceivedMail.class, MailDecoders::requestReceivedPostList);
+        table.exCommand(
+                GameClientExOpcode.EX_DELETE_RECEIVED_POST.opcode(),
+                DeleteReceivedMail.class,
+                MailDecoders::deleteReceivedPost);
+        table.exCommand(
+                GameClientExOpcode.EX_REQUEST_RECEIVED_POST.opcode(),
+                OpenReceivedMail.class,
+                MailDecoders::requestReceivedPost);
+        table.exCommand(
+                GameClientExOpcode.EX_RECEIVE_POST.opcode(), ReceiveAttachments.class, MailDecoders::receivePost);
+        table.exCommand(GameClientExOpcode.EX_REJECT_POST.opcode(), ReturnMail.class, MailDecoders::rejectPost);
+        table.exCommand(
+                GameClientExOpcode.EX_REQUEST_SENT_POST_LIST.opcode(),
+                ListSentMail.class,
+                MailDecoders::requestSentPostList);
+        table.exCommand(
+                GameClientExOpcode.EX_DELETE_SENT_POST.opcode(), DeleteSentMail.class, MailDecoders::deleteSentPost);
+        table.exCommand(CExRequestSentPost.EX_OPCODE, OpenSentMail.class, MailDecoders::requestSentPost);
+        table.exCommand(
+                GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelSendPost);
     }
 
     private static InboundDecoder unsupported(String name) {

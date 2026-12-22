@@ -12,8 +12,8 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable.Route;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
+import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
-import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
@@ -158,7 +158,7 @@ class InboundRoutesPropertyTest {
                 channel, GameFrameCipher.server(), null, Connections.metrics(channel), NetworkProperties.defaults());
         connection.bind(null, new GameClient(connection));
         // Without a mail shown before, every mail number is unknown, so no body gets a mail id out of the table.
-        P267MailNumbers.of(connection)
+        MailNumbers.of(connection)
                 .show(
                         MailBox.RECEIVED,
                         Stream.generate(UUID::randomUUID).limit(8).toList());

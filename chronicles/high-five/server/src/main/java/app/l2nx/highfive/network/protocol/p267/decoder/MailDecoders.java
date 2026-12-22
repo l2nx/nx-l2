@@ -17,9 +17,7 @@ import app.l2nx.engine.mail.command.ReceiveAttachments;
 import app.l2nx.engine.mail.command.ReturnMail;
 import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.network.GameConnection;
-import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
-import app.l2nx.logging.RateLimitedLog;
-import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.highfive.network.protocol.mail.MailInput;
 import app.l2nx.protocol.game.p267.clientpackets.CExCancelSendPost;
 import app.l2nx.protocol.game.p267.clientpackets.CExDeleteReceivedPost;
 import app.l2nx.protocol.game.p267.clientpackets.CExDeleteSentPost;
@@ -34,17 +32,12 @@ import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * The client names a mail by the session-local number the mappers gave it; a number this session never gave is a
  * malformed request and is dropped as a decode error, except in a delete, which skips unknown numbers.
  */
-@Slf4j
 public final class MailDecoders {
-    private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
-
     private MailDecoders() {}
 
     public static Object postItemList(ByteBuf frame, GameConnection connection) {
@@ -79,21 +72,22 @@ public final class MailDecoders {
 
     public static Object deleteReceivedPost(ByteBuf frame, GameConnection connection) {
         return new DeleteReceivedMail(
-                mails(connection, CExDeleteReceivedPost.decode(frame).mailIds()));
+                MailInput.mails(connection, CExDeleteReceivedPost.decode(frame).mailIds()));
     }
 
     public static Object receivedPost(ByteBuf frame, GameConnection connection) {
         return new OpenReceivedMail(
-                mail(connection, CExRequestReceivedPost.decode(frame).mailId()));
+                MailInput.mail(connection, CExRequestReceivedPost.decode(frame).mailId()));
     }
 
     public static Object postAttachment(ByteBuf frame, GameConnection connection) {
         return new ReceiveAttachments(
-                mail(connection, CExReceivePost.decode(frame).mailId()));
+                MailInput.mail(connection, CExReceivePost.decode(frame).mailId()));
     }
 
     public static Object rejectPostAttachment(ByteBuf frame, GameConnection connection) {
-        return new ReturnMail(mail(connection, CExRejectPost.decode(frame).mailId()));
+        return new ReturnMail(
+                MailInput.mail(connection, CExRejectPost.decode(frame).mailId()));
     }
 
     public static Object sentPostList(ByteBuf frame, GameConnection connection) {
@@ -103,43 +97,16 @@ public final class MailDecoders {
 
     public static Object deleteSentPost(ByteBuf frame, GameConnection connection) {
         return new DeleteSentMail(
-                mails(connection, CExDeleteSentPost.decode(frame).mailIds()));
+                MailInput.mails(connection, CExDeleteSentPost.decode(frame).mailIds()));
     }
 
     public static Object sentPost(ByteBuf frame, GameConnection connection) {
         return new OpenSentMail(
-                mail(connection, CExRequestSentPost.decode(frame).mailId()));
+                MailInput.mail(connection, CExRequestSentPost.decode(frame).mailId()));
     }
 
     public static Object cancelPostAttachment(ByteBuf frame, GameConnection connection) {
-        return new CancelMail(mail(connection, CExCancelSendPost.decode(frame).mailId()));
-    }
-
-    private static List<UUID> mails(GameConnection connection, List<Integer> numbers) {
-        final P267MailNumbers table = P267MailNumbers.of(connection);
-        final List<UUID> mails = new ArrayList<>(numbers.size());
-        for (int number : numbers) {
-            final UUID mail = table.mail(number);
-            if (mail != null) {
-                mails.add(mail);
-            }
-        }
-        final int unknown = numbers.size() - mails.size();
-        if ((unknown > 0) && RATE.tryAcquire("mail-delete-unknown-number")) {
-            log.debug(
-                    "Dropped {} unknown mail numbers of {} from a delete by {}",
-                    unknown,
-                    numbers.size(),
-                    connection.client());
-        }
-        return mails;
-    }
-
-    private static UUID mail(GameConnection connection, int number) {
-        final UUID mail = P267MailNumbers.of(connection).mail(number);
-        if (mail == null) {
-            throw new PacketDecodeException("Unknown mail number " + number);
-        }
-        return mail;
+        return new CancelMail(
+                MailInput.mail(connection, CExCancelSendPost.decode(frame).mailId()));
     }
 }

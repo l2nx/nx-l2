@@ -32,6 +32,7 @@ public final class P267Messages {
         first.put(MessageKey.ADENA_EARNED, 0);
         first.put(MessageKey.C1_HAS_OBTAINED_S3_S2_BY_USING_SWEEPER, 0);
         first.put(MessageKey.DOUBLE_POINTS_YOU_ACQUIRED_S1_PC_BANG_POINT, 0);
+        first.put(MessageKey.S2_HAS_MADE_A_PAYMENT_OF_S1_ADENA_PER_YOUR_PAYMENT_REQUEST_MAIL, 0);
         first.put(MessageKey.ITEMS_EARNED, 0);
         first.put(MessageKey.RECOMMENDATIONS_OBTAINED, 0);
         first.put(MessageKey.PURCHASE_AGAIN_IN_HOURS_AND_MINUTES, 0);

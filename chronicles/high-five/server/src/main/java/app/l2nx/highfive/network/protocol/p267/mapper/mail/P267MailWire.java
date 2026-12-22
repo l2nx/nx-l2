@@ -14,6 +14,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.network.protocol.mail.MailSubjects;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.ItemBlock;
@@ -44,37 +45,14 @@ final class P267MailWire {
     }
 
     static int listSubjectChars(List<MailSummary> mails, int mailBytes) {
-        if (mails.isEmpty()) {
-            return 0;
-        }
-        long left = LIST_BUDGET;
-        for (MailSummary mail : mails) {
-            final String name = mail.counterpartName();
-            left -= mailBytes + stringBytes(0) + stringBytes((name == null) ? 0 : name.length());
-        }
-        return (int) Math.max(0, left / ((long) Character.BYTES * mails.size()));
+        return MailSubjects.chars(mails, mailBytes, LIST_BUDGET);
     }
 
     static int maxListMails() {
         return LIST_BUDGET
                 / (Math.max(RECEIVED_LIST_MAIL_BYTES, SENT_LIST_MAIL_BYTES)
-                        + stringBytes(MIN_LIST_SUBJECT_CHARS)
-                        + stringBytes(CharacterService.MAX_NAME_LENGTH));
-    }
-
-    /**
-     * @return {@code null} when nothing of the subject is left
-     */
-    static String listSubject(String subject, int chars) {
-        if ((subject == null) || (subject.length() <= chars)) {
-            return subject;
-        }
-        final int end = ((chars > 0) && Character.isHighSurrogate(subject.charAt(chars - 1))) ? (chars - 1) : chars;
-        return (end == 0) ? null : subject.substring(0, end);
-    }
-
-    private static int stringBytes(int chars) {
-        return Character.BYTES * (chars + 1);
+                        + MailSubjects.stringBytes(MIN_LIST_SUBJECT_CHARS)
+                        + MailSubjects.stringBytes(CharacterService.MAX_NAME_LENGTH));
     }
 
     static int unixSeconds(Instant instant) {
