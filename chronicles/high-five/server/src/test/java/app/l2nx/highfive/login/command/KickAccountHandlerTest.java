@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.command.SessionAddress;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.FakeLoginPort.Call;
 import app.l2nx.highfive.login.LoginService;
@@ -80,7 +81,7 @@ class KickAccountHandlerTest {
         void handle_shouldFreeTheAccount_whenRemovingThePlayerFails() {
             final UUID accountId = UUID.randomUUID();
             final Disconnection disconnection = mock(Disconnection.class);
-            doThrow(new IllegalStateException("boom")).when(disconnection).dropWith(any());
+            doThrow(new IllegalStateException("boom")).when(disconnection).dropWith(any(ViewEvent.class));
             when(session.attachment(GameClient.class)).thenReturn(client);
             when(client.getAccountName()).thenReturn("alice");
             accounts.reserve("alice", client);

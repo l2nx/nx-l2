@@ -235,7 +235,7 @@ class SendChatHandlerTest {
             }
 
             verify(port).emit(ActionCancelled.INSTANCE);
-            verify(disconnection).storeAndCloseWith(WorldLeft.INSTANCE);
+            verify(disconnection).dropWith(WorldLeft.INSTANCE);
         }
     }
 
