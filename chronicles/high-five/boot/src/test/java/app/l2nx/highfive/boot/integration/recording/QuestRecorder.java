@@ -106,6 +106,7 @@ final class QuestRecorder {
     private GameClock clock;
     private DrawnRandom random = generator("start");
     private long deadline;
+    private WorldTimers worldTimers;
 
     /** @param sources the source root of the scripts */
     QuestRecorder(Path sources, Scripts scripts, MeterRegistry meters) {
@@ -144,7 +145,14 @@ final class QuestRecorder {
     /** Fails for a quest that takes longer than ten minutes, with the move it was at. */
     QuestRecord record(Quest quest, QuestPlan plan) {
         deadline = System.nanoTime() + LIMIT_OF_QUEST.toNanos();
-        return bound(() -> play(quest, plan));
+        return bound(() -> {
+            worldTimers = new WorldTimers();
+            try {
+                return play(quest, plan);
+            } finally {
+                worldTimers.cancelAll();
+            }
+        });
     }
 
     private QuestRecord play(Quest quest, QuestPlan plan) {
@@ -298,6 +306,7 @@ final class QuestRecorder {
             InstanceManager.getInstance().destroyInstance(player.getInstanceId());
             npc.deleteMe();
             IdManager.getInstance().releaseId(npc.getObjectId());
+            worldTimers.cancelWhenMany();
         }
     }
 
