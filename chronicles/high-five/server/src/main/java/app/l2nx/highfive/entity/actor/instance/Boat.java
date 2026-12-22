@@ -37,11 +37,6 @@ import app.l2nx.highfive.partition.WorldPartition;
  */
 @SingleWriter
 public class Boat extends Vehicle {
-    private static final int BOARDING_RANGE = 1_000;
-
-    // No data says how large a boat is; far more than any deck.
-    private static final int DECK_REACH = 1_000;
-
     public Boat(CreatureTemplate template) {
         super(template);
         setInstanceType(InstanceType.Boat);
@@ -71,25 +66,19 @@ public class Boat extends Vehicle {
         return result;
     }
 
-    /** @return whether a place relative to the boat, as clients report it, can be one on its deck */
-    public static boolean isOnDeck(int x, int y, int z) {
-        return (Math.abs((long) x) <= DECK_REACH)
-                && (Math.abs((long) y) <= DECK_REACH)
-                && (Math.abs((long) z) <= DECK_REACH);
-    }
-
-    /** Whether the player may be on deck: it rides already, or it stands next to the boat while the boat waits. */
+    /** Whether the player may be on deck: it rides, or it is next to the boat while the boat waits. */
     public boolean admits(Player player) {
         WorldPartition.assertOwner();
-        return getPassengers().contains(player)
-                || (!isMoving()
-                        && !player.isJailed()
-                        && !player.isAlikeDead()
-                        && !player.isCastingNow()
-                        && !player.isInOlympiadMode()
-                        && !player.isInsideZone(ZoneId.SIEGE)
-                        && (player.getInstanceId() == getInstanceId())
-                        && player.isInsideRadius3D(this, BOARDING_RANGE));
+        if (isMoving()) {
+            return getPassengers().contains(player);
+        }
+        return !player.isJailed()
+                && !player.isAlikeDead()
+                && !player.isCastingNow()
+                && !player.isInOlympiadMode()
+                && !player.isInsideZone(ZoneId.SIEGE)
+                && (player.getInstanceId() == getInstanceId())
+                && isNear(player.getX(), player.getY(), player.getZ());
     }
 
     @Override

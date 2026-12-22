@@ -8747,11 +8747,21 @@ public class Player extends Playable {
 
     public void setVehicle(Vehicle v) {
         WorldPartition.assertOwner();
-        if ((v == null) && (vehicle != null)) {
+        if (vehicle == v) {
+            return;
+        }
+
+        if (vehicle != null) {
             vehicle.removePassenger(this);
+            if (vehicle.isBoat()) {
+                setInsideZone(ZoneId.PEACE, false);
+            }
         }
 
         vehicle = v;
+        if ((v != null) && v.isBoat()) {
+            setInsideZone(ZoneId.PEACE, true);
+        }
     }
 
     public boolean isInVehicle() {

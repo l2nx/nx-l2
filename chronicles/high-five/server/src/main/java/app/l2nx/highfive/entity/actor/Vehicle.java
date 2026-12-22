@@ -56,6 +56,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public abstract class Vehicle extends Creature {
+    /** No data says how large a vehicle is; far more than any deck and the way from it to the shore. */
+    private static final int REACH = 1_000;
+
     protected int dockId = 0;
 
     // Dense and in boarding order: oust and broadcast walk a copy, which is one arraycopy.
@@ -266,6 +269,18 @@ public abstract class Vehicle extends Creature {
         return oustLoc != null ? oustLoc : MapRegionData.getInstance().getTeleToLocation(this, TeleportWhereType.TOWN);
     }
 
+    /** @return whether a place relative to the vehicle, as clients report it, can be one on its deck */
+    public static boolean isOnDeck(int x, int y, int z) {
+        WorldPartition.assertOwner();
+        return (Math.abs((long) x) <= REACH) && (Math.abs((long) y) <= REACH) && (Math.abs((long) z) <= REACH);
+    }
+
+    /** Whether a place in the world is one where players board the vehicle and leave it. */
+    public boolean isNear(int x, int y, int z) {
+        WorldPartition.assertOwner();
+        return isInsideRadius3D(x, y, z, REACH);
+    }
+
     public void oustPlayers() {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> ousted = ScratchBuffers.snapshot(passengers)) {
@@ -315,6 +330,8 @@ public abstract class Vehicle extends Creature {
 
     public void payForRide(int itemId, int count, int oustX, int oustY, int oustZ) {
         WorldPartition.assertOwner();
+        // The passengers of the last ride: who is still on board pays again.
+        passengers.clear();
         World.forEachVisibleObjectInRange(this, Player.class, 1000, player -> {
             if (player.isInBoat() && (player.getBoat() == this)) {
                 if (itemId > 0) {
