@@ -6,12 +6,17 @@ package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.HeldItems;
@@ -24,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.TimeZone;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -125,6 +131,38 @@ class FortSiegeTest {
             assertThat(adenaLeft()).isZero();
             assertThat(WorldLoopExtension.callInPass(() -> siege.getAttackerClan(CLAN_ID)))
                     .isNotNull();
+        }
+    }
+
+    @Nested
+    class RemoveAttacker {
+        private static final int OTHER_ID = CLAN_ID + 1;
+
+        @Test
+        void removeAttacker_shouldTakeTheFlagsOfThatClanOnly() {
+            when(fortSieges.saveSiegeClan(anyInt(), anyInt())).thenReturn(true);
+            when(fortSieges.checkIsRegistered(any(), anyInt())).thenReturn(true);
+            when(fortSieges.findSiegeClanIds(FORT_ID)).thenReturn(List.of(OTHER_ID));
+            final Clan other = mock(Clan.class);
+            when(other.getId()).thenReturn(OTHER_ID);
+            final Player leader = mock(Player.class);
+            when(leader.getClan()).thenReturn(other);
+            final Npc flag = mock(Npc.class);
+            final Npc otherFlag = mock(Npc.class);
+
+            final Set<Npc> actual = WorldLoopExtension.callInPass(() -> {
+                siege.addAttacker(player, false);
+                siege.addAttacker(leader, false);
+                siege.getAttackerClan(CLAN_ID).addFlag(flag);
+                siege.getAttackerClan(OTHER_ID).addFlag(otherFlag);
+                siege.removeAttacker(player.getClan());
+                assertThat(siege.getAttackerClan(CLAN_ID)).isNull();
+                return siege.getAttackerClan(OTHER_ID).getFlag();
+            });
+
+            assertThat(actual).containsExactly(otherFlag);
+            verify(flag).decayMe();
+            verify(otherFlag, never()).decayMe();
         }
     }
 
