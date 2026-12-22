@@ -45,6 +45,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -924,23 +926,28 @@ public class World {
 
     public static void broadcastToVisiblePlayers(WorldObject object, ServerPacket packet) {
         WorldPartition.checkOwner();
-        sendToVisiblePlayers(object, false, UNBOUNDED, packet);
+        sendToVisiblePlayers(object, false, packet);
     }
 
     public static void broadcastToSelfAndVisiblePlayers(WorldObject object, ServerPacket packet) {
         WorldPartition.checkOwner();
-        sendToVisiblePlayers(object, true, UNBOUNDED, packet);
+        sendToVisiblePlayers(object, true, packet);
     }
 
-    public static void broadcastToSelfAndVisiblePlayersInRange(WorldObject object, ServerPacket packet, int range) {
+    public static <P extends ServerPacket & CrowdEvent> void broadcastToSelfAndVisiblePlayersInRange(
+            Player player, P packet, int range) {
         WorldPartition.checkOwner();
-        sendToVisiblePlayers(object, true, range, packet);
+        try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
+            walkVisible(player, Player.class, true, range, players, World::addMatch);
+            players.removeIf(viewer -> !Replication.reaches(player, packet.crowdKind(), viewer));
+            packet.sendToAll(players);
+        }
     }
 
     // A send can close the session and take the player out of its region, so the recipients are collected first.
-    private static void sendToVisiblePlayers(WorldObject object, boolean includeSelf, int range, ServerPacket packet) {
+    private static void sendToVisiblePlayers(WorldObject object, boolean includeSelf, ServerPacket packet) {
         try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
-            walkVisible(object, Player.class, includeSelf, range, players, World::addMatch);
+            walkVisible(object, Player.class, includeSelf, UNBOUNDED, players, World::addMatch);
             packet.sendToAll(players);
         }
     }

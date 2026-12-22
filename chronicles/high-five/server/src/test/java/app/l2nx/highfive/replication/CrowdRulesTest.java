@@ -82,6 +82,17 @@ class CrowdRulesTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"CAST, true, false", "CAST, false, true", "OTHER, true, true"})
+    void reaches_shouldFollowTheSameRule_forOneViewer(Kind kind, boolean far, boolean reached) {
+        final Player viewer = mock(Player.class);
+        when(player.crowd()).thenReturn(crowd);
+        when(crowd.isFar(viewer)).thenReturn(far);
+
+        assertThat(WorldLoopExtension.callInPass(() -> Replication.reaches(player, kind, viewer)))
+                .isEqualTo(reached);
+    }
+
+    @ParameterizedTest
     @EnumSource(Kind.class)
     void toViewers_shouldReachEverybody_whenThereIsNoCrowd(Kind kind) {
         assertThat(reached(kind)).containsExactly(all);

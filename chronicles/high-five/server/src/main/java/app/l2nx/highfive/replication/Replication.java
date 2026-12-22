@@ -82,6 +82,13 @@ public final class Replication {
         crowd.forEachWholePort(send);
     }
 
+    /** The rule of {@link #toViewers} for one viewer, where not all of them are asked. */
+    public static boolean reaches(Creature creature, CrowdEvent.Kind kind, Player viewer) {
+        WorldPartition.assertOwner();
+        final Crowd crowd = creature.crowd();
+        return crowd == null || kind.farViewers() == FarViewers.AT_ONCE || !crowd.isFar(viewer);
+    }
+
     /** A viewer begins to see the player whole at once: it has selected it, or is under its attack. */
     public static void showWhole(Player shown, Player viewer) {
         WorldPartition.assertOwner();
