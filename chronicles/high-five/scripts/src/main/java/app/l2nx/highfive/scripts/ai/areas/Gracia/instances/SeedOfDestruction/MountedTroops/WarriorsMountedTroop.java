@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -39,6 +43,7 @@ import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.PolygonTerritory;
@@ -137,15 +142,8 @@ public final class WarriorsMountedTroop extends InstanceScript {
         switch (event) {
             case "enter": {
                 if ((npc.getId() == EDRIC) && checkConditions(player)) {
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        player.getParty().collectMembers(members);
-                        for (Player partyMember : members) {
-                            InstanceManager.getInstance()
-                                    .setInstanceTime(partyMember, TEMPLATE_ID, ClockBridge.wallMillis());
-                            enterInstance(partyMember, TEMPLATE_ID);
-                        }
-                    }
-
+                    // It moves the whole party and then locks the template for everybody inside.
+                    enterInstance(player, TEMPLATE_ID);
                     return "32527-entrance.html";
                 }
                 break;
@@ -198,9 +196,7 @@ public final class WarriorsMountedTroop extends InstanceScript {
                     return false;
                 }
 
-                if (ClockBridge.wallMillis()
-                        < (InstanceManager.getInstance().getInstanceTime(partyMember, TEMPLATE_ID)
-                                + 86400000 /* 24 hours */)) {
+                if (ClockBridge.wallMillis() < Reentries.lockedUntil(partyMember, TEMPLATE_ID)) {
                     final HtmlDialog packet = new HtmlDialog();
                     packet.setHtml(getHtm(player, "32527-instance-lock.html"));
                     player.showHtml(packet);
