@@ -106,7 +106,7 @@ public class ClanTrader extends Script {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        if (player.isClanLeader() || player.hasAccess(ClanAccess.MEMBER_FAME)) {
+        if (player.hasAccess(ClanAccess.MEMBER_FAME)) {
             return npc.getId() + ".html";
         }
 

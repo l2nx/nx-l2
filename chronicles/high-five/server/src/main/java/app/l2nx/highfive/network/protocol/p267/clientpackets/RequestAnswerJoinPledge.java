@@ -85,7 +85,6 @@ public class RequestAnswerJoinPledge extends ClientPacket {
                 }
 
                 clan.addClanMember(player, requestPacket.getPledgeType());
-                player.setClanPrivileges(clan.getRankPrivs(ClanMemberships.rankOf(player)));
                 player.sendPacket(SystemMessageId.ENTERED_THE_CLAN);
 
                 final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_JOINED_THE_CLAN);

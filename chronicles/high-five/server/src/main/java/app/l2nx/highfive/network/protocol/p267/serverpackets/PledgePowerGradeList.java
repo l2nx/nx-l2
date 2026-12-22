@@ -22,30 +22,18 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.Clan.RankPrivs;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
 public class PledgePowerGradeList extends ServerPacket {
-    private final Clan clan;
-
-    public PledgePowerGradeList(Clan clan) {
-        this.clan = clan;
-    }
-
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PLEDGE_POWER_GRADE_LIST.writeId(this, buffer);
-        try (Snapshot<RankPrivs> privs = ScratchBuffers.empty()) {
-            clan.collectRankPrivs(privs);
-            buffer.writeInt(privs.size());
-            for (RankPrivs temp : privs) {
-                buffer.writeInt(temp.getRank());
-                buffer.writeInt(temp.getParty());
-            }
+        buffer.writeInt(Clan.MAX_POWER_GRADE);
+        for (int rank = Clan.MIN_POWER_GRADE; rank <= Clan.MAX_POWER_GRADE; rank++) {
+            buffer.writeInt(rank);
+            buffer.writeInt(0); // TODO: write the party field once its meaning is known
         }
     }
 }

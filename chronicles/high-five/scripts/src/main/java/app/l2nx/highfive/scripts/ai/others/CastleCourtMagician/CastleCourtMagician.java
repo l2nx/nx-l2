@@ -209,7 +209,7 @@ public class CastleCourtMagician extends Script {
                 break;
             }
             case "squadSkill": {
-                if (player.isClanLeader() || player.hasAccess(ClanAccess.MEMBER_FAME)) {
+                if (player.hasAccess(ClanAccess.MEMBER_FAME)) {
                     NpcServices.open(player, NpcService.SUBUNIT_SKILLS, npc);
                     RequestAcquireSkill.showSubUnitSkillList(player);
                 } else {

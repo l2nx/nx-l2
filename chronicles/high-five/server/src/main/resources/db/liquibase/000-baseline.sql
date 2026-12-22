@@ -108,7 +108,6 @@ CREATE TABLE characters (
     effects_saved_at_game_ms    bigint,
     -- Clan membership. A deleted clan only clears clan_id: Clan.destroyClan resets the other clan fields of its members.
     clan_id                     uuid REFERENCES clans (id) ON DELETE SET NULL,
-    clan_privileges             integer NOT NULL DEFAULT 0,
     -- 0 = main clan, -1 = academy, 100/200 = royal guards, 1001.. = knight orders: 0 is a real pledge, not "none".
     pledge_type                 integer NOT NULL DEFAULT 0,
     power_grade                 integer CHECK (power_grade BETWEEN 1 AND 9),

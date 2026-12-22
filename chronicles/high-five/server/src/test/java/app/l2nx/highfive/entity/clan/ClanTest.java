@@ -10,7 +10,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -222,7 +221,6 @@ class ClanTest {
                     Named.of("addSkill", c -> c.addSkill(null)),
                     Named.of("getAllSubPledges", Clan::getAllSubPledges),
                     Named.of("getSubPledge", c -> c.getSubPledge(Clan.SUBUNIT_ACADEMY)),
-                    Named.of("collectRankPrivs", c -> c.collectRankPrivs(new ArrayList<>())),
                     Named.of("getRankPrivs", c -> c.getRankPrivs(1)),
                     Named.of("addReputationScore (former synchronized)", c -> c.addReputationScore(1)),
                     Named.of("takeReputationScore (former synchronized)", c -> c.takeReputationScore(1)),
@@ -237,15 +235,6 @@ class ClanTest {
             final Clan.SubPledge subPledge = new Clan.SubPledge(Clan.SUBUNIT_ROYAL1, "Guard", 0);
 
             assertThatThrownBy(subPledge::getSkills)
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        @Test
-        void rankPrivs_shouldThrow_whenCalledOffTheLoop() {
-            final Clan.RankPrivs rankPrivs = new Clan.RankPrivs(1, 0, PRIVILEGES);
-
-            assertThatThrownBy(rankPrivs::getPrivs)
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("touched from thread");
         }
@@ -533,15 +522,12 @@ class ClanTest {
         @ParameterizedTest(name = "rank {0}")
         @ValueSource(ints = {Integer.MIN_VALUE, -1, 0, 10, Integer.MAX_VALUE})
         void setRankPrivs_shouldIgnoreRank_whenOutsideOneToNine(int rank) {
-            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final List<RankPrivilege> actual = WorldLoopExtension.callInPass(() -> {
                 clan.setRankPrivs(rank, PRIVILEGES);
-                try (Snapshot<Clan.RankPrivs> grades = ScratchBuffers.empty()) {
-                    clan.collectRankPrivs(grades);
-                    return grades.stream().map(Clan.RankPrivs::getRank).toList();
-                }
+                return clan.privilegeRows();
             });
 
-            assertThat(actual).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9);
+            assertThat(actual).isEmpty();
         }
 
         @ParameterizedTest(name = "rank {0}")
@@ -571,17 +557,28 @@ class ClanTest {
         }
 
         @Test
+        void setRankPrivs_shouldLeaveTheLeaderAllRights_whenTheirOwnRankLosesThem() {
+            final Clan restored = restoredClan(10, 10);
+            final Player leader = online(restored, 10);
+
+            final ClanPrivileges actual = WorldLoopExtension.callInPass(() -> {
+                restored.setRankPrivs(ClanMemberships.rankOf(leader), 0);
+                return ClanMemberships.privilegesOf(leader);
+            });
+
+            assertThat(actual).isEqualTo(ClanPrivileges.ALL);
+        }
+
+        @Test
         void setRankPrivs_shouldUpdateOnlyOnlineMembersOfRank() {
-            final Clan restored = restoredClan(10, 10, 20);
+            final Clan restored = restoredClan(30, 30, 10, 20);
             final Player ofRank = online(restored, 10);
             final Player otherRank = online(restored, 20);
-            final ClanPrivileges ofRankPrivileges = new ClanPrivileges();
-            when(ofRank.getClanPrivileges()).thenReturn(ofRankPrivileges);
 
             final int actual = WorldLoopExtension.callInPass(() -> {
                 restored.getClanMember(10).setPowerGrade(5);
                 restored.setRankPrivs(5, PRIVILEGES);
-                return ofRankPrivileges.getMask();
+                return ClanMemberships.privilegesOf(ofRank).mask();
             });
 
             assertThat(actual).isEqualTo(PRIVILEGES);
@@ -677,26 +674,21 @@ class ClanTest {
     @Nested
     class SetNewLeader {
         @Test
-        void setNewLeader_shouldKeepThePrivilegesOfTheRank_whenTheNewLeaderHadThem() {
+        void setNewLeader_shouldGiveAllRightsToTheNewLeader_andLeaveTheOldOneThoseOfTheirRank() {
             final Clan restored = restoredClan(10, 10, 20);
+            final Player exLeader = online(restored, 10);
             final Player newLeader = online(restored, 20);
-            doCallRealMethod().when(newLeader).setClanPrivileges(any());
-            doCallRealMethod().when(newLeader).getClanPrivileges();
-            final int allPrivileges = WorldLoopExtension.callInPass(ClanPrivileges::getCompleteMask);
 
-            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
-                restored.setRankPrivs(6, PRIVILEGES);
-                newLeader.setClanPrivileges(restored.getRankPrivs(6));
+            final List<ClanPrivileges> actual = WorldLoopExtension.callInPass(() -> {
                 try (MockedStatic<SiegeManager> sieges = mockStatic(SiegeManager.class)) {
                     sieges.when(SiegeManager::getInstance).thenReturn(mock(SiegeManager.class));
+                    restored.setRankPrivs(6, PRIVILEGES);
                     restored.setNewLeader(restored.getClanMember(20));
                 }
-                return List.of(
-                        newLeader.getClanPrivileges().getMask(),
-                        restored.getRankPrivs(6).getMask());
+                return List.of(ClanMemberships.privilegesOf(exLeader), ClanMemberships.privilegesOf(newLeader));
             });
 
-            assertThat(actual).containsExactly(allPrivileges, PRIVILEGES);
+            assertThat(actual).containsExactly(new ClanPrivileges(PRIVILEGES), ClanPrivileges.ALL);
         }
     }
 

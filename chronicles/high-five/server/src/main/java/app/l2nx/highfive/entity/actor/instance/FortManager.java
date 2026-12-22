@@ -372,7 +372,8 @@ public class FortManager extends Merchant {
                                                 + " Day</font>)");
                                 html.replace(
                                         "%use%",
-                                        "Provides additional HP recovery for clan members in the fortress.<font color=\"00FFFF\">"
+                                        "Provides additional HP recovery for clan members in the fortress.<font"
+                                                + " color=\"00FFFF\">"
                                                 + percent + "%</font>");
                                 html.replace("%apply%", "recovery hp " + percent);
                                 sendHtmlMessage(player, html);
@@ -402,7 +403,8 @@ public class FortManager extends Merchant {
                                                 + " Day</font>)");
                                 html.replace(
                                         "%use%",
-                                        "Provides additional MP recovery for clan members in the fortress.<font color=\"00FFFF\">"
+                                        "Provides additional MP recovery for clan members in the fortress.<font"
+                                                + " color=\"00FFFF\">"
                                                 + percent + "%</font>");
                                 html.replace("%apply%", "recovery mp " + percent);
                                 sendHtmlMessage(player, html);
@@ -432,7 +434,8 @@ public class FortManager extends Merchant {
                                                 + " Day</font>)");
                                 html.replace(
                                         "%use%",
-                                        "Restores the Exp of any clan member who is resurrected in the fortress.<font color=\"00FFFF\">"
+                                        "Restores the Exp of any clan member who is resurrected in the fortress.<font"
+                                                + " color=\"00FFFF\">"
                                                 + percent + "%</font>");
                                 html.replace("%apply%", "recovery exp " + percent);
                                 sendHtmlMessage(player, html);
@@ -590,11 +593,14 @@ public class FortManager extends Merchant {
                         final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, "data/html/fortress/edit_recovery.htm");
                         final String hp =
-                                "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_hp 300\">300%</a>][<a action=\"bypass -h npc_%objectId%_manage recovery edit_hp 400\">400%</a>]";
+                                "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_hp 300\">300%</a>][<a"
+                                        + " action=\"bypass -h npc_%objectId%_manage recovery edit_hp 400\">400%</a>]";
                         final String exp =
-                                "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_exp 45\">45%</a>][<a action=\"bypass -h npc_%objectId%_manage recovery edit_exp 50\">50%</a>]";
+                                "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_exp 45\">45%</a>][<a"
+                                        + " action=\"bypass -h npc_%objectId%_manage recovery edit_exp 50\">50%</a>]";
                         final String mp =
-                                "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_mp 40\">40%</a>][<a action=\"bypass -h npc_%objectId%_manage recovery edit_mp 50\">50%</a>]";
+                                "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_mp 40\">40%</a>][<a"
+                                        + " action=\"bypass -h npc_%objectId%_manage recovery edit_mp 50\">50%</a>]";
                         if (getFort().getFunction(Fort.FUNC_RESTORE_HP) != null) {
                             html.replace(
                                     "%hp_recovery%",
@@ -861,9 +867,11 @@ public class FortManager extends Merchant {
                         final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, "data/html/fortress/edit_other.htm");
                         final String tele =
-                                "[<a action=\"bypass -h npc_%objectId%_manage other edit_tele 1\">Level 1</a>][<a action=\"bypass -h npc_%objectId%_manage other edit_tele 2\">Level 2</a>]";
+                                "[<a action=\"bypass -h npc_%objectId%_manage other edit_tele 1\">Level 1</a>][<a"
+                                        + " action=\"bypass -h npc_%objectId%_manage other edit_tele 2\">Level 2</a>]";
                         final String support =
-                                "[<a action=\"bypass -h npc_%objectId%_manage other edit_support 1\">Level 1</a>][<a action=\"bypass -h npc_%objectId%_manage other edit_support 2\">Level 2</a>]";
+                                "[<a action=\"bypass -h npc_%objectId%_manage other edit_support 1\">Level 1</a>][<a"
+                                    + " action=\"bypass -h npc_%objectId%_manage other edit_support 2\">Level 2</a>]";
                         if (getFort().getFunction(Fort.FUNC_TELEPORT) != null) {
                             html.replace(
                                     "%tele%",
@@ -916,7 +924,8 @@ public class FortManager extends Merchant {
                                                     .format(DATE_FORMAT));
                             html.replace(
                                     "%change_support%",
-                                    "[<a action=\"bypass -h npc_%objectId%_manage other support_cancel\">Deactivate</a>]"
+                                    "[<a action=\"bypass -h npc_%objectId%_manage other"
+                                            + " support_cancel\">Deactivate</a>]"
                                             + support);
                         } else {
                             html.replace("%support%", "none");
@@ -1065,7 +1074,7 @@ public class FortManager extends Merchant {
     }
 
     private void showVaultWindowWithdraw(Player player, WarehouseListType itemtype, byte sortorder) {
-        if (player.isClanLeader() || player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
+        if (player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             player.setActiveWarehouse(player.getClan().getWarehouse());
             if (itemtype != null) {
