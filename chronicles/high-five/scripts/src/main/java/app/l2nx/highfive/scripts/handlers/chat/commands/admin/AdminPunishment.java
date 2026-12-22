@@ -56,6 +56,8 @@ import org.apache.commons.lang3.StringUtils;
  */
 @Slf4j
 public class AdminPunishment implements IAdminCommandHandler {
+    // Stands where the page of a player has the MAC address.
+    private static final String NO_HARDWARE = "Unknown";
 
     private static final String PUNISHMENT = "data/html/admin/punishments/punishment.htm";
     private static final String PUNISHMENT_INFO = "data/html/admin/punishments/punishment-info.htm";
@@ -180,11 +182,9 @@ public class AdminPunishment implements IAdminCommandHandler {
                                 content = content.replace(
                                         "%hwid%",
                                         (target.getClient() == null)
-                                                        || (target.getClient().getHardwareInfo() == null)
-                                                ? "Unknown"
-                                                : target.getClient()
-                                                        .getHardwareInfo()
-                                                        .getMacAddress());
+                                                        || (target.getClient().getMacAddress() == null)
+                                                ? NO_HARDWARE
+                                                : target.getClient().getMacAddress());
                                 activeChar.showHtml(HtmlDialog.ofItem(1, content));
                             } else {
                                 log.warn("{} is missing.", PUNISHMENT_PLAYER);
@@ -507,13 +507,17 @@ public class AdminPunishment implements IAdminCommandHandler {
             PunishmentType type,
             long expirationTime,
             String reason) {
-        if (PunishmentManager.getInstance().hasPunishment(key, affect, type)) {
-            activeChar.sendSysMessage("Target is already affected by that punishment.");
+        if ((affect == PunishmentAffect.HWID) && key.equals(NO_HARDWARE)) {
+            activeChar.sendSysMessage("The player reported no hardware, there is nothing to punish it by.");
             return;
         }
 
-        PunishmentManager.getInstance()
-                .startPunishment(new PunishmentTask(key, affect, type, expirationTime, reason, activeChar.getName()));
+        final PunishmentTask task = new PunishmentTask(key, affect, type, expirationTime, reason, activeChar.getName());
+        if (!PunishmentManager.getInstance().startPunishment(task)) {
+            activeChar.sendSysMessage("Target is already affected by that punishment for as long or longer.");
+            return;
+        }
+
         activeChar.sendSysMessage("Punishment " + type.name() + " have been applied to: " + affect + " " + name + "!");
         GMAudit.logAction(activeChar.getName() + " [" + activeChar.getObjectId() + "]", cmd, affect.name(), name);
         onCommand("admin_punishment info " + name + " " + affect.name(), activeChar);

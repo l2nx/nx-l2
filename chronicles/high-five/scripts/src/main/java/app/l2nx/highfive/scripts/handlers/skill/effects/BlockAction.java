@@ -62,12 +62,12 @@ public class BlockAction extends AbstractEffect {
     public void onExit(Creature effector, Creature effected, Skill skill) {
         if (blockedActions.contains(BotReportTable.PARTY_ACTION_BLOCK_ID)) {
             PunishmentManager.getInstance()
-                    .stopPunishment(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN);
+                    .stopInMemory(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN);
         }
 
         if (blockedActions.contains(BotReportTable.CHAT_BLOCK_ID)) {
             PunishmentManager.getInstance()
-                    .stopPunishment(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.CHAT_BAN);
+                    .stopInMemory(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.CHAT_BAN);
         }
     }
 

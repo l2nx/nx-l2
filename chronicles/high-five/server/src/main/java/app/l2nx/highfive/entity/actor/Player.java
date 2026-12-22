@@ -9767,13 +9767,7 @@ public class Player extends Playable {
                         .hasPunishment(accountId, PunishmentAffect.ACCOUNT, PunishmentType.JAIL) //
                 || PunishmentManager.getInstance()
                         .hasPunishment(getIPAddress(), PunishmentAffect.IP, PunishmentType.JAIL) //
-                || ((client != null)
-                        && (client.getHardwareInfo() != null)
-                        && PunishmentManager.getInstance()
-                                .hasPunishment(
-                                        client.getHardwareInfo().getMacAddress(),
-                                        PunishmentAffect.HWID,
-                                        PunishmentType.JAIL));
+                || ((client != null) && client.isPunishedByHardware(PunishmentType.JAIL));
     }
 
     public boolean isChatBanned() {
@@ -9784,13 +9778,7 @@ public class Player extends Playable {
                         .hasPunishment(accountId, PunishmentAffect.ACCOUNT, PunishmentType.CHAT_BAN) //
                 || PunishmentManager.getInstance()
                         .hasPunishment(getIPAddress(), PunishmentAffect.IP, PunishmentType.CHAT_BAN) //
-                || ((client != null)
-                        && (client.getHardwareInfo() != null)
-                        && PunishmentManager.getInstance()
-                                .hasPunishment(
-                                        client.getHardwareInfo().getMacAddress(),
-                                        PunishmentAffect.HWID,
-                                        PunishmentType.CHAT_BAN));
+                || ((client != null) && client.isPunishedByHardware(PunishmentType.CHAT_BAN));
     }
 
     public void startFameTask(long delay, int fameFixRate) {

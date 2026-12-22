@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.data.holders;
 
-import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import java.util.Collections;
@@ -32,31 +31,16 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PunishmentHolder {
     private final Map<String, Map<PunishmentType, PunishmentTask>> holder = new ConcurrentHashMap<>();
 
-    /**
-     * Stores the punishment task in the Map.
-     * @param task
-     */
     public void addPunishment(PunishmentTask task) {
-        if (!task.isExpired()) {
-            holder.computeIfAbsent(String.valueOf(task.getKey()), _ -> new ConcurrentHashMap<>())
-                    .put(task.getType(), task);
-        }
+        holder.computeIfAbsent(String.valueOf(task.getKey()), _ -> new ConcurrentHashMap<>())
+                .put(task.getType(), task);
     }
 
-    /**
-     * Removes previously stopped task from the Map.
-     * @param lift as for {@link PunishmentTask#stopPunishment}
-     */
-    public void stopPunishment(PunishmentTask task, LoginCommand lift) {
-        final String key = String.valueOf(task.getKey());
-        final Map<PunishmentType, PunishmentTask> punishments = holder.get(key);
-        if (punishments != null) {
-            task.stopPunishment(lift);
-            punishments.remove(task.getType());
-            if (punishments.isEmpty()) {
-                holder.remove(key);
-            }
-        }
+    public void remove(PunishmentTask task) {
+        holder.computeIfPresent(String.valueOf(task.getKey()), (_, punishments) -> {
+            punishments.remove(task.getType(), task);
+            return punishments.isEmpty() ? null : punishments;
+        });
     }
 
     /**

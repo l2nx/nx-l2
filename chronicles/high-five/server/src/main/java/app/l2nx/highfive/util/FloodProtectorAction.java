@@ -128,14 +128,11 @@ public class FloodProtectorAction {
 
                                     // Before the login server accepts the session there is no account to ban yet.
                                     final boolean accountKnown = client.getAccountId() != null;
-                                    PunishmentManager.getInstance()
-                                            .startPunishment(new PunishmentTask(
-                                                    accountKnown ? client.getAccountId() : client.getIp(),
-                                                    accountKnown ? PunishmentAffect.ACCOUNT : PunishmentAffect.IP,
-                                                    PunishmentType.BAN,
-                                                    punishmentExpiration(punishmentTime),
-                                                    null,
-                                                    getClass().getSimpleName()));
+                                    punish(
+                                            accountKnown ? client.getAccountId() : client.getIp(),
+                                            accountKnown ? PunishmentAffect.ACCOUNT : PunishmentAffect.IP,
+                                            PunishmentType.BAN,
+                                            punishmentTime);
 
                                     if (log.isWarnEnabled()) {
                                         final String duration = (punishmentTime <= 0)
@@ -151,14 +148,11 @@ public class FloodProtectorAction {
                                     if (player != null) {
                                         final int characterId = player.getObjectId();
                                         if (characterId > 0) {
-                                            PunishmentManager.getInstance()
-                                                    .startPunishment(new PunishmentTask(
-                                                            characterId,
-                                                            PunishmentAffect.CHARACTER,
-                                                            PunishmentType.JAIL,
-                                                            punishmentExpiration(punishmentTime),
-                                                            null,
-                                                            getClass().getSimpleName()));
+                                            punish(
+                                                    characterId,
+                                                    PunishmentAffect.CHARACTER,
+                                                    PunishmentType.JAIL,
+                                                    punishmentTime);
                                         }
                                     }
 
@@ -283,5 +277,24 @@ public class FloodProtectorAction {
         }
 
         return sb;
+    }
+
+    /** The flood goes on until the player is out: one punishment is enough for it. */
+    private void punish(Object key, PunishmentAffect affect, PunishmentType type, long punishmentTime) {
+        final PunishmentManager punishments = PunishmentManager.getInstance();
+        if (!punishments.hasPunishment(key, affect, type)) {
+            punishments.startPunishment(new PunishmentTask(
+                    key,
+                    affect,
+                    type,
+                    punishmentExpiration(punishmentTime),
+                    null,
+                    getClass().getSimpleName()));
+        }
+
+        if (affect == PunishmentAffect.IP) {
+            // A client without an account is not among the players a ban puts out.
+            client.close(LeaveWorld.STATIC_PACKET);
+        }
     }
 }

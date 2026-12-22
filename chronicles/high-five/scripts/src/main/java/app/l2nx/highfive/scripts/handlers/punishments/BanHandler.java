@@ -23,10 +23,10 @@
  */
 package app.l2nx.highfive.scripts.handlers.punishments;
 
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IPunishmentHandler;
 import app.l2nx.highfive.login.LoginService;
+import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.Disconnection;
@@ -41,46 +41,14 @@ import java.util.UUID;
 public class BanHandler implements IPunishmentHandler {
     @Override
     public void onStart(PunishmentTask task) {
-        switch (task.getAffect()) {
-            case CHARACTER: {
-                final int objectId = Integer.parseInt(String.valueOf(task.getKey()));
-                final Player player = World.getPlayer(objectId);
-                if (player != null) {
-                    applyToPlayer(player);
-                }
-                break;
-            }
-            case ACCOUNT: {
-                final GameClient client = LoginService.getInstance().findClient((UUID) task.getKey());
-                if (client != null) {
-                    final Player player = client.getPlayer();
-                    if (player != null) {
-                        applyToPlayer(player);
-                    } else {
-                        Disconnection.of(client).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
-                    }
-                }
-                break;
-            }
-            case IP: {
-                final String ip = String.valueOf(task.getKey());
-                for (Player player : World.getPlayers()) {
-                    if (player.getIPAddress().equals(ip)) {
-                        applyToPlayer(player);
-                    }
-                }
-                break;
-            }
-            case HWID: {
-                final String hwid = String.valueOf(task.getKey());
-                for (Player player : World.getPlayers()) {
-                    final GameClient client = player.getClient();
-                    if ((client != null) && client.hasMacAddress(hwid)) {
-                        applyToPlayer(player);
-                    }
-                }
-                break;
-            }
+        final GameClient client = (task.getAffect() == PunishmentAffect.ACCOUNT)
+                ? LoginService.getInstance().findClient((UUID) task.getKey())
+                : null;
+        if ((client != null) && (client.getPlayer() == null)) {
+            // At the character selection the account has no player yet.
+            Disconnection.of(client).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+        } else {
+            task.forEachOnlinePlayer(this::applyToPlayer);
         }
     }
 

@@ -36,6 +36,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
+import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -93,8 +96,15 @@ public class GameClient {
     private volatile SecondaryPasswordAuth secondaryAuth;
 
     @Getter
-    @Setter
     private volatile ClientHardwareInfoHolder hardwareInfo;
+
+    /** The key of punishments by hardware; {@code null} while neither the client nor its account named one. */
+    @Getter
+    private volatile String macAddress;
+
+    /** Whether the hardware came from this client itself, on this connection. */
+    @Getter
+    private volatile boolean hardwareReported;
 
     private volatile List<CharacterSummary> charSlotMapping;
 
@@ -118,10 +128,28 @@ public class GameClient {
         return session.attachment(GameClient.class);
     }
 
-    /** @return {@code false} also for a client that reported no hardware */
-    public boolean hasMacAddress(String macAddress) {
-        final ClientHardwareInfoHolder reported = hardwareInfo;
-        return (reported != null) && reported.getMacAddress().equals(macAddress);
+    /** Only the first report counts: a second one would slip out of a punishment by the first. */
+    public void reportHardware(ClientHardwareInfoHolder reported) {
+        if (!hardwareReported) {
+            rememberHardware(reported);
+            hardwareReported = true;
+        }
+    }
+
+    /** What the client reported on an earlier connection of its account. */
+    public void rememberHardware(ClientHardwareInfoHolder ofTheAccount) {
+        hardwareInfo = ofTheAccount;
+        macAddress = ofTheAccount.getMacAddress();
+    }
+
+    public boolean isPunishedByHardware(PunishmentType type) {
+        return (macAddress != null)
+                && PunishmentManager.getInstance().hasPunishment(macAddress, PunishmentAffect.HWID, type);
+    }
+
+    /** The hardware another client on the same route reported: it counts for the limits, but nobody is punished for it. */
+    public void assumeHardwareInfo(ClientHardwareInfoHolder ofTheRoute) {
+        hardwareInfo = ofTheRoute;
     }
 
     public GameConnection connection() {
