@@ -63,7 +63,6 @@ class PetItemPacketsTest {
 
     @AfterEach
     void tearDown() {
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 

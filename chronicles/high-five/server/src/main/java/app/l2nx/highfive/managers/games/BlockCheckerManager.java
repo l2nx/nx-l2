@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -523,14 +524,9 @@ public class BlockCheckerManager {
                 player.untransform();
 
                 final PlayerInventory inv = player.getInventory();
-                if (inv.getItemByItemId(13787) != null) {
-                    inv.destroyItemByItemId(
-                            ItemProcessType.DESTROY, 13787, inv.getInventoryItemCount(13787, 0), player, player);
-                }
-
-                if (inv.getItemByItemId(13788) != null) {
-                    inv.destroyItemByItemId(
-                            ItemProcessType.DESTROY, 13788, inv.getInventoryItemCount(13788, 0), player, player);
+                for (int itemId : new int[] {13787, 13788}) {
+                    ItemTransfers.take(
+                            ItemProcessType.DESTROY, player, itemId, inv.getInventoryItemCount(itemId, 0), player);
                 }
 
                 broadcastRelationChanged(player);

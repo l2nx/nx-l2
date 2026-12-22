@@ -6,7 +6,6 @@ package app.l2nx.highfive.partition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -158,7 +157,6 @@ class LinkedMoveFlowsTest {
             when(trader.isPlayer()).thenReturn(true);
             when(trader.controller()).thenReturn(trader);
             when(trader.checkItemManipulation(anyInt(), anyLong(), anyString())).thenCallRealMethod();
-            when(trader.reduceAdena(any(), anyLong(), any(), anyBoolean())).thenCallRealMethod();
             when(trader.getInventoryLimit()).thenReturn(80);
             when(trader.getMaxLoad()).thenReturn(Integer.MAX_VALUE);
             when(trader.getName()).thenReturn("Trader");
@@ -167,6 +165,8 @@ class LinkedMoveFlowsTest {
         when(seller.getInventory()).thenReturn(sellerInventory);
         when(buyer.getObjectId()).thenReturn(BUYER);
         when(buyer.getInventory()).thenReturn(buyerInventory);
+        when(seller.getPort()).thenReturn(ClientPort.DETACHED);
+        when(buyer.getPort()).thenReturn(ClientPort.DETACHED);
 
         final ItemData data = mock(ItemData.class);
         when(data.getTemplate(SWORD_ID)).thenReturn(sword);

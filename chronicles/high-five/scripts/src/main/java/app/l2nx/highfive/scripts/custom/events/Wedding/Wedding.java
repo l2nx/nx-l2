@@ -26,12 +26,16 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.html.Talks;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import java.util.List;
 
 /**
  * Wedding AI.
@@ -93,15 +97,7 @@ public class Wedding extends Script {
 
                 if (!isWearingFormalWear(player) || !isWearingFormalWear(partner)) {
                     htmltext = sendHtml(partner, "NoFormal.html", null, null);
-                } else if ((player.getAdena() < WeddingConfig.WEDDING_PRICE)
-                        || (partner.getAdena() < WeddingConfig.WEDDING_PRICE)) {
-                    htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
-                } else if (!player.reduceAdena(
-                        ItemProcessType.FEE, WeddingConfig.WEDDING_PRICE, Talks.npcOf(player), true)) {
-                    htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
-                } else if (!partner.reduceAdena(
-                        ItemProcessType.FEE, WeddingConfig.WEDDING_PRICE, Talks.npcOf(player), true)) {
-                    player.addAdena(ItemProcessType.REFUND, WeddingConfig.WEDDING_PRICE, Talks.npcOf(player), true);
+                } else if (!payForTheWedding(player, partner)) {
                     htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
                 } else {
                     Couples.marry(player, partner);
@@ -136,6 +132,24 @@ public class Wedding extends Script {
         }
 
         return htmltext;
+    }
+
+    /** Both pay the price, or nobody does. */
+    private static boolean payForTheWedding(Player player, Player partner) {
+        if (WeddingConfig.WEDDING_PRICE == 0) {
+            return true;
+        }
+
+        final List<Transfer> price = List.of(
+                Transfer.take(Inventory.ADENA_ID, WeddingConfig.WEDDING_PRICE, player.getInventory()),
+                Transfer.take(Inventory.ADENA_ID, WeddingConfig.WEDDING_PRICE, partner.getInventory()));
+        if (ItemTransfers.transfer(ItemProcessType.FEE, price, player, partner) != null) {
+            return false;
+        }
+
+        Items.tell(player, price);
+        Items.tell(partner, price);
+        return true;
     }
 
     @Override

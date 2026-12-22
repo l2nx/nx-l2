@@ -21,8 +21,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.SystemGameClock;
-import app.l2nx.engine.core.identity.IdentityRegistry;
-import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.entity.Location;
@@ -36,7 +34,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -78,6 +76,7 @@ class HeartInfinityAttackTest {
     private static final int ALIVE_TUMOR = 18708;
     private static final int DEAD_TUMOR = 32535;
     private static final int SOUL_COFFIN = 18711;
+    private static final int TEAR = 13797;
     private static final Duration TUMOR_REVIVAL = Duration.ofSeconds(180);
     private static final Duration SOUL_COFFIN_DELAY = Duration.ofSeconds(8);
     private static final Duration ENTRANCE_MOVIE = Duration.ofSeconds(20);
@@ -99,6 +98,7 @@ class HeartInfinityAttackTest {
     private final Map<InstanceWorld, Npc> ekimus = new IdentityHashMap<>();
     private final Map<InstanceWorld, List<Npc>> hounds = new IdentityHashMap<>();
     private final InstanceManager manager = mock(InstanceManager.class);
+    private HeldItems items;
     private InstanceWorld world;
     private double[] ekimusBase;
     private FixedClockBinding clock;
@@ -107,7 +107,7 @@ class HeartInfinityAttackTest {
 
     @BeforeEach
     void stubTheInstance() throws ReflectiveOperationException {
-        new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
+        items = new HeldItems();
         clock = FixedClockBinding.bind(
                 new SystemGameClock(Clock.fixed(WorldLoopExtension.WALL_START, ZoneOffset.UTC)), () -> random);
 
@@ -142,6 +142,7 @@ class HeartInfinityAttackTest {
         quests.close();
         instanceManager.close();
         clock.close();
+        items.close();
     }
 
     @Nested
@@ -335,15 +336,15 @@ class HeartInfinityAttackTest {
     }
 
     private Player partyLeader(InstanceWorld target) {
-        final Player leader = mock(Player.class);
+        final Player leader = items.player(80, 20, 1_000);
         final Party party = mock(Party.class);
         when(leader.getParty()).thenReturn(party);
         doAnswer(invocation -> invocation.<List<Player>>getArgument(0).add(leader))
                 .when(party)
                 .collectMembers(any());
         when(leader.isInsideRadius3D(any(ILocational.class), anyInt())).thenReturn(true);
-        when(leader.destroyItemByItemId(any(), anyInt(), anyLong(), any(), anyBoolean()))
-                .thenReturn(true);
+        WorldLoopExtension.runInPass(
+                () -> items.hold(leader.getInventory(), items.template(TEAR, "is_stackable", true), 10));
         when(manager.getPlayerWorld(leader)).thenReturn(target);
         return leader;
     }

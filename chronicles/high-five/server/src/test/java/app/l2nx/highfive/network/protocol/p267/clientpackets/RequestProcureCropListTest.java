@@ -17,7 +17,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.item.HeldItems;
@@ -74,7 +73,7 @@ class RequestProcureCropListTest {
         items = new HeldItems();
         player = items.player(80, 80, 1000);
         inventory = player.getInventory();
-        adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+        adena = items.adena();
         crop = items.template(CROP_ID, "is_stackable", true);
         items.template(REWARD_ID, "is_stackable", true, "price", 50);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);

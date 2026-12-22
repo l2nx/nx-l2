@@ -41,7 +41,9 @@ import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.FortCommander;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeGuardManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -699,7 +701,7 @@ public class FortSiege implements Siegable {
 
         // The first attacker pays before registering, so a fee that cannot be taken registers nothing.
         final boolean paid = checkConditions && attackerClans.isEmpty();
-        if (paid && !player.reduceAdena(ItemProcessType.FEE, 250000, null, true)) {
+        if (paid && !Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 250000, null)) {
             return 1;
         }
 
