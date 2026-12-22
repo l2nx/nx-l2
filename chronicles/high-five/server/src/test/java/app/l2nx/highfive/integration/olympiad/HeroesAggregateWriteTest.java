@@ -16,6 +16,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -124,6 +125,7 @@ class HeroesAggregateWriteTest extends RepositoryTest {
     private Player player(int objectId) {
         final Player player = mock(Player.class);
         when(player.getObjectId()).thenReturn(objectId);
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
         return player;
     }
 

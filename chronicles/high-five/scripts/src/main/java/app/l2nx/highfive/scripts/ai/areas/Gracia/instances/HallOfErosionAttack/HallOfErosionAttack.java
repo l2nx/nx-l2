@@ -23,8 +23,10 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.entity.Location;
@@ -45,12 +47,11 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00696_ConquerTheHallOfErosion.Q00696_ConquerTheHallOfErosion;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -436,12 +437,11 @@ public class HallOfErosionAttack extends Script {
             }
         }
 
-        broadCastPacket(
+        tell(
                 world,
-                new ExShowScreenMessage(
+                ScreenLineShown.of(
                         NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                        2,
-                        8000));
+                        Duration.ofSeconds(8)));
     }
 
     protected void stopTumors(HEAWorld world) {
@@ -482,13 +482,12 @@ public class HallOfErosionAttack extends Script {
                 final Location loc = world.getDeadTumorsAt(getRandom(world.getDeadTumorsCount()))
                         .getLocation();
                 if (loc != null) {
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
+                            ScreenLineShown.of(
                                     NpcStringId
                                             .S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                                    2,
-                                    8000));
+                                    Duration.ofSeconds(8)));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         party.collectMembers(members);
                         for (Player partyMember : members) {
@@ -566,10 +565,11 @@ public class HallOfErosionAttack extends Script {
                 world.addTumorCount(1);
                 if ((world.getTumorCount() == 4) && (world.getCohemenes() != null)) {
                     world.getCohemenes().deleteMe();
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
-                                    NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, 2, 8000));
+                            ScreenLineShown.of(
+                                    NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
+                                    Duration.ofSeconds(8)));
                     finishInstance(world);
                     conquestEnded = true;
                     stopTumors(world);
@@ -602,23 +602,21 @@ public class HallOfErosionAttack extends Script {
                         .schedule(
                                 new RegenerationCoffinSpawn(world.getDeadTumor(), world), 20000, TimeUnit.MILLISECONDS);
                 if (world.getTumorCount() >= 1) {
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
+                            ScreenLineShown.of(
                                     NpcStringId
                                             .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NIN_ORDER_TO_DRAW_OUT_THE_COWARDLY_COHEMENES_YOU_MUST_DESTROY_ALL_THE_TUMORS,
-                                    2,
-                                    8000));
+                                    Duration.ofSeconds(8)));
                 }
 
                 if ((world.getTumorCount() == 0) && (world.getCohemenes() == null)) {
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
+                            ScreenLineShown.of(
                                     NpcStringId
                                             .ALL_THE_TUMORS_INSIDE_S1_HAVE_BEEN_DESTROYED_DRIVEN_INTO_A_CORNER_COHEMENES_APPEARS_CLOSE_BY,
-                                    2,
-                                    8000));
+                                    Duration.ofSeconds(8)));
                     final int[] spawn = COHEMENES_SPAWN[getRandom(0, COHEMENES_SPAWN.length - 1)];
                     final Npc n = addSpawn(
                             spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
@@ -644,13 +642,12 @@ public class HallOfErosionAttack extends Script {
                     }
                 }
 
-                broadCastPacket(
+                tell(
                         world,
-                        new ExShowScreenMessage(
+                        ScreenLineShown.of(
                                 NpcStringId
                                         .CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
-                                2,
-                                8000));
+                                Duration.ofSeconds(8)));
                 world.setCohemenes(null);
                 conquestEnded = true;
                 finishInstance(world);
@@ -737,10 +734,10 @@ public class HallOfErosionAttack extends Script {
         }
     }
 
-    protected void broadCastPacket(HEAWorld world, ServerPacket packet) {
+    private void tell(HEAWorld world, ViewEvent event) {
         for (Player player : world.getAllowed()) {
             if ((player != null) && player.isOnline() && (player.getInstanceId() == world.getInstanceId())) {
-                player.sendPacket(packet);
+                player.tell(event);
             }
         }
     }

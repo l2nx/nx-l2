@@ -57,10 +57,11 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.olympiad.HeroDiaryRepository;
 import app.l2nx.highfive.repository.olympiad.HeroRepository;
@@ -814,7 +815,7 @@ public class Hero implements CharacterRowHolder {
         }
 
         player.setHero(true);
-        player.broadcastPacket(new SocialAction(player.getObjectId(), 20016));
+        Replication.emit(player, GestureShown.of(player, 20016));
         player.broadcastUserInfo();
 
         updateHeroes();

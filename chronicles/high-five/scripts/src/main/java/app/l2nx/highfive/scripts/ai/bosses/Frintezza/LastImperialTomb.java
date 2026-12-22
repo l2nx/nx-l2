@@ -22,7 +22,9 @@
  */
 package app.l2nx.highfive.scripts.ai.bosses.Frintezza;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -39,6 +41,7 @@ import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
@@ -46,10 +49,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -274,7 +277,7 @@ public class LastImperialTomb extends InstanceScript {
             case "FRINTEZZA_INTRO_6": {
                 final InstanceWorld world = InstanceManager.getInstance().getWorld(player);
                 final Npc frintezza = world.getParameters().getObject("frintezza", Npc.class);
-                broadcastPacket(world, new SocialAction(frintezza.getObjectId(), 2));
+                tell(world, GestureShown.of(frintezza, 2));
                 final Npc frintezzaDummy = world.getParameters().getObject("frintezzaDummy", Npc.class);
                 frintezzaDummy.deleteMe();
                 startQuestTimer("FRINTEZZA_INTRO_7", 8000, null, player, false);
@@ -283,8 +286,8 @@ public class LastImperialTomb extends InstanceScript {
             case "FRINTEZZA_INTRO_7": {
                 final InstanceWorld world = InstanceManager.getInstance().getWorld(player);
                 final List<Monster> demons = world.getParameters().getList("demons", Monster.class);
-                broadcastPacket(world, new SocialAction(demons.get(1).getObjectId(), 1));
-                broadcastPacket(world, new SocialAction(demons.get(2).getObjectId(), 1));
+                tell(world, GestureShown.of(demons.get(1), 1));
+                tell(world, GestureShown.of(demons.get(2), 1));
                 startQuestTimer("FRINTEZZA_INTRO_8", 400, null, player, false);
                 break;
             }
@@ -293,8 +296,8 @@ public class LastImperialTomb extends InstanceScript {
                 final List<Monster> demons = world.getParameters().getList("demons", Monster.class);
                 final Npc portraitDummy1 = world.getParameters().getObject("portraitDummy1", Npc.class);
                 final Npc portraitDummy3 = world.getParameters().getObject("portraitDummy3", Npc.class);
-                broadcastPacket(world, new SocialAction(demons.get(0).getObjectId(), 1));
-                broadcastPacket(world, new SocialAction(demons.get(3).getObjectId(), 1));
+                tell(world, GestureShown.of(demons.get(0), 1));
+                tell(world, GestureShown.of(demons.get(3), 1));
                 sendPacketX(
                         world,
                         new SpecialCamera(portraitDummy1, 1000, 118, 0, 0, 1000, 0, 0, 1, 0, 0),
@@ -315,7 +318,7 @@ public class LastImperialTomb extends InstanceScript {
                 final Npc portraitDummy3 = world.getParameters().getObject("portraitDummy3", Npc.class);
                 broadcastPacket(world, new SpecialCamera(frintezza, 240, 90, 0, 0, 1000, 0, 0, 1, 0, 0));
                 broadcastPacket(world, new SpecialCamera(frintezza, 240, 90, 25, 5500, 10000, 0, 0, 1, 0, 0));
-                broadcastPacket(world, new SocialAction(frintezza.getObjectId(), 3));
+                tell(world, GestureShown.of(frintezza, 3));
                 portraitDummy1.deleteMe();
                 portraitDummy3.deleteMe();
                 startQuestTimer("FRINTEZZA_INTRO_10", 4500, null, player, false);
@@ -338,7 +341,7 @@ public class LastImperialTomb extends InstanceScript {
             case "FRINTEZZA_INTRO_12": {
                 final InstanceWorld world = InstanceManager.getInstance().getWorld(player);
                 final Npc frintezza = world.getParameters().getObject("frintezza", Npc.class);
-                broadcastPacket(world, new ExShowScreenMessage(NpcStringId.MOURNFUL_CHORALE_PRELUDE, 2, 5000));
+                tell(world, ScreenLineShown.of(NpcStringId.MOURNFUL_CHORALE_PRELUDE, Duration.ofSeconds(5)));
                 broadcastPacket(world, new SpecialCamera(frintezza, 120, 180, 45, 1500, 10000, 0, 0, 1, 0, 0));
                 broadcastPacket(world, new MagicSkillUse(frintezza, frintezza, 5006, 1, 34000, 0));
                 startQuestTimer("FRINTEZZA_INTRO_13", 1500, null, player, false);
@@ -378,7 +381,7 @@ public class LastImperialTomb extends InstanceScript {
                 activeScarlet.setInvul(true);
                 activeScarlet.setImmobilized(true);
                 activeScarlet.disableAllSkills();
-                broadcastPacket(world, new SocialAction(activeScarlet.getObjectId(), 3));
+                tell(world, GestureShown.of(activeScarlet, 3));
                 broadcastPacket(world, new SpecialCamera(scarletDummy, 800, 180, 10, 1000, 10000, 0, 0, 1, 0, 0));
                 startQuestTimer("FRINTEZZA_INTRO_17", 2100, null, player, false);
                 break;
@@ -515,7 +518,7 @@ public class LastImperialTomb extends InstanceScript {
             case "SCARLET_SECOND_MORPH_CAMERA_1": {
                 final InstanceWorld world = InstanceManager.getInstance().getWorld(player);
                 final Npc frintezza = world.getParameters().getObject("frintezza", Npc.class);
-                broadcastPacket(world, new SocialAction(frintezza.getObjectId(), 4));
+                tell(world, GestureShown.of(frintezza, 4));
                 broadcastPacket(world, new SpecialCamera(frintezza, 250, 120, 15, 0, 1000, 0, 0, 1, 0, 0));
                 broadcastPacket(world, new SpecialCamera(frintezza, 250, 120, 15, 0, 10000, 0, 0, 1, 0, 0));
                 startQuestTimer("SCARLET_SECOND_MORPH_CAMERA_2", 7000, null, player, false);
@@ -524,7 +527,7 @@ public class LastImperialTomb extends InstanceScript {
             case "SCARLET_SECOND_MORPH_CAMERA_2": {
                 final InstanceWorld world = InstanceManager.getInstance().getWorld(player);
                 final Npc frintezza = world.getParameters().getObject("frintezza", Npc.class);
-                broadcastPacket(world, new ExShowScreenMessage(NpcStringId.MOURNFUL_CHORALE_PRELUDE, 2, 5000));
+                tell(world, ScreenLineShown.of(NpcStringId.MOURNFUL_CHORALE_PRELUDE, Duration.ofSeconds(5)));
                 broadcastPacket(world, new SpecialCamera(frintezza, 500, 70, 15, 3000, 10000, 0, 0, 1, 0, 0));
                 broadcastPacket(world, new MagicSkillUse(frintezza, frintezza, 5006, 1, 34000, 0));
                 startQuestTimer("SCARLET_SECOND_MORPH_CAMERA_3", 3000, null, player, false);
@@ -589,7 +592,7 @@ public class LastImperialTomb extends InstanceScript {
             }
             case "SCARLET_SECOND_MORPH_CAMERA_8": {
                 final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
-                broadcastPacket(world, new SocialAction(npc.getObjectId(), 2));
+                tell(world, GestureShown.of(npc, 2));
                 startQuestTimer("SCARLET_SECOND_MORPH_CAMERA_9", 9000, npc, null, false);
                 break;
             }
@@ -967,6 +970,14 @@ public class LastImperialTomb extends InstanceScript {
             if ((player != null) && player.isOnline()) {
                 player.enableAllSkills();
                 player.setImmobilized(false);
+            }
+        }
+    }
+
+    void tell(InstanceWorld world, ViewEvent event) {
+        for (Player player : world.getAllowed()) {
+            if ((player != null) && player.isOnline()) {
+                player.tell(event);
             }
         }
     }

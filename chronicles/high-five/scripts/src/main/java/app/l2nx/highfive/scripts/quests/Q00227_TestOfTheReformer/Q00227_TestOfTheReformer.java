@@ -30,7 +30,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
 import java.util.List;
@@ -475,7 +475,7 @@ public class Q00227_TestOfTheReformer extends Quest {
                             giveItems(player, MARK_OF_REFORMER, 1);
                             addExpAndSp(player, 1252844, 85972);
                             qs.exitQuest(false, true);
-                            player.sendPacket(new SocialAction(player.getObjectId(), 3));
+                            player.tell(GestureShown.of(player, 3));
                             htmltext = "30666-07.html";
                         }
                     }

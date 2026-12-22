@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.instances.IceQueensCastleBattle;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -56,6 +57,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -1268,7 +1270,7 @@ public class IceQueensCastleBattle extends InstanceScript {
     private void manageScreenMsg(InstanceWorld world, NpcStringId stringId) {
         for (Player players : world.getParameters().getList("playersInside", Player.class)) {
             if ((players != null) && (players.getInstanceId() == world.getInstanceId())) {
-                showOnScreenMsg(players, stringId, 2, 6000);
+                players.tell(ScreenLineShown.of(stringId, Duration.ofSeconds(6)));
             }
         }
     }

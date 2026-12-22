@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.ai.bosses.Baium;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
@@ -43,12 +44,12 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
+import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.MathUtil;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
 
@@ -281,20 +282,20 @@ public class Baium extends Script {
             }
             case EVENT_WAKEUP_ACTION: {
                 if ((npc != null) && (baiumInstance != null) && !baiumInstance.isDead()) {
-                    rimZone().broadcastPacket(new SocialAction(baiumInstance.getObjectId(), 2));
+                    rimZone().tell(GestureShown.of(baiumInstance, 2));
                 }
                 break;
             }
             case EVENT_MANAGE_EARTHQUAKE: {
                 if (npc != null) {
                     rimZone().broadcastPacket(new Earthquake(npc.getX(), npc.getY(), npc.getZ(), 40, 10));
-                    rimZone().broadcastPacket(new PlaySound("BS02_A"));
+                    rimZone().tell(new SoundPlayed("BS02_A"));
                 }
                 break;
             }
             case EVENT_SOCIAL_ACTION: {
                 if (npc != null) {
-                    rimZone().broadcastPacket(new SocialAction(npc.getObjectId(), 3));
+                    rimZone().tell(GestureShown.of(npc, 3));
                     startQuestTimer(EVENT_PLAYER_PORT, 6000, npc, player);
                 }
                 break;
@@ -318,7 +319,7 @@ public class Baium extends Script {
             }
             case EVENT_PLAYER_KILL: {
                 if ((npc != null) && (player != null) && player.isInsideRadius3D(npc, PLAYER_PORT_RADIUS)) {
-                    rimZone().broadcastPacket(new SocialAction(npc.getObjectId(), 1));
+                    rimZone().tell(GestureShown.of(npc, 1));
                     npc.say(ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_WAKE_ME_NOW_YOU_SHALL_DIE, player.getName());
                     npc.setTarget(player);
                     npc.doCast(SKILL_BAIUM_PRESENT.getSkill());
@@ -327,11 +328,10 @@ public class Baium extends Script {
                 for (Player insidePlayer : rimZone().getPlayersInside()) {
                     if (insidePlayer.isHero() && GrandBossConfig.BAIUM_RECOGNIZE_HERO) {
                         rimZone()
-                                .broadcastPacket(new ExShowScreenMessage(
+                                .tell(ScreenLineShown.of(
                                         NpcStringId
                                                 .NOT_EVEN_THE_GODS_THEMSELVES_COULD_TOUCH_ME_BUT_YOU_S1_YOU_DARE_CHALLENGE_ME_IGNORANT_MORTAL,
-                                        2,
-                                        4000,
+                                        Duration.ofSeconds(4),
                                         insidePlayer.getName()));
                         break;
                     }
@@ -583,7 +583,7 @@ public class Baium extends Script {
 
         setStatus(STATUS_DEAD);
         addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS);
-        rimZone().broadcastPacket(new PlaySound("BS01_D"));
+        rimZone().tell(new SoundPlayed("BS01_D"));
 
         final long baseIntervalMillis = GrandBossConfig.BAIUM_SPAWN_INTERVAL * 3600000L;
         final long randomRangeMillis = GrandBossConfig.BAIUM_SPAWN_RANDOM * 3600000L;

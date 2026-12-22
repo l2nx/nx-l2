@@ -23,8 +23,10 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.entity.Location;
@@ -44,12 +46,11 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00697_DefendTheHallOfErosion.Q00697_DefendTheHallOfErosion;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -446,13 +447,12 @@ public class HeartInfinityDefence extends Script {
         WorldPartition.loop()
                 .schedule(
                         () -> {
-                            broadCastPacket(
+                            tell(
                                     world,
-                                    new ExShowScreenMessage(
+                                    ScreenLineShown.of(
                                             NpcStringId
                                                     .YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                                            2,
-                                            8000));
+                                            Duration.ofSeconds(8)));
                             for (int[] spawn1 : ROOMS_MOBS) {
                                 for (int i1 = 0; i1 < spawn1[6]; i1++) {
                                     final Npc npc1 = addSpawn(
@@ -543,13 +543,12 @@ public class HeartInfinityDefence extends Script {
                                                         }
                                                     }
 
-                                                    broadCastPacket(
+                                                    tell(
                                                             world,
-                                                            new ExShowScreenMessage(
+                                                            ScreenLineShown.of(
                                                                     NpcStringId
                                                                             .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
-                                                                    2,
-                                                                    8000));
+                                                                    Duration.ofSeconds(8)));
                                                 }
                                             },
                                             tumorRespawnTime,
@@ -586,12 +585,11 @@ public class HeartInfinityDefence extends Script {
             final HIDWorld world = (HIDWorld) tmpworld;
 
             if (event.startsWith("warpechmus")) {
-                broadCastPacket(
+                tell(
                         world,
-                        new ExShowScreenMessage(
+                        ScreenLineShown.of(
                                 NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                                2,
-                                8000));
+                                Duration.ofSeconds(8)));
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     player.getParty().collectMembers(members);
                     for (Player partyMember : members) {
@@ -627,13 +625,12 @@ public class HeartInfinityDefence extends Script {
                 final Location loc = world.getDeadTumorsAt(getRandom(world.getDeadTumorsCount()))
                         .getLocation();
                 if (loc != null) {
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
+                            ScreenLineShown.of(
                                     NpcStringId
                                             .S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                                    2,
-                                    8000));
+                                    Duration.ofSeconds(8)));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         player.getParty().collectMembers(members);
                         for (Player partyMember : members) {
@@ -706,13 +703,12 @@ public class HeartInfinityDefence extends Script {
                 world.setDeadTumor(addSpawn(DEADTUMOR, loc, world.getInstanceId()));
                 world.addDeadTumors(world.getDeadTumor());
                 wagonRespawnTime += 10000;
-                broadCastPacket(
+                tell(
                         world,
-                        new ExShowScreenMessage(
+                        ScreenLineShown.of(
                                 NpcStringId
                                         .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NTHE_SPEED_THAT_EKIMUS_CALLS_OUT_HIS_PREY_HAS_SLOWED_DOWN,
-                                2,
-                                8000));
+                                Duration.ofSeconds(8)));
 
                 WorldPartition.loop()
                         .schedule(
@@ -722,13 +718,12 @@ public class HeartInfinityDefence extends Script {
                                     alivetumor.setCurrentHp(alivetumor.getMaxHp() * .25);
                                     world.addNpcList(alivetumor);
                                     wagonRespawnTime -= 10000;
-                                    broadCastPacket(
+                                    tell(
                                             world,
-                                            new ExShowScreenMessage(
+                                            ScreenLineShown.of(
                                                     NpcStringId
                                                             .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
-                                                    2,
-                                                    8000));
+                                                    Duration.ofSeconds(8)));
                                 },
                                 tumorRespawnTime,
                                 TimeUnit.MILLISECONDS);
@@ -746,13 +741,12 @@ public class HeartInfinityDefence extends Script {
             conquestConclusion(world);
         } else {
             preawakenedEchmus.say(ChatType.SHOUT, NpcStringId.BRING_MORE_MORE_SOULS);
-            final ExShowScreenMessage message = new ExShowScreenMessage(
+            final ScreenLineShown message = ScreenLineShown.of(
                     NpcStringId
                             .THE_SOUL_COFFIN_HAS_AWAKENED_EKIMUS_IF_S1_MORE_SOUL_COFFIN_S_ARE_CREATED_THE_DEFENSE_OF_THE_HEART_OF_IMMORTALITY_WILL_FAIL,
-                    2,
-                    8000);
-            message.addStringParameter(Integer.toString(maxCoffins - coffinsCreated));
-            broadCastPacket(world, message);
+                    Duration.ofSeconds(8),
+                    Integer.toString(maxCoffins - coffinsCreated));
+            tell(world, message);
         }
     }
 
@@ -809,13 +803,12 @@ public class HeartInfinityDefence extends Script {
                         }
                     }
 
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
+                            ScreenLineShown.of(
                                     NpcStringId
                                             .CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
-                                    2,
-                                    8000));
+                                    Duration.ofSeconds(8)));
                     inst.removeNpcs();
                     if (inst.getPlayerCount() == 0) {
                         inst.setDuration(5 * 60000);
@@ -841,10 +834,10 @@ public class HeartInfinityDefence extends Script {
             world.getWagonSpawnTask().cancel(false);
         }
 
-        broadCastPacket(
+        tell(
                 world,
-                new ExShowScreenMessage(
-                        NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, 2, 8000));
+                ScreenLineShown.of(
+                        NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, Duration.ofSeconds(8)));
 
         conquestEnded = true;
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
@@ -874,10 +867,10 @@ public class HeartInfinityDefence extends Script {
         }
     }
 
-    protected void broadCastPacket(HIDWorld world, ServerPacket packet) {
+    private void tell(HIDWorld world, ViewEvent event) {
         for (Player player : world.getAllowed()) {
             if ((player != null) && player.isOnline() && (player.getInstanceId() == world.getInstanceId())) {
-                player.sendPacket(packet);
+                player.tell(event);
             }
         }
     }

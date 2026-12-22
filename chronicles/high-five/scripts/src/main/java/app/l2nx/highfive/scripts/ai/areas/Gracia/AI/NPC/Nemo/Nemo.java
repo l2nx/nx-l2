@@ -20,12 +20,14 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo;
 
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
+import java.time.Duration;
 
 /**
  * Nemo AI.
@@ -78,7 +80,7 @@ public class Nemo extends Script {
                     maguen.setRunning();
                     maguen.getAI().setIntentionFollow(player);
                     maguen.broadcastStatusUpdate();
-                    showOnScreenMsg(player, NpcStringId.MAGUEN_APPEARANCE, 2, 4000);
+                    player.tell(ScreenLineShown.of(NpcStringId.MAGUEN_APPEARANCE, Duration.ofSeconds(4)));
                     maguenAi().startQuestTimer("DIST_CHECK_TIMER", 1000, maguen, player);
                     npc.setScriptValue(npc.getScriptValue() + 1);
                     htmltext = "32735-05.html";

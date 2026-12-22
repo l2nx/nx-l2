@@ -70,7 +70,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.CastleDoorUpgrade;
@@ -669,7 +669,7 @@ public class Castle extends AbstractResidence {
         if (clan != null) {
             clan.setCastleId(getResidenceId());
             clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
-            clan.broadcastToOnlineMembers(new PlaySound(1, "Siege_Victory", 0, 0, 0, 0, 0));
+            clan.broadcastToOnlineMembers(new MusicPlayed("Siege_Victory"));
         }
     }
 

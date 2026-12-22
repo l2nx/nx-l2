@@ -41,9 +41,9 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -224,7 +224,7 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN11": {
-                zone().broadcastPacket(new SocialAction(beleth.getObjectId(), 1));
+                zone().tell(GestureShown.of(beleth, 1));
                 for (int i = 0; i < 6; i++) {
                     final int x = (int) ((150 * Math.cos(i * 1.046666667)) + 16323);
                     final int y = (int) ((150 * Math.sin(i * 1.046666667)) + 213059);
@@ -298,7 +298,7 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN22": {
-                zone().broadcastPacket(new SocialAction(beleth.getObjectId(), 3));
+                zone().tell(GestureShown.of(beleth, 3));
                 startQuestTimer("SPAWN23", 4000, null, null);
                 break;
             }
@@ -422,7 +422,7 @@ public class Beleth extends Script {
                 zone().broadcastPacket(new SpecialCamera(camera1, 400, 290, 25, 0, 10000, 0, 0, 1, 0, 0));
                 zone().broadcastPacket(new SpecialCamera(camera1, 400, 290, 25, 0, 10000, 0, 0, 1, 0, 0));
                 zone().broadcastPacket(new SpecialCamera(camera1, 400, 110, 25, 4000, 10000, 0, 0, 1, 0, 0));
-                zone().broadcastPacket(new SocialAction(beleth.getObjectId(), 5));
+                zone().tell(GestureShown.of(beleth, 5));
                 startQuestTimer("SPAWN27", 4000, null, null);
                 break;
             }

@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.util.ArrayUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -448,13 +448,13 @@ public class WatermelonNinja extends LongTimeEvent {
         final int random = getRandom(100);
         if (random < 5) {
             spawnNext(low, npc);
-            attacker.sendPacket(new PlaySound("ItemSound3.sys_sow_success"));
+            attacker.tell(new SoundPlayed("ItemSound3.sys_sow_success"));
         } else if (random < 10) {
             spawnNext(medium, npc);
-            attacker.sendPacket(new PlaySound("ItemSound3.sys_sow_success"));
+            attacker.tell(new SoundPlayed("ItemSound3.sys_sow_success"));
         } else if (random < 30) {
             spawnNext(high, npc);
-            attacker.sendPacket(new PlaySound("ItemSound3.sys_sow_success"));
+            attacker.tell(new SoundPlayed("ItemSound3.sys_sow_success"));
         }
     }
 

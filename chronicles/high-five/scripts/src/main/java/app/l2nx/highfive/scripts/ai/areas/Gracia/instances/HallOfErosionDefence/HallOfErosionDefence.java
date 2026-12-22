@@ -23,8 +23,10 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionDefence;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.entity.Location;
@@ -45,12 +47,11 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00697_DefendTheHallOfErosion.Q00697_DefendTheHallOfErosion;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -465,23 +466,21 @@ public class HallOfErosionDefence extends Script {
                                     }
                                 }
 
-                                broadCastPacket(
+                                tell(
                                         world,
-                                        new ExShowScreenMessage(
+                                        ScreenLineShown.of(
                                                 NpcStringId
                                                         .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NRECOVERED_NEARBY_UNDEAD_ARE_SWARMING_TOWARD_SEED_OF_LIFE,
-                                                2,
-                                                8000));
+                                                Duration.ofSeconds(8)));
                             }
                         },
                         180 * 1000,
                         TimeUnit.MILLISECONDS);
-        broadCastPacket(
+        tell(
                 world,
-                new ExShowScreenMessage(
+                ScreenLineShown.of(
                         NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                        2,
-                        8000));
+                        Duration.ofSeconds(8)));
     }
 
     protected void stopDeadTumors(HEDWorld world) {
@@ -522,13 +521,12 @@ public class HallOfErosionDefence extends Script {
                 final Location loc = world.getDeadTumorsAt(getRandom(world.getDeadTumorsCount()))
                         .getLocation();
                 if (loc != null) {
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
+                            ScreenLineShown.of(
                                     NpcStringId
                                             .S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                                    2,
-                                    8000));
+                                    Duration.ofSeconds(8)));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         party.collectMembers(members);
                         for (Player partyMember : members) {
@@ -601,13 +599,12 @@ public class HallOfErosionDefence extends Script {
                 notifyTumorDeath(npc, world);
                 world.setDeadTumor(addSpawn(TUMOR_DEAD, npc.getLocation(), world.getInstanceId()));
                 world.addDeadTumors(world.getDeadTumor());
-                broadCastPacket(
+                tell(
                         world,
-                        new ExShowScreenMessage(
+                        ScreenLineShown.of(
                                 NpcStringId
                                         .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NTHE_NEARBY_UNDEAD_THAT_WERE_ATTACKING_SEED_OF_LIFE_START_LOSING_THEIR_ENERGY_AND_RUN_AWAY,
-                                2,
-                                8000));
+                                Duration.ofSeconds(8)));
                 WorldPartition.loop()
                         .schedule(
                                 () -> {
@@ -615,13 +612,12 @@ public class HallOfErosionDefence extends Script {
                                     final Npc tumor = addSpawn(
                                             TUMOR_ALIVE, world.getDeadTumor().getLocation(), world.getInstanceId());
                                     world.addAlivetumor(tumor);
-                                    broadCastPacket(
+                                    tell(
                                             world,
-                                            new ExShowScreenMessage(
+                                            ScreenLineShown.of(
                                                     NpcStringId
                                                             .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NRECOVERED_NEARBY_UNDEAD_ARE_SWARMING_TOWARD_SEED_OF_LIFE,
-                                                    2,
-                                                    8000));
+                                                    Duration.ofSeconds(8)));
                                 },
                                 tumorRespawnTime,
                                 TimeUnit.MILLISECONDS);
@@ -698,13 +694,12 @@ public class HallOfErosionDefence extends Script {
                         }
                     }
 
-                    broadCastPacket(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
+                            ScreenLineShown.of(
                                     NpcStringId
                                             .CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
-                                    2,
-                                    8000));
+                                    Duration.ofSeconds(8)));
                     inst.removeNpcs();
                     if (inst.getPlayerCount() == 0) {
                         inst.setDuration(5 * 60000);
@@ -723,10 +718,10 @@ public class HallOfErosionDefence extends Script {
             world.setFinishTask(null);
         }
 
-        broadCastPacket(
+        tell(
                 world,
-                new ExShowScreenMessage(
-                        NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, 2, 8000));
+                ScreenLineShown.of(
+                        NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, Duration.ofSeconds(8)));
         conquestEnded = true;
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
         if (inst != null) {
@@ -740,10 +735,10 @@ public class HallOfErosionDefence extends Script {
         }
     }
 
-    protected void broadCastPacket(HEDWorld world, ServerPacket packet) {
+    private void tell(HEDWorld world, ViewEvent event) {
         for (Player player : world.getAllowed()) {
             if ((player != null) && player.isOnline() && (player.getInstanceId() == world.getInstanceId())) {
-                player.sendPacket(packet);
+                player.tell(event);
             }
         }
     }

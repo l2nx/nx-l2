@@ -25,6 +25,7 @@ package app.l2nx.highfive.mechanics.undergroundColiseum;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.data.SpawnTable;
@@ -39,9 +40,9 @@ import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -296,14 +297,17 @@ public class UCArena {
         taskFuture = WorldPartition.loop().schedule(next, (seconds - nextSeconds) * 1000L, TimeUnit.MILLISECONDS);
     }
 
-    private static ExShowScreenMessage countdownMessage(int seconds) {
+    private static ScreenLineShown countdownMessage(int seconds) {
         if (seconds == 60) {
-            return new ExShowScreenMessage(
-                    NpcStringId.MATCH_BEGINS_IN_S1_MINUTE_S_PLEASE_GATHER_AROUND_THE_ADMINISTRATOR, 2, 5000, "1");
+            return ScreenLineShown.of(
+                    NpcStringId.MATCH_BEGINS_IN_S1_MINUTE_S_PLEASE_GATHER_AROUND_THE_ADMINISTRATOR,
+                    Duration.ofSeconds(5),
+                    "1");
         }
 
         final int showMillis = seconds >= 30 ? 5000 : seconds >= 10 ? 3000 : 1000;
-        return new ExShowScreenMessage(NpcStringId.S1_SECOND_S_REMAINING, 2, showMillis, String.valueOf(seconds));
+        return ScreenLineShown.of(
+                NpcStringId.S1_SECOND_S_REMAINING, Duration.ofMillis(showMillis), String.valueOf(seconds));
     }
 
     private void startIfReady() {
@@ -331,10 +335,9 @@ public class UCArena {
         }
 
         if (!isValid) {
-            broadcastToAll(new ExShowScreenMessage(
+            broadcastToAll(ScreenLineShown.of(
                     NpcStringId.THE_MATCH_IS_AUTOMATICALLY_CANCELED_BECAUSE_YOU_ARE_TOO_FAR_FROM_THE_ADMISSION_MANAGER,
-                    2,
-                    5000));
+                    Duration.ofSeconds(5)));
             for (UCTeam team : teams) {
                 team.setParty(null);
                 team.setRegisterTime(0);

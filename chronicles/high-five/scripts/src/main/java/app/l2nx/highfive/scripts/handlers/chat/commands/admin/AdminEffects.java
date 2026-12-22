@@ -32,15 +32,16 @@ import app.l2nx.highfive.entity.actor.instance.Chest;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SunRise;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SunSet;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import java.util.StringTokenizer;
@@ -489,13 +490,13 @@ public class AdminEffects implements IAdminCommandHandler {
                     return false;
                 }
 
-                if (target.isPlayer() && ((action < 2) || ((action > 18) && (action != SocialAction.LEVEL_UP)))) {
+                if (target.isPlayer() && ((action < 2) || ((action > 18) && (action != GestureShown.LEVEL_UP)))) {
                     activeChar.tell(MessageKey.NOTHING_HAPPENED);
                     return false;
                 }
 
                 final Creature creature = target.asCreature();
-                creature.broadcastPacket(new SocialAction(creature.getObjectId(), action));
+                Replication.emit(creature, GestureShown.of(creature, action));
             } else {
                 return false;
             }
@@ -542,9 +543,7 @@ public class AdminEffects implements IAdminCommandHandler {
     }
 
     private void playAdminSound(Player activeChar, String sound) {
-        final PlaySound snd = new PlaySound(1, sound, 0, 0, 0, 0, 0);
-        activeChar.sendPacket(snd);
-        activeChar.broadcastPacket(snd);
+        Replication.emit(activeChar, new MusicPlayed(sound));
         activeChar.sendSysMessage("Playing " + sound + ".");
     }
 

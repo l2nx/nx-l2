@@ -6,9 +6,9 @@ package app.l2nx.highfive.mechanics.undergroundColiseum;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -17,7 +17,11 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.session.outbound.Broadcast;
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.entity.Location;
@@ -25,8 +29,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
@@ -53,7 +55,7 @@ class UCArenaTest {
 
     private final Player member = mock(Player.class);
     private final List<Long> shownAt = new ArrayList<>();
-    private final List<ExShowScreenMessage> shown = new ArrayList<>();
+    private final List<ScreenLineShown> shown = new ArrayList<>();
     private MockedStatic<SpawnTable> spawnTables;
     private int partySize;
     private UCArena arena;
@@ -66,15 +68,17 @@ class UCArenaTest {
         spawnTables = mockStatic(SpawnTable.class);
         spawnTables.when(SpawnTable::getInstance).thenReturn(mock(SpawnTable.class));
         stubVariables(member);
+        final ClientPort port = mock(ClientPort.class);
+        when(member.getPort()).thenReturn(port);
         doAnswer(invocation -> {
-                    if (invocation.getArgument(0) instanceof ExShowScreenMessage message) {
+                    if (invocation.<Broadcast>getArgument(0).event() instanceof ScreenLineShown line) {
                         shownAt.add(WorldPartition.loop().gameNow() - start);
-                        shown.add(message);
+                        shown.add(line);
                     }
                     return null;
                 })
-                .when(member)
-                .sendPacket(any(ServerPacket.class));
+                .when(port)
+                .emitShared(any());
 
         final List<Player> leaders = List.of(member, player());
         arena = WorldLoopExtension.callInPass(() -> {
@@ -108,30 +112,25 @@ class UCArenaTest {
                 WorldLoopExtension.passAfter(Duration.ofSeconds(1));
             }
 
-            final int remaining = NpcStringId.S1_SECOND_S_REMAINING.getId();
             assertThat(shownAt)
                     .containsExactly(0L, 30_000L, 50_000L, 55_000L, 56_000L, 57_000L, 58_000L, 59_000L, 60_000L);
             assertThat(shown)
-                    .extracting("npcString", "time", "parameters")
                     .containsExactly(
-                            tuple(
-                                    NpcStringId.MATCH_BEGINS_IN_S1_MINUTE_S_PLEASE_GATHER_AROUND_THE_ADMINISTRATOR
-                                            .getId(),
-                                    5000,
-                                    List.of("1")),
-                            tuple(remaining, 5000, List.of("30")),
-                            tuple(remaining, 3000, List.of("10")),
-                            tuple(remaining, 1000, List.of("5")),
-                            tuple(remaining, 1000, List.of("4")),
-                            tuple(remaining, 1000, List.of("3")),
-                            tuple(remaining, 1000, List.of("2")),
-                            tuple(remaining, 1000, List.of("1")),
-                            tuple(
+                            ScreenLineShown.of(
+                                    NpcStringId.MATCH_BEGINS_IN_S1_MINUTE_S_PLEASE_GATHER_AROUND_THE_ADMINISTRATOR,
+                                    Duration.ofSeconds(5),
+                                    "1"),
+                            remaining(5, "30"),
+                            remaining(3, "10"),
+                            remaining(1, "5"),
+                            remaining(1, "4"),
+                            remaining(1, "3"),
+                            remaining(1, "2"),
+                            remaining(1, "1"),
+                            ScreenLineShown.of(
                                     NpcStringId
-                                            .THE_MATCH_IS_AUTOMATICALLY_CANCELED_BECAUSE_YOU_ARE_TOO_FAR_FROM_THE_ADMISSION_MANAGER
-                                            .getId(),
-                                    5000,
-                                    List.of()));
+                                            .THE_MATCH_IS_AUTOMATICALLY_CANCELED_BECAUSE_YOU_ARE_TOO_FAR_FROM_THE_ADMISSION_MANAGER,
+                                    Duration.ofSeconds(5)));
             assertThat(WorldLoopExtension.callInPass(arena::isBattleNow)).isFalse();
         }
 
@@ -184,6 +183,10 @@ class UCArenaTest {
         }
     }
 
+    private static ScreenLineShown remaining(int shownFor, String seconds) {
+        return ScreenLineShown.of(NpcStringId.S1_SECOND_S_REMAINING, Duration.ofSeconds(shownFor), seconds);
+    }
+
     private void prepare() {
         WorldLoopExtension.runInPass(() -> {
             start = WorldPartition.loop().gameNow();
@@ -200,11 +203,13 @@ class UCArenaTest {
                 })
                 .when(party)
                 .collectMembers(any());
+        doCallRealMethod().when(party).tell(any(ViewEvent.class));
         return party;
     }
 
     private static Player player() {
         final Player player = mock(Player.class);
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
         stubVariables(player);
         return player;
     }

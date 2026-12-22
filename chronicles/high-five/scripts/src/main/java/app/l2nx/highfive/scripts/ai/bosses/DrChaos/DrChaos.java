@@ -31,9 +31,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -180,16 +181,16 @@ public class DrChaos extends Script {
                 break;
             }
             case "1": {
-                npc.broadcastPacket(new SocialAction(npc.getObjectId(), 2));
+                Replication.emit(npc, GestureShown.of(npc, 2));
                 npc.broadcastPacket(new SpecialCamera(npc, 1, -200, 15, 5500, 1000, 13500, 0, 0, 0, 0, 0));
                 break;
             }
             case "2": {
-                npc.broadcastPacket(new SocialAction(npc.getObjectId(), 3));
+                Replication.emit(npc, GestureShown.of(npc, 3));
                 break;
             }
             case "3": {
-                npc.broadcastPacket(new SocialAction(npc.getObjectId(), 1));
+                Replication.emit(npc, GestureShown.of(npc, 1));
                 break;
             }
             case "4": {
@@ -203,8 +204,8 @@ public class DrChaos extends Script {
                 GrandBossManager.getInstance().addBoss(golem);
                 startQuestTimer("DISTANCE_CHECK", DISTANCE_CHECK_DELAY_MS, golem, null, true);
                 golem.broadcastPacket(new SpecialCamera(npc, 30, 200, 20, 6000, 700, 8000, 0, 0, 0, 0, 0));
-                golem.broadcastPacket(new SocialAction(npc.getObjectId(), 1));
-                golem.broadcastPacket(new PlaySound(1, "Rm03_A", 0, 0, 0, 0, 0));
+                Replication.emit(golem, GestureShown.of(npc, 1));
+                Replication.emit(golem, new MusicPlayed("Rm03_A"));
 
                 lastGolemAttackTime = ClockBridge.gameMillis();
                 startQuestTimer("golem_despawn", GOLEM_DESPAWN_CHECK_DELAY_MS, golem, null, true);

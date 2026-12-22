@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI;
 
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -31,6 +32,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -95,7 +97,7 @@ public class Maguen extends Script {
                 maguen.setRunning();
                 maguen.getAI().setIntentionFollow(player);
                 maguen.broadcastStatusUpdate();
-                showOnScreenMsg(player, NpcStringId.MAGUEN_APPEARANCE, 2, 4000);
+                player.tell(ScreenLineShown.of(NpcStringId.MAGUEN_APPEARANCE, Duration.ofSeconds(4)));
                 startQuestTimer("DIST_CHECK_TIMER", 1000, maguen, player);
                 break;
             }
@@ -180,7 +182,8 @@ public class Maguen extends Script {
         final int c = infoC == null ? 0 : infoC.getSkill().getAbnormalLevel();
         final int r = infoR == null ? 0 : infoR.getSkill().getAbnormalLevel();
         if ((b == 3) && (c == 0) && (r == 0)) {
-            showOnScreenMsg(player, NpcStringId.ENOUGH_MAGUEN_PLASMA_BISTAKON_HAVE_GATHERED, 2, 4000);
+            player.tell(
+                    ScreenLineShown.of(NpcStringId.ENOUGH_MAGUEN_PLASMA_BISTAKON_HAVE_GATHERED, Duration.ofSeconds(4)));
             player.getEffectList()
                     .stopSkillEffects(
                             SkillFinishType.REMOVED, B_PLASMA1.getSkill().getAbnormalType());
@@ -189,7 +192,8 @@ public class Maguen extends Script {
             maguenPetChance(player);
             startQuestTimer("END_TIMER", 3000, npc, player);
         } else if ((b == 0) && (c == 3) && (r == 0)) {
-            showOnScreenMsg(player, NpcStringId.ENOUGH_MAGUEN_PLASMA_COKRAKON_HAVE_GATHERED, 2, 4000);
+            player.tell(
+                    ScreenLineShown.of(NpcStringId.ENOUGH_MAGUEN_PLASMA_COKRAKON_HAVE_GATHERED, Duration.ofSeconds(4)));
             player.getEffectList()
                     .stopSkillEffects(
                             SkillFinishType.REMOVED, C_PLASMA1.getSkill().getAbnormalType());
@@ -198,7 +202,8 @@ public class Maguen extends Script {
             maguenPetChance(player);
             startQuestTimer("END_TIMER", 3000, npc, player);
         } else if ((b == 0) && (c == 0) && (r == 3)) {
-            showOnScreenMsg(player, NpcStringId.ENOUGH_MAGUEN_PLASMA_LEPTILIKON_HAVE_GATHERED, 2, 4000);
+            player.tell(ScreenLineShown.of(
+                    NpcStringId.ENOUGH_MAGUEN_PLASMA_LEPTILIKON_HAVE_GATHERED, Duration.ofSeconds(4)));
             player.getEffectList()
                     .stopSkillEffects(
                             SkillFinishType.REMOVED, R_PLASMA1.getSkill().getAbnormalType());
@@ -217,7 +222,8 @@ public class Maguen extends Script {
                 player.getEffectList()
                         .stopSkillEffects(
                                 SkillFinishType.REMOVED, R_PLASMA1.getSkill().getAbnormalType());
-                showOnScreenMsg(player, NpcStringId.THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_AND_ARE_HARMONIZED, 2, 4000);
+                player.tell(ScreenLineShown.of(
+                        NpcStringId.THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_AND_ARE_HARMONIZED, Duration.ofSeconds(4)));
                 SkillHolder skillToCast = null;
                 switch (getRandom(3)) {
                     case 0: {
@@ -242,12 +248,10 @@ public class Maguen extends Script {
                 maguenPetChance(player);
                 startQuestTimer("END_TIMER", 3000, npc, player);
             } else {
-                showOnScreenMsg(
-                        player,
+                player.tell(ScreenLineShown.of(
                         NpcStringId
                                 .THE_PLASMAS_HAVE_FILLED_THE_AEROSCOPE_BUT_THEY_ARE_RAMMING_INTO_EACH_OTHER_EXPLODING_AND_DYING,
-                        2,
-                        4000);
+                        Duration.ofSeconds(4)));
                 player.getEffectList()
                         .stopSkillEffects(
                                 SkillFinishType.REMOVED, B_PLASMA1.getSkill().getAbnormalType());

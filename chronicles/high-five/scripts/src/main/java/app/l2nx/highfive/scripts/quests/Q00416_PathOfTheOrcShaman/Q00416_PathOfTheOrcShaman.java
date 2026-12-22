@@ -28,7 +28,7 @@ import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -190,7 +190,7 @@ public class Q00416_PathOfTheOrcShaman extends Quest {
 
                     giveAdena(player, 163800, true);
                     qs.exitQuest(false, true);
-                    player.sendPacket(new SocialAction(player.getObjectId(), 3));
+                    player.tell(GestureShown.of(player, 3));
                     htmltext = event;
                 }
                 break;
@@ -439,7 +439,7 @@ public class Q00416_PathOfTheOrcShaman extends Quest {
 
                         giveAdena(player, 81900, true);
                         qs.exitQuest(false, true);
-                        player.sendPacket(new SocialAction(player.getObjectId(), 3));
+                        player.tell(GestureShown.of(player, 3));
                         htmltext = "31979-03.html";
                     }
                     break;

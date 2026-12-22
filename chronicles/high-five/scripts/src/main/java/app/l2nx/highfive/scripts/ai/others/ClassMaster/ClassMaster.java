@@ -44,7 +44,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPressTutorialMark;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
 import java.io.File;
 import java.util.ArrayList;
@@ -295,7 +295,7 @@ public class ClassMaster extends Script implements IXmlReader {
             case "thirdclass": {
                 if (player.isInCategory(CategoryType.THIRD_CLASS_GROUP) && (player.getLevel() > 75)) {
                     if (changeToNextClass(player)) {
-                        player.sendPacket(new PlaySound("ItemSound.quest_fanfare_2"));
+                        player.tell(new SoundPlayed("ItemSound.quest_fanfare_2"));
                         player.broadcastUserInfo();
                         htmltext = "test_server_helper021.html";
                     }
@@ -402,7 +402,7 @@ public class ClassMaster extends Script implements IXmlReader {
 
                     player.broadcastUserInfo();
                     player.sendSkillList();
-                    player.sendPacket(new PlaySound("ItemSound.quest_fanfare_2"));
+                    player.tell(new SoundPlayed("ItemSound.quest_fanfare_2"));
                     return "test_server_helper021.html";
                 }
                 break;

@@ -30,7 +30,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -289,7 +289,7 @@ public class Q00212_TrialOfDuty extends Quest {
                                 giveAdena(talker, 138968, true);
                                 giveItems(talker, MARK_OF_DUTY, 1);
                                 qs.exitQuest(false, true);
-                                talker.sendPacket(new SocialAction(talker.getObjectId(), 3));
+                                talker.tell(GestureShown.of(talker, 3));
                                 rewardDimensionalDiamonds(talker);
                             }
                             break;

@@ -70,7 +70,7 @@ public class Sow extends AbstractEffect {
 
         final MessageShownBuilder sm;
         if (calcSuccess(player, target, seed)) {
-            player.sendPacket(QuestSound.ITEMSOUND_QUEST_ITEMGET.getPacket());
+            player.tell(QuestSound.ITEMSOUND_QUEST_ITEMGET.getEvent());
             target.setSeeded(player);
             sm = MessageShown.builder(MessageKey.THE_SEED_WAS_SUCCESSFULLY_SOWN);
         } else {

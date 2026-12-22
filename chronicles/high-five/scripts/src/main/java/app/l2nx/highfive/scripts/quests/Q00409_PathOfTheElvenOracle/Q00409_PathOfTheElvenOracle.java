@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -259,7 +259,7 @@ public class Q00409_PathOfTheElvenOracle extends Quest {
                                 }
 
                                 qs.exitQuest(false, true);
-                                player.sendPacket(new SocialAction(player.getObjectId(), 3));
+                                player.tell(GestureShown.of(player, 3));
                                 htmltext = "30293-08.html";
                             }
                         } else {

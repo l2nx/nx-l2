@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.quests.Q00108_JumbleTumbleDiamondFuss;
 
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -33,9 +34,10 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -242,12 +244,10 @@ public class Q00108_JumbleTumbleDiamondFuss extends Quest {
                                         if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
                                             setNRMemo(newbieGuideQs, GUIDE_MISSION);
                                             setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                                            showOnScreenMsg(
-                                                    talker,
+                                            talker.tell(ScreenLineShown.of(
                                                     NpcStringId
                                                             .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                    2,
-                                                    5000);
+                                                    Duration.ofSeconds(5)));
                                         } else {
                                             if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 1000000) / 100000)
                                                     != 1) {
@@ -256,12 +256,10 @@ public class Q00108_JumbleTumbleDiamondFuss extends Quest {
                                                         newbieGuideQs,
                                                         GUIDE_MISSION,
                                                         getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 100000);
-                                                showOnScreenMsg(
-                                                        talker,
+                                                talker.tell(ScreenLineShown.of(
                                                         NpcStringId
                                                                 .ACQUISITION_OF_RACE_SPECIFIC_WEAPON_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                        2,
-                                                        5000);
+                                                        Duration.ofSeconds(5)));
                                             }
                                         }
                                     }
@@ -274,7 +272,7 @@ public class Q00108_JumbleTumbleDiamondFuss extends Quest {
 
                                     giveItems(talker, SILVERSMITH_HAMMER, 1);
                                     qs.exitQuest(false, true);
-                                    talker.sendPacket(new SocialAction(talker.getObjectId(), 3));
+                                    talker.tell(GestureShown.of(talker, 3));
                                     htmltext = "30523-09.html";
                                 }
                                 break;

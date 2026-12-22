@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.quests.TerritoryWarScripts;
 
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -34,13 +35,13 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.Calendar;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -113,14 +114,12 @@ public class TerritoryWarSuperClass extends Quest {
                 addExpAndSp(player, 534000, 51000);
                 qs.set("doneDate", String.valueOf(ClockBridge.calendar().get(Calendar.DAY_OF_YEAR)));
                 qs.exitQuest(true);
-                player.sendPacket(new ExShowScreenMessage(npcString[1], 2, 10000));
+                player.tell(ScreenLineShown.of(npcString[1], Duration.ofSeconds(10)));
             } else {
                 qs.set("kill", String.valueOf(kill));
 
-                final ExShowScreenMessage message = new ExShowScreenMessage(npcString[0], 2, 10000);
-                message.addStringParameter(String.valueOf(max));
-                message.addStringParameter(String.valueOf(kill));
-                player.sendPacket(message);
+                player.tell(ScreenLineShown.of(
+                        npcString[0], Duration.ofSeconds(10), String.valueOf(max), String.valueOf(kill)));
             }
         } else if (qs.getInt("doneDate") != ClockBridge.calendar().get(Calendar.DAY_OF_YEAR)) {
             qs.setState(State.STARTED);
@@ -129,10 +128,8 @@ public class TerritoryWarSuperClass extends Quest {
             max = getRandom(RANDOM_MIN, RANDOM_MAX);
             qs.set("max", String.valueOf(max));
 
-            final ExShowScreenMessage message = new ExShowScreenMessage(npcString[0], 2, 10000);
-            message.addStringParameter(String.valueOf(max));
-            message.addStringParameter(String.valueOf(kill));
-            player.sendPacket(message);
+            player.tell(ScreenLineShown.of(
+                    npcString[0], Duration.ofSeconds(10), String.valueOf(max), String.valueOf(kill)));
         } else if (player.isGM()) {
             // just for test
             player.sendMessage("Cleaning " + getName() + " Territory War quest by force!");
@@ -142,10 +139,8 @@ public class TerritoryWarSuperClass extends Quest {
             max = getRandom(RANDOM_MIN, RANDOM_MAX);
             qs.set("max", String.valueOf(max));
 
-            final ExShowScreenMessage message = new ExShowScreenMessage(npcString[0], 2, 10000);
-            message.addStringParameter(String.valueOf(max));
-            message.addStringParameter(String.valueOf(kill));
-            player.sendPacket(message);
+            player.tell(ScreenLineShown.of(
+                    npcString[0], Duration.ofSeconds(10), String.valueOf(max), String.valueOf(kill)));
         }
     }
 
@@ -251,7 +246,7 @@ public class TerritoryWarSuperClass extends Quest {
         if (npc.getId() == CATAPULT_ID) {
             manager.territoryCatapultDestroyed(TERRITORY_ID - 80);
             manager.giveTWPoint(killer, TERRITORY_ID, 4);
-            manager.announceToParticipants(new ExShowScreenMessage(npcString[0], 2, 10000), 135000, 13500);
+            manager.announceToParticipants(ScreenLineShown.of(npcString[0], Duration.ofSeconds(10)), 135000, 13500);
             handleBecomeMercenaryQuest(killer, true);
         } else if (ArrayUtil.contains(LEADER_IDS, npc.getId())) {
             manager.giveTWPoint(killer, TERRITORY_ID, 3);

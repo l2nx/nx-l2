@@ -32,8 +32,8 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -286,7 +286,7 @@ public class Q00211_TrialOfTheChallenger extends Quest {
                             vars.set("2ND_CLASS_DIAMOND_REWARD", 1);
                         }
 
-                        talker.sendPacket(new SocialAction(talker.getObjectId(), 3));
+                        talker.tell(GestureShown.of(talker, 3));
                         qs.exitQuest(false, true);
                         htmltext = "30646-07.html";
                         break;

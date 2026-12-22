@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
 import java.util.Map;
@@ -270,7 +270,7 @@ public class Q00403_PathOfTheRogue extends Quest {
                         }
 
                         qs.exitQuest(false, true);
-                        player.sendPacket(new SocialAction(player.getObjectId(), 3));
+                        player.tell(GestureShown.of(player, 3));
                         htmltext = "30379-09.html";
                     } else if (!hasQuestItems(player, HORSESHOE_OF_LIGHT) && hasQuestItems(player, BEZIQUES_LETTER)) {
                         htmltext = "30379-07.html";

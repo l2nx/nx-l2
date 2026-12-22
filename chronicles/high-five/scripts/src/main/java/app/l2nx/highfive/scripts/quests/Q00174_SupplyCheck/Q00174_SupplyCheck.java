@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck;
 
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
+import java.time.Duration;
 
 /**
  * Supply Check (174)
@@ -115,22 +117,18 @@ public class Q00174_SupplyCheck extends Quest {
                                     if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
                                         setNRMemo(newbieGuideQs, GUIDE_MISSION);
                                         setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1);
-                                        showOnScreenMsg(
-                                                player,
+                                        player.tell(ScreenLineShown.of(
                                                 NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                2,
-                                                5000);
+                                                Duration.ofSeconds(5)));
                                     } else if ((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10) != 1) {
                                         setNRMemo(newbieGuideQs, GUIDE_MISSION);
                                         setNRMemoState(
                                                 newbieGuideQs,
                                                 GUIDE_MISSION,
                                                 getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1);
-                                        showOnScreenMsg(
-                                                player,
+                                        player.tell(ScreenLineShown.of(
                                                 NpcStringId.DELIVERY_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                                2,
-                                                5000);
+                                                Duration.ofSeconds(5)));
                                     }
                                 }
 

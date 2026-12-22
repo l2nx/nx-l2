@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain;
 
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.replication.Replication;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -462,7 +464,7 @@ public class CavernOfThePirateCaptain extends InstanceScript {
     private void manageScreenMsg(InstanceWorld world, NpcStringId stringId) {
         for (Player players : world.getParameters().getList("playersInside", Player.class)) {
             if ((players != null) && (players.getInstanceId() == world.getInstanceId())) {
-                showOnScreenMsg(players, stringId, 2, 6000);
+                players.tell(ScreenLineShown.of(stringId, Duration.ofSeconds(6)));
             }
         }
     }

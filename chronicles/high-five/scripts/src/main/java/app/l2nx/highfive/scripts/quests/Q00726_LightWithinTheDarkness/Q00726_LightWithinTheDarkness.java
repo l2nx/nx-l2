@@ -23,7 +23,9 @@
 package app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -40,10 +42,9 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness.Q00727_HopeWithinTheDarkness;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -377,7 +378,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
                                     0,
                                     false,
                                     world.getInstanceId());
-                            broadCastPacket(world, new ExShowScreenMessage(NpcStringId.BEGIN_STAGE_1, 2, 3000));
+                            tell(world, ScreenLineShown.of(NpcStringId.BEGIN_STAGE_1, Duration.ofSeconds(3)));
                             for (int i = 0; i < 10; i++) {
                                 addSpawn(
                                         KANADIS_FOLLOWER1,
@@ -399,7 +400,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
     }
 
     protected void SecondWave(PAWORLD world) {
-        broadCastPacket(world, new ExShowScreenMessage(NpcStringId.BEGIN_STAGE_2, 2, 3000));
+        tell(world, ScreenLineShown.of(NpcStringId.BEGIN_STAGE_2, Duration.ofSeconds(3)));
         addSpawn(KANADIS_GUIDE2, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
         for (int i = 0; i < 10; i++) {
             addSpawn(KANADIS_FOLLOWER2, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
@@ -409,7 +410,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
     }
 
     protected void ThirdWave(PAWORLD world) {
-        broadCastPacket(world, new ExShowScreenMessage(NpcStringId.BEGIN_STAGE_3, 2, 3000));
+        tell(world, ScreenLineShown.of(NpcStringId.BEGIN_STAGE_3, Duration.ofSeconds(3)));
         addSpawn(KANADIS_GUIDE3, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
         addSpawn(KANADIS_GUIDE3, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
         for (int i = 0; i < 10; i++) {
@@ -417,10 +418,10 @@ public class Q00726_LightWithinTheDarkness extends Quest {
         }
     }
 
-    protected void broadCastPacket(PAWORLD world, ServerPacket packet) {
+    private void tell(PAWORLD world, ViewEvent event) {
         for (Player player : world.getAllowed()) {
             if ((player != null) && player.isOnline() && (player.getInstanceId() == world.getInstanceId())) {
-                player.sendPacket(packet);
+                player.tell(event);
             }
         }
     }

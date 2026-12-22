@@ -21,6 +21,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -263,6 +264,7 @@ class HeroTest {
             when(ids.handleOf(any())).thenReturn(CHARACTER_ID);
             final Player player = mock(Player.class);
             when(player.getObjectId()).thenReturn(CHARACTER_ID);
+            when(player.getPort()).thenReturn(ClientPort.DETACHED);
 
             final boolean actual = WorldLoopExtension.callInPass(() -> {
                 hero.load();
@@ -280,6 +282,7 @@ class HeroTest {
         void claimHero_shouldReadTheDiaryOffTheLoop() {
             final Player player = mock(Player.class);
             when(player.getObjectId()).thenReturn(CHARACTER_ID);
+            when(player.getPort()).thenReturn(ClientPort.DETACHED);
 
             WorldLoopExtension.runInPass(() -> hero.claimHero(player));
             verify(diary, never()).findByCharacter(CHARACTER_ID);

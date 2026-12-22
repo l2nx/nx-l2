@@ -44,16 +44,17 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelEnd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelReady;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelUpdateUserInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.ArrayList;
@@ -68,7 +69,7 @@ import lombok.extern.slf4j.Slf4j;
 @SingleWriter
 public class Duel {
 
-    private static final PlaySound B04_S01 = new PlaySound(1, "B04_S01", 0, 0, 0, 0, 0);
+    private static final MusicPlayed B04_S01 = new MusicPlayed("B04_S01");
 
     private static final int PARTY_DUEL_DURATION = 300;
     private static final int PLAYER_DUEL_DURATION = 120;
@@ -736,11 +737,11 @@ public class Duel {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 looser.getParty().collectMembers(members);
                 for (Player temp : members) {
-                    temp.broadcastPacket(new SocialAction(temp.getObjectId(), 7));
+                    Replication.emit(temp, GestureShown.of(temp, 7));
                 }
             }
         } else {
-            looser.broadcastPacket(new SocialAction(looser.getObjectId(), 7));
+            Replication.emit(looser, GestureShown.of(looser, 7));
         }
     }
 

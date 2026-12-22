@@ -516,7 +516,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                                         && !hasAtLeastOneQuestItem(mem, ANTIQUE_BROOCH)
                                         && !hasAtLeastOneQuestItem(mem, 7255 + sepulcherId)) {
                                     giveItems(mem, 7255 + sepulcherId, 1);
-                                    mem.sendPacket(QuestSound.ITEMSOUND_QUEST_MIDDLE.getPacket());
+                                    mem.tell(QuestSound.ITEMSOUND_QUEST_MIDDLE.getEvent());
                                 }
                             }
                         }
