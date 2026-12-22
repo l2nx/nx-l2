@@ -160,6 +160,7 @@ final class CrashBot extends StoreClient {
     private boolean mailReceived;
 
     private boolean mailUnanswered;
+    private boolean mailAccepted;
     private long letterAskedAt = System.nanoTime() - LETTER_NANOS;
 
     private int unansweredTurns;
@@ -579,7 +580,7 @@ final class CrashBot extends StoreClient {
             write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(0));
         } else if (trade.turns == 1) {
             offer();
-        } else if (random.nextInt(20) == 0) {
+        } else if (!resting && random.nextInt(20) == 0) {
             write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(0));
         } else if (!trade.confirmed) {
             trade.confirmed = true;
@@ -895,6 +896,7 @@ final class CrashBot extends StoreClient {
         requested(item.templateId(), Holder.MAIL);
         mailed = item.templateId();
         mailUnanswered = true;
+        mailAccepted = false;
         unansweredTurns = 0;
         sendMail(CExSendPost.builder()
                 .receiverName(others.get(random.nextInt(others.size())).account())
@@ -916,6 +918,11 @@ final class CrashBot extends StoreClient {
         sendMail(false, null);
     }
 
+    /** Called on the event loop. Whether the last mail is sent; the server refuses one while its sender is being saved. */
+    boolean isMailAccepted() {
+        return mailAccepted;
+    }
+
     /** Called on the event loop. The template of the item in the last mail. */
     int mailed() {
         return mailed;
@@ -934,6 +941,7 @@ final class CrashBot extends StoreClient {
         journal.moved(mailed, self, Holder.MAIL);
         done(Duty.SEND_MAIL);
         mailUnanswered = false;
+        mailAccepted = true;
     }
 
     @Override

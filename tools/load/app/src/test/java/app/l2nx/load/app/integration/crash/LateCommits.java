@@ -166,6 +166,16 @@ final class LateCommits {
         }
     }
 
+    /** Whether a save tried again waits for the end of the late one. */
+    static boolean isSaveWaiting(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery(
+                        "SELECT EXISTS (SELECT FROM pg_locks WHERE locktype = 'advisory' AND NOT granted)")) {
+            row.next();
+            return row.getBoolean(1);
+        }
+    }
+
     static boolean isExchangeLate(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement();
                 ResultSet row = statement.executeQuery("SELECT last_value FROM crash_test.late_exchanges")) {

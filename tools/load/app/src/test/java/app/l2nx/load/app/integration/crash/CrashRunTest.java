@@ -120,6 +120,7 @@ class CrashRunTest {
     /** Until the server has sent a character all of its items. */
     private static final Duration SETTLE = Duration.ofSeconds(3);
 
+    private static final int MAX_REFUSALS = 5;
     private static final Duration MAIL_LIST_PAUSE = Duration.ofMillis(250);
 
     /** Many times longer than anything the bots work towards takes. */
@@ -620,23 +621,52 @@ class CrashRunTest {
     }
 
     /**
-     * One of two who exchanged an item leaves and is back at once, while the save of both fails three times in a row. Before
-     * other commits are late, or the chain would end by chance.
+     * The save of an exchange fails three times in a row, before other commits are late and with all bots at rest, so
+     * nothing here is chance. One of the two leaves and is back at once. The group of the failing save grows by two bots, and
+     * while it fails the second time each of them exchanges with somebody else: all of that has to commit together.
      */
     private void comeBackWhileSavesFail(
             Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
             throws Exception {
-        final CrashBot leaving = playing(loop, bots).stream()
+        final List<CrashBot> all = playing(loop, bots);
+        loop.submit(() -> all.forEach(CrashBot::rest)).sync();
+        awaitIdle(loop, all);
+        final CrashBot leaving = all.stream()
                 .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS)
                 .findFirst()
                 .orElseThrow();
+        final List<CrashBot> staying =
+                all.stream().filter(bot -> bot != leaving).toList();
+        final CrashBot partner = staying.get(0);
+        final CrashBot firstMember = staying.get(1);
+        final CrashBot secondMember = staying.get(2);
+
         final UUID characterId = characterId(connection, leaving.account());
         final long failedBefore = failedSaves(round.name(), characterId);
         LateCommits.delayExchangeOf(connection, leaving.account());
+        requestTrade(loop, leaving, partner);
         final long notYetLate =
                 awaitLate("a late exchange of " + leaving.account(), () -> LateCommits.isExchangeLate(connection));
         loop.submit(leaving::leaveNow).sync();
-        leaving.stopped().get(LateCommits.EXCHANGE_COMMIT.toSeconds(), TimeUnit.SECONDS);
+        exchange(loop, partner, firstMember);
+        exchange(loop, firstMember, secondMember);
+        assertThat(LateCommits.isSaveWaiting(connection))
+                .as("the save was tried again before its group had grown")
+                .isFalse();
+        await("the save of the group is tried again", () -> LateCommits.isSaveWaiting(connection));
+        final long waitingSince = System.nanoTime();
+        requestTrade(loop, firstMember, staying.get(3));
+        requestTrade(loop, secondMember, staying.get(4));
+        for (CrashBot member : List.of(firstMember, secondMember, staying.get(3), staying.get(4))) {
+            await(
+                    member.account() + " has exchanged",
+                    () -> loop.submit(member::hasExchanged).get());
+        }
+        assertThat(Duration.ofNanos(System.nanoTime() - waitingSince))
+                .as("two exchanges while the save of their group is tried")
+                .isLessThan(LateCommits.PATIENCE);
+
+        await(leaving.account() + " has left", () -> leaving.stopped().isDone());
         final CrashBot back = comeBack(loop, bots, leaving.account(), journal, duties, round);
         assertThat(Duration.ofNanos(back.gameEnteredAt() - notYetLate))
                 .as("from the late exchange to the login of %s, which has to come before it commits", back.account())
@@ -644,6 +674,32 @@ class CrashRunTest {
         assertThat(failedSaves(round.name(), characterId) - failedBefore)
                 .as("saves of %s that failed before it was back", back.account())
                 .isGreaterThanOrEqualTo(3);
+        loop.submit(() -> all.forEach(CrashBot::wakeUp)).sync();
+    }
+
+    private static void requestTrade(EventLoop loop, CrashBot asking, CrashBot asked) throws Exception {
+        loop.submit(() -> {
+                    asking.awaitExchange();
+                    asked.awaitExchange();
+                    asking.requestTradeWith(asked);
+                })
+                .sync();
+    }
+
+    /** Bots at rest go through with every trade. */
+    private static void exchange(EventLoop loop, CrashBot asking, CrashBot asked) throws Exception {
+        requestTrade(loop, asking, asked);
+        await(
+                asking.account() + " and " + asked.account() + " have exchanged",
+                () -> loop.submit(() -> asking.hasExchanged() && asked.hasExchanged())
+                        .get());
+    }
+
+    private static void awaitIdle(EventLoop loop, List<CrashBot> bots) throws Exception {
+        await(
+                "the bots come to rest",
+                () -> loop.submit(() -> bots.stream().allMatch(CrashBot::isIdle))
+                        .get());
     }
 
     private static UUID characterId(Connection connection, String name) throws SQLException {
@@ -948,8 +1004,8 @@ class CrashRunTest {
         playAgain(loop, bots, returnWithBag(connection, loop, depositor, () -> {}), journal, duties, round);
 
         beReplacedAfterExchange(connection, loop, bots, journal, duties, round);
-        sendMailToOneWhoLeaves(connection, loop, bots, journal, duties, round);
-        sendMailToOneWhoEnters(connection, loop, bots, journal, duties, round);
+        untilAccepted(() -> sendMailToOneWhoLeaves(connection, loop, bots, journal, duties, round));
+        untilAccepted(() -> sendMailToOneWhoEnters(connection, loop, bots, journal, duties, round));
         followFreight(connection, loop, bots, journal, duties, round);
     }
 
@@ -979,7 +1035,7 @@ class CrashRunTest {
         loop.submit(partners.getLast()::wakeUp).sync();
     }
 
-    private void sendMailToOneWhoLeaves(
+    private boolean sendMailToOneWhoLeaves(
             Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
             throws Exception {
         final List<CrashBot> partners = atRest(loop, bots);
@@ -992,10 +1048,11 @@ class CrashRunTest {
                 })
                 .sync();
         await(receiver.account() + " has left", () -> receiver.stopped().isDone());
-        receiveAndPlay(loop, bots, sender, returnWithBag(connection, loop, receiver, () -> {}), journal, duties, round);
+        return receiveAndPlay(
+                loop, bots, sender, returnWithBag(connection, loop, receiver, () -> {}), journal, duties, round);
     }
 
-    private void sendMailToOneWhoEnters(
+    private boolean sendMailToOneWhoEnters(
             Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
             throws Exception {
         final List<CrashBot> partners = atRest(loop, bots);
@@ -1005,10 +1062,20 @@ class CrashRunTest {
         loop.submit(receiver::leaveNow).sync();
         await(receiver.account() + " has left", () -> receiver.stopped().isDone());
         final CrashBot back = returnWithBag(connection, loop, receiver, () -> sender.mailTo(receiver, journal));
-        receiveAndPlay(loop, bots, sender, back, journal, duties, round);
+        return receiveAndPlay(loop, bots, sender, back, journal, duties, round);
     }
 
-    private void receiveAndPlay(
+    /** The server may refuse a mail, and then nobody has shown what was to be shown. */
+    private static void untilAccepted(Callable<Boolean> mail) throws Exception {
+        int refused = 0;
+        while (!mail.call()) {
+            refused++;
+            assertThat(refused).as("mails refused in a row").isLessThan(MAX_REFUSALS);
+        }
+    }
+
+    /** @return whether the mail was sent */
+    private boolean receiveAndPlay(
             EventLoop loop,
             List<CrashBot> bots,
             CrashBot sender,
@@ -1020,9 +1087,13 @@ class CrashRunTest {
         await(
                 "an answer to the mail of " + sender.account(),
                 () -> !loop.submit(sender::waitsForMail).get());
-        receive(loop, receiver, loop.submit(sender::mailed).get(), journal);
+        final boolean accepted = loop.submit(sender::isMailAccepted).get();
+        if (accepted) {
+            receive(loop, receiver, loop.submit(sender::mailed).get(), journal);
+        }
         playAgain(loop, bots, receiver, journal, duties, round);
         loop.submit(sender::wakeUp).sync();
+        return accepted;
     }
 
     /** The sender goes over to the other character of its account, which must find the freight. */
@@ -1128,10 +1199,7 @@ class CrashRunTest {
     private List<CrashBot> atRest(EventLoop loop, List<CrashBot> bots, int count) throws Exception {
         final List<CrashBot> picked = pick(loop, bots, count);
         loop.submit(() -> picked.forEach(CrashBot::rest)).sync();
-        await(
-                "the bots come to rest",
-                () -> loop.submit(() -> picked.stream().allMatch(CrashBot::isIdle))
-                        .get());
+        awaitIdle(loop, picked);
         return picked;
     }
 
