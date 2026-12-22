@@ -47,7 +47,7 @@ Sub-features: forum tree · topics · posts · clan forum · memo.
 | --------- | ------- | --------------------------------------------- | --------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | managers `Forums/Topic/Post/BaseBBSManager`; extra `BB/Mail`    |
 | High Five | yes     | nx-l2 (memo only), l2j-server, sunrise, eternity | same managers; nx-l2 keeps memos in a table of their own and has no forum tree |
-| Essence   | yes     | mobius-ess                                    | same as HF                                                      |
+| Essence   | yes     | mobius-ess                                    | same managers as Interlude                                      |
 
 Entry points
 

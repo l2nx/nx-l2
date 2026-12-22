@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.MultisellData;
@@ -138,6 +139,13 @@ public class MultiSellChoose extends ClientPacket {
         final PreparedListContainer list = MultisellWindows.listOf(player);
         if ((list == null) || (list.getListId() != listId)) {
             MultisellWindows.close(player);
+            return;
+        }
+
+        // A list no NPC offers was opened from the community board, whose rules hold for each exchange too.
+        final String refusal = (list.getNpcObjectId() == 0) ? BoardAccess.refusal(player, true) : null;
+        if (refusal != null) {
+            player.sendMessage(refusal);
             return;
         }
 

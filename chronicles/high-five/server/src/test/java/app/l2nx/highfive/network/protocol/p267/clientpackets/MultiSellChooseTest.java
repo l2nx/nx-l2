@@ -25,6 +25,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -246,6 +247,24 @@ class MultiSellChooseTest {
             verify(player, never()).destroyItem(any(), anyInt(), anyLong(), any(), anyBoolean());
             assertThat(WorldLoopExtension.<PreparedListContainer>callInPass(() -> MultisellWindows.listOf(player)))
                     .isSameAs(list);
+        }
+
+        @Test
+        void run_shouldExchangeNothing_whenTheListIsOfTheBoardAndThePlayerFights() {
+            final List<Ingredient> ingredients = List.of(ingredient(TOKEN_ID, 5));
+            when(entry.getIngredients()).thenReturn(ingredients);
+            when(list.getNpcObjectId()).thenReturn(0);
+            when(player.isInCombat()).thenReturn(true);
+            final boolean combatDisabled = CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED;
+            CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED = true;
+            try {
+                WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
+            } finally {
+                CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED = combatDisabled;
+            }
+
+            verify(player, never()).destroyItem(any(), anyInt(), anyLong(), any(), anyBoolean());
+            verify(player).sendMessage("You can't use the Community Board right now.");
         }
 
         @Test

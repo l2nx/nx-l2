@@ -28,6 +28,7 @@ package app.l2nx.highfive.scripts.handlers.bypass.communityboard;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.communityboard.BoardFavorites;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -40,7 +41,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
 import app.l2nx.highfive.managers.PcCafePointsManager;
@@ -60,8 +60,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BiPredicate;
-import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -91,32 +89,6 @@ public class HomeBoard implements IParseBoardHandler {
         CommunityBoardConfig.COMMUNITYBOARD_ENABLE_DELEVEL ? "_bbsdelevel" : null
     };
 
-    private static final BiPredicate<String, Player> COMBAT_CHECK = (command, player) -> {
-        boolean commandCheck = false;
-        for (String c : CUSTOM_COMMANDS) {
-            if ((c != null) && command.startsWith(c)) {
-                commandCheck = true;
-                break;
-            }
-        }
-
-        return commandCheck
-                && (player.isCastingNow()
-                        || player.isCastingSimultaneouslyNow()
-                        || player.isInCombat()
-                        || player.isInDuel()
-                        || player.isInOlympiadMode()
-                        || player.isInsideZone(ZoneId.SIEGE)
-                        || player.isInsideZone(ZoneId.PVP)
-                        || (player.getPvpFlag() > 0)
-                        || player.isAlikeDead()
-                        || player.isOnEvent()
-                        || player.isInStoreMode());
-    };
-
-    private static final Predicate<Player> KARMA_CHECK =
-            player -> CommunityBoardConfig.COMMUNITYBOARD_KARMA_DISABLED && (player.getKarma() > 0);
-
     @Override
     public String[] getCommandList() {
         final List<String> commands = new ArrayList<>();
@@ -127,19 +99,9 @@ public class HomeBoard implements IParseBoardHandler {
 
     @Override
     public boolean onCommand(String command, Player player) {
-        // Old custom conditions check move to here.
-        if (CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED && COMBAT_CHECK.test(command, player)) {
-            player.sendMessage("You can't use the Community Board right now.");
-            return false;
-        }
-
-        if (KARMA_CHECK.test(player)) {
-            player.sendMessage("Players with Karma cannot use the Community Board.");
-            return false;
-        }
-
-        if (CommunityBoardConfig.COMMUNITYBOARD_PEACE_ONLY && !player.isInsideZone(ZoneId.PEACE)) {
-            player.sendMessage("Community Board cannot be used out of peace zone.");
+        final String refusal = BoardAccess.refusal(player, isService(command));
+        if (refusal != null) {
+            player.sendMessage(refusal);
             return false;
         }
 
@@ -397,6 +359,10 @@ public class HomeBoard implements IParseBoardHandler {
         }
 
         return false;
+    }
+
+    private static boolean isService(String command) {
+        return Arrays.stream(CUSTOM_COMMANDS).filter(Objects::nonNull).anyMatch(command::startsWith);
     }
 
     /**
