@@ -39,7 +39,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.instance.BabyPet;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
@@ -53,6 +52,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.PrivateStoreWindows;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChairSit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskCoupleAction;
@@ -62,6 +62,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.Arrays;
 
@@ -164,7 +165,7 @@ public class RequestActionUse extends ClientPacket {
             }
             case 10: // Private Store - Sell
             {
-                player.tryOpenPrivateSellStore(false);
+                PrivateStoreWindows.openSellList(player, false);
                 break;
             }
             case 15: // Change Movement Mode (Pets)
@@ -250,7 +251,7 @@ public class RequestActionUse extends ClientPacket {
             }
             case 28: // Private Store - Buy
             {
-                player.tryOpenPrivateBuyStore();
+                PrivateStoreWindows.openBuyList(player);
                 break;
             }
             case 32: // Wild Hog Cannon - Wild Cannon
@@ -275,8 +276,8 @@ public class RequestActionUse extends ClientPacket {
                     return;
                 }
 
-                if (player.isInStoreMode()) {
-                    player.setPrivateStoreType(PrivateStoreType.NONE);
+                if (PrivateStores.isOpen(player)) {
+                    PrivateStores.close(player);
                     player.broadcastUserInfo();
                 }
 
@@ -351,8 +352,8 @@ public class RequestActionUse extends ClientPacket {
                     return;
                 }
 
-                if (player.getPrivateStoreType() != PrivateStoreType.NONE) {
-                    player.setPrivateStoreType(PrivateStoreType.NONE);
+                if (PrivateStores.isOpen(player)) {
+                    PrivateStores.close(player);
                     player.broadcastUserInfo();
                 }
 
@@ -404,7 +405,7 @@ public class RequestActionUse extends ClientPacket {
             }
             case 61: // Private Store Package Sell
             {
-                player.tryOpenPrivateSellStore(true);
+                PrivateStoreWindows.openSellList(player, true);
                 break;
             }
             case 65: // Bot Report Button
@@ -1249,7 +1250,7 @@ public class RequestActionUse extends ClientPacket {
         }
 
         SystemMessage sm;
-        if (player.isInStoreMode() || player.isCrafting()) {
+        if (PrivateStores.isOpen(player) || player.isCrafting()) {
             sm = new SystemMessage(
                     SystemMessageId
                             .C1_IS_IN_PRIVATE_SHOP_MODE_OR_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
@@ -1327,7 +1328,7 @@ public class RequestActionUse extends ClientPacket {
 
         // Checks for partner.
         final Player partner = target.controller();
-        if (partner.isInStoreMode() || partner.isCrafting()) {
+        if (PrivateStores.isOpen(partner) || partner.isCrafting()) {
             sm = new SystemMessage(
                     SystemMessageId
                             .C1_IS_IN_PRIVATE_SHOP_MODE_OR_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);

@@ -46,6 +46,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 
@@ -109,7 +110,7 @@ public class Fishing extends AbstractEffect {
             return;
         }
 
-        if (player.isCrafting() || player.isInStoreMode()) {
+        if (player.isCrafting() || PrivateStores.isOpen(player)) {
             player.sendPacket(
                     SystemMessageId.YOU_CANNOT_FISH_WHILE_USING_A_RECIPE_BOOK_PRIVATE_MANUFACTURE_OR_PRIVATE_STORE);
             return;

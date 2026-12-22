@@ -44,6 +44,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.LocationUtil;
 
 @SingleWriter
@@ -84,11 +85,11 @@ public class PlayerStatus extends PlayableStatus {
                 && (player.getClient() != null)
                 && player.getClient().isDetached()
                 && ((OfflineTradeConfig.OFFLINE_TRADE_ENABLE
-                                && ((player.getPrivateStoreType() == PrivateStoreType.SELL)
-                                        || (player.getPrivateStoreType() == PrivateStoreType.BUY)))
+                                && ((PrivateStores.kindOf(player) == PrivateStoreType.SELL)
+                                        || (PrivateStores.kindOf(player) == PrivateStoreType.BUY)))
                         || (OfflineTradeConfig.OFFLINE_CRAFT_ENABLE
                                 && (player.isCrafting()
-                                        || (player.getPrivateStoreType() == PrivateStoreType.MANUFACTURE))))) {
+                                        || (PrivateStores.kindOf(player) == PrivateStoreType.MANUFACTURE))))) {
             return;
         }
 
@@ -99,8 +100,8 @@ public class PlayerStatus extends PlayableStatus {
         if (!isHPConsumption) {
             player.stopEffectsOnDamage(awake);
 
-            if (player.isCrafting() || player.isInStoreMode()) {
-                player.setPrivateStoreType(PrivateStoreType.NONE);
+            if (player.isCrafting() || PrivateStores.isOpen(player)) {
+                PrivateStores.close(player);
                 player.standUp();
                 player.broadcastUserInfo();
             } else if (player.isSitting()) {

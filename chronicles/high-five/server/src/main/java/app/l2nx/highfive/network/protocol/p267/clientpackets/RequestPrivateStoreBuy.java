@@ -36,6 +36,7 @@ import app.l2nx.highfive.network.holders.RequestTrade;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -101,8 +102,8 @@ public class RequestPrivateStoreBuy extends ClientPacket {
             return;
         }
 
-        if (!((storePlayer.getPrivateStoreType() == PrivateStoreType.SELL)
-                || (storePlayer.getPrivateStoreType() == PrivateStoreType.PACKAGE_SELL))) {
+        if (!((PrivateStores.kindOf(storePlayer) == PrivateStoreType.SELL)
+                || (PrivateStores.kindOf(storePlayer) == PrivateStoreType.PACKAGE_SELL))) {
             return;
         }
 
@@ -135,7 +136,7 @@ public class RequestPrivateStoreBuy extends ClientPacket {
         }
 
         if (storeList.getItemCount() == 0) {
-            storePlayer.setPrivateStoreType(PrivateStoreType.NONE);
+            PrivateStores.close(storePlayer);
             storePlayer.broadcastUserInfo();
         }
     }

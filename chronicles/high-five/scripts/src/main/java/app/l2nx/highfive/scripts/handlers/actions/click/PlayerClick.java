@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.world.combat.Hostility;
 
 public class PlayerClick implements IActionClickHandler {
@@ -70,7 +71,7 @@ public class PlayerClick implements IActionClickHandler {
         } else if (interact) {
             // Check if this Player has a Private Store.
             final Player targetPlayer = target.asPlayer();
-            if (targetPlayer.isInStoreMode()) {
+            if (PrivateStores.isOpen(targetPlayer)) {
                 player.getAI().setIntentionInteract(target);
             } else {
                 // Check if this Player is autoAttackable.

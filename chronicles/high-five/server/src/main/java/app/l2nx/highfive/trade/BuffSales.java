@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Buffs that a player sells to others at a price. The sale takes the place of a private store, so every change of the
- * store ends it, see {@link Player#setPrivateStoreType}.
+ * Buffs that a player sells to others at a price. The seller sits in a {@code PACKAGE_SELL} store, which is opened before
+ * the sale: {@link PrivateStores} ends the sale with every change of the store.
  */
 public final class BuffSales {
     private static final ComponentKey<OpenSale> OPEN_SALE = ComponentKey.of(OpenSale.class);

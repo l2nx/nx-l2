@@ -50,6 +50,7 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.PrivateStores;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -83,7 +84,7 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
             return;
         }
 
-        if (player.isInStoreMode()) {
+        if (PrivateStores.isOpen(player)) {
             player.sendMessage("Cannot restart while trading.");
             player.getPort().emit(RestartAnswered.REFUSED);
             return;

@@ -50,6 +50,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.trade.PrivateStores;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.Collection;
@@ -892,7 +893,7 @@ public abstract class Inventory extends ItemContainer {
         }
 
         if (getOwner() instanceof Player player) {
-            if (player.isInStoreMode()) {
+            if (PrivateStores.isOpen(player)) {
                 return;
             }
             if (!player.isGM() && !player.isHero() && item.isHeroItem()) {

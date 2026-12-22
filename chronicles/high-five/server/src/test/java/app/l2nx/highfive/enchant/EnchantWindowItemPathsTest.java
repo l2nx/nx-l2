@@ -166,7 +166,6 @@ class EnchantWindowItemPathsTest {
             final AccessLevel access = mock(AccessLevel.class);
             when(access.allowTransaction()).thenReturn(true);
             when(player.getAccessLevel()).thenReturn(access);
-            when(player.canOpenPrivateStore()).thenReturn(true);
             when(player.getPrivateSellStoreLimit()).thenReturn(5);
             when(player.getSellList()).thenReturn(listed);
             PlayerConfig.MAX_ITEM_IN_PACKET = 10;

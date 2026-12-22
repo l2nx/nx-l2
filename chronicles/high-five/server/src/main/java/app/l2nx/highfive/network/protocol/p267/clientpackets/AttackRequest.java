@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.protocol.game.p267.clientpackets.CAttackRequest;
 
 public class AttackRequest extends ClientPacket {
@@ -109,7 +110,7 @@ public class AttackRequest extends ClientPacket {
             target.onAction(player);
         } else {
             if ((target.getObjectId() != player.getObjectId())
-                    && !player.isInStoreMode()
+                    && !PrivateStores.isOpen(player)
                     && (player.getActiveRequester() == null)) {
                 target.onForcedAttack(player);
             } else {
