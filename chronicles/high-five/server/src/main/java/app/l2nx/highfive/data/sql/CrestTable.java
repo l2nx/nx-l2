@@ -26,6 +26,7 @@ package app.l2nx.highfive.data.sql;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clan.CrestPicture;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
@@ -80,8 +81,9 @@ public class CrestTable {
         }
 
         for (Crest crest : crestRepository.findAll()) {
-            if (crestsInUse.contains(crest.getId())) {
-                crests.put(crest.getId(), crest);
+            final byte[] picture = CrestPicture.of(crest.getType(), crest.getData());
+            if (crestsInUse.contains(crest.getId()) && (picture != null)) {
+                crests.put(crest.getId(), new Crest(crest.getId(), picture, crest.getType()));
             } else {
                 removeCrest(crest.getId());
             }
@@ -136,10 +138,15 @@ public class CrestTable {
      * logged and hands nothing over; a crest whose clan was dissolved meanwhile is deleted again.
      *
      * @param created on the world loop, with the clan still in the world
+     * @return {@code false} when the data is no picture of a crest, and nothing is stored
      */
-    public void createCrest(Clan owner, byte[] data, CrestType crestType, Consumer<Crest> created) {
+    public boolean createCrest(Clan owner, byte[] data, CrestType crestType, Consumer<Crest> created) {
         WorldPartition.assertOwner();
-        queries.run(() -> crestRepository.create(data, crestType), WorldPartition::offer, crest -> {
+        final byte[] picture = CrestPicture.of(crestType, data);
+        if (picture == null) {
+            return false;
+        }
+        queries.run(() -> crestRepository.create(picture, crestType), WorldPartition::offer, crest -> {
             if (ClanTable.getInstance().getClan(owner.getId()) != owner) {
                 deleteRow(crest.getId());
                 return;
@@ -147,6 +154,7 @@ public class CrestTable {
             crests.put(crest.getId(), crest);
             created.accept(crest);
         });
+        return true;
     }
 
     public void removeCrest(int crestId) {

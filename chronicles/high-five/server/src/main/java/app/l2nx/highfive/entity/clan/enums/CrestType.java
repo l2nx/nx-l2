@@ -25,15 +25,24 @@ package app.l2nx.highfive.entity.clan.enums;
 import lombok.Getter;
 
 public enum CrestType {
-    PLEDGE(1),
-    PLEDGE_LARGE(2),
-    ALLY(3);
+    PLEDGE(1, 16, 16),
+    PLEDGE_LARGE(2, 64, 64),
+    ALLY(3, 8, 16);
 
     @Getter
     private final int id;
 
-    CrestType(int id) {
+    /** In pixels. */
+    @Getter
+    private final int width;
+
+    @Getter
+    private final int height;
+
+    CrestType(int id, int width, int height) {
         this.id = id;
+        this.width = width;
+        this.height = height;
     }
 
     public static CrestType getById(int id) {
