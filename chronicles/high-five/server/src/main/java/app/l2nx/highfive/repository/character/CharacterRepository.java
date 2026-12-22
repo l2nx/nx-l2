@@ -18,6 +18,7 @@ import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
+import app.l2nx.highfive.repository.character.model.ClanPlace;
 import app.l2nx.highfive.repository.character.model.Faction;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -112,7 +113,8 @@ public class CharacterRepository {
         FROM characters
         WHERE clan_id = ?\
         """;
-    private static final String UPDATE_PLEDGE_TYPE = "UPDATE characters SET pledge_type = ? WHERE id = ?";
+    private static final String UPDATE_CLAN_PLACE =
+            "UPDATE characters SET pledge_type = ?, apprentice_id = ?, sponsor_id = ? WHERE id = ? AND clan_id = ?";
     private static final String UPDATE_POWER_GRADE = "UPDATE characters SET power_grade = ? WHERE id = ?";
     private static final String UPDATE_APPRENTICE_AND_SPONSOR =
             "UPDATE characters SET apprentice_id = ?, sponsor_id = ? WHERE id = ?";
@@ -403,13 +405,18 @@ public class CharacterRepository {
                 .orElse(List.of());
     }
 
-    public void updatePledgeType(int objectId, int pledgeType) {
-        registry.findId(objectId)
-                .ifPresent(id -> jdbcClient
-                        .sql(UPDATE_PLEDGE_TYPE)
-                        .param(pledgeType)
-                        .param(id)
-                        .update());
+    @Transactional
+    public void updateClanPlaces(List<ClanPlace> places) {
+        for (ClanPlace place : places) {
+            jdbcClient
+                    .sql(UPDATE_CLAN_PLACE)
+                    .param(place.pledgeType())
+                    .param(place.apprenticeId())
+                    .param(place.sponsorId())
+                    .param(place.characterId())
+                    .param(place.clanId())
+                    .update();
+        }
     }
 
     /**

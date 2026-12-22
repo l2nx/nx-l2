@@ -5,10 +5,6 @@
 package app.l2nx.highfive.clan;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.engine.core.persistence.ScheduledRetry;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
-import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
-import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clan.view.ClanMemberLeft;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -20,17 +16,16 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
+import app.l2nx.highfive.partition.HeldRows;
 import app.l2nx.highfive.partition.LoadedCharacters;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.util.backoff.BackOffExecution;
 
 /**
  * Members who leave their clan or are expelled from it, in the game or not. The rows of the clan and of the character
@@ -90,7 +85,6 @@ public class ClanDepartures {
                         .clanId(clan.getPersistentId())
                         .memberHandle(member.getObjectId())
                         .memberId(memberId)
-                        .pauses(ScheduledRetry.pauses())
                         .build()));
     }
 
@@ -106,7 +100,7 @@ public class ClanDepartures {
             loaded.whenSettled(expulsion.memberId(), () -> {
                 final Player member = World.getPlayer(expulsion.memberHandle());
                 if (member == null) {
-                    holdAndExpel(expulsion);
+                    expelAbsent(expulsion);
                 } else {
                     expelInTheWorld(expulsion, member);
                 }
@@ -141,67 +135,36 @@ public class ClanDepartures {
         }
     }
 
-    private void holdAndExpel(Expulsion expulsion) {
-        final Runnable again = () -> attempt(expulsion);
-        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-        for (UUID id : expulsion.held()) {
-            if (inFlight.isInFlight(id)) {
-                inFlight.whenIdle(id, again);
-                return;
-            }
-        }
-        WorldPartition.writeBehind()
-                .hold(
-                        expulsion.held(),
-                        () -> expelAbsent(expulsion),
-                        // The clan waits in a group of saves, or a save has failed.
-                        () -> WorldPartition.loop()
-                                .schedule(again, expulsion.pauses().nextBackOff(), TimeUnit.MILLISECONDS));
-    }
-
-    // Whoever enters as the member now has their rows read after the hold.
     private void expelAbsent(Expulsion expulsion) {
-        final Instant clanPenalty;
-        final Instant joinPenalty;
-        try {
-            final ClanMember member = recheck(expulsion);
-            if (member == null) {
-                WorldPartition.writeBehind().end(expulsion.held());
-                return;
-            }
-            final Clan clan = member.getClan();
-            final long penaltyEndsAt = ClanRules.penaltyFromNow();
-            clanPenalty = Instant.ofEpochMilli(penaltyEndsAt);
-            joinPenalty = member.getPledgeType() == Clan.SUBUNIT_ACADEMY ? null : clanPenalty;
-            // Memory first: nobody may make them the leader while the commit runs.
-            clan.forgetMember(member);
-            clan.setCharPenaltyExpiryTime(penaltyEndsAt);
-            tellExpelled(expulsion, clan, member.getName());
-        } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            WorldPartition.writeBehind().end(expulsion.held());
-            throw e;
-        }
-        queries.runUntilCommitted(
+        HeldRows.change(
+                queries,
                 "Expulsion of character " + expulsion.memberId(),
-                () -> {
-                    characterRepository.expelFromClan(
-                            expulsion.memberId(), expulsion.clanId(), joinPenalty, clanPenalty);
-                    return expulsion;
-                },
-                WorldPartition::offer,
-                ClanDepartures::committed,
-                // Only an error in the statements comes here. A member who enters then is in no clan all the same.
-                refusal -> WorldPartition.writeBehind().end(expulsion.held()));
+                Set.of(expulsion.clanId(), expulsion.memberId()),
+                () -> forgetAbsent(expulsion),
+                // Only an error in the statements refuses them. A member who enters then is in no clan all the same.
+                _ -> {});
     }
 
-    // The clan still takes its rows for those from before the commit. Saved at once, it learns of them before anybody
-    // can set one back to what it was, which would not be written: a leader of a subunit who has returned.
-    private static void committed(Expulsion expulsion) {
-        final WriteBehind writeBehind = WorldPartition.writeBehind();
-        writeBehind.end(expulsion.held());
-        if (writeBehind.find(expulsion.clanId()).isPresent()) {
-            writeBehind.save(expulsion.clanId(), CommitMode.PERIODIC, _ -> {});
+    private Runnable forgetAbsent(Expulsion expulsion) {
+        if (WorldPartition.loadedCharacters().find(expulsion.memberId()).isPresent()) {
+            // Has come meanwhile.
+            WorldPartition.loop().execute(() -> attempt(expulsion));
+            return null;
         }
+        final ClanMember member = recheck(expulsion);
+        if (member == null) {
+            return null;
+        }
+        final Clan clan = member.getClan();
+        final long penaltyEndsAt = ClanRules.penaltyFromNow();
+        final Instant clanPenalty = Instant.ofEpochMilli(penaltyEndsAt);
+        final Instant joinPenalty = member.getPledgeType() == Clan.SUBUNIT_ACADEMY ? null : clanPenalty;
+        // Memory first: nobody may make them the leader while the commit runs.
+        clan.forgetMember(member);
+        clan.setCharPenaltyExpiryTime(penaltyEndsAt);
+        tellExpelled(expulsion, clan, member.getName());
+        return () ->
+                characterRepository.expelFromClan(expulsion.memberId(), expulsion.clanId(), joinPenalty, clanPenalty);
     }
 
     /**
@@ -240,10 +203,5 @@ public class ClanDepartures {
     }
 
     @Builder(toBuilder = true)
-    private record Expulsion(
-            int expellerHandle, UUID clanId, int memberHandle, UUID memberId, BackOffExecution pauses) {
-        Set<UUID> held() {
-            return Set.of(clanId, memberId);
-        }
-    }
+    private record Expulsion(int expellerHandle, UUID clanId, int memberHandle, UUID memberId) {}
 }

@@ -171,20 +171,14 @@ class ClanMemberTest {
                 actual = WorldLoopExtension.callInPass(() -> {
                     member.setPlayer(player("Online", 40));
                     member.setPowerGrade(3);
-                    member.setPledgeType(100);
                     member.setApprenticeAndSponsor(APPRENTICE_ID, 0);
                     member.setPlayer(null);
-                    return List.of(
-                            member.getPowerGrade(),
-                            member.getPledgeType(),
-                            member.getApprentice(),
-                            member.getSponsor());
+                    return List.of(member.getPowerGrade(), member.getApprentice(), member.getSponsor());
                 });
             }
 
-            assertThat(actual).containsExactly(3, 100, APPRENTICE_ID, 0);
+            assertThat(actual).containsExactly(3, APPRENTICE_ID, 0);
             verify(table).changeMemberPowerGrade(OBJECT_ID, 3);
-            verify(table).changeMemberPledgeType(OBJECT_ID, 100);
             verify(table).changeMemberApprenticeAndSponsor(OBJECT_ID, APPRENTICE_ID, 0);
         }
 
