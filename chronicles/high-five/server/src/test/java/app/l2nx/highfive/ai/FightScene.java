@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.entity.Location;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.entity.actor.stat.NpcStat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -192,6 +194,15 @@ final class FightScene {
         return this;
     }
 
+    /** The leader runs. */
+    FightScene running() {
+        traits.add(m -> {
+            final Attackable leader = m.getLeader();
+            when(leader.isRunning()).thenReturn(true);
+        });
+        return this;
+    }
+
     FightScene ally(boolean dead, int percent) {
         ally = mock(Monster.class);
         body(ally, "ally", 100);
@@ -283,6 +294,20 @@ final class FightScene {
         return this;
     }
 
+    FightScene looksAtNobody() {
+        target = null;
+        return this;
+    }
+
+    /** It belongs to an area, from {@code from} to {@code to}, instead of a point. */
+    FightScene livesBetween(int from, int to) {
+        final NpcSpawnTerritory area = mock(NpcSpawnTerritory.class);
+        when(area.isInsideZone(anyInt(), anyInt()))
+                .thenAnswer(call -> (call.<Integer>getArgument(0) >= from) && (call.<Integer>getArgument(0) <= to));
+        when(spawn.getSpawnTerritory()).thenReturn(area);
+        return this;
+    }
+
     FightScene like(Consumer<Attackable> trait) {
         traits.add(trait);
         return this;
@@ -353,6 +378,8 @@ final class FightScene {
                 .thenAnswer(call -> skills.getOrDefault(call.<AISkillScope>getArgument(0), List.of()));
         when(geo.canSee(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> seen || (call.<Integer>getArgument(3) != enemy.getX()));
+        when(geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenAnswer(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), call.getArgument(5)));
         when(geo.canMove(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenReturn(true);
         when(spawn.getLocation()).thenReturn(new Location(home, 0, 0));
@@ -423,6 +450,9 @@ final class FightScene {
         doAnswer(call -> distance(npc, call.getArgument(0)) < call.<Integer>getArgument(1))
                 .when(npc)
                 .isInsideRadius2D(any(ILocational.class), anyInt());
+        doAnswer(call -> Math.abs(npc.getX() - call.<Integer>getArgument(0)) < call.<Integer>getArgument(3))
+                .when(npc)
+                .isInsideRadius2D(anyInt(), anyInt(), anyInt(), anyInt());
         when(npc.getRunSpeed()).thenReturn(120.0);
         when(npc.getWalkSpeed()).thenReturn(60.0);
         when(npc.getAllSkills()).thenReturn(own);
@@ -444,6 +474,8 @@ final class FightScene {
         doAnswer(_ -> record("forget everybody")).when(npc).clearAggroList();
         doAnswer(_ -> record("stop hitting")).when(npc).abortAttack();
         doAnswer(_ -> record("walk")).when(npc).setWalking();
+        doAnswer(_ -> record("run")).when(npc).setRunning();
+        doAnswer(_ -> record("return home")).when(npc).returnHome();
         doAnswer(_ -> record("back to the spawn by teleport"))
                 .when(npc)
                 .teleToLocation(any(ILocational.class), anyBoolean());
@@ -464,6 +496,11 @@ final class FightScene {
         public int nextInt(int bound) {
             final Integer next = draws.poll();
             return next == null ? bound - 1 : Math.min(next, bound - 1);
+        }
+
+        @Override
+        public int nextInt(int origin, int bound) {
+            return Math.max(origin, nextInt(bound));
         }
     }
 }
