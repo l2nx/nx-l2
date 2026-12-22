@@ -25,6 +25,9 @@ recorded in the spec with its reason, not a silent choice.
   thread is a second writer and a timer thread dies silently on the first exception. Nor does it block: no `sleep`,
   `wait`, `join`, `park`, latch or future wait, since a blocked task freezes the whole world; a pause is a loop timer. The only exceptions are the
   static data parse pool (`IXmlReader`) and the `partition` bridges (ArchUnit `ScheduledWorkRules`, same module).
+- **Game code reads no file while the world runs:** everybody would wait for the disk. Data is read by the load, before the
+  port opens, or by a `//reload` of a game master; an ArchUnit test in `chronicles/high-five/boot` (`FileReadRules`) enforces
+  it, and a singleton that reads a file is made at the start.
 - **Game code holds no concurrency primitive** (concurrent collection, lock, atomic, `volatile`, `synchronized`)
   outside a shrink-only allowlist of types that run off the loop by design; a package-wide frozen ArchUnit gate in
   `chronicles/high-five/boot` (`SingleWriterRules`) enforces it. Holders keep a zone id
