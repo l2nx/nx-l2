@@ -1485,18 +1485,16 @@ public class CrystalCaverns extends InstanceScript {
                 startQuestTimer("baylorCamera0", 11000, npc, null);
                 startQuestTimer("baylorEffect1", 19000, npc, null);
             } else if (event.equalsIgnoreCase("baylorCamera0")) {
-                // TODO: the 1 of turning(n, 1) stands for the wide picture, one place aside; branch l2_3/camera-wide
-                // waits for a look at a client (#384).
                 Replication.emit(
-                        npc, CameraMoved.of(npc, 500, -45, 170, 5000, 9000).turning(0, 1));
+                        npc, CameraMoved.of(npc, 500, -45, 170, 5000, 9000).inWidescreen());
             } else if (event.equalsIgnoreCase("baylorEffect1")) {
                 Replication.emit(
-                        npc, CameraMoved.of(npc, 300, 0, 120, 2000, 5000).turning(0, 1));
+                        npc, CameraMoved.of(npc, 300, 0, 120, 2000, 5000).inWidescreen());
                 npc.broadcastSocialAction(3);
                 startQuestTimer("baylorEffect2", 4000, npc, null);
             } else if (event.equalsIgnoreCase("baylorEffect2")) {
                 Replication.emit(
-                        npc, CameraMoved.of(npc, 747, 0, 160, 2000, 3000).turning(0, 1));
+                        npc, CameraMoved.of(npc, 747, 0, 160, 2000, 3000).inWidescreen());
                 npc.broadcastPacket(new MagicSkillUse(npc, npc, 5402, 1, 2000, 0));
                 startQuestTimer("RaidStart", 2000, npc, null);
             } else if (event.equalsIgnoreCase("BaylorMinions")) {
@@ -1601,7 +1599,7 @@ public class CrystalCaverns extends InstanceScript {
                 Replication.emit(
                         world.getCamera(),
                         CameraMoved.of(world.getCamera(), 700, -45, 160, 500, 15200)
-                                .turning(0, 1));
+                                .inWidescreen());
                 startQuestTimer("baylorMinions", 2000, world.getBaylor(), null);
             } else if (!event.endsWith("Food")) {
                 return null;
