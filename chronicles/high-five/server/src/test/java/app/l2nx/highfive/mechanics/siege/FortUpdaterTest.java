@@ -25,6 +25,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -76,14 +77,24 @@ class FortUpdaterTest {
                     })
                     .when(warehouse)
                     .destroyItemByItemId(eq(ItemProcessType.FEE), eq(Inventory.ADENA_ID), eq(FEE), any(), any());
-            doAnswer(_ -> actual.add(
-                            "fee paid, moving " + WorldPartition.writeBehind().isMoving()))
+            doAnswer(_ -> {
+                        WorldPartition.writeBehind().join(new UUID(0, 2));
+                        return actual.add("fee paid, moving "
+                                + WorldPartition.writeBehind().isMoving());
+                    })
                     .when(castle)
                     .deposit(anyLong());
 
-            WorldLoopExtension.runInPass(() -> new FortUpdater(fort, clan, FortUpdaterType.PERIODIC_UPDATE).run());
+            final UUID fortId = new UUID(0, 1);
+            when(fort.getPersistentId()).thenReturn(fortId);
+
+            final boolean suppliesSavedWithTheFee = WorldLoopExtension.callInPass(() -> {
+                new FortUpdater(fort, clan, FortUpdaterType.PERIODIC_UPDATE).run();
+                return WorldPartition.writeBehind().isLinked(fortId);
+            });
 
             assertThat(actual).containsExactly("fee taken, moving true", "fee paid, moving true");
+            assertThat(suppliesSavedWithTheFee).isTrue();
         }
 
         @Test
