@@ -22,37 +22,20 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.view.GroundItemFell;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class DropItem extends ServerPacket {
-    private final Item item;
-    private final int objectId;
-
-    /**
-     * Constructor of the DropItem server packet
-     * @param item : Item designating the item
-     * @param playerObjId : int designating the player ID who dropped the item
-     */
-    public DropItem(Item item, int playerObjId) {
-        this.item = item;
-        objectId = playerObjId;
-    }
+    private final GroundItemFell fallen;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.DROP_ITEM.writeId(this, buffer);
-        buffer.writeInt(objectId);
-        buffer.writeInt(item.getObjectId());
-        buffer.writeInt(item.getDisplayId());
-        buffer.writeInt(item.getX());
-        buffer.writeInt(item.getY());
-        buffer.writeInt(item.getZ());
-
-        // Only show item count if it is a stackable item.
-        buffer.writeInt(item.isStackable());
-        buffer.writeLong(item.getCount());
+        buffer.writeInt(fallen.fromHandle());
+        SpawnItem.writeItem(fallen.item(), buffer);
         buffer.writeInt(1); // unknown
     }
 }

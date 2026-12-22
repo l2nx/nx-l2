@@ -32,6 +32,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.value.PendingItems;
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.OlympiadConfig;
@@ -42,6 +43,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -84,11 +86,12 @@ import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DropItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.GetItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SpawnItem;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.view.GroundItemFell;
+import app.l2nx.highfive.replication.view.GroundItemShown;
+import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.repository.item.model.GroundItem;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
@@ -126,7 +129,7 @@ public class Item extends WorldObject {
 
     private Player owner;
 
-    private int dropperObjectId = 0;
+    private boolean falling;
 
     private long initCount;
 
@@ -222,11 +225,6 @@ public class Item extends WorldObject {
     public int getOwnerId() {
         WorldPartition.assertOwner();
         return row.ownerId();
-    }
-
-    public void setDropperObjectId(int dropperObjectId) {
-        WorldPartition.assertOwner();
-        this.dropperObjectId = dropperObjectId;
     }
 
     public long getCount() {
@@ -360,7 +358,7 @@ public class Item extends WorldObject {
         WorldPartition.assertOwner();
         final WorldRegion oldregion = getWorldRegion();
 
-        creature.broadcastPacket(new GetItem(this, creature.getObjectId()));
+        Replication.emit(creature, new GroundItemTaken(getObjectId(), creature.getObjectId(), new ObjectPlace(this)));
 
         setSpawned(false);
 
@@ -1212,13 +1210,10 @@ public class Item extends WorldObject {
         setXYZ(x, y, z);
 
         setDropTime(ClockBridge.wallMillis());
-        setDropperObjectId(dropper != null ? dropper.getObjectId() : 0);
 
         final WorldRegion region = getWorldRegion();
         region.addVisibleObject(this);
-        World.addVisibleObject(this, region);
-
-        setDropperObjectId(0); // Set the dropper Id back to 0 so it no longer shows the drop packet.
+        showFalling(dropper, region);
 
         // A character's drop, or its pet's, stays the character's row while it lies here and the character is loaded;
         // any other has none.
@@ -1443,13 +1438,24 @@ public class Item extends WorldObject {
         }
     }
 
+    /** An epic boss leaves dozens of items before thousands of viewers: each item is one frame for all of them. */
+    private void showFalling(Creature dropper, WorldRegion region) {
+        falling = true;
+        try {
+            World.addVisibleObject(this, region);
+        } finally {
+            falling = false;
+        }
+        final GroundItemShown shown = GroundItemShown.of(this);
+        Audience.emit(
+                dropper == null ? shown : new GroundItemFell(dropper.getObjectId(), shown), this::forEachViewerPort);
+    }
+
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        if (dropperObjectId != 0) {
-            player.sendPacket(new DropItem(this, dropperObjectId));
-        } else {
-            player.sendPacket(new SpawnItem(this));
+        if (!falling) {
+            player.tell(GroundItemShown.of(this));
         }
     }
 

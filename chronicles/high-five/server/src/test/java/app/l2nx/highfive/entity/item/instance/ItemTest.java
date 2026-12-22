@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -23,12 +24,17 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldRegion;
+import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -44,6 +50,8 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.view.GroundItemFell;
+import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.GroundItem;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -750,6 +758,52 @@ class ItemTest {
             });
 
             assertThat(actual).containsExactly(true, true);
+        }
+
+        @Test
+        void dropMe_shouldBeOneFallForAllWhoAreThere_andWhoComesLaterSeesItLying() {
+            new IdManager(registry);
+            final RecordingPort one = new RecordingPort();
+            final RecordingPort other = new RecordingPort();
+            final RecordingPort late = new RecordingPort();
+            final Creature monster = mock(Creature.class);
+            when(monster.getObjectId()).thenReturn(7);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Item item = new Item(registry.handleOf(EntityIds.next()), template);
+                item.setItemLocation(ItemLocation.VOID);
+                try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+                    geo.when(() -> Geo.reachable(any(), anyInt(), anyInt(), anyInt()))
+                            .thenReturn(new Location(0, 0, 0));
+                    World.init();
+                    stands(8, one);
+                    stands(9, other);
+                    item.dropMe(monster, 0, 0, 0);
+                }
+                WorldTestObjects.show(stands(10, late), item);
+                item.decayMe();
+            });
+
+            assertThat(one.events().getFirst())
+                    .isInstanceOfSatisfying(
+                            GroundItemFell.class,
+                            fell -> assertThat(fell.fromHandle()).isEqualTo(7))
+                    .isSameAs(other.events().getFirst());
+            assertThat(one.events())
+                    .filteredOn(GroundItemShown.class::isInstance)
+                    .isEmpty();
+            assertThat(late.events().getFirst()).isInstanceOf(GroundItemShown.class);
+        }
+
+        private Player stands(int handle, RecordingPort port) {
+            final Player viewer = WorldTestObjects.player(handle);
+            final WorldRegion region = World.regionAt(viewer);
+            when(viewer.isSpawned()).thenReturn(true);
+            when(viewer.getPort()).thenReturn(port);
+            doCallRealMethod().when(viewer).tell(any(ViewEvent.class));
+            when(viewer.getWorldRegion()).thenReturn(region);
+            region.addVisibleObject(viewer);
+            return viewer;
         }
     }
 

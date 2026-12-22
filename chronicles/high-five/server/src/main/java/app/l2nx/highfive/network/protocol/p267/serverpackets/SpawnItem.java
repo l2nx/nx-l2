@@ -22,30 +22,30 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class SpawnItem extends ServerPacket {
-    private final Item item;
-
-    public SpawnItem(Item item) {
-        this.item = item;
-    }
+    private final GroundItemShown item;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SPAWN_ITEM.writeId(this, buffer);
-        buffer.writeInt(item.getObjectId());
-        buffer.writeInt(item.getDisplayId());
-        buffer.writeInt(item.getX());
-        buffer.writeInt(item.getY());
-        buffer.writeInt(item.getZ());
-
-        // Only show item count if it is a stackable item.
-        buffer.writeInt(item.isStackable());
-        buffer.writeLong(item.getCount());
+        writeItem(item, buffer);
         buffer.writeInt(0); // c2
         buffer.writeInt(0); // freya unk
+    }
+
+    static void writeItem(GroundItemShown item, PacketWriter buffer) {
+        buffer.writeInt(item.handle());
+        buffer.writeInt(item.displayId());
+        buffer.writeInt(item.place().x());
+        buffer.writeInt(item.place().y());
+        buffer.writeInt(item.place().z());
+        buffer.writeInt(item.count() != null);
+        buffer.writeLong(item.count() == null ? 1 : item.count());
     }
 }
