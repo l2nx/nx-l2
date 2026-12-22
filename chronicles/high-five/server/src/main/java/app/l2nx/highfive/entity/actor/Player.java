@@ -5242,7 +5242,8 @@ public class Player extends Playable {
 
     public Map<Integer, Cubic> getCubics() {
         WorldPartition.assertOwner();
-        return Int2ObjectSortedMaps.unmodifiable(new Int2ObjectRBTreeMap<>(cubics));
+        // Asked at every blow, and most players have none.
+        return cubics.isEmpty() ? Map.of() : Int2ObjectSortedMaps.unmodifiable(new Int2ObjectRBTreeMap<>(cubics));
     }
 
     public int getCubicCount() {

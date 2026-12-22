@@ -78,6 +78,9 @@ import java.util.List;
  * Global calculations.
  */
 public class Formulas {
+    /** Without the copy that {@link TraitType#values} makes for every blow. */
+    private static final TraitType[] TRAITS = TraitType.values();
+
     private static final int HP_REGENERATE_PERIOD = 3000; // 3 secs
 
     public static final byte SHIELD_DEFENSE_FAILED = 0;
@@ -1582,7 +1585,7 @@ public class Formulas {
         }
 
         double weaknessBonus = 1.0;
-        for (TraitType traitType : TraitType.values()) {
+        for (TraitType traitType : TRAITS) {
             if (traitType.getType() == 2) {
                 weaknessBonus *= calcGeneralTraitBonus(attacker, target, traitType, true);
                 if (weaknessBonus == 0) {
