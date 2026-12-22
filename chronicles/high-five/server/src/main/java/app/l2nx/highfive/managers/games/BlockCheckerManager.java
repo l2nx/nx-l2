@@ -27,12 +27,13 @@ import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.actor.instance.Block;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -93,7 +94,7 @@ public class BlockCheckerManager {
 
     private static final int Z_COORD = -2405;
 
-    protected Set<Item> drops = new ObjectLinkedOpenHashSet<>();
+    protected Set<GroundItem> drops = new ObjectLinkedOpenHashSet<>();
 
     protected boolean started = false;
 
@@ -179,11 +180,9 @@ public class BlockCheckerManager {
         }
     }
 
-    public void addNewDrop(Item item) {
+    public void addNewDrop(GroundItem drop) {
         WorldPartition.assertOwner();
-        if (item != null) {
-            drops.add(item);
-        }
+        drops.add(drop);
     }
 
     protected void broadcastRelationChanged(Player plr) {
@@ -414,17 +413,12 @@ public class BlockCheckerManager {
 
             spawns.clear();
 
-            for (Item item : drops) {
-                if (item == null) {
-                    continue;
+            for (GroundItem drop : drops) {
+                // The same item may have been taken and laid down again since.
+                if ((World.findObject(drop.getObjectId()) instanceof GroundItem lying)
+                        && (lying.item() == drop.item())) {
+                    lying.decayMe();
                 }
-
-                // a player has it, it will be deleted later
-                if (!item.isSpawned() || (item.getOwnerId() != 0)) {
-                    continue;
-                }
-
-                item.decayMe();
             }
 
             drops.clear();

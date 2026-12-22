@@ -34,7 +34,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature.MoveData;
 import app.l2nx.highfive.entity.actor.stat.CreatureStat;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.geo.Geo;
@@ -236,9 +236,9 @@ class CreatureTest {
     class FakePlayerDrops {
         @Test
         void getLastFakePlayerDrop_shouldAnswerTheLatestDrop() {
-            final Item first = mock(Item.class);
-            final Item expected = mock(Item.class);
-            final AtomicReference<Item> actual = new AtomicReference<>();
+            final GroundItem first = mock(GroundItem.class);
+            final GroundItem expected = mock(GroundItem.class);
+            final AtomicReference<GroundItem> actual = new AtomicReference<>();
 
             WorldLoopExtension.runInPass(() -> {
                 final TestAttackable attackable = new TestAttackable();
@@ -252,7 +252,7 @@ class CreatureTest {
 
         @Test
         void getLastFakePlayerDrop_shouldAnswerNull_whenThereAreNoDrops() {
-            final AtomicReference<Item> actual = new AtomicReference<>(mock(Item.class));
+            final AtomicReference<GroundItem> actual = new AtomicReference<>(mock(GroundItem.class));
 
             WorldLoopExtension.runInPass(() -> actual.set(new TestAttackable().getLastFakePlayerDrop()));
 
@@ -261,9 +261,9 @@ class CreatureTest {
 
         @Test
         void removeLastFakePlayerDrop_shouldRemoveTheLatestDrop() {
-            final Item expected = mock(Item.class);
-            final Item second = mock(Item.class);
-            final AtomicReference<Item> actual = new AtomicReference<>();
+            final GroundItem expected = mock(GroundItem.class);
+            final GroundItem second = mock(GroundItem.class);
+            final AtomicReference<GroundItem> actual = new AtomicReference<>();
 
             WorldLoopExtension.runInPass(() -> {
                 final TestAttackable attackable = new TestAttackable();
@@ -278,11 +278,11 @@ class CreatureTest {
 
         @Test
         void clearFakePlayerDrops_shouldEmptyTheDrops() {
-            final AtomicReference<Item> actual = new AtomicReference<>(mock(Item.class));
+            final AtomicReference<GroundItem> actual = new AtomicReference<>(mock(GroundItem.class));
 
             WorldLoopExtension.runInPass(() -> {
                 final TestAttackable attackable = new TestAttackable();
-                attackable.addFakePlayerDrop(mock(Item.class));
+                attackable.addFakePlayerDrop(mock(GroundItem.class));
                 attackable.clearFakePlayerDrops();
                 actual.set(attackable.getLastFakePlayerDrop());
             });

@@ -26,10 +26,8 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.Talks;
-import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.games.BlockCheckerManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoints;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameExtendedChangePoints;
@@ -118,11 +116,9 @@ public class Block extends Monster {
     }
 
     private void dropItem(int id, BlockCheckerManager eng, Player player) {
-        final Item drop = ItemManager.createItem(ItemProcessType.LOOT, id, 1, player, this);
         final int x = getX() + ClockBridge.random().nextInt(50);
         final int y = getY() + ClockBridge.random().nextInt(50);
         final int z = getZ();
-        drop.dropMe(this, x, y, z);
-        eng.addNewDrop(drop);
+        eng.addNewDrop(GroundItems.dropAt(this, player, id, 1, x, y, z));
     }
 }

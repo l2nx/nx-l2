@@ -479,11 +479,6 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         return false;
     }
 
-    public boolean isItem() {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
     public boolean isMonster() {
         WorldPartition.assertOwner();
         return false;

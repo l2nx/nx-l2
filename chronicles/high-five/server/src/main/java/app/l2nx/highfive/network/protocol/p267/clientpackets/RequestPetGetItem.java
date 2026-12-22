@@ -26,7 +26,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -51,7 +51,7 @@ public class RequestPetGetItem extends ClientPacket {
             return;
         }
 
-        if (!(World.findObject(objectId) instanceof Item item)) {
+        if (!(World.findObject(objectId) instanceof GroundItem item)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

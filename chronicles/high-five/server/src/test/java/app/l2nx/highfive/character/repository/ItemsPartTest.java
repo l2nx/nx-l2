@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.managers.IdManager;
@@ -330,11 +331,13 @@ class ItemsPartTest {
                 owned.remove(sword);
                 sword.setOwnerId(0);
                 sword.setItemLocation(ItemLocation.VOID);
-                sword.setSpawned(true);
-                holding.dropped(sword);
+                final GroundItem ground = mock(GroundItem.class);
+                when(ground.item()).thenReturn(sword);
+                when(ground.isSpawned()).thenReturn(true);
+                holding.dropped(ground);
                 final RowChanges<UUID, ItemEntity> onTheGround = part.changes();
 
-                sword.setSpawned(false);
+                when(ground.isSpawned()).thenReturn(false);
                 sword.setHolder(new ItemHolding(() -> null, _ -> {}));
 
                 return List.of(onTheGround, part.changes());
