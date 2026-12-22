@@ -100,7 +100,115 @@ class GoldenPacketsTest {
                 unconfirmed("CRestoreCharacter", new CRestoreCharacter(2), CRestoreCharacter::decode),
                 unconfirmed("CExCharacterBack", CExCharacterBack.INSTANCE, null),
                 unconfirmed("CRestart", CRestart.INSTANCE, null),
-                unconfirmed("CExCheckCharName", new CExCheckCharName("Alice"), CExCheckCharName::decode));
+                unconfirmed("CExCheckCharName", new CExCheckCharName("Alice"), CExCheckCharName::decode),
+                golden(
+                        "CMoveToLocation",
+                        CMoveToLocation.builder()
+                                .targetX(-71300)
+                                .targetY(258300)
+                                .targetZ(-3100)
+                                .originX(-71338)
+                                .originY(258271)
+                                .originZ(-3104)
+                                .mouse(true)
+                                .build(),
+                        CMoveToLocation::decode),
+                unconfirmed("CSay2", CSay2.builder().text("hi").build(), CSay2::decode),
+                unconfirmed(
+                        "CSay2Whisper",
+                        CSay2.builder()
+                                .text("hi")
+                                .channel(CSay2.WHISPER)
+                                .target("Bob")
+                                .build(),
+                        CSay2::decode),
+                unconfirmed("CSnoopQuit", new CSnoopQuit(0x10000001), CSnoopQuit::decode),
+                unconfirmed(
+                        "CCanNotMoveAnymore",
+                        CCanNotMoveAnymore.builder()
+                                .x(1)
+                                .y(2)
+                                .z(3)
+                                .heading(16384)
+                                .build(),
+                        CCanNotMoveAnymore::decode),
+                unconfirmed("CExSaveUiSetting", new CExSaveUiSetting(new byte[] {1, 2, 3}), CExSaveUiSetting::decode),
+                golden(
+                        "SExSendManorList",
+                        new SExSendManorList(IntStream.rangeClosed(1, 9).boxed().toList()),
+                        SExSendManorList::read),
+                golden("SExUiSetting", new SExUiSetting(new byte[0]), SExUiSetting::read),
+                golden(
+                        "SExEnterWorld",
+                        SExEnterWorld.builder()
+                                .unixTime(1_700_000_000)
+                                .zoneOffsetSeconds(3600)
+                                .build(),
+                        SExEnterWorld::read),
+                golden("SDeleteObject", new SDeleteObject(0x10000002), SDeleteObject::read),
+                golden(
+                        "SSay2",
+                        SSay2.builder()
+                                .channel(10)
+                                .speaker("Announcements")
+                                .text("Welcome")
+                                .build(),
+                        null),
+                unconfirmed(
+                        "SSay2Whisper",
+                        whisper(SSay2.Whisper.builder()
+                                .friend(true)
+                                .sameClan(true)
+                                .sameAlliance(true)
+                                .level(40)
+                                .build()),
+                        null),
+                unconfirmed(
+                        "SSay2WhisperOfAGameMaster",
+                        whisper(SSay2.Whisper.builder()
+                                .gameMaster(true)
+                                .level(80)
+                                .build()),
+                        null),
+                unconfirmed(
+                        "SNpcSay",
+                        SNpcSay.builder()
+                                .speakerId(5)
+                                .channel(22)
+                                .npcId(30001)
+                                .text("Hi")
+                                .build(),
+                        null),
+                unconfirmed(
+                        "SNpcSayString",
+                        SNpcSay.builder()
+                                .speakerId(5)
+                                .channel(22)
+                                .npcId(30001)
+                                .stringId(1300)
+                                .parameters(List.of("Alice"))
+                                .build(),
+                        null),
+                unconfirmed(
+                        "SSnoop",
+                        SSnoop.builder()
+                                .snoopedId(5)
+                                .snoopedName("Bob")
+                                .channel(1)
+                                .speaker("Alice")
+                                .text("hi")
+                                .build(),
+                        null));
+    }
+
+    private static SSay2 whisper(SSay2.Whisper whisper) {
+        return SSay2.builder()
+                .speakerId(0x10000001)
+                .channel(CSay2.WHISPER)
+                .speaker("Alice")
+                .text("hi")
+                .whisper(whisper)
+                .build();
     }
 
     private static Arguments golden(String name, WirePacket packet, Function<ByteBuf, ? extends WirePacket> reader) {
