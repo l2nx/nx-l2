@@ -4,9 +4,12 @@
  */
 package app.l2nx.highfive.enchant;
 
+import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -89,6 +92,13 @@ public final class EnchantWindows {
 
     public static void closeScroll(Player player) {
         SCROLL_WINDOW.detach(player);
+    }
+
+    /** Closes the window for the client too. */
+    public static void cancelScroll(Player player) {
+        closeScroll(player);
+        player.getPort().emit(MessageShown.of(MessageKey.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS));
+        player.getPort().emit(new ScrollEnchantCancelled());
     }
 
     public static void closeStone(Player player) {

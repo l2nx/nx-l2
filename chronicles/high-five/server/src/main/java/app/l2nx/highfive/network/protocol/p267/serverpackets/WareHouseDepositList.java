@@ -22,49 +22,30 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
 import java.util.List;
 
 public class WareHouseDepositList extends AbstractItemPacket {
-    public static final int PRIVATE = 1;
-    public static final int CLAN = 4;
-    public static final int CASTLE = 3; // not sure
-    public static final int FREIGHT = 1;
+    private final int type;
+    private final long adena;
+    private final List<ItemInfo> items;
 
-    private final long playerAdena;
-    private final List<Item> items = new ArrayList<>();
-    /**
-     * <ul>
-     * <li>0x01-Private Warehouse</li>
-     * <li>0x02-Clan Warehouse</li>
-     * <li>0x03-Castle Warehouse</li>
-     * <li>0x04-Warehouse</li>
-     * </ul>
-     */
-    private final int whType;
-
-    public WareHouseDepositList(Player player, int type) {
-        whType = type;
-        playerAdena = player.getAdena();
-        final boolean isPrivate = whType == PRIVATE;
-        for (Item temp : player.getInventory().getAvailableItems(true, isPrivate, false)) {
-            if ((temp != null) && temp.isDepositable(isPrivate)) {
-                items.add(temp);
-            }
-        }
+    /** @param adena what the player carries */
+    public WareHouseDepositList(int type, long adena, List<ItemInfo> items) {
+        this.type = type;
+        this.adena = adena;
+        this.items = items;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.WAREHOUSE_DEPOSIT_LIST.writeId(this, buffer);
-        buffer.writeShort(whType);
-        buffer.writeLong(playerAdena);
+        buffer.writeShort(type);
+        buffer.writeLong(adena);
         buffer.writeShort(items.size());
-        for (Item item : items) {
+        for (ItemInfo item : items) {
             writeItem(item, buffer);
             buffer.writeInt(item.getObjectId());
         }

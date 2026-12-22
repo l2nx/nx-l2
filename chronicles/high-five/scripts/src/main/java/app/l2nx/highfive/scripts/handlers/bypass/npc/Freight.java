@@ -22,15 +22,13 @@ package app.l2nx.highfive.scripts.handlers.bypass.npc;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PackageToList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.warehouse.WarehouseKind;
+import app.l2nx.highfive.warehouse.Warehouses;
 
 /**
  * @author UnAfraid
@@ -45,21 +43,7 @@ public class Freight implements IBypassHandler {
         }
 
         if (command.equalsIgnoreCase(COMMANDS[0])) {
-            final PlayerFreight freight = player.getFreight();
-            if (freight != null) {
-                if (freight.getSize() > 0) {
-                    player.setActiveWarehouse(freight);
-                    for (Item i : player.getActiveWarehouse().getItems()) {
-                        if (i.isTimeLimitedItem() && (i.getRemainingTime() <= 0)) {
-                            player.getActiveWarehouse().destroyItem(ItemProcessType.DESTROY, i, player, null);
-                        }
-                    }
-
-                    player.sendPacket(new WareHouseWithdrawalList(player, WareHouseWithdrawalList.FREIGHT));
-                } else {
-                    player.sendPacket(SystemMessageId.YOU_HAVE_NOT_DEPOSITED_ANY_ITEMS_IN_YOUR_WAREHOUSE);
-                }
-            }
+            Warehouses.showWithdrawal(player, WarehouseKind.FREIGHT);
         } else if (command.equalsIgnoreCase(COMMANDS[1])) {
             if (player.getAccountChars().isEmpty()) {
                 player.sendPacket(SystemMessageId.THAT_CHARACTER_DOES_NOT_EXIST);

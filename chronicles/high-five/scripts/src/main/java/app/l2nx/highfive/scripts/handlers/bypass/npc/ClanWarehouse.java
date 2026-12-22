@@ -23,23 +23,16 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
-import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
 import app.l2nx.highfive.entity.actor.instance.Warehouse;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.ClanAccess;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.WarehouseListType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList;
+import app.l2nx.highfive.warehouse.WarehouseKind;
+import app.l2nx.highfive.warehouse.Warehouses;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -49,21 +42,6 @@ public class ClanWarehouse implements IBypassHandler {
     @Override
     public boolean onCommand(String command, Player player, Creature target) {
         if (!(target instanceof Warehouse) && !(target instanceof ClanHallManager)) {
-            return false;
-        }
-
-        if (EnchantWindows.isEnchanting(player)) {
-            return false;
-        }
-
-        final Clan clan = player.getClan();
-        if (clan == null) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_THE_RIGHT_TO_USE_THE_CLAN_WAREHOUSE);
-            return false;
-        }
-
-        if (clan.getLevel() == 0) {
-            player.sendPacket(SystemMessageId.ONLY_CLANS_OF_CLAN_LEVEL_1_OR_HIGHER_CAN_USE_A_CLAN_WAREHOUSE);
             return false;
         }
 
@@ -97,10 +75,7 @@ public class ClanWarehouse implements IBypassHandler {
                 return true;
             } else if (command.toLowerCase().startsWith(COMMANDS[2])) // DepositC
             {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
-                player.setActiveWarehouse(clan.getWarehouse());
-                player.setInventoryBlockingStatus(true);
-                player.sendPacket(new WareHouseDepositList(player, WareHouseDepositList.CLAN));
+                Warehouses.showDeposit(player, WarehouseKind.CLAN);
                 return true;
             }
 
@@ -112,32 +87,11 @@ public class ClanWarehouse implements IBypassHandler {
         return false;
     }
 
-    private void showWithdrawWindow(Player player, WarehouseListType itemtype, byte sortorder) {
-        player.sendPacket(ActionFailed.STATIC_PACKET);
-
-        if (!player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
-            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_THE_RIGHT_TO_USE_THE_CLAN_WAREHOUSE);
-            return;
-        }
-
-        player.setActiveWarehouse(player.getClan().getWarehouse());
-
-        if (player.getActiveWarehouse().getSize() == 0) {
-            player.sendPacket(SystemMessageId.YOU_HAVE_NOT_DEPOSITED_ANY_ITEMS_IN_YOUR_WAREHOUSE);
-            return;
-        }
-
-        for (Item i : player.getActiveWarehouse().getItems()) {
-            if (i.isTimeLimitedItem() && (i.getRemainingTime() <= 0)) {
-                player.getActiveWarehouse().destroyItem(ItemProcessType.DESTROY, i, player, null);
-            }
-        }
-
-        if (itemtype != null) {
-            player.sendPacket(
-                    new SortedWareHouseWithdrawalList(player, WareHouseWithdrawalList.CLAN, itemtype, sortorder));
-        } else {
-            player.sendPacket(new WareHouseWithdrawalList(player, WareHouseWithdrawalList.CLAN));
+    private static void showWithdrawWindow(Player player, WarehouseListType itemtype, byte sortorder) {
+        if (itemtype == null) {
+            Warehouses.showWithdrawal(player, WarehouseKind.CLAN);
+        } else if (Warehouses.openForWithdrawal(player, WarehouseKind.CLAN)) {
+            player.sendPacket(new SortedWareHouseWithdrawalList(player, WarehouseKind.CLAN, itemtype, sortorder));
         }
     }
 

@@ -178,7 +178,6 @@ import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -545,8 +544,6 @@ public class Player extends Playable {
     private final List<Item> keptPetItems = new ArrayList<>();
 
     private PlayerRefund refund;
-
-    private ItemContainer activeWarehouse;
 
     private TradeList sellList;
     private TradeList buyList;
@@ -1155,16 +1152,6 @@ public class Player extends Playable {
     public PlayerWarehouse getWarehouse() {
         WorldPartition.assertOwner();
         return warehouse;
-    }
-
-    public ItemContainer getActiveWarehouse() {
-        WorldPartition.assertOwner();
-        return activeWarehouse;
-    }
-
-    public void setActiveWarehouse(ItemContainer activeWarehouse) {
-        WorldPartition.assertOwner();
-        this.activeWarehouse = activeWarehouse;
     }
 
     public void setNewbie(int newbie) {
@@ -4324,7 +4311,6 @@ public class Player extends Playable {
             setTitle(null);
             clanId = 0;
             lvlJoinedAcademy = 0;
-            activeWarehouse = null;
             return;
         }
 

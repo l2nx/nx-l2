@@ -24,7 +24,7 @@
 
 7. **The component keeps which warehouse is open, not the container.** The container is looked up when something is done, so a player without a clan has no clan warehouse, and `Player.setClan` need
    not know about it.
-8. **Rights are asked at every deposit and withdrawal,** by the same method that opens the window. The window stays open on the client for as long as it likes, and a member can be dismissed meanwhile.
+8. **Rights are asked at every deposit and withdrawal,** by the rules that open the window. Whoever may look may not always withdraw: by default only the leader does. The window stays open on the client for as long as it likes, and a member can be dismissed meanwhile.
 9. **An outdated window is no cheating.** The clan hall takes its fee and other members withdraw while the window is open. Nothing moves, and the player is told.
 10. **A slice of its own, not a part of `item`.** The window needs the rights of a clan and the freight, and `item` must not know a clan. The containers stay in `item`. This changes the module
    table of [spec 003](../../../docs/specs/003-engine-core/wiring-layout.md#4-layout).
@@ -33,7 +33,7 @@
 
 | Commands                                                                                 | View events                                                            |
 | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `DepositItems`, `WithdrawItems`; the window itself is opened by a dialog of the NPC | `WarehouseShown`: which one, in or out, the items, the adena beside it |
+| `DepositItems`, `WithdrawItems`; the window itself is opened by a dialog of the NPC | `DepositShown`, `WithdrawalShown`: which warehouse, the items, the adena the player carries |
 
 ## What is standard
 

@@ -22,50 +22,39 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
-import lombok.extern.slf4j.Slf4j;
+import java.util.List;
 
-@Slf4j
 public class WareHouseWithdrawalList extends AbstractItemPacket {
-    public static final int PRIVATE = 1;
-    public static final int CLAN = 4;
-    public static final int CASTLE = 3; // not sure
-    public static final int FREIGHT = 1;
+    private final int type;
+    private final long adena;
+    private final List<ItemInfo> items;
 
-    private long playerAdena;
-    private Collection<Item> items;
-    /**
-     * <ul>
-     * <li>0x01-Private Warehouse</li>
-     * <li>0x02-Clan Warehouse</li>
-     * <li>0x03-Castle Warehouse</li>
-     * <li>0x04-Warehouse</li>
-     * </ul>
-     */
-    private int whType;
+    /** @param adena what the player carries */
+    public WareHouseWithdrawalList(int type, long adena, List<ItemInfo> items) {
+        this.type = type;
+        this.adena = adena;
+        this.items = items;
+    }
 
-    public WareHouseWithdrawalList(Player player, int type) {
-        if (player.getActiveWarehouse() == null) {
-            log.warn("Error while sending withdraw request to: {}", player.getName());
-            return;
-        }
-
-        playerAdena = player.getAdena();
-        items = player.getActiveWarehouse().getItems();
-        whType = type;
+    /** Both windows and the sorted list name a warehouse by the same number. */
+    public static int typeOf(WarehouseKind kind) {
+        return switch (kind) {
+            case OWN, FREIGHT -> 1;
+            case CLAN -> 4;
+        };
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.WAREHOUSE_WITHDRAW_LIST.writeId(this, buffer);
-        buffer.writeShort(whType);
-        buffer.writeLong(playerAdena);
+        buffer.writeShort(type);
+        buffer.writeLong(adena);
         buffer.writeShort(items.size());
-        for (Item item : items) {
+        for (ItemInfo item : items) {
             writeItem(item, buffer);
             buffer.writeInt(item.getObjectId());
         }
