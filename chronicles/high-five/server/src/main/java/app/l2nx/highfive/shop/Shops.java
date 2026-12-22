@@ -160,14 +160,14 @@ public class Shops {
     /** The player has left the merchant or lost the right to buy there. */
     private static boolean isLost(Player player, ShopWindow window) {
         final Merchant merchant = merchantOf(player, window);
-        if (!window.terms().admit(player, merchant)) {
-            return true;
-        }
-        return window.terms().hasNpc()
+        if (window.terms().hasNpc()
                 && ((merchant == null)
                         || (merchant.getInstanceId() != player.getInstanceId())
                         || !merchant.isInsideRadius3D(player, Npc.INTERACTION_DISTANCE)
-                        || !sellsNow(merchant, window.list().getListId(), window.terms()));
+                        || !sellsNow(merchant, window.list().getListId(), window.terms()))) {
+            return true;
+        }
+        return !window.terms().admit(player, merchant);
     }
 
     /** What stands against a deal only for a while: a cast, a seat, an exchange; it is told. */

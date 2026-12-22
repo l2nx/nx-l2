@@ -52,6 +52,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.ShopTestObjects;
 import app.l2nx.highfive.shop.Shops;
+import app.l2nx.highfive.shop.model.ShopWindow;
 import app.l2nx.highfive.shop.view.ShopOffersShown;
 import app.l2nx.highfive.shop.view.ShopSellListShown;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -68,6 +69,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -305,6 +307,27 @@ class ShopDealTest {
                 assertThat(shops.open(merchant, player, LIST_ID, terms)).isFalse();
                 buyFrom(LIST_ID, arrows(1));
                 assertThat(count(ARROW_ID)).isEqualTo(1);
+            });
+        }
+
+        /** The NPCs of a castle leave the world when it changes hands. */
+        @ParameterizedTest
+        @EnumSource(
+                value = ShopTerms.class,
+                names = {"CASTLE", "MERCENARIES", "CLAN_HALL"})
+        void aDeal_shouldBeRefused_whenTheNpcOfACastleOrAHallIsGone(ShopTerms terms) {
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 1000);
+                shops.open(merchant, player, LIST_ID, ShopTerms.CASTLE);
+                ShopWindow.KEY.attach(
+                        player,
+                        ShopWindow.KEY.get(player).toBuilder().terms(terms).build());
+                world.when(() -> World.findObject(MERCHANT)).thenReturn(null);
+
+                buyFrom(LIST_ID, arrows(1));
+
+                assertHeld(1000, 0);
+                verify(player).tell(ServerText.TALK_TO_THE_NPC_AGAIN);
             });
         }
 
