@@ -256,12 +256,13 @@ public final class WriteBehind implements AggregateHolds {
             return;
         }
         aggregateIds.forEach(inFlight::tryBegin);
+        final boolean repeated = isAnyToReconcile(aggregateIds);
         final List<LinkedMember> members;
         try {
             members = aggregateIds.stream()
                     .map(registered::get)
                     .filter(Objects::nonNull)
-                    .map(this::take)
+                    .map(registration -> take(registration, repeated))
                     .toList();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Rows of {} not taken before a value transaction", aggregateIds, e);
@@ -274,7 +275,6 @@ public final class WriteBehind implements AggregateHolds {
             return;
         }
         markDirty(members);
-        final boolean repeated = members.stream().anyMatch(member -> member.frozen() != null);
         writer.writeLinked(
                 members.stream().map(LinkedMember::toWrite).toList(), Map.of(), repeated, loop::execute, written -> {
                     if (taken(members, written) instanceof SaveOutcome.Committed) {
@@ -514,15 +514,14 @@ public final class WriteBehind implements AggregateHolds {
         group.members.forEach(inFlight::tryBegin);
         final List<LinkedMember> members = new ArrayList<>(group.members.size());
         final Map<UUID, UnheldRow.Write> unheld = new LinkedHashMap<>();
-        final boolean repeated;
+        final boolean repeated = group.reconcile || isAnyToReconcile(group.members);
         try {
             for (UUID memberId : group.members) {
                 final Registration registration = registered.get(memberId);
                 if (registration != null) {
-                    members.add(take(registration));
+                    members.add(take(registration, repeated));
                 }
             }
-            repeated = group.reconcile || members.stream().anyMatch(member -> member.frozen() != null);
             for (UnheldRow row : group.unheld) {
                 final UnheldRow.Write write = row.freeze(repeated);
                 if (write != null) {
@@ -562,9 +561,20 @@ public final class WriteBehind implements AggregateHolds {
         }
     }
 
-    private LinkedMember take(Registration registration) {
+    /**
+     * Members written together are compared with the database all or none: what one of them gave away while its save
+     * failed may be stored by that save after all, and only a comparison finds the row of what the other one got and has
+     * used up since.
+     */
+    private boolean isAnyToReconcile(Collection<UUID> aggregateIds) {
+        return aggregateIds.stream()
+                .map(registered::get)
+                .anyMatch(registration -> (registration != null) && registration.reconcile);
+    }
+
+    private LinkedMember take(Registration registration, boolean reconcile) {
         final Aggregate aggregate = registration.aggregate;
-        if (registration.reconcile) {
+        if (reconcile) {
             return LinkedMember.builder()
                     .aggregate(aggregate)
                     .frozen(aggregate.parts().stream()
@@ -611,7 +621,7 @@ public final class WriteBehind implements AggregateHolds {
         final Aggregate aggregate = member.aggregate();
         for (int i = 0; i < changes.size(); i++) {
             if (member.frozen() != null) {
-                reconciled(aggregate.parts().get(i), member.frozen().get(i).rows(), changes.get(i));
+                reconciled(aggregate.parts().get(i), member.frozen().get(i), changes.get(i));
             } else {
                 committed(aggregate.parts().get(i), changes.get(i));
             }
@@ -696,7 +706,7 @@ public final class WriteBehind implements AggregateHolds {
             try {
                 if (outcome instanceof SaveOutcome.Committed) {
                     for (int i = 0; i < changes.size(); i++) {
-                        reconciled(aggregate.parts().get(i), current.get(i).rows(), changes.get(i));
+                        reconciled(aggregate.parts().get(i), current.get(i), changes.get(i));
                     }
                     final Registration registration = registered.get(aggregate.id());
                     if (registration != null) {
@@ -739,8 +749,9 @@ public final class WriteBehind implements AggregateHolds {
 
     // Same as committed: the changes at a part's index are that part's own.
     @SuppressWarnings("unchecked")
-    private static <K, R> void reconciled(AggregatePart<K, R> part, Map<?, ?> written, RowChanges<?, ?> changes) {
-        part.reconciled((Map<K, R>) written, (RowChanges<K, R>) changes);
+    private static <K, R> void reconciled(
+            AggregatePart<K, R> part, AggregatePart.Frozen<?, ?> written, RowChanges<?, ?> changes) {
+        part.reconciled((AggregatePart.Frozen<K, R>) written, (RowChanges<K, R>) changes);
     }
 
     private static final class Registration {

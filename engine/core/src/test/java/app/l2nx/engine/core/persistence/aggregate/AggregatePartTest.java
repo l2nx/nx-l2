@@ -264,6 +264,53 @@ class AggregatePartTest {
         }
 
         @Test
+        void reconciled_shouldForgetTheDestroyedMark_whenALostCommitHasDeletedTheRow() {
+            destroyed.add("b");
+            storedRows.put("b", new Row(2, 1));
+            moving.remove("b");
+            database = Map.of("a", new Row(1, 1));
+
+            reconcile();
+
+            assertThat(destroyed).isEmpty();
+            assertThat(movable.changes().isEmpty()).isTrue();
+        }
+
+        @Test
+        void reconciled_shouldKeepTheDestroyedMark_whenTheEntityWasDestroyedDuringTheSave() {
+            database = Map.of("a", new Row(1, 1), "b", new Row(2, 1));
+            final AggregatePart.Frozen<String, Row> frozen = movable.freeze();
+            final RowChanges<String, Row> written = movable.changesAgainstDatabase(frozen);
+            destroyed.add("b");
+            moving.remove("b");
+
+            movable.reconciled(frozen, written);
+
+            assertThat(movable.changes().deletes()).isEqualTo(Map.of("b", new Row(2, 1)));
+        }
+
+        @Test
+        void reconciled_shouldKeepTheDestroyedMark_whenTheDatabaseRefusedSomething() {
+            destroyed.add("b");
+            storedRows.put("b", new Row(2, 1));
+            moving.remove("b");
+            final AggregatePart.Frozen<String, Row> frozen = movable.freeze();
+
+            movable.reconciled(
+                    frozen,
+                    movable.changesAgainstDatabase(frozen).toBuilder()
+                            .refused(true)
+                            .build());
+
+            assertThat(destroyed).containsExactly("b");
+        }
+
+        private void reconcile() {
+            final AggregatePart.Frozen<String, Row> frozen = movable.freeze();
+            movable.reconciled(frozen, movable.changesAgainstDatabase(frozen));
+        }
+
+        @Test
         void changesAgainstDatabase_shouldReadWithTheKeysMemoryHolds() {
             movable.changesAgainstDatabase(movable.freeze());
 
@@ -342,6 +389,7 @@ class AggregatePartTest {
                     .updates(updates)
                     .deletes(deletes)
                     .releases(releases)
+                    .unstored(Set.of())
                     .build();
         }
     }

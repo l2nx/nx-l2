@@ -150,15 +150,18 @@ public final class AggregatePart<K, R> {
             return changes;
         }
         final Map<K, R> deletes = new HashMap<>(changes.deletes());
+        final Set<K> unstored = new HashSet<>();
         for (K key : movable.destroyed()) {
             if (!saved.containsKey(key)) {
                 final R stored = movable.storedRow(key);
-                if (stored != null) {
+                if (stored == null) {
+                    unstored.add(key);
+                } else {
                     deletes.put(key, stored);
                 }
             }
         }
-        return changes.toBuilder().deletes(deletes).build();
+        return changes.toBuilder().deletes(deletes).unstored(unstored).build();
     }
 
     /**
@@ -175,17 +178,25 @@ public final class AggregatePart<K, R> {
             final Map<K, R> stored = new HashMap<>(written.inserts());
             stored.putAll(written.updates());
             movable.committed(Map.copyOf(stored), Set.copyOf(written.deletes().keySet()));
-            // A mark destroyed after the diff stays for the next save, unless its entity has no row to delete.
+            // A mark made after the diff stays for the next save, though its entity has no row yet: the save of the
+            // holder
+            // it came from may be about to insert one.
             movable.destroyed().removeAll(written.deletes().keySet());
-            movable.destroyed().removeIf(key -> !saved.containsKey(key) && (movable.storedRow(key) == null));
+            movable.destroyed().removeAll(written.unstored());
         }
     }
 
     /** After a commit of rows diffed against the database: memory and what was written are the saved-rows now. */
-    public void reconciled(Map<K, R> frozen, RowChanges<K, R> written) {
+    void reconciled(Frozen<K, R> frozen, RowChanges<K, R> written) {
         saved.clear();
-        saved.putAll(frozen);
+        saved.putAll(frozen.rows());
         committed(written);
+        if (movable != null && !written.refused()) {
+            // No row of these is left: this save deleted it, or a commit whose answer was lost had done so before. An
+            // entity that kept the version of such a row would have it deleted or updated once more, in vain.
+            movable.committed(Map.of(), frozen.destroyed());
+            movable.destroyed().removeAll(frozen.destroyed());
+        }
     }
 
     /**
