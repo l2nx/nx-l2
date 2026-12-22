@@ -458,8 +458,6 @@ public abstract class Summon extends Playable {
     public void unSummon(Player owner) {
         WorldPartition.assertOwner();
         if (isSpawned() && !isDead()) {
-            stopHpMpRegeneration();
-
             getAI().stopFollow();
             if (owner != null) {
                 owner.sendPacket(new PetDelete(getSummonType(), getObjectId()));

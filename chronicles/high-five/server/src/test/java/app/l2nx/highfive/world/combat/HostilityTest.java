@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyByte;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -79,6 +81,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -173,7 +176,6 @@ class HostilityTest {
         setField(target, field, ofTarget);
     }
 
-    /** One fact about the attacker and the target; a case is a list of them. */
     enum Fact {
         FLAGGED(t -> setField(t.target, "pvpFlag", (byte) 1)),
         KILLER(t -> setField(t.target, "karma", 100)),
@@ -572,6 +574,8 @@ class HostilityTest {
                     .onHitTimer(any(), anyInt(), anyBoolean(), anyBoolean(), anyByte(), anyBoolean(), anyBoolean());
             when(hitting.getAI()).thenReturn(mock(CreatureAI.class));
             when(hitting.isInSurroundingRegion(any())).thenReturn(true);
+            when(hitting.isSpawned()).thenReturn(true);
+            when(hitting.isInWorldWith(any())).thenReturn(true);
             setField(hitting, "triggerSkills", new Int2ObjectOpenHashMap<>());
             final Folk hit = mock(Folk.class);
             when(hit.getDisposition()).thenReturn(disposition);
@@ -581,6 +585,27 @@ class HostilityTest {
 
             verify(hit, times(disposition.isHarmed() ? 1 : 0)).reduceCurrentHp(100, hitting, null);
             verify(hitting).sendDamageMessage(hit, disposition.isHarmed() ? 100 : 0, false, false, false);
+        }
+
+        @ParameterizedTest(name = "the attacker is still there: {0}")
+        @ValueSource(booleans = {true, false})
+        void hit_shouldBeLost_whenOneOfTheTwoLeftTheWorld(boolean attackerIsThere) {
+            // Each check alone, as if the other let the hit through.
+            final Monster hitting = mock(Monster.class);
+            doCallRealMethod()
+                    .when(hitting)
+                    .onHitTimer(any(), anyInt(), anyBoolean(), anyBoolean(), anyByte(), anyBoolean(), anyBoolean());
+            when(hitting.getAI()).thenReturn(mock(CreatureAI.class));
+            when(hitting.isInSurroundingRegion(any())).thenReturn(true);
+            when(hitting.isSpawned()).thenReturn(attackerIsThere);
+            when(hitting.isInWorldWith(any())).thenReturn(!attackerIsThere);
+            setField(hitting, "triggerSkills", new Int2ObjectOpenHashMap<>());
+            final Folk hit = mock(Folk.class);
+            when(hit.getDisposition()).thenReturn(Disposition.MONSTER);
+
+            WorldLoopExtension.runInPass(() -> hitting.onHitTimer(hit, 100, false, false, (byte) 0, false, false));
+
+            verify(hit, never()).reduceCurrentHp(anyDouble(), any(), any());
         }
     }
 
@@ -599,7 +624,6 @@ class HostilityTest {
             assertThat(harms(Fact.ONE_MATCH)).containsExactly(true, true);
         }
 
-        /** An area skill in an arena, then a skill at one target. */
         private List<Boolean> harms(Fact fact) {
             fact.set.accept(HostilityTest.this);
             try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {

@@ -24,8 +24,11 @@ import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -568,6 +571,43 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
             Files.write(Path.of(System.getProperty("java.io.tmpdir"), "stats-golden.txt"), actual);
             assertThat(actual).hasSize(500).isEqualTo(recorded);
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class Traps {
+        // Its attack speed stretches the cast to 1.9 s, longer than the hit time the trap waited for.
+        private static final int SLOW_TRAP = 18_737;
+        private static final int MONSTER = 16_019;
+
+        @Test
+        void trap_shouldHit_whenItsCastLastsLongerThanTheHitTimeOfTheSkill() {
+            final Monster target = StatCalculation.onLoop(() -> {
+                final Monster monster = new Monster(NpcData.getInstance().getTemplate(MONSTER));
+                monster.setMortal(false);
+                monster.setCurrentHp(monster.getMaxHp());
+                monster.spawnMe(1, 1, 0);
+                return monster;
+            });
+            final double before = StatCalculation.onLoop(target::getCurrentHp);
+            final Trap trap = StatCalculation.onLoop(() -> {
+                final Trap armed = new Trap(NpcData.getInstance().getTemplate(SLOW_TRAP), 0, -1);
+                armed.setCurrentHpMp(armed.getMaxHp(), armed.getMaxMp());
+                armed.spawnMe(1, 1, 0);
+                armed.triggerTrap(target);
+                return armed;
+            });
+            try {
+                await().atMost(Duration.ofSeconds(30)).until(() -> !StatCalculation.onLoop(trap::isSpawned));
+
+                assertThat(StatCalculation.onLoop(target::getCurrentHp)).isLessThan(before);
+            } finally {
+                StatCalculation.onLoop(() -> {
+                    trap.unSummon();
+                    return target.deleteMe();
+                });
+            }
         }
     }
 

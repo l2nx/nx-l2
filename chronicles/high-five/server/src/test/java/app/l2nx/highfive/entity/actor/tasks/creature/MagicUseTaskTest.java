@@ -6,11 +6,18 @@ package app.l2nx.highfive.entity.actor.tasks.creature;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.util.ReflectionTestUtils.setField;
 
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.stat.CreatureStat;
+import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
@@ -55,6 +62,7 @@ class MagicUseTaskTest {
             return Stream.of(
                     Named.of("getTargets", MagicUseTask::getTargets),
                     Named.of("setTargets", t -> t.setTargets(List.of())),
+                    Named.of("dropLostTargets", MagicUseTask::dropLostTargets),
                     Named.of("getSkill (accessor)", MagicUseTask::getSkill),
                     Named.of("getCount (accessor)", MagicUseTask::getCount),
                     Named.of("setCount", t -> t.setCount(1)),
@@ -89,6 +97,77 @@ class MagicUseTaskTest {
             });
 
             assertThat(actual).isNull();
+        }
+    }
+
+    @Nested
+    class DropLostTargets {
+        @Test
+        void dropLostTargets_shouldDropThoseThatLeft_andAnswerTrueWhenNoneIsLeft() {
+            final WorldObject other = mock(WorldObject.class);
+            when(caster.isInWorldWith(target)).thenReturn(true, false);
+            final MagicUseTask task = task();
+
+            WorldLoopExtension.runInPass(() -> {
+                task.setTargets(List.of(other, target));
+                assertThat(task.dropLostTargets()).isFalse();
+                assertThat(task.getTargets()).containsExactly(target);
+                assertThat(task.dropLostTargets()).isTrue();
+            });
+        }
+
+        @Test
+        void dropLostTargets_shouldBeFalse_whenTheCastNeverHadAny() {
+            final MagicUseTask task = task();
+
+            assertThat(WorldLoopExtension.callInPass(() -> {
+                        task.setTargets(List.of());
+                        return task.dropLostTargets();
+                    }))
+                    .isFalse();
+        }
+    }
+
+    @Nested
+    class Landing {
+        private final WorldObject other = mock(WorldObject.class);
+        private final Skill skill = mock(Skill.class);
+
+        private MagicUseTask land(int phase) {
+            doCallRealMethod().when(caster).onMagicLaunchedTimer(any());
+            doCallRealMethod().when(caster).onMagicHitTimer(any());
+            setField(caster, "stat", mock(CreatureStat.class));
+            setField(caster, "status", mock(CreatureStatus.class));
+            when(caster.isCastingNow()).thenReturn(true);
+            final MagicUseTask task = new MagicUseTask(caster, List.of(other, target), skill, 500, false);
+            WorldLoopExtension.runInPass(() -> {
+                task.setPhase(phase);
+                task.run();
+            });
+            return task;
+        }
+
+        @ParameterizedTest(name = "phase {0}, the caster is still there: {1}")
+        @CsvSource({"1, true", "1, false", "2, true", "2, false"})
+        void run_shouldAbortTheCast_whenTheCasterOrEveryTargetLeftTheWorld(int phase, boolean casterIsThere) {
+            when(caster.isSpawned()).thenReturn(casterIsThere);
+            when(caster.isInWorldWith(any())).thenReturn(!casterIsThere);
+
+            land(phase);
+
+            verify(caster).abortCast();
+            verify(caster, never()).callSkill(any(), any());
+        }
+
+        @Test
+        void run_shouldHitThoseThatAreLeft_whenOneTargetLeftTheWorld() {
+            when(caster.isSpawned()).thenReturn(true);
+            when(caster.isInWorldWith(target)).thenReturn(true);
+
+            land(2);
+
+            verify(caster).callSkill(skill, List.of(target));
+            verify(caster, never()).abortCast();
         }
     }
 

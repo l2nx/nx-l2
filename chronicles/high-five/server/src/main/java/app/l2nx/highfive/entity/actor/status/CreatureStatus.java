@@ -115,7 +115,7 @@ public class CreatureStatus {
         }
     }
 
-    // No-op: only PcStatus has CP.
+    // The CP methods are no-ops here: only PlayerStatus has CP.
     public void reduceCp(int value) {
         WorldPartition.assertOwner();
     }
@@ -175,7 +175,7 @@ public class CreatureStatus {
 
     public void startHpMpRegeneration() {
         WorldPartition.assertOwner();
-        if ((regTask == null) && !activeChar.isDead()) {
+        if ((regTask == null) && !activeChar.isDead() && activeChar.isSpawned()) {
             final int period = Formulas.getRegeneratePeriod(activeChar);
 
             regTask = WorldPartition.loop()
@@ -185,20 +185,31 @@ public class CreatureStatus {
 
     public void stopHpMpRegeneration() {
         WorldPartition.assertOwner();
+        pauseRegeneration();
+        flagsRegenActive = 0;
+    }
+
+    /** Keeps the flags for {@link #resumeRegeneration}; a timer would keep a creature out of the world in memory. */
+    public void pauseRegeneration() {
+        WorldPartition.assertOwner();
         if (regTask != null) {
             regTask.cancel(false);
             regTask = null;
-            flagsRegenActive = 0;
         }
     }
 
-    // No-op: only PcStatus has CP.
+    public void resumeRegeneration() {
+        WorldPartition.assertOwner();
+        if (flagsRegenActive != 0) {
+            startHpMpRegeneration();
+        }
+    }
+
     public double getCurrentCp() {
         WorldPartition.assertOwner();
         return 0;
     }
 
-    // No-op: only PcStatus has CP.
     public void setCurrentCp(double newCp) {
         WorldPartition.assertOwner();
     }
@@ -290,13 +301,10 @@ public class CreatureStatus {
         return mpWasChanged;
     }
 
-    /**
-     * After a maximum changed, for a dead creature too: dying costs a level. Starts the regeneration if one rose, but not
-     * for a creature out of the world: the timer would keep it in memory.
-     */
+    /** Call after a maximum changes. The dead are clamped too, since dying can cost a level. */
     public void followMaximum() {
         WorldPartition.assertOwner();
-        if (activeChar.isDead() || !activeChar.isSpawned()) {
+        if (activeChar.isDead()) {
             currentHp = Math.min(currentHp, activeChar.getMaxHp());
             currentMp = Math.min(currentMp, activeChar.getMaxMp());
             return;

@@ -57,7 +57,7 @@ public class MagicUseTask implements Runnable {
         this.simultaneous = simultaneous;
     }
 
-    // A read-only view, not a copy: the cast hands over a target list it built for this task alone.
+    // A view, not a copy: nothing changes a target list once the cast has handed it over.
     private static List<WorldObject> readOnly(List<WorldObject> targets) {
         return targets == null ? null : Collections.unmodifiableList(targets);
     }
@@ -71,6 +71,21 @@ public class MagicUseTask implements Runnable {
     public void setTargets(List<WorldObject> targets) {
         WorldPartition.assertOwner();
         this.targets = readOnly(targets);
+    }
+
+    /**
+     * Drops the targets that left the world or went to another instance.
+     *
+     * @return whether the cast had targets and none is left
+     */
+    public boolean dropLostTargets() {
+        WorldPartition.assertOwner();
+        if ((targets == null) || targets.isEmpty()) {
+            return false;
+        }
+
+        setTargets(targets.stream().filter(creature::isInWorldWith).toList());
+        return targets.isEmpty();
     }
 
     public Skill getSkill() {

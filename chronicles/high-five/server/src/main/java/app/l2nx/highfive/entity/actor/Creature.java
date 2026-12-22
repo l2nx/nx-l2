@@ -776,6 +776,7 @@ public abstract class Creature extends WorldObject {
         super.onSpawn();
 
         effectList.resumeTimers();
+        status.resumeRegeneration();
 
         revalidateZone(true);
 
@@ -2344,6 +2345,7 @@ public abstract class Creature extends WorldObject {
         }
 
         coreAIDisabled = false;
+        status.pauseRegeneration();
 
         return super.decayMe();
     }
@@ -3582,6 +3584,10 @@ public abstract class Creature extends WorldObject {
             boolean soulshot,
             boolean rechargeShots) {
         WorldPartition.assertOwner();
+        if (!isSpawned()) {
+            return;
+        }
+
         if ((target == null) || isAlikeDead()) {
             getAI().notifyActionCancel();
             return;
@@ -3591,7 +3597,10 @@ public abstract class Creature extends WorldObject {
             return;
         }
 
-        if ((isNpc() && target.isAlikeDead()) || target.isDead() || (!isInSurroundingRegion(target) && !isDoor())) {
+        if ((isNpc() && target.isAlikeDead())
+                || target.isDead()
+                || !isInWorldWith(target)
+                || (!isInSurroundingRegion(target) && !isDoor())) {
             // The target can die before the hit lands; recharge shots for the next attack.
             if (rechargeShots) {
                 rechargeShots(true, false);
@@ -3983,6 +3992,11 @@ public abstract class Creature extends WorldObject {
     /** Requires a cast in progress. */
     public void onMagicLaunchedTimer(MagicUseTask mut) {
         WorldPartition.assertOwner();
+        if (!isSpawned() || mut.dropLostTargets()) {
+            abortCast();
+            return;
+        }
+
         final Skill skill = mut.getSkill();
         final List<WorldObject> targets = mut.getTargets();
         if ((skill == null) || (targets == null)) {
@@ -4090,6 +4104,11 @@ public abstract class Creature extends WorldObject {
 
     public void onMagicHitTimer(MagicUseTask mut) {
         WorldPartition.assertOwner();
+        if (!isSpawned() || mut.dropLostTargets()) {
+            abortCast();
+            return;
+        }
+
         final Skill skill = mut.getSkill();
         final List<WorldObject> targets = mut.getTargets();
         if ((skill == null) || (targets == null)) {
@@ -4820,10 +4839,6 @@ public abstract class Creature extends WorldObject {
     public void removeStatusListener(Creature object) {
         WorldPartition.assertOwner();
         status.removeStatusListener(object);
-    }
-
-    protected void stopHpMpRegeneration() {
-        status.stopHpMpRegeneration();
     }
 
     public double getCurrentCp() {

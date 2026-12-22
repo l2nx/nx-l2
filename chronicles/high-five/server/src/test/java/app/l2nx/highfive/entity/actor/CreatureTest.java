@@ -17,6 +17,8 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.highfive.cache.RelationCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -38,6 +40,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.util.StatSet;
@@ -408,6 +411,35 @@ class CreatureTest {
     }
 
     @Nested
+    class Regeneration {
+        @Test
+        void regeneration_shouldRunOnlyInTheWorld_whenTheCreatureIsWounded() {
+            final List<Integer> timers = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(() -> {
+                final TimerQueue queue = WorldPartition.loop().timers(TimeBase.GAME);
+                final TestAttackable npc = new TestAttackable();
+                final int before = queue.size();
+                npc.setCurrentHp(1);
+                timers.add(queue.size() - before);
+
+                npc.setSpawned(true);
+                npc.getStatus().resumeRegeneration();
+                timers.add(queue.size() - before);
+
+                npc.decayMe();
+                timers.add(queue.size() - before);
+                npc.setCurrentHp(2);
+                timers.add(queue.size() - before);
+            });
+
+            assertThat(timers)
+                    .as("before the spawn, in the world, after the exit, hurt after the exit")
+                    .containsExactly(0, 1, 0, 0);
+        }
+    }
+
+    @Nested
     class KnownRelations {
         @Test
         void putKnownRelation_shouldReplaceTheRelationOfTheObject() {
@@ -616,7 +648,7 @@ class CreatureTest {
             assertThat(events).extracting(OnCreatureSkillUse::skill).containsExactly(first, second);
         }
 
-        // A real skill: its constructor reads the skill trees, which load from the datapack in the working directory.
+        // The Skill constructor loads the skill trees from the datapack in the working directory.
         private static Skill castSkill(int id) {
             return new Skill(new StatSet(Map.of("skill_id", id, "level", 1, "operateType", SkillOperateType.A1)));
         }

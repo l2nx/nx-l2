@@ -76,8 +76,8 @@ condition classes stay.
   (dying costs a level, [#400](https://github.com/l2nx/nx-l2/issues/400)), and the client is told, as [effects.md §6](effects.md#6-stats-once-per-pass) asks. Taking a
   source away and putting another in its place goes on in many places (a buff cast again, an item for another, a new level of a passive skill, an
   enchant), and the moment between must cost no HP. Until the end of the pass the current value may be above the maximum. Reading a maximum
-  changes nothing. A creature out of the world only has its values cut: a regeneration timer would keep it in memory. A player on the
-  loading screen settles once more on arrival.
+  changes nothing. A creature regenerates only in the world ([#407](https://github.com/l2nx/nx-l2/issues/407)):
+  leaving it stops the timer, which would keep the creature in memory, and the spawn starts it again if HP, MP or CP are missing.
 - **A new level, class or transformation** changes the maximums without a source, so it settles by name (`maximumsChanged`).
 - **HP crossing a threshold is a change too** ([#372](https://github.com/l2nx/nx-l2/issues/372)): `Stats` remembers what each `State` answered last, and `recheck()`, called when HP
   changes, names the stats that flipped. The other states need no check: posture changes only the regeneration, a transformation tells the

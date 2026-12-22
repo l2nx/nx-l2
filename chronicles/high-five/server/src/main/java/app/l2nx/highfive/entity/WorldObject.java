@@ -751,6 +751,11 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         forEachViewer(this::sendInfo);
     }
 
+    public boolean isInWorldWith(WorldObject other) {
+        WorldPartition.assertOwner();
+        return isSpawned() && other.isSpawned() && (getInstanceId() == other.getInstanceId());
+    }
+
     public boolean isInSurroundingRegion(WorldObject worldObject) {
         WorldPartition.assertOwner();
         if (worldObject == null) {

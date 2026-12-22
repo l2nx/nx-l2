@@ -21,6 +21,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -33,6 +34,32 @@ class WorldObjectTest {
             @Override
             public void sendInfo(Player player) {}
         };
+    }
+
+    @Nested
+    class IsInWorldWith {
+        @ParameterizedTest(name = "spawned {0} and {1}, instances 0 and {2}: {3}")
+        @CsvSource({"true, true, 0, true", "false, true, 0, false", "true, false, 0, false", "true, true, 1, false"})
+        void isInWorldWith_shouldAskForBothAndForTheInstance(
+                boolean spawned, boolean otherSpawned, int otherInstance, boolean expected) {
+            final WorldObject object = objectWithId(1);
+            final WorldObject other = new WorldObject(2) {
+                @Override
+                public void sendInfo(Player player) {}
+
+                @Override
+                public int getInstanceId() {
+                    return otherInstance;
+                }
+            };
+
+            assertThat(WorldLoopExtension.callInPass(() -> {
+                        object.setSpawned(spawned);
+                        other.setSpawned(otherSpawned);
+                        return object.isInWorldWith(other);
+                    }))
+                    .isEqualTo(expected);
+        }
     }
 
     @Nested

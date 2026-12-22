@@ -5018,7 +5018,6 @@ public class Player extends Playable {
 
     public void stopAllTimers() {
         WorldPartition.assertOwner();
-        stopHpMpRegeneration();
         stopWarnUserTakeBreak();
         stopWaterTask();
         stopFeed();
@@ -6076,7 +6075,6 @@ public class Player extends Playable {
         player.setOriginalCpHpMp(currentCp, currentHp, currentMp);
         if (currentHp < 0.5) {
             player.setDead(true);
-            player.stopHpMpRegeneration();
         }
 
         player.setPet(World.getPet(player.getObjectId()));
@@ -8716,8 +8714,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         super.onTeleported();
         NpcServices.closeAll(this);
-        // A maximum that rose on the loading screen started no regeneration.
-        getStatus().followMaximum();
 
         if (isInAirShip()) {
             getAirShip().sendInfo(this);

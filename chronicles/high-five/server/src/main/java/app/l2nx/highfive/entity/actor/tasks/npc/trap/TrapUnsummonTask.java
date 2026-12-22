@@ -20,6 +20,8 @@
 package app.l2nx.highfive.entity.actor.tasks.npc.trap;
 
 import app.l2nx.highfive.entity.actor.instance.Trap;
+import app.l2nx.highfive.partition.WorldPartition;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Trap unsummon task.
@@ -34,6 +36,12 @@ public class TrapUnsummonTask implements Runnable {
 
     @Override
     public void run() {
+        // A slow attack speed makes the cast longer than its hit time, and a trap that is gone hits nobody.
+        if (trap.isCastingNow()) {
+            WorldPartition.loop().schedule(this, 100, TimeUnit.MILLISECONDS);
+            return;
+        }
+
         trap.unSummon();
     }
 }

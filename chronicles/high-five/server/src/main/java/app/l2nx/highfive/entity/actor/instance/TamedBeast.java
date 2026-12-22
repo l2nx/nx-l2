@@ -290,7 +290,6 @@ public class TamedBeast extends FeedableBeast {
         }
 
         durationCheckTask.cancel(true);
-        stopHpMpRegeneration();
 
         if (owner != null) {
             owner.removeTrainedBeast(this);

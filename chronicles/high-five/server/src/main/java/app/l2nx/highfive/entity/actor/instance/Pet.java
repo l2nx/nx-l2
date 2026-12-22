@@ -744,7 +744,6 @@ public class Pet extends Summon {
         pet.getStatus().setCurrentCp(pet.getMaxCp());
         if (row.currentHp() < 1) {
             pet.setDead(true);
-            pet.stopHpMpRegeneration();
         }
 
         pet.setCurrentFed(row.fed());

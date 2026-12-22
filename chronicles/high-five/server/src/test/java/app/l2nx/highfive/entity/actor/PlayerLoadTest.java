@@ -1646,8 +1646,8 @@ class PlayerLoadTest {
                         loaded.setOnlineStatus(true, false);
                         loaded.setOnlineTime(0);
                         StatChanges.put(loaded, this, List.of(Modifier.always(Stat.MAX_HP, Op.ADD, 1_000)));
+                        loaded.setSpawned(true);
                         loaded.setCurrentHp(1);
-                        loaded.getStatus().startHpMpRegeneration();
                         loaded.leaveWorld();
                         return loaded;
                     });
