@@ -653,12 +653,19 @@ The window of a quest (`S_EX_NPC_QUEST_HTML_MESSAGE`) and of the tutorial (`S_TU
 kind of its window before the page. A click in the tutorial is `FollowTutorialLink` for both protocols: `C_TUTORIAL_LINK_HTML` (a number, then the link; also the button that closes
 the window) and `C_TUTORIAL_PASS_CMD_TO_SERVER`. No recorded session has any of the four.
 
-Mail and hennas, for `p557`: with them every view event has a mapper, and `P557AdapterCompletenessTest` keeps it so.
+Mail and hennas, for `p557`. Every view event has a mapper, and `P557AdapterCompletenessTest` keeps it so.
 
 - **Both boxes work both ways:** the eleven packets of mail the client sends are the commands High Five has. The numbers of the mails, the messages about them and the cut of long subjects
   are shared by the protocols (`network/protocol/mail`), only layouts are each protocol's own.
 - **No layout here is checked against a recorded session or a real client.** Five of the server's packets have a record in l2-protocol, the others follow a server this client plays on.
 - **The windows of the henna merchant** are still High Five packets, so a 557 player sees the hennas but cannot draw one.
+
+Exchange and warehouse, for `p557`: the same commands as High Five. The lists come in two packets, the head and the items.
+
+- **The client shows more of an exchange:** the level of the partner and whether it is a friend, a clan mate or an ally, and it is told that its own player has confirmed.
+  The events carry it for every protocol, the High Five mapper leaves it out.
+- **The number of a clan warehouse** is 4 for putting in and 2 for taking out.
+- **No layout here is checked against a recorded session or a real client.** An offered item is written in both parts of its packet, since it is not known whether the client reads it in the first.
 
 Fishing and bookmarks, for `p557`:
 

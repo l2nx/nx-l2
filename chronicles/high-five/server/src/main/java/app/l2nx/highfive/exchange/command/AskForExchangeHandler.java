@@ -39,7 +39,7 @@ class AskForExchangeHandler implements ContextCommandHandler<Player, AskForExcha
             return;
         }
         player.onTransactionRequest(partner, RequestKind.EXCHANGE);
-        partner.getPort().emit(new ExchangeAsked(player.getObjectId()));
+        partner.getPort().emit(new ExchangeAsked(player.getObjectId(), player.getLevel()));
         player.getPort().emit(ExchangeRefusals.about(MessageKey.YOU_HAVE_REQUESTED_A_TRADE_WITH_C1, partner));
     }
 

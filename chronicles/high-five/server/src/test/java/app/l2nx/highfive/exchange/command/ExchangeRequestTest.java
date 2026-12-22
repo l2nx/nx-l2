@@ -43,6 +43,7 @@ import org.mockito.MockedStatic;
 
 class ExchangeRequestTest {
     private static final int ASKING = 1;
+    private static final int LEVEL = 85;
     private static final int ASKED = 2;
     private static final MessageShown REFUSAL = MessageShown.of(
             MessageKey.WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
@@ -64,6 +65,7 @@ class ExchangeRequestTest {
         when(player.getPort()).thenReturn(port);
         when(player.getObjectId()).thenReturn(handle);
         when(player.getName()).thenReturn(name);
+        when(player.getLevel()).thenReturn(LEVEL);
         final PlayerAppearance appearance = mock(PlayerAppearance.class);
         when(appearance.getVisibleName()).thenReturn(name);
         when(player.getAppearance()).thenReturn(appearance);
@@ -114,7 +116,7 @@ class ExchangeRequestTest {
             ask();
 
             verify(asking).onTransactionRequest(asked, RequestKind.EXCHANGE);
-            assertThat(shownToAsked).containsExactly(new ExchangeAsked(ASKING));
+            assertThat(shownToAsked).containsExactly(new ExchangeAsked(ASKING, LEVEL));
             assertThat(shownToAsking).containsExactly(about(MessageKey.YOU_HAVE_REQUESTED_A_TRADE_WITH_C1, "Asked"));
         }
 

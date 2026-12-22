@@ -12,6 +12,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.view.ExchangeClosed;
+import app.l2nx.highfive.exchange.view.ExchangeConfirmed;
 import app.l2nx.highfive.exchange.view.ExchangeOpened;
 import app.l2nx.highfive.exchange.view.ItemOffered;
 import app.l2nx.highfive.exchange.view.PartnerConfirmed;
@@ -124,6 +125,7 @@ public class Exchanges implements PlayerLifecycle {
         } else {
             tellAbout(partner, MessageKey.C1_HAS_CONFIRMED_THE_TRADE, player);
             partner.getPort().emit(new PartnerConfirmed());
+            player.getPort().emit(new ExchangeConfirmed());
         }
     }
 
@@ -229,7 +231,17 @@ public class Exchanges implements PlayerLifecycle {
                 player.getInventory().getAvailableItems(true, mayGiveUntradeable(player), false).stream()
                         .map(ItemViews::of)
                         .toList();
-        player.getPort().emit(new ExchangeOpened(partner.getObjectId(), items));
+        player.getPort().emit(new ExchangeOpened(seenBy(player, partner), items));
+    }
+
+    private static ExchangeOpened.Partner seenBy(Player player, Player partner) {
+        return ExchangeOpened.Partner.builder()
+                .handle(partner.getObjectId())
+                .level(partner.getLevel())
+                .friend(player.isFriend(partner.getObjectId()))
+                .clanMate((player.getClanId() != 0) && (player.getClanId() == partner.getClanId()))
+                .ally((player.getAllyId() != 0) && (player.getAllyId() == partner.getAllyId()))
+                .build();
     }
 
     private static void tell(Player player, MessageKey message) {

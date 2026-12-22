@@ -29,6 +29,10 @@ import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.exchange.command.AnswerExchange;
+import app.l2nx.highfive.exchange.command.AskForExchange;
+import app.l2nx.highfive.exchange.command.ConfirmExchange;
+import app.l2nx.highfive.exchange.command.OfferItem;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
 import app.l2nx.highfive.login.command.Authenticate;
@@ -43,16 +47,20 @@ import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p557.decoder.ActionDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.ExchangeDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShortcutDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
 import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
+import app.l2nx.highfive.warehouse.command.DepositItems;
+import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientOpcode;
 import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
@@ -73,8 +81,14 @@ import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
 import app.l2nx.protocol.game.p557.wire.CSay2;
 import app.l2nx.protocol.game.p557.wire.CShortcutReg;
 import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
+import app.l2nx.protocol.game.p557.wire.CTradeAdd;
+import app.l2nx.protocol.game.p557.wire.CTradeDone;
+import app.l2nx.protocol.game.p557.wire.CTradeRequest;
+import app.l2nx.protocol.game.p557.wire.CTradeStart;
 import app.l2nx.protocol.game.p557.wire.CTutorialLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CTutorialPassCmdToServer;
+import app.l2nx.protocol.game.p557.wire.CWarehouseDepositList;
+import app.l2nx.protocol.game.p557.wire.CWarehouseWithdrawList;
 
 /**
  * Every opcode the client can send has a route, the ones without a command an ignored one: the client sends more kinds
@@ -126,10 +140,14 @@ final class P557Inbound {
         table.command(CTutorialLinkHtml.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialLink);
         table.command(CTutorialPassCmdToServer.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialPassCmdToServer);
         mail(table);
+        deals(table);
         // As for the High Five client; a key mapping is up to 8 KiB either way.
         table.extraCost(CSay2.OPCODE, 3);
         table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);
         table.extraCost(CMoveToLocation.OPCODE, 1);
+        for (int exchange : new int[] {CTradeRequest.OPCODE, CTradeAdd.OPCODE, CTradeDone.OPCODE, CTradeStart.OPCODE}) {
+            table.extraCost(exchange, 3);
+        }
         table.exExtraCost(CExSaveUiSetting.EX_OPCODE, 9);
         table.exExtraCost(GameClientExOpcode.EX_LOAD_UI_SETTING.opcode(), 9);
         for (int opcode = 0; opcode < EX_PREFIX; opcode++) {
@@ -170,6 +188,15 @@ final class P557Inbound {
         table.exCommand(CExRequestSentPost.EX_OPCODE, OpenSentMail.class, MailDecoders::requestSentPost);
         table.exCommand(
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelSendPost);
+    }
+
+    private static void deals(OpcodeTable.Builder table) {
+        table.command(CTradeRequest.OPCODE, AskForExchange.class, ExchangeDecoders::request);
+        table.command(CTradeStart.OPCODE, AnswerExchange.class, ExchangeDecoders::answer);
+        table.command(CTradeAdd.OPCODE, OfferItem.class, ExchangeDecoders::addItem);
+        table.command(CTradeDone.OPCODE, ConfirmExchange.class, ExchangeDecoders::done);
+        table.command(CWarehouseDepositList.OPCODE, DepositItems.class, WarehouseDecoders::deposit);
+        table.command(CWarehouseWithdrawList.OPCODE, WithdrawItems.class, WarehouseDecoders::withdraw);
     }
 
     private static InboundDecoder unsupported(String name) {

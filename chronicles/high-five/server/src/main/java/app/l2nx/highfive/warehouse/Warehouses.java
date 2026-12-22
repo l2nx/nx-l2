@@ -54,6 +54,7 @@ public final class Warehouses {
                     .emit(new WithdrawalShown(
                             kind,
                             player.getAdena(),
+                            player.getInventory().getNonQuestSize(),
                             views(containerOf(player, kind).getItems())));
         }
     }
