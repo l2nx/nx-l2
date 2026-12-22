@@ -88,7 +88,8 @@ public class HealerTrainer extends Script {
 
                 final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.TRANSFER);
                 int count = 0;
-                for (SkillLearn skillLearn : SkillTreeData.getInstance().getAvailableTransferSkills(player)) {
+                for (SkillLearn skillLearn :
+                        SkillTreeData.getInstance().getOffered(AcquireSkillType.TRANSFER, player)) {
                     if (SkillData.getInstance().getSkill(skillLearn.getSkillId(), skillLearn.getSkillLevel()) != null) {
                         count++;
                         asl.addSkill(

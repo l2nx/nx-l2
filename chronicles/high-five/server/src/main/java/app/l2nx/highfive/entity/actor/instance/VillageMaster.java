@@ -61,10 +61,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -1066,7 +1066,7 @@ public class VillageMaster extends Folk {
         }
 
         final Clan clan = player.getClan();
-        final List<SkillLearn> skills = SkillTreeData.getInstance().getAvailablePledgeSkills(clan);
+        final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(AcquireSkillType.PLEDGE, player);
         final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.PLEDGE);
         int counts = 0;
         for (SkillLearn s : skills) {

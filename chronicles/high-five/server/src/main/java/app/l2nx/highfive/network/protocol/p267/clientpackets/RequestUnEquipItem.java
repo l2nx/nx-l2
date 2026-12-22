@@ -71,7 +71,7 @@ public class RequestUnEquipItem extends ClientPacket {
         }
 
         // Prevent of unequipping a cursed weapon.
-        if ((slot == BodyPart.LR_HAND) && (player.isCursedWeaponEquipped() || player.isCombatFlagEquipped())) {
+        if (item.isWeapon() && (player.isCursedWeaponEquipped() || player.isCombatFlagEquipped())) {
             return;
         }
 
