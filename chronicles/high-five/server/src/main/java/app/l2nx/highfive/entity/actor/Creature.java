@@ -28,7 +28,6 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
-import app.l2nx.highfive.cache.RelationCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GrandBossConfig;
@@ -305,8 +304,6 @@ public abstract class Creature extends WorldObject {
     protected ScheduledFuture<?> skillCast;
 
     protected ScheduledFuture<?> skillCast2;
-
-    private final Int2ObjectOpenHashMap<RelationCache> knownRelations = new Int2ObjectOpenHashMap<>();
 
     private ObjectOpenHashSet<Creature> seenCreatures = null;
     private int seenCreatureRange = PlayerConfig.ALT_PARTY_RANGE;
@@ -632,21 +629,6 @@ public abstract class Creature extends WorldObject {
     public void setSkillCast(ScheduledFuture<?> skillCast) {
         WorldPartition.assertOwner();
         this.skillCast = skillCast;
-    }
-
-    public RelationCache getKnownRelation(int objectId) {
-        WorldPartition.assertOwner();
-        return knownRelations.get(objectId);
-    }
-
-    public void putKnownRelation(int objectId, RelationCache relation) {
-        WorldPartition.assertOwner();
-        knownRelations.put(objectId, relation);
-    }
-
-    public void removeKnownRelation(int objectId) {
-        WorldPartition.assertOwner();
-        knownRelations.remove(objectId);
     }
 
     public void addFakePlayerDrop(Item item) {

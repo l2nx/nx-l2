@@ -58,10 +58,9 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.world.combat.Hostility;
+import app.l2nx.highfive.replication.RelationUpdates;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -591,16 +590,7 @@ public class Siege implements Siegable {
                     }
 
                     member.updateUserInfo();
-                    member.forEachViewer(player -> {
-                        player.sendPacket(new RelationChanged(
-                                member, member.getRelation(player), Hostility.attacksOnClick(player, member)));
-                        if (member.hasSummon()) {
-                            player.sendPacket(new RelationChanged(
-                                    member.getSummon(),
-                                    member.getRelation(player),
-                                    Hostility.attacksOnClick(player, member)));
-                        }
-                    });
+                    RelationUpdates.tellViewers(member);
                 }
             }
         }
@@ -634,16 +624,7 @@ public class Siege implements Siegable {
                     }
 
                     member.updateUserInfo();
-                    member.forEachViewer(player -> {
-                        player.sendPacket(new RelationChanged(
-                                member, member.getRelation(player), Hostility.attacksOnClick(player, member)));
-                        if (member.hasSummon()) {
-                            player.sendPacket(new RelationChanged(
-                                    member.getSummon(),
-                                    member.getRelation(player),
-                                    Hostility.attacksOnClick(player, member)));
-                        }
-                    });
+                    RelationUpdates.tellViewers(member);
                 }
             }
         }

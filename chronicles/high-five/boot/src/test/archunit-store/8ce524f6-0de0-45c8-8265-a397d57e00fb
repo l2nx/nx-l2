@@ -34,9 +34,7 @@ app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode
@@ -54,7 +52,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopSellList
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.Ride
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge
@@ -82,7 +79,6 @@ app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.PetInfo
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusUpdate
-app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.holders.creature.EffectList references app.l2nx.highfive.network.protocol.p267.serverpackets.AbnormalStatusUpdate
 app.l2nx.highfive.entity.actor.holders.creature.EffectList references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadSpelledInfo
@@ -107,7 +103,6 @@ app.l2nx.highfive.entity.actor.instance.Boat references app.l2nx.highfive.networ
 app.l2nx.highfive.entity.actor.instance.Boat references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleInfo
 app.l2nx.highfive.entity.actor.instance.Boat references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleStarted
 app.l2nx.highfive.entity.actor.instance.ClanHallManager references app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo
-app.l2nx.highfive.entity.actor.instance.Decoy references app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo
 app.l2nx.highfive.entity.actor.instance.Decoy references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.instance.Fisherman references app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList
 app.l2nx.highfive.entity.actor.instance.Folk references app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList
@@ -190,7 +185,6 @@ app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfiv
 app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameCloseUI
 app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameEnd
 app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameExtendedChangePoints
-app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged
 app.l2nx.highfive.managers.games.MonsterRaceManager references app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject
 app.l2nx.highfive.managers.games.MonsterRaceManager references app.l2nx.highfive.network.protocol.p267.serverpackets.MonRaceInfo
 app.l2nx.highfive.managers.games.MonsterRaceManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
@@ -211,7 +205,6 @@ app.l2nx.highfive.mechanics.sevensigns.DimensionalRift references app.l2nx.highf
 app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.mechanics.siege.Castle references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate
 app.l2nx.highfive.mechanics.siege.Fort references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate
-app.l2nx.highfive.mechanics.siege.Siege references app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged
 app.l2nx.highfive.mechanics.siege.Siege references app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo
 app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall references app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo
 app.l2nx.highfive.mechanics.skill.SkillChannelizer references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched

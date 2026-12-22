@@ -24,7 +24,6 @@ import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.ai.PlayerAI;
-import app.l2nx.highfive.cache.RelationCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
@@ -56,7 +55,6 @@ import app.l2nx.highfive.world.movement.TeleportStarted;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -447,65 +445,6 @@ class CreatureTest {
             assertThat(timers)
                     .as("before the spawn, in the world, after the exit, hurt after the exit")
                     .containsExactly(0, 1, 0, 0);
-        }
-    }
-
-    @Nested
-    class KnownRelations {
-        @Test
-        void putKnownRelation_shouldReplaceTheRelationOfTheObject() {
-            final RelationCache expected = new RelationCache(2, true);
-            final AtomicReference<RelationCache> actual = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                final TestAttackable attackable = new TestAttackable();
-                attackable.putKnownRelation(7, new RelationCache(1, false));
-                attackable.putKnownRelation(7, expected);
-                actual.set(attackable.getKnownRelation(7));
-            });
-
-            assertThat(actual.get()).isSameAs(expected);
-        }
-
-        @Test
-        void removeKnownRelation_shouldForgetOnlyThatObject() {
-            final RelationCache kept = new RelationCache(1, false);
-            final List<RelationCache> expected = Arrays.asList(null, kept);
-            final List<RelationCache> actual = new ArrayList<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                final TestAttackable attackable = new TestAttackable();
-                attackable.putKnownRelation(7, new RelationCache(1, false));
-                attackable.putKnownRelation(8, kept);
-                attackable.removeKnownRelation(7);
-                actual.add(attackable.getKnownRelation(7));
-                actual.add(attackable.getKnownRelation(8));
-            });
-
-            assertThat(actual).isEqualTo(expected);
-        }
-
-        @Test
-        void getKnownRelation_shouldAnswerTheRelationOfTheObject() {
-            final RelationCache expected = new RelationCache(2, true);
-            final AtomicReference<RelationCache> actual = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                final TestAttackable attackable = new TestAttackable();
-                attackable.putKnownRelation(7, expected);
-                actual.set(attackable.getKnownRelation(7));
-            });
-
-            assertThat(actual.get()).isSameAs(expected);
-        }
-
-        @Test
-        void getKnownRelation_shouldAnswerNull_whenTheObjectIsUnknown() {
-            final AtomicReference<RelationCache> actual = new AtomicReference<>(new RelationCache(1, false));
-
-            WorldLoopExtension.runInPass(() -> actual.set(new TestAttackable().getKnownRelation(7)));
-
-            assertThat(actual.get()).isNull();
         }
     }
 
