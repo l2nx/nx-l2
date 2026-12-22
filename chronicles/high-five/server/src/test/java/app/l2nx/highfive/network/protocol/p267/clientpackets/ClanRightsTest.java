@@ -312,16 +312,6 @@ class ClanRightsTest {
         runWithoutAndWith(() -> when(member.isClanLeader()).thenReturn(true), packet, fields);
     }
 
-    static Stream<Arguments> packetsOfThePartyLeader() {
-        return Stream.of(Arguments.of(named(new RequestPartyLootModification()), List.of(1)));
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("packetsOfThePartyLeader")
-    void run_shouldChangeTheParty_onlyForItsLeader(ClientPacket packet, List<Object> fields) {
-        runWithoutAndWith(() -> when(party.isLeader(member)).thenReturn(true), packet, fields);
-    }
-
     static Stream<Arguments> packetsOfTheChannelLeader() {
         return Stream.of(
                 Arguments.of(named(new RequestExAskJoinMPCC()), List.of("Bob")),

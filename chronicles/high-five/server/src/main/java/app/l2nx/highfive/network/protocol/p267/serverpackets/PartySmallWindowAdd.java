@@ -22,36 +22,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.PartyMemberJoined;
+import app.l2nx.highfive.party.view.PartyMemberView;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PartySmallWindowAdd extends ServerPacket {
-    private final Player member;
-    private final Party party;
-
-    public PartySmallWindowAdd(Player member, Party party) {
-        this.member = member;
-        this.party = party;
-    }
+    private final PartyMemberJoined joined;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PARTY_SMALL_WINDOW_ADD.writeId(this, buffer);
-        buffer.writeInt(party.getLeaderObjectId()); // c3
-        buffer.writeInt(party.getDistributionType().getId()); // buffer.writeInt(4); ?? //c3
-        buffer.writeInt(member.getObjectId());
-        buffer.writeString(member.getName());
-        buffer.writeInt((int) member.getCurrentCp()); // c4
-        buffer.writeInt(member.getMaxCp()); // c4
-        buffer.writeInt((int) member.getCurrentHp());
-        buffer.writeInt(member.getMaxHp());
-        buffer.writeInt((int) member.getCurrentMp());
-        buffer.writeInt(member.getMaxMp());
-        buffer.writeInt(member.getLevel());
-        buffer.writeInt(member.getPlayerClass().getId());
-        buffer.writeInt(0); // ?
-        buffer.writeInt(0); // ?
+        buffer.writeInt(joined.leaderHandle());
+        buffer.writeInt(joined.distribution().getId());
+        final PartyMemberView member = joined.member();
+        PartySmallWindowUpdate.writeMember(
+                buffer, member.handle(), member.name(), member.vitals(), member.level(), member.classId());
+        buffer.writeInt(0); // Meaning unknown.
+        buffer.writeInt(0); // Meaning unknown.
     }
 }

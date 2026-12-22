@@ -19,25 +19,20 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.PartySummonView;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author KenM
- */
+@RequiredArgsConstructor
 public class ExPartyPetWindowDelete extends ServerPacket {
-    private final Summon summon;
-
-    public ExPartyPetWindowDelete(Summon summon) {
-        this.summon = summon;
-    }
+    private final PartySummonView summon;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_PARTY_PET_WINDOW_DELETE.writeId(this, buffer);
-        buffer.writeInt(summon.getObjectId());
-        buffer.writeInt(summon.getOwner().getObjectId());
-        buffer.writeString(summon.getName());
+        buffer.writeInt(summon.handle());
+        buffer.writeInt(summon.ownerHandle());
+        buffer.writeString(summon.name());
     }
 }

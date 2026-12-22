@@ -1,6 +1,6 @@
 ## Purpose
 
-A party of up to nine players: how it begins, who may join and leave, who leads it. Sharing loot and experience, matching rooms and the command channel are not covered here.
+A party of up to nine players: how it begins, who may join and leave, who leads it, what its members see of each other. Sharing loot and experience, matching rooms and the command channel are not covered here.
 
 ## ADDED Requirements
 
@@ -34,7 +34,7 @@ An accepted invitation SHALL lead only into the party its sender led when it was
 
 ### Requirement: Only the leader changes the party
 
-Only the leader SHALL invite into a party, dismiss a member and name the next leader. Every member can leave.
+Only the leader SHALL invite into a party, dismiss a member, name the next leader and propose another distribution of loot. Every member can leave.
 
 #### Scenario: A member tries
 
@@ -49,3 +49,17 @@ A vote on another distribution of loot SHALL end without a change when somebody 
 
 - **WHEN** a member agrees to another distribution and leaves before the others have answered
 - **THEN** the vote ends, and the party shares loot as before
+
+### Requirement: Members see each other whatever client they play
+
+Every member SHALL see who else is in the party, their bars, level, class and effects, their summons, and where they are on the map. A member of a client of protocol 557 and one of High Five see the same in the same party.
+
+#### Scenario: Somebody joins
+
+- **WHEN** a player joins a party with players of both clients
+- **THEN** the player sees all the others, and each of the others sees the player
+
+#### Scenario: A member is hurt
+
+- **WHEN** the bars of a member move
+- **THEN** the others see it no more often than once in the interval of the replication

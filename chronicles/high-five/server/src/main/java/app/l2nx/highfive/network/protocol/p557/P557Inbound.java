@@ -68,11 +68,13 @@ import app.l2nx.highfive.network.protocol.p557.decoder.ShortcutDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
+import app.l2nx.highfive.party.command.AnswerPartyDistribution;
 import app.l2nx.highfive.party.command.AnswerPartyInvitation;
 import app.l2nx.highfive.party.command.ChangePartyLeader;
 import app.l2nx.highfive.party.command.DismissPartyMember;
 import app.l2nx.highfive.party.command.InviteToParty;
 import app.l2nx.highfive.party.command.LeaveParty;
+import app.l2nx.highfive.party.command.ProposePartyDistribution;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.shop.command.BuyFromShop;
@@ -108,6 +110,8 @@ import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
 import app.l2nx.protocol.game.p557.wire.CExHandOverPartyMaster;
+import app.l2nx.protocol.game.p557.wire.CExPartyLootingModify;
+import app.l2nx.protocol.game.p557.wire.CExPartyLootingModifyAgreement;
 import app.l2nx.protocol.game.p557.wire.CExRefundReq;
 import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
@@ -263,6 +267,12 @@ final class P557Inbound {
         table.command(LEAVE_PARTY, LeaveParty.class, PartyDecoders::leave);
         table.command(COustPartyMember.OPCODE, DismissPartyMember.class, PartyDecoders::dismiss);
         table.exCommand(CExHandOverPartyMaster.EX_OPCODE, ChangePartyLeader.class, PartyDecoders::changeLeader);
+        table.exCommand(
+                CExPartyLootingModify.EX_OPCODE, ProposePartyDistribution.class, PartyDecoders::proposeDistribution);
+        table.exCommand(
+                CExPartyLootingModifyAgreement.EX_OPCODE,
+                AnswerPartyDistribution.class,
+                PartyDecoders::answerDistribution);
     }
 
     private static void deals(OpcodeTable.Builder table) {

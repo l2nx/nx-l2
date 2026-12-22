@@ -21,7 +21,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCastleInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMemberPosition;
+import app.l2nx.highfive.party.PartyWindows;
 
 /**
  * @author KenM
@@ -39,10 +39,10 @@ public class RequestAllCastleInfo extends ClientPacket {
 
         player.sendPacket(new ExShowCastleInfo());
 
-        // Update PartyMemberPosition when player is in a party.
+        // Update the positions of the party when player is in a party.
         // TODO: Find proper location that this should be sent.
         if (player.isInParty()) {
-            player.sendPacket(new PartyMemberPosition(player.getParty()));
+            player.tell(PartyWindows.positions(player.getParty()));
         }
     }
 }

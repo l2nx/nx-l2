@@ -287,7 +287,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
@@ -302,6 +301,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
@@ -2120,9 +2120,7 @@ public class Player extends Playable {
                 tell(MessageKey.CONGRATULATIONS_YOU_VE_COMPLETED_A_CLASS_TRANSFER);
             }
 
-            if (isInParty()) {
-                party.broadcastPacket(new PartySmallWindowUpdate(this));
-            }
+            PartyWindows.tellOthersOfAChange(this);
 
             if (clan != null) {
                 clan.broadcastToOnlineMembers(new PledgeShowMemberListUpdate(this));

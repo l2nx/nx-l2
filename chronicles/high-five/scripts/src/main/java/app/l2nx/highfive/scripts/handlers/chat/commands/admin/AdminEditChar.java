@@ -59,10 +59,10 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowAll;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDeleteAll;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.PartyWindows;
+import app.l2nx.highfive.party.view.PartyClosed;
 import app.l2nx.highfive.util.Names;
 import app.l2nx.highfive.vitality.Recommendations;
 import java.util.ArrayList;
@@ -410,13 +410,13 @@ public class AdminEditChar implements IAdminCommandHandler {
                 final Party party = player.getParty();
                 if (party != null) {
                     // Delete party window for other party members.
-                    party.broadcastToPartyMembers(player, PartySmallWindowDeleteAll.STATIC_PACKET);
+                    party.broadcastToPartyMembers(player, new PartyClosed());
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         party.collectMembers(members);
                         for (Player member : members) {
                             // And re-add
                             if (member != player) {
-                                member.sendPacket(new PartySmallWindowAll(member, party));
+                                member.tell(PartyWindows.shown(party, member));
                             }
                         }
                     }

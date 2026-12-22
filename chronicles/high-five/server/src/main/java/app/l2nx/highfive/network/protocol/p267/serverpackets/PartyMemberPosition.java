@@ -20,49 +20,25 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.PartyPositionsShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Map.Entry;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author zabbix
- */
+@RequiredArgsConstructor
 public class PartyMemberPosition extends ServerPacket {
-    private final Map<Integer, Location> locations = new HashMap<>();
-
-    public PartyMemberPosition(Party party) {
-        reuse(party);
-    }
-
-    public void reuse(Party party) {
-        locations.clear();
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player member : members) {
-                if (member == null) {
-                    continue;
-                }
-
-                locations.put(member.getObjectId(), member.getLocation());
-            }
-        }
-    }
+    private final PartyPositionsShown positions;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PARTY_MEMBER_POSITION.writeId(this, buffer);
-        buffer.writeInt(locations.size());
-        for (Entry<Integer, Location> entry : locations.entrySet()) {
-            final Location loc = entry.getValue();
-            buffer.writeInt(entry.getKey());
-            buffer.writeInt(loc.getX());
-            buffer.writeInt(loc.getY());
-            buffer.writeInt(loc.getZ());
+        buffer.writeInt(positions.places().size());
+        for (PartyPositionsShown.Place place : positions.places()) {
+            final Location location = place.location();
+            buffer.writeInt(place.handle());
+            buffer.writeInt(location.getX());
+            buffer.writeInt(location.getY());
+            buffer.writeInt(location.getZ());
         }
     }
 }

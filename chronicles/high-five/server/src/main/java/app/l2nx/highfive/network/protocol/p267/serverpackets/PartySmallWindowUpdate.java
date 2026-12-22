@@ -22,29 +22,32 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.PartyMemberChanged;
+import app.l2nx.highfive.world.view.VitalsView;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PartySmallWindowUpdate extends ServerPacket {
-    private final Player member;
-
-    public PartySmallWindowUpdate(Player member) {
-        this.member = member;
-    }
+    private final PartyMemberChanged member;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PARTY_SMALL_WINDOW_UPDATE.writeId(this, buffer);
-        buffer.writeInt(member.getObjectId());
-        buffer.writeString(member.getName());
-        buffer.writeInt((int) member.getCurrentCp()); // c4
-        buffer.writeInt(member.getMaxCp()); // c4
-        buffer.writeInt((int) member.getCurrentHp());
-        buffer.writeInt(member.getMaxHp());
-        buffer.writeInt((int) member.getCurrentMp());
-        buffer.writeInt(member.getMaxMp());
-        buffer.writeInt(member.getLevel());
-        buffer.writeInt(member.getPlayerClass().getId());
+        writeMember(buffer, member.handle(), member.name(), member.vitals(), member.level(), member.classId());
+    }
+
+    static void writeMember(PacketWriter buffer, int handle, String name, VitalsView vitals, int level, int classId) {
+        buffer.writeInt(handle);
+        buffer.writeString(name);
+        buffer.writeInt((int) vitals.cp());
+        buffer.writeInt(vitals.maxCp());
+        buffer.writeInt((int) vitals.hp());
+        buffer.writeInt(vitals.maxHp());
+        buffer.writeInt((int) vitals.mp());
+        buffer.writeInt(vitals.maxMp());
+        buffer.writeInt(level);
+        buffer.writeInt(classId);
     }
 }

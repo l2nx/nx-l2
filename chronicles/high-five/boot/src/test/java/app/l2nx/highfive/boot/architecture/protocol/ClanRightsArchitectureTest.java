@@ -48,9 +48,8 @@ class ClanRightsArchitectureTest {
     /** The last two ask for the owner themselves. */
     private static final Set<String> ROOM_RIGHTS = Set.of("getOwner", "changeSettings", "dismissRoom");
 
-    /** The player answers an invitation or a vote, enters or leaves: everybody decides that for themselves. */
-    private static final Set<String> OWN_DECISIONS =
-            Set.of("AnswerPartyLootModification", "RequestExAcceptJoinMPCC", "RequestPartyMatchDetail");
+    /** The player answers an invitation, enters or leaves: everybody decides that for themselves. */
+    private static final Set<String> OWN_DECISIONS = Set.of("RequestExAcceptJoinMPCC", "RequestPartyMatchDetail");
 
     @ArchTest
     static void everyPacketThatChangesAClanOrAGroup_shouldAskForTheRight(JavaClasses classes) {

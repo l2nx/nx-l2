@@ -25,6 +25,10 @@ class PartyPacketsTest {
 
     static Stream<Arguments> serverPackets_shouldHaveTheLayoutOfTheClient() {
         return Stream.of(
+                arguments(
+                        new SPartySmallWindowUpdate(9, 1, 2, 3, 4, 5, 6, 85, 88, 7),
+                        "52" + "09000000" + "ff02" + "01000000" + "02000000" + "03000000" + "04000000" + "05000000"
+                                + "06000000" + "55" + "5800" + "07000000"),
                 arguments(new SAskJoinParty("A", 3), "39" + "41000000" + "03000000"),
                 arguments(new SJoinParty(-1, 0), "3a" + "ffffffff" + "00000000"),
                 arguments(new SJoinParty(1, 3), "3a" + "01000000" + "03000000" + "00000000".repeat(2)));

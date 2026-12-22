@@ -22,37 +22,26 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.PartyMemberEffectsShown;
+import app.l2nx.highfive.skill.view.EffectIcon;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PartySpelled extends ServerPacket {
-    private final List<BuffInfo> effects = new ArrayList<>();
-    private final Creature creature;
-
-    public PartySpelled(Creature creature) {
-        this.creature = creature;
-    }
-
-    public void addSkill(BuffInfo info) {
-        effects.add(info);
-    }
+    private final PartyMemberEffectsShown effects;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PARTY_SPELLED.writeId(this, buffer);
-        buffer.writeInt(creature.isServitor() ? 2 : creature.isPet() ? 1 : 0);
-        buffer.writeInt(creature.getObjectId());
-        buffer.writeInt(effects.size());
-        for (BuffInfo info : effects) {
-            if ((info != null) && info.isInUse()) {
-                buffer.writeInt(info.getSkill().getDisplayId());
-                buffer.writeShort(info.getSkill().getDisplayLevel());
-                buffer.writeInt(info.getTime());
-            }
+        buffer.writeInt(effects.kind().ordinal());
+        buffer.writeInt(effects.handle());
+        buffer.writeInt(effects.icons().size());
+        for (EffectIcon icon : effects.icons()) {
+            buffer.writeInt(icon.skillId());
+            buffer.writeShort(icon.level());
+            buffer.writeInt(icon.secondsLeft() == null ? -1 : icon.secondsLeft());
         }
     }
 }

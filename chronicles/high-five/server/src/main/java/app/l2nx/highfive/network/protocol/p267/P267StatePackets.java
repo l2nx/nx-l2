@@ -23,9 +23,9 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelUpdateUserInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.replication.AppearanceSender;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
@@ -135,7 +135,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
                 }));
     }
 
-    // The party gets HP, MP and level only; the status listeners get no HP or MP from here.
+    // Each need* call moves the threshold it checks, so their order and number matter.
     private static void sendStatus(Player player) {
         player.getPort()
                 .emit(OwnVitalsShown.builder()
@@ -148,7 +148,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         final Party party = player.getParty();
 
         if ((party != null) && (needCpUpdate || needHpUpdate || player.needMpUpdate())) {
-            party.broadcastToPartyMembers(player, new PartySmallWindowUpdate(player));
+            PartyWindows.tellOthersOfAChange(player);
         }
 
         if (player.isInOlympiadMode() && player.isOlympiadStart() && (needCpUpdate || needHpUpdate)) {

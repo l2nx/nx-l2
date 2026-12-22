@@ -9,7 +9,7 @@
    party is gone, a new one begins and shares loot as the invitation said.
 6. **An open invitation does not keep the invited player from anything.** They walk, fight and use shots; only another request has to wait.
 7. **A member has changed** (second delivery): the moment stays where it is, in the replication, at most once in its interval and only when a bar has moved. One event for all members, one frame for each protocol. Rejected: a
-   timer of the party, a second calculation of the same thing.
+   timer of the party, a second calculation of the same thing. The vitality a 557 client shows goes with that event and tells nobody on its own.
 8. **Two deliveries:** requests and invitation, then the window.
 
 | Commands                                                      | View events                                                                                                           |

@@ -18,6 +18,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMPCCPartyInfoUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.PartyTestObjects;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -48,7 +49,7 @@ class CommandChannelTest {
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
         when(player.getObjectId()).thenReturn(objectId);
         when(player.getName()).thenReturn(name);
-        return player;
+        return PartyTestObjects.shownInAParty(player);
     }
 
     private static Party party(Player leader, Player member) {

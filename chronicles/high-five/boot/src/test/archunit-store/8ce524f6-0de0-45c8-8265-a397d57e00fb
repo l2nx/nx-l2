@@ -49,7 +49,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg
@@ -75,9 +74,6 @@ app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.net
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo
-app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyPetWindowAdd
-app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyPetWindowDelete
-app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyPetWindowUpdate
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.PetDelete
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.PetInfo
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList
@@ -86,7 +82,6 @@ app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.holders.creature.EffectList references app.l2nx.highfive.network.protocol.p267.serverpackets.AbnormalStatusUpdate
 app.l2nx.highfive.entity.actor.holders.creature.EffectList references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadSpelledInfo
-app.l2nx.highfive.entity.actor.holders.creature.EffectList references app.l2nx.highfive.network.protocol.p267.serverpackets.PartySpelled
 app.l2nx.highfive.entity.actor.holders.creature.EffectList references app.l2nx.highfive.network.protocol.p267.serverpackets.ShortBuffStatusUpdate
 app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.holders.player.CursedWeapon references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
@@ -142,17 +137,8 @@ app.l2nx.highfive.entity.groups.AbstractPlayerGroup references app.l2nx.highfive
 app.l2nx.highfive.entity.groups.CommandChannel references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC
 app.l2nx.highfive.entity.groups.CommandChannel references app.l2nx.highfive.network.protocol.p267.serverpackets.ExMPCCPartyInfoUpdate
 app.l2nx.highfive.entity.groups.CommandChannel references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskModifyPartyLooting
 app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC
 app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyPetWindowAdd
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyPetWindowDelete
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetPartyLooting
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMemberPosition
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowAdd
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowAll
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDelete
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDeleteAll
 app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.groups.matching.PartyMatchRoom references app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMember
 app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList references app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom
@@ -289,8 +275,6 @@ app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminDebug references app
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminDisconnect references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminDoorControl references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminEditChar references app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList
-app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminEditChar references app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowAll
-app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminEditChar references app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDeleteAll
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminEffects references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminEffects references app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminEffects references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse

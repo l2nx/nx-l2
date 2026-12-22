@@ -19,26 +19,19 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.PartyDistributionDecided;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author JIV
- */
+@RequiredArgsConstructor
 public class ExSetPartyLooting extends ServerPacket {
-    private final int result;
-    private final PartyDistributionType partyDistributionType;
-
-    public ExSetPartyLooting(int result, PartyDistributionType partyDistributionType) {
-        this.result = result;
-        this.partyDistributionType = partyDistributionType;
-    }
+    private final PartyDistributionDecided decided;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SET_PARTY_LOOTING.writeId(this, buffer);
-        buffer.writeInt(result);
-        buffer.writeInt(partyDistributionType.getId());
+        buffer.writeInt(decided.changed() ? 1 : 0);
+        buffer.writeInt(decided.distribution().getId());
     }
 }

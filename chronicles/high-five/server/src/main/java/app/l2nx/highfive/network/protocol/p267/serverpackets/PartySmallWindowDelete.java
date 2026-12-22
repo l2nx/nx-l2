@@ -22,21 +22,19 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.PartyMemberLeft;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PartySmallWindowDelete extends ServerPacket {
-    private final Player member;
-
-    public PartySmallWindowDelete(Player member) {
-        this.member = member;
-    }
+    private final PartyMemberLeft left;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PARTY_SMALL_WINDOW_DELETE.writeId(this, buffer);
-        buffer.writeInt(member.getObjectId());
-        buffer.writeString(member.getName());
+        buffer.writeInt(left.handle());
+        buffer.writeString(left.name());
     }
 }

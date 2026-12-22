@@ -23,7 +23,9 @@ import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
@@ -33,6 +35,9 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.view.PartyMemberEffectsShown;
+import app.l2nx.highfive.party.view.PartyMemberEffectsShown.Kind;
+import app.l2nx.highfive.skill.view.EffectIcon;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
@@ -375,6 +380,69 @@ class EffectListTest {
         }
     }
 
+    @Nested
+    class IconsForTheParty {
+        private static final EffectIcon STUN = new EffectIcon(1, 0, 15);
+        private static final EffectIcon TOGGLE = new EffectIcon(2, 0, null);
+
+        private final Player owner = WorldTestObjects.player(1);
+        private final Party party = mock(Party.class);
+
+        private void inAParty() {
+            when(owner.isInParty()).thenReturn(true);
+            when(owner.getParty()).thenReturn(party);
+        }
+
+        private void sendIconsOf(Creature creature) {
+            WorldLoopExtension.runInPass(() -> {
+                final EffectList effects = new EffectList(creature);
+                when(creature.getEffectList()).thenReturn(effects);
+                final BuffInfo stun = withEffect(creature, debuff(1, AbnormalType.STUN, 1), mock(AbstractEffect.class));
+                stun.setAbnormalTime(15);
+                effects.add(stun);
+                effects.add(withEffect(creature, toggle(2), mock(AbstractEffect.class)));
+                effects.sendIcons(true);
+            });
+        }
+
+        @Test
+        void sendIcons_shouldKeepTheTogglesOfAMemberFromTheParty() {
+            inAParty();
+            when(owner.isPlayable()).thenReturn(false);
+
+            sendIconsOf(owner);
+
+            verify(party).tell(new PartyMemberEffectsShown(1, Kind.PLAYER, List.of(STUN)));
+        }
+
+        @Test
+        void sendIcons_shouldShowTheTogglesOfASummonToItsOwnerOnly() {
+            inAParty();
+
+            sendIconsOf(pet());
+
+            verify(owner).tell(new PartyMemberEffectsShown(9, Kind.PET, List.of(TOGGLE, STUN)));
+            verify(party).broadcastToPartyMembers(owner, new PartyMemberEffectsShown(9, Kind.PET, List.of(STUN)));
+        }
+
+        @Test
+        void sendIcons_shouldShowASummonToItsOwner_withoutAParty() {
+            sendIconsOf(pet());
+
+            verify(owner).tell(new PartyMemberEffectsShown(9, Kind.PET, List.of(TOGGLE, STUN)));
+        }
+
+        private Summon pet() {
+            final Summon pet = mock(Summon.class);
+            when(pet.getObjectId()).thenReturn(9);
+            when(pet.isSummon()).thenReturn(true);
+            when(pet.isPet()).thenReturn(true);
+            when(pet.asSummon()).thenReturn(pet);
+            when(pet.getOwner()).thenReturn(owner);
+            return pet;
+        }
+    }
+
     private record EventStop(Consumer<Skill> markEnding, Consumer<EffectList> call, Consumer<Skill> verifyNotAsked) {}
 
     private static Creature creature() {
@@ -407,6 +475,7 @@ class EffectListTest {
     private static Skill skill(int id, AbnormalType type) {
         final Skill skill = mock(Skill.class);
         when(skill.getId()).thenReturn(id);
+        when(skill.getDisplayId()).thenReturn(id);
         when(skill.getAbnormalType()).thenReturn(type);
         return skill;
     }

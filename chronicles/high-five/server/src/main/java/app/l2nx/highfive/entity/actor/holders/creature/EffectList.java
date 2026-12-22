@@ -43,13 +43,16 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbnormalStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadSpelledInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySpelled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortBuffStatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.view.PartyMemberEffectsShown;
+import app.l2nx.highfive.party.view.PartyMemberEffectsShown.Kind;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.skill.view.EffectIcon;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -834,10 +837,11 @@ public class EffectList {
     public void sendIcons(boolean partyOnly) {
         WorldPartition.assertOwner();
         AbnormalStatusUpdate asu = null;
-        PartySpelled ps = null;
-        PartySpelled psSummon = null;
+        List<EffectIcon> toOwnerOrParty = null;
+        List<EffectIcon> toPartyOfOwner = null;
         ExOlympiadSpelledInfo os = null;
         boolean isSummon = false;
+        Player summonOwner = null;
 
         if (owner instanceof Player player) {
             if (!partyOnly) {
@@ -845,15 +849,18 @@ public class EffectList {
             }
 
             if (owner.isInParty()) {
-                ps = new PartySpelled(owner);
+                toOwnerOrParty = new ArrayList<>();
             }
             if (player.isInOlympiadMode() && player.isOlympiadStart()) {
                 os = new ExOlympiadSpelledInfo(player);
             }
         } else if (owner.isSummon()) {
             isSummon = true;
-            ps = new PartySpelled(owner);
-            psSummon = new PartySpelled(owner);
+            toOwnerOrParty = new ArrayList<>();
+            summonOwner = owner.asSummon().getOwner();
+            if ((summonOwner != null) && summonOwner.isInParty()) {
+                toPartyOfOwner = new ArrayList<>();
+            }
         }
 
         // The short buff update sends a packet, so it runs after the walk over the live list.
@@ -863,7 +870,7 @@ public class EffectList {
             if (info.getSkill().isHealingPotionSkill()) {
                 healingPotion = info;
             } else {
-                addIcon(info, asu, ps, psSummon, os, isSummon);
+                addIcon(info, asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
             }
         }
 
@@ -871,29 +878,22 @@ public class EffectList {
             shortBuffStatusUpdate(healingPotion);
         }
 
-        addIcons(triggered, asu, ps, psSummon, os, isSummon);
-        addIcons(dances, asu, ps, psSummon, os, isSummon);
-        addIcons(toggles, asu, ps, psSummon, os, isSummon);
-        addIcons(debuffs, asu, ps, psSummon, os, isSummon);
+        addIcons(triggered, asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
+        addIcons(dances, asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
+        addIcons(toggles, asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
+        addIcons(debuffs, asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
 
         if (asu != null) {
             owner.sendPacket(asu);
         }
 
-        if (ps != null) {
-            if (owner.isSummon()) {
-                final Player summonOwner = owner.asSummon().getOwner();
-                if (summonOwner != null) {
-                    if (summonOwner.isInParty()) {
-                        summonOwner.getParty().broadcastToPartyMembers(summonOwner, psSummon);
-                        summonOwner.sendPacket(ps);
-                    } else {
-                        summonOwner.sendPacket(ps);
-                    }
-                }
-            } else if (owner.isPlayer() && owner.isInParty()) {
-                owner.getParty().broadcastPacket(ps);
-            }
+        if (toPartyOfOwner != null) {
+            summonOwner.getParty().broadcastToPartyMembers(summonOwner, shown(toPartyOfOwner));
+        }
+        if (summonOwner != null) {
+            summonOwner.tell(shown(toOwnerOrParty));
+        } else if (!isSummon && (toOwnerOrParty != null)) {
+            owner.getParty().tell(shown(toOwnerOrParty));
         }
 
         if (os != null) {
@@ -908,20 +908,20 @@ public class EffectList {
     private static void addIcons(
             ObjectArrayList<BuffInfo> effects,
             AbnormalStatusUpdate asu,
-            PartySpelled ps,
-            PartySpelled psSummon,
+            List<EffectIcon> toOwnerOrParty,
+            List<EffectIcon> toPartyOfOwner,
             ExOlympiadSpelledInfo os,
             boolean isSummon) {
         for (int i = 0, size = effects.size(); i < size; i++) {
-            addIcon(effects.get(i), asu, ps, psSummon, os, isSummon);
+            addIcon(effects.get(i), asu, toOwnerOrParty, toPartyOfOwner, os, isSummon);
         }
     }
 
     private static void addIcon(
             BuffInfo info,
             AbnormalStatusUpdate asu,
-            PartySpelled ps,
-            PartySpelled psSummon,
+            List<EffectIcon> toOwnerOrParty,
+            List<EffectIcon> toPartyOfOwner,
             ExOlympiadSpelledInfo os,
             boolean isSummon) {
         if ((info == null) || !info.isInUse()) {
@@ -933,17 +933,27 @@ public class EffectList {
             asu.addSkill(info);
         }
 
-        if ((ps != null) && (isSummon || !skill.isToggle())) {
-            ps.addSkill(info);
+        if ((toOwnerOrParty != null) && (isSummon || !skill.isToggle())) {
+            toOwnerOrParty.add(icon(info));
         }
 
-        if ((psSummon != null) && !skill.isToggle()) {
-            psSummon.addSkill(info);
+        if ((toPartyOfOwner != null) && !skill.isToggle()) {
+            toPartyOfOwner.add(icon(info));
         }
 
         if (os != null) {
             os.addSkill(info);
         }
+    }
+
+    private PartyMemberEffectsShown shown(List<EffectIcon> icons) {
+        final Kind kind = owner.isServitor() ? Kind.SERVITOR : owner.isPet() ? Kind.PET : Kind.PLAYER;
+        return new PartyMemberEffectsShown(owner.getObjectId(), kind, icons);
+    }
+
+    private static EffectIcon icon(BuffInfo info) {
+        final Integer secondsLeft = info.getAbnormalTime() > 0 ? info.getTime() : null;
+        return new EffectIcon(info.getSkill().getDisplayId(), info.getSkill().getDisplayLevel(), secondsLeft);
     }
 
     private void updateEffectList(boolean update) {

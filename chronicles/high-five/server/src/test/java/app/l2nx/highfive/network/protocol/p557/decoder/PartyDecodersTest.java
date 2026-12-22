@@ -8,8 +8,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.party.PartyAnswer;
+import app.l2nx.highfive.party.command.AnswerPartyDistribution;
 import app.l2nx.highfive.party.command.AnswerPartyInvitation;
 import app.l2nx.highfive.party.command.InviteToParty;
+import app.l2nx.highfive.party.command.ProposePartyDistribution;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.HexFormat;
@@ -31,6 +33,21 @@ class PartyDecodersTest {
     @CsvSource({"01000000, ACCEPTED", "00000000, DECLINED", "ffffffff, REFUSES_ALL", "02000000, DECLINED"})
     void answer_shouldBeYesOnlyForOne(String number, PartyAnswer expected) {
         assertThat(PartyDecoders.answer(body(number), null)).isEqualTo(new AnswerPartyInvitation(expected));
+    }
+
+    @Test
+    void proposeDistribution_shouldNameNone_whenTheServerDoesNotKnowIt() {
+        assertThat(PartyDecoders.proposeDistribution(body("03000000"), null))
+                .isEqualTo(new ProposePartyDistribution(PartyDistributionType.BY_TURN));
+        assertThat(PartyDecoders.proposeDistribution(body("05000000"), null))
+                .isEqualTo(new ProposePartyDistribution(null));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"01000000, true", "00000000, false", "ffffffff, false"})
+    void answerDistribution_shouldBeYesOnlyForOne(String number, boolean expected) {
+        assertThat(PartyDecoders.answerDistribution(body(number), null))
+                .isEqualTo(new AnswerPartyDistribution(expected));
     }
 
     private static ByteBuf body(String hex) {

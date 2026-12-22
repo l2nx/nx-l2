@@ -24,6 +24,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyAnswer;
+import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.party.view.PartyInvitationAnswered;
 import app.l2nx.highfive.party.view.PartyInvited;
 import app.l2nx.highfive.request.PlayerRequests;
@@ -55,7 +56,7 @@ class PartyInvitationTest {
     private MockedStatic<CharInfoTable> names;
 
     private Player player(String name) {
-        final Player player = players.enter(name);
+        final Player player = PartyTestObjects.shownInAParty(players.enter(name));
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
         when(player.isVisibleFor(any())).thenReturn(true);
         doAnswer(call -> {

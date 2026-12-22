@@ -77,11 +77,13 @@ import app.l2nx.highfive.network.protocol.p267.decoder.ShortcutDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
+import app.l2nx.highfive.party.command.AnswerPartyDistribution;
 import app.l2nx.highfive.party.command.AnswerPartyInvitation;
 import app.l2nx.highfive.party.command.ChangePartyLeader;
 import app.l2nx.highfive.party.command.DismissPartyMember;
 import app.l2nx.highfive.party.command.InviteToParty;
 import app.l2nx.highfive.party.command.LeaveParty;
+import app.l2nx.highfive.party.command.ProposePartyDistribution;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.session.GameContext;
@@ -126,6 +128,8 @@ public final class P267Inbound {
     private static final int REQUEST_WITH_DRAWAL_PARTY = 0x44;
     private static final int REQUEST_OUST_PARTY_MEMBER = 0x45;
     private static final int REQUEST_CHANGE_PARTY_LEADER = 0x0C;
+    private static final int REQUEST_PARTY_LOOT_MODIFICATION = 0x78;
+    private static final int ANSWER_PARTY_LOOT_MODIFICATION = 0x79;
     private static final int REQUEST_QUEST_LIST = 0x62;
     private static final int REQUEST_QUEST_ABORT = 0x63;
     private static final int REQUEST_SHORTCUT_DEL = 0x3F;
@@ -290,6 +294,10 @@ public final class P267Inbound {
         table.command(REQUEST_WITH_DRAWAL_PARTY, LeaveParty.class, PartyDecoders::leave);
         table.command(REQUEST_OUST_PARTY_MEMBER, DismissPartyMember.class, PartyDecoders::dismiss);
         table.exCommand(REQUEST_CHANGE_PARTY_LEADER, ChangePartyLeader.class, PartyDecoders::changeLeader);
+        table.exCommand(
+                REQUEST_PARTY_LOOT_MODIFICATION, ProposePartyDistribution.class, PartyDecoders::proposeDistribution);
+        table.exCommand(
+                ANSWER_PARTY_LOOT_MODIFICATION, AnswerPartyDistribution.class, PartyDecoders::answerDistribution);
         table.command(REQUEST_BUY_ITEM, BuyFromShop.class, ShopDecoders::buy);
         table.command(REQUEST_SELL_ITEM, SellToShop.class, ShopDecoders::sell);
         table.exCommand(REQUEST_REFUND_ITEM, TakeRefund.class, ShopDecoders::refund);

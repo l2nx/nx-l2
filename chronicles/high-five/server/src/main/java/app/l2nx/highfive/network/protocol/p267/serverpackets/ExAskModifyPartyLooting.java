@@ -19,26 +19,19 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.PartyDistributionAsked;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author JIV
- */
+@RequiredArgsConstructor
 public class ExAskModifyPartyLooting extends ServerPacket {
-    private final String requestor;
-    private final PartyDistributionType partyDistributionType;
-
-    public ExAskModifyPartyLooting(String name, PartyDistributionType partyDistributionType) {
-        requestor = name;
-        this.partyDistributionType = partyDistributionType;
-    }
+    private final PartyDistributionAsked asked;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_ASK_MODIFY_PARTY_LOOTING.writeId(this, buffer);
-        buffer.writeString(requestor);
-        buffer.writeInt(partyDistributionType.getId());
+        buffer.writeString(asked.leaderName());
+        buffer.writeInt(asked.distribution().getId());
     }
 }

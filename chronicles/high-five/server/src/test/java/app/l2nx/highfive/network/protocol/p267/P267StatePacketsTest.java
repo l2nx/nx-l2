@@ -25,9 +25,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.PartyTestObjects;
+import app.l2nx.highfive.party.view.PartyMemberChanged;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.HealthShown;
 import java.util.List;
@@ -150,12 +151,13 @@ class P267StatePacketsTest {
             when(player.getObjectId()).thenReturn(7);
             final Party party = mock(Party.class);
             when(player.getParty()).thenReturn(party);
+            PartyTestObjects.shownInAParty(player);
             when(player.needHpUpdate()).thenReturn(moved);
 
             WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.STATUS)));
 
             verify(port).emit(argThat(event -> (event instanceof OwnVitalsShown shown) && (shown.handle() == 7)));
-            verify(party, times(moved ? 1 : 0)).broadcastToPartyMembers(eq(player), any(PartySmallWindowUpdate.class));
+            verify(party, times(moved ? 1 : 0)).broadcastToPartyMembers(eq(player), any(PartyMemberChanged.class));
         }
     }
 }
