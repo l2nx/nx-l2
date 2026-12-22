@@ -6,6 +6,7 @@ package app.l2nx.highfive.boot.architecture.component;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.boot.architecture.component.fixture.duel.Nested;
 import app.l2nx.highfive.boot.architecture.component.fixture.duel.model.Components;
 import app.l2nx.highfive.boot.architecture.component.fixture.duel.system.Owner;
 import app.l2nx.highfive.boot.architecture.component.fixture.trade.Intruder;
@@ -13,6 +14,7 @@ import app.l2nx.highfive.boot.architecture.component.fixture.trade.Reader;
 import app.l2nx.highfive.boot.architecture.component.fixture.trade.ReferringIntruder;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -43,6 +45,23 @@ class ComponentRulesTest {
     void plainState_shouldFail_whenTheComponentKnowsTheGame(Class<?> component) {
         assertThat(hasViolation(ComponentRules.COMPONENTS_ARE_PLAIN_STATE, component))
                 .isTrue();
+    }
+
+    @Test
+    void plainState_shouldPass_whenTheRootHoldsAPlainComponentInside() {
+        assertThat(hasViolation(ComponentRules.COMPONENTS_ARE_PLAIN_STATE, withNested(Nested.Sound.class)))
+                .isFalse();
+    }
+
+    @Test
+    void plainState_shouldFail_whenTheComponentInsideTheRootKnowsTheGame() {
+        assertThat(hasViolation(ComponentRules.COMPONENTS_ARE_PLAIN_STATE, withNested(Nested.KnowsPlayer.class)))
+                .isTrue();
+    }
+
+    private static Class<?>[] withNested(Class<?> root) {
+        return Stream.concat(Stream.of(root), Stream.of(root.getDeclaredClasses()))
+                .toArray(Class<?>[]::new);
     }
 
     @Test

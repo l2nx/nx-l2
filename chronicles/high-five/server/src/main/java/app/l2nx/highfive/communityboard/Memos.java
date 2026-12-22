@@ -10,9 +10,11 @@ import app.l2nx.highfive.communityboard.repository.MemoRepository;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import lombok.Builder;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
@@ -119,4 +121,8 @@ public class Memos {
     private static String storedContent(String content) {
         return StringUtils.truncate(StringUtils.trimToNull(content), MAX_CONTENT_LENGTH);
     }
+
+    /** @param page the page shown, which is the last one when a later one was asked for */
+    @Builder(toBuilder = true)
+    public record MemoPage(List<Memo> memos, int page, int pages) {}
 }

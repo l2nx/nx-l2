@@ -119,8 +119,8 @@ flowchart LR
   its own skill map, aggro map and absorber map when it spawns.
 
 - **Why slots.** With one field per feature `Player` would know about dozens of slices, every slice would depend on `Player` and `Player` on
-  every slice. A slot turns that around: `ComponentKey<Duel>` lives in the internal `model/` of the slice `duel`, so Spring Modulith keeps other slices
-  away from the state, and a new slice adds nothing to `Player`. Other slices ask the root API: `duels.isInDuel(player)`.
+  every slice. A slot turns that around: `ComponentKey<Duelist>` is private to `Duels`, the root of the slice `duel`, so no other class reaches
+  the state, and a new slice adds nothing to `Player`. Other slices ask the root API: `duels.isInDuel(player)`.
 - **The key hides the slot.** All access goes through `ComponentKey` (`get`, `attach`, `detach`), so the layout behind it can change after
   a measurement without touching a slice.
 - **Scripts may attach state of their own** with a key held in a constant of the script class. A script class is loaded once with the server and a
@@ -385,7 +385,10 @@ The recipe of step 2, taken from the enchant windows. One feature is one deliver
 2. **Cut the component by its life.** What opens and closes on its own is a component of its own. The component exists while the state does, so
    "is it open" is "is it there": no flag, no empty value, no `isEmpty`. What never changes after opening is `final`. It holds plain state and handles,
    never a `Player`, an `Item` or a timer that outlives it.
-3. **Place it.** `<slice>/model/<Component>` with its `ComponentKey`; the slice goes on the list of migrated ones, so the build checks it from the first commit.
+3. **Place it.** The component is a private nested type of the root class that owns it, next to its private `ComponentKey`: a reader finds the state and
+   its rules in one file. It gets a file of its own, `<slice>/model/<Component>`, only when something else reads it, such as the `PlayerTable` of its rows. The
+   result of a root method (`Duels.DuelRefusal`) is a public nested type. A root class of over 300 to 400 lines holds two subjects: split it by subject, not by
+   kind of type. The slice goes on the list of migrated ones, so the build checks it from the first commit.
 4. **Write the root in the words of the game** (`openWithScroll`, `holds`, `takeOut`), not as getters and setters of the old fields. It is a class with static methods
    while it only touches its own component, and a bean as soon as it needs a repository, a port or `PlayerLifecycle`. A method that needs the component says so
    in its comment and does not check for `null`; a question answers for an absent component.

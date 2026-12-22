@@ -18,8 +18,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.communityboard.Memo;
-import app.l2nx.highfive.communityboard.MemoPage;
 import app.l2nx.highfive.communityboard.Memos;
+import app.l2nx.highfive.communityboard.Memos.MemoPage;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogWindows;

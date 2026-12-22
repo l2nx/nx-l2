@@ -7,15 +7,15 @@ package app.l2nx.highfive.movement;
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.movement.model.LastPathSearch;
-import app.l2nx.highfive.movement.model.WayAround;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Builder;
 
 /**
  * The way of a creature to its target when the straight one is blocked: the table of spec 001 §7. A monster in pursuit
@@ -24,6 +24,9 @@ import java.util.List;
  * <p>TODO (#41): a bean with the geo engine, once its callers are beans.
  */
 public final class Routes {
+    private static final ComponentKey<WayAround> WAY_AROUND = ComponentKey.of(WayAround.class);
+    private static final ComponentKey<LastPathSearch> LAST_PATH_SEARCH = ComponentKey.of(LastPathSearch.class);
+
     private Routes() {}
 
     /** An attack or a cast is on its way to the target. */
@@ -91,7 +94,7 @@ public final class Routes {
      * and neither end has moved since. Asks for no search.
      */
     public static boolean cannotGetNearer(Creature creature, WorldObject target) {
-        final LastPathSearch known = LastPathSearch.KEY.get(creature);
+        final LastPathSearch known = LAST_PATH_SEARCH.get(creature);
         final GeoPoint goal = placeOf(target);
         return (known != null)
                 && known.from().equals(placeOf(creature))
@@ -120,7 +123,7 @@ public final class Routes {
     /** Remembers an order carried out by a way around; any other order, {@code null} too, forgets the last one. */
     public static void start(Creature creature, GeoPoint target, int distance, Route route) {
         if ((route != null) && ((route.kind() == Route.Kind.PATH) || route.endsShort())) {
-            WayAround.KEY.attach(
+            WAY_AROUND.attach(
                     creature,
                     WayAround.builder()
                             .target(target)
@@ -128,13 +131,13 @@ public final class Routes {
                             .endsShort(route.endsShort())
                             .build());
         } else {
-            WayAround.KEY.detach(creature);
+            WAY_AROUND.detach(creature);
         }
     }
 
     /** Whether the move under way is the answer to this order already. */
     public static boolean isCarryingOut(Creature creature, GeoPoint target, int distance) {
-        final WayAround way = creature.isMoving() ? WayAround.KEY.get(creature) : null;
+        final WayAround way = creature.isMoving() ? WAY_AROUND.get(creature) : null;
         if ((way == null) || !keepsDistance(creature, way, distance)) {
             return false;
         }
@@ -146,7 +149,7 @@ public final class Routes {
 
     /** Whether the move under way ends before the target, so that the client must be sent the place and not the target. */
     public static boolean endsShort(Creature creature) {
-        final WayAround way = creature.isMoving() ? WayAround.KEY.get(creature) : null;
+        final WayAround way = creature.isMoving() ? WAY_AROUND.get(creature) : null;
         return (way != null) && way.endsShort();
     }
 
@@ -167,7 +170,7 @@ public final class Routes {
     /** {@code null} over the limit of the player whose click or summon it is; a monster always gets an answer. */
     private static GeoPath search(Creature creature, GeoPoint goal) {
         final GeoPoint from = placeOf(creature);
-        final LastPathSearch known = LastPathSearch.KEY.get(creature);
+        final LastPathSearch known = LAST_PATH_SEARCH.get(creature);
         if ((known != null) && known.from().equals(from) && known.goal().equals(goal)) {
             return known.path();
         }
@@ -186,7 +189,7 @@ public final class Routes {
                 goal.z(),
                 creature.getInstanceId(),
                 creature.isPlayer());
-        LastPathSearch.KEY.attach(
+        LAST_PATH_SEARCH.attach(
                 creature,
                 LastPathSearch.builder().from(from).goal(goal).path(path).build());
         return path;
@@ -249,4 +252,21 @@ public final class Routes {
         final double dz = to.z() - from.z();
         return Math.sqrt((dx * dx) + (dy * dy) + (dz * dz));
     }
+
+    /**
+     * The order a creature carries out by a way that is not the straight one to its target. Gone with the next order.
+     *
+     * @param distance the distance from the target the order asked for
+     * @param endsShort the way ends before the target, so the client must be sent the place and not the target
+     */
+    @Builder(toBuilder = true)
+    private record WayAround(GeoPoint target, int distance, boolean endsShort) {}
+
+    /**
+     * The last path search of a creature, so that one place and one goal are searched once.
+     *
+     * @param from where the creature stood
+     */
+    @Builder(toBuilder = true)
+    private record LastPathSearch(GeoPoint from, GeoPoint goal, GeoPath path) {}
 }

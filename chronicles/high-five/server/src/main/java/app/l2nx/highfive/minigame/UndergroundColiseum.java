@@ -4,11 +4,10 @@
  */
 package app.l2nx.highfive.minigame;
 
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
-import app.l2nx.highfive.minigame.model.ColiseumFighter;
-import app.l2nx.highfive.minigame.model.ColiseumScore;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -16,39 +15,42 @@ import org.springframework.stereotype.Component;
 /** The part of a player in a match of the Underground Coliseum. */
 @Component
 public class UndergroundColiseum {
+    private static final ComponentKey<ColiseumFighter> COLISEUM_FIGHTER = ComponentKey.of(ColiseumFighter.class);
+    private static final ComponentKey<ColiseumScore> COLISEUM_SCORE = ComponentKey.of(ColiseumScore.class);
+
     public static void enterPoint(Player player) {
-        ColiseumFighter.KEY.attach(player, new ColiseumFighter(true));
+        COLISEUM_FIGHTER.attach(player, new ColiseumFighter(true));
         player.setRegisteredOnEvent(true);
     }
 
     public static void enterArena(Player player) {
-        ColiseumFighter.KEY.attach(player, new ColiseumFighter(false));
+        COLISEUM_FIGHTER.attach(player, new ColiseumFighter(false));
         player.setRegisteredOnEvent(true);
     }
 
     public static void leave(Player player) {
-        ColiseumFighter.KEY.detach(player);
-        ColiseumScore.KEY.detach(player);
+        COLISEUM_FIGHTER.detach(player);
+        COLISEUM_SCORE.detach(player);
         player.setRegisteredOnEvent(false);
     }
 
     public static boolean isFighting(Player player) {
-        return ColiseumFighter.KEY.get(player) != null;
+        return COLISEUM_FIGHTER.get(player) != null;
     }
 
     public static boolean isAtPoint(Player player) {
-        final ColiseumFighter fighter = ColiseumFighter.KEY.get(player);
+        final ColiseumFighter fighter = COLISEUM_FIGHTER.get(player);
         return (fighter != null) && fighter.atPoint();
     }
 
     public static void countKill(Player player) {
         final ColiseumScore score = scoreOf(player);
-        ColiseumScore.KEY.attach(player, new ColiseumScore(score.kills() + 1, score.deaths()));
+        COLISEUM_SCORE.attach(player, new ColiseumScore(score.kills() + 1, score.deaths()));
     }
 
     public static void countDeath(Player player) {
         final ColiseumScore score = scoreOf(player);
-        ColiseumScore.KEY.attach(player, new ColiseumScore(score.kills(), score.deaths() + 1));
+        COLISEUM_SCORE.attach(player, new ColiseumScore(score.kills(), score.deaths() + 1));
     }
 
     public static int killsOf(Player player) {
@@ -60,7 +62,7 @@ public class UndergroundColiseum {
     }
 
     private static ColiseumScore scoreOf(Player player) {
-        final ColiseumScore score = ColiseumScore.KEY.get(player);
+        final ColiseumScore score = COLISEUM_SCORE.get(player);
         return score == null ? ColiseumScore.NONE : score;
     }
 
@@ -74,5 +76,19 @@ public class UndergroundColiseum {
         if ((killer != null) && (party != null) && (party.getUCState() instanceof UCTeam team)) {
             team.onKill(player, killer);
         }
+    }
+
+    /**
+     * A player in a match of the Underground Coliseum, from its start to its end.
+     * @param atPoint still in the closed room of the start, not in the arena
+     */
+    private record ColiseumFighter(boolean atPoint) {}
+
+    /**
+     * What a player adds to the record of a match of the Underground Coliseum. It is apart from {@link ColiseumFighter}:
+     * a team counts from its registration, before the match starts.
+     */
+    private record ColiseumScore(int kills, int deaths) {
+        public static final ColiseumScore NONE = new ColiseumScore(0, 0);
     }
 }

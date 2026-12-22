@@ -12,6 +12,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.communityboard.Memos.MemoPage;
 import app.l2nx.highfive.communityboard.repository.MemoRepository;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.integration.repository.RepositoryTest;

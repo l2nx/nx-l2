@@ -33,7 +33,7 @@ import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.html.ClientCommand;
 import app.l2nx.highfive.html.ClientCommand.OpenBoard;
 import app.l2nx.highfive.html.DialogWindows;
-import app.l2nx.highfive.html.FollowedLink;
+import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.network.SystemMessageId;

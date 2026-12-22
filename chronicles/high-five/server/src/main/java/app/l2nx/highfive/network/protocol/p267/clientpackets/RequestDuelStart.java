@@ -19,8 +19,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.duel.DuelRefusal;
 import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.duel.Duels.DuelRefusal;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
