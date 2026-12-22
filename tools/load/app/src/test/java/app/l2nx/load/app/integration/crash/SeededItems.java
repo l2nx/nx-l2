@@ -4,6 +4,7 @@
  */
 package app.l2nx.load.app.integration.crash;
 
+import app.l2nx.load.app.integration.crash.model.Barter;
 import app.l2nx.load.app.integration.crash.model.Recipe;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -52,6 +53,30 @@ final class SeededItems {
             .changes(Map.of(1864, -4L, ORE, -2L, 17, 500L))
             .price(3_001)
             .build();
+
+    /** Pieces of a cube, which the bots only exchange. */
+    private static final int FRAGMENT = 10_633;
+
+    private static final int SCROLL_OF_ENCHANT = 956;
+    /** Of a warehouse keeper. */
+    static final int EXCHANGE_LIST = 631;
+    /** The second line of that list. */
+    static final Recipe SCROLL = Recipe.builder()
+            .id(2)
+            .counter(FRAGMENT)
+            .changes(Map.of(FRAGMENT, -1L, ADENA, -9_000L, SCROLL_OF_ENCHANT, 1L))
+            .build();
+
+    private static final int FRAGMENTS_PER_CHARACTER = 100;
+
+    /** What {@link QuestClient} hands in, and the armour it gets for that. */
+    static final Barter TEETH = Barter.builder()
+            .templateId(9_809)
+            .pieces(25)
+            .products(Set.of(28, 35, 41, 48, 116))
+            .build();
+    /** A light ring, for a bag that has to be full. Never counted. */
+    static final int FILLER = 117;
 
     private static final int ENCHANT_LEVELS = 4;
     /** None of the seeded ones; for a while the test database refuses it. */
@@ -102,7 +127,36 @@ final class SeededItems {
         final Set<Integer> stackable = new HashSet<>(STACKS);
         stackable.add(FREIGHT);
         stackable.add(ORE);
-        return new ItemLaws(stackable, ADENA, PRICES, ARROWS);
+        stackable.add(FRAGMENT);
+        stackable.add(SCROLL_OF_ENCHANT);
+        return new ItemLaws(stackable, ADENA, PRICES, List.of(ARROWS, SCROLL), TEETH);
+    }
+
+    static void storeTeeth(Connection connection, String character) throws SQLException {
+        insert(connection, character, TEETH.templateId(), 100 * TEETH.pieces(), 0, 0);
+    }
+
+    /** The server must be down. What was left on the ground goes too: nobody else sees it there. */
+    static void fillBag(Connection connection, String character, int slots) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+            WITH owner AS (SELECT id FROM game.characters WHERE name = ?),
+            old AS (DELETE FROM game.items WHERE item_template_id = ?),
+            kept AS (
+                SELECT count(*) AS slots FROM game.items i JOIN owner ON i.owner_id = owner.id
+                WHERE i.item_template_id NOT IN (?, ?))
+            INSERT INTO game.items (id, owner_id, item_template_id, count, enchant_level, location, location_slot,
+                custom_type1, custom_type2)
+            SELECT uuidv7(), owner.id, ?, 1, 0, 'INVENTORY', slot, 0, 0
+            FROM owner, kept, generate_series(1, ? - kept.slots) slot
+            """)) {
+            statement.setString(1, character);
+            statement.setInt(2, FILLER);
+            statement.setInt(3, FILLER);
+            statement.setInt(4, TEETH.templateId());
+            statement.setInt(5, FILLER);
+            statement.setInt(6, slots);
+            statement.executeUpdate();
+        }
     }
 
     void store(Connection connection, List<String> characters) throws SQLException {
@@ -127,6 +181,7 @@ final class SeededItems {
             }
             insert(connection, character, FREIGHT, STACK_PER_CHARACTER, 0, slot++);
             insert(connection, character, ORE, STACK_PER_CHARACTER, 0, slot++);
+            insert(connection, character, FRAGMENT, FRAGMENTS_PER_CHARACTER, 0, slot++);
             if (index < PET_OWNERS) {
                 insert(connection, character, PET_COLLAR, 1, 1, slot);
             }

@@ -114,6 +114,13 @@ class CrashRunTest {
 
     private static final int CRAFTER_LEVEL = 40;
     private static final long CRAFTER_EXP = 15_422_929;
+    private static final int FEWEST_REWARDS = 3;
+    /** Odd, so one of two gets one more. */
+    private static final long ADENA_TO_SHARE = 1_001;
+
+    private static final Duration LIFE_OF_AN_INVITATION = Duration.ofSeconds(15);
+
+    private static final Duration INVITATION = Duration.ofSeconds(3);
 
     /** Who logs out with a store in each round; one comes back before the kill. */
     private static final int TRADERS = 3;
@@ -360,11 +367,24 @@ class CrashRunTest {
                 0);
         gameMaster.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         leave(gameMaster);
+        final GameClient quester = new GameClient(
+                loop,
+                QuestClient.NAME,
+                QuestClient.NAME,
+                CreateCharacter.builder()
+                        .name(QuestClient.NAME)
+                        .race(0)
+                        .classId(0)
+                        .build(),
+                0);
+        quester.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        leave(quester);
         killGame(connection);
 
         commits.open(connection);
         connection.setAutoCommit(false);
         items.store(connection, names);
+        SeededItems.storeTeeth(connection, QuestClient.NAME);
         // In a village: nothing there attacks, and everybody is within reach of everybody.
         execute(connection, "UPDATE game.characters SET access_level = 0, " + TownClient.PLACE);
         execute(
@@ -372,6 +392,10 @@ class CrashRunTest {
                 "UPDATE game.characters SET access_level = %d WHERE name = '%s'"
                         .formatted(GameMaster.ACCESS_LEVEL, GameMaster.NAME));
         storeCrafter(connection);
+        execute(
+                connection,
+                "UPDATE game.characters SET character_level = 5, exp = 2884 WHERE name = '%s'"
+                        .formatted(QuestClient.NAME));
         storeClans(connection);
         CommitStream.mark(connection, StreamMark.SEEDED);
         connection.commit();
@@ -493,6 +517,10 @@ class CrashRunTest {
         final int left = (int) count(connection, "SELECT count(*) FROM game.character_offline_trades");
         // They have walked about, and in the round with late answers nobody goes back.
         execute(connection, "UPDATE game.characters SET " + TownClient.PLACE);
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name = '%s'".formatted(QuestClient.PLACE, QuestClient.NAME));
+        SeededItems.fillBag(connection, QuestClient.NAME, QuestClient.SLOTS);
         // The server gives the same object ids again after each start.
         Files.deleteIfExists(servers.itemLog());
         servers.startGame(round.name(), "load", options.toArray(String[]::new));
@@ -509,6 +537,10 @@ class CrashRunTest {
                 connection,
                 loop,
                 names.stream().filter(name -> !restored.contains(name)).toList()));
+        final QuestClient quester = new QuestClient(loop, random.split());
+        quester.enter(protocol(servers.loginPort(), servers.serverId()))
+                .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        loop.submit(quester::play).sync();
         if (round.petsDie()) {
             // Before the duties begin: what happens here must happen once more in play.
             leaveDeadPets(connection, loop, bots);
@@ -571,6 +603,10 @@ class CrashRunTest {
         traders = traders.stream().filter(name -> !name.equals(returning)).collect(Collectors.toSet());
         if (!round.lateCommits()) {
             leaveAndComeBackAfterMoves(connection, loop, bots, journal, duties, round);
+            if (!round.goodsOnlySold()) {
+                // Adena on the ground belongs to nobody, and those rounds look at what everybody is worth.
+                leaveWhileInvited(connection, loop, bots, journal, duties, round);
+            }
         }
         TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 3 + random.nextLong(SAVE_WINDOW.toMillis()));
         try {
@@ -581,6 +617,13 @@ class CrashRunTest {
                         return loop.submit(duties::left).get();
                     },
                     List::isEmpty);
+            await("rewards of a quest with a full bag", () -> {
+                if (quester.stopped().isDone()) {
+                    quester.stopped().get();
+                    throw new AssertionError(QuestClient.NAME + " was thrown out");
+                }
+                return loop.submit(quester::rewards).get() >= FEWEST_REWARDS;
+            });
         } catch (AssertionError e) {
             // What the server does wrong may be why it does not happen, and the laws name it.
             try {
@@ -1390,6 +1433,135 @@ class CrashRunTest {
         untilAccepted("the sender", () -> sendMailToOneWhoLeaves(connection, loop, bots, journal, duties, round));
         untilAccepted("the sender", () -> sendMailToOneWhoEnters(connection, loop, bots, journal, duties, round));
         followFreight(connection, loop, bots, journal, duties, round);
+    }
+
+    /**
+     * Who leaves takes the invitation along, whether they made it or got it, and the other one is free at once. Then two
+     * share adena that somebody dropped who is gone, and one of them leaves in the moment of the next pick up.
+     */
+    private void leaveWhileInvited(
+            Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
+            throws Exception {
+        // Nobody else may pick the adena up.
+        final List<CrashBot> all = playing(loop, bots);
+        loop.submit(() -> all.forEach(CrashBot::rest)).sync();
+        final List<CrashBot> picked = atRest(loop, bots, 4);
+        awaitIdle(loop, all);
+        final CrashBot inviting = picked.get(0);
+        final CrashBot invited = picked.get(1);
+        final CrashBot staying = picked.get(2);
+        final CrashBot partner = picked.get(3);
+
+        Instant invitedAt = Instant.now();
+        invite(loop, inviting, staying);
+        loop.submit(inviting::leaveNow).sync();
+        await(inviting.account() + " has left", () -> inviting.stopped().isDone());
+        invite(loop, partner, staying);
+        assertNotOverByItself(invitedAt);
+        loop.submit(() -> staying.answerInvitation(false)).sync();
+
+        invitedAt = Instant.now();
+        invite(loop, staying, invited);
+        final Set<Integer> othersAdena = partner.adenaOnTheGround();
+        loop.submit(() -> {
+                    invited.dropAdena(ADENA_TO_SHARE);
+                    invited.leaveNow();
+                })
+                .sync();
+        await(invited.account() + " has left", () -> invited.stopped().isDone());
+        invite(loop, staying, partner);
+        assertNotOverByItself(invitedAt);
+        loop.submit(() -> partner.answerInvitation(true)).sync();
+        await(
+                "%s and %s are in a party".formatted(staying.account(), partner.account()),
+                () -> loop.submit(() -> staying.isInParty() && partner.isInParty())
+                        .get());
+
+        final int dropped = awaitAdena(partner, othersAdena);
+        final long ofStaying = staying.adena();
+        final long ofPartner = partner.adena();
+        loop.submit(() -> partner.click(dropped)).sync();
+        await(
+                "both have their share",
+                () -> staying.adena() + partner.adena() == ofStaying + ofPartner + ADENA_TO_SHARE);
+        assertShare(staying, ofStaying);
+        assertShare(partner, ofPartner);
+        await(
+                "the last save of " + staying.account() + " and " + partner.account(),
+                () -> unsaved(connection, List.of(staying, partner)),
+                List::isEmpty);
+        assertItemLaws(connection);
+
+        final Set<Integer> before = partner.adenaOnTheGround();
+        final long left = staying.adena() - ADENA_TO_SHARE;
+        loop.submit(() -> staying.dropAdena(ADENA_TO_SHARE)).sync();
+        final int droppedAgain = awaitAdena(partner, before);
+        await(staying.account() + " has dropped its adena", () -> staying.adena() == left);
+        final long ofLeaving = partner.adena();
+        loop.submit(() -> {
+                    partner.click(droppedAgain);
+                    partner.leaveNow();
+                })
+                .sync();
+        await(partner.account() + " has left", () -> partner.stopped().isDone());
+        await(
+                "%s is alone".formatted(staying.account()),
+                () -> !loop.submit(staying::isInParty).get());
+        final CrashBot back = join(loop, partner.account());
+        // The bag comes after the first frame.
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+        log.info("{} left before the pick up: {}", back.account(), back.adena() == ofLeaving);
+        // The pick up came before the logout or not at all.
+        if (back.adena() == ofLeaving) {
+            assertThat(staying.adena()).as("the adena of %s", staying.account()).isEqualTo(left);
+        } else {
+            assertThat(back.adena() + staying.adena())
+                    .as("the adena of both after the pick up")
+                    .isEqualTo(ofLeaving + left + ADENA_TO_SHARE);
+            assertShare(back, ofLeaving);
+        }
+        playAgain(loop, bots, back, journal, duties, round);
+        comeBack(loop, bots, inviting.account(), journal, duties, round);
+        comeBack(loop, bots, invited.account(), journal, duties, round);
+        assertItemLaws(connection);
+        loop.submit(() -> all.forEach(CrashBot::wakeUp)).sync();
+    }
+
+    /** Else the invitation could have outlived who left, and nobody would see it. */
+    private static void assertNotOverByItself(Instant invitedAt) {
+        assertThat(Duration.between(invitedAt, Instant.now()))
+                .as("from an invitation to the next one")
+                .isLessThan(LIFE_OF_AN_INVITATION);
+    }
+
+    private static void assertShare(CrashBot member, long before) {
+        assertThat(member.adena() - before)
+                .as("the share of %s", member.account())
+                .isBetween(ADENA_TO_SHARE / 2, ADENA_TO_SHARE / 2 + 1);
+    }
+
+    /** @return the object id of the pile that was not there before */
+    private static int awaitAdena(CrashBot seeing, Set<Integer> before) throws Exception {
+        final Set<Integer> piles = new HashSet<>();
+        await("adena on the ground", () -> {
+            piles.addAll(seeing.adenaOnTheGround());
+            piles.removeAll(before);
+            return !piles.isEmpty();
+        });
+        return piles.iterator().next();
+    }
+
+    /** The server answers a refusal with a message only. */
+    private static void invite(EventLoop loop, CrashBot inviting, CrashBot invited) throws Exception {
+        loop.submit(() -> inviting.invite(invited)).sync();
+        final Instant deadline = Instant.now().plus(INVITATION);
+        while (!loop.submit(invited::isInvited).get() && Instant.now().isBefore(deadline)) {
+            TimeUnit.MILLISECONDS.sleep(50);
+        }
+        final String said = loop.submit(inviting::stateAndMessages).get();
+        assertThat(loop.submit(invited::isInvited).get())
+                .as("%s is invited, %s", invited.account(), said)
+                .isTrue();
     }
 
     /** The login server refuses the second client and has the first one thrown out; the second one tries until it is in. */

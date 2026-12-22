@@ -72,7 +72,7 @@ class TownClient extends GameClient {
         return depositKind == (window == Window.CLAN_DEPOSIT ? CLAN_KIND : PRIVATE_KIND);
     }
 
-    private void clickNpc(int npc) {
+    void clickNpc(int npc) {
         final Integer npcObjectId = npcs.get(npc);
         if (npcObjectId != null) {
             click(npcObjectId);
@@ -80,9 +80,14 @@ class TownClient extends GameClient {
     }
 
     private void follow(int npc, String link) {
+        followScript("npc_" + npcs.get(npc) + "_" + link);
+    }
+
+    /** The links of a script do not name the NPC. */
+    void followScript(String link) {
         write(out -> {
             out.writeByte(FOLLOW_LINK);
-            Wire.writeString(out, "npc_" + npcs.get(npc) + "_" + link);
+            Wire.writeString(out, link);
         });
     }
 
@@ -116,7 +121,8 @@ class TownClient extends GameClient {
         CLAN_DEPOSIT(KEEPER, "Chat 2", "DepositC"),
         CLAN_WITHDRAW(KEEPER, "Chat 2", "WithdrawC"),
         FREIGHT_SEND(FREIGHT_MERCHANT, null, "package_deposit"),
-        FREIGHT_WITHDRAW(FREIGHT_MERCHANT, null, "package_withdraw");
+        FREIGHT_WITHDRAW(FREIGHT_MERCHANT, null, "package_withdraw"),
+        EXCHANGE(KEEPER, "Link common/g_cube_warehouse001.htm", "multisell " + SeededItems.EXCHANGE_LIST);
 
         private final int npc;
         /** The link to the page that has {@link #link}; {@code null} when the first page has it. */

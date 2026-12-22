@@ -11,6 +11,7 @@ import app.l2nx.load.app.integration.crash.model.Duty;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import app.l2nx.load.app.integration.crash.model.Letter;
+import app.l2nx.load.app.integration.crash.model.Recipe;
 import app.l2nx.load.app.integration.crash.model.Round;
 import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.StoreLine;
@@ -19,6 +20,7 @@ import app.l2nx.load.app.integration.crash.model.UnaskedLoss;
 import app.l2nx.load.app.integration.crash.model.Workshop;
 import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.model.LoadBotState;
+import app.l2nx.protocol.codec.Wire;
 import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
@@ -66,6 +68,23 @@ final class CrashBot extends StoreClient {
     private static final int MAP = 0xA3;
     /** A change of the bag is told at the end of a loop pass, maybe after the first answer, but before the second one. */
     private static final int ANSWERS_TO_REST = 2;
+
+    private static final int INVITE = 0x42;
+    private static final int ANSWER_INVITATION = 0x43;
+    private static final int INVITED = 0x39;
+    private static final int PARTY = 0x4E;
+    private static final int MEMBER_JOINED = 0x4F;
+    private static final int PARTY_CLOSED = 0x50;
+    private static final int MEMBER_LEFT = 0x51;
+    /** Who picks something up keeps it. Adena is shared all the same. */
+    private static final int FINDERS_KEEPERS = 0;
+
+    private static final int CRAFT = 0xB8;
+    private static final int CHOOSE = 0xB0;
+    /** The server numbers the lines of a list like this, to have room for enchanted items between them. */
+    private static final int LINE_OF_A_LIST = 100_000;
+
+    private static final int ATTRIBUTES_OF_A_LINE = 9 * Short.BYTES + 2 * Integer.BYTES;
 
     private static final int TRADE_STARTED = 0x14;
     private static final int TRADE_OTHER_ADDED = 0x1B;
@@ -176,6 +195,9 @@ final class CrashBot extends StoreClient {
 
     /** Whose request to trade a bot at rest accepts, by object id. */
     private int awaitedPartner;
+
+    private boolean invited;
+    private boolean inParty;
 
     private boolean refusedAsBusy;
     private boolean leavesNow;
@@ -371,6 +393,56 @@ final class CrashBot extends StoreClient {
     /** Called on the event loop of a bot that rests. Takes a weapon into the hand, or puts it back. */
     void use(HeldItem item) {
         write(out -> out.writeByte(USE_ITEM).writeIntLE(item.objectId()).writeIntLE(0));
+    }
+
+    /** Called on the event loop of a bot that rests. */
+    void invite(CrashBot other) {
+        other.invited = false;
+        write(out -> {
+            out.writeByte(INVITE);
+            Wire.writeString(out, other.account());
+            out.writeIntLE(FINDERS_KEEPERS);
+        });
+    }
+
+    /** Called on the event loop. */
+    boolean isInvited() {
+        return invited;
+    }
+
+    /** Called on the event loop. */
+    void answerInvitation(boolean accepts) {
+        invited = false;
+        write(out -> out.writeByte(ANSWER_INVITATION).writeIntLE(accepts ? 1 : 0));
+    }
+
+    /** Called on the event loop. */
+    boolean isInParty() {
+        return inParty;
+    }
+
+    long adena() {
+        return counts(bag()).getOrDefault(SeededItems.ADENA, 0L);
+    }
+
+    /** Called on the event loop of a bot that rests. */
+    void dropAdena(long count) {
+        drop(held(SeededItems.ADENA).objectId(), count);
+    }
+
+    /** Object ids. */
+    Set<Integer> adenaOnTheGround() {
+        return ground().values().stream()
+                .filter(item -> item.templateId() == SeededItems.ADENA)
+                .map(GroundItem::objectId)
+                .collect(Collectors.toSet());
+    }
+
+    private HeldItem held(int templateId) {
+        return bag().values().stream()
+                .filter(item -> item.templateId() == templateId)
+                .findFirst()
+                .orElseThrow();
     }
 
     /** Called on the event loop of a bot that rests. */
@@ -602,7 +674,7 @@ final class CrashBot extends StoreClient {
         } else if (!left.isEmpty() && random.nextBoolean()) {
             attempt(left.get(random.nextInt(left.size())));
         } else {
-            switch (random.nextInt(takesBack ? 14 : 18)) {
+            switch (random.nextInt(takesBack ? 14 : 19)) {
                 case 0, 1, 2, 3 -> requestTrade();
                 case 4, 5 -> dropOne();
                 case 6, 7 -> {
@@ -618,6 +690,7 @@ final class CrashBot extends StoreClient {
                 case 15 -> visit(Window.DEPOSIT, Window.WITHDRAW, warehouse);
                 case 16 -> visit(Window.CLAN_DEPOSIT, Window.CLAN_WITHDRAW, clanWarehouse);
                 case 17 -> visitFreightMerchant();
+                case 18 -> makeSomething();
                 default -> usePet();
             }
         }
@@ -673,6 +746,16 @@ final class CrashBot extends StoreClient {
                     openStore();
                 } else {
                     visitOneOf(workshops());
+                }
+            }
+            case CRAFT_FOR_ONESELF -> {
+                if (crafter) {
+                    makeSomething();
+                }
+            }
+            case EXCHANGE_WITH_NPC -> {
+                if (!crafter) {
+                    makeSomething();
                 }
             }
         }
@@ -1227,6 +1310,33 @@ final class CrashBot extends StoreClient {
         return mailUnanswered;
     }
 
+    /** Out of what nobody else gets: a crafter by its recipe, all others at the warehouse keeper. */
+    private void makeSomething() {
+        if (crafter) {
+            write(out -> out.writeByte(CRAFT).writeIntLE(SeededItems.ARROWS.id()));
+            return;
+        }
+        errand.addAll(open(Window.EXCHANGE));
+        errand.add(() -> write(out -> {
+            out.writeByte(CHOOSE).writeIntLE(SeededItems.EXCHANGE_LIST);
+            out.writeIntLE(SeededItems.SCROLL.id() * LINE_OF_A_LIST).writeLongLE(1);
+            out.writeZero(ATTRIBUTES_OF_A_LINE);
+        }));
+    }
+
+    /** Whether what is gone has become what it should: the materials of a customer change in a workshop, never those of the crafter. */
+    private boolean hasMade(Recipe recipe, Map<Integer, Long> before) {
+        final Map<Integer, Long> now = counts(bag());
+        return recipe.changes().entrySet().stream()
+                .filter(change -> change.getKey() != SeededItems.ADENA)
+                .allMatch(change -> now.getOrDefault(change.getKey(), 0L) - before.getOrDefault(change.getKey(), 0L)
+                        == change.getValue());
+    }
+
+    private static Map<Integer, Long> counts(Map<Integer, HeldItem> items) {
+        return items.values().stream().collect(Collectors.toMap(HeldItem::templateId, HeldItem::count, Long::sum));
+    }
+
     private void visitFreightMerchant() {
         errand.addAll(open(Window.FREIGHT_SEND));
         errand.add(() -> {
@@ -1386,6 +1496,9 @@ final class CrashBot extends StoreClient {
         final long goodsBefore = goods();
         super.received(opcode, body);
         checkLosses(bagBefore);
+        if (duties != null && hasMade(crafter ? SeededItems.ARROWS : SeededItems.SCROLL, counts(bagBefore))) {
+            done(crafter ? Duty.CRAFT_FOR_ONESELF : Duty.EXCHANGE_WITH_NPC);
+        }
         reportNew(heldBefore, bag(), self);
         arrived(heldBefore);
         reportDeposited(heldBefore);
@@ -1397,6 +1510,10 @@ final class CrashBot extends StoreClient {
         switch (opcode) {
             case DROP_ITEM -> dropped(own.readIntLE(), own.readIntLE(), own.readIntLE());
             case TRADE_REQUESTED -> tradeRequester = own.readIntLE();
+            case INVITED -> invited = true;
+            case PARTY, MEMBER_JOINED -> inParty = true;
+            // Of two there is none left when one goes.
+            case PARTY_CLOSED, MEMBER_LEFT -> inParty = false;
             case MAP -> {
                 if (answerAsked) {
                     answerAsked = false;

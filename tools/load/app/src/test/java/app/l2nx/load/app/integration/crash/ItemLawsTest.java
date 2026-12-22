@@ -6,6 +6,7 @@ package app.l2nx.load.app.integration.crash;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.load.app.integration.crash.model.Barter;
 import app.l2nx.load.app.integration.crash.model.Commit;
 import app.l2nx.load.app.integration.crash.model.Recipe;
 import app.l2nx.load.app.integration.crash.model.RowChange;
@@ -27,20 +28,36 @@ class ItemLawsTest {
     private static final int SWORD = 2;
     private static final int ARROW = 17;
     private static final int ADENA = 57;
+    private static final int CAP = 41;
+    private static final int RING = 116;
+    private static final int SCROLL = 956;
     private static final int UNSEEDED = 1835;
     private static final int ORE = 1869;
     private static final int COLLAR = 2375;
     private static final int BOLT = 9632;
+    private static final int TOOTH = 9_809;
+    private static final int FRAGMENT = 10_633;
 
     private final ItemLaws laws = new ItemLaws(
-            Set.of(ARROW, ADENA, ORE, BOLT),
+            Set.of(ARROW, ADENA, ORE, BOLT, FRAGMENT, SCROLL),
             ADENA,
             Map.of(ARROW, 7L),
-            Recipe.builder()
-                    .id(1)
-                    .counter(ORE)
-                    .changes(Map.of(ARROW, -4L, ORE, -2L, BOLT, 500L))
-                    .price(101)
+            List.of(
+                    Recipe.builder()
+                            .id(1)
+                            .counter(ORE)
+                            .changes(Map.of(ARROW, -4L, ORE, -2L, BOLT, 500L))
+                            .price(101)
+                            .build(),
+                    Recipe.builder()
+                            .id(2)
+                            .counter(FRAGMENT)
+                            .changes(Map.of(FRAGMENT, -1L, ADENA, -900L, SCROLL, 1L))
+                            .build()),
+            Barter.builder()
+                    .templateId(TOOTH)
+                    .pieces(25)
+                    .products(Set.of(CAP, RING))
                     .build());
     private int commits;
 
@@ -55,7 +72,9 @@ class ItemLawsTest {
                 item(Kind.INSERT, "arrows of B", "INVENTORY", ARROW, 50, 0),
                 item(Kind.INSERT, "adena", "INVENTORY", ADENA, 10_000, 0),
                 item(Kind.INSERT, "ore", "INVENTORY", ORE, 100, 0),
-                item(Kind.INSERT, "bolts", "INVENTORY", BOLT, 10, 0));
+                item(Kind.INSERT, "bolts", "INVENTORY", BOLT, 10, 0),
+                item(Kind.INSERT, "fragments", "INVENTORY", FRAGMENT, 10, 0),
+                item(Kind.INSERT, "teeth", "INVENTORY", TOOTH, 100, 0));
     }
 
     @Nested
@@ -451,11 +470,99 @@ class ItemLawsTest {
                             .contains("goods and adena of C are worth +101", "the crafter did not get its 101 adena"));
         }
 
+        @Test
+        void violation_shouldBeEmpty_whenTheCrafterCraftsForItself() {
+            commit(owned("ore", ORE, 100, "A"), owned("bolts", BOLT, 10, "A"));
+            commit(owned("arrows of A", ARROW, 96, "A"), owned("ore", ORE, 98, "A"), owned("bolts", BOLT, 510, "A"));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeEmpty_whenAnExchangeCommitsAsAWhole() {
+            exchange(8_200, 2);
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenAnExchangeGivesNothing() {
+            exchange(8_200, 0);
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("template 956 was 2, is 0"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenAnExchangeTakesNothing() {
+            commit(owned("scrolls", SCROLL, 1, "B"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("template 956 was 0, is 1"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenAnExchangeCostsNoAdena() {
+            exchange(10_000, 2);
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("goods and adena of B are worth +1800"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenOnlyThePriceOfAnExchangeCommits() {
+            commit(owned("adena", ADENA, 8_200, "B"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("0 warehouse lines took 1800 adena"));
+        }
+
+        /** Two pieces of B for two scrolls and 1,800 adena. */
+        private void exchange(long adenaLeft, long scrolls) {
+            commit(owned("fragments", FRAGMENT, 10, "B"));
+            commit(
+                    owned("fragments", FRAGMENT, 8, "B"),
+                    owned("adena", ADENA, adenaLeft, "B"),
+                    owned("scrolls", SCROLL, scrolls, "B"));
+        }
+
         private static RowChange owned(String id, int template, long count, String owner) {
             final RowChange item = item(Kind.UPDATE, id, "INVENTORY", template, count, 0);
             final Map<String, String> columns = new HashMap<>(item.columns());
             columns.put("owner_id", owner);
             return item.toBuilder().columns(columns).build();
+        }
+    }
+
+    @Nested
+    class Barters {
+        @Test
+        void violation_shouldBeEmpty_whenAnyOfTheItemsIsGivenForThePieces() {
+            commit(teeth(75), item(Kind.INSERT, "cap", "INVENTORY", CAP, 1, 0));
+            commit(teeth(50), item(Kind.INSERT, "ring", "INVENTORY", RING, 1, 0));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenNothingIsGivenForThePieces() {
+            commit(teeth(75));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("were worth 100 pieces, are worth 75"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenTheItemIsLostLater() {
+            commit(teeth(75), item(Kind.INSERT, "cap", "INVENTORY", CAP, 1, 0));
+            commit(delete("items", "cap"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("were worth 100 pieces, are worth 75"));
+        }
+
+        private static RowChange teeth(long count) {
+            return item(Kind.UPDATE, "teeth", "INVENTORY", TOOTH, count, 0);
         }
     }
 

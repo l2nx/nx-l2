@@ -4,6 +4,7 @@
  */
 package app.l2nx.load.app.integration.crash;
 
+import app.l2nx.load.app.integration.crash.model.Barter;
 import app.l2nx.load.app.integration.crash.model.Commit;
 import app.l2nx.load.app.integration.crash.model.Recipe;
 import app.l2nx.load.app.integration.crash.model.RowChange;
@@ -30,6 +31,9 @@ import java.util.stream.Collectors;
  */
 final class ItemLaws {
     static final int WAREHOUSE_FEE = 30;
+    /** Of one commit. What an exchange costs is a multiple of the fee too, and must not pass for one. */
+    private static final long MOST_FEES_WITHOUT_A_LINE = 1_000;
+
     static final int FREIGHT_FEE = 1_000;
     static final int MAIL_FEE = 100;
     static final int ATTACHMENT_FEE = 1_000;
@@ -61,7 +65,9 @@ final class ItemLaws {
     private final Set<Integer> stackableTemplates;
     private final int adena;
     private final Map<Integer, Long> prices;
-    private final Recipe recipe;
+    private final List<Recipe> recipes;
+    private final Barter barter;
+    private long barterWorth;
     private final Map<String, Map<List<String>, Map<String, String>>> tables =
             PRIMARY_KEYS.keySet().stream().collect(Collectors.toMap(Function.identity(), _ -> new HashMap<>()));
     private Set<Integer> wholeTemplates;
@@ -86,13 +92,20 @@ final class ItemLaws {
     /**
      * @param stackableTemplates with {@code adena}
      * @param prices of a piece, by template, while goods are only sold
-     * @param recipe the only one that is crafted
+     * @param recipes what turns some items into others, each with a counter of its own
+     * @param barter what the reward of a quest is given for
      */
-    ItemLaws(Set<Integer> stackableTemplates, int adena, Map<Integer, Long> prices, Recipe recipe) {
+    ItemLaws(
+            Set<Integer> stackableTemplates,
+            int adena,
+            Map<Integer, Long> prices,
+            List<Recipe> recipes,
+            Barter barter) {
         this.stackableTemplates = Set.copyOf(stackableTemplates);
         this.adena = adena;
         this.prices = Map.copyOf(prices);
-        this.recipe = recipe;
+        this.recipes = List.copyOf(recipes);
+        this.barter = barter;
     }
 
     void accept(Commit commit) {
@@ -101,7 +114,7 @@ final class ItemLaws {
         boolean itemsChanged = false;
         int warehouseLines = 0;
         final Map<String, Long> worth = new HashMap<>();
-        final Map<String, Long> crafts = new HashMap<>();
+        final Map<Recipe, Map<String, Long>> crafts = new HashMap<>();
         for (RowChange change : commit.changes()) {
             if (change.table().equals(RECIPES) && change.kind() != RowChange.Kind.DELETE) {
                 crafter = change.columns().get("character_id");
@@ -124,6 +137,9 @@ final class ItemLaws {
             whole = whole(seeded);
             wholeTemplates = whole.keySet().stream().map(StoredItem::templateId).collect(Collectors.toSet());
             totals = totals(seeded);
+            barterWorth = barterWorth(seeded);
+            // What only a recipe makes is there not once yet.
+            stackableTemplates.forEach(templateId -> totals.putIfAbsent(templateId, 0L));
         }
         if (commit.marks().contains(StreamMark.STARTING)) {
             starting = true;
@@ -155,8 +171,8 @@ final class ItemLaws {
             broken.add("the collar of a pet that is gone is still there");
         }
         if (itemsChanged) {
-            broken.addAll(brokenFee(commit, warehouseLines));
             craft();
+            broken.addAll(brokenFee(commit, warehouseLines));
             broken.addAll(brokenTotals());
             broken.addAll(heldAndOnTheGround());
             broken.addAll(mailsWithoutTheirItems());
@@ -335,7 +351,7 @@ final class ItemLaws {
         }
         final long shown = (long) warehouseLines * WAREHOUSE_FEE;
         feesWithoutALine += fee - shown;
-        return fee % WAREHOUSE_FEE == 0 && fee >= shown
+        return fee % WAREHOUSE_FEE == 0 && fee >= shown && fee - shown < MOST_FEES_WITHOUT_A_LINE
                 ? List.of()
                 : List.of("%d warehouse lines took %d adena".formatted(warehouseLines, fee));
     }
@@ -370,45 +386,59 @@ final class ItemLaws {
         if (row == null || row.get("owner_id") == null) {
             return;
         }
-        final int template = Integer.parseInt(row.get("item_template_id"));
-        final long price = template == adena ? 1 : prices.getOrDefault(template, 0L);
-        worth.merge(row.get("owner_id"), sign * price * Long.parseLong(row.get("count")), Long::sum);
+        worth.merge(
+                row.get("owner_id"),
+                sign * price(Integer.parseInt(row.get("item_template_id"))) * Long.parseLong(row.get("count")),
+                Long::sum);
+    }
+
+    private long price(int templateId) {
+        return templateId == adena ? 1 : prices.getOrDefault(templateId, 0L);
     }
 
     /** What the owner of the row used up of the material that counts crafts. */
-    private void addCounter(Map<String, Long> crafts, Map<String, String> row, int sign) {
-        if (row != null
-                && row.get("owner_id") != null
-                && Integer.parseInt(row.get("item_template_id")) == recipe.counter()) {
-            crafts.merge(row.get("owner_id"), sign * Long.parseLong(row.get("count")), Long::sum);
+    private void addCounter(Map<Recipe, Map<String, Long>> crafts, Map<String, String> row, int sign) {
+        if (row == null || row.get("owner_id") == null) {
+            return;
         }
+        final int templateId = Integer.parseInt(row.get("item_template_id"));
+        recipes.stream()
+                .filter(recipe -> recipe.counter() == templateId)
+                .forEach(recipe -> crafts.computeIfAbsent(recipe, _ -> new HashMap<>())
+                        .merge(row.get("owner_id"), sign * Long.parseLong(row.get("count")), Long::sum));
     }
 
     /** Materials that are gone have become what the recipe makes of them, in the same commit. */
     private void craft() {
-        final long used =
-                totals.getOrDefault(recipe.counter(), 0L) - totals(items()).getOrDefault(recipe.counter(), 0L);
-        final long crafts = used / -recipe.changes().get(recipe.counter());
-        if (crafts > 0) {
-            recipe.changes().forEach((templateId, change) -> totals.merge(templateId, crafts * change, Long::sum));
+        final Map<Integer, Long> now = totals(items());
+        for (Recipe recipe : recipes) {
+            final long used = totals.getOrDefault(recipe.counter(), 0L) - now.getOrDefault(recipe.counter(), 0L);
+            final long crafts = used / -recipe.changes().get(recipe.counter());
+            if (crafts > 0) {
+                recipe.changes().forEach((templateId, change) -> totals.merge(templateId, crafts * change, Long::sum));
+            }
         }
     }
 
     /**
      * A sale changes what somebody has, not what it is worth; only the fee of a warehouse makes it less. A craft uses up
-     * goods of the customer and moves its price to the crafter.
+     * goods of the customer and moves its price to the crafter, who pays nothing for a craft of its own.
      */
-    private List<String> soldWithoutPayment(Map<String, Long> worth, Map<String, Long> crafts) {
-        final long perCraft = recipe.changes().entrySet().stream()
-                        .mapToLong(change -> prices.getOrDefault(change.getKey(), 0L) * change.getValue())
-                        .sum()
-                - recipe.price();
+    private List<String> soldWithoutPayment(Map<String, Long> worth, Map<Recipe, Map<String, Long>> crafts) {
         long due = 0;
         final Map<String, Long> unexplained = new HashMap<>(worth);
-        for (Map.Entry<String, Long> customer : crafts.entrySet()) {
-            final long ordered = customer.getValue() / -recipe.changes().get(recipe.counter());
-            unexplained.merge(customer.getKey(), -ordered * perCraft, Long::sum);
-            due += ordered * recipe.price();
+        for (Map.Entry<Recipe, Map<String, Long>> made : crafts.entrySet()) {
+            final Recipe recipe = made.getKey();
+            final long gain = recipe.changes().entrySet().stream()
+                    .mapToLong(change -> price(change.getKey()) * change.getValue())
+                    .sum();
+            for (Map.Entry<String, Long> customer : made.getValue().entrySet()) {
+                final long ordered =
+                        Math.max(0, customer.getValue() / -recipe.changes().get(recipe.counter()));
+                final long paid = customer.getKey().equals(crafter) ? 0 : recipe.price();
+                unexplained.merge(customer.getKey(), -ordered * (gain - paid), Long::sum);
+                due += ordered * paid;
+            }
         }
         final List<String> broken = new ArrayList<>();
         for (Map.Entry<String, Long> owner : unexplained.entrySet()) {
@@ -465,6 +495,10 @@ final class ItemLaws {
                 broken.add("an extra row of " + item);
             }
         });
+        if (barterWorth(items) != barterWorth) {
+            broken.add("template %d and what it was given for were worth %d pieces, are worth %d"
+                    .formatted(barter.templateId(), barterWorth, barterWorth(items)));
+        }
         final Map<Integer, Long> actualTotals = totals(items);
         totals.forEach((templateId, expected) -> {
             final long actual = actualTotals.getOrDefault(templateId, 0L);
@@ -473,6 +507,17 @@ final class ItemLaws {
             }
         });
         return broken;
+    }
+
+    private long barterWorth(List<StoredItem> items) {
+        return items.stream()
+                .mapToLong(item -> {
+                    if (item.templateId() == barter.templateId()) {
+                        return item.count();
+                    }
+                    return barter.products().contains(item.templateId()) ? barter.pieces() * item.count() : 0;
+                })
+                .sum();
     }
 
     private List<String> heldAndOnTheGround() {
@@ -493,7 +538,8 @@ final class ItemLaws {
 
     private Map<StoredItem, Long> whole(List<StoredItem> items) {
         return items.stream()
-                .filter(item -> !stackableTemplates.contains(item.templateId()))
+                .filter(item ->
+                        !stackableTemplates.contains(item.templateId()) && item.templateId() != barter.templateId())
                 .collect(Collectors.groupingBy(Function.identity(), HashMap::new, Collectors.counting()));
     }
 
