@@ -1278,7 +1278,7 @@ public abstract class Creature extends WorldObject {
                 case FIST: {
                     if (!isPlayer()) {
                         attackEndTime = currentTime + timeAtk;
-                        hitted = doAttackHitSimple(attack, target, timeToHit);
+                        hitted = doAttackHitSimple(attack, target, 100, timeToHit, true);
                         break;
                     }
                     // Fallthrough.
@@ -1292,7 +1292,7 @@ public abstract class Creature extends WorldObject {
                 }
                 default: {
                     attackEndTime = currentTime + timeAtk;
-                    hitted = doAttackHitSimple(attack, target, timeToHit);
+                    hitted = doAttackHitSimple(attack, target, 100, timeToHit, true);
                     break;
                 }
             }
@@ -1557,10 +1557,6 @@ public abstract class Creature extends WorldObject {
         }
 
         return hitted;
-    }
-
-    private boolean doAttackHitSimple(Attack attack, Creature target, int sAtk) {
-        return doAttackHitSimple(attack, target, 100, sAtk, true);
     }
 
     private boolean doAttackHitSimple(
@@ -2175,18 +2171,19 @@ public abstract class Creature extends WorldObject {
         allSkillsDisabled = false;
     }
 
-    /** @return {@code false} if the creature was already dead. */
+    /**
+     * @return {@code false} if the creature was dead already or a script refused the death, and for a territory ward that
+     *     dies outside a war
+     */
     public final boolean doDie(Creature killer) {
         WorldPartition.assertOwner();
-        final boolean wasAlive = !dead;
-        try {
-            return die(killer);
-        } finally {
-            // Whatever a step answers or throws: a territory ward answers false for a death outside a war.
-            if (wasAlive && dead) {
-                DomainEvents.publish(new CreatureDied(this, killer));
-            }
-        }
+        return die(killer);
+    }
+
+    protected final void becomeDead(Creature killer) {
+        setCurrentHp(0);
+        setDead(true);
+        DomainEvents.publish(new CreatureDied(this, killer));
     }
 
     /** The steps of a death; a subclass adds its own around those of its parent. */
@@ -2200,8 +2197,7 @@ public abstract class Creature extends WorldObject {
             return false;
         }
 
-        setCurrentHp(0);
-        setDead(true);
+        becomeDead(killer);
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_DEATH, this)) {
             EventDispatcher.getInstance()

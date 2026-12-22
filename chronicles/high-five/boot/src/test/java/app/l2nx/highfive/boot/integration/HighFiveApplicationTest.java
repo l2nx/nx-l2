@@ -7,9 +7,11 @@ package app.l2nx.highfive.boot.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.ServerExit;
 import app.l2nx.boot.ServerExitCode;
@@ -33,6 +35,7 @@ import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -40,15 +43,18 @@ import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
@@ -60,6 +66,8 @@ import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
+import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
@@ -71,6 +79,7 @@ import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.session.SessionKey;
+import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.protocol.codec.crypt.GameXorCipher;
 import com.zaxxer.hikari.HikariDataSource;
@@ -98,6 +107,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -127,6 +137,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.Lifecycle;
+import org.springframework.context.PayloadApplicationEvent;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -148,6 +159,8 @@ import tools.jackson.databind.json.JsonMapper;
 // Imported explicitly: the nested test classes would not detect a configuration nested in the outer one.
 @Import(HighFiveApplicationTest.LifecycleOrder.class)
 class HighFiveApplicationTest extends BootSmokeTest {
+    private static final int GREEN_LURE = 6_519;
+    private static final int WIND_WALK = 1_204;
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final byte CHARACTER_SELECTION_INFO = 0x09;
     private static final byte[] XOR_KEY_TAIL = {
@@ -688,6 +701,108 @@ class HighFiveApplicationTest extends BootSmokeTest {
                                 .lines()
                                 .toList());
             }
+        }
+    }
+
+    /** What listens to a death comes to its end also when the killer dies in the same pass. */
+    @Nested
+    @Order(3)
+    class Deaths {
+        @Test
+        void doDie_shouldReelTheLinesIn_whenTwoFishingPlayersKillEachOther() {
+            killEachOther(
+                    (first, second) -> List.of(first, second).forEach(player -> {
+                        final Item lure =
+                                player.getInventory().addItem(ItemProcessType.REWARD, GREEN_LURE, 1, player, null);
+                        Angling.cast(player, lure, new Location(200, 1, 0), false);
+                        assertThat(Angling.isFishing(player)).isTrue();
+                    }),
+                    (first, second) -> assertThat(List.of(first, second))
+                            .noneMatch(Angling::isFishing)
+                            .noneMatch(Creature::isImmobilized));
+        }
+
+        @Test
+        void doDie_shouldGivePointsAndRespawn_whenTwoPlayersOfKrateisCubeKillEachOther() {
+            final KrateiArena arena = mock(KrateiArena.class);
+
+            killEachOther(
+                    (first, second) -> {
+                        KrateiCube.enter(first, arena);
+                        KrateiCube.enter(second, arena);
+                    },
+                    (first, second) -> {
+                        verify(arena).setRespawnTask(first);
+                        verify(arena).setRespawnTask(second);
+                        verify(arena).addPoints(first, true);
+                        verify(arena).addPoints(second, true);
+                    });
+        }
+
+        @Test
+        void doDie_shouldTellBothTeams_whenTwoPlayersOfTheUndergroundColiseumKillEachOther() {
+            final UCTeam teamOfTheFirst = mock(UCTeam.class);
+            final UCTeam teamOfTheSecond = mock(UCTeam.class);
+
+            killEachOther(
+                    (first, second) -> {
+                        first.setParty(partyOf(teamOfTheFirst));
+                        second.setParty(partyOf(teamOfTheSecond));
+                    },
+                    (first, second) -> {
+                        verify(teamOfTheFirst).onKill(first, second);
+                        verify(teamOfTheSecond).onKill(second, first);
+                        first.setParty(null);
+                        second.setParty(null);
+                    });
+        }
+
+        @Test
+        void doDie_shouldAnnounceTheDeathOnceAndWithTheEffectsStillOn_whenAPlayerIsKilledTwice() {
+            final List<Boolean> hadTheBuff = new ArrayList<>();
+            final ApplicationListener<PayloadApplicationEvent<CreatureDied>> listener = new ApplicationListener<>() {
+                @Override
+                public void onApplicationEvent(PayloadApplicationEvent<CreatureDied> event) {
+                    final Creature dead = event.getPayload().creature();
+                    hadTheBuff.add(dead.isDead() && dead.isAffectedBySkill(WIND_WALK));
+                }
+            };
+            context.addApplicationListener(listener);
+            try {
+                killEachOther(
+                        (first, second) ->
+                                SkillData.getInstance().getSkill(WIND_WALK, 1).applyEffects(first, first),
+                        (first, second) -> {
+                            first.doDie(second);
+                            assertThat(first.isAffectedBySkill(WIND_WALK)).isFalse();
+                        });
+            } finally {
+                context.removeApplicationListener(listener);
+            }
+
+            assertThat(hadTheBuff).containsExactly(true, false);
+        }
+
+        private static Party partyOf(UCTeam team) {
+            final Party party = mock(Party.class);
+            when(party.getUCState()).thenReturn(team);
+            return party;
+        }
+
+        private void killEachOther(BiConsumer<Player, Player> before, BiConsumer<Player, Player> after) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    1,
+                    fight -> fight.act(() -> {
+                        final Player first = fight.player("first", PlayerClass.WARRIOR, 1);
+                        final Player second = fight.player("second", PlayerClass.WARRIOR, 20);
+                        before.accept(first, second);
+                        first.doDie(second);
+                        second.doDie(first);
+                        assertThat(List.of(first, second)).allMatch(Creature::isDead);
+                        after.accept(first, second);
+                    })));
         }
     }
 

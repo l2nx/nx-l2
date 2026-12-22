@@ -226,11 +226,12 @@ these systems need the creature: as separate slices they would form a cycle, whi
 
 - **Deadlines (E7).** Combat, casting and regeneration keep one next step per creature in their system instead of a chain of
   `schedule` calls from the entity.
-- **Death.** `DeathSystem` runs the fixed steps in one readable method and then publishes `CreatureDied`, the first domain
-  event of [wiring-layout §4](wiring-layout.md#inside-a-slice). Until `DeathSystem` is there (step 7), `Creature.doDie` is final, the steps are the
-  overrides of `die`, and the event follows the last of them, or the one that failed. The order of a death: the script hook `ON_CREATURE_DEATH`, which for a player or a summon runs before
-  the death and may refuse it, and for others right after the creature is marked dead; the steps; `CreatureDied`, which nobody can refuse; in the side-effect phase
-  the drop and then `ON_ATTACKABLE_KILL`. Slices react to it: clan reputation, arena points, announcements. Rewards stay in the side-effect phase (§4).
+- **Death.** `DeathSystem` marks the creature dead, publishes `CreatureDied`, the first domain event of
+  [wiring-layout §4](wiring-layout.md#inside-a-slice), and runs the fixed steps in one readable method. Until `DeathSystem` is there (step 7), `Creature.doDie` is final and the steps are the
+  overrides of `die`. The order of a death: the script hook `ON_CREATURE_DEATH`, which for a player or a summon runs before the death and may refuse it; the creature is marked dead; `CreatureDied`,
+  which nobody can refuse; for others than players and summons the script hook; the common steps (a summon, a pet and the towers of a siege do something of their own before the mark); in the side-effect phase the drop and then `ON_ATTACKABLE_KILL`. The event comes before the steps, so a
+  listener finds the items still in the bag and the effects still on, and a cast is over before either goes. A listener that fails is logged and counted by `DomainEventMulticaster`, and the steps go
+  on. Slices react to it: clan reputation, arena points, announcements. A reaction that revives or moves the dead is a task of its own, after the steps. Rewards stay in the side-effect phase (§4).
   Listeners never depend on each other's order. Where one step decides about another (a player who drops a cursed weapon loses no items to karma), both are
   steps of `DeathSystem`, not listeners.
 - **Scripts** keep receiving `Player`, `Npc` and `Creature`. Actions move from the entity to the script context (§7):

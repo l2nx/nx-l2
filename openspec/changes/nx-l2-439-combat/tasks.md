@@ -14,7 +14,7 @@
 - [ ] 2.2 `AttackStarted`, `AttackStanceChanged`, `AttackTarget`; the packets of 267 as mappers, bytes unchanged.
 - [ ] 2.3 `Death`: common steps, exp loss, dropped items; `DeathShown`, `Revived`; `sendStatus` before both.
 - [ ] 2.4 `ReturnToRestartPoint` against what was offered; a test for a point not offered, one no longer allowed, and a siege attacker who waits.
-- [ ] 2.5 Before anything moves, a commit of its own: `CreatureDied` right after the creature is marked dead, items still in the bag and effects still on. Tests: fishing, Kratei's Cube and Underground Coliseum end as before,
+- [x] 2.5 Before anything moves, a commit of its own: `CreatureDied` right after the creature is marked dead, items still in the bag and effects still on. Tests: fishing, Kratei's Cube and Underground Coliseum end as before,
       also when the killer dies in the same pass; a listener that throws cuts off neither the other listeners nor the steps of the death. `docs/specs/003-engine-core/entities.md` says so.
 - [ ] 2.6 Benchmarks, recorded fights, limits of `EntityFacadeSizeTest` lowered.
 

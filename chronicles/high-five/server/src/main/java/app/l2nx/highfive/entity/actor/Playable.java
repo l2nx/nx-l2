@@ -123,8 +123,7 @@ public abstract class Playable extends Creature {
             return false;
         }
 
-        setCurrentHp(0);
-        setDead(true);
+        becomeDead(killer);
 
         setTarget(null);
 
