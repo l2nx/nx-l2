@@ -343,6 +343,11 @@ final class CrashBot extends StoreClient {
         nextOffer = templateId;
     }
 
+    /** Called on the event loop of a bot that rests. Takes a weapon into the hand, or puts it back. */
+    void use(HeldItem item) {
+        write(out -> out.writeByte(USE_ITEM).writeIntLE(item.objectId()).writeIntLE(0));
+    }
+
     /** Called on the event loop of a bot that rests. */
     void requestTradeWith(CrashBot partner) {
         // Too far away the server refuses a trade, and bots walk to merchants and dropped items.
@@ -1046,9 +1051,16 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop. Empty after an exchange, else what is missing and what the server said. */
     String missingExchange() {
-        return hasExchanged()
-                ? ""
-                : "%s; still expects %s; messages %s; at %s".formatted(unfinished(), expected, messages, position());
+        return hasExchanged() ? "" : "still expects %s; %s".formatted(expected, stateAndMessages());
+    }
+
+    /** What the server refuses has its reason in a message. */
+    String stateAndMessages() {
+        return "%s; messages %s; at %s".formatted(unfinished(), messages, position());
+    }
+
+    void forgetMessages() {
+        messages.clear();
     }
 
     /** Called on the event loop. What a bot that does not come to rest still waits for. */
