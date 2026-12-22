@@ -400,6 +400,7 @@ public class HallOfSufferingDefence extends Script {
         // now reset currentHp to zero
         boss.setCurrentHp(0);
         boss.setDead(true);
+        boss.abortCast();
 
         // Set target to null and cancel Attack or Cast
         boss.setTarget(null);

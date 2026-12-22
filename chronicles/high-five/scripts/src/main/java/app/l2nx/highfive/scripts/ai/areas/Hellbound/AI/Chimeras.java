@@ -94,6 +94,7 @@ public class Chimeras extends Script {
             }
 
             npc.setDead(true);
+            npc.abortCast();
             if (npc.getId() == CELTUS) {
                 npc.dropItem(caster, CONTAINED_LIFE_FORCE, CONTAINED_LIFE_FORCE_AMOUNT);
             } else {

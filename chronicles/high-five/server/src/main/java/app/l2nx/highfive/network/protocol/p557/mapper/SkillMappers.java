@@ -14,6 +14,7 @@ import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.CastLaunched;
+import app.l2nx.highfive.skill.view.CastPaid;
 import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.skill.view.ClanSkillsShown;
 import app.l2nx.highfive.skill.view.CooldownsShown;
@@ -28,12 +29,15 @@ import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillCanceled;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillLaunched;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillUse;
+import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate.Attribute;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillDone;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillInfo;
 import app.l2nx.protocol.game.p557.wire.SExAcquirableSkillListByClass;
 import app.l2nx.protocol.game.p557.wire.SExPledgeSkillList;
 import app.l2nx.protocol.game.p557.wire.SSkillCoolTime;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import lombok.AccessLevel;
@@ -53,6 +57,7 @@ final class SkillMappers implements P557Table {
         return List.of(
                 shared(CastStarted.class, this::started),
                 shared(CastLaunched.class, this::launched),
+                shared(CastPaid.class, SkillMappers::paid),
                 shared(CastCancelled.class, event -> new SMagicSkillCanceled(event.handle())),
                 shared(SkillAnimationPlayed.class, this::animation),
                 shared(ClanSkillsShown.class, this::clanSkills),
@@ -182,5 +187,16 @@ final class SkillMappers implements P557Table {
 
     private static SMagicSkillUse.Point point(PlaceView place) {
         return new SMagicSkillUse.Point(place.x(), place.y(), place.z());
+    }
+
+    private static SStatusUpdate paid(CastPaid event) {
+        final List<Attribute> left = new ArrayList<>(2);
+        if (event.mp() != null) {
+            left.add(new Attribute(SStatusUpdate.CUR_MP, event.mp()));
+        }
+        if (event.hp() != null) {
+            left.add(new Attribute(SStatusUpdate.CUR_HP, event.hp()));
+        }
+        return SStatusUpdate.builder().objectId(event.handle()).attributes(left).build();
     }
 }

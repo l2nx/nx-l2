@@ -39,7 +39,6 @@ import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.BossAnnouncementsConfig;
 import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
-import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -66,8 +65,6 @@ import app.l2nx.highfive.entity.actor.stat.CreatureStat;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.stat.StatValues;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
-import app.l2nx.highfive.entity.actor.tasks.creature.MagicUseTask;
-import app.l2nx.highfive.entity.actor.tasks.creature.QueuedMagicUseTask;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.actor.transform.Transform;
@@ -77,7 +74,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemSkillType;
-import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.WeaponType;
@@ -104,17 +100,13 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamag
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
-import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.options.OptionSkillHolder;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
-import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillChannelized;
@@ -122,22 +114,17 @@ import app.l2nx.highfive.mechanics.skill.SkillChannelizer;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
-import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
-import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
-import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.Route;
@@ -147,20 +134,17 @@ import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.Teleported;
-import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.Cooldowns;
-import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.CastLaunched;
-import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -173,13 +157,11 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
 import lombok.extern.slf4j.Slf4j;
@@ -194,14 +176,6 @@ import org.slf4j.LoggerFactory;
 @SingleWriter
 public abstract class Creature extends WorldObject {
     private final ObjectOpenHashSet<Creature> attackByList = new ObjectOpenHashSet<>(1);
-
-    private boolean castingNow = false;
-
-    private boolean castingSimultaneouslyNow = false;
-
-    private Skill lastSkillCast;
-
-    private Skill lastSimultaneousSkillCast;
 
     private boolean dead = false;
 
@@ -277,13 +251,7 @@ public abstract class Creature extends WorldObject {
 
     private WorldObject target;
     /** In game ticks. */
-    private int castInterruptTime;
-
     private CreatureAI ai = null;
-
-    protected ScheduledFuture<?> skillCast;
-
-    protected ScheduledFuture<?> skillCast2;
 
     private ObjectOpenHashSet<Creature> seenCreatures = null;
     private int seenCreatureRange = PlayerConfig.ALT_PARTY_RANGE;
@@ -342,42 +310,12 @@ public abstract class Creature extends WorldObject {
 
     public boolean isCastingNow() {
         WorldPartition.assertOwner();
-        return castingNow;
-    }
-
-    public void setCastingNow(boolean castingNow) {
-        WorldPartition.assertOwner();
-        this.castingNow = castingNow;
+        return Casts.isCasting(this);
     }
 
     public boolean isCastingSimultaneouslyNow() {
         WorldPartition.assertOwner();
-        return castingSimultaneouslyNow;
-    }
-
-    public void setCastingSimultaneouslyNow(boolean castingSimultaneouslyNow) {
-        WorldPartition.assertOwner();
-        this.castingSimultaneouslyNow = castingSimultaneouslyNow;
-    }
-
-    public Skill getLastSkillCast() {
-        WorldPartition.assertOwner();
-        return lastSkillCast;
-    }
-
-    public void setLastSkillCast(Skill lastSkillCast) {
-        WorldPartition.assertOwner();
-        this.lastSkillCast = lastSkillCast;
-    }
-
-    public Skill getLastSimultaneousSkillCast() {
-        WorldPartition.assertOwner();
-        return lastSimultaneousSkillCast;
-    }
-
-    public void setLastSimultaneousSkillCast(Skill lastSimultaneousSkillCast) {
-        WorldPartition.assertOwner();
-        this.lastSimultaneousSkillCast = lastSimultaneousSkillCast;
+        return Casts.isCastingBeside(this);
     }
 
     public boolean isDead() {
@@ -592,11 +530,6 @@ public abstract class Creature extends WorldObject {
     public int getBowAttackEndTime() {
         WorldPartition.assertOwner();
         return Attacks.reloadedAtTick(this);
-    }
-
-    public void setSkillCast(ScheduledFuture<?> skillCast) {
-        WorldPartition.assertOwner();
-        this.skillCast = skillCast;
     }
 
     public void addFakePlayerDrop(GroundItem drop) {
@@ -1018,341 +951,17 @@ public abstract class Creature extends WorldObject {
 
     public void doCast(Skill skill) {
         WorldPartition.assertOwner();
-        beginCast(skill, false);
+        Casts.start(this, skill, false);
     }
 
     public void doSimultaneousCast(Skill skill) {
         WorldPartition.assertOwner();
-        beginCast(skill, true);
+        Casts.start(this, skill, true);
     }
 
     public void doCast(Skill skill, Creature target, List<WorldObject> targets) {
         WorldPartition.assertOwner();
-        final boolean simultaneously = skill.isSimultaneousCast();
-        if (!checkDoCastConditions(skill)) {
-            if (!simultaneously) {
-                setCastingNow(false);
-            }
-            return;
-        }
-
-        stopEffectsOnAction();
-
-        beginCast(skill, simultaneously, target, targets);
-    }
-
-    private void beginCast(Skill skill, boolean isSimultaneous) {
-        if (isAttackable() && isMoving()) {
-            return;
-        }
-
-        if (!checkDoCastConditions(skill)) {
-            if (!isSimultaneous) {
-                setCastingNow(false);
-            }
-
-            if (isPlayer()) {
-                getAI().setIntentionActive();
-            }
-            return;
-        }
-
-        boolean simultaneously = isSimultaneous;
-        if (skill.isSimultaneousCast() && !simultaneously) {
-            simultaneously = true;
-        }
-
-        stopEffectsOnAction();
-
-        Creature target = null;
-
-        final List<WorldObject> targets = skill.getTargetList(this);
-        boolean doit = false;
-
-        switch (skill.getTargetType()) {
-            case AREA_SUMMON: // We need it to correct facing
-            {
-                target = (this instanceof Player player) ? player.getSummon() : null;
-                break;
-            }
-            case AURA:
-            case AURA_CORPSE_MOB:
-            case FRONT_AURA:
-            case BEHIND_AURA:
-            case GROUND:
-            case AURA_FRIENDLY: {
-                target = this;
-                break;
-            }
-            case SELF:
-            case PET:
-            case SERVITOR:
-            case SUMMON:
-            case OWNER_PET:
-            case PARTY:
-            case CLAN:
-            case PARTY_CLAN:
-            case COMMAND_CHANNEL: {
-                doit = true;
-                // Fallthrough.
-            }
-            default: {
-                if (targets.isEmpty()) {
-                    if (!simultaneously) {
-                        setCastingNow(false);
-                    }
-
-                    if (isPlayer()) {
-                        tell(ActionCancelled.INSTANCE);
-                        getAI().setIntentionActive();
-                    }
-                    return;
-                }
-
-                if ((skill.isContinuous() && !skill.isDebuff())
-                        || skill.hasEffectType(EffectType.CPHEAL, EffectType.HEAL)) {
-                    doit = true;
-                }
-
-                if (doit) {
-                    target = targets.get(0).asCreature();
-                } else {
-                    target = this.target != null ? this.target.asCreature() : null;
-                }
-            }
-        }
-
-        beginCast(skill, simultaneously, target, targets);
-    }
-
-    private void beginCast(Skill skill, boolean simultaneously, Creature target, List<WorldObject> targets) {
-        if (target == null) {
-            if (!simultaneously) {
-                setCastingNow(false);
-            }
-
-            if (isPlayer()) {
-                tell(ActionCancelled.INSTANCE);
-                getAI().setIntentionActive();
-            }
-            return;
-        }
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_SKILL_USE, this)) {
-            final OnCreatureSkillUse event = OnCreatureSkillUse.builder()
-                    .caster(this)
-                    .skill(skill)
-                    .simultaneously(simultaneously)
-                    .target(target)
-                    .targets(targets)
-                    .build();
-            final TerminateReturn term = EventDispatcher.getInstance().notifyEvent(event, this, TerminateReturn.class);
-            if ((term != null) && term.terminate()) {
-                if (!simultaneously) {
-                    setCastingNow(false);
-                }
-
-                if (isPlayer()) {
-                    tell(ActionCancelled.INSTANCE);
-                    getAI().setIntentionActive();
-                }
-                return;
-            }
-        }
-
-        if (skill.hasEffectType(EffectType.RESURRECTION)
-                && (isResurrectionBlocked() || target.isResurrectionBlocked())) {
-            tell(MessageKey.REJECT_RESURRECTION);
-            target.tell(MessageKey.REJECT_RESURRECTION);
-            if (!simultaneously) {
-                setCastingNow(false);
-            }
-
-            if (isPlayer()) {
-                getAI().setIntentionActive();
-                tell(ActionCancelled.INSTANCE);
-            }
-            return;
-        }
-
-        int skillTime = (skill.getHitTime() + skill.getCoolTime());
-        if (!skill.isChanneling() || (skill.getChannelingSkillId() == 0)) {
-            if (!skill.isStatic()) {
-                skillTime = Formulas.calcAtkSpd(this, skill, skillTime);
-            }
-
-            if (skill.isMagic()
-                    && (isChargedShot(ShotType.SPIRITSHOTS) || isChargedShot(ShotType.BLESSED_SPIRITSHOTS))) {
-                skillTime = (int) (0.6 * skillTime);
-            }
-        }
-
-        // Client can't handle less than 550ms Casting Animation in Magic Skills with more than 550ms base.
-        if (skill.isMagic() && ((skill.getHitTime() + skill.getCoolTime()) > 550) && (skillTime < 550)) {
-            skillTime = 550;
-        }
-        // Client can't handle less than 500ms Casting Animation in Physical Skills with 500ms base or more.
-        else if (!skill.isStatic() && ((skill.getHitTime() + skill.getCoolTime()) >= 500) && (skillTime < 500)) {
-            skillTime = 500;
-        }
-
-        if (castingSimultaneouslyNow && simultaneously) {
-            WorldPartition.loop()
-                    .schedule(() -> beginCast(skill, simultaneously, target, targets), 100, TimeUnit.MILLISECONDS);
-            return;
-        }
-
-        if (simultaneously) {
-            setCastingSimultaneouslyNow(true);
-        } else {
-            setCastingNow(true);
-        }
-
-        if (!simultaneously) {
-            castInterruptTime = -2 + GameTime.ticks() + (skillTime / GameTime.MILLIS_IN_TICK);
-            setLastSkillCast(skill);
-        } else {
-            setLastSimultaneousSkillCast(skill);
-        }
-
-        int reuseDelay;
-        if (skill.isStaticReuse() || skill.isStatic()) {
-            reuseDelay = (skill.getReuseDelay());
-        } else if (skill.isMagic()) {
-            reuseDelay = (int) (skill.getReuseDelay() * calcStat(Stat.MAGIC_REUSE_RATE, 1, null, null));
-        } else if (skill.isPhysical()) {
-            reuseDelay = (int) (skill.getReuseDelay() * calcStat(Stat.P_REUSE, 1, null, null));
-        } else {
-            reuseDelay = (int) (skill.getReuseDelay() * calcStat(Stat.DANCE_REUSE, 1, null, null));
-        }
-
-        if (isPlayable()) {
-            reuseDelay = (int) (reuseDelay
-                    * ClassBalanceConfig.SKILL_REUSE_MULTIPLIERS[
-                            controller().getPlayerClass().getId()]);
-        }
-
-        final int initmpcons = stat.getMpInitialConsume(skill);
-        if (initmpcons > 0) {
-            status.reduceMp(initmpcons);
-            final StatusUpdate su = new StatusUpdate(this);
-            su.addAttribute(StatusUpdate.CUR_MP, (int) status.getCurrentMp());
-            sendPacket(su);
-        }
-
-        if (reuseDelay > 10) {
-            if (Formulas.calcSkillMastery(this, skill)) {
-                reuseDelay = 100;
-                if (isPlayable()) {
-                    tell(MessageKey.A_SKILL_IS_READY_TO_BE_USED_AGAIN);
-                }
-            }
-
-            if (reuseDelay > 1000) {
-                Cooldowns.start(this, skill, reuseDelay);
-            } else {
-                Cooldowns.holdBack(this, skill, reuseDelay);
-            }
-        }
-
-        if (target != this) {
-            setHeading(LocationUtil.calculateHeadingFrom(this, target));
-            Replication.emit(this, Turned.of(this));
-        } else if ((skill.getTargetType() == TargetType.GROUND) && (this instanceof Player player)) {
-            setHeading(LocationUtil.calculateHeadingFrom(this, player.getCurrentSkillWorldPosition()));
-            Replication.emit(this, Turned.of(this));
-        }
-
-        if (isPlayable()) {
-            if ((skill.getItemConsumeId() > 0) && !asPlayable().useUpFor(skill)) {
-                abortCast(simultaneously);
-                return;
-            }
-
-            if ((this instanceof Player player) && !player.getInventory().spendTalisman(skill)) {
-                abortCast(simultaneously);
-                return;
-            }
-        }
-
-        if (skill.getFlyType() != null) {
-            Flights.show(this, target, skill.getFlyType());
-            setXYZ(target.getX(), target.getY(), target.getZ());
-        }
-
-        if (!skill.isToggle()) {
-            if (skill.hasNegativeEffect()) {
-                targets.forEach(attacked -> Replication.attacked(this, attacked));
-            }
-            Replication.emit(
-                    this,
-                    CastStarted.of(this, target, skill, skillTime, reuseDelay, GroundPoint.of(this, skill)),
-                    targets);
-            Replication.emit(
-                    this, CastLaunched.of(this, skill.getDisplayId(), skill.getDisplayLevel(), targets), targets);
-        }
-
-        if (isPlayer() && !skill.isAbnormalInstant()) {
-            MessageShownBuilder sm = null;
-            switch (skill.getId()) {
-                case 1312: // Fishing
-                {
-                    break;
-                }
-                case 2046: // Wolf Collar
-                {
-                    sm = MessageShown.builder(MessageKey.SUMMONING_YOUR_PET);
-                    break;
-                }
-                default: {
-                    sm = MessageShown.builder(MessageKey.USE_S1);
-                    sm.skill(skill.getId(), skill.getLevel());
-                    break;
-                }
-            }
-
-            if (sm != null) {
-                tell(sm.build());
-            }
-        }
-
-        if (skill.hasEffects(EffectScope.START)) {
-            skill.applyEffectScope(EffectScope.START, new BuffInfo(this, target, skill), true, false);
-        }
-
-        final MagicUseTask mut = new MagicUseTask(this, targets, skill, skillTime, simultaneously);
-
-        if (skillTime > 0) {
-            if ((this instanceof Player player) && !simultaneously) {
-                tell(GaugeShown.full(player, Gauge.CAST, skillTime));
-            }
-
-            if (skill.isChanneling() && (skill.getChannelingSkillId() > 0)) {
-                getSkillChannelizer().startChanneling(skill);
-            }
-
-            if (simultaneously) {
-                final ScheduledFuture<?> future = skillCast2;
-                if (future != null) {
-                    future.cancel(true);
-                    skillCast2 = null;
-                }
-
-                // 400 ms early for client animation (party buffs especially).
-                skillCast2 = WorldPartition.loop().schedule(mut, Math.max(0, skillTime - 400), TimeUnit.MILLISECONDS);
-            } else {
-                final ScheduledFuture<?> future = skillCast;
-                if (future != null) {
-                    future.cancel(true);
-                    skillCast = null;
-                }
-
-                skillCast = WorldPartition.loop().schedule(mut, Math.max(0, skillTime - 400), TimeUnit.MILLISECONDS);
-            }
-        } else {
-            mut.setSkillTime(0);
-            onMagicLaunchedTimer(mut);
-        }
+        Casts.start(this, skill, target, targets);
     }
 
     public boolean checkDoCastConditions(Skill skill) {
@@ -2187,7 +1796,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean canAbortCast() {
         WorldPartition.assertOwner();
-        return castInterruptTime > GameTime.ticks();
+        return Casts.isBreakable(this);
     }
 
     public boolean isAttackingOrCastingNow() {
@@ -2215,47 +1824,7 @@ public abstract class Creature extends WorldObject {
     /** Ends both casts, the main one and the simultaneous one. */
     public void abortCast() {
         WorldPartition.assertOwner();
-        abortCast(true);
-        abortCast(false);
-    }
-
-    private void abortCast(boolean simultaneously) {
-        if (!(simultaneously ? isCastingSimultaneouslyNow() : isCastingNow())) {
-            return;
-        }
-
-        if (simultaneously) {
-            if (skillCast2 != null) {
-                skillCast2.cancel(true);
-                skillCast2 = null;
-            }
-            setCastingSimultaneouslyNow(false);
-        } else {
-            if (skillCast != null) {
-                skillCast.cancel(true);
-                skillCast = null;
-            }
-
-            if (isChanneling()) {
-                getSkillChannelizer().stopChanneling();
-            }
-
-            // For a cast nothing else may interrupt, like a scroll of escape.
-            Cooldowns.turnSkillsOn(this);
-
-            setCastingNow(false);
-
-            castInterruptTime = 0;
-            if (isPlayer()) {
-                getAI().notifyActionFinishCasting();
-            }
-        }
-
-        // The event names no skill: the client would end the animation of the main cast that goes on.
-        if (!isCastingNow()) {
-            Replication.emit(this, new CastCancelled(getObjectId()));
-        }
-        tell(ActionCancelled.INSTANCE);
+        Casts.breakOff(this);
     }
 
     /** @return true when the move is finished. X and Y are computed server-side so players cannot tamper with speed; Z comes from ValidatePosition. */
@@ -2872,17 +2441,7 @@ public abstract class Creature extends WorldObject {
 
     public void breakCast() {
         WorldPartition.assertOwner();
-        // damage can only cancel magical & static skills
-        if (castingNow
-                && canAbortCast()
-                && (lastSkillCast != null)
-                && (lastSkillCast.isMagic() || lastSkillCast.isStatic())) {
-            abortCast();
-
-            if (isPlayer()) {
-                tell(MessageKey.YOUR_CASTING_HAS_BEEN_INTERRUPTED);
-            }
-        }
+        Casts.breakByDamage(this);
     }
 
     public void reduceArrowCount(boolean bolts) {
@@ -3044,15 +2603,7 @@ public abstract class Creature extends WorldObject {
         final Skill oldSkill = skills.remove(skillId);
 
         if (oldSkill != null) {
-            if ((lastSkillCast != null) && castingNow && (oldSkill.getId() == lastSkillCast.getId())) {
-                abortCast(false);
-            }
-
-            if ((lastSimultaneousSkillCast != null)
-                    && castingSimultaneouslyNow
-                    && (oldSkill.getId() == lastSimultaneousSkillCast.getId())) {
-                abortCast(true);
-            }
+            Casts.breakOff(this, oldSkill.getId());
 
             if (cancelEffect || oldSkill.isToggle() || oldSkill.isPassive()) {
                 stopSkillEffects(SkillFinishType.REMOVED, oldSkill.getId());
@@ -3088,314 +2639,10 @@ public abstract class Creature extends WorldObject {
         return effectList.getDanceCount();
     }
 
-    /** Requires a cast in progress. */
-    public void onMagicLaunchedTimer(MagicUseTask mut) {
+    /** The skill is over; an NPC tells its scripts. */
+    public void tellScriptsOfTheSkill(Skill skill, WorldObject target) {
         WorldPartition.assertOwner();
-        if (!isSpawned() || mut.dropLostTargets()) {
-            abortCast(mut.isSimultaneous());
-            return;
-        }
-
-        final Skill skill = mut.getSkill();
-        final List<WorldObject> targets = mut.getTargets();
-        if ((skill == null) || (targets == null)) {
-            abortCast(mut.isSimultaneous());
-            return;
-        }
-
-        if (targets.isEmpty()) {
-            switch (skill.getTargetType()) {
-                // only AURA-type skills can be cast without target
-                case AURA:
-                case FRONT_AURA:
-                case BEHIND_AURA:
-                case AURA_CORPSE_MOB:
-                case AURA_FRIENDLY: {
-                    break;
-                }
-                default: {
-                    abortCast(mut.isSimultaneous());
-                    return;
-                }
-            }
-        }
-
-        // Escape-from-radius and peace-zone check; imprecise for AoE skills.
-        int escapeRange = 0;
-        if (skill.getEffectRange() > escapeRange) {
-            escapeRange = skill.getEffectRange();
-        } else if ((skill.getCastRange() < 0) && (skill.getAffectRange() > 80)) {
-            escapeRange = skill.getAffectRange();
-        }
-
-        if (!targets.isEmpty() && (escapeRange > 0)) {
-            int skipRange = 0;
-            int skipLOS = 0;
-            int skipPeaceZone = 0;
-            final List<WorldObject> targetList = new ArrayList<>();
-            for (WorldObject target : targets) {
-                if (target.isCreature()) {
-                    if (!isInsideRadius3D(
-                            target.getX(), target.getY(), target.getZ(), escapeRange + template.getCollisionRadius())) {
-                        skipRange++;
-                        continue;
-                    }
-
-                    // Healing party members should ignore LOS.
-                    if (((skill.getTargetType() != TargetType.PARTY) || !skill.hasEffectType(EffectType.HEAL)) //
-                            && (mut.getSkillTime() > 550)
-                            && !Geo.canSee(this, target)) {
-                        skipLOS++;
-                        continue;
-                    }
-
-                    if (skill.hasNegativeEffect()) {
-                        if (this instanceof Player player) {
-                            if (target.asCreature().isInsidePeaceZone(player)) {
-                                skipPeaceZone++;
-                                continue;
-                            }
-                        } else {
-                            if (target.asCreature().isInsidePeaceZone(this, target)) {
-                                skipPeaceZone++;
-                                continue;
-                            }
-                        }
-                    }
-
-                    targetList.add(target);
-                }
-            }
-
-            if (targetList.isEmpty()) {
-                if (isPlayer()) {
-                    if (skipRange > 0) {
-                        tell(MessageKey.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED);
-                    } else if (skipLOS > 0) {
-                        tell(MessageKey.CANNOT_SEE_TARGET);
-                    } else if (skipPeaceZone > 0) {
-                        tell(MessageKey.A_MALICIOUS_SKILL_CANNOT_BE_USED_IN_A_PEACE_ZONE);
-                    }
-                }
-
-                abortCast(mut.isSimultaneous());
-                return;
-            }
-
-            mut.setTargets(targetList);
-        }
-
-        // Static skills can be used while faking death.
-        if ((mut.isSimultaneous() && !castingSimultaneouslyNow)
-                || (!mut.isSimultaneous() && !castingNow)
-                || (isAlikeDead() && !skill.isStatic())) {
-            if (mut.isSimultaneous()) {
-                abortCast(true);
-            } else {
-                getAI().notifyActionCancel();
-            }
-            return;
-        }
-
-        mut.setPhase(2);
-        if (mut.getSkillTime() == 0) {
-            onMagicHitTimer(mut);
-        } else if (mut.isSimultaneous()) {
-            skillCast2 = WorldPartition.loop().schedule(mut, 400, TimeUnit.MILLISECONDS);
-        } else {
-            skillCast = WorldPartition.loop().schedule(mut, 400, TimeUnit.MILLISECONDS);
-        }
     }
-
-    public void onMagicHitTimer(MagicUseTask mut) {
-        WorldPartition.assertOwner();
-        if (!isSpawned() || mut.dropLostTargets()) {
-            abortCast(mut.isSimultaneous());
-            return;
-        }
-
-        final Skill skill = mut.getSkill();
-        final List<WorldObject> targets = mut.getTargets();
-        if ((skill == null) || (targets == null)) {
-            abortCast(mut.isSimultaneous());
-            return;
-        }
-
-        if (!GroundPoint.isInReach(this, skill)) {
-            tell(MessageKey.CANNOT_SEE_TARGET);
-            abortCast(mut.isSimultaneous());
-            return;
-        }
-
-        try {
-            for (WorldObject tgt : targets) {
-                if (tgt.isPlayable()) {
-                    if (isPlayer() && tgt.isSummon()) {
-                        tgt.asSummon().updateAndBroadcastStatus();
-                    }
-                } else if (isPlayable() && tgt.isAttackable()) {
-                    final Creature target = tgt.asCreature();
-                    if (skill.getEffectPoint() > 0) {
-                        target.asAttackable().reduceHate(this, skill.getEffectPoint());
-                    } else if (skill.getEffectPoint() < 0) {
-                        target.asAttackable().addDamageHate(this, 0, -skill.getEffectPoint());
-                    }
-                }
-            }
-
-            rechargeShots(skill.useSoulShot(), skill.useSpiritShot());
-
-            final StatusUpdate su = new StatusUpdate(this);
-            boolean isSendStatus = false;
-
-            final double mpConsume = stat.getMpConsume(skill);
-            if (mpConsume > 0) {
-                if (mpConsume > status.getCurrentMp()) {
-                    tell(MessageKey.NOT_ENOUGH_MP);
-                    abortCast(mut.isSimultaneous());
-                    return;
-                }
-
-                status.reduceMp(mpConsume);
-                su.addAttribute(StatusUpdate.CUR_MP, (int) status.getCurrentMp());
-                isSendStatus = true;
-            }
-
-            if (skill.getHpConsume() > 0) {
-                final double consumeHp = skill.getHpConsume();
-                if (consumeHp >= status.getCurrentHp()) {
-                    tell(MessageKey.NOT_ENOUGH_HP);
-                    abortCast(mut.isSimultaneous());
-                    return;
-                }
-
-                status.reduceHp(consumeHp, this, true);
-                su.addAttribute(StatusUpdate.CUR_HP, (int) status.getCurrentHp());
-                isSendStatus = true;
-            }
-
-            if (isSendStatus) {
-                sendPacket(su);
-            }
-
-            if (this instanceof Player player) {
-                if (skill.getChargeConsumeCount() > 0) {
-                    player.decreaseCharges(skill.getChargeConsumeCount());
-                }
-
-                if ((skill.getMaxSoulConsumeCount() > 0) && !player.decreaseSouls(skill.getMaxSoulConsumeCount())) {
-                    abortCast(mut.isSimultaneous());
-                    return;
-                }
-            }
-
-            // callSkill drops raid bosses from the targets it gets; the cast keeps that list for its last phase.
-            final List<WorldObject> hitTargets = new ArrayList<>(targets);
-            callSkill(skill, hitTargets);
-            mut.setTargets(hitTargets);
-        } catch (NullPointerException e) {
-            log.warn("onMagicHitTimer: ", e);
-        }
-
-        if (mut.getSkillTime() > 0) {
-            mut.setCount(mut.getCount() + 1);
-        }
-
-        mut.setPhase(3);
-        if (mut.getSkillTime() == 0) {
-            onMagicFinalizer(mut);
-        } else {
-            if (mut.isSimultaneous()) {
-                skillCast2 = WorldPartition.loop().schedule(mut, 0, TimeUnit.MILLISECONDS);
-            } else {
-                skillCast = WorldPartition.loop().schedule(mut, 0, TimeUnit.MILLISECONDS);
-            }
-        }
-    }
-
-    public void onMagicFinalizer(MagicUseTask mut) {
-        WorldPartition.assertOwner();
-        if (mut.isSimultaneous()) {
-            skillCast2 = null;
-            setCastingSimultaneouslyNow(false);
-            return;
-        }
-
-        skillCast = null;
-        castInterruptTime = 0;
-
-        if (mut.getCount() > 0) {
-            rechargeShots(mut.getSkill().useSoulShot(), mut.getSkill().useSpiritShot());
-        }
-
-        setCastingNow(false);
-
-        final Skill skill = mut.getSkill();
-        final WorldObject target =
-                !mut.getTargets().isEmpty() ? mut.getTargets().get(0) : null;
-
-        if (skill.nextActionIsAttack()
-                && (this.target != this)
-                && (target != null)
-                && (this.target == target)
-                && this.target.isCreature()
-                && Hostility.mayAttack(target)
-                && !((this instanceof Player player) && player.isAutoPlaying())) {
-            final Intention nextIntention = getAI().getNextIntention();
-            if (nextIntention != Intention.MOVE_TO) {
-                if (this instanceof Player player) {
-                    final SkillUseHolder currSkill = player.getCurrentSkill();
-                    if ((currSkill == null) || !currSkill.isShiftPressed()) {
-                        WorldPartition.loop()
-                                .schedule(
-                                        () -> {
-                                            if (!isDisabled()
-                                                    && !isAttackingNow()
-                                                    && !isRangeAttackingNow()
-                                                    && !isCastingNow()) {
-                                                getAI().setIntentionAttack(target);
-                                            }
-                                        },
-                                        333,
-                                        TimeUnit.MILLISECONDS); // Wait for skill land animation.
-                    }
-                } else {
-                    getAI().setIntentionAttack(target);
-                }
-            } else if (isPlayer()) {
-                WorldPartition.loop().schedule(() -> completeMagicFinalizer(skill, target), 333, TimeUnit.MILLISECONDS);
-                return;
-            }
-        }
-
-        completeMagicFinalizer(skill, target);
-    }
-
-    private void completeMagicFinalizer(Skill skill, WorldObject target) {
-        if (skill.hasNegativeEffect() && (skill.getTargetType() != TargetType.UNLOCKABLE)) {
-            getAI().clientStartAutoAttack();
-        }
-
-        getAI().notifyActionFinishCasting();
-
-        notifyQuestEventSkillFinished(skill, target);
-
-        if (this instanceof Player player) {
-            final SkillUseHolder queuedSkill = player.getQueuedSkill();
-            player.setCurrentSkill(null, false, false);
-            if (queuedSkill != null) {
-                player.setQueuedSkill(null, false, false);
-
-                WorldPartition.loop().execute(new QueuedMagicUseTask(player, queuedSkill));
-            }
-        }
-
-        if (isChanneling()) {
-            getSkillChannelizer().stopChanneling();
-        }
-    }
-
-    protected void notifyQuestEventSkillFinished(Skill skill, WorldObject target) {}
 
     public void callSkill(Skill skill, List<WorldObject> targets) {
         WorldPartition.assertOwner();
@@ -3689,14 +2936,6 @@ public abstract class Creature extends WorldObject {
     public double getLevelMod() {
         WorldPartition.assertOwner();
         return ((getLevel() + 89) / 100d);
-    }
-
-    public void forceIsCasting(int newSkillCastEndTick) {
-        WorldPartition.assertOwner();
-        setCastingNow(true);
-
-        // for interrupt -400 ms
-        castInterruptTime = newSkillCastEndTick - 4;
     }
 
     private boolean coreAIDisabled = false;

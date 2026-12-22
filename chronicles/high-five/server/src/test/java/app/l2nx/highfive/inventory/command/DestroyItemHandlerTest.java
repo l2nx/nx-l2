@@ -30,6 +30,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
 import java.util.List;
@@ -124,8 +125,7 @@ class DestroyItemHandlerTest {
     void handle_shouldKeepTheItem_whileACastUsesItUp() {
         final Skill skill = mock(Skill.class);
         when(skill.getItemConsumeId()).thenReturn(ARROW_ID);
-        when(player.isCastingSimultaneouslyNow()).thenReturn(true);
-        when(player.getLastSimultaneousSkillCast()).thenReturn(skill);
+        WorldLoopExtension.runInPass(() -> Casts.waitFor(player, skill, 1_000, () -> {}));
 
         destroy(1);
 
