@@ -29,6 +29,7 @@ import app.l2nx.load.bot.observation.Observation;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
 import app.l2nx.load.bot.observation.StatusChanged;
+import app.l2nx.load.protocol.c621.GameFrames;
 import app.l2nx.load.protocol.c621.GameTicket;
 import app.l2nx.load.protocol.c621.RecordingListener;
 import app.l2nx.network.bootstrap.L2Pipeline;
