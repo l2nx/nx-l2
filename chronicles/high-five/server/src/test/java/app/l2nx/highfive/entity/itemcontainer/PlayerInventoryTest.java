@@ -53,6 +53,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -129,6 +131,28 @@ class PlayerInventoryTest {
             });
 
             assertThat(actual).isEqualTo(100);
+        }
+    }
+
+    @Nested
+    class CheckInventorySlotsAndWeight {
+        /** A reward may have filled the bag above its limit: what is swept then joins the stacks. */
+        @ParameterizedTest
+        @CsvSource({"true, true", "false, false"})
+        void checkInventorySlotsAndWeight_shouldAllowOnlyWhatJoinsAStack_whenTheBagIsAboveItsLimit(
+                boolean held, boolean expected) {
+            final Player owner = mock(Player.class);
+            when(owner.getInventoryLimit()).thenReturn(1);
+            when(owner.getMaxLoad()).thenReturn(1_000);
+            final PlayerInventory inventory = new PlayerInventory(owner);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                inventory.addItem(item(ring));
+                inventory.addItem(item(held ? adena : ring));
+                return inventory.checkInventorySlotsAndWeight(List.of(adena), false, false);
+            });
+
+            assertThat(actual).isEqualTo(expected);
         }
     }
 

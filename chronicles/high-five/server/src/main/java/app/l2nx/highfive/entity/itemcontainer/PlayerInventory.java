@@ -587,12 +587,15 @@ public class PlayerInventory extends Inventory {
     @Override
     public boolean hasSlots(long slots, long questSlots) {
         WorldPartition.assertOwner();
-        return ((slots <= 0) || validateCapacity(slots, false))
-                && ((questSlots <= 0) || validateCapacity(questSlots, true));
+        return validateCapacity(slots, false) && validateCapacity(questSlots, true);
     }
 
     public boolean validateCapacity(long slots, boolean questItem) {
         WorldPartition.assertOwner();
+        // What only joins stacks always has room: a reward may have filled the bag above its limit.
+        if (slots <= 0) {
+            return true;
+        }
         final int limit = questItem ? owner.getQuestInventoryLimit() : owner.getInventoryLimit();
         return (sizeOf(questItem) + slots) <= limit;
     }
