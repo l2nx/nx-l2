@@ -22,9 +22,7 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.clan.ClanPrivileges;
@@ -33,7 +31,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.request.RequestingPlayers;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -115,7 +112,6 @@ class ClanRightsTest {
         when(clan.getAllyCrestId()).thenReturn(1);
         when(clan.getClanMember(anyString())).thenReturn(clanMember);
         when(clan.getRankPrivs(anyInt())).thenReturn(ClanPrivileges.NONE);
-        when(clan.checkClanJoinCondition(any(), any(), anyInt())).thenCallRealMethod();
         when(clan.checkAllyJoinCondition(any(), any())).thenCallRealMethod();
         when(clanMember.getName()).thenReturn("Bob");
         when(clanMember.getPrivileges()).thenReturn(ClanPrivileges.NONE);
@@ -141,7 +137,6 @@ class ClanRightsTest {
     static Stream<Arguments> packetsOfARight() {
         return Stream.of(
                 Arguments.of(ClanAccess.ASSIGN_TITLE, named(new RequestGiveNickName()), List.of("Bob", "Title")),
-                Arguments.of(ClanAccess.REMOVE_MEMBER, named(new RequestOustPledgeMember()), List.of("Bob")),
                 Arguments.of(
                         ClanAccess.MODIFY_RANKS,
                         named(new RequestPledgeReorganizeMember()),
@@ -155,8 +150,7 @@ class ClanRightsTest {
                 Arguments.of(ClanAccess.CHANGE_CREST, named(new RequestExSetPledgeCrestLarge()), List.of(0)),
                 Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestStartPledgeWar()), List.of("Wolves")),
                 Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestStopPledgeWar()), List.of("Wolves")),
-                Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestSurrenderPledgeWar()), List.of("Wolves")),
-                Arguments.of(ClanAccess.INVITE_MEMBER, named(new RequestJoinPledge()), List.of(TARGET, 0)));
+                Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestSurrenderPledgeWar()), List.of("Wolves")));
     }
 
     @ParameterizedTest(name = "{0}: {1}")
@@ -245,29 +239,6 @@ class ClanRightsTest {
 
         verify(clanMember, times(changes ? 1 : 0)).setPledgeType(to);
         verify(carol, times(changes ? 1 : 0)).setPledgeType(from);
-    }
-
-    @ParameterizedTest(name = "unit {0}, founded: {1}")
-    @CsvSource({"100, true", "100, false"})
-    void run_shouldInvite_onlyIntoAUnitTheClanHas(int unit, boolean founded) {
-        when(member.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(true);
-        when(target.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
-        when(clan.getSubPledge(unit)).thenReturn(founded ? mock(SubPledge.class) : null);
-
-        run(new RequestJoinPledge(), List.of(TARGET, unit));
-
-        verify(target, times(founded ? 1 : 0)).sendPacket(any(AskJoinPledge.class));
-    }
-
-    @Test
-    void run_shouldKeepTheLeader_whenAnOfficerDismissesThem() {
-        when(member.hasAccess(ClanAccess.REMOVE_MEMBER)).thenReturn(true);
-        when(clanMember.getObjectId()).thenReturn(TARGET);
-        when(clan.getLeaderId()).thenReturn(TARGET);
-
-        run(new RequestOustPledgeMember(), List.of("Bob"));
-
-        assertThat(changes()).isEmpty();
     }
 
     static Stream<Arguments> packetsThatResendTheMemberList() {

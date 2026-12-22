@@ -232,6 +232,16 @@ public class ClanMember {
         return null;
     }
 
+    /** The row of an absent apprentice or sponsor is cleared apart from the one who left. */
+    void forgetStrangers() {
+        if (!clan.isMember(apprentice)) {
+            apprentice = 0;
+        }
+        if (!clan.isMember(sponsor)) {
+            sponsor = 0;
+        }
+    }
+
     public void setApprenticeAndSponsor(int apprentice, int sponsor) {
         WorldPartition.assertOwner();
         this.apprentice = apprentice;

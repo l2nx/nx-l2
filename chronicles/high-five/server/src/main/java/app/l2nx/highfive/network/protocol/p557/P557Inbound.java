@@ -32,6 +32,11 @@ import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.clan.command.AnswerClanInvitation;
+import app.l2nx.highfive.clan.command.ExpelFromClan;
+import app.l2nx.highfive.clan.command.InviteToClan;
+import app.l2nx.highfive.clan.command.LeaveClan;
+import app.l2nx.highfive.clan.command.ShowClan;
 import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
@@ -67,6 +72,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.ActionDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.BlockDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.ClanDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CombatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CursedWeaponDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ExchangeDecoders;
@@ -129,6 +135,7 @@ import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientOpcode;
 import app.l2nx.protocol.game.p557.wire.CAcquireSkillInfo;
 import app.l2nx.protocol.game.p557.wire.CAnswerJoinParty;
+import app.l2nx.protocol.game.p557.wire.CAnswerJoinPledge;
 import app.l2nx.protocol.game.p557.wire.CAttack;
 import app.l2nx.protocol.game.p557.wire.CBlockPacket;
 import app.l2nx.protocol.game.p557.wire.CBuyList;
@@ -159,6 +166,7 @@ import app.l2nx.protocol.game.p557.wire.CFriendAddRequest;
 import app.l2nx.protocol.game.p557.wire.CFriendRemove;
 import app.l2nx.protocol.game.p557.wire.CItemList;
 import app.l2nx.protocol.game.p557.wire.CJoinParty;
+import app.l2nx.protocol.game.p557.wire.CJoinPledge;
 import app.l2nx.protocol.game.p557.wire.CL2FriendSay;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMagicSkillUse;
@@ -166,6 +174,7 @@ import app.l2nx.protocol.game.p557.wire.CMakeMacro;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
 import app.l2nx.protocol.game.p557.wire.COustPartyMember;
+import app.l2nx.protocol.game.p557.wire.COustPledgeMember;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyBuyListSend;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSend;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSet;
@@ -200,6 +209,8 @@ final class P557Inbound {
     private static final int ICON_ACTION = 0x56;
     private static final int ANSWER_COUPLE_ACTION = 0x07A;
     private static final int LEAVE_PARTY = 0x44;
+    private static final int LEAVE_CLAN = 0x28;
+    private static final int SHOW_CLAN = 0x4D;
     private static final int SHOW_FRIENDS = 0x6A;
     private static final int LIST_FRIENDS = 0x79;
     private static final int QUEST_LIST = 0x62;
@@ -272,6 +283,7 @@ final class P557Inbound {
         map(table);
         party(table);
         friends(table);
+        clan(table);
         skills(table);
         deals(table);
         inventory(table);
@@ -323,6 +335,14 @@ final class P557Inbound {
         table.exCommand(CExRequestSentPost.EX_OPCODE, OpenSentMail.class, MailDecoders::requestSentPost);
         table.exCommand(
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelSendPost);
+    }
+
+    private static void clan(OpcodeTable.Builder table) {
+        table.command(CJoinPledge.OPCODE, InviteToClan.class, ClanDecoders::invite);
+        table.command(CAnswerJoinPledge.OPCODE, AnswerClanInvitation.class, ClanDecoders::answer);
+        table.command(LEAVE_CLAN, LeaveClan.class, ClanDecoders::leave);
+        table.command(COustPledgeMember.OPCODE, ExpelFromClan.class, ClanDecoders::expel);
+        table.command(SHOW_CLAN, ShowClan.class, ClanDecoders::show);
     }
 
     private static void friends(OpcodeTable.Builder table) {

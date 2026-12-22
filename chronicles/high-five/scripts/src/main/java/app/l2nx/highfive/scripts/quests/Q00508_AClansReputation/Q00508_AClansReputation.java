@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00508_AClansReputation;
 
+import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -30,7 +31,6 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -179,7 +179,7 @@ public class Q00508_AClansReputation extends Quest {
                                                 .YOU_HAVE_SUCCESSFULLY_COMPLETED_A_CLAN_QUEST_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
                                 .number(rep)
                                 .build());
-                        clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
+                        ClanWindows.tellChanged(clan);
                     } else {
                         htmltext = "30868-" + raid + "a.html";
                     }

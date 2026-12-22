@@ -35,6 +35,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -64,9 +65,6 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.clan.ClanNoticeRepository;
@@ -434,10 +432,7 @@ public class ClanTable {
                                 .members(List.of())
                                 .build()));
 
-        player.sendPacket(new PledgeShowInfoUpdate(clan));
-        player.sendPacket(new PledgeShowMemberListAll(clan, player));
-        player.updateUserInfo();
-        player.sendPacket(new PledgeShowMemberListUpdate(player));
+        ClanWindows.show(player);
         player.tell(MessageKey.YOUR_CLAN_HAS_BEEN_CREATED);
     }
 

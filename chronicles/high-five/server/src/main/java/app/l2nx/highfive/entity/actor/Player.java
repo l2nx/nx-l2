@@ -49,7 +49,10 @@ import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.clan.ClanDepartures;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clan.ClanWindows;
+import app.l2nx.highfive.clan.view.ClanMemberLeft;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.RestartPoints;
@@ -270,8 +273,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopSellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
@@ -1876,8 +1877,8 @@ public class Player extends Playable {
                 final MessageShownBuilder msg = MessageShown.builder(MessageKey.CLAN_MEMBER_S1_HAS_BEEN_EXPELLED);
                 msg.player(getAppearance().getVisibleName());
                 clan.broadcastToOnlineMembers(msg.build());
-                clan.broadcastToOnlineMembers(new PledgeShowMemberListDelete(getName()));
-                clan.removeClanMember(getObjectId(), 0);
+                clan.broadcastToOnlineMembers(new ClanMemberLeft(getName()));
+                ClanDepartures.takeOut(clan, this, 0);
                 tell(
                         MessageKey
                                 .CONGRATULATIONS_YOU_WILL_NOW_GRADUATE_FROM_THE_CLAN_ACADEMY_AND_LEAVE_YOUR_CURRENT_CLAN_AS_A_GRADUATE_OF_THE_ACADEMY_YOU_CAN_IMMEDIATELY_JOIN_A_CLAN_AS_A_REGULAR_MEMBER_WITHOUT_BEING_SUBJECT_TO_ANY_PENALTIES);
@@ -1900,9 +1901,7 @@ public class Player extends Playable {
 
             PartyWindows.tellOthersOfAChange(this);
 
-            if (clan != null) {
-                clan.broadcastToOnlineMembers(new PledgeShowMemberListUpdate(this));
-            }
+            ClanWindows.tellMemberChanged(this);
 
             rewardSkills();
 
@@ -6463,11 +6462,7 @@ public class Player extends Playable {
                         .setPlayer(null);
             }
         });
-        PlayerLifecycles.guarded("clan told of the logout", this, () -> {
-            if (clanId > 0) {
-                clan.broadcastToOtherOnlineMembers(new PledgeShowMemberListUpdate(this), this);
-            }
-        });
+        PlayerLifecycles.guarded("clan told of the logout", this, () -> ClanWindows.tellMemberChanged(this));
         PlayerLifecycles.guarded("chat", this, () -> ChatService.getInstance().forget(this));
         PlayerLifecycles.guarded("effect timers", this, getEffectList()::stopTimers);
     }

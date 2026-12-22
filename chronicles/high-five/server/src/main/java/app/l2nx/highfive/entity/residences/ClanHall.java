@@ -30,6 +30,7 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -44,7 +45,6 @@ import app.l2nx.highfive.entity.residences.function.ResidenceFunctions;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.util.StatSet;
@@ -243,7 +243,7 @@ public abstract class ClanHall {
         final Clan owner = ClanTable.getInstance().getClan(ownerId);
         if ((owner != null) && (owner.getHideoutId() == id)) {
             owner.setHideoutId(0);
-            owner.broadcastToOnlineMembers(new PledgeShowInfoUpdate(owner));
+            ClanWindows.tellChanged(owner);
         }
 
         ownerId = 0;
@@ -262,7 +262,7 @@ public abstract class ClanHall {
         free = false;
         clan.setHideoutId(id);
 
-        clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
+        ClanWindows.tellChanged(clan);
         WorldPartition.writeBehind().join(getPersistentId());
     }
 

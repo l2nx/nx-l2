@@ -22,35 +22,31 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.clan.view.ClanDetails;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PledgeShowInfoUpdate extends ServerPacket {
-    private final Clan clan;
-
-    public PledgeShowInfoUpdate(Clan clan) {
-        this.clan = clan;
-    }
+    private final ClanDetails clan;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PLEDGE_SHOW_INFO_UPDATE.writeId(this, buffer);
-
-        // sending empty data so client will ask all the info in response ;)
-        buffer.writeInt(clan.getId());
-        buffer.writeInt(clan.getCrestId());
-        buffer.writeInt(clan.getLevel()); // clan level
-        buffer.writeInt(clan.getCastleId());
-        buffer.writeInt(clan.getHideoutId());
-        buffer.writeInt(clan.getFortId());
-        buffer.writeInt(clan.getRank());
-        buffer.writeInt(clan.getReputationScore()); // clan reputation score
-        buffer.writeInt(0); // ?
-        buffer.writeInt(0); // ?
-        buffer.writeInt(clan.getAllyId());
-        buffer.writeString(clan.getAllyName()); // c5
-        buffer.writeInt(clan.getAllyCrestId()); // c5
-        buffer.writeInt(clan.isAtWar()); // c5
+        buffer.writeInt(clan.handle());
+        buffer.writeInt(clan.crestId());
+        buffer.writeInt(clan.level());
+        buffer.writeInt(clan.castleId());
+        buffer.writeInt(clan.clanHallId());
+        buffer.writeInt(clan.fortId());
+        buffer.writeInt(clan.rank());
+        buffer.writeInt(clan.reputation());
+        buffer.writeInt(0);
+        buffer.writeInt(0);
+        buffer.writeInt(clan.allianceId());
+        buffer.writeString(clan.allianceName());
+        buffer.writeInt(clan.allianceCrestId());
+        buffer.writeInt(clan.atWar());
     }
 }

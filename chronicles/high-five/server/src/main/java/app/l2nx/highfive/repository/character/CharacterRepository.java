@@ -86,6 +86,14 @@ public class CharacterRepository {
             "UPDATE characters SET clan_join_penalty_ends_at = NULL WHERE name = ?";
     private static final String CLEAR_CLAN_CREATE_PENALTY_BY_NAME =
             "UPDATE characters SET clan_create_penalty_ends_at = NULL WHERE name = ?";
+    private static final String CLAN_WITHOUT_EXPELLED = """
+        UPDATE clans
+        SET character_penalty_ends_at = ?, new_leader_character_id = NULLIF(new_leader_character_id, ?)
+        WHERE id = ?\
+        """;
+    private static final String SUBUNITS_WITHOUT_EXPELLED = """
+        UPDATE clan_subpledges SET leader_character_id = NULL WHERE clan_id = ? AND leader_character_id = ?\
+        """;
     private static final String REMOVE_FROM_CLAN = """
         UPDATE characters
         SET clan_id = NULL, title = NULL, clan_join_penalty_ends_at = ?, clan_create_penalty_ends_at = ?,
@@ -334,15 +342,40 @@ public class CharacterRepository {
     @Transactional
     public void removeFromClan(int objectId, Instant joinPenaltyEndsAt, Instant createPenaltyEndsAt) {
         registry.findId(objectId).ifPresent(id -> {
-            jdbcClient
-                    .sql(REMOVE_FROM_CLAN)
-                    .param(JdbcTimes.utc(joinPenaltyEndsAt))
-                    .param(JdbcTimes.utc(createPenaltyEndsAt))
-                    .param(id)
-                    .update();
+            leaveClan(id, joinPenaltyEndsAt, createPenaltyEndsAt);
             jdbcClient.sql(CLEAR_APPRENTICE).param(id).update();
             jdbcClient.sql(CLEAR_SPONSOR).param(id).update();
         });
+    }
+
+    /**
+     * The rows of the member and of the clan. An apprentice and a sponsor are stored by those who take their link away.
+     *
+     * @param joinPenaltyEndsAt {@code null} for no penalty
+     */
+    @Transactional
+    public void expelFromClan(UUID characterId, UUID clanId, Instant joinPenaltyEndsAt, Instant clanPenaltyEndsAt) {
+        leaveClan(characterId, joinPenaltyEndsAt, null);
+        jdbcClient
+                .sql(CLAN_WITHOUT_EXPELLED)
+                .param(JdbcTimes.utc(clanPenaltyEndsAt))
+                .param(characterId)
+                .param(clanId)
+                .update();
+        jdbcClient
+                .sql(SUBUNITS_WITHOUT_EXPELLED)
+                .param(clanId)
+                .param(characterId)
+                .update();
+    }
+
+    private void leaveClan(UUID characterId, Instant joinPenaltyEndsAt, Instant createPenaltyEndsAt) {
+        jdbcClient
+                .sql(REMOVE_FROM_CLAN)
+                .param(JdbcTimes.utc(joinPenaltyEndsAt))
+                .param(JdbcTimes.utc(createPenaltyEndsAt))
+                .param(characterId)
+                .update();
     }
 
     public List<CharacterClanMember> findClanMembers(int clanId) {
