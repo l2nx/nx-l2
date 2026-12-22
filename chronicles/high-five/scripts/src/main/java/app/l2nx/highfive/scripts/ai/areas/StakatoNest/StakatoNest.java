@@ -32,7 +32,8 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashSet;
 import java.util.List;
@@ -156,7 +157,7 @@ public class StakatoNest extends Script {
             case STAKATO_NURSE: {
                 final Monster monster = checkMinion(npc);
                 if (monster != null) {
-                    npc.broadcastPacket(new MagicSkillUse(npc, 2046, 1, 1000, 0));
+                    Replication.emit(npc, SkillAnimationPlayed.of(npc, npc, 2046, 1, 1000));
                     for (int i = 0; i < 3; i++) {
                         final Npc spawned = addSpawn(STAKATO_CAPTAIN, monster, true);
                         addAttackDesire(spawned, killer);
@@ -174,7 +175,7 @@ public class StakatoNest extends Script {
             case STAKATO_MALE: {
                 final Monster monster = checkMinion(npc);
                 if (monster != null) {
-                    npc.broadcastPacket(new MagicSkillUse(npc, 2046, 1, 1000, 0));
+                    Replication.emit(npc, SkillAnimationPlayed.of(npc, npc, 2046, 1, 1000));
                     for (int i = 0; i < 3; i++) {
                         final Npc spawned = addSpawn(STAKATO_GUARD, monster, true);
                         addAttackDesire(spawned, killer);

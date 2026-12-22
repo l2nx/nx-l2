@@ -31,8 +31,9 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.quests.Q00195_SevenSignsSecretRitualOfThePriests.Q00195_SevenSignsSecretRitualOfThePriests;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 
 /**
  * Sanctum of the Lords of Dawn instance zone.
@@ -244,7 +245,7 @@ public class SSQSanctumOfTheLordsOfDawn extends InstanceScript {
     @Override
     public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
         npc.disableCoreAI(true); // disable core AI
-        npc.broadcastPacket(new MagicSkillUse(npc, player, GUARD_SKILL.getSkillId(), 1, 2000, 1));
+        Replication.emit(npc, SkillAnimationPlayed.of(npc, player, GUARD_SKILL.getSkillId(), 1, 2000));
         startQuestTimer("teleportPlayer", 2000, npc, player);
     }
 

@@ -66,8 +66,9 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -478,13 +479,14 @@ public class TvT extends Event {
                             "Team " + (teamWinner == BLUE_TEAM ? "Blue" : "Red") + " won the event by forfeit!", 7);
                     for (Player participant : teamWinner) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
-                            participant.broadcastPacket(new MagicSkillUse(
+                            Replication.emit(
                                     participant,
-                                    participant,
-                                    skill.getId(),
-                                    skill.getLevel(),
-                                    skill.getHitTime(),
-                                    skill.getReuseDelay()));
+                                    SkillAnimationPlayed.of(
+                                            participant,
+                                            participant,
+                                            skill.getId(),
+                                            skill.getLevel(),
+                                            skill.getHitTime()));
                             participant.broadcastSocialAction(3);
                             giveItems(participant, REWARD);
                         }
@@ -496,13 +498,14 @@ public class TvT extends Event {
                     broadcastScreenMessageWithEffect("Team Blue won the event!", 7);
                     for (Player participant : BLUE_TEAM) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
-                            participant.broadcastPacket(new MagicSkillUse(
+                            Replication.emit(
                                     participant,
-                                    participant,
-                                    skill.getId(),
-                                    skill.getLevel(),
-                                    skill.getHitTime(),
-                                    skill.getReuseDelay()));
+                                    SkillAnimationPlayed.of(
+                                            participant,
+                                            participant,
+                                            skill.getId(),
+                                            skill.getLevel(),
+                                            skill.getHitTime()));
                             participant.broadcastSocialAction(3);
                             giveItems(participant, REWARD);
                         }
@@ -514,13 +517,14 @@ public class TvT extends Event {
                     broadcastScreenMessageWithEffect("Team Red won the event!", 7);
                     for (Player participant : RED_TEAM) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
-                            participant.broadcastPacket(new MagicSkillUse(
+                            Replication.emit(
                                     participant,
-                                    participant,
-                                    skill.getId(),
-                                    skill.getLevel(),
-                                    skill.getHitTime(),
-                                    skill.getReuseDelay()));
+                                    SkillAnimationPlayed.of(
+                                            participant,
+                                            participant,
+                                            skill.getId(),
+                                            skill.getLevel(),
+                                            skill.getHitTime()));
                             participant.broadcastSocialAction(3);
                             giveItems(participant, REWARD);
                         }

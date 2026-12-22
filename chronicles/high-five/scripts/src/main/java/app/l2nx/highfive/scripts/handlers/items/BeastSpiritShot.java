@@ -28,7 +28,8 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -82,15 +83,9 @@ public class BeastSpiritShot implements IItemHandler {
         // Pet uses the power of spirit.
         activeOwner.tell(MessageKey.YOUR_PET_USES_SPIRITSHOT);
         activeOwner.getSummon().setChargedShot(isBlessed ? ShotType.BLESSED_SPIRITSHOTS : ShotType.SPIRITSHOTS, true);
-        activeOwner.broadcastSkillPacket(
-                new MagicSkillUse(
-                        activeOwner.getSummon(),
-                        activeOwner.getSummon(),
-                        skills[0].getSkillId(),
-                        skills[0].getSkillLevel(),
-                        0,
-                        0),
-                activeOwner);
+        Replication.emit(
+                activeOwner,
+                SkillAnimationPlayed.of(activeOwner.getSummon(), skills[0].getSkillId(), skills[0].getSkillLevel()));
         return true;
     }
 }

@@ -37,7 +37,8 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -660,7 +661,7 @@ public class DarkCloudMansion extends InstanceScript {
                 order[i] = 1;
                 npcObj.status = 1;
                 npcObj.dead = true;
-                npc.broadcastPacket(new MagicSkillUse(npc, npc, 5441, 1, 1, 0));
+                Replication.emit(npc, SkillAnimationPlayed.of(npc, npc, 5441, 1, 1));
                 return;
             }
         }

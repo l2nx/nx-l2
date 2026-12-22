@@ -6,9 +6,11 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.ShortcutType;
@@ -16,11 +18,15 @@ import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
+import app.l2nx.highfive.world.view.PlaceView;
+import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -105,5 +111,44 @@ class ShortcutAndSkillMappersTest {
         } finally {
             frame.release();
         }
+    }
+
+    @Test
+    void animation_shouldBeACastWithoutACooldown() {
+        final PlaceView here = place(1, -2, 3);
+        final PlaceView there = place(4, 5, -6);
+        final SkillAnimationPlayed event = SkillAnimationPlayed.builder()
+                .handle(7)
+                .place(here)
+                .targetHandle(8)
+                .targetPlace(there)
+                .skillId(2_039)
+                .skillLevel(1)
+                .time(Duration.ofMillis(1_500))
+                .build();
+
+        assertThat(Rows.packet(new SkillMappers().rows(), event))
+                .isEqualTo(SMagicSkillUse.builder()
+                        .objectId(7)
+                        .targetObjectId(8)
+                        .skillId(2_039)
+                        .skillLevel(1)
+                        .hitTime(1_500)
+                        .x(1)
+                        .y(-2)
+                        .z(3)
+                        .groundLocations(List.of())
+                        .targetX(4)
+                        .targetY(5)
+                        .targetZ(-6)
+                        .build());
+    }
+
+    private static PlaceView place(int x, int y, int z) {
+        final PlaceView place = mock(PlaceView.class);
+        when(place.x()).thenReturn(x);
+        when(place.y()).thenReturn(y);
+        when(place.z()).thenReturn(z);
+        return place;
     }
 }

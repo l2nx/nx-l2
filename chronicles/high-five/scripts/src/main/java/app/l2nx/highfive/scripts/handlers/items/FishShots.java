@@ -32,7 +32,8 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -84,8 +85,7 @@ public class FishShots implements IItemHandler {
         final WorldObject oldTarget = player.getTarget();
         player.setTarget(player);
 
-        player.broadcastSkillPacket(
-                new MagicSkillUse(player, skills[0].getSkillId(), skills[0].getSkillLevel(), 0, 0), player);
+        Replication.emit(player, SkillAnimationPlayed.of(player, skills[0].getSkillId(), skills[0].getSkillLevel()));
         player.setTarget(oldTarget);
         return true;
     }

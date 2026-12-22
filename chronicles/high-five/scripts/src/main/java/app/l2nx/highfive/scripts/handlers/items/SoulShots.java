@@ -35,7 +35,7 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -101,10 +101,8 @@ public class SoulShots implements IItemHandler {
         weaponInst.setChargedShot(ShotType.SOULSHOTS, true);
 
         player.tell(MessageKey.YOUR_SOULSHOTS_ARE_ENABLED);
-        World.broadcastToSelfAndVisiblePlayersInRange(
-                player,
-                new MagicSkillUse(player, player, skills[0].getSkillId(), skills[0].getSkillLevel(), 0, 0),
-                600);
+        World.emitInRange(
+                player, SkillAnimationPlayed.of(player, skills[0].getSkillId(), skills[0].getSkillLevel()), 600);
         return true;
     }
 }

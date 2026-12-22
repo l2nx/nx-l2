@@ -936,13 +936,13 @@ public class World {
         }
     }
 
-    public static <P extends ServerPacket & CrowdEvent> void broadcastToSelfAndVisiblePlayersInRange(
-            Player player, P packet, int range) {
+    /** To the player and those around it, and no farther: a flash too small to see from a distance. */
+    public static <E extends ViewEvent & CrowdEvent> void emitInRange(Player player, E event, int range) {
         WorldPartition.checkOwner();
         try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
             walkVisible(player, Player.class, true, range, players, World::addMatch);
-            players.removeIf(viewer -> !Replication.reaches(player, packet.crowdKind(), viewer));
-            packet.sendToAll(players);
+            players.removeIf(viewer -> !Replication.reaches(player, event.crowdKind(), viewer));
+            Replication.tell(players, event);
         }
     }
 

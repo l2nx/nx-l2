@@ -36,8 +36,9 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_PailakaInjuredDragon;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Collection;
@@ -756,13 +757,14 @@ public class PailakaInjuredDragon extends InstanceScript {
         }
 
         latana.setTarget(target);
-        latana.broadcastPacket(new MagicSkillUse(
+        Replication.emit(
                 latana,
-                target,
-                holder.getSkillId(),
-                holder.getSkillLevel(),
-                holder.getSkill().getHitTime(),
-                0));
+                SkillAnimationPlayed.of(
+                        latana,
+                        target,
+                        holder.getSkillId(),
+                        holder.getSkillLevel(),
+                        holder.getSkill().getHitTime()));
     }
 
     // Latana lies on the ground whenever she is out of combat stance.

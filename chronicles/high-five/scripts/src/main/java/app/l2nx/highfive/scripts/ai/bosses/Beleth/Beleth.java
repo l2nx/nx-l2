@@ -44,8 +44,8 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -268,7 +268,7 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN17": {
-                zone().broadcastPacket(new MagicSkillUse(beleth, beleth, 5532, 1, 2000, 0));
+                zone().tell(SkillAnimationPlayed.of(beleth, beleth, 5532, 1, 2000));
                 startQuestTimer("SPAWN18", 2000, null, null);
                 break;
             }
@@ -305,7 +305,7 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN23": {
-                zone().broadcastPacket(new MagicSkillUse(beleth, beleth, 5533, 1, 2000, 0));
+                zone().tell(SkillAnimationPlayed.of(beleth, beleth, 5533, 1, 2000));
                 startQuestTimer("SPAWN24", 6800, null, null);
                 break;
             }
