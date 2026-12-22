@@ -10,12 +10,18 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.network.protocol.Rows;
+import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.shortcut.Macro;
+import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.ShownShortcut;
+import app.l2nx.highfive.shortcut.view.MacroDeleted;
+import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
+import app.l2nx.protocol.game.p557.wire.SMacroList;
 import app.l2nx.protocol.game.p557.wire.SShortcutInit;
 import app.l2nx.protocol.game.p557.wire.SShortcutRegister;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
@@ -49,6 +55,25 @@ class ShortcutAndSkillMappersTest {
     @BeforeEach
     void setUp() {
         when(skills.getMaxLevel(3)).thenReturn(37);
+    }
+
+    @Test
+    void macros_shouldBeListed_andDropped() {
+        final Macro heal = new Macro(1_000, 5, "A", "B", "C", List.of(new Macro.Step(MacroType.TEXT, 7, 2, "/target")));
+        final List<ViewMapping<?>> rows = new ShortcutMappers(skills).rows();
+
+        assertThat(Rows.packet(rows, new MacroShown(3, 2, heal)))
+                .isEqualTo(new SMacroList.Entry(
+                        2,
+                        new app.l2nx.protocol.game.p557.wire.Macro(
+                                1_000,
+                                "A",
+                                "B",
+                                "C",
+                                5,
+                                List.of(new app.l2nx.protocol.game.p557.wire.Macro.Step(3, 7, 2, "/target")))));
+        assertThat(Rows.packet(rows, new MacroShown(3, 0, null))).isEqualTo(new SMacroList.Entry(0, null));
+        assertThat(Rows.packet(rows, new MacroDeleted(1_000))).isEqualTo(new SMacroList.Deleted(1_000));
     }
 
     @Test

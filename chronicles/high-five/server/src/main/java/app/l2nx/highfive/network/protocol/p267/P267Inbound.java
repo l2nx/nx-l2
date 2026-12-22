@@ -72,8 +72,10 @@ import app.l2nx.highfive.network.protocol.p267.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
 import app.l2nx.highfive.session.GameContext;
+import app.l2nx.highfive.shortcut.command.DeleteMacro;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
+import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.SellToStore;
 import app.l2nx.highfive.warehouse.command.DepositItems;
@@ -100,6 +102,8 @@ public final class P267Inbound {
     private static final int REQUEST_BYPASS = 0x23;
     private static final int REQUEST_SHORTCUT_REG = 0x3D;
     private static final int REQUEST_SHORTCUT_DEL = 0x3F;
+    private static final int REQUEST_MAKE_MACRO = 0xCD;
+    private static final int REQUEST_DELETE_MACRO = 0xCE;
     private static final int REQUEST_TARGET_CANCEL = 0x48;
     private static final int REQUEST_TUTORIAL_LINK_HTML = 0x85;
     private static final int REQUEST_TUTORIAL_PASS_CMD_TO_SERVER = 0x86;
@@ -217,6 +221,8 @@ public final class P267Inbound {
         table.command(REQUEST_TARGET_CANCEL, ClearTarget.class, ActionDecoders::targetCancel);
         table.command(REQUEST_SHORTCUT_REG, PlaceShortcut.class, ShortcutDecoders::register);
         table.command(REQUEST_SHORTCUT_DEL, RemoveShortcut.class, ShortcutDecoders::remove);
+        table.command(REQUEST_MAKE_MACRO, SaveMacro.class, ShortcutDecoders::makeMacro);
+        table.command(REQUEST_DELETE_MACRO, DeleteMacro.class, ShortcutDecoders::deleteMacro);
         table.command(REQUEST_LINK_HTML, FollowLink.class, HtmlDecoders::link);
         table.command(REQUEST_BYPASS, FollowLink.class, HtmlDecoders::bypass);
         table.command(REQUEST_TUTORIAL_LINK_HTML, FollowTutorialLink.class, HtmlDecoders::tutorialLink);

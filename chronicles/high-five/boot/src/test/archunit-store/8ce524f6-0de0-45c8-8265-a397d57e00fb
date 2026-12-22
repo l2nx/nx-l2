@@ -255,12 +255,8 @@ app.l2nx.highfive.scripts.ai.areas.DragonValley.LairOfAntharas references app.l2
 app.l2nx.highfive.scripts.ai.areas.FantasyIsle.HandysBlockCheckerEvent references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangeTimeToStart
 app.l2nx.highfive.scripts.ai.areas.FantasyIsle.HandysBlockCheckerEvent references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameRequestReady
 app.l2nx.highfive.scripts.ai.areas.FantasyIsle.HandysBlockCheckerEvent references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameTeamList
-app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionDefence.HallOfErosionDefence references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack.HallOfSufferingAttack references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent
 app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefence.HallOfSufferingDefence references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent
-app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityAttack.HeartInfinityAttack references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence.HeartInfinityDefence references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.scripts.ai.areas.StakatoNest.StakatoNest references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.ai.bosses.Baium.Baium references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
 app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse

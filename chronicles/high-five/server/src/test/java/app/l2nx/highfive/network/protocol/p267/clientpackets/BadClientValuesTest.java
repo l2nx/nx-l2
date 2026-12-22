@@ -48,16 +48,6 @@ class BadClientValuesTest {
     }
 
     @Test
-    void macro_shouldBeRefused_withoutAName() {
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(0);
-        List.of("", "heals", "HL").forEach(text -> write(frame, text));
-
-        send(new RequestMakeMacro(), frame.writeByte(1).writeByte(0));
-
-        verify(player, never()).getPort();
-    }
-
-    @Test
     void shortcut_shouldStoreALevel_onlyOfASkillThatHasOne() {
         final List<CharacterShortcut> actual = WorldLoopExtension.callInPass(() -> {
             Shortcuts.load(player, Map.of());

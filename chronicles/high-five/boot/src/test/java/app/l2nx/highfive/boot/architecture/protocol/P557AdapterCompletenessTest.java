@@ -26,11 +26,8 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
         packages = {"app.l2nx.highfive", "app.l2nx.engine"},
         importOptions = ImportOption.DoNotIncludeTests.class)
 class P557AdapterCompletenessTest {
-    /** Events that wait for the delivery of their slice; the list only shrinks. */
-    private static final Set<String> PENDING = Set.of("MacroShown");
-
     @ArchTest
-    static void everyViewEvent_shouldHaveAMapperOrBePending(JavaClasses classes) {
+    static void everyViewEvent_shouldHaveAMapper(JavaClasses classes) {
         final Set<String> mapped =
                 adapter().mappedEvents().stream().map(Class::getSimpleName).collect(Collectors.toSet());
         final Set<String> unmapped = concrete(classes, ViewEvent.class).stream()
@@ -38,7 +35,7 @@ class P557AdapterCompletenessTest {
                 .filter(event -> !mapped.contains(event))
                 .collect(Collectors.toSet());
 
-        assertThat(unmapped).isEqualTo(PENDING);
+        assertThat(unmapped).isEmpty();
     }
 
     private static P557Adapter adapter() {

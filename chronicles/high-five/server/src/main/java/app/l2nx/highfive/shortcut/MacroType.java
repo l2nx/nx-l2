@@ -30,5 +30,12 @@ public enum MacroType {
     TEXT,
     SHORTCUT,
     ITEM,
-    DELAY
+    DELAY;
+
+    private static final MacroType[] VALUES = values();
+
+    /** @return {@link #NONE} for a number the client does not use */
+    public static MacroType of(int number) {
+        return (number < 0) || (number >= VALUES.length) ? NONE : VALUES[number];
+    }
 }
