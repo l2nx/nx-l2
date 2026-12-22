@@ -91,6 +91,7 @@ import app.l2nx.highfive.repository.clan.model.ClanSkill;
 import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.repository.clan.model.RankPrivilege;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.Names;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntCollection;
@@ -1199,9 +1200,9 @@ public class Clan {
     private static void switchSkills(Player player, List<Skill> skills, boolean disable) {
         for (Skill skill : skills) {
             if (disable) {
-                player.disableSkill(skill, -1);
+                Cooldowns.holdBack(player, skill);
             } else {
-                player.enableSkill(skill);
+                Cooldowns.end(player, skill);
             }
         }
     }

@@ -117,13 +117,13 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberLis
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeStatusChanged;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -489,7 +489,7 @@ public final class PlayerWorldEntry {
 
         player.sendSkillList();
 
-        player.sendPacket(new SkillCoolTime(player));
+        player.tell(CooldownsShown.of(player));
         if (PlayerConfig.NEVIT_ENABLED) {
             Recommendations.show(player);
         }

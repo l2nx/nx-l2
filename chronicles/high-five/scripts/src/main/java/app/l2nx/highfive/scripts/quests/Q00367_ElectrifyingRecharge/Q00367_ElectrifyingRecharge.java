@@ -26,6 +26,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.skill.Cooldowns;
 
 /**
  * Electrifying Recharge! (367)
@@ -109,7 +110,7 @@ public class Q00367_ElectrifyingRecharge extends Quest {
         if ((NPC_THUNDER_STORM != null) //
                 && (NPC_THUNDER_STORM.getMpConsume() < npc.getCurrentMp()) // has enough MP
                 && (NPC_THUNDER_STORM.getHpConsume() < npc.getCurrentHp()) // has enough HP
-                && (npc.getSkillRemainingReuseTime(NPC_THUNDER_STORM.getReuseHashCode()) <= 0)) // no reuse delay
+                && (Cooldowns.leftMillis(npc, NPC_THUNDER_STORM) <= 0)) // no reuse delay
         {
             npc.doCast(NPC_THUNDER_STORM, attacker, null);
         }

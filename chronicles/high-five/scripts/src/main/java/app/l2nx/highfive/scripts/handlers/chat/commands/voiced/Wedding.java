@@ -51,6 +51,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -368,7 +369,7 @@ public class Wedding implements IVoicedCommandHandler {
         activeChar.getAI().setIntentionIdle();
 
         activeChar.setTarget(activeChar);
-        activeChar.disableAllSkills();
+        Cooldowns.turnSkillsOff(activeChar);
 
         Replication.emit(activeChar, SkillAnimationPlayed.of(activeChar, 1050, 1, teleportTimer));
         activeChar.tell(GaugeShown.full(activeChar, Gauge.CAST, teleportTimer));
@@ -406,7 +407,7 @@ public class Wedding implements IVoicedCommandHandler {
             }
 
             player.setIn7sDungeon(to7sDungeon);
-            player.enableAllSkills();
+            Cooldowns.turnSkillsOn(player);
             player.setCastingNow(false);
 
             try {

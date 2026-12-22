@@ -213,6 +213,11 @@ class GoldenPacketsTest {
                                 .pvpFlag(1)
                                 .build(),
                         SRelationChanged::read),
+                golden("SSkillCoolTimeEmpty", new SSkillCoolTime(List.of()), SSkillCoolTime::read),
+                unconfirmed(
+                        "SSkillCoolTime",
+                        new SSkillCoolTime(List.of(new SSkillCoolTime.Entry(3, 37, 300, 61))),
+                        SSkillCoolTime::read),
                 unconfirmed(
                         "SSpawnItem",
                         SSpawnItem.builder()

@@ -476,13 +476,7 @@ class CreatureTest {
                             "getAttackByList",
                             creature -> creature.getAttackByList().clear()),
                     Named.of("getSkills", creature -> creature.getSkills().clear()),
-                    Named.of("getAllSkills", creature -> creature.getAllSkills().clear()),
-                    Named.of(
-                            "getSkillReuseTimeStamps",
-                            creature -> creature.getSkillReuseTimeStamps().clear()),
-                    Named.of(
-                            "getItemReuseTimeStamps",
-                            creature -> creature.getItemReuseTimeStamps().clear()));
+                    Named.of("getAllSkills", creature -> creature.getAllSkills().clear()));
         }
 
         @Test

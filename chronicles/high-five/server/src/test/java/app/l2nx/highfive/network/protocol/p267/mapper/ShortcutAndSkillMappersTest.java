@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.Rows;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.ShortcutType;
@@ -18,6 +19,7 @@ import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
@@ -31,6 +33,20 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ShortcutAndSkillMappersTest {
+    private static final CooldownsShown COOLDOWNS = new CooldownsShown(List.of(
+            CooldownsShown.Entry.builder()
+                    .skillId(3)
+                    .skillLevel(102)
+                    .whole(Duration.ofSeconds(300))
+                    .left(Duration.ofMillis(61_900))
+                    .build(),
+            CooldownsShown.Entry.builder()
+                    .skillId(4)
+                    .skillLevel(1)
+                    .whole(Duration.ofSeconds(10))
+                    .left(Duration.ofMillis(300))
+                    .build()));
+
     private static final ShownShortcut ITEM = ShownShortcut.builder()
             .position(1)
             .type(ShortcutType.ITEM)
@@ -142,6 +158,16 @@ class ShortcutAndSkillMappersTest {
                         .targetY(5)
                         .targetZ(-6)
                         .build());
+    }
+
+    @Test
+    void cooldowns_shouldBeToldInSeconds_neverZero() {
+        final ByteBuf frame =
+                new SkillCoolTime(COOLDOWNS).serialize(mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT);
+
+        assertThat(ByteBufUtil.hexDump(frame))
+                .endsWith("02000000" + "03000000660000002c0100003d000000" + "04000000010000000a00000001000000");
+        frame.release();
     }
 
     private static PlaceView place(int x, int y, int z) {

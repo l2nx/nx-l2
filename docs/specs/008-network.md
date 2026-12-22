@@ -635,10 +635,12 @@ Shortcuts and skills, for both protocols:
 | `C_SHORTCUT_REG` | `PlaceShortcut`  | `ShortcutShown`  | one shortcut, new or changed                                         | `S_SHORTCUT_REG`   |
 | `C_DEL_SHORTCUT` | `RemoveShortcut` | `ShortcutsShown` | every shortcut of the active class                                   | `S_INIT_SHORTCUT`  |
 | -                | -                | `SkillsShown`    | every skill the player can use now, with those of its form           | `S_SKILL_LIST`     |
+| `C_REQUEST_SKILL_COOL_TIME` | `ShowCooldowns` | `CooldownsShown` | the skills on cooldown, whole and remaining time in seconds | `S_SKILL_COOL_TIME` |
 
 - **A shortcut has a position,** counted over all pages. The game keeps 11 pages of 12; what the client places beyond them is not kept, as before.
 - **Macros** are saved and deleted by `SaveMacro` and `DeleteMacro` from either protocol. The 557 client is told `MacroDeleted` before the new list; that it keeps a macro missing in the list otherwise is
   how the reference server treats it, not seen with a real client.
+- **Cooldowns:** the recorded sessions have only empty lists; the layout of a row is from no recording.
 - **The level of an enchanted skill** is one number in High Five, 100 a route, and two in the 557 client: the last level of the skill and the enchant, 1,000 a route.
   `P557SkillLevel` turns one into the other, for messages too.
 

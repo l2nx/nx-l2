@@ -131,6 +131,7 @@ import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.OfflineStores;
@@ -487,7 +488,7 @@ class PlayerLoadTest {
             final List<CharacterItemReuse> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 final Item adena = player.getInventory().getAdenaInstance();
-                player.addTimeStampItem(adena, 60_000);
+                Cooldowns.start(player, adena, 60_000);
                 registry.release(adena.getObjectId());
                 return player.itemReuseRows();
             });
@@ -503,8 +504,8 @@ class PlayerLoadTest {
 
             final List<CharacterItemReuse> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                player.addTimeStampItem(player.getInventory().getAdenaInstance(), 60_000);
-                player.addTimeStampItem(notHeld, 60_000);
+                Cooldowns.start(player, player.getInventory().getAdenaInstance(), 60_000);
+                Cooldowns.start(player, notHeld, 60_000);
                 return player.itemReuseRows();
             });
 
@@ -535,8 +536,8 @@ class PlayerLoadTest {
                 final List<List<List<?>>> actual = inWorld(() -> {
                     final Player player = Player.load(stored(null));
                     player.restoreEffects();
-                    player.addTimeStamp(skill, 60_000);
-                    player.addTimeStampItem(player.getInventory().getAdenaInstance(), 60_000);
+                    Cooldowns.start(player, skill, 60_000);
+                    Cooldowns.start(player, player.getInventory().getAdenaInstance(), 60_000);
                     final List<List<?>> first = List.of(player.skillSaveRows(), player.itemReuseRows());
                     clock.advanceWall(Duration.ofMillis(1));
                     return List.of(first, List.of(player.skillSaveRows(), player.itemReuseRows()));

@@ -110,7 +110,6 @@ public enum ClientPackets {
     REQUEST_GIVE_ITEM_TO_PET(0x95, RequestGiveItemToPet::new),
     REQUEST_PET_GET_ITEM(0x98, RequestPetGetItem::new),
     SEND_TIME_CHECK_PACKET(0xA0, null),
-    REQUEST_SKILL_COOL_TIME(0xA6, RequestSkillCoolTime::new, GameContext.CHARACTER),
     REQUEST_PACKAGE_SENDABLE_ITEM_LIST(0xA7, RequestPackageSendableItemList::new),
     REQUEST_PACKAGE_SEND(0xA8, RequestPackageSend::new),
     REQUEST_BLOCK(0xA9, RequestBlock::new),

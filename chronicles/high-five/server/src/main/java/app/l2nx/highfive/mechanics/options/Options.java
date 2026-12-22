@@ -23,7 +23,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -126,20 +126,9 @@ public class Options {
     }
 
     private void addSkill(Player player, Skill skill) {
-        boolean updateTimeStamp = false;
         player.addSkill(skill, false);
         if (skill.isActive()) {
-            final long remainingTime = player.getSkillRemainingReuseTime(skill.getReuseHashCode());
-            if (remainingTime > 0) {
-                player.addTimeStamp(skill, remainingTime);
-                player.disableSkill(skill, remainingTime);
-            }
-
-            updateTimeStamp = true;
-        }
-
-        if (updateTimeStamp) {
-            player.sendPacket(new SkillCoolTime(player));
+            player.tell(CooldownsShown.of(player));
         }
     }
 }

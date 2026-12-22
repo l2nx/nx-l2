@@ -23,6 +23,7 @@ import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -127,9 +128,9 @@ public class CreatureBenchmark {
 
     @Benchmark
     public boolean skillReuse() {
-        creature.addTimeStamp(reuseSkill, 10_000);
+        Cooldowns.start(creature, reuseSkill, 10_000);
         final boolean disabled = creature.isSkillDisabled(reuseSkill);
-        creature.removeTimeStamp(reuseSkill);
+        Cooldowns.end(creature, reuseSkill);
         return disabled;
     }
 
