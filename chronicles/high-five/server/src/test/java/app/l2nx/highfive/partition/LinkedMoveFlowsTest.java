@@ -23,11 +23,16 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.auction.AuctionItem;
@@ -40,6 +45,7 @@ import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemAuctionManager;
@@ -208,6 +214,15 @@ class LinkedMoveFlowsTest {
         assertThat(actual.subList(1, 3)).as("the retry").containsExactlyInAnyOrderElementsOf(holders);
     }
 
+    private static void mayExchange(Player player) {
+        final AccessLevel level = mock(AccessLevel.class);
+        when(level.allowTransaction()).thenReturn(true);
+        when(player.getAccessLevel()).thenReturn(level);
+        when(player.getEffectList()).thenReturn(mock(EffectList.class));
+        when(player.getAppearance()).thenReturn(mock(PlayerAppearance.class));
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
+    }
+
     /** Runs the flow and names its two holders. */
     private List<String> run(Flow flow) {
         holding(seller);
@@ -218,16 +233,22 @@ class LinkedMoveFlowsTest {
                 final Item coins = held(buyerInventory, adena, PRICE);
                 register(seller, FIRST);
                 register(buyer, SECOND);
-                final TradeList sellerList = new TradeList(seller);
-                final TradeList buyerList = new TradeList(buyer);
-                sellerList.setPartner(buyer);
-                buyerList.setPartner(seller);
-                when(seller.getActiveTradeList()).thenReturn(sellerList);
-                when(buyer.getActiveTradeList()).thenReturn(buyerList);
-                sellerList.addItem(offered.getObjectId(), 1);
-                buyerList.addItem(coins.getObjectId(), PRICE);
-                buyerList.confirm();
-                sellerList.confirm();
+                for (Player player : List.of(seller, buyer)) {
+                    mayExchange(player);
+                }
+                World.addObject(seller);
+                World.addObject(buyer);
+                try (MockedStatic<EnchantItemOptionsData> options = mockStatic(EnchantItemOptionsData.class)) {
+                    options.when(EnchantItemOptionsData::getInstance).thenReturn(mock(EnchantItemOptionsData.class));
+                    Exchanges.open(seller, buyer);
+                    Exchanges.offer(seller, offered.getObjectId(), 1);
+                    Exchanges.offer(buyer, coins.getObjectId(), PRICE);
+                    Exchanges.confirm(buyer);
+                    Exchanges.confirm(seller);
+                } finally {
+                    World.removeObject(seller);
+                    World.removeObject(buyer);
+                }
                 yield List.of(FIRST, SECOND);
             }
             case PRIVATE_STORE_BUY -> {

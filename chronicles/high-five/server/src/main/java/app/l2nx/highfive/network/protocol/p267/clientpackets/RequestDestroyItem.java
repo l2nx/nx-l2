@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -76,7 +77,7 @@ public class RequestDestroyItem extends ClientPacket {
         }
 
         long count = this.count;
-        if (player.isProcessingTransaction() || PrivateStores.isOpen(player)) {
+        if (Exchanges.isBusy(player) || PrivateStores.isOpen(player)) {
             player.sendPacket(
                     SystemMessageId
                             .WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);

@@ -40,7 +40,8 @@ public final class ExchangeRefusals {
 
     /** A message with the name of the other player in it. */
     public static MessageShown about(MessageKey message, Player other) {
-        return MessageShown.of(message, new MessageParam.PlayerName(other.getName()));
+        return MessageShown.of(
+                message, new MessageParam.PlayerName(other.getAppearance().getVisibleName()));
     }
 
     private static MessageShown ofOwn(Player player, Obstacle obstacle) {

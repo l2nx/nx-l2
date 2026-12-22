@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -460,7 +461,7 @@ public class Duel {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerA.getParty().collectMembers(members);
                 for (Player temp : members) {
-                    temp.cancelActiveTrade();
+                    Exchanges.cancel(temp);
                     Duels.begin(temp, id);
                     temp.setTeam(Team.BLUE);
                     temp.broadcastUserInfo();
@@ -471,7 +472,7 @@ public class Duel {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerB.getParty().collectMembers(members);
                 for (Player temp : members) {
-                    temp.cancelActiveTrade();
+                    Exchanges.cancel(temp);
                     Duels.begin(temp, id);
                     temp.setTeam(Team.RED);
                     temp.broadcastUserInfo();

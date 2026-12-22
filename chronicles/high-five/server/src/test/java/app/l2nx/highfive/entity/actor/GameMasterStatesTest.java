@@ -22,6 +22,7 @@ import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -32,6 +33,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,7 +62,13 @@ class GameMasterStatesTest {
     private final EffectList effects = mock(EffectList.class);
     private final PlayerStat stat = mock(PlayerStat.class);
     private final PetitionManager petitions = mock(PetitionManager.class);
+    private final MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
     private int ends;
+
+    @AfterEach
+    void release() {
+        exchanges.close();
+    }
 
     @BeforeEach
     void haveSkills() {
@@ -82,7 +90,9 @@ class GameMasterStatesTest {
                 state("admin_silence", test -> verify(test.player, test.once()).setSilenceMode(false)),
                 state("admin_teleto", test -> verify(test.player, test.once()).setTeleMode(0)),
                 state("admin_diet", test -> verify(test.player, test.once()).setDietMode(false)),
-                state("admin_tradeoff", test -> verify(test.player, test.once()).setTradeRefusal(false)),
+                state(
+                        "admin_tradeoff",
+                        test -> test.exchanges.verify(() -> Exchanges.refuse(test.player, false), test.once())),
                 state(
                         "admin_superhaste",
                         test -> verify(test.player, test.once()).stopSkillEffects(SkillFinishType.REMOVED, 7029)),

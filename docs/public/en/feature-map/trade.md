@@ -22,7 +22,7 @@ distance and state checks · cancel.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{TradeRequest,AnswerTradeRequest,AddTradeItem,TradeDone}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/{TradeList,TradeItem,RequestTrade}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/exchange/`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/{TradeList,TradeItem,RequestTrade}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/TradeRequest.java`, `mobius-il:java/org/l2jmobius/gameserver/network/holders/TradeList.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/TradeRequest.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/holders/TradeList.java`
 

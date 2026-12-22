@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.NpcRef;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.exchange.Exchanges;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -61,7 +62,7 @@ public final class NpcServices {
 
         final Npc npc = opener.find();
         final boolean served =
-                (npc != null) && npc.canInteract(player) && (player.getActiveTradeList() == null) && offers.test(npc);
+                (npc != null) && npc.canInteract(player) && !Exchanges.isOpen(player) && offers.test(npc);
         if (!served) {
             log.warn("{} used {} which the NPC {} that opened it does not do now", player, service, opener.npcId());
             player.sendMessage(REFUSAL);

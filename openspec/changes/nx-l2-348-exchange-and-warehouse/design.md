@@ -18,7 +18,7 @@
 
 | Commands                                                                                   | View events                                                                                                  |
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `AskForExchange`, `AnswerExchange`, `OfferItem`, `ConfirmExchange`, `CancelExchange` | `ExchangeAsked`, `ExchangeOpened`, `ItemOffered` (own or the partner's), `PartnerConfirmed`, `ExchangeClosed` |
+| `AskForExchange`, `AnswerExchange`, `OfferItem`, `ConfirmExchange` (or cancel) | `ExchangeAsked`, `ExchangeOpened`, `ItemOffered`, `PartnerOfferedItem`, `PartnerConfirmed`, `ExchangeClosed` |
 
 ## Warehouse
 

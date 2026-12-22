@@ -22,8 +22,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
@@ -32,17 +30,6 @@ import java.util.List;
 public class TradeStart extends AbstractItemPacket {
     private final int partner;
     private final List<ItemInfo> items;
-
-    public TradeStart(Player player) {
-        this(
-                player.getActiveTradeList().getPartner().getObjectId(),
-                player
-                        .getInventory()
-                        .getAvailableItems(true, (player.isGM() && GeneralConfig.GM_TRADE_RESTRICTED_ITEMS), false)
-                        .stream()
-                        .map(ItemInfo::new)
-                        .toList());
-    }
 
     public TradeStart(int partner, List<ItemInfo> items) {
         this.partner = partner;

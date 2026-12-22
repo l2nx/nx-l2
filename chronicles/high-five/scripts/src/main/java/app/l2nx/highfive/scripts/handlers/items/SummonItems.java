@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.PetItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -68,7 +69,7 @@ public class SummonItems extends ItemSkillsTemplate {
             return false;
         }
 
-        if ((player.getActiveTradeList() != null) || PrivateStores.isOpen(player)) {
+        if (Exchanges.isOpen(player) || PrivateStores.isOpen(player)) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_SUMMON_DURING_A_TRADE_OR_WHILE_USING_A_PRIVATE_STORE);
             return false;
         }
