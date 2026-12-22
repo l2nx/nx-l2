@@ -16,7 +16,7 @@ public final class Compass {
 
     private Compass() {}
 
-    /** At each zone check of a walking player: nothing is made while nothing changes. */
+    /** At each zone check, also after a teleport and in a vehicle: nothing is made while nothing changes. */
     public static void read(Player player) {
         final Surroundings now = surroundingsOf(player);
         Reading reading = READING.get(player);
@@ -35,7 +35,7 @@ public final class Compass {
         player.tell(new SurroundingsShown(now));
     }
 
-    /** Who fought in a siege zone, where nobody is flagged, may not walk out of it safe. */
+    /** The zone itself flags who leaves during the siege; this also reaches who was inside when the siege ended. */
     private static void flagAfterSiege(Player player) {
         player.updatePvPStatus();
     }

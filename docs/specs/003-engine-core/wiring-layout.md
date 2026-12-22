@@ -117,7 +117,7 @@ app.l2nx.highfive
               `ClientView` itself lies in `entity`, where
               `World` and `WorldObject` keep it without opening it to other packages
   message     system message keys and parameters, the `MessageShown` view event; sounds, camera, gestures and earthquakes;
-              the places marked on the radar of a player
+              the places marked on the radar of a player, the maps and the compass
   action      the `ActionCancelled` view event
   enchant     the windows of an enchant scroll and an attribute stone; the rules of enchanting are still in the packets
   henna       the hennas of all classes of a player, their rows and what they add to the base stats; the static data is still in `data/xml`
@@ -157,7 +157,7 @@ app.l2nx.highfive
   event       the event scope of a script; period, spawns and drops are still in `mechanics/script/LongTimeEvent`
   item  party  raidboss
               what scripts call: `Items`, `Parties`, `GrandBosses`; the rest of these modules is still in `entity` and `managers`
-  sevensigns  the sky of the Seven Signs and its view event; the rest is still in `mechanics/sevensigns`
+  sevensigns  the sky of the Seven Signs and its view event; opens the map of the world, which shows the period; the rest is still in `mechanics/sevensigns`
   partition   the world partition: world load and shutdown hook, `WorldSystem` (how a slice installs its periodic
               systems into the world loop), the static bridges of legacy code to the world loop and to background tasks
   mail        the chronicle SPI of `engine/mail`: item snapshots and moves, participants
@@ -214,7 +214,7 @@ dependencies (`allowedDependencies`).
 | `clan`                                                                          | clan, alliance, crests, clan skills, clan warehouse rules                                                                                                                                                       | `item`                                                                   |
 | `quest`                                                                         | quest log with its commands and events, quest progress, the quest scope of a script                                                                                                                             | `item`, `party`, `clan`, `reflection`                                    |
 | `reflection`                                                                    | instances: templates, entry conditions, lifetime                                                                                                                                                                | `party`                                                                  |
-| `residence`                                                                     | castle, fort, clan hall: ownership, treasury, functions, doors                                                                                                                                                  | `clan`, `item`                                                           |
+| `residence`                                                                     | castle, fort, clan hall: ownership, treasury, functions, doors                                                                                                                                                  | `clan`, `item`, `party`                                                  |
 | `character`                                                                     | login lobby, creation, deletion, secondarypassword, world entry, play time, offline characters                                                                                                                  | -                                                                        |
 | `henna`, `shortcut`, `rebirth`, `schemebuffer`                                  | the same                                                                                                                                                                                                        | -                                                                        |
 | `vitality`                                                                      | vitality, recommendation, Nevit                                                                                                                                                                                 | -                                                                        |

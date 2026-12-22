@@ -31,9 +31,9 @@ The server SHALL tell the client the kind of place once when it changes, by the 
 - **WHEN** a player walks out of a peace zone
 - **THEN** the compass changes once, and not again while the player walks on in the field
 
-### Requirement: Who leaves a siege is flagged
+### Requirement: Who comes from a siege is flagged
 
-The server SHALL flag a player for PvP who walks from a siege zone into a place without a rule of its own.
+The server SHALL flag a player for PvP who was in a siege zone and is now at a place without a rule of its own, whether the player has moved or the siege has ended around them.
 
 #### Scenario: Out of the castle grounds
 

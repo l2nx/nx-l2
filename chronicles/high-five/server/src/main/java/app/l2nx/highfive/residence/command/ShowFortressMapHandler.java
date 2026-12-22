@@ -59,6 +59,10 @@ class ShowFortressMapHandler implements ContextCommandHandler<Player, ShowFortre
             // TODO: the server has no control room; it is shown as taken.
             taken.add(PLACE_OF_THE_CONTROL_ROOM, true);
         }
+        // The client reads one for each barracks, and fewer commanders may be configured.
+        while (taken.size() < fortress.getFortSize()) {
+            taken.add(false);
+        }
         return taken;
     }
 }
