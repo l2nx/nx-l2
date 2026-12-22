@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.item.enchant.EnchantScroll;
 import app.l2nx.highfive.entity.item.enchant.EnchantSupportItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -73,7 +74,7 @@ public class RequestEnchantItem extends ClientPacket {
             return;
         }
 
-        if (player.isProcessingTransaction() || PrivateStores.isOpen(player)) {
+        if (Exchanges.isBusy(player) || PrivateStores.isOpen(player)) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_ENCHANT_WHILE_OPERATING_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
             EnchantWindows.closeScroll(player);
             return;

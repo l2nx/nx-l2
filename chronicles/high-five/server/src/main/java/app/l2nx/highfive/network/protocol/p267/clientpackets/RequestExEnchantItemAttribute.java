@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAttributeEnchantResult;
@@ -71,10 +72,8 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
             return;
         }
 
-        // Restrict enchant during a trade (bug if enchant fails).
-        if (player.getActiveRequester() != null) {
-            // Cancel trade
-            player.cancelActiveTrade();
+        if (Exchanges.isBusy(player)) {
+            Exchanges.cancel(player);
             EnchantWindows.closeStone(player);
             player.sendMessage("You cannot add elemental power while trading.");
             return;

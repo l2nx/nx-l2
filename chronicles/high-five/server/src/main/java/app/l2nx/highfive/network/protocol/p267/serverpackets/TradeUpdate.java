@@ -19,10 +19,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
@@ -31,12 +29,6 @@ import app.l2nx.network.codec.PacketWriter;
 public class TradeUpdate extends AbstractItemPacket {
     private final ItemInfo item;
     private final long left;
-
-    public TradeUpdate(Player player, TradeItem item) {
-        this(
-                new ItemInfo(item),
-                player.getInventory().getItemByObjectId(item.getObjectId()).getCount() - item.getCount());
-    }
 
     /** @param left how many of the item the player keeps */
     public TradeUpdate(ItemInfo item, long left) {

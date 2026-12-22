@@ -19,6 +19,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.exchange.ExchangeRefusals;
@@ -62,6 +63,9 @@ class ExchangeRequestTest {
         when(player.getPort()).thenReturn(port);
         when(player.getObjectId()).thenReturn(handle);
         when(player.getName()).thenReturn(name);
+        final PlayerAppearance appearance = mock(PlayerAppearance.class);
+        when(appearance.getVisibleName()).thenReturn(name);
+        when(player.getAppearance()).thenReturn(appearance);
         return player;
     }
 
@@ -155,7 +159,7 @@ class ExchangeRequestTest {
 
         @Test
         void ask_shouldNotDisturb_whoRefusesExchanges() {
-            when(asked.getTradeRefusal()).thenReturn(true);
+            exchanges.when(() -> Exchanges.isRefusing(asked)).thenReturn(true);
 
             ask();
 
