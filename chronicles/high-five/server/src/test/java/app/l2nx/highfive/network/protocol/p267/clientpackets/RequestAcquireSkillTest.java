@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -71,13 +72,14 @@ class RequestAcquireSkillTest {
     private final Skill skill = mock(Skill.class);
     private final SkillLearn learn = mock(SkillLearn.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
+    private MockedStatic<NpcServices> services;
     private boolean lifeCrystalNeeded;
 
     @BeforeEach
     void leaderFacesTheTrainer() {
         when(client.getPlayer()).thenReturn(leader);
         when(trainer.canInteract(leader)).thenReturn(true);
-        final MockedStatic<NpcServices> services = mockStatic(NpcServices.class);
+        services = mockStatic(NpcServices.class);
         services.when(() -> NpcServices.npcOf(leader, NpcService.SKILL_LEARNING))
                 .thenReturn(trainer);
         services.when(() -> NpcServices.admits(leader, NpcService.SKILL_LEARNING))
@@ -133,6 +135,19 @@ class RequestAcquireSkillTest {
             WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
 
             assertThat(actual).containsExactly("items taken, moving true", "skill learned, moving true");
+        }
+    }
+
+    @Nested
+    class Trainer {
+        @Test
+        void run_shouldTakeNothing_whenTheTrainerDoesNotServeThePlayerNow() {
+            services.when(() -> NpcServices.admits(leader, NpcService.SKILL_LEARNING))
+                    .thenReturn(false);
+
+            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
+
+            verify(clan, never()).addNewSkill(any());
         }
     }
 
