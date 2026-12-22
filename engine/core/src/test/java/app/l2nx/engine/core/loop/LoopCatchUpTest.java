@@ -9,6 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
+import app.l2nx.logging.RecordedLogs;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -50,6 +52,24 @@ class LoopCatchUpTest {
         pass();
 
         assertThat(outcomes).containsExactly(Optional.empty());
+    }
+
+    /** The line before the open port shows that nobody was let in earlier. */
+    @Test
+    void whenCaughtUp_shouldLogHowLongItTook() {
+        try (RecordedLogs logs = RecordedLogs.of(CatchUp.class)) {
+            loop.offer(l -> {
+                l.whenCaughtUp(LIMIT, outcomes::add);
+                monotonic.add(TOO_LONG);
+            });
+            for (int i = 0; i <= CatchUp.STEADY_PASSES; i++) {
+                pass();
+            }
+
+            assertThat(logs.events())
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .containsExactly("The loop has caught up in 4 passes, 51 ms after its first one");
+        }
     }
 
     @Test
