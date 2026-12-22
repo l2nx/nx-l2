@@ -662,9 +662,8 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
 
     /** Whom it has forgotten stays on the list with no hate, also where he has left the world. */
     static Creature mostHatedInSight(Defender guard) {
-        return guard.getMostHatedAttacker(attacker -> guard.isInSurroundingRegion(attacker)
-                && (guard.getHating(attacker) > 0)
-                && Geo.canSee(guard, attacker));
+        return guard.getMostHatedAttacker(attacker ->
+                guard.isInSurroundingRegion(attacker) && guard.hates(attacker) && Geo.canSee(guard, attacker));
     }
 
     /** Not down from its tower, and not at all when it never walks. */

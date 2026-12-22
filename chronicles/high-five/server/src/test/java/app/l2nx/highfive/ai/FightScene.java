@@ -71,12 +71,14 @@ final class FightScene {
     private final Spawn spawn = mock(Spawn.class);
     private final Attackable npc;
     private Player other;
+    private Player bystander;
     private Attackable ally;
     private WorldObject target = enemy;
     private AIType type = AIType.FIGHTER;
     private int life = 100;
     private int mana = 100;
     private boolean seen = true;
+    private boolean untouchable;
     private boolean skillChance = true;
     private final List<Skill> own = new ArrayList<>();
     private int home;
@@ -110,6 +112,12 @@ final class FightScene {
 
     FightScene below(int height) {
         when(enemy.getZ()).thenReturn(-height);
+        return this;
+    }
+
+    /** The rules forbid to hit it, as a guard may not hit a player without karma who has shot at it. */
+    FightScene untouchable() {
+        untouchable = true;
         return this;
     }
 
@@ -201,6 +209,17 @@ final class FightScene {
         return otherAttackerAt(x, 1);
     }
 
+    /** Has done nothing to the NPC, which attacks on sight. */
+    FightScene aggressiveWithBystanderAt(int x) {
+        bystander = mock(Player.class);
+        place(bystander, "bystander", x);
+        traits.add(m -> {
+            when(m.isAggressive()).thenReturn(true);
+            when(m.getAggroRange()).thenReturn(x);
+        });
+        return this;
+    }
+
     /** @param hate 0 for one the NPC has forgotten, or who has left the world: both stay on its list */
     FightScene otherAttackerAt(int x, long hate) {
         other = mock(Player.class);
@@ -212,6 +231,8 @@ final class FightScene {
                     .collectAttackers(any(), any());
             when(m.getHating(enemy)).thenReturn(2L);
             when(m.getHating(other)).thenReturn(hate);
+            when(m.hates(enemy)).thenReturn(true);
+            when(m.hates(other)).thenReturn(hate > 0);
             when(m.getMostHatedAttacker(any()))
                     .thenAnswer(call -> Stream.of(enemy, other)
                             .filter(call.<Predicate<Creature>>getArgument(0))
@@ -339,7 +360,9 @@ final class FightScene {
                 MockedStatic<Hostility> hostility = mockStatic(Hostility.class)) {
             world.when(() -> World.getFirstVisibleObjectInRange(any(), any(), anyInt(), any()))
                     .thenAnswer(call -> firstOf(call.getArgument(1), call.getArgument(2), call.getArgument(3)));
-            hostility.when(() -> Hostility.attacksOnClick(any(), any())).thenReturn(true);
+            hostility
+                    .when(() -> Hostility.attacksOnClick(any(), any()))
+                    .thenAnswer(call -> !untouchable || (call.getArgument(1) != enemy));
             WorldLoopExtension.runInPass(() -> {
                 Geo.bind(geo, null);
                 try {
@@ -356,7 +379,13 @@ final class FightScene {
         if (kind == Attackable.class) {
             return (ally != null) && (ally.getX() <= range) && wanted.test(ally) ? ally : null;
         }
-        return (kind == Creature.class) && (enemy.getX() <= range) && wanted.test(enemy) ? enemy : null;
+        if (kind != Creature.class) {
+            return null;
+        }
+        return Stream.of(enemy, bystander)
+                .filter(near -> (near != null) && (near.getX() <= range) && wanted.test(near))
+                .findFirst()
+                .orElse(null);
     }
 
     /** The dice of the scene, from now on: the making of an AI throws some of its own. */
@@ -386,6 +415,9 @@ final class FightScene {
         when(npc.hasSkillChance()).thenReturn(skillChance);
         when(npc.isInCombat()).thenReturn(true);
         when(npc.isInSurroundingRegion(any())).thenReturn(true);
+        doAnswer(call -> distance(npc, call.getArgument(0)) < call.<Integer>getArgument(1))
+                .when(npc)
+                .isInsideRadius2D(any(ILocational.class), anyInt());
         when(npc.getRunSpeed()).thenReturn(120.0);
         when(npc.getWalkSpeed()).thenReturn(60.0);
         when(npc.getAllSkills()).thenReturn(own);
