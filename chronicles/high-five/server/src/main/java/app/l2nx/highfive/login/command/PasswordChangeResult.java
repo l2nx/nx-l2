@@ -28,11 +28,12 @@ package app.l2nx.highfive.login.command;
 
 import app.l2nx.engine.core.session.command.SessionAddress;
 import app.l2nx.engine.core.session.command.SessionAddressed;
+import app.l2nx.highfive.message.TextKey;
 import java.util.UUID;
 import lombok.Builder;
 
 @Builder(toBuilder = true)
-public record PasswordChangeResult(UUID requestId, String message) implements SessionAddressed {
+public record PasswordChangeResult(UUID requestId, TextKey answer) implements SessionAddressed {
     @Override
     public SessionAddress address() {
         return new SessionAddress.Request(requestId);

@@ -27,6 +27,7 @@ import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
 import app.l2nx.login.account.AccountInfo;
 import app.l2nx.login.account.AccountRepository;
 import app.l2nx.login.account.AccountService;
+import app.l2nx.login.account.PasswordChangeOutcome;
 import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.config.TestLoginProperties;
 import app.l2nx.login.gameserver.GameServerRegistry;
@@ -644,13 +645,14 @@ class GameServerLinkTest {
             final GameServerLink link = registered();
             link.onNext(accountsEntered(ACCOUNT));
             when(accounts.changePassword(ACCOUNT, "Hero", "old-pass", "new-pass", true, 1))
-                    .thenReturn("You have successfully changed your password!");
+                    .thenReturn(PasswordChangeOutcome.CHANGED);
 
             link.onNext(changePassword());
 
             final GsLinkProto.PasswordChangeResult actual = responses.next().getPasswordChangeResult();
             assertThat(actual.getCharacterName()).isEqualTo("Hero");
-            assertThat(actual.getMessage()).isEqualTo("You have successfully changed your password!");
+            assertThat(actual.getOutcome())
+                    .isEqualTo(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_CHANGED);
             assertThat(actual.getRequestId()).isEqualTo(REQUEST.toString());
         }
 
@@ -663,8 +665,8 @@ class GameServerLinkTest {
                     .setChangePassword(message.getChangePassword().toBuilder().setAccountId("not-a-uuid"))
                     .build());
 
-            assertThat(responses.next().getPasswordChangeResult().getMessage())
-                    .isEqualTo(AccountService.MSG_PASSWORD_CHANGE_FAILED);
+            assertThat(responses.next().getPasswordChangeResult().getOutcome())
+                    .isEqualTo(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_FAILED);
             assertThat(responses.isEnded()).isFalse();
         }
 
@@ -672,12 +674,12 @@ class GameServerLinkTest {
         void changePassword_shouldPassThatTheAccountIsNotOnTheServer() throws Exception {
             final GameServerLink link = registered();
             when(accounts.changePassword(ACCOUNT, "Hero", "old-pass", "new-pass", false, 1))
-                    .thenReturn("The password change was unsuccessful!");
+                    .thenReturn(PasswordChangeOutcome.FAILED);
 
             link.onNext(changePassword());
 
-            assertThat(responses.next().getPasswordChangeResult().getMessage())
-                    .isEqualTo("The password change was unsuccessful!");
+            assertThat(responses.next().getPasswordChangeResult().getOutcome())
+                    .isEqualTo(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_FAILED);
         }
 
         @Test
@@ -687,7 +689,7 @@ class GameServerLinkTest {
             when(accounts.changePassword(any(), anyString(), anyString(), anyString(), anyBoolean(), anyInt()))
                     .thenAnswer(invocation -> {
                         database.await();
-                        return "You have successfully changed your password!";
+                        return PasswordChangeOutcome.CHANGED;
                     });
             try {
                 // One change holds the lane, the limit waits behind it, the next one finds the lane full.
@@ -697,8 +699,8 @@ class GameServerLinkTest {
                     }
                 });
 
-                assertThat(responses.next().getPasswordChangeResult().getMessage())
-                        .isEqualTo("The password change was unsuccessful!");
+                assertThat(responses.next().getPasswordChangeResult().getOutcome())
+                        .isEqualTo(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_FAILED);
             } finally {
                 database.countDown();
             }
@@ -840,7 +842,7 @@ class GameServerLinkTest {
             when(accounts.changePassword(any(), anyString(), anyString(), anyString(), anyBoolean(), anyInt()))
                     .thenAnswer(invocation -> {
                         database.await();
-                        return "You have successfully changed your password!";
+                        return PasswordChangeOutcome.CHANGED;
                     });
             try {
                 deliver(() -> {
@@ -855,8 +857,8 @@ class GameServerLinkTest {
             } finally {
                 database.countDown();
             }
-            assertThat(responses.next().getPasswordChangeResult().getMessage())
-                    .isEqualTo("You have successfully changed your password!");
+            assertThat(responses.next().getPasswordChangeResult().getOutcome())
+                    .isEqualTo(GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_CHANGED);
         }
 
         @Test

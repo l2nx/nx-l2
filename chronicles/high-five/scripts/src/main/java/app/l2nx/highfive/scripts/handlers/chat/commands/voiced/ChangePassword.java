@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.login.LoginService;
+import app.l2nx.highfive.message.ServerText;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -78,7 +79,7 @@ public class ChangePassword implements IVoicedCommandHandler {
 
                     if (!LoginService.getInstance()
                             .changePassword(activeChar.getClient(), activeChar.getName(), curpass, newpass)) {
-                        activeChar.sendMessage(LoginService.PASSWORD_CHANGE_FAILED);
+                        activeChar.tell(ServerText.PASSWORD_NOT_CHANGED);
                         return false;
                     }
                 } else {
@@ -86,7 +87,7 @@ public class ChangePassword implements IVoicedCommandHandler {
                     return false;
                 }
             } catch (Exception e) {
-                activeChar.sendMessage(LoginService.PASSWORD_CHANGE_FAILED);
+                activeChar.tell(ServerText.PASSWORD_NOT_CHANGED);
                 log.warn("Changing the password of {} failed", activeChar.getName(), e);
             }
         } else {

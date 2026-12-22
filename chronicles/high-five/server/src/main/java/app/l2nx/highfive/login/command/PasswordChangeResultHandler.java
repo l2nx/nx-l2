@@ -48,7 +48,7 @@ class PasswordChangeResultHandler implements SessionCommandHandler<PasswordChang
         }
         final Player player = client.getPlayer();
         if (player != null) {
-            player.sendMessage(result.message());
+            player.tell(result.answer());
         }
     }
 }
