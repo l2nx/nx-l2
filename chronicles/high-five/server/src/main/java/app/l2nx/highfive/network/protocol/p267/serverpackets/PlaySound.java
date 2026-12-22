@@ -25,12 +25,10 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
-import lombok.Getter;
 
 public class PlaySound extends ServerPacket implements CrowdEvent {
     private final int unknown1;
 
-    @Getter
     private final String soundName;
 
     private final int unknown3;

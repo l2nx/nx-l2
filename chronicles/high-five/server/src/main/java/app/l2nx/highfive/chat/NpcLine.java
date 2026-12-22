@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import lombok.Builder;
 
-/** What an NPC says: a text of the server, or a string the client shows in its own language. */
+/** What an NPC says or the screen shows: a text of the server, or a string the client shows in its own language. */
 public sealed interface NpcLine {
     record Text(String text) implements NpcLine {}
 

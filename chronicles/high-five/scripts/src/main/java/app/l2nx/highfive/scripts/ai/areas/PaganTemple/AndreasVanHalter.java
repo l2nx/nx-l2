@@ -215,6 +215,8 @@ public class AndreasVanHalter extends Script {
                 broadcastCinematic(SoundPlayedAt.effectFrom(boss, boss.getLocation(), "BS04_A"));
 
                 if (camera != null) {
+                    // TODO: the 1 of turning(n, 1) stands for the wide picture, one place aside; branch
+                    // l2_3/camera-wide waits for a look at a client (#384).
                     broadcastCinematic(
                             CameraMoved.of(camera, 1500, 88, 89, 0, 5000).turning(0, 1));
                 }

@@ -210,7 +210,6 @@ app.l2nx.highfive.managers.RecipeManager references app.l2nx.highfive.network.pr
 app.l2nx.highfive.managers.RecipeManager references app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge
 app.l2nx.highfive.managers.RecipeManager references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.managers.SellBuffsManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg
-app.l2nx.highfive.managers.TerritoryWarManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.managers.ZoneBuildManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
 app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList
 app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoints

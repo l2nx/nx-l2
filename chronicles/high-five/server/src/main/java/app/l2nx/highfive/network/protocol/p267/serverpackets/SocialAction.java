@@ -27,8 +27,6 @@ import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 public class SocialAction extends ServerPacket implements CrowdEvent {
-    public static final int LEVEL_UP = 2122;
-
     private final int objectId;
     private final int actionId;
 
