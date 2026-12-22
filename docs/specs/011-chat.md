@@ -27,11 +27,12 @@ What players, NPCs and the server say, who hears it, and how a GM listens in. Sl
   instead of the id, as the legacy packet did. The event is the same for every viewer.
 - **What a client of another protocol gets.** `NpcSpoke` carries the handle, the template and a line with its id, its
   parameters and, through `NpcStringId.getText`, the English text: an adapter whose client lacks the string sends the
-  text. Channel codes and the NPC id offset live in the p267 mapper.
+  text. Channel codes and the NPC id offset live in the mapper of each protocol.
 - **D5. A line of the server is a server notice:** `ChatMessage.ofServer` has handle 0 and the shown name, if any. It
   goes to the player's port, not through `ChatService.deliver`, so it is not snooped.
-- **What another client may add.** A whisper of client 557 also shows the speaker's level and relation to the receiver.
-  They join `ChatMessage` together with that mapper; the relation depends on the receiver.
+- **A whisper carries what its speaker is to the receiver:** `ChatMessage.whisper` holds the level, friend, same clan,
+  same alliance and game master, `null` on every other channel. Client 557 shows them, the High Five client does not
+  ([008 §8](008-network.md#8-ports-and-protocol-adapters)).
 
 ## 2. Snooping
 

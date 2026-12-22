@@ -7,11 +7,14 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.view.CharacterNameChecked;
 import app.l2nx.highfive.character.view.StartingClassesShown;
+import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.login.view.Authenticated;
+import app.l2nx.highfive.manor.view.ManorCastlesListed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
+import app.l2nx.highfive.shortcut.view.KeyMappingLoaded;
 import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import io.netty.buffer.ByteBuf;
@@ -25,9 +28,15 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class P267Mappers {
-    // Only the 557 client asks for or shows these.
-    private static final Set<Class<? extends ViewEvent>> DROPPED =
-            Set.of(Authenticated.class, CharacterNameChecked.class, StartingClassesShown.class);
+    // The High Five client does not know these, or gets them from legacy packets: key mapping, manor list, starting
+    // classes.
+    private static final Set<Class<? extends ViewEvent>> DROPPED = Set.of(
+            Authenticated.class,
+            CharacterNameChecked.class,
+            StartingClassesShown.class,
+            KeyMappingLoaded.class,
+            ManorCastlesListed.class,
+            WorldEntered.class);
 
     private final Map<Class<? extends ViewEvent>, OutboundMapper<?>> byType;
 

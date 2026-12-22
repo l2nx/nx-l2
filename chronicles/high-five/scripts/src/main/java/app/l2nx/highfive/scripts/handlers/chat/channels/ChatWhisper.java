@@ -97,7 +97,7 @@ public class ChatWhisper implements IChatHandler {
                     activeChar.addSilenceModeExcluded(receiver.getObjectId());
                 }
 
-                final ChatMessage message = ChatService.message(activeChar, type, text);
+                final ChatMessage message = ChatService.whisper(activeChar, receiver, text);
                 final ChatService chat = ChatService.getInstance();
                 chat.deliver(receiver, message);
                 chat.deliver(activeChar, message.echoTo(receiver.getName()));

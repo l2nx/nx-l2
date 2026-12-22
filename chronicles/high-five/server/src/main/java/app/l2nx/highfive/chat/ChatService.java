@@ -6,6 +6,7 @@ package app.l2nx.highfive.chat;
 
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.chat.view.ChatMessage;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import java.util.Collection;
 import org.springframework.stereotype.Component;
@@ -36,6 +37,18 @@ public class ChatService {
 
     public static ChatMessage message(Player sender, ChatType type, String text) {
         return message(sender, sender.getName(), type, text);
+    }
+
+    public static ChatMessage whisper(Player sender, Player receiver, String text) {
+        return message(sender, ChatType.WHISPER, text).toBuilder()
+                .whisper(ChatMessage.Whisper.builder()
+                        .level(sender.getLevel())
+                        .friend(receiver.isFriend(sender.getObjectId()))
+                        .sameClan((sender.getClanId() > 0) && (sender.getClanId() == receiver.getClanId()))
+                        .sameAlliance((sender.getAllyId() > 0) && (sender.getAllyId() == receiver.getAllyId()))
+                        .gameMaster(GmListTable.getInstance().isListed(sender))
+                        .build())
+                .build();
     }
 
     /** @param senderName the name receivers see when it is not the sender's own: general chat shows the visible one */

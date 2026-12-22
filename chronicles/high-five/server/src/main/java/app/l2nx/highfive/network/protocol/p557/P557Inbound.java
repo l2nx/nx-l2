@@ -7,26 +7,43 @@ package app.l2nx.highfive.network.protocol.p557;
 import app.l2nx.highfive.character.command.CheckCharacterName;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
+import app.l2nx.highfive.character.command.EnterWorld;
 import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.character.command.ListStartingClasses;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
+import app.l2nx.highfive.chat.command.SendChat;
+import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.login.command.Authenticate;
+import app.l2nx.highfive.manor.command.ListManorCastles;
+import app.l2nx.highfive.movement.command.MoveBlocked;
+import app.l2nx.highfive.movement.command.MoveTo;
+import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
+import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
+import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientOpcode;
+import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
 import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
+import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
+import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
 import app.l2nx.protocol.game.p557.wire.CRestart;
 import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
+import app.l2nx.protocol.game.p557.wire.CSay2;
+import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
 
 /**
  * Every opcode the client can send has a route, the ones without a command an ignored one: the client sends more kinds
@@ -55,6 +72,23 @@ final class P557Inbound {
         table.command(CRestoreCharacter.OPCODE, RestoreCharacter.class, CharacterDecoders::restoreCharacter);
         table.exCommand(CExCharacterBack.EX_OPCODE, ListCharacters.class, CharacterDecoders::characterBack);
         table.exCommand(CExCheckCharName.EX_OPCODE, CheckCharacterName.class, CharacterDecoders::checkCharName);
+        table.command(GameClientOpcode.ENTER_WORLD.opcode(), EnterWorld.class, WorldDecoders::enterWorld);
+        table.exCommand(
+                GameClientExOpcode.EX_REQ_MANOR_LIST.opcode(), ListManorCastles.class, WorldDecoders::manorList);
+        table.exCommand(
+                GameClientExOpcode.EX_LOAD_UI_SETTING.opcode(), LoadKeyMapping.class, WorldDecoders::loadUiSetting);
+        table.exCommand(CExSaveUiSetting.EX_OPCODE, SaveKeyMapping.class, WorldDecoders::saveUiSetting);
+        table.command(CSay2.OPCODE, SendChat.class, ChatDecoders::say2);
+        table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
+        table.command(CMoveToLocation.OPCODE, MoveTo.class, MovementDecoders::moveToLocation);
+        table.command(
+                GameClientOpcode.VALIDATE_POSITION.opcode(), ReportPosition.class, MovementDecoders::validatePosition);
+        table.command(CCanNotMoveAnymore.OPCODE, MoveBlocked.class, MovementDecoders::canNotMoveAnymore);
+        // As for the High Five client; a key mapping is up to 8 KiB either way.
+        table.extraCost(CSay2.OPCODE, 3);
+        table.extraCost(CMoveToLocation.OPCODE, 1);
+        table.exExtraCost(CExSaveUiSetting.EX_OPCODE, 9);
+        table.exExtraCost(GameClientExOpcode.EX_LOAD_UI_SETTING.opcode(), 9);
         for (int opcode = 0; opcode < EX_PREFIX; opcode++) {
             if (!table.has(opcode)) {
                 table.route(opcode, RouteKind.IGNORE, unsupported(name(opcode)));

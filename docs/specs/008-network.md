@@ -518,7 +518,8 @@ Delivery 2a:
   character.
 - **An NPC line keeps its string id** where the 557 client has the same line under it, so the player reads it in the
   language of the client. Under 309 of the 5,915 ids the client has another line or none; those go as the English text
-  with the parameters filled in. `MultilingualSupport` does not apply to this client.
+  with the parameters filled in. The list of ids is renewed by a script ([runbook](../runbooks/client-tables.md)).
+  `MultilingualSupport`, a translation on the server, does not apply: this client shows a string in its own language.
 
 Delivery 2b, agreed with E8: `MovementStarted`, `MovementStopped` and `Teleported` carry the object's handle, the
 movement itself and read-only views. The client moves an object with the speed it knows, and no movement packet carries one, so a

@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -123,6 +124,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.net.Inet4Address;
+import java.time.ZonedDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -184,6 +186,7 @@ public final class PlayerWorldEntry {
         LoginService.getInstance().reportRoute(client.getAccountId(), addresses);
         client.setClientTracert(tracert);
 
+        player.getPort().emit(new WorldEntered(ZonedDateTime.now(ClockBridge.wallClock())));
         player.sendPacket(new UserInfo(player));
 
         if (GeneralConfig.RESTORE_PLAYER_INSTANCE) {

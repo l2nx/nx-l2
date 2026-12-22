@@ -116,6 +116,8 @@ app.l2nx.highfive
   enchant     the windows of an enchant scroll and an attribute stone; the rules of enchanting are still in the packets
   henna       the hennas of all classes of a player, their rows and what they add to the base stats; the static data is still in `data/xml`
   chat        chat commands, rules and delivery, the `ChatMessage` view event
+  shortcut    the key mappings of a character, one per client format; shortcuts and macros are still in `entity/actor`
+  manor       the list of castles with a manor; the rest is still in `managers`
   html        dialogs: `HtmlDialog`, filled in and opened by `Player.showHtml`, their view events; `DialogWindows`, what
               the open pages offer, the `FollowLink` command and the action types with their handlers
   sevensigns  the sky of the Seven Signs and its view event; the rest is still in `mechanics/sevensigns`

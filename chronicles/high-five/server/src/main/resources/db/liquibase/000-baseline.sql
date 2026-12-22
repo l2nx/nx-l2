@@ -682,6 +682,14 @@ CREATE TABLE character_macros (
     PRIMARY KEY (character_id, macro_id)
 );
 
+-- The bytes are the client's own layout: the game stores them and never reads them.
+CREATE TABLE character_key_mappings (
+    character_id  uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
+    client_format text NOT NULL CHECK (client_format <> ''),
+    mapping       bytea NOT NULL CHECK (octet_length(mapping) BETWEEN 1 AND 8192),
+    PRIMARY KEY (character_id, client_format)
+);
+
 CREATE TABLE character_hennas (
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     class_index  integer NOT NULL CHECK (class_index >= 0),

@@ -48,6 +48,8 @@ public final class SliceLayoutRules {
             "enchant",
             "henna",
             "chat",
+            "manor",
+            "shortcut",
             "html",
             "sevensigns",
             "mail",

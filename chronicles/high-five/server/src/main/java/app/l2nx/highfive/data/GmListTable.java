@@ -51,6 +51,11 @@ public class GmListTable {
                 .toList();
     }
 
+    public boolean isListed(Player player) {
+        WorldPartition.assertOwner();
+        return Boolean.FALSE.equals(entries.get(player)) && player.isGM();
+    }
+
     public void addGm(Player player, boolean hidden) {
         WorldPartition.assertOwner();
         entries.put(player, hidden);

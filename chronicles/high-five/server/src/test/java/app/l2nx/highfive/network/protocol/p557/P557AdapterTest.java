@@ -9,33 +9,54 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.character.command.CheckCharacterName;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
+import app.l2nx.highfive.character.command.EnterWorld;
 import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.character.command.ListStartingClasses;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
+import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.command.SendChat;
+import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.login.command.Authenticate;
+import app.l2nx.highfive.manor.command.ListManorCastles;
+import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.command.MoveBlocked;
+import app.l2nx.highfive.movement.command.MoveTo;
+import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
+import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
+import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import app.l2nx.protocol.game.p557.clientpackets.CCharacterSelect;
+import app.l2nx.protocol.game.p557.clientpackets.CEnterWorld;
+import app.l2nx.protocol.game.p557.clientpackets.CExLoadUiSetting;
+import app.l2nx.protocol.game.p557.clientpackets.CExReqManorList;
 import app.l2nx.protocol.game.p557.clientpackets.CLogin;
+import app.l2nx.protocol.game.p557.clientpackets.CValidatePosition;
+import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
 import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
+import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
+import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
 import app.l2nx.protocol.game.p557.wire.CRestart;
 import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
+import app.l2nx.protocol.game.p557.wire.CSay2;
+import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.net.Inet4Address;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.function.Consumer;
@@ -117,7 +138,81 @@ class P557AdapterTest {
                                 .hairStyle(2)
                                 .hairColor(3)
                                 .face(1)
-                                .build()::write));
+                                .build()::write),
+                command(
+                        new EnterWorld(route()),
+                        CEnterWorld.builder()
+                                .tracert(new byte[] {
+                                    10, 0, 0, 1, (byte) 192, (byte) 168, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+                                })
+                                .unknown5(new byte[CEnterWorld.UNKNOWN5_BYTES])
+                                .build()::encode),
+                command(new ListManorCastles(), CExReqManorList.INSTANCE::encode),
+                command(new LoadKeyMapping("p557"), CExLoadUiSetting.INSTANCE::encode),
+                command(
+                        SendChat.builder()
+                                .text("hi")
+                                .type(ChatType.WHISPER)
+                                .target("Bob")
+                                .build(),
+                        CSay2.builder()
+                                .text("hi")
+                                .channel(CSay2.WHISPER)
+                                .target("Bob")
+                                .build()::write),
+                command(new StopSnooping(7), new CSnoopQuit(7)::write),
+                command(
+                        MoveTo.builder()
+                                .targetX(1)
+                                .targetY(2)
+                                .targetZ(3)
+                                .originX(4)
+                                .originY(5)
+                                .originZ(6)
+                                .input(MoveInput.MOUSE)
+                                .build(),
+                        CMoveToLocation.builder()
+                                .targetX(1)
+                                .targetY(2)
+                                .targetZ(3)
+                                .originX(4)
+                                .originY(5)
+                                .originZ(6)
+                                .mouse(true)
+                                .build()::write),
+                command(
+                        MoveTo.builder().input(MoveInput.KEYBOARD).build(),
+                        CMoveToLocation.builder().build()::write),
+                command(
+                        ReportPosition.builder().x(1).y(2).z(3).heading(4).build(),
+                        CValidatePosition.builder()
+                                .x(1)
+                                .y(2)
+                                .z(3)
+                                .heading(4)
+                                .vehicleId(5)
+                                .build()::encode),
+                command(
+                        MoveBlocked.builder().x(1).y(2).z(3).heading(4).build(),
+                        CCanNotMoveAnymore.builder().x(1).y(2).z(3).heading(4).build()::write));
+    }
+
+    private static List<Inet4Address> route() {
+        return Stream.of("10.0.0.1", "192.168.1.2", "0.0.0.0", "0.0.0.0", "0.0.0.0")
+                .map(Inet4Address::ofLiteral)
+                .toList();
+    }
+
+    @Test
+    void decode_shouldReadAKeyMappingInTheFormatOfThisClient() {
+        final ByteBuf frame = Unpooled.buffer();
+        new CExSaveUiSetting(new byte[] {1, 2}).write(frame);
+
+        assertThat(adapter.lookup(frame).decoder().decode(frame, connection))
+                .isInstanceOfSatisfying(SaveKeyMapping.class, command -> {
+                    assertThat(command.format()).isEqualTo("p557");
+                    assertThat(command.mapping()).containsExactly(1, 2);
+                });
     }
 
     private static Arguments command(Object expected, Consumer<ByteBuf> packet) {
@@ -166,15 +261,32 @@ class P557AdapterTest {
 
     @Test
     void decode_shouldIgnoreAndCountAPacketWithoutACommand() {
-        final ByteBuf manorList = Unpooled.wrappedBuffer(HexFormat.of().parseHex("d00100"));
+        final ByteBuf autoSoulshot = Unpooled.wrappedBuffer(HexFormat.of().parseHex("d00d00"));
 
-        assertThat(adapter.lookup(manorList).decoder().decode(manorList, connection))
+        assertThat(adapter.lookup(autoSoulshot).decoder().decode(autoSoulshot, connection))
                 .isSameAs(OpcodeTable.IGNORED);
         assertThat(meters.get("l2nx.network.unsupported")
-                        .tags("protocol", "p557", "direction", "in", "type", "EX_REQ_MANOR_LIST")
+                        .tags("protocol", "p557", "direction", "in", "type", "EX_AUTO_SOULSHOT")
                         .counter()
                         .count())
                 .isEqualTo(1);
+    }
+
+    /** The handler closes the connection for a channel without a type; a click on the world channel must not do that. */
+    @Test
+    void decode_shouldDropAChannelOnlyTheClientHas_andPassAForgedOneWithoutAType() {
+        assertThat(say(25)).isSameAs(OpcodeTable.IGNORED);
+        assertThat(say(99))
+                .isInstanceOfSatisfying(
+                        SendChat.class, command -> assertThat(command.type()).isNull());
+        assertThat(say(1))
+                .isEqualTo(SendChat.builder().text("hi").type(ChatType.SHOUT).build());
+    }
+
+    private Object say(int channel) {
+        final ByteBuf frame = Unpooled.buffer();
+        CSay2.builder().text("hi").channel(channel).build().write(frame);
+        return adapter.lookup(frame).decoder().decode(frame, connection);
     }
 
     private static String payload(ByteBuf frame) {
