@@ -8,8 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
-import app.l2nx.engine.core.log.RecordedLogs;
 import app.l2nx.engine.core.loop.inbox.Wakeup;
+import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.Level;
 import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.simple.SimpleConfig;

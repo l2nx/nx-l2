@@ -22,9 +22,8 @@ import app.l2nx.highfive.login.system.OnlineAccounts;
 import app.l2nx.highfive.login.system.ServerListing;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import ch.qos.logback.classic.Logger;
+import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +37,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.support.GenericApplicationContext;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -52,7 +50,7 @@ class ShutdownTest {
     private final RecordingExit exit = new RecordingExit();
     private final ServerListing listing = new ServerListing();
     private RecordingShutdown shutdown;
-    private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    private final RecordedLogs logs = RecordedLogs.of(Shutdown.class);
     private ManualGameClock clock;
 
     @BeforeEach
@@ -62,20 +60,13 @@ class ShutdownTest {
         listing.setStatus(ListingStatus.AUTO);
         shutdown = new RecordingShutdown(world);
         clock = (ManualGameClock) world.getClock();
-        appender.start();
-        logger().addAppender(appender);
     }
 
     // The world loop is shared by the tests, so a countdown left running would fire into the next one.
     @AfterEach
     void tearDown() {
         WorldLoopExtension.runInPass(() -> shutdown.abort(null));
-        logger().detachAppender(appender);
-        appender.stop();
-    }
-
-    private static Logger logger() {
-        return (Logger) LoggerFactory.getLogger(Shutdown.class);
+        logs.close();
     }
 
     @Nested
@@ -209,7 +200,7 @@ class ShutdownTest {
 
             assertThat(exit.codes()).containsExactly(ServerExitCode.SHUTDOWN);
             assertThat(listing.getStatus()).isEqualTo(ListingStatus.DOWN);
-            assertThat(appender.list)
+            assertThat(logs.events())
                     .extracting(ILoggingEvent::getFormattedMessage)
                     .anyMatch(message -> message.contains("ABORT failed"))
                     .noneMatch(message -> message.contains("has been stopped"));

@@ -59,10 +59,8 @@ import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.lang.reflect.Field;
 import java.time.Clock;
@@ -87,7 +85,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
-import org.slf4j.LoggerFactory;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -413,10 +410,7 @@ class WorldMailItemsTest {
         void applyOutgoing_shouldDropTheStackFromMemoryOnlyAndLogIt_whenMemoryLostMoreOfItThanItsRow() {
             final Item[] arrows = new Item[1];
             final UUID[] itemId = new UUID[1];
-            final Logger mailItemsLog = (Logger) LoggerFactory.getLogger(ItemReservations.class);
-            final ListAppender<ILoggingEvent> logs = new ListAppender<>();
-            logs.start();
-            mailItemsLog.addAppender(logs);
+            final RecordedLogs logs = RecordedLogs.of(ItemReservations.class);
             final long actual;
             try {
                 actual = WorldLoopExtension.callInPass(() -> {
@@ -433,13 +427,12 @@ class WorldMailItemsTest {
                     return inventory.getInventoryItemCount(ARROW_ID, -1);
                 });
             } finally {
-                mailItemsLog.detachAppender(logs);
-                logs.stop();
+                logs.close();
             }
 
             assertThat(actual).isZero();
             verifyNoInteractions(itemRows);
-            assertThat(logs.list).singleElement().satisfies(event -> {
+            assertThat(logs.events()).singleElement().satisfies(event -> {
                 assertThat(event.getLevel()).isEqualTo(Level.ERROR);
                 assertThat(event.getFormattedMessage()).contains(itemId[0].toString(), "3 left", "4 to take");
             });

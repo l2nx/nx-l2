@@ -12,7 +12,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.log.RecordedLogs;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.CommandDispatcher;
@@ -35,6 +34,7 @@ import app.l2nx.highfive.login.command.ReportCharacters;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.SessionKey;
+import app.l2nx.logging.RecordedLogs;
 import app.l2nx.network.config.NetworkProperties;
 import ch.qos.logback.classic.Level;
 import com.google.protobuf.ByteString;

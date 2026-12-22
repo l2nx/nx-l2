@@ -6,7 +6,7 @@ package app.l2nx.highfive.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.engine.core.log.RecordedLogs;
+import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;

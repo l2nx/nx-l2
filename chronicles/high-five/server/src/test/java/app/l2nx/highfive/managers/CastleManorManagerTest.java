@@ -46,9 +46,7 @@ import app.l2nx.highfive.repository.residence.CastleManorProcurementRepository;
 import app.l2nx.highfive.repository.residence.CastleManorProductionRepository;
 import app.l2nx.highfive.repository.residence.model.ManorProcurement;
 import app.l2nx.highfive.repository.residence.model.ManorProduction;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import app.l2nx.logging.RecordedLogs;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.File;
 import java.io.StringReader;
@@ -79,7 +77,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -379,18 +376,15 @@ class CastleManorManagerTest {
             treasury = 1_000;
             when(warehouse.addItem(any(), anyInt(), anyLong(), any(), any()))
                     .thenThrow(new IllegalStateException("broken warehouse"));
-            final ListAppender<ILoggingEvent> appender = new ListAppender<>();
-            final Logger logger = (Logger) LoggerFactory.getLogger(CastleManorManager.class);
-            appender.start();
-            logger.addAppender(appender);
+            final RecordedLogs logs = RecordedLogs.of(CastleManorManager.class);
 
             try {
                 WorldLoopExtension.runInPass(manor::changeMode);
             } finally {
-                logger.detachAppender(appender);
+                logs.close();
             }
 
-            assertThat(appender.list.getFirst().getFormattedMessage())
+            assertThat(logs.events().getFirst().getFormattedMessage())
                     .contains(
                             "Castle " + CASTLE_ID,
                             NEXT_CHANGE.toString(),

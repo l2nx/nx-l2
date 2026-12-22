@@ -10,10 +10,10 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.log.RecordedLogs;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.logging.RecordedLogs;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.protocol.codec.Frames;

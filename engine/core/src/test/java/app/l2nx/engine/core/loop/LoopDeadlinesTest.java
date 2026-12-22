@@ -8,11 +8,11 @@ import static app.l2nx.engine.core.loop.TestLoops.T0;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
-import app.l2nx.engine.core.log.RecordedLogs;
 import app.l2nx.engine.core.loop.timer.RecordingTimerHandler;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
+import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.simple.SimpleConfig;

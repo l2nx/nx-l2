@@ -24,10 +24,8 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +42,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -157,17 +154,14 @@ class CursedWeaponsManagerTest {
         void removeFromOfflinePlayer_shouldLogNoWarning_whenARepeatedWriteFindsTheWeaponGone() {
             when(items.deleteByOwner(holderId, 8190)).thenReturn(0);
             when(characters.updateKarmaAndPkKills(holderId, 10, 2)).thenReturn(true);
-            final Logger logger = (Logger) LoggerFactory.getLogger(CursedWeaponsManager.class);
-            final ListAppender<ILoggingEvent> appender = new ListAppender<>();
-            appender.start();
-            logger.addAppender(appender);
+            final RecordedLogs logs = RecordedLogs.of(CursedWeaponsManager.class);
             try {
                 absentWrite().accept(holderId);
             } finally {
-                logger.detachAppender(appender);
+                logs.close();
             }
 
-            assertThat(appender.list).noneMatch(event -> event.getLevel() == Level.WARN);
+            assertThat(logs.events()).noneMatch(event -> event.getLevel() == Level.WARN);
         }
     }
 }

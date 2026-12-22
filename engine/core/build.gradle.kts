@@ -24,13 +24,12 @@ dependencies {
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.archunit.junit5)
     testImplementation(libs.jqwik)
+    testImplementation(testFixtures(project(":libs:logging")))
     testImplementation(testFixtures(project(":libs:database")))
     testImplementation(testFixtures(project(":libs:network")))
     testImplementation(libs.liquibase.core)
 
     testFixturesImplementation(platform(libs.spring.boot.dependencies))
-    // Logback for RecordedLogs: the tests that use it bring it, a benchmark must not.
-    testFixturesCompileOnly(libs.spring.boot.starter.test)
 
     jmhImplementation(testFixtures(project))
 }

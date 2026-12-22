@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.engine.core.log.RecordedLogs;
+import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.Counter;

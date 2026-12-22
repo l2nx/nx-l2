@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.clock.SystemGameClock;
-import app.l2nx.engine.core.log.RecordedLogs;
+import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.Level;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;

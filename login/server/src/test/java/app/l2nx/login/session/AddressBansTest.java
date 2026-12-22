@@ -7,12 +7,11 @@ package app.l2nx.login.session;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import app.l2nx.logging.RecordedLogs;
 import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.config.TestLoginProperties;
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import java.io.File;
 import java.net.InetAddress;
 import java.time.Duration;
@@ -24,7 +23,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.slf4j.LoggerFactory;
 
 class AddressBansTest {
     private static final String ADDRESS = "203.0.113.7";
@@ -166,20 +164,17 @@ class AddressBansTest {
         @Test
         void loginFailed_shouldWarnOncePerThreshold_whenTheAddressCannotBeBanned() {
             final String local = "local:login-failed-test";
-            final Logger logger = (Logger) LoggerFactory.getLogger(AddressBans.class);
-            final ListAppender<ILoggingEvent> logs = new ListAppender<>();
-            logs.start();
-            logger.addAppender(logs);
+            final RecordedLogs logs = RecordedLogs.of(AddressBans.class);
             try {
                 for (int i = 0; i < (2 * properties.ban().failedLogins()) - 1; i++) {
                     bans.loginFailed(local);
                 }
             } finally {
-                logger.detachAppender(logs);
+                logs.close();
             }
 
             // Parallel tests log through the same logger: only this source's events count.
-            assertThat(logs.list)
+            assertThat(logs.events())
                     .filteredOn(event -> (event.getArgumentArray() != null)
                             && Arrays.asList(event.getArgumentArray()).contains(local))
                     .extracting(ILoggingEvent::getLevel)

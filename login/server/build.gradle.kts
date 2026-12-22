@@ -20,6 +20,7 @@ dependencies {
 
     testImplementation(libs.jqwik)
     testImplementation(libs.spring.boot.starter.test)
+    testImplementation(testFixtures(project(":libs:logging")))
     testImplementation(testFixtures(project(":libs:database")))
     testImplementation(testFixtures(project(":libs:network")))
     testImplementation(testFixtures(project(":libs:gslink")))

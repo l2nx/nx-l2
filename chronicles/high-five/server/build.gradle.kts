@@ -26,6 +26,7 @@ dependencies {
     implementation(libs.spring.boot.health)
     implementation(libs.spring.boot.starter.data.jdbc)
     testImplementation(testFixtures(project(":engine:core")))
+    testImplementation(testFixtures(project(":libs:logging")))
     testImplementation(testFixtures(project(":libs:database")))
     testImplementation(testFixtures(project(":libs:network")))
     testImplementation(libs.datasource.proxy)

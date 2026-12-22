@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
-import app.l2nx.engine.core.log.RecordedLogs;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopSettings;
@@ -22,6 +21,7 @@ import app.l2nx.engine.core.session.command.CommandRegistry;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.core.session.command.SessionCommandHandler;
+import app.l2nx.logging.RecordedLogs;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
