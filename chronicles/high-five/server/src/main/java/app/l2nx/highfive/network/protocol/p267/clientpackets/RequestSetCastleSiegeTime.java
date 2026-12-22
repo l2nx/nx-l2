@@ -68,7 +68,7 @@ public class RequestSetCastleSiegeTime extends ClientPacket {
             return;
         }
 
-        if ((castle.getOwnerId() > 0) && (castle.getOwnerId() != player.getClanId())) {
+        if (castle.getOwnerId() != player.getClanId()) {
             log.warn(
                     "[C]RequestSetCastleSiegeTime: activeChar: {} castle: {} castleId: {} is trying to change siege date of not his own castle!",
                     player,
