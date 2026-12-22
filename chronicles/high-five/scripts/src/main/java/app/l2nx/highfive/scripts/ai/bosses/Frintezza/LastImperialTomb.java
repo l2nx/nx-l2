@@ -350,7 +350,7 @@ public class LastImperialTomb extends InstanceScript {
                 final Npc frintezza = world.getParameters().getObject("frintezza", Npc.class);
                 tell(world, ScreenLineShown.of(NpcStringId.MOURNFUL_CHORALE_PRELUDE, Duration.ofSeconds(5)));
                 tell(world, CameraMoved.of(frintezza, 120, 180, 45, 1500, 10000).turning(0, 1));
-                tell(world, SkillAnimationPlayed.of(frintezza, frintezza, 5006, 1, 34000));
+                tell(world, SkillAnimationPlayed.of(frintezza, 5006, 1, 34000));
                 startQuestTimer("FRINTEZZA_INTRO_13", 1500, null, player, false);
                 break;
             }
@@ -544,7 +544,7 @@ public class LastImperialTomb extends InstanceScript {
                 final Npc frintezza = world.getParameters().getObject("frintezza", Npc.class);
                 tell(world, ScreenLineShown.of(NpcStringId.MOURNFUL_CHORALE_PRELUDE, Duration.ofSeconds(5)));
                 tell(world, CameraMoved.of(frintezza, 500, 70, 15, 3000, 10000).turning(0, 1));
-                tell(world, SkillAnimationPlayed.of(frintezza, frintezza, 5006, 1, 34000));
+                tell(world, SkillAnimationPlayed.of(frintezza, 5006, 1, 34000));
                 startQuestTimer("SCARLET_SECOND_MORPH_CAMERA_3", 3000, null, player, false);
                 break;
             }
@@ -951,7 +951,6 @@ public class LastImperialTomb extends InstanceScript {
         tell(
                 world,
                 SkillAnimationPlayed.of(
-                        frintezza,
                         frintezza,
                         skill.getSkillId(),
                         skill.getSkillLevel(),

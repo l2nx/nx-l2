@@ -157,7 +157,7 @@ public class StakatoNest extends Script {
             case STAKATO_NURSE: {
                 final Monster monster = checkMinion(npc);
                 if (monster != null) {
-                    Replication.emit(npc, SkillAnimationPlayed.of(npc, npc, 2046, 1, 1000));
+                    Replication.emit(npc, SkillAnimationPlayed.of(npc, 2046, 1, 1000));
                     for (int i = 0; i < 3; i++) {
                         final Npc spawned = addSpawn(STAKATO_CAPTAIN, monster, true);
                         addAttackDesire(spawned, killer);
@@ -175,7 +175,7 @@ public class StakatoNest extends Script {
             case STAKATO_MALE: {
                 final Monster monster = checkMinion(npc);
                 if (monster != null) {
-                    Replication.emit(npc, SkillAnimationPlayed.of(npc, npc, 2046, 1, 1000));
+                    Replication.emit(npc, SkillAnimationPlayed.of(npc, 2046, 1, 1000));
                     for (int i = 0; i < 3; i++) {
                         final Npc spawned = addSpawn(STAKATO_GUARD, monster, true);
                         addAttackDesire(spawned, killer);

@@ -258,7 +258,7 @@ public class PetManager extends Merchant {
 
         player.setPet(petSummon);
 
-        player.tell(SkillAnimationPlayed.of(npc, npc, 2046, 1, 1000));
+        player.tell(SkillAnimationPlayed.of(npc, 2046, 1, 1000));
         player.tell(MessageKey.SUMMONING_YOUR_PET);
 
         petSummon.spawnMe(oldX, oldY, oldZ);
@@ -326,7 +326,7 @@ public class PetManager extends Merchant {
 
         player.setPet(petSummon);
 
-        player.tell(SkillAnimationPlayed.of(npc, npc, 2046, 1, 1000));
+        player.tell(SkillAnimationPlayed.of(npc, 2046, 1, 1000));
         player.tell(MessageKey.SUMMONING_YOUR_PET);
 
         petSummon.spawnMe(player.getX(), player.getY(), player.getZ());
