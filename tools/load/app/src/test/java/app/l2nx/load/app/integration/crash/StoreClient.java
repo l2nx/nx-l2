@@ -6,9 +6,11 @@ package app.l2nx.load.app.integration.crash;
 
 import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.app.integration.crash.model.Deal;
+import app.l2nx.load.app.integration.crash.model.Recipe;
 import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.StoreLine;
 import app.l2nx.load.app.integration.crash.model.StoreList;
+import app.l2nx.load.app.integration.crash.model.Workshop;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
@@ -19,7 +21,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /** A client that keeps a private store and trades with those of others; used on the event loop. */
 class StoreClient extends MailClient {
@@ -41,6 +42,10 @@ class StoreClient extends MailClient {
     private static final int PACKAGE_TITLE = 0x80;
     private static final int SELL_TITLE = 0xA2;
     private static final int BUY_TITLE = 0xBF;
+    private static final int WORKSHOP_TITLE = 0xE1;
+    private static final int WORKSHOP_LIST = 0xDF;
+    private static final int OFFER_CRAFTS = 0xBB;
+    private static final int ORDER_CRAFT = 0xBF;
     private static final int SELL_LIST = 0xA1;
     private static final int BUY_LIST = 0xBE;
 
@@ -52,7 +57,10 @@ class StoreClient extends MailClient {
      */
     private final Map<Integer, Integer> stores = new HashMap<>();
 
+    private final Set<Integer> workshops = new HashSet<>();
+
     private StoreList shown;
+    private Workshop shownWorkshop;
     private final Map<SaleKind, Integer> purchases = new EnumMap<>(SaleKind.class);
     private Deal deal;
     private boolean seated;
@@ -64,6 +72,16 @@ class StoreClient extends MailClient {
     /** What the store opened last sells or wants; {@code null} until the server has answered. */
     StoreList shownStore() {
         return shown;
+    }
+
+    /** The workshop opened last; {@code null} until the server has answered, or when it was a store. */
+    Workshop shownWorkshop() {
+        return shownWorkshop;
+    }
+
+    /** Those of {@link #stores} that were a workshop when they opened last. */
+    List<Integer> workshops() {
+        return stores.keySet().stream().filter(workshops::contains).toList();
     }
 
     /** Deals in the stores of others which the bag shows, goods and adena alike. */
@@ -101,6 +119,7 @@ class StoreClient extends MailClient {
         return List.of(
                 () -> {
                     shown = null;
+                    shownWorkshop = null;
                     click(ownerObjectId);
                 },
                 () -> click(ownerObjectId));
@@ -137,6 +156,28 @@ class StoreClient extends MailClient {
     void closeStore() {
         write(out -> out.writeByte(STOP_SELLING));
         write(out -> out.writeByte(STOP_BUYING));
+    }
+
+    void openWorkshop(Recipe recipe) {
+        deal = null;
+        write(out -> out.writeByte(OFFER_CRAFTS)
+                .writeIntLE(1)
+                .writeIntLE(recipe.id())
+                .writeLongLE(recipe.price()));
+    }
+
+    void closeWorkshop() {
+        write(out -> out.writeByte(OFFER_CRAFTS).writeIntLE(0));
+    }
+
+    void order(int ownerObjectId, Recipe recipe) {
+        final Map<Integer, Long> changes = new HashMap<>(recipe.changes());
+        changes.put(SeededItems.ADENA, -recipe.price());
+        expect(SaleKind.IN_A_WORKSHOP, changes);
+        write(out -> out.writeByte(ORDER_CRAFT)
+                .writeIntLE(ownerObjectId)
+                .writeIntLE(recipe.id())
+                .writeLongLE(recipe.price()));
     }
 
     void buy(int ownerObjectId, List<StoreLine> lines, boolean packaged) {
@@ -179,10 +220,25 @@ class StoreClient extends MailClient {
                     seated = own.readIntLE() == SITTING;
                 }
             }
-            case SELL_TITLE, BUY_TITLE -> stores.put(own.readIntLE(), 0);
+            case SELL_TITLE, BUY_TITLE -> storeOpened(own.readIntLE());
+            case WORKSHOP_TITLE -> {
+                final int owner = own.readIntLE();
+                storeOpened(owner);
+                workshops.add(owner);
+            }
+            case WORKSHOP_LIST -> {
+                final int owner = own.readIntLE();
+                own.skipBytes(2 * Integer.BYTES + Long.BYTES); // MP and most MP of the crafter, adena of the player
+                if (own.readIntLE() > 0) {
+                    final int recipe = own.readIntLE();
+                    own.skipBytes(Integer.BYTES);
+                    shownWorkshop = new Workshop(owner, recipe, own.readLongLE());
+                    stores.computeIfPresent(owner, (_, _) -> 0);
+                }
+            }
             case EXTENDED -> {
                 if (own.readUnsignedShortLE() == PACKAGE_TITLE) {
-                    stores.put(own.readIntLE(), 0);
+                    storeOpened(own.readIntLE());
                 }
             }
             default -> {}
@@ -191,14 +247,18 @@ class StoreClient extends MailClient {
 
     /** @param sign of the goods: 1 when they come into the bag */
     private void expect(SaleKind kind, List<StoreLine> lines, int sign) {
-        final Set<Integer> templates =
-                lines.stream().map(StoreLine::templateId).collect(Collectors.toCollection(HashSet::new));
-        templates.add(SeededItems.ADENA);
-        final Map<Integer, Long> held = held(templates);
+        final Map<Integer, Long> changes = new HashMap<>();
         for (StoreLine line : lines) {
-            held.merge(line.templateId(), sign * line.count(), Long::sum);
-            held.merge(SeededItems.ADENA, -sign * line.count() * line.price(), Long::sum);
+            changes.merge(line.templateId(), sign * line.count(), Long::sum);
+            changes.merge(SeededItems.ADENA, -sign * line.count() * line.price(), Long::sum);
         }
+        expect(kind, changes);
+    }
+
+    /** @param changes of the bag, by template */
+    private void expect(SaleKind kind, Map<Integer, Long> changes) {
+        final Map<Integer, Long> held = held(changes.keySet());
+        changes.forEach((templateId, change) -> held.merge(templateId, change, Long::sum));
         deal = new Deal(kind, held);
     }
 
@@ -209,6 +269,11 @@ class StoreClient extends MailClient {
                 .filter(item -> templates.contains(item.templateId()))
                 .forEach(item -> held.merge(item.templateId(), item.count(), Long::sum));
         return held;
+    }
+
+    private void storeOpened(int owner) {
+        stores.put(owner, 0);
+        workshops.remove(owner);
     }
 
     private void show(StoreList store) {

@@ -23,5 +23,6 @@ public enum Duty {
     CANCEL_MAIL,
     BUY_FROM_STORE,
     BUY_PACKAGE,
-    SELL_TO_STORE
+    SELL_TO_STORE,
+    ORDER_IN_WORKSHOP
 }

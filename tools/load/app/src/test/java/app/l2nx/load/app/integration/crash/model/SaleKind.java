@@ -4,9 +4,10 @@
  */
 package app.l2nx.load.app.integration.crash.model;
 
-/** Through which store of the server a line changed hands. */
+/** Through which store of the server goods and adena changed hands. */
 public enum SaleKind {
     FROM_A_STORE,
     FROM_A_STORE_AS_PACKAGE,
-    INTO_A_STORE
+    INTO_A_STORE,
+    IN_A_WORKSHOP
 }

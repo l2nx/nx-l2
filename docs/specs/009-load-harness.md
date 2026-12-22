@@ -436,11 +436,11 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   a random kill would nearly always miss it. Rejected: kills alone; reading totals again and again, which samples states;
   an audit trigger, which changes the timing of what is tested.
 - **The laws:** items that do not stack are the seeded ones, each once, with their enchant level, attributes and pet;
-  of each stackable template there is as much as was seeded. Adena only falls, in each commit by the fee of what the commit adds: 1,000
+  of each stackable template there is as much as was seeded, but for what the crafts of the commit turned into something else. Adena only falls, in each commit by the fee of what the commit adds: 1,000
   for a freight line and 100 plus 1,000 an item for a mail, exactly; at least 30 for a warehouse line and always a multiple of it, since a line put in and taken out between two
   saves leaves only its fee. Such fees without a line may add up to five lines in a run. A mail holds items
   exactly until it is settled, and payment on delivery is in the commit that hands them over. In the first two rounds two goods change hands in stores only, for a fixed price, and adena only as a payment:
-  then what a character holds in adena and goods is worth the same after each commit, a warehouse fee aside. This is what sees a sale that commits
+  then what a character holds in adena and goods is worth the same after each commit, a warehouse fee and a craft aside. This is what sees a sale that commits
   apart from its payment; the totals would not. No item
   has a place on the ground while somebody holds it. What a start removes from the ground on purpose leaves the seed as well.
 - **The kills** (`destroyForcibly`) show what the stream cannot: the server starts on the state left behind, everybody logs
@@ -457,6 +457,10 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   whether: a round keeps the list of what has not happened yet (`Duties`), a bot with nothing to do takes one of these every other time, and the kill waits until
   the list is empty. The round with late answers has no list; it waits for a drop and a value transaction that commit late. It starts with one mail that
   commits so late that the receiver takes its item while the server still does not know that it was sent. Every trader left in the database must be back after a start.
+- **A dwarf keeps a workshop** instead of a store, with one recipe: iron ore and stems for arrows, which never fails. Nothing else uses the ore up, so what is
+  missing of it tells the number of crafts, and the same commit must have the other materials gone, the arrows there and, while goods are only sold, the price
+  with the crafter. It leaves and is restored like the traders, and the round with late answers waits for an order in the restored workshop. Not covered: arrows that go to
+  somebody else than the customer, a craft that may fail, a masterwork, crafting for oneself, and `AltGameCreation`, which is off by default.
 - **Two pets die with items** before the bots of the first round begin: a game master, a client of its own, kills them, and their owners log out at once. One
   owner is back while the body lies there, empties the pet, has it raised and calls it again; the other one comes when the body is gone. Both must have
   exactly what they had before, on the client and in the database. A body lies for a minute instead of a day. Not covered: a body that goes while its owner is there.

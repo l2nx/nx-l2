@@ -5,6 +5,7 @@
 package app.l2nx.load.app.integration.crash;
 
 import app.l2nx.load.app.integration.crash.model.Commit;
+import app.l2nx.load.app.integration.crash.model.Recipe;
 import app.l2nx.load.app.integration.crash.model.RowChange;
 import app.l2nx.load.app.integration.crash.model.StoredItem;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
@@ -19,13 +20,13 @@ import java.util.stream.Collectors;
 
 /**
  * Items only change hands: after every commit each seeded item that does not stack is there once, unchanged, and each
- * stackable template keeps its seeded sum; templates not seeded are not counted. No held item has a place on the
+ * stackable template keeps its seeded sum, but for what the crafts of the commit turn into something else; templates not seeded are not counted. No held item has a place on the
  * ground, and on a saved ground every dropped item has one.
  *
  * <p>Adena only falls, by the fee of what the commit adds: exactly for a freight or a mail, at least for warehouses. A line put into
  * a warehouse and taken out again between two saves leaves its fee and no trace of the item.
  *
- * <p>While goods are only sold, each commit pays for what it hands over: a price that commits apart from its goods breaks it.
+ * <p>While goods are only sold, each commit pays for what it hands over, a craft to the crafter: a price that commits apart from its goods breaks it.
  */
 final class ItemLaws {
     static final int WAREHOUSE_FEE = 30;
@@ -39,6 +40,7 @@ final class ItemLaws {
     private static final String PETS = "game.pets";
     private static final String GROUND = "game.ground_items";
     private static final String MAILS = "game.mails";
+    private static final String RECIPES = "game.character_recipes";
     private static final Map<String, List<String>> PRIMARY_KEYS = Map.of(
             ITEMS, List.of("id"),
             AUGMENTATIONS, List.of("item_id"),
@@ -56,6 +58,7 @@ final class ItemLaws {
     private final Set<Integer> stackableTemplates;
     private final int adena;
     private final Map<Integer, Long> prices;
+    private final Recipe recipe;
     private final Map<String, Map<List<String>, Map<String, String>>> tables =
             PRIMARY_KEYS.keySet().stream().collect(Collectors.toMap(Function.identity(), _ -> new HashMap<>()));
     private Set<Integer> wholeTemplates;
@@ -64,6 +67,9 @@ final class ItemLaws {
     private int checked;
     private int removedByStarts;
     private long feesWithoutALine;
+    /** The only character with a recipe. */
+    private String crafter;
+
     private boolean starting;
     private boolean groundSaved;
     private boolean goodsOnlySold;
@@ -72,11 +78,13 @@ final class ItemLaws {
     /**
      * @param stackableTemplates with {@code adena}
      * @param prices of a piece, by template, while goods are only sold
+     * @param recipe the only one that is crafted
      */
-    ItemLaws(Set<Integer> stackableTemplates, int adena, Map<Integer, Long> prices) {
+    ItemLaws(Set<Integer> stackableTemplates, int adena, Map<Integer, Long> prices, Recipe recipe) {
         this.stackableTemplates = Set.copyOf(stackableTemplates);
         this.adena = adena;
         this.prices = Map.copyOf(prices);
+        this.recipe = recipe;
     }
 
     void accept(Commit commit) {
@@ -84,13 +92,21 @@ final class ItemLaws {
         boolean itemsChanged = false;
         int warehouseLines = 0;
         final Map<String, Long> worth = new HashMap<>();
+        final Map<String, Long> crafts = new HashMap<>();
         for (RowChange change : commit.changes()) {
+            if (change.table().equals(RECIPES) && change.kind() != RowChange.Kind.DELETE) {
+                crafter = change.columns().get("character_id");
+            }
             if (isWarehouseLine(change)) {
                 warehouseLines++;
             }
             if (change.table().equals(ITEMS)) {
-                addWorth(worth, tables.get(ITEMS).get(key(change)), -1);
-                addWorth(worth, change.kind() == RowChange.Kind.DELETE ? null : change.columns(), 1);
+                final Map<String, String> before = tables.get(ITEMS).get(key(change));
+                final Map<String, String> after = change.kind() == RowChange.Kind.DELETE ? null : change.columns();
+                addWorth(worth, before, -1);
+                addWorth(worth, after, 1);
+                addCounter(crafts, before, 1);
+                addCounter(crafts, after, -1);
             }
             itemsChanged |= apply(change);
         }
@@ -120,11 +136,12 @@ final class ItemLaws {
         final List<String> broken = new ArrayList<>();
         if (itemsChanged) {
             broken.addAll(brokenFee(commit, warehouseLines));
+            craft();
             broken.addAll(brokenTotals());
             broken.addAll(heldAndOnTheGround());
             broken.addAll(mailsWithoutTheirItems());
             if (goodsOnlySold && !isValueTransaction(commit)) {
-                broken.addAll(soldWithoutPayment(worth));
+                broken.addAll(soldWithoutPayment(worth, crafts));
             }
         }
         if (commit.marks().contains(StreamMark.STARTED)) {
@@ -304,12 +321,58 @@ final class ItemLaws {
         worth.merge(row.get("owner_id"), sign * price * Long.parseLong(row.get("count")), Long::sum);
     }
 
-    /** A sale changes what somebody has, not what it is worth; only the fee of a warehouse makes it less. */
-    private static List<String> soldWithoutPayment(Map<String, Long> worth) {
-        return worth.entrySet().stream()
-                .filter(owner -> owner.getValue() > 0 || owner.getValue() % WAREHOUSE_FEE != 0)
-                .map(owner -> "goods and adena of %s are worth %+d".formatted(owner.getKey(), owner.getValue()))
-                .toList();
+    /** What the owner of the row used up of the material that counts crafts. */
+    private void addCounter(Map<String, Long> crafts, Map<String, String> row, int sign) {
+        if (row != null
+                && row.get("owner_id") != null
+                && Integer.parseInt(row.get("item_template_id")) == recipe.counter()) {
+            crafts.merge(row.get("owner_id"), sign * Long.parseLong(row.get("count")), Long::sum);
+        }
+    }
+
+    /** Materials that are gone have become what the recipe makes of them, in the same commit. */
+    private void craft() {
+        final long used =
+                totals.getOrDefault(recipe.counter(), 0L) - totals(items()).getOrDefault(recipe.counter(), 0L);
+        final long crafts = used / -recipe.changes().get(recipe.counter());
+        if (crafts > 0) {
+            recipe.changes().forEach((templateId, change) -> totals.merge(templateId, crafts * change, Long::sum));
+        }
+    }
+
+    /**
+     * A sale changes what somebody has, not what it is worth; only the fee of a warehouse makes it less. A craft uses up
+     * goods of the customer and moves its price to the crafter.
+     */
+    private List<String> soldWithoutPayment(Map<String, Long> worth, Map<String, Long> crafts) {
+        final long perCraft = recipe.changes().entrySet().stream()
+                        .mapToLong(change -> prices.getOrDefault(change.getKey(), 0L) * change.getValue())
+                        .sum()
+                - recipe.price();
+        long due = 0;
+        final Map<String, Long> unexplained = new HashMap<>(worth);
+        for (Map.Entry<String, Long> customer : crafts.entrySet()) {
+            final long ordered = customer.getValue() / -recipe.changes().get(recipe.counter());
+            unexplained.merge(customer.getKey(), -ordered * perCraft, Long::sum);
+            due += ordered * recipe.price();
+        }
+        final List<String> broken = new ArrayList<>();
+        for (Map.Entry<String, Long> owner : unexplained.entrySet()) {
+            final long value = owner.getValue();
+            if (due > 0 && value > 0 && owner.getKey().equals(crafter) && isOnlyFees(value - due)) {
+                due = 0;
+            } else if (!isOnlyFees(value)) {
+                broken.add("goods and adena of %s are worth %+d".formatted(owner.getKey(), value));
+            }
+        }
+        if (due > 0) {
+            broken.add("the crafter did not get its %d adena".formatted(due));
+        }
+        return broken;
+    }
+
+    private static boolean isOnlyFees(long value) {
+        return value <= 0 && value % WAREHOUSE_FEE == 0;
     }
 
     private static long lines(Commit commit, String holderType) {

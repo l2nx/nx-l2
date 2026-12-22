@@ -4,6 +4,7 @@
  */
 package app.l2nx.load.app.integration.crash;
 
+import app.l2nx.load.app.integration.crash.model.Recipe;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,6 +42,16 @@ final class SeededItems {
 
     /** Stems and varnish, by the price of a piece: what stores sell in the rounds that check each payment. */
     static final Map<Integer, Long> PRICES = Map.of(1864, 1_009L, 1865, 2_003L);
+
+    /** Iron ore, which the bots only have made into arrows. */
+    private static final int ORE = 1869;
+    /** Wooden arrows, which never fail. A price that is no multiple of the warehouse fee: a missing one is seen. */
+    static final Recipe ARROWS = Recipe.builder()
+            .id(1)
+            .counter(ORE)
+            .changes(Map.of(1864, -4L, ORE, -2L, 17, 500L))
+            .price(3_001)
+            .build();
 
     private static final int ENCHANT_LEVELS = 4;
     private static final int ATTRIBUTE_STEP = 5;
@@ -87,7 +98,8 @@ final class SeededItems {
     ItemLaws laws() {
         final Set<Integer> stackable = new HashSet<>(STACKS);
         stackable.add(FREIGHT);
-        return new ItemLaws(stackable, ADENA, PRICES);
+        stackable.add(ORE);
+        return new ItemLaws(stackable, ADENA, PRICES, ARROWS);
     }
 
     void store(Connection connection, List<String> characters) throws SQLException {
@@ -111,6 +123,7 @@ final class SeededItems {
                         slot++);
             }
             insert(connection, character, FREIGHT, STACK_PER_CHARACTER, 0, slot++);
+            insert(connection, character, ORE, STACK_PER_CHARACTER, 0, slot++);
             if (index < PET_OWNERS) {
                 insert(connection, character, PET_COLLAR, 1, 1, slot);
             }

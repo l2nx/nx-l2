@@ -7,6 +7,7 @@ package app.l2nx.load.app.integration.crash;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.load.app.integration.crash.model.Commit;
+import app.l2nx.load.app.integration.crash.model.Recipe;
 import app.l2nx.load.app.integration.crash.model.RowChange;
 import app.l2nx.load.app.integration.crash.model.RowChange.Kind;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
@@ -27,8 +28,19 @@ class ItemLawsTest {
     private static final int ARROW = 17;
     private static final int ADENA = 57;
     private static final int UNSEEDED = 1835;
+    private static final int ORE = 1869;
+    private static final int BOLT = 9632;
 
-    private final ItemLaws laws = new ItemLaws(Set.of(ARROW, ADENA), ADENA, Map.of(ARROW, 7L));
+    private final ItemLaws laws = new ItemLaws(
+            Set.of(ARROW, ADENA, ORE, BOLT),
+            ADENA,
+            Map.of(ARROW, 7L),
+            Recipe.builder()
+                    .id(1)
+                    .counter(ORE)
+                    .changes(Map.of(ARROW, -4L, ORE, -2L, BOLT, 500L))
+                    .price(101)
+                    .build());
     private int commits;
 
     @BeforeEach
@@ -40,7 +52,9 @@ class ItemLawsTest {
                 child("item_elementals", Kind.INSERT, "sword", "element", "0", "element_value", "150"),
                 item(Kind.INSERT, "arrows of A", "INVENTORY", ARROW, 100, 0),
                 item(Kind.INSERT, "arrows of B", "INVENTORY", ARROW, 50, 0),
-                item(Kind.INSERT, "adena", "INVENTORY", ADENA, 10_000, 0));
+                item(Kind.INSERT, "adena", "INVENTORY", ADENA, 10_000, 0),
+                item(Kind.INSERT, "ore", "INVENTORY", ORE, 100, 0),
+                item(Kind.INSERT, "bolts", "INVENTORY", BOLT, 10, 0));
     }
 
     @Nested
@@ -356,6 +370,7 @@ class ItemLawsTest {
     class Payments {
         @BeforeEach
         void hand() {
+            commit(change("character_recipes", Kind.INSERT, "character_id", "A", "recipe_id", "1"));
             commit(owned("arrows of A", ARROW, 100, "A"), owned("arrows of B", ARROW, 50, "B"));
             commit(owned("adena", ADENA, 10_000, "B"));
             commit(StreamMark.STARTING);
@@ -381,6 +396,58 @@ class ItemLawsTest {
             assertThat(laws.violation())
                     .hasValueSatisfying(actual -> assertThat(actual)
                             .contains("goods and adena of A are worth -70", "goods and adena of B are worth +70"));
+        }
+
+        /** B orders from A: four arrows of 7 and two of the ore for 500 bolts and 101 adena. */
+        @Test
+        void violation_shouldBeEmpty_whenMaterialsProductAndPriceCommitTogether() {
+            commit(owned("ore", ORE, 100, "B"), owned("bolts", BOLT, 10, "B"));
+            commit(
+                    owned("arrows of B", ARROW, 42, "B"),
+                    owned("ore", ORE, 96, "B"),
+                    owned("bolts", BOLT, 1_010, "B"),
+                    owned("adena", ADENA, 9_798, "B"),
+                    owned("adena of A", ADENA, 202, "A"));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenTheProductIsMissing() {
+            commit(owned("ore", ORE, 100, "B"), owned("bolts", BOLT, 10, "B"));
+            commit(
+                    owned("arrows of B", ARROW, 46, "B"),
+                    owned("ore", ORE, 98, "B"),
+                    owned("adena", ADENA, 9_899, "B"),
+                    owned("adena of A", ADENA, 101, "A"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("template 9632 was 510, is 10"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenTheCrafterIsNotPaid() {
+            commit(owned("ore", ORE, 100, "B"), owned("bolts", BOLT, 10, "B"));
+            commit(owned("arrows of B", ARROW, 46, "B"), owned("ore", ORE, 98, "B"), owned("bolts", BOLT, 510, "B"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual)
+                            .contains("goods and adena of B are worth +101", "the crafter did not get its 101 adena"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenSomebodyElseGetsThePriceOfTheCrafter() {
+            commit(owned("ore", ORE, 100, "B"), owned("bolts", BOLT, 10, "B"));
+            commit(
+                    owned("arrows of B", ARROW, 46, "B"),
+                    owned("ore", ORE, 98, "B"),
+                    owned("bolts", BOLT, 510, "B"),
+                    owned("adena", ADENA, 9_899, "B"),
+                    owned("adena of C", ADENA, 101, "C"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual)
+                            .contains("goods and adena of C are worth +101", "the crafter did not get its 101 adena"));
         }
 
         private static RowChange owned(String id, int template, long count, String owner) {

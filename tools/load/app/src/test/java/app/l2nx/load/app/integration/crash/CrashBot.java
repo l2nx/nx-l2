@@ -15,6 +15,7 @@ import app.l2nx.load.app.integration.crash.model.Round;
 import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.StoreLine;
 import app.l2nx.load.app.integration.crash.model.StoreList;
+import app.l2nx.load.app.integration.crash.model.Workshop;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
@@ -104,6 +105,7 @@ final class CrashBot extends StoreClient {
     /** What the bot hands over in every way there is. */
     private Set<Integer> stackableTemplates;
 
+    private final boolean crafter;
     private final Holder self;
     private final Holder pet;
     private final Holder warehouse;
@@ -155,10 +157,12 @@ final class CrashBot extends StoreClient {
     private long freightAsked;
     private long freightTold;
 
-    CrashBot(EventLoop loop, String name, String clan, SplittableRandom random, SeededItems seed) {
+    /** @param crafter whether its own store is always a workshop */
+    CrashBot(EventLoop loop, String name, String clan, SplittableRandom random, SeededItems seed, boolean crafter) {
         super(loop, name, null, 0);
         this.loop = loop;
         this.random = random;
+        this.crafter = crafter;
         wholeTemplates = seed.wholeTemplates();
         allStackableTemplates = seed.stackableTemplates();
         stackableTemplates = allStackableTemplates;
@@ -261,7 +265,11 @@ final class CrashBot extends StoreClient {
         } else if (!errand.isEmpty()) {
             errand.poll().run();
         } else if (leavesAsTrader && System.nanoTime() - letterAskedAt >= LETTER_NANOS) {
-            openToSell(false);
+            if (crafter) {
+                openWorkshop(SeededItems.ARROWS);
+            } else {
+                openToSell(false);
+            }
             bagWithStore = Map.copyOf(bag());
             tradersStore = true;
             storeTurns = OPENING_TURNS;
@@ -344,6 +352,13 @@ final class CrashBot extends StoreClient {
             case BUY_FROM_STORE -> visitOrOpen(() -> openToSell(false));
             case BUY_PACKAGE -> visitOrOpen(() -> openToSell(true));
             case SELL_TO_STORE -> visitOrOpen(this::openToBuy);
+            case ORDER_IN_WORKSHOP -> {
+                if (crafter) {
+                    openStore();
+                } else {
+                    visitOneOf(workshops());
+                }
+            }
         }
     }
 
@@ -371,7 +386,9 @@ final class CrashBot extends StoreClient {
 
     /** Most visit, or everybody would sit in a store of its own. */
     private void visitOrOpen(Runnable open) {
-        if (random.nextInt(4) == 0) {
+        if (crafter) {
+            visitStore();
+        } else if (random.nextInt(4) == 0) {
             open.run();
             storeTurns = MIN_STORE_TURNS;
         } else {
@@ -398,6 +415,7 @@ final class CrashBot extends StoreClient {
                     case FROM_A_STORE -> Duty.BUY_FROM_STORE;
                     case FROM_A_STORE_AS_PACKAGE -> Duty.BUY_PACKAGE;
                     case INTO_A_STORE -> Duty.SELL_TO_STORE;
+                    case IN_A_WORKSHOP -> Duty.ORDER_IN_WORKSHOP;
                 });
     }
 
@@ -529,7 +547,9 @@ final class CrashBot extends StoreClient {
     }
 
     private void openStore() {
-        if (random.nextInt(3) == 0) {
+        if (crafter) {
+            openWorkshop(SeededItems.ARROWS);
+        } else if (random.nextInt(3) == 0) {
             openToBuy();
         } else {
             openToSell(random.nextInt(4) == 0);
@@ -601,6 +621,8 @@ final class CrashBot extends StoreClient {
         if (tradersStore) {
             leftAsTrader = true;
             logOutWithStore();
+        } else if (crafter) {
+            closeWorkshop();
         } else {
             closeStore();
         }
@@ -608,9 +630,12 @@ final class CrashBot extends StoreClient {
 
     private void visitStore() {
         final Set<Integer> present = others.stream().map(GameClient::objectId).collect(Collectors.toSet());
-        final List<Integer> stores = stores().stream()
+        visitOneOf(stores().stream()
                 .filter(owner -> !duties.isTradersFirst() || !present.contains(owner))
-                .toList();
+                .toList());
+    }
+
+    private void visitOneOf(List<Integer> stores) {
         if (!stores.isEmpty()) {
             final int owner = stores.get(random.nextInt(stores.size()));
             errand.addAll(look(owner));
@@ -620,6 +645,14 @@ final class CrashBot extends StoreClient {
     }
 
     private void deal(int owner) {
+        final Workshop workshop = shownWorkshop();
+        if (workshop != null
+                && workshop.ownerObjectId() == owner
+                && workshop.recipeId() == SeededItems.ARROWS.id()
+                && workshop.price() == SeededItems.ARROWS.price()) {
+            order(owner, SeededItems.ARROWS);
+            return;
+        }
         final StoreList store = shownStore();
         if (store == null || store.ownerObjectId() != owner || store.lines().isEmpty()) {
             missedStore(owner);

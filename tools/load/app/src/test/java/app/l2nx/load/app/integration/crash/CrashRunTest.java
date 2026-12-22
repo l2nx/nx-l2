@@ -96,6 +96,12 @@ class CrashRunTest {
 
     /** A third before the owners of the restored traders come back, a third before one of the new ones does, and a third. */
     private static final Duration PLAY = Duration.ofSeconds(90);
+    /** A dwarf, and never the owner of a pet. */
+    private static final int CRAFTER = BOTS - 1;
+
+    private static final int CRAFTER_LEVEL = 40;
+    private static final long CRAFTER_EXP = 15_422_929;
+
     /** Who logs out with a store in each round; one comes back before the kill. */
     private static final int TRADERS = 3;
 
@@ -249,8 +255,8 @@ class CrashRunTest {
                         name,
                         CreateCharacter.builder()
                                 .name(character)
-                                .race(0)
-                                .classId(0)
+                                .race(isCrafter(name) ? 4 : 0)
+                                .classId(isCrafter(name) ? 53 : 0)
                                 .build(),
                         0);
                 client.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
@@ -280,10 +286,35 @@ class CrashRunTest {
                 connection,
                 "UPDATE game.characters SET access_level = %d WHERE name = '%s'"
                         .formatted(GameMaster.ACCESS_LEVEL, GameMaster.NAME));
+        storeCrafter(connection);
         storeClans(connection);
         CommitStream.mark(connection, StreamMark.SEEDED);
         connection.commit();
         connection.setAutoCommit(true);
+    }
+
+    private boolean isCrafter(String name) {
+        return name.equals(names.get(CRAFTER));
+    }
+
+    /** Of a level with MP for many crafts, the skill and the recipe. */
+    private void storeCrafter(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+            WITH crafter AS (
+                UPDATE game.characters SET character_level = ?, exp = ?, max_mp = 1000, current_mp = 1000 WHERE name = ?
+                RETURNING id),
+            skill AS (
+                INSERT INTO game.character_skills (character_id, class_index, skill_id, skill_level)
+                SELECT id, 0, 172, 1 FROM crafter)
+            INSERT INTO game.character_recipes (character_id, class_index, recipe_id, dwarven)
+            SELECT id, 0, ?, true FROM crafter
+            """)) {
+            statement.setInt(1, CRAFTER_LEVEL);
+            statement.setLong(2, CRAFTER_EXP);
+            statement.setString(3, names.get(CRAFTER));
+            statement.setInt(4, SeededItems.ARROWS.id());
+            assertThat(statement.executeUpdate()).isEqualTo(1);
+        }
     }
 
     private void storeClans(Connection connection) throws SQLException {
@@ -386,6 +417,13 @@ class CrashRunTest {
                             .anyMatch(name -> !asRestored.get(name).equals(now.get(name)));
                 });
             }
+            if (restored.contains(names.get(CRAFTER))) {
+                await(
+                        "somebody orders in the restored workshop",
+                        () -> loop.submit(() -> bots.stream()
+                                        .anyMatch(bot -> bot.purchases().containsKey(SaleKind.IN_A_WORKSHOP)))
+                                .get());
+            }
             loop.submit(() -> duties.setTradersFirst(false)).sync();
         }
         TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 3);
@@ -395,17 +433,23 @@ class CrashRunTest {
         }
         TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 3);
         final String returning = traders.stream()
-                .filter(name -> !name.equals(keptTrader))
+                .filter(name -> !name.equals(keptTrader) && !isCrafter(name))
                 .sorted()
                 .findFirst()
                 .orElseThrow();
         comeBack(loop, bots, returning, journal, duties, round);
         traders = traders.stream().filter(name -> !name.equals(returning)).collect(Collectors.toSet());
         TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 3 + random.nextLong(SAVE_WINDOW.toMillis()));
-        await(
-                "what has to happen in " + round.name(),
-                () -> loop.submit(duties::left).get(),
-                List::isEmpty);
+        try {
+            await(
+                    "what has to happen in " + round.name(),
+                    () -> loop.submit(duties::left).get(),
+                    List::isEmpty);
+        } catch (AssertionError e) {
+            // What the server does wrong may be why it does not happen, and the laws name it.
+            assertItemLaws(connection);
+            throw e;
+        }
         assertThat(playing(loop, bots))
                 .as("a bot the server threw out")
                 .noneMatch(bot -> bot.stopped().isDone());
@@ -471,12 +515,19 @@ class CrashRunTest {
         final List<CrashBot> leaving = new ArrayList<>(bots.stream()
                 .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS)
                 .toList());
-        while (leaving.size() > TRADERS) {
+        // The crafter always goes when it is there: the next start has to put its workshop back.
+        final Optional<CrashBot> crafter =
+                leaving.stream().filter(bot -> isCrafter(bot.account())).findFirst();
+        crafter.ifPresent(leaving::remove);
+        while (leaving.size() > TRADERS - (crafter.isPresent() ? 1 : 0)) {
             leaving.remove(random.nextInt(leaving.size()));
         }
+        crafter.ifPresent(leaving::add);
         traders = leaving.stream().map(CrashBot::account).collect(Collectors.toSet());
         // It is there for the next round, while the others may sell out and leave.
-        keptTrader = loop.submit(() -> leaving.stream().max(Comparator.comparingLong(CrashBot::goodsInStock)))
+        keptTrader = loop.submit(() -> leaving.stream()
+                        .filter(bot -> !isCrafter(bot.account()))
+                        .max(Comparator.comparingLong(CrashBot::goodsInStock)))
                 .get()
                 .orElseThrow()
                 .account();
@@ -571,7 +622,8 @@ class CrashRunTest {
     }
 
     private CrashBot join(EventLoop loop, String name) throws Exception {
-        final CrashBot bot = new CrashBot(loop, name, clanOf(names.indexOf(name)), random.split(), items);
+        final CrashBot bot =
+                new CrashBot(loop, name, clanOf(names.indexOf(name)), random.split(), items, isCrafter(name));
         bot.enter(protocol(servers.loginPort(), servers.serverId())).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         return bot;
     }

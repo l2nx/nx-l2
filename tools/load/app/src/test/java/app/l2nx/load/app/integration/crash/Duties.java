@@ -50,7 +50,7 @@ final class Duties {
         return List.copyOf(left);
     }
 
-    /** Whether everybody is to buy from the characters nobody plays, until one of them has sold. */
+    /** Whether everybody is to buy from the characters nobody plays, until one of them has sold, and the restored workshop has had an order. */
     boolean isTradersFirst() {
         return tradersFirst;
     }
