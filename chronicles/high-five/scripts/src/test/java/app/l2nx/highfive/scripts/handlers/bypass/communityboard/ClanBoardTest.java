@@ -57,7 +57,8 @@ class ClanBoardTest {
     void writeCommunityBoardCommand_shouldShowTheClansThatMatch(String field, String text, String expected) {
         final Player player = mock(Player.class);
         final ClanTable clans = mock(ClanTable.class);
-        when(clans.getClans()).thenReturn(List.of(clan(1, "Dragons", "Alice"), clan(2, "Wolves", "Bobby")));
+        final List<Clan> all = List.of(clan(1, "Dragons", "Alice"), clan(2, "Wolves", "Bobby"));
+        when(clans.getClans()).thenReturn(all);
 
         runWith(clans, () -> {
             final ClanBoard board = new ClanBoard();
