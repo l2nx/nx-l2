@@ -6,14 +6,8 @@ package app.l2nx.highfive.entity.groups;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -22,17 +16,13 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.party.PartyTestObjects;
-import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -47,7 +37,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -113,7 +102,7 @@ class PartyTest {
                     Named.of("removePartyMember", p -> p.removePartyMember((Player) null, PartyMessageType.LEFT)),
                     Named.of("setLeader", p -> p.setLeader(null)),
                     Named.of("getPlayerByName", p -> p.getPlayerByName("Leader")),
-                    Named.of("distributeAdena", p -> p.distributeAdena(null, 1, null)),
+                    Named.of("passLootTurn", Party::passLootTurn),
                     Named.of("recalculatePartyLevel", Party::recalculatePartyLevel),
                     Named.of(
                             "requestLootChange (former synchronized)",
@@ -470,48 +459,6 @@ class PartyTest {
             });
 
             assertThat(actual).containsExactly(false, List.of(leader, second));
-        }
-    }
-
-    @Nested
-    class DistributeAdena {
-        @Test
-        void distributeAdena_shouldSplitTheWholeAmountGivingTheRemainderOneEach() {
-            final Party party = partyOfThree();
-            final Creature target = mock(Creature.class);
-
-            try (MockedStatic<LocationUtil> location = mockStatic(LocationUtil.class)) {
-                location.when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
-                        .thenReturn(true);
-                WorldLoopExtension.runInPass(() -> party.distributeAdena(leader, 11, target));
-            }
-
-            final List<Long> actual = new ArrayList<>();
-            for (Player member : List.of(leader, second, third)) {
-                final ArgumentCaptor<Long> amount = ArgumentCaptor.forClass(Long.class);
-                verify(member).addAdena(eq(ItemProcessType.LOOT), amount.capture(), any(WorldObject.class), eq(true));
-                actual.add(amount.getValue());
-            }
-
-            assertThat(actual).containsOnly(3L, 4L).filteredOn(a -> a == 4L).hasSize(2);
-            assertThat(actual.stream().mapToLong(Long::longValue).sum()).isEqualTo(11L);
-        }
-
-        @Test
-        void distributeAdena_shouldPayOnlyTheMembersInRange() {
-            final Party party = partyOfThree();
-            final Creature target = mock(Creature.class);
-
-            try (MockedStatic<LocationUtil> location = mockStatic(LocationUtil.class)) {
-                location.when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
-                        .thenAnswer(call -> call.getArgument(2) != second);
-                WorldLoopExtension.runInPass(() -> party.distributeAdena(leader, 10, target));
-            }
-
-            verify(leader).addAdena(ItemProcessType.LOOT, 5, leader, true);
-            verify(third).addAdena(ItemProcessType.LOOT, 5, leader, true);
-            verify(second, never())
-                    .addAdena(any(ItemProcessType.class), anyLong(), any(WorldObject.class), anyBoolean());
         }
     }
 

@@ -160,7 +160,6 @@ import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
@@ -193,6 +192,7 @@ import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -332,7 +332,6 @@ import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPotionTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
-import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
@@ -2423,84 +2422,6 @@ public class Player extends Playable {
         }
     }
 
-    public Item addItem(ItemProcessType process, int itemId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        return addItem(process, itemId, count, -1, reference, sendMessage);
-    }
-
-    public Item addItem(
-            ItemProcessType process,
-            int itemId,
-            long count,
-            int enchantLevel,
-            WorldObject reference,
-            boolean sendMessage) {
-        WorldPartition.assertOwner();
-        if (count > 0) {
-            final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
-            if (item == null) {
-                log.error("Item doesn't exist so cannot be added. Item ID: {}", itemId);
-                return null;
-            }
-
-            if (sendMessage && ((!isCastingNow() && item.hasExImmediateEffect()) || !item.hasExImmediateEffect())) {
-                if (count > 1) {
-                    if ((process == ItemProcessType.SWEEP) || (process == ItemProcessType.QUEST)) {
-                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.ITEMS_EARNED);
-                        sm.item(itemId);
-                        sm.number(count);
-                        tell(sm.build());
-                    } else {
-                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S2_S1);
-                        sm.item(itemId);
-                        sm.number(count);
-                        tell(sm.build());
-                    }
-                } else if ((process == ItemProcessType.SWEEP) || (process == ItemProcessType.QUEST)) {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.ITEM_EARNED);
-                    sm.item(itemId);
-                    tell(sm.build());
-                } else {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_OBTAINED_S1);
-                    sm.item(itemId);
-                    tell(sm.build());
-                }
-            }
-
-            if (item.hasExImmediateEffect() && item.isEtcItem()) {
-                for (SkillHolder skillHolder : item.getSkills()) {
-                    doSimultaneousCast(skillHolder.getSkill());
-                }
-
-                broadcastCharInfo();
-            } else {
-                final Item createdItem = inventory.addItem(process, itemId, count, this, reference);
-                if (enchantLevel > -1) {
-                    createdItem.setEnchantLevel(enchantLevel);
-                }
-
-                if (!isGM()
-                        && !inventory.validateCapacity(0, item.isQuestItem())
-                        && createdItem.isDropable()
-                        && (!createdItem.isStackable() || (createdItem.getCount() == count))) {
-                    dropItem(ItemProcessType.DROP, createdItem, null, true);
-                } else if (CursedWeaponsManager.getInstance().isCursed(createdItem.getId())) {
-                    CursedWeaponsManager.getInstance().activate(this, createdItem);
-                } else if ((createdItem.getId() >= 13560) && (createdItem.getId() <= 13568)) {
-                    final TerritoryWard ward =
-                            TerritoryWarManager.getInstance().getTerritoryWard(createdItem.getId() - 13479);
-                    if (ward != null) {
-                        ward.activate(this, createdItem);
-                    }
-                }
-
-                return createdItem;
-            }
-        }
-
-        return null;
-    }
-
     public boolean dropItem(
             ItemProcessType process, Item item, WorldObject reference, boolean sendMessage, boolean protectItem) {
         WorldPartition.assertOwner();
@@ -2513,26 +2434,7 @@ public class Player extends Playable {
             return false;
         }
 
-        droppedItem.dropMe(
-                this,
-                (getX() + ClockBridge.random().nextInt(50)) - 25,
-                (getY() + ClockBridge.random().nextInt(50)) - 25,
-                getZ() + 20);
-        if ((GeneralConfig.AUTODESTROY_ITEM_AFTER > 0)
-                && GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
-                && !GeneralConfig.LIST_PROTECTED_ITEMS.contains(droppedItem.getId())
-                && ((droppedItem.isEquipable() && GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM)
-                        || !droppedItem.isEquipable())) {
-            ItemsAutoDestroyTaskManager.getInstance().addItem(droppedItem);
-        }
-
-        if (GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM) {
-            droppedItem.setProtected(droppedItem.isEquipable()
-                    && (!droppedItem.isEquipable() || !GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM));
-        } else {
-            droppedItem.setProtected(true);
-        }
-
+        GroundItems.putAtTheFeet(droppedItem, this);
         if (protectItem) {
             droppedItem.getDropProtection().protect(this);
         }
@@ -2571,21 +2473,7 @@ public class Player extends Playable {
             return null;
         }
 
-        item.dropMe(this, x, y, z);
-        if ((GeneralConfig.AUTODESTROY_ITEM_AFTER > 0)
-                && GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
-                && !GeneralConfig.LIST_PROTECTED_ITEMS.contains(item.getId())
-                && ((item.isEquipable() && GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM) || !item.isEquipable())) {
-            ItemsAutoDestroyTaskManager.getInstance().addItem(item);
-        }
-
-        if (GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM) {
-            item.setProtected(
-                    !(!item.isEquipable() || (item.isEquipable() && GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM)));
-        } else {
-            item.setProtected(true);
-        }
-
+        GroundItems.put(item, this, x, y, z);
         if (protectItem) {
             item.getDropProtection().protect(this);
         }
@@ -2869,22 +2757,6 @@ public class Player extends Playable {
         } else {
             target.onAction(this);
         }
-    }
-
-    public void doAutoLoot(Attackable target, int itemId, long itemCount) {
-        WorldPartition.assertOwner();
-        if (isInParty() && !ItemData.getInstance().getTemplate(itemId).hasExImmediateEffect()) {
-            party.distributeItem(this, itemId, itemCount, false, target);
-        } else if (itemId == Inventory.ADENA_ID) {
-            addAdena(ItemProcessType.LOOT, itemCount, target, true);
-        } else {
-            addItem(ItemProcessType.LOOT, itemId, itemCount, target, true);
-        }
-    }
-
-    public void doAutoLoot(Attackable target, ItemHolder item) {
-        WorldPartition.assertOwner();
-        doAutoLoot(target, item.getId(), item.getCount());
     }
 
     /**

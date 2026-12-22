@@ -206,6 +206,15 @@ class PickUpFromTheGroundTest {
                         "bag 1: YOU_HAVE_OBTAINED_S1, member: C1_HAS_OBTAINED_S2",
                         "bag 1: YOUR_PET_PICKED_UP_S1"),
                 row(
+                        "more of a stack it holds, a party of finders keepers",
+                        t -> {
+                            t.scene.inAParty(PartyDistributionType.FINDERS_KEEPERS);
+                            t.scene.held.hold(t.bag, t.scene.potion, 3);
+                            return t.onTheGround(t.scene.potion, 5);
+                        },
+                        "bag 8: YOU_HAVE_OBTAINED_S2_S1, member: C1_HAS_OBTAINED_S3_S2",
+                        "bag 8: YOUR_PET_PICKED_UP_S2_S1_S"),
+                row(
                         "no room",
                         t -> {
                             t.scene.fill(t.bag);
@@ -320,11 +329,11 @@ class PickUpFromTheGroundTest {
     }
 
     /** The outcomes are those of {@link LootScene#outcome}. */
-    record Case(String name, Function<PickUpFromTheGroundTest, Item> ground, String byPlayer, String byPet) {}
+    record Case(Function<PickUpFromTheGroundTest, Item> ground, String byPlayer, String byPet) {}
 
     private static Arguments row(
             String name, Function<PickUpFromTheGroundTest, Item> ground, String byPlayer, String byPet) {
-        return Arguments.of(Named.of(name, new Case(name, ground, byPlayer, byPet)));
+        return Arguments.of(Named.of(name, new Case(ground, byPlayer, byPet)));
     }
 
     private String play(Case theCase, Playable picker, ItemContainer pickersBag) {
