@@ -1,0 +1,333 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
+import app.l2nx.highfive.entity.actor.enums.npc.AIType;
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.RaidBoss;
+import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/**
+ * What a monster does in a turn of a fight: the orders that come out for a scene and the numbers it draws. The rows hold
+ * the behaviour, right or wrong, so that dividing {@link AttackableAI} changes none of it unseen.
+ */
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock(WorldLoopExtension.LOCK)
+class MonsterFightTest {
+    static Stream<Arguments> scenes() {
+        return Stream.of(
+                scene("within its reach", s -> s.enemyAt(FightScene.REACH), "attack enemy"),
+                scene(
+                        "out of its reach",
+                        s -> s.enemyAt(FightScene.REACH + 1),
+                        "walk to enemy up to " + FightScene.REACH),
+                scene(
+                        "on its way it hits from twice as far",
+                        s -> s.enemyAt(2 * FightScene.REACH).moving(),
+                        "attack enemy"),
+                scene("nobody to hate", s -> s.nobody(), "calm down"),
+                scene("a dead enemy", s -> s.enemyAt(50).deadEnemy(), "forget enemy"),
+                scene("an enemy out of sight", s -> s.enemyAt(700).blind(), "walk to 700,0,0"),
+                scene("an enemy out of sight and far", s -> s.enemyAt(6_000).blind(), ""),
+                scene(
+                        "away from its spawn",
+                        s -> s.enemyAt(50).spawnedAt(5_000),
+                        "stop hitting, forget everybody, go to 5000,0,0"),
+
+                // An archer.
+                scene("a bow reaches 870", s -> s.is(AIType.ARCHER).enemyAt(870), "attack enemy"),
+                scene("a bow reaches no farther", s -> s.is(AIType.ARCHER).enemyAt(871), "walk to enemy up to 870"),
+                scene(
+                        "an archer steps back",
+                        s -> s.is(AIType.ARCHER).enemyAt(80).draws(99, 14),
+                        "go to -300,-300,30"),
+                scene("an archer stays", s -> s.is(AIType.ARCHER).enemyAt(80).draws(99, 15), "attack enemy"),
+                scene(
+                        "an archer steps back only from near",
+                        s -> s.is(AIType.ARCHER).enemyAt(81).draws(99, 0),
+                        "attack enemy"),
+
+                // Skills by distance.
+                scene(
+                        "a skill of short range up to 150",
+                        s -> s.enemyAt(150).shortRange(s.skill("smash", 200)),
+                        "stop, cast smash on enemy"),
+                scene(
+                        "no skill of short range from 151",
+                        s -> s.enemyAt(151).shortRange(s.skill("smash", 200)),
+                        "walk to enemy up to " + FightScene.REACH),
+                scene(
+                        "a skill of long range",
+                        s -> s.enemyAt(599).longRange(s.skill("bolt", 600)),
+                        "stop, cast bolt on enemy"),
+                scene(
+                        "a skill of long range at its very end",
+                        s -> s.enemyAt(600).longRange(s.skill("bolt", 600)),
+                        "walk to enemy up to " + FightScene.REACH),
+                scene(
+                        "short range goes first",
+                        s -> s.enemyAt(100).shortRange(s.skill("smash", 200)).longRange(s.skill("bolt", 600)),
+                        "stop, cast smash on enemy"),
+                scene(
+                        "no skill without its chance",
+                        s -> s.enemyAt(50).noSkillChance().longRange(s.skill("bolt", 600)),
+                        "attack enemy"),
+                scene(
+                        "no skill without mana",
+                        s -> s.enemyAt(50).mana(0).longRange(s.skill("bolt", 600)),
+                        "attack enemy"),
+                scene(
+                        "no skill on the way",
+                        s -> s.enemyAt(100).moving().longRange(s.skill("bolt", 600)),
+                        "attack enemy"),
+                scene(
+                        "a mage casts on the way",
+                        s -> s.is(AIType.MAGE).enemyAt(100).moving().longRange(s.skill("bolt", 600)),
+                        "stop, cast bolt on enemy"),
+
+                // Heals. The first number is for circling around the enemy.
+                scene(
+                        "heals itself in a third of the turns it has lost its life",
+                        s -> s.enemyAt(50)
+                                .life(10)
+                                .has(AISkillScope.HEAL, s.skill("heal", 600))
+                                .draws(99, 29),
+                        "stop, cast heal on self"),
+                scene(
+                        "does not heal itself in the others",
+                        s -> s.enemyAt(50)
+                                .life(10)
+                                .has(AISkillScope.HEAL, s.skill("heal", 600))
+                                .draws(99, 30),
+                        "attack enemy"),
+                scene(
+                        "heals its wounded leader",
+                        s -> s.enemyAt(50)
+                                .leaderAt(500, 50)
+                                .has(AISkillScope.HEAL, s.skill("heal", 600))
+                                .draws(99, 51),
+                        "stop, cast heal on leader"),
+                scene(
+                        "walks to its wounded leader",
+                        s -> s.enemyAt(50)
+                                .leaderAt(900, 50)
+                                .has(AISkillScope.HEAL, s.skill("heal", 600))
+                                .draws(99, 51),
+                        "walk to leader up to 620"),
+                scene(
+                        "heals of its clan only the dead",
+                        s -> s.enemyAt(50)
+                                .ally(true, 0)
+                                .has(AISkillScope.HEAL, s.skill("heal", 600))
+                                .draws(99, 99, 0),
+                        "stop, cast heal on ally"),
+                scene(
+                        "does not heal the wounded of its clan",
+                        s -> s.enemyAt(50)
+                                .ally(false, 10)
+                                .has(AISkillScope.HEAL, s.skill("heal", 600))
+                                .draws(99, 99, 0),
+                        "attack enemy"),
+                scene(
+                        "heals its party in every turn",
+                        s -> s.enemyAt(50).has(AISkillScope.HEAL, s.partySkill("circle")),
+                        "stop, cast circle on enemy"),
+
+                // Raising the dead.
+                scene(
+                        "raises its leader",
+                        s -> s.enemyAt(50).leaderAt(500, 0).has(AISkillScope.RES, s.skill("raise", 600)),
+                        "stop, cast raise on leader"),
+                scene(
+                        "raises one of its clan in a tenth of the turns",
+                        s -> s.enemyAt(50)
+                                .ally(true, 0)
+                                .has(AISkillScope.RES, s.skill("raise", 600))
+                                .draws(99, 9),
+                        "stop, cast raise on ally"),
+
+                // At the end of its life.
+                scene(
+                        "blows itself up below 30 percent",
+                        s -> s.enemyAt(50).life(29).has(AISkillScope.SUICIDE, s.skill("blast", 600)),
+                        "stop, cast blast on enemy"),
+                scene(
+                        "does not blow itself up at 30 percent",
+                        s -> s.enemyAt(50).life(30).has(AISkillScope.SUICIDE, s.skill("blast", 600)),
+                        "attack enemy"),
+
+                // Rooted, or a monster that never moves. One number for all of it.
+                scene("rooted within reach", s -> s.enemyAt(FightScene.REACH).rooted(), "attack enemy"),
+                scene(
+                        "rooted out of reach",
+                        s -> s.enemyAt(FightScene.REACH + 1).rooted(),
+                        ""),
+                scene(
+                        "rooted, it roots",
+                        s -> s.enemyAt(500)
+                                .rooted()
+                                .has(AISkillScope.IMMOBILIZE, s.skill("root", 600))
+                                .draws(14),
+                        "stop, cast root on enemy"),
+                scene(
+                        "rooted, it seldom roots",
+                        s -> s.enemyAt(500)
+                                .rooted()
+                                .has(AISkillScope.IMMOBILIZE, s.skill("root", 600))
+                                .draws(15),
+                        ""),
+                scene(
+                        "rooted, it curses",
+                        s -> s.enemyAt(500)
+                                .rooted()
+                                .has(AISkillScope.DEBUFF, s.skill("curse", 600))
+                                .draws(29),
+                        "stop, cast curse on enemy"),
+                scene(
+                        "rooted, it casts what hurts in every turn",
+                        s -> s.enemyAt(500).rooted().has(AISkillScope.ATTACK, s.skill("bolt", 600)),
+                        "stop, cast bolt on enemy"),
+                scene(
+                        "rooted, its skill reaches one body farther",
+                        s -> s.enemyAt(610).rooted().has(AISkillScope.ATTACK, s.skill("bolt", 600)),
+                        ""),
+                scene(
+                        "rooted, it does not turn to another attacker (#474)",
+                        s -> s.enemyAt(800).rooted().otherAttackerAt(FightScene.REACH),
+                        ""));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scenes")
+    void thinkAttack_shouldGiveTheOrdersOfToday(String name, Consumer<FightScene> setting, String expected) {
+        assertThat(ordersOf(mock(Monster.class), setting, false)).isEqualTo(expected);
+    }
+
+    static Stream<Arguments> raids() {
+        return Stream.of(
+                scene(
+                        "a raid turns to another attacker the less life it has",
+                        s -> s.enemyAt(50).life(40).otherAttackerAt(60).draws(99, 60, 0),
+                        "turn to other"),
+                scene(
+                        "a raid stays with its enemy",
+                        s -> s.enemyAt(50).life(40).otherAttackerAt(60).draws(99, 61),
+                        "attack enemy"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("raids")
+    void thinkAttack_shouldTurnARaidInItsChaos(String name, Consumer<FightScene> setting, String expected) {
+        final RaidBoss raid = mock(RaidBoss.class);
+        when(raid.isRaid()).thenReturn(true);
+
+        assertThat(ordersOf(raid, setting, false)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest(name = "in an instance: {0}")
+    @ValueSource(booleans = {false, true})
+    void thinkAttack_shouldGiveUp_afterTwoMinutesWithoutAHit(boolean instance) {
+        final Monster monster = mock(Monster.class);
+        when(monster.isInInstance()).thenReturn(instance);
+
+        assertThat(ordersOf(monster, s -> s.enemyAt(700), true))
+                .isEqualTo("calm down, forget everybody, walk" + (instance ? "" : ", back to the spawn by teleport"));
+    }
+
+    private static String ordersOf(Monster monster, Consumer<FightScene> setting, boolean outOfPatience) {
+        when(monster.isMonster()).thenReturn(true);
+        when(monster.asMonster()).thenReturn(monster);
+        final FightScene scene = new FightScene(monster);
+        setting.accept(scene);
+        final boolean checksDistance = NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED;
+        final int range = NpcConfig.AGGRO_DISTANCE_CHECK_RANGE;
+        final int chaosTime = NpcConfig.RAID_CHAOS_TIME;
+        NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED = true;
+        NpcConfig.AGGRO_DISTANCE_CHECK_RANGE = 1_500;
+        NpcConfig.RAID_CHAOS_TIME = 0;
+        try {
+            return String.join(", ", scene.play(s -> think(s, monster, outOfPatience)));
+        } finally {
+            NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED = checksDistance;
+            NpcConfig.AGGRO_DISTANCE_CHECK_RANGE = range;
+            NpcConfig.RAID_CHAOS_TIME = chaosTime;
+        }
+    }
+
+    private static Arguments scene(String name, Consumer<FightScene> setting, String expected) {
+        return Arguments.of(name, setting, expected);
+    }
+
+    private static void think(FightScene scene, Monster monster, boolean outOfPatience) {
+        final RecordingAI ai = new RecordingAI(monster, scene);
+        when(monster.hasAI()).thenReturn(true);
+        when(monster.getAI()).thenReturn(ai);
+        if (outOfPatience) {
+            ReflectionTestUtils.setField(ai, "attackTimeout", -1);
+        }
+        scene.throwTheDice();
+        ai.thinkAttack();
+        if (scene.isTurnedToTheOther(ai)) {
+            scene.order("turn to other");
+        }
+    }
+
+    private static final class RecordingAI extends AttackableAI {
+        private final FightScene scene;
+
+        RecordingAI(Monster monster, FightScene scene) {
+            super(monster);
+            this.scene = scene;
+        }
+
+        @Override
+        public void setIntentionActive() {
+            scene.order("calm down");
+        }
+
+        @Override
+        public void setIntentionMoveTo(ILocational goal) {
+            scene.order("go to " + goal.getX() + "," + goal.getY() + "," + goal.getZ());
+        }
+
+        @Override
+        public void moveToPawn(WorldObject pawn, int offset) {
+            scene.order("walk to " + scene.nameOf(pawn) + " up to " + offset);
+        }
+
+        @Override
+        protected void moveTo(int x, int y, int z) {
+            scene.order("walk to " + x + "," + y + "," + z);
+        }
+
+        @Override
+        public void clientStopMoving(Location place) {
+            scene.order("stop");
+        }
+    }
+}
