@@ -11,9 +11,13 @@ import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.clock.SystemGameClock;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
+import app.l2nx.network.channel.outbound.TestHandoffs;
+import app.l2nx.network.test.RecordingExecutor;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -195,6 +199,26 @@ class LoopThreadTest {
             assertThat(thread.getThread().isAlive()).isFalse();
             assertThat(hook.getCount()).isZero();
             assertThat(loop.offer(l -> {})).isFalse();
+        }
+
+        @Test
+        void requestStop_shouldWakeTheEventLoopsOfTheLastPass_beforeAShutdownHookSends() throws Exception {
+            final RecordingExecutor eventLoop = new RecordingExecutor();
+            final Loop loop = TestLoops.loop("last-pass", clock, registry);
+            final List<Integer> wokenBeforeTheHook = new ArrayList<>();
+            loop.addShutdownHook(l -> wokenBeforeTheHook.add(eventLoop.immediate()));
+            final LoopThread thread = new LoopThread("l2nx-loop-test-last-pass", loop, registry, UNEXPECTED);
+            loop.offer(l -> {
+                TestHandoffs.defer(l.networkHandoff().outbound(), eventLoop);
+                thread.requestStop();
+                // The thread dies with it set, and an interrupted close would drop the wake-up.
+                Thread.currentThread().interrupt();
+            });
+
+            thread.start();
+            thread.join();
+
+            assertThat(wokenBeforeTheHook).containsExactly(1);
         }
     }
 

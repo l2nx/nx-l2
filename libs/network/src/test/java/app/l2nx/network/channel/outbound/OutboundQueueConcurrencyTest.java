@@ -30,6 +30,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Nested;
@@ -169,9 +171,11 @@ class OutboundQueueConcurrencyTest {
                         .channel();
                 assertThat(connected.await(5, TimeUnit.SECONDS)).isTrue();
 
+                final ExecutorService waker = Executors.newSingleThreadExecutor();
                 final Thread[] producers = new Thread[PRODUCERS];
                 producers[0] = Thread.ofPlatform().start(() -> {
                     final OutboundHandoff handoff = new OutboundHandoff();
+                    handoff.wakeOn(waker);
                     for (int i = 0; i < FRAMES; ) {
                         handoff.open();
                         for (int end = Math.min(FRAMES, i + PASS); i < end; i++) {
@@ -195,6 +199,7 @@ class OutboundQueueConcurrencyTest {
                 for (Thread producer : producers) {
                     producer.join();
                 }
+                waker.close();
 
                 assertThat(done.await(10, TimeUnit.SECONDS)).isTrue();
                 for (long producer = 0; producer < PRODUCERS; producer++) {

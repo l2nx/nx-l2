@@ -12,15 +12,20 @@ import io.netty.util.concurrent.EventExecutor;
 import io.netty.util.concurrent.MultithreadEventExecutorGroup;
 import io.netty.util.internal.PlatformDependent;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jctools.queues.atomic.SpscUnboundedAtomicArrayQueue;
 
 /**
- * Collects what a loop sends while open, one {@link OutboundBatch} per event loop, and hands every batch over as one task
- * when it closes. Confined to the opening thread.
+ * Collects what a loop sends while open, one {@link OutboundBatch} per event loop, and hands every batch over when it
+ * closes. Confined to the opening thread, but for {@link #wakeEventLoops}.
  */
 @Slf4j
 public final class OutboundHandoff {
@@ -28,11 +33,15 @@ public final class OutboundHandoff {
     private static final int BACKLOG_SHARE = 4;
 
     private static final int FIRST_CAPACITY = 64;
+    private static final int CHUNK_SIZE = 16;
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
     // In the order the event loops were first used, so a run does not depend on identity hashes.
     private final Map<EventExecutor, Lane> lanes = new LinkedHashMap<>();
     private final long backlogLimit;
+    // The same lanes for the thread that wakes.
+    private volatile List<Lane> known = List.of();
+    private Executor waker = Runnable::run;
     private boolean open;
 
     public OutboundHandoff() {
@@ -44,14 +53,13 @@ public final class OutboundHandoff {
         this.backlogLimit = backlogLimit;
     }
 
-    @RequiredArgsConstructor
-    private static final class Lane {
-        private final EventExecutor executor;
-        private final long limit;
-        private final AtomicLong backlog;
-        private final Counter handoffs;
-        private int capacity = FIRST_CAPACITY;
-        private OutboundBatch batch;
+    /**
+     * Waking an event loop is a system call, so the sender leaves all but one of them to another thread.
+     *
+     * @param waker one thread; set before the first pass, without it the sender wakes them itself
+     */
+    public void wakeOn(Executor waker) {
+        this.waker = waker;
     }
 
     public void open() {
@@ -69,6 +77,7 @@ public final class OutboundHandoff {
             final AtomicLong backlog = new AtomicLong();
             lane = new Lane(executor, limitOf(executor), backlog, receivers[0].watch(backlog));
             lanes.put(executor, lane);
+            known = List.copyOf(lanes.values());
         }
         if (lane.batch == null) {
             lane.batch = new OutboundBatch(lane.capacity, lane.backlog);
@@ -82,65 +91,103 @@ public final class OutboundHandoff {
                 : backlogLimit;
     }
 
-    /** Hands every batch over, wakes each event loop once; a failure is rethrown after the others are done. */
+    /** Hands every batch over and has their event loops woken, each once. */
     public void wake() {
         open = false;
-        Throwable failure = null;
+        boolean handedOver = false;
         for (Lane lane : lanes.values()) {
-            if (lane.batch == null) {
-                continue;
-            }
-            final OutboundBatch batch = lane.batch;
-            lane.batch = null;
-            // The next pass is likely to send about as much.
-            lane.capacity = Math.max(FIRST_CAPACITY, batch.size());
-            try {
-                handOver(lane, batch);
-            } catch (Throwable e) {
-                if (failure == null) {
-                    failure = e;
-                } else {
-                    failure.addSuppressed(e);
-                }
+            if (lane.batch != null) {
+                handedOver |= lane.handOver();
             }
         }
-        switch (failure) {
-            case null -> {}
-            case Error error -> throw error;
-            case RuntimeException exception -> throw exception;
-            default -> throw new IllegalStateException("Outbound hand-off failed", failure);
+        if (handedOver) {
+            waker.execute(this::wakeEventLoops);
         }
     }
 
-    private static void handOver(Lane lane, OutboundBatch batch) {
-        final long behind = lane.backlog.getAndAdd(batch.bytes());
-        final long backlog = behind + batch.bytes();
-        // An event loop with nothing to do takes a batch of any size: a mass login is no reason to close anybody.
-        if ((behind > 0) && (backlog > lane.limit)) {
-            if (RATE.tryAcquire("overrun")) {
-                log.warn(
-                        "Event loop {} is {} bytes behind: closing the connections of its batch",
-                        lane.executor,
-                        behind);
+    private void wakeEventLoops() {
+        for (Lane lane : known) {
+            lane.wake();
+        }
+    }
+
+    /**
+     * The batches of one event loop. The sender puts them in before anybody is woken and the event loop takes out all it
+     * finds, so their order does not depend on the wake-ups.
+     */
+    @RequiredArgsConstructor
+    private static final class Lane implements Runnable {
+        private final EventExecutor executor;
+        private final long limit;
+        private final AtomicLong backlog;
+        private final Counter handoffs;
+        private final Queue<OutboundBatch> batches = new SpscUnboundedAtomicArrayQueue<>(CHUNK_SIZE);
+        // A wake-up is on its way: the event loop will find whatever is put in until it starts.
+        private final AtomicBoolean woken = new AtomicBoolean();
+        private int capacity = FIRST_CAPACITY;
+        private OutboundBatch batch;
+
+        /** Returns whether there is something to wake the event loop for. */
+        private boolean handOver() {
+            final OutboundBatch full = batch;
+            batch = null;
+            // The next pass is likely to send about as much.
+            capacity = Math.max(FIRST_CAPACITY, full.size());
+            final long behind = backlog.getAndAdd(full.bytes());
+            // An event loop with nothing to do takes a batch of any size: a mass login is no reason to close anybody.
+            if ((behind > 0) && ((behind + full.bytes()) > limit)) {
+                if (RATE.tryAcquire("overrun")) {
+                    log.warn(
+                            "Event loop {} is {} bytes behind: closing the connections of its batch", executor, behind);
+                }
+                full.overrun();
+                return false;
             }
-            batch.overrun();
-            return;
+            if ((behind > (limit / 2)) && RATE.tryAcquire("behind")) {
+                log.warn("Event loop {} is {} bytes behind, over half of its limit", executor, behind);
+            }
+            batches.add(full);
+            return true;
         }
-        if ((behind > (lane.limit / 2)) && RATE.tryAcquire("behind")) {
-            log.warn("Event loop {} is {} bytes behind, over half of its limit", lane.executor, behind);
+
+        private void wake() {
+            if (batches.isEmpty() || woken.getAndSet(true)) {
+                return;
+            }
+            try {
+                executor.execute(this);
+                handoffs.increment();
+            } catch (RejectedExecutionException e) {
+                log.debug("Event loop {} rejected a batch while shutting down", executor);
+                woken.set(false);
+            } catch (RuntimeException | Error e) {
+                // The others are woken all the same, and this one again after the next pass.
+                log.error("Waking event loop {} failed", executor, e);
+                woken.set(false);
+            }
+            if (executor.isShuttingDown()) {
+                // Rejected or dropped unrun, nobody takes these batches; the event loop itself is done by then.
+                executor.terminationFuture().addListener(_ -> discard());
+            }
         }
-        try {
-            lane.executor.execute(batch);
-        } catch (RejectedExecutionException e) {
-            log.debug("Event loop {} rejected a batch while shutting down", lane.executor);
-            batch.discard();
-            return;
+
+        /** On the event loop. */
+        @Override
+        public void run() {
+            // Before the first look: a batch put in later comes with a wake-up of its own.
+            woken.getAndSet(false);
+            OutboundBatch next;
+            while ((next = batches.poll()) != null) {
+                next.run();
+            }
         }
-        lane.handoffs.increment();
-        if (lane.executor.isShuttingDown()) {
-            // A task accepted while the loop terminates may be dropped unrun; the termination future completes after
-            // that.
-            lane.executor.terminationFuture().addListener(_ -> batch.discardIfNotRun());
+
+        private void discard() {
+            woken.getAndSet(false);
+            OutboundBatch next;
+            while ((next = batches.poll()) != null) {
+                next.discard();
+            }
         }
     }
 }

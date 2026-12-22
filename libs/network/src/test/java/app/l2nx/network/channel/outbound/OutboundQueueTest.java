@@ -682,14 +682,35 @@ class OutboundQueueTest {
         }
 
         @Test
+        void wake_shouldKeepTheOrderOfThePasses_whenOneWakeUpServesBoth() {
+            final RecordingExecutor waker = new RecordingExecutor();
+            handoff.wakeOn(waker);
+            final EmbeddedChannel channel = onExecutor();
+            for (int value = 1; value <= 2; value++) {
+                handoff.open();
+                OutboundQueue.of(channel).send(frame(value), handoff);
+                handoff.wake();
+            }
+
+            waker.runAll();
+            assertThat(executor.immediate()).isEqualTo(1);
+            executor.runAll();
+
+            assertThat(readPayloads(channel, 2)).containsExactly(1, 2);
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
         void wake_shouldReleaseTheFrame_whenTheEventLoopRejectsTheBatch() {
             final EmbeddedChannel channel = onExecutor();
             final ByteBuf frame = frame(1);
+            executor.shutDown();
             executor.reject();
             handoff.open();
 
             OutboundQueue.of(channel).send(frame, handoff);
             handoff.wake();
+            executor.terminate();
 
             assertThat(frame.refCnt()).isZero();
             channel.finishAndReleaseAll();

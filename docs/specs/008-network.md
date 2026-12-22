@@ -247,7 +247,11 @@ included, since selecting, creating and entering load and create world objects
     viewers as a whole, with one despawn per event loop. In a crowd of 2,000 over 24 event loops one player who leaves is looked
     up in 2,000 groups of about 84 and copies nothing (computed). Rejected: all groups built at the next broadcast after a change, 24 times that. What differs per client (relation, NPC info, texts by language) stays an entry
     per connection, and so do broadcasts to a party, a clan or everybody online;
-  - closing hands every batch over as one task, so a pass costs one task and one wake-up per event loop;
+  - closing puts every batch into the queue of its event loop and wakes **one thread, which wakes the event loops** (`<loop>-waker`, one per
+    world loop). Waking an event loop is a system call of about 13 µs; 24 of them after each pass took 13% of the world loop's time
+    with 1,000 players in one spot, now the loop pays for one. The event loop takes all batches it finds, in the order of the passes, so the way of a
+    wake-up decides nothing about the order. One whose wake-up is still waiting is not woken again. Rejected: event loops that
+    wake each other in a tree, since one that stands still would hold up those behind it;
   - the event loop walks the batch in the order of sending, copies and encrypts each frame into the buffer of its connection and
     then flushes the connections it touched. `sendAndClose` and `closeBehind` are entries marked as the last one, so a
     close from the world loop cannot overtake what the same pass has sent; a direct close of the channel would;
@@ -259,8 +263,8 @@ included, since selecting, creating and entering load and create world objects
     its connections are closed with `outbound-limit`: they lost a frame, so their clients no longer see what the server
     believes. The others of that event loop lost nothing and stay. Gauge `l2nx.network.outbound.backlog`.
     A frame handed to many connections counts once per event loop, as it is in memory once;
-  - the flush runs in a `finally` around the phases and catches a `Throwable` per event loop, so a failed phase or
-    an `Error` never strands frames;
+  - the flush runs in a `finally` around the phases, so a failed phase never strands frames. An event loop that cannot be woken costs the
+    others nothing and is tried again after the next pass;
   - outside an open hand-off (startup before the first pass, shutdown hooks, the stop drains) and on any other
     thread a send goes through the queue of the connection and wakes its event loop at once. Such
     a send keeps **no order against the batches**: a drain already queued, by a ping for example, takes it along ahead of a
@@ -270,7 +274,8 @@ included, since selecting, creating and entering load and create world objects
     more than one drain takes (`DRAIN_BATCH`), and what was queued before a pass leaves before its batch. More frames
     than that from another thread would break the order: the rest of the queue waits for a second drain, behind the
     batch. Such a sender has to go through the loop;
-  - an event loop that rejects a batch, or terminates without running it, gets its frames released;
+  - the frames of an event loop that shuts down are released once it has terminated, whether it rejected the wake-up or dropped it. The waking
+    thread stops after the last pass and before the shutdown of the loop, whose sends go past the hand-off and must not overtake that pass;
   - the type lives in `libs/network`, the loop owns it through `engine/core` (`session/outbound`); chronicles and
     the world partition do not take part.
 - **Failures:** a tail handler counts, logs rate-limited and closes on exceptions, which with `voidPromise()` are

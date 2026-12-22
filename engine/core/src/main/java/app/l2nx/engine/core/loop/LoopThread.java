@@ -7,10 +7,15 @@ package app.l2nx.engine.core.loop;
 import app.l2nx.engine.core.loop.inbox.Wakeup;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.binder.jvm.ExecutorServiceMetrics;
+import io.micrometer.core.instrument.search.Search;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 import lombok.AccessLevel;
@@ -39,6 +44,8 @@ final class LoopThread implements Wakeup {
     private final Loop loop;
     private final MeterRegistry registry;
     private final Counter wakeups;
+    // Its thread starts with the first output of the loop.
+    private final ExecutorService eventLoopWaker;
     private final ThreadFailureHandler failures;
 
     @Getter(AccessLevel.PACKAGE)
@@ -65,6 +72,17 @@ final class LoopThread implements Wakeup {
             registry.remove(wakeups);
             throw e;
         }
+        eventLoopWaker = ExecutorServiceMetrics.monitor(
+                registry,
+                new ThreadPoolExecutor(
+                        1,
+                        1,
+                        0,
+                        TimeUnit.MILLISECONDS,
+                        new LinkedBlockingQueue<>(),
+                        Thread.ofPlatform().name(wakerName()).daemon(true).factory()),
+                wakerName());
+        loop.networkHandoff().wakeOn(eventLoopWaker);
     }
 
     void start() {
@@ -94,6 +112,11 @@ final class LoopThread implements Wakeup {
 
     void close() {
         registry.remove(wakeups);
+        Search.in(registry).tag("name", wakerName()).meters().forEach(registry::remove);
+    }
+
+    private String wakerName() {
+        return name + "-waker";
     }
 
     private void run() {
@@ -149,6 +172,15 @@ final class LoopThread implements Wakeup {
     }
 
     private void stopLoop() {
+        try {
+            // First: the shutdown sends past the hand-off and must not overtake the last pass. An interrupt would make
+            // the close drop its wake-ups.
+            Loop.clearInterrupt("before the stop of the loop");
+            eventLoopWaker.close();
+        } catch (Throwable e) {
+            // The shutdown saves the world: nothing may keep it from running.
+            log.error("Stop of the event loop waker of loop {} failed", loop.getName(), e);
+        }
         try {
             loop.shutdown();
         } catch (Throwable e) {

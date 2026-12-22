@@ -36,6 +36,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.openjdk.jmh.annotations.Benchmark;
@@ -81,6 +83,11 @@ public class OutboundHandoffBenchmark {
     @Param
     private Fanout fanout;
 
+    /** Whether a thread of its own wakes the event loops, as for the world loop. */
+    @Param({"true", "false"})
+    private boolean waker;
+
+    private final ExecutorService wakes = Executors.newSingleThreadExecutor();
     private final List<OutboundQueue> queues = new CopyOnWriteArrayList<>();
     private final Map<OutboundQueue, EventLoop> eventLoopOf = new ConcurrentHashMap<>();
     private final List<OutboundGroup> groups = new ArrayList<>();
@@ -94,6 +101,9 @@ public class OutboundHandoffBenchmark {
 
     @Setup
     public void setUp() throws InterruptedException {
+        if (waker) {
+            handoff.wakeOn(wakes);
+        }
         serverLoops = new MultiThreadIoEventLoopGroup(eventLoops, NioIoHandler.newFactory());
         clientLoops = new MultiThreadIoEventLoopGroup(2, NioIoHandler.newFactory());
         final NetworkMetrics metrics = NetworkMetrics.noop();
@@ -138,6 +148,7 @@ public class OutboundHandoffBenchmark {
 
     @TearDown
     public void tearDown() throws InterruptedException {
+        wakes.close();
         for (Channel client : clients) {
             client.close().sync();
         }

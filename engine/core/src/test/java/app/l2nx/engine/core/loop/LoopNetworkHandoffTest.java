@@ -56,19 +56,6 @@ class LoopNetworkHandoffTest {
             assertThat(executor.immediate()).isEqualTo(1);
             assertThat(loop.networkHandoff().outbound().isOpen()).isFalse();
         }
-
-        @Test
-        void runPass_shouldKeepThePhaseErrorAndSuppressTheWakeUpFailure_whenBothFail() {
-            final PhaseFailure failure = new PhaseFailure();
-            final PhaseFailure wakeUpFailure = new PhaseFailure();
-            executor.failExecuteWith(wakeUpFailure);
-            loop.offer(l -> {
-                TestHandoffs.defer(l.networkHandoff().outbound(), executor);
-                throw failure;
-            });
-
-            assertThatThrownBy(() -> loop.runPass(T0)).isSameAs(failure).hasSuppressedException(wakeUpFailure);
-        }
     }
 
     @Nested
