@@ -23,6 +23,8 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -36,6 +38,7 @@ import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.util.function.Consumer;
 
 @SingleWriter
 public class BoatManager {
@@ -135,16 +138,24 @@ public class BoatManager {
         broadcastPacketsToPlayers(point1, point2, packets);
     }
 
+    /** Shows the event to everybody near one of the two places. */
+    public void tell(VehiclePathPoint point1, VehiclePathPoint point2, ViewEvent event) {
+        WorldPartition.assertOwner();
+        Audience.emit(event, send -> forEachNear(point1, point2, player -> send.accept(player.getPort())));
+    }
+
+    private static void forEachNear(VehiclePathPoint point1, VehiclePathPoint point2, Consumer<Player> action) {
+        for (Player player : World.getPlayers()) {
+            if (player.isInsideRadius2D(point1, GeneralConfig.BOAT_BROADCAST_RADIUS)
+                    || player.isInsideRadius2D(point2, GeneralConfig.BOAT_BROADCAST_RADIUS)) {
+                action.accept(player);
+            }
+        }
+    }
+
     private void broadcastPacketsToPlayers(VehiclePathPoint point1, VehiclePathPoint point2, ServerPacket... packets) {
         for (ServerPacket packet : packets) {
-            packet.<Player>sendTo(send -> {
-                for (Player player : World.getPlayers()) {
-                    if (player.isInsideRadius2D(point1, GeneralConfig.BOAT_BROADCAST_RADIUS)
-                            || player.isInsideRadius2D(point2, GeneralConfig.BOAT_BROADCAST_RADIUS)) {
-                        send.accept(player);
-                    }
-                }
-            });
+            packet.<Player>sendTo(send -> forEachNear(point1, point2, send));
         }
     }
 

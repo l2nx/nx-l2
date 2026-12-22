@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.ai.bosses.Valakas;
 
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -44,9 +45,9 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -617,10 +618,9 @@ public class Valakas extends Script {
             for (Player player : lairZone().getPlayersInside()) {
                 if (player.isHero()) {
                     lairZone()
-                            .broadcastPacket(new ExShowScreenMessage(
+                            .tell(ScreenLineShown.of(
                                     player.getName() + "!!!! You cannot hope to defeat me with your meager strength.",
-                                    2,
-                                    4000));
+                                    Duration.ofSeconds(4)));
                     break;
                 }
             }

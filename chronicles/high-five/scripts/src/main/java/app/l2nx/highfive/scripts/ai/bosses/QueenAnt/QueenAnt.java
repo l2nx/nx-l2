@@ -39,8 +39,9 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -195,8 +196,7 @@ public class QueenAnt extends Script {
         startQuestTimer(EVENT_ACTION, ACTION_INTERVAL_MILLIS, boss, null, true);
         startQuestTimer(EVENT_HEAL, HEAL_INTERVAL_MILLIS, null, null, true);
 
-        boss.broadcastPacket(
-                new PlaySound(1, SOUND_SPAWN, 1, boss.getObjectId(), boss.getX(), boss.getY(), boss.getZ()));
+        Replication.emit(boss, SoundPlayedAt.musicFrom(boss, SOUND_SPAWN));
 
         queenInstance = boss;
         larvaInstance = addSpawn(LARVA_ID, LARVA_SPAWN_X, LARVA_SPAWN_Y, LARVA_SPAWN_Z, getRandom(360), false, 0)
@@ -400,8 +400,7 @@ public class QueenAnt extends Script {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final int npcId = npc.getId();
         if (npcId == QUEEN_ANT_ID) {
-            npc.broadcastPacket(
-                    new PlaySound(1, SOUND_DEATH, 1, npc.getObjectId(), npc.getX(), npc.getY(), npc.getZ()));
+            Replication.emit(npc, SoundPlayedAt.musicFrom(npc, SOUND_DEATH));
             GrandBossManager.getInstance().setStatus(QUEEN_ANT_ID, STATUS_DEAD);
 
             final long baseIntervalMillis = GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL * MILLIS_PER_HOUR;

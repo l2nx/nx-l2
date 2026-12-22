@@ -38,7 +38,8 @@ import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -199,7 +200,7 @@ public class Orfen extends Script {
      */
     public void spawnBoss(GrandBoss npc) {
         GrandBossManager.getInstance().addBoss(npc);
-        npc.broadcastPacket(new PlaySound(1, "BS01_A", 1, npc.getObjectId(), npc.getX(), npc.getY(), npc.getZ()));
+        Replication.emit(npc, SoundPlayedAt.musicFrom(npc, "BS01_A"));
 
         startQuestTimer(EVENT_CHECK_ORFEN_POSITION, CHECK_POSITION_INTERVAL_MS, npc, null, true);
 
@@ -390,7 +391,7 @@ public class Orfen extends Script {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final int npcId = npc.getId();
         if (npcId == ORFEN_NPC_ID) {
-            npc.broadcastPacket(new PlaySound(1, "BS02_D", 1, npc.getObjectId(), npc.getX(), npc.getY(), npc.getZ()));
+            Replication.emit(npc, SoundPlayedAt.musicFrom(npc, "BS02_D"));
             GrandBossManager.getInstance().setStatus(ORFEN_NPC_ID, STATUS_DEAD);
 
             final long baseIntervalMillis = GrandBossConfig.ORFEN_SPAWN_INTERVAL * MILLIS_PER_HOUR;

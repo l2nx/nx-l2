@@ -27,6 +27,7 @@ import app.l2nx.highfive.ai.Action;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.NextAction;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
@@ -56,10 +57,10 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupItem;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.trade.PrivateStores;
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -307,7 +308,7 @@ public class UseItem extends ClientPacket {
                 if (PlayerConfig.OVER_ENCHANT_PUNISHMENT != IllegalActionPunishmentType.NONE) {
                     player.sendMessage("[Server]: You have over-enchanted items!");
                     player.sendMessage("[Server]: Respect our server rules.");
-                    player.sendPacket(new ExShowScreenMessage("You have over-enchanted items!", 6000));
+                    player.tell(ScreenLineShown.of("You have over-enchanted items!", Duration.ofSeconds(6)));
                     PunishmentManager.handleIllegalPlayerAction(
                             player,
                             player.getName() + " has over-enchanted items.",

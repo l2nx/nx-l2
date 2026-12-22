@@ -30,6 +30,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -41,7 +42,6 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -50,6 +50,7 @@ import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -985,7 +986,7 @@ public class World {
 
     public static void broadcastToAllOnlinePlayersOnScreen(String text) {
         WorldPartition.checkOwner();
-        broadcastToAllOnlinePlayers(new ExShowScreenMessage(text, 10000));
+        broadcastToAllOnlinePlayers(ScreenLineShown.of(text, Duration.ofSeconds(10)));
     }
 
     /**

@@ -46,7 +46,6 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -957,9 +956,9 @@ public class LastImperialTomb extends InstanceScript {
         final int random = getRandom(1, 5);
         final SkillHolder skill = new SkillHolder(5007, random);
         final SkillHolder skillEffect = new SkillHolder(5008, random);
-        broadcastPacket(
+        tell(
                 world,
-                new ExShowScreenMessage(2, -1, 2, 0, 0, 0, 0, true, 4000, false, null, SKILL_MSG.get(random), null));
+                ScreenLineShown.of(SKILL_MSG.get(random), Duration.ofSeconds(4)).withEffect());
         broadcastPacket(
                 world,
                 new MagicSkillUse(

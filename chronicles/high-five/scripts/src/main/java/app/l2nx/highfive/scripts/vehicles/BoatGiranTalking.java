@@ -25,8 +25,9 @@ import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.replication.Replication;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -112,8 +113,8 @@ public class BoatGiranTalking extends Script implements Runnable {
     private final CreatureSay ARRIVAL_GIRAN5;
     private final CreatureSay ARRIVAL_GIRAN1;
 
-    private PlaySound giranSound;
-    private PlaySound talkingSound;
+    private SoundPlayedAt giranSound;
+    private SoundPlayedAt talkingSound;
 
     public BoatGiranTalking() {
 
@@ -185,22 +186,8 @@ public class BoatGiranTalking extends Script implements Runnable {
     public void onActivate() {
         boat = BoatManager.getInstance().getNewBoat(2, 48950, 190613, -3610, 60800);
         if (boat != null) {
-            giranSound = new PlaySound(
-                    0,
-                    "itemsound.ship_arrival_departure",
-                    1,
-                    boat.getObjectId(),
-                    GIRAN_DOCK.getX(),
-                    GIRAN_DOCK.getY(),
-                    GIRAN_DOCK.getZ());
-            talkingSound = new PlaySound(
-                    0,
-                    "itemsound.ship_arrival_departure",
-                    1,
-                    boat.getObjectId(),
-                    TALKING_DOCK[0].getX(),
-                    TALKING_DOCK[0].getY(),
-                    TALKING_DOCK[0].getZ());
+            giranSound = SoundPlayedAt.effectFrom(boat, GIRAN_DOCK, "itemsound.ship_arrival_departure");
+            talkingSound = SoundPlayedAt.effectFrom(boat, TALKING_DOCK[0], "itemsound.ship_arrival_departure");
             boat.registerEngine(this);
             boat.runEngine(180000);
         }
@@ -228,7 +215,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                 case 3: {
                     BoatManager.getInstance()
                             .broadcastPackets(GIRAN_DOCK, TALKING_DOCK[0], LEAVING_GIRAN, ARRIVAL_TALKING15);
-                    boat.broadcastPacket(giranSound);
+                    Replication.emit(boat, giranSound);
                     boat.payForRide(3946, 1, 46763, 187041, -3451);
                     boat.executePath(GIRAN_TO_TALKING);
                     boat.runEngine(250000);
@@ -270,7 +257,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                     BoatManager.getInstance().holdDock(boat, BoatManager.TALKING_ISLAND);
                     BoatManager.getInstance()
                             .broadcastPackets(TALKING_DOCK[0], GIRAN_DOCK, ARRIVED_AT_TALKING, ARRIVED_AT_TALKING_2);
-                    boat.broadcastPacket(talkingSound);
+                    Replication.emit(boat, talkingSound);
                     boat.runEngine(300000);
                     break;
                 }
@@ -292,7 +279,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                 case 12: {
                     BoatManager.getInstance().releaseDock(boat);
                     BoatManager.getInstance().broadcastPackets(TALKING_DOCK[0], GIRAN_DOCK, LEAVING_TALKING);
-                    boat.broadcastPacket(talkingSound);
+                    Replication.emit(boat, talkingSound);
                     boat.payForRide(3945, 1, -96777, 258970, -3623);
                     boat.executePath(TALKING_TO_GIRAN);
                     boat.runEngine(200000);
@@ -325,7 +312,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                 case 18: {
                     BoatManager.getInstance()
                             .broadcastPackets(GIRAN_DOCK, TALKING_DOCK[0], ARRIVED_AT_GIRAN, ARRIVED_AT_GIRAN_2);
-                    boat.broadcastPacket(giranSound);
+                    Replication.emit(boat, giranSound);
                     boat.runEngine(300000);
                     break;
                 }

@@ -43,8 +43,9 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -163,8 +164,7 @@ public class Beleth extends Script {
                 camera2 = addSpawn(29121, new Location(16323, 210741, -9357));
                 camera3 = addSpawn(29122, new Location(16323, 213170, -9357));
                 camera4 = addSpawn(29123, new Location(16323, 214917, -9356));
-                zone().broadcastPacket(new PlaySound(
-                        1, "BS07_A", 1, camera1.getObjectId(), camera1.getX(), camera1.getY(), camera1.getZ()));
+                zone().tell(SoundPlayedAt.musicFrom(camera1, "BS07_A"));
                 zone().tell(CameraMoved.of(camera1, 400, 75, -25, 0, 2500).turning(0, 1));
                 zone().tell(CameraMoved.of(camera1, 400, 75, -25, 0, 2500).turning(0, 1));
                 startQuestTimer("SPAWN2", 300, null, null);
@@ -417,8 +417,7 @@ public class Beleth extends Script {
                 beleth.doDie(null);
 
                 camera1 = addSpawn(29122, new Location(16323, 213170, -9357));
-                camera1.broadcastPacket(new PlaySound(
-                        1, "BS07_D", 1, camera1.getObjectId(), camera1.getX(), camera1.getY(), camera1.getZ()));
+                Replication.emit(camera1, SoundPlayedAt.musicFrom(camera1, "BS07_D"));
                 zone().tell(CameraMoved.of(camera1, 400, 290, 25, 0, 10000).turning(0, 1));
                 zone().tell(CameraMoved.of(camera1, 400, 290, 25, 0, 10000).turning(0, 1));
                 zone().tell(CameraMoved.of(camera1, 400, 110, 25, 4000, 10000).turning(0, 1));

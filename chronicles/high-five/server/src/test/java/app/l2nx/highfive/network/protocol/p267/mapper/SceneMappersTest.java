@@ -8,14 +8,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.GameClient;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -79,13 +81,32 @@ class SceneMappersTest {
     @Test
     void screenLine_shouldHoldTheStringOfTheClient_andItsParameters() {
         final NpcStringId line = NpcStringId.S1_YOU_CANNOT_HOPE_TO_DEFEAT_ME_WITH_YOUR_MEAGER_STRENGTH;
-        final ScreenLineShown event = ScreenLineShown.builder()
-                .line(new NpcLine.Localized(line, List.of("A")))
-                .duration(Duration.ofSeconds(4))
-                .build();
+        final ScreenLineShown event = ScreenLineShown.of(line, Duration.ofSeconds(4), "A");
 
         assertThat(wire(event))
                 .isEqualTo("fe3900" + ints(2, -1, 2, 0, 0, 0, 0, 0, 4_000, 0, line.getId()) + "41000000");
+    }
+
+    @Test
+    void screenLine_shouldHoldAText_whereAndHowItIsShown() {
+        final ScreenLineShown event = ScreenLineShown.of("A", Duration.ofSeconds(4));
+
+        assertThat(wire(event)).isEqualTo("fe3900" + ints(2, -1, 2, 0, 0, 0, 0, 0, 4_000, 0, -1) + "41000000");
+        assertThat(wire(event.at(Position.BOTTOM_RIGHT).fading().withEffect()))
+                .isEqualTo("fe3900" + ints(1, -1, 8, 0, 0, 0, 0, 1, 4_000, 1, -1) + "41000000");
+    }
+
+    @Test
+    void soundOfAnObject_shouldHoldTheObjectAndThePlace() {
+        assertThat(wire(new SoundPlayedAt(true, "A", 7, 1, 2, 3)))
+                .isEqualTo("9e" + ints(1) + "41000000" + ints(1, 7, 1, 2, 3, 0));
+        assertThat(wire(new SoundPlayedAt(false, "A", 7, 1, 2, 3)))
+                .isEqualTo("9e" + ints(0) + "41000000" + ints(1, 7, 1, 2, 3, 0));
+    }
+
+    @Test
+    void voice_shouldBeAThirdKindOfSound() {
+        assertThat(wire(new VoicePlayed("A", 1, 2, 3))).isEqualTo("9e" + ints(2) + "41000000" + ints(0, 0, 1, 2, 3, 0));
     }
 
     private static String wire(ViewEvent event) {

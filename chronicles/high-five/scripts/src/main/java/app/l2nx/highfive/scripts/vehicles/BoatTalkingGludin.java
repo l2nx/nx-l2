@@ -25,8 +25,9 @@ import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.replication.Replication;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -93,8 +94,8 @@ public class BoatTalkingGludin extends Script implements Runnable {
     private final CreatureSay ARRIVAL_TALKING5;
     private final CreatureSay ARRIVAL_TALKING1;
 
-    private PlaySound talkingSound;
-    private PlaySound gludinSound;
+    private SoundPlayedAt talkingSound;
+    private SoundPlayedAt gludinSound;
 
     public BoatTalkingGludin() {
         cycle = 0;
@@ -159,22 +160,8 @@ public class BoatTalkingGludin extends Script implements Runnable {
     public void onActivate() {
         boat = BoatManager.getInstance().getNewBoat(1, -96622, 261660, -3610, 32768);
         if (boat != null) {
-            talkingSound = new PlaySound(
-                    0,
-                    "itemsound.ship_arrival_departure",
-                    1,
-                    boat.getObjectId(),
-                    TALKING_DOCK[0].getX(),
-                    TALKING_DOCK[0].getY(),
-                    TALKING_DOCK[0].getZ());
-            gludinSound = new PlaySound(
-                    0,
-                    "itemsound.ship_arrival_departure",
-                    1,
-                    boat.getObjectId(),
-                    GLUDIN_DOCK[0].getX(),
-                    GLUDIN_DOCK[0].getY(),
-                    GLUDIN_DOCK[0].getZ());
+            talkingSound = SoundPlayedAt.effectFrom(boat, TALKING_DOCK[0], "itemsound.ship_arrival_departure");
+            gludinSound = SoundPlayedAt.effectFrom(boat, GLUDIN_DOCK[0], "itemsound.ship_arrival_departure");
             boat.registerEngine(this);
             boat.runEngine(180000);
             BoatManager.getInstance().holdDock(boat, BoatManager.TALKING_ISLAND);
@@ -204,7 +191,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                 case 3: {
                     BoatManager.getInstance().releaseDock(boat);
                     BoatManager.getInstance().broadcastPackets(TALKING_DOCK[0], GLUDIN_DOCK[0], LEAVING_TALKING);
-                    boat.broadcastPacket(talkingSound);
+                    Replication.emit(boat, talkingSound);
                     boat.payForRide(1074, 1, -96777, 258970, -3623);
                     boat.executePath(TALKING_TO_GLUDIN);
                     boat.runEngine(300000);
@@ -246,7 +233,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                     BoatManager.getInstance().holdDock(boat, BoatManager.GLUDIN_HARBOR);
                     BoatManager.getInstance()
                             .broadcastPackets(GLUDIN_DOCK[0], TALKING_DOCK[0], ARRIVED_AT_GLUDIN, ARRIVED_AT_GLUDIN_2);
-                    boat.broadcastPacket(gludinSound);
+                    Replication.emit(boat, gludinSound);
                     boat.runEngine(300000);
                     break;
                 }
@@ -269,7 +256,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                 case 12: {
                     BoatManager.getInstance().releaseDock(boat);
                     BoatManager.getInstance().broadcastPackets(TALKING_DOCK[0], GLUDIN_DOCK[0], LEAVING_GLUDIN);
-                    boat.broadcastPacket(gludinSound);
+                    Replication.emit(boat, gludinSound);
                     boat.payForRide(1075, 1, -90015, 150422, -3610);
                     boat.executePath(GLUDIN_TO_TALKING);
                     boat.runEngine(150000);
@@ -312,7 +299,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                     BoatManager.getInstance()
                             .broadcastPackets(
                                     TALKING_DOCK[0], GLUDIN_DOCK[0], ARRIVED_AT_TALKING, ARRIVED_AT_TALKING_2);
-                    boat.broadcastPacket(talkingSound);
+                    Replication.emit(boat, talkingSound);
                     boat.runEngine(300000);
                     break;
                 }
