@@ -52,7 +52,7 @@ final class RecordingClient extends GameClient {
         super(withoutNetwork());
     }
 
-    private static GameConnection withoutNetwork() {
+    static GameConnection withoutNetwork() {
         final EmbeddedChannel channel = new EmbeddedChannel();
         final GameFrameCipher cipher = GameFrameCipher.server();
         final NetworkProperties properties = NetworkProperties.defaults();
