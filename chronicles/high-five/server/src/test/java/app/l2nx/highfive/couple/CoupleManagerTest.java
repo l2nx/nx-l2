@@ -143,15 +143,12 @@ class CoupleManagerTest {
                 WorldLoopExtension.runInPass(() -> {
                     assertThat(List.of(Couples.partnerOf(first), Couples.partnerOf(second)))
                             .containsExactly(second.getObjectId(), first.getObjectId());
-                    Couples.askToMarry(first, second);
+                    Couples.giveVow(first);
 
                     manager.deleteCouple(2);
 
                     assertThat(List.of(
-                                    Couples.isInCouple(first),
-                                    Couples.isInCouple(second),
-                                    Couples.hasGivenVow(first),
-                                    Couples.isAskedToMarry(second)))
+                                    Couples.isInCouple(first), Couples.isInCouple(second), Couples.hasGivenVow(first)))
                             .containsOnly(false);
                 });
             }

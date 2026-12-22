@@ -70,24 +70,14 @@ public class Wedding extends Script {
         }
 
         String htmltext = null;
-        if (Couples.isAskedToMarry(player)) {
-            if (!isWearingFormalWear(player) || !isWearingFormalWear(partner)) {
-                htmltext = sendHtml(partner, "NoFormal.html", null, null);
-            } else {
-                Couples.openQuestion(player);
-                htmltext = getHtm(player, "Ask.html");
-                htmltext = htmltext.replace("%player%", partner.getName());
-            }
-
-            return htmltext;
-        }
-
         switch (event) {
             case "ask": {
                 if (!isWearingFormalWear(player) || !isWearingFormalWear(partner)) {
                     htmltext = sendHtml(partner, "NoFormal.html", null, null);
+                } else if (Couples.hasGivenVow(partner)) {
+                    htmltext = getHtm(player, "Ask.html").replace("%player%", partner.getName());
                 } else {
-                    Couples.askToMarry(player, partner);
+                    Couples.giveVow(player);
 
                     sendHtml(partner, "Ask.html", "%player%", player.getName());
                     htmltext = getHtm(player, "Requested.html");
