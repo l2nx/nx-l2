@@ -36,7 +36,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.Ride
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList
@@ -108,7 +107,6 @@ app.l2nx.highfive.entity.zone.type.ClanHallZone references app.l2nx.highfive.net
 app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchEnd
 app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo
 app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.handler.AdminCommandHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.managers.AirShipManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAirShipTeleportList
 app.l2nx.highfive.managers.BoatManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.managers.CaptchaManager references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
@@ -227,7 +225,6 @@ app.l2nx.highfive.scripts.handlers.skill.effects.Blink references app.l2nx.highf
 app.l2nx.highfive.scripts.handlers.skill.effects.Blink references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.scripts.handlers.skill.effects.Bluff references app.l2nx.highfive.network.protocol.p267.serverpackets.StartRotation
 app.l2nx.highfive.scripts.handlers.skill.effects.Bluff references app.l2nx.highfive.network.protocol.p267.serverpackets.StopRotation
-app.l2nx.highfive.scripts.handlers.skill.effects.CallPc references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.scripts.handlers.skill.effects.EnemyCharge references app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation
 app.l2nx.highfive.scripts.handlers.skill.effects.EnemyCharge references app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation
 app.l2nx.highfive.scripts.handlers.skill.effects.HealOverTime references app.l2nx.highfive.network.protocol.p267.serverpackets.ExRegenMax
