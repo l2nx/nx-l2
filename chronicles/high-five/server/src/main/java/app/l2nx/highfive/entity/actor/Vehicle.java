@@ -281,6 +281,22 @@ public abstract class Vehicle extends Creature {
         return isInsideRadius3D(x, y, z, REACH);
     }
 
+    /**
+     * Whoever walks away from a waiting vehicle is on board no more, or it would be fetched back from wherever it is.
+     *
+     * @return whether the player has left
+     */
+    public boolean leaveBehind(Player player) {
+        WorldPartition.assertOwner();
+        if (isMoving() || isNear(player.getX(), player.getY(), player.getZ())) {
+            return false;
+        }
+
+        player.setVehicle(null);
+        player.setInVehiclePosition(null);
+        return true;
+    }
+
     public void oustPlayers() {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> ousted = ScratchBuffers.snapshot(passengers)) {

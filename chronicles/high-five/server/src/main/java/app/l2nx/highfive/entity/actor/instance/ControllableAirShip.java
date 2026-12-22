@@ -222,13 +222,13 @@ public class ControllableAirShip extends AirShip {
     }
 
     @Override
-    public void oustPlayer(Player player) {
+    public void removePassenger(Player player) {
         WorldPartition.assertOwner();
         if (player == captain) {
             setCaptain(null);
         }
 
-        super.oustPlayer(player);
+        super.removePassenger(player);
     }
 
     @Override
