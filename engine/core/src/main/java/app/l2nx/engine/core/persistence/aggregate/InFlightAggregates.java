@@ -57,11 +57,11 @@ public final class InFlightAggregates {
     }
 
     // A failing task must not skip the ones after it (the logout save) nor escape into the outcome handler.
-    private static void runIsolated(UUID aggregateId, Runnable task) {
+    static void runIsolated(Object written, Runnable task) {
         try {
             task.run();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            log.error("Work waiting for the write of {} failed", aggregateId, e);
+            log.error("Work waiting for the write of {} failed", written, e);
         }
     }
 

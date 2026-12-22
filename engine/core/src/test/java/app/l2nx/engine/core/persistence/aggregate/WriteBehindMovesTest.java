@@ -27,6 +27,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.Combinators;
@@ -61,6 +62,9 @@ class WriteBehindMovesTest {
             assertThat(bank.torn).isEmpty();
             assertThat(bank.stored).isEqualTo(bank.memory);
             assertThat(bank.stopped).isEqualTo(bank.stopping);
+            assertThat(bank.leaving).as("still waiting for their last save").isEmpty();
+            assertThat(bank.inFlight.aggregates()).isEmpty();
+            assertThat(bank.writeBehind.unsavedAge()).isZero();
         }
 
         @Provide
@@ -76,13 +80,15 @@ class WriteBehindMovesTest {
             final Arbitrary<Step> relogs = Arbitraries.integers()
                     .between(0, Bank.CHARACTERS - 1)
                     .map(character -> new Step("relog " + character, bank -> bank.relog(character)));
-            final Arbitrary<Step> pauses = Arbitraries.of(100, 1_000, 5_000, 30_000)
+            final Arbitrary<Step> pauses = Arbitraries.of(0, 100, 1_000, 5_000, 30_000)
                     .map(millis -> new Step("pass " + millis, bank -> bank.pass(millis)));
             final Arbitrary<Integer> characters = Arbitraries.integers().between(0, Bank.CHARACTERS - 1);
             final Arbitrary<Step> values = Combinators.combine(
                             characters, characters, Arbitraries.integers().between(1, 9))
                     .as((from, to, sum) ->
                             new Step("mail " + sum + " from " + from + " to " + to, bank -> bank.mail(from, to, sum)));
+            final Arbitrary<Step> levels =
+                    characters.map(character -> new Step("level " + character, bank -> bank.level(character)));
             final Arbitrary<Step> stops = Arbitraries.just(new Step("stop the server", Bank::stop));
             return Arbitraries.frequencyOf(
                             Tuple.of(24, moves),
@@ -90,6 +96,7 @@ class WriteBehindMovesTest {
                             Tuple.of(4, relogs),
                             Tuple.of(8, pauses),
                             Tuple.of(4, values),
+                            Tuple.of(4, levels),
                             Tuple.of(1, stops))
                     .list()
                     .ofMaxSize(60);
@@ -124,9 +131,10 @@ class WriteBehindMovesTest {
                 EngineProperties.defaults(),
                 new SimpleMeterRegistry(SimpleConfig.DEFAULT, new MockClock()));
         private final List<Runnable> executor = new ArrayList<>();
+        private final InFlightAggregates inFlight = new InFlightAggregates();
         private final WriteBehind writeBehind = new WriteBehind(
                 new AggregateWriter(mock(JdbcTemplate.class), this, executor::add, new SimpleMeterRegistry()),
-                new InFlightAggregates(),
+                inFlight,
                 loop,
                 Duration.ofSeconds(30),
                 new SimpleMeterRegistry());
@@ -149,6 +157,8 @@ class WriteBehindMovesTest {
                 stored.put(id(account), START);
             }
             for (int character = 0; character < CHARACTERS; character++) {
+                memory.put(levelOf(id(character)), 1);
+                stored.put(levelOf(id(character)), 1);
                 register(id(character));
             }
         }
@@ -157,15 +167,30 @@ class WriteBehindMovesTest {
             return new UUID(account, account * 4_000L);
         }
 
+        private static UUID levelOf(UUID character) {
+            return new UUID(character.getMostSignificantBits() + ACCOUNTS, 0);
+        }
+
         private void register(UUID id) {
+            writeBehind.register(new Account(id, List.of(part(id), part(levelOf(id)))));
+        }
+
+        private AggregatePart<UUID, Integer> part(UUID row) {
             final AggregatePart<UUID, Integer> part = new AggregatePart<>(
                     "accounts",
-                    Map.of(id, stored.get(id)),
-                    () -> Map.of(id, memory.get(id)),
-                    new AccountWriter(id),
-                    _ -> Map.of(id, transaction.getOrDefault(id, stored.get(id))));
-            parts.put(id, part);
-            writeBehind.register(new Account(id, List.of(part)));
+                    Map.of(row, stored.get(row)),
+                    () -> Map.of(row, memory.get(row)),
+                    new AccountWriter(row),
+                    _ -> Map.of(row, transaction.getOrDefault(row, stored.get(row))));
+            parts.put(row, part);
+            return part;
+        }
+
+        /** Changes a character alone: only its own save writes it. */
+        private void level(int character) {
+            if (!stopping && !leaving.contains(id(character))) {
+                memory.merge(levelOf(id(character)), 1, Integer::sum);
+            }
         }
 
         private void move(int from, int to, int sum) {
@@ -184,7 +209,6 @@ class WriteBehindMovesTest {
                 }
             }
             writeBehind.link(characters, rows);
-            pass(0);
         }
 
         /** A value transaction: it writes the rows itself, as memory has them when it asks for the hold. */
@@ -254,8 +278,10 @@ class WriteBehindMovesTest {
                     return;
                 }
                 writeBehind.unregister(id);
-                if (!memory.get(id).equals(stored.get(id))) {
-                    torn.add(id + " left with " + memory.get(id) + " and the database has " + stored.get(id));
+                for (UUID row : List.of(id, levelOf(id))) {
+                    if (!memory.get(row).equals(stored.get(row))) {
+                        torn.add(row + " left with " + memory.get(row) + " and the database has " + stored.get(row));
+                    }
                 }
                 register(id);
                 leaving.remove(id);
@@ -295,7 +321,9 @@ class WriteBehindMovesTest {
 
         private void store(Map<UUID, Integer> rows) {
             stored.putAll(rows);
-            final int sum = stored.values().stream().mapToInt(Integer::intValue).sum();
+            final int sum = IntStream.range(0, ACCOUNTS)
+                    .map(account -> stored.get(id(account)))
+                    .sum();
             if (sum != ACCOUNTS * START) {
                 torn.add(sum + " in the database after a commit of " + rows.keySet());
             }

@@ -276,7 +276,7 @@ public final class WriteBehind implements AggregateHolds {
         final boolean repeated = members.stream().anyMatch(member -> member.frozen() != null);
         writer.writeLinked(
                 members.stream().map(LinkedMember::toWrite).toList(), Map.of(), repeated, loop::execute, written -> {
-                    if (tookCommit(members, written)) {
+                    if (taken(members, written) instanceof SaveOutcome.Committed) {
                         held.run();
                         return;
                     }
@@ -287,18 +287,19 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     // Memory that did not take the commit is reconciled; an exception would leave the aggregates in flight for ever.
-    private boolean tookCommit(List<LinkedMember> members, AggregateWriter.Written written) {
+    private SaveOutcome taken(List<LinkedMember> members, AggregateWriter.Written written) {
         if (!(written.outcome() instanceof SaveOutcome.Committed)) {
-            return false;
+            return written.outcome();
         }
         try {
             for (int i = 0; i < members.size(); i++) {
                 committedLinked(members.get(i), written.changes().get(i));
             }
-            return true;
+            written.unheld().forEach(Runnable::run);
+            return written.outcome();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            log.error("A committed save before a value transaction did not reach memory", e);
-            return false;
+            log.error("A committed save did not reach memory", e);
+            return new SaveOutcome.Failed(e);
         }
     }
 
@@ -580,17 +581,15 @@ public final class WriteBehind implements AggregateHolds {
             final List<Consumer<SaveOutcome>> waiters = List.copyOf(group.waiters);
             group.waiters.clear();
             group.unheld.forEach(row -> writingRows.remove(row, group));
-            if (written.outcome() instanceof SaveOutcome.Committed) {
+            final SaveOutcome outcome = taken(members, written);
+            if (outcome instanceof SaveOutcome.Committed) {
                 group.committed = true;
                 groups.remove(group);
-                for (int i = 0; i < members.size(); i++) {
-                    committedLinked(members.get(i), written.changes().get(i));
-                }
-                written.unheld().forEach(Runnable::run);
             } else {
                 failedLinked(group);
             }
-            waiters.forEach(waiter -> waiter.accept(written.outcome()));
+            // One may be a logout or the stop of the server: none waits for ever for the error of another.
+            waiters.forEach(waiter -> InFlightAggregates.runIsolated(writtenMembers, () -> waiter.accept(outcome)));
         } finally {
             writtenMembers.forEach(inFlight::end);
             afterWrite.forEach(Runnable::run);
