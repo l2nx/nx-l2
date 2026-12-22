@@ -251,9 +251,7 @@ Threat model as in §3.3: any clan member, everything typed or sent.
   `ClanHallAuction` checks it itself with the other conditions of a bid: clan level 2, no hall of its own, no bid at
   another sale. A dialog the player opened earlier proves nothing.
 - **Adena that does not fit moves nowhere.** A stack of adena is cut at `MaxAdena`, so whoever pays asks
-  `ItemContainer.hasRoomForAdena` of the receiver before anything is taken. The rest of a clan hall bid that the clan
-  warehouse cannot take back goes to the clan leader by system mail, a transaction of its own: a crash between the two
-  loses that rest, a refused mail is an ERROR with the amount and the clan.
+  `ItemContainer.hasRoomForAdena` of the receiver before anything is taken, and is told when there is none.
 - **A sale has a positive starting price and lasts 1, 3 or 7 days,** as the client dialog offers. A bid is at least
   the starting price and above the highest one.
 - **A clan owes the difference to its own bid** ([#325](https://github.com/l2nx/nx-l2/issues/325)), whether it still
@@ -262,8 +260,10 @@ Threat model as in §3.3: any clan member, everything typed or sent.
 - **Every deposit comes back once.** The winner's bid pays the hall; each other bidder gets its bid less the 10% tax
   the client text announces, at the end and when the seller cancels, also one that owns another hall by then. A sale
   that ends without a buyer's fault, since its seller was dissolved, lost the hall or an admin gave the hall away,
-  refunds in full. What the clan warehouse cannot hold above the adena limit is cut and logged, since a refund cannot
-  be refused.
+  refunds in full. A bid the clan cancels itself stays until the clan warehouse can take all of it back. The other
+  refunds cannot be refused, so what the warehouse cannot hold above the adena limit goes to the clan leader by system
+  mail, sent only once the refund is committed: no failure returns a bid twice. A stop of the server between the two
+  loses the rest, and a line in the log names the hall, the clan and both amounts.
 - **A hall has one sale.** Whatever frees a hall ends its running sale before the NPC sale starts, at one place,
   `ClanHallAuctionManager.initNPC`. A hall counts as paid only when the clan warehouse gave the fee; a fee of zero in
   the data is paid, since a warehouse refuses to take zero.
