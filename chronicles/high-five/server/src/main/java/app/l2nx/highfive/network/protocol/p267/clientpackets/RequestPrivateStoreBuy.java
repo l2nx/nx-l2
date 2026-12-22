@@ -30,7 +30,6 @@ import static app.l2nx.highfive.entity.actor.Npc.INTERACTION_DISTANCE;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.network.holders.RequestTrade;
@@ -86,8 +85,8 @@ public class RequestPrivateStoreBuy extends ClientPacket {
             return;
         }
 
-        final WorldObject object = World.getPlayer(storePlayerId);
-        if (object == null) {
+        final Player storePlayer = World.getPlayer(storePlayerId);
+        if (storePlayer == null) {
             return;
         }
 
@@ -95,7 +94,6 @@ public class RequestPrivateStoreBuy extends ClientPacket {
             return;
         }
 
-        final Player storePlayer = object.controller();
         if (!player.isInsideRadius3D(storePlayer, INTERACTION_DISTANCE)) {
             return;
         }

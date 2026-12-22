@@ -93,12 +93,10 @@ public class TradeRequest extends ClientPacket {
             return;
         }
 
-        if (!target.isPlayer()) {
+        if (!(target instanceof Player partner)) {
             player.sendPacket(SystemMessageId.INVALID_TARGET);
             return;
         }
-
-        final Player partner = target.controller();
         if (partner.isInOlympiadMode() || player.isInOlympiadMode()) {
             player.sendMessage("A user currently participating in the Olympiad cannot accept or request a trade.");
             return;

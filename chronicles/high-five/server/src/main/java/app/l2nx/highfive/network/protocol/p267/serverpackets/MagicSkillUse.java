@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse;
@@ -67,7 +68,7 @@ public class MagicSkillUse extends ServerPacket {
 
     private static List<GroundLocation> groundLocations(Creature creature) {
         final Location groundLocation =
-                creature.isPlayer() ? creature.controller().getCurrentSkillWorldPosition() : null;
+                (creature instanceof Player player) ? player.getCurrentSkillWorldPosition() : null;
         if (groundLocation == null) {
             return List.of();
         }

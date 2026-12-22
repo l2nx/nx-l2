@@ -45,7 +45,7 @@ public class RequestVoteNew extends ClientPacket {
         }
 
         final WorldObject object = player.getTarget();
-        if (!(object instanceof Player)) {
+        if (!(object instanceof Player target)) {
             if (object == null) {
                 player.sendPacket(SystemMessageId.SELECT_TARGET);
             } else {
@@ -54,7 +54,6 @@ public class RequestVoteNew extends ClientPacket {
             return;
         }
 
-        final Player target = object.controller();
         if (target.getObjectId() != targetId) {
             return;
         }

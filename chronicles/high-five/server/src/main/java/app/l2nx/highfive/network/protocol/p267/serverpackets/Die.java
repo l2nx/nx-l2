@@ -53,8 +53,7 @@ public class Die extends ServerPacket {
     public Die(Creature creature) {
         objectId = creature.getObjectId();
         this.creature = creature;
-        if (creature.isPlayer()) {
-            final Player player = creature.controller();
+        if (creature instanceof Player player) {
             access = player.getAccessLevel();
             clan = player.getClan();
             jailed = player.isJailed();
@@ -67,8 +66,7 @@ public class Die extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.DIE.debug(this);
-        if (creature.isPlayer()) {
-            final Player player = creature.controller();
+        if (creature instanceof Player player) {
             if (!OlympiadManager.getInstance().isRegistered(player) && !player.isOnEvent()) {
                 staticRes = creature.getInventory().haveItemForSelfResurrection();
             }

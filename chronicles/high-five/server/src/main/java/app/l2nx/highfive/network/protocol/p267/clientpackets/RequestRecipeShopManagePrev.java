@@ -38,13 +38,13 @@ public class RequestRecipeShopManagePrev extends ClientPacket {
         final Player player = getPlayer();
         if (player == null) {
             return;
-        } else if (player.isAlikeDead()
-                || (player.getTarget() == null)
-                || !player.getTarget().isPlayer()) {
+        }
+
+        if (player.isAlikeDead() || !(player.getTarget() instanceof Player crafter)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 
-        player.sendPacket(new RecipeShopSellList(player, player.getTarget().controller()));
+        player.sendPacket(new RecipeShopSellList(player, crafter));
     }
 }

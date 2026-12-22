@@ -20,6 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.network.GameClient;
@@ -47,8 +48,8 @@ public class FlyToLocation extends ServerPacket {
         this.destY = destY;
         this.destZ = destZ;
         this.type = type;
-        if (creature.isPlayer()) {
-            creature.controller().setBlinkActive(true);
+        if (creature instanceof Player player) {
+            player.setBlinkActive(true);
         }
     }
 
