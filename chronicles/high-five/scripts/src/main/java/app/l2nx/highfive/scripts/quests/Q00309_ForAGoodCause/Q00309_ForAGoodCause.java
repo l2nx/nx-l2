@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
+import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.scripts.quests.Q00239_WontYouJoinUs.Q00239_WontYouJoinUs;
 import app.l2nx.highfive.scripts.quests.Q00308_ReedFieldMaintenance.Q00308_ReedFieldMaintenance;
 import app.l2nx.highfive.util.ArrayUtil;
@@ -121,7 +121,7 @@ public class Q00309_ForAGoodCause extends Quest {
             }
             case "32647-05.html": {
                 qs.startQuest();
-                player.sendPacket(new RadarControl(0, 2, 77325, 205773, -3432));
+                Radar.flag(player, 77325, 205773, -3432);
                 htmltext = event;
                 break;
             }

@@ -14,6 +14,8 @@ public record RadarChanged(Change change, int x, int y, int z) implements ViewEv
         /** An arrow points the way. */
         ARROW_SHOWN,
         ARROW_REMOVED,
+        /** A flag on the map. */
+        FLAG_SHOWN,
         FLAGS_REMOVED
     }
 }

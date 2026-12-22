@@ -60,6 +60,7 @@ final class MessageMappers implements P267Table {
         return switch (event.change()) {
             case ARROW_SHOWN -> new RadarControl(SHOW, ARROW, event.x(), event.y(), event.z());
             case ARROW_REMOVED -> new RadarControl(REMOVE, ARROW, event.x(), event.y(), event.z());
+            case FLAG_SHOWN -> new RadarControl(SHOW, FLAG, event.x(), event.y(), event.z());
             case FLAGS_REMOVED -> new RadarControl(REMOVE_ALL, FLAG, event.x(), event.y(), event.z());
         };
     }

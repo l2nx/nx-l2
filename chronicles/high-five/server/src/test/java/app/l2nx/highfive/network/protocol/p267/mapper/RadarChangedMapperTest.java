@@ -20,7 +20,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class RadarChangedMapperTest {
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"ARROW_SHOWN, 0000000001000000", "ARROW_REMOVED, 0100000001000000", "FLAGS_REMOVED, 0200000002000000"})
+    @CsvSource({
+        "ARROW_SHOWN, 0000000001000000",
+        "ARROW_REMOVED, 0100000001000000",
+        "FLAG_SHOWN, 0000000002000000",
+        "FLAGS_REMOVED, 0200000002000000"
+    })
     void map_shouldWriteTheActionAndTheKindOfMark(Change change, String expected) {
         final RadarChanged event =
                 RadarChanged.builder().change(change).x(7).y(8).z(9).build();

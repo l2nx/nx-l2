@@ -68,6 +68,8 @@ final class MessageMappers implements P557Table {
                 radar.action(SRadarControl.SHOW).mark(SRadarControl.ARROW).build();
             case ARROW_REMOVED ->
                 radar.action(SRadarControl.REMOVE).mark(SRadarControl.ARROW).build();
+            case FLAG_SHOWN ->
+                radar.action(SRadarControl.SHOW).mark(SRadarControl.FLAG).build();
             case FLAGS_REMOVED ->
                 radar.action(SRadarControl.REMOVE_ALL).mark(SRadarControl.FLAG).build();
         };

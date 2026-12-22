@@ -46,6 +46,13 @@ class RadarTest {
     }
 
     @Test
+    void flag_shouldShowAFlagOnly() {
+        WorldLoopExtension.runInPass(() -> Radar.flag(player, 1, 2, 3));
+
+        assertThat(shown).containsExactly(changed(Change.FLAG_SHOWN, 1));
+    }
+
+    @Test
     void unmark_shouldRemoveTheArrow_alsoOfAPlaceNeverMarked() {
         WorldLoopExtension.runInPass(() -> Radar.unmark(player, 1, 2, 3));
 

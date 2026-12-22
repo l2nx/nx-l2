@@ -28,9 +28,9 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -77,22 +77,22 @@ public class Q00509_AClansFame extends Quest {
             }
             case "31331-1.html": {
                 qs.set("raid", "1");
-                player.sendPacket(new RadarControl(0, 2, 186304, -43744, -3193));
+                Radar.flag(player, 186304, -43744, -3193);
                 break;
             }
             case "31331-2.html": {
                 qs.set("raid", "2");
-                player.sendPacket(new RadarControl(0, 2, 134672, -115600, -1216));
+                Radar.flag(player, 134672, -115600, -1216);
                 break;
             }
             case "31331-3.html": {
                 qs.set("raid", "3");
-                player.sendPacket(new RadarControl(0, 2, 170000, -60000, -3500));
+                Radar.flag(player, 170000, -60000, -3500);
                 break;
             }
             case "31331-4.html": {
                 qs.set("raid", "4");
-                player.sendPacket(new RadarControl(0, 2, 93296, -75104, -1824));
+                Radar.flag(player, 93296, -75104, -1824);
                 break;
             }
             case "31331-5.html": {
