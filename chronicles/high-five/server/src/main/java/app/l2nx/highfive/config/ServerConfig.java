@@ -71,7 +71,6 @@ public class ServerConfig {
     public static int REQUEST_ID;
     public static boolean ACCEPT_ALTERNATE_ID;
     public static File DATAPACK_ROOT;
-    public static File SCRIPT_ROOT;
     public static boolean THREADS_FOR_LOADING;
     public static Pattern CHARNAME_TEMPLATE_PATTERN;
     public static Pattern PET_NAME_TEMPLATE_PATTERN;
@@ -116,14 +115,6 @@ public class ServerConfig {
         } catch (IOException e) {
             log.warn("Error setting datapack root!", e);
             DATAPACK_ROOT = new File(".");
-        }
-
-        try {
-            SCRIPT_ROOT =
-                    new File(config.getString("ScriptRoot", "./data/scripts").replace('\\', '/')).getCanonicalFile();
-        } catch (Exception e) {
-            log.warn("Error setting script root!", e);
-            SCRIPT_ROOT = new File(".");
         }
 
         THREADS_FOR_LOADING = config.getBoolean("ThreadsForLoading", false);

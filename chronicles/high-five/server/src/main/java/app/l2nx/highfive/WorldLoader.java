@@ -32,6 +32,7 @@ import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.GeoEngineConfig;
+import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
@@ -154,6 +155,7 @@ import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
@@ -378,6 +380,11 @@ public class WorldLoader {
 
         if (GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {
             FishingChampionshipManager.getInstance().load();
+        }
+
+        if (OlympiadConfig.OLYMPIAD_ENABLED) {
+            // Its arenas are instances with doors and npcs, too much for the task that opens the competition.
+            OlympiadGameManager.getInstance();
         }
 
         KrateisCubeManager.getInstance();

@@ -11,6 +11,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.StringStringHolder;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,36 @@ class InstanceManagerTest {
                         manager.getInstances().put(1, new Instance(1));
                     }))
                     .isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class CreateDynamicInstance {
+        private static final int KAMALOKA = 134;
+
+        @Test
+        void createDynamicInstance_shouldBeWhatItsTemplateSays() {
+            WorldLoopExtension.runInPass(() -> {
+                final InstanceManager manager = new InstanceManager();
+                manager.load();
+
+                final Instance made = manager.createDynamicInstance(KAMALOKA);
+
+                assertThat(made.getTemplateId()).isEqualTo(KAMALOKA);
+                assertThat(made.isSummonAllowed()).isFalse();
+                assertThat(made.getInstanceEndTime() - made.getInstanceStartTime())
+                        .isEqualTo(Duration.ofMinutes(45).plusSeconds(15).toMillis());
+            });
+        }
+
+        @Test
+        void createDynamicInstance_shouldBeEmpty_whenThereIsNoSuchTemplate() {
+            WorldLoopExtension.runInPass(() -> {
+                final Instance made = new InstanceManager().createDynamicInstance(KAMALOKA);
+
+                assertThat(made.getTemplateId()).isEqualTo(-1);
+                assertThat(made.isSummonAllowed()).isTrue();
+            });
         }
     }
 }

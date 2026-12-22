@@ -78,7 +78,6 @@ public class GeneralConfig {
     public static boolean SAVE_DROPPED_ITEM;
     public static boolean AUTODELETE_INVALID_QUEST_DATA;
     public static boolean MULTIPLE_ITEM_DROP;
-    public static boolean HTM_CACHE;
     public static boolean CHECK_HTML_ENCODING;
     public static int MIN_NPC_ANIMATION;
     public static int MAX_NPC_ANIMATION;
@@ -239,7 +238,6 @@ public class GeneralConfig {
         SAVE_DROPPED_ITEM = config.getBoolean("SaveDroppedItem", false);
         AUTODELETE_INVALID_QUEST_DATA = config.getBoolean("AutoDeleteInvalidQuestData", false);
         MULTIPLE_ITEM_DROP = config.getBoolean("MultipleItemDrop", true);
-        HTM_CACHE = config.getBoolean("HtmCache", true);
         CHECK_HTML_ENCODING = config.getBoolean("CheckHtmlEncoding", true);
         MIN_NPC_ANIMATION = config.getInt("MinNpcAnimation", 5);
         MAX_NPC_ANIMATION = config.getInt("MaxNpcAnimation", 60);
