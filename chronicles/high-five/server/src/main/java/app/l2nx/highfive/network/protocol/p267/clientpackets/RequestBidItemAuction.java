@@ -24,6 +24,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.managers.ItemAuctionManager;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 
 /**
  * @author Forsaiken
@@ -48,6 +50,10 @@ public class RequestBidItemAuction extends ClientPacket {
         // Can't perform transaction here.
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
             player.sendMessage("You are bidding too fast.");
+            return;
+        }
+
+        if (!NpcServices.admits(player, NpcService.ITEM_AUCTION, auctioneer -> auctioneer.getId() == instanceId)) {
             return;
         }
 

@@ -28,9 +28,12 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBaseAttributeCancelResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 
 public class RequestExRemoveItemAttribute extends ClientPacket {
     private int objectId;
@@ -47,6 +50,18 @@ public class RequestExRemoveItemAttribute extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        // The flood limit comes first, so forged packets do not flood the log.
+        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+            player.sendMessage("You are doing that too fast.");
+            player.sendPacket(ActionFailed.STATIC_PACKET);
+            return;
+        }
+
+        if (!NpcServices.admits(player, NpcService.ATTRIBUTE_RELEASE)) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 

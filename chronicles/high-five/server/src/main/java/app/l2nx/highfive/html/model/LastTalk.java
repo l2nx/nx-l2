@@ -5,14 +5,9 @@
 package app.l2nx.highfive.html.model;
 
 import app.l2nx.highfive.entity.ComponentKey;
-import lombok.Builder;
+import app.l2nx.highfive.entity.NpcRef;
 
-/**
- * The NPC a player last turned to.
- *
- * @param npcId its template then: the handle is given out again after the NPC is gone
- */
-@Builder(toBuilder = true)
-public record LastTalk(int npcHandle, int npcId) {
+/** The NPC a player last turned to. */
+public record LastTalk(NpcRef npc) {
     public static final ComponentKey<LastTalk> KEY = ComponentKey.of(LastTalk.class);
 }

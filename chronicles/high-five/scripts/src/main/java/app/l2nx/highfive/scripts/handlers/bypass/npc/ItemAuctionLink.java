@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.handlers.bypass.npc;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
@@ -32,6 +33,8 @@ import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.StringTokenizer;
@@ -45,7 +48,7 @@ public class ItemAuctionLink implements IBypassHandler {
 
     @Override
     public boolean onCommand(String command, Player player, Creature target) {
-        if (!target.isNpc()) {
+        if (!(target instanceof Npc npc)) {
             return false;
         }
 
@@ -91,6 +94,7 @@ public class ItemAuctionLink implements IBypassHandler {
                     return true;
                 }
 
+                NpcServices.open(player, NpcService.ITEM_AUCTION, npc);
                 player.sendPacket(new ExItemAuctionInfoPacket(false, currentAuction, nextAuction));
             } else if ("cancel".equalsIgnoreCase(cmd)) {
                 boolean returned = false;

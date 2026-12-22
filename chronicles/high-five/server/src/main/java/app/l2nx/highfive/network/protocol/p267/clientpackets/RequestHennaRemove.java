@@ -27,6 +27,8 @@ import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.henna.Hennas;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
@@ -47,6 +49,11 @@ public class RequestHennaRemove extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
+            return;
+        }
+
+        if (!NpcServices.admits(player, NpcService.HENNA_ERASE)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
