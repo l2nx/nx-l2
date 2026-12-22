@@ -20,6 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
@@ -29,6 +30,8 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 
 /**
  * @author KenM
@@ -49,6 +52,15 @@ public class RequestJoinSiege extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+            player.sendMessage("You are doing that too fast.");
+            return;
+        }
+
+        if (!NpcServices.admits(player, NpcService.SIEGE_REGISTRATION, npc -> registersFor(npc, castleId))) {
             return;
         }
 
@@ -101,5 +113,10 @@ public class RequestJoinSiege extends ClientPacket {
 
             player.sendPacket(new SiegeInfo(hall, player));
         }
+    }
+
+    private static boolean registersFor(Npc npc, int residenceId) {
+        final SiegableHall hall = npc.getConquerableHall();
+        return (npc.getCastle().getResidenceId() == residenceId) || ((hall != null) && (hall.getId() == residenceId));
     }
 }

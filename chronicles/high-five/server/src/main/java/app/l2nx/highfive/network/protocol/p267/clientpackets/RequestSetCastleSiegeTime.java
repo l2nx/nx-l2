@@ -28,6 +28,8 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.Calendar;
 import java.util.Date;
 import lombok.extern.slf4j.Slf4j;
@@ -53,6 +55,16 @@ public class RequestSetCastleSiegeTime extends ClientPacket {
         final Castle castle = CastleManager.getInstance().getCastleById(castleId);
         if ((player == null) || (castle == null)) {
             log.warn("[C]RequestSetCastleSiegeTime: activeChar: {} castle: {} castleId: {}", player, castle, castleId);
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+            player.sendMessage("You are doing that too fast.");
+            return;
+        }
+
+        if (!NpcServices.admits(
+                player, NpcService.SIEGE_REGISTRATION, npc -> npc.getCastle().getResidenceId() == castleId)) {
             return;
         }
 
