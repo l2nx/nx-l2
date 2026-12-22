@@ -17,6 +17,7 @@ import app.l2nx.protocol.game.p557.serverpackets.SDie;
 import app.l2nx.protocol.game.p557.serverpackets.SRevive;
 import app.l2nx.protocol.game.p557.wire.SAutoAttackStart;
 import app.l2nx.protocol.game.p557.wire.SAutoAttackStop;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -46,7 +47,7 @@ final class CombatMappers implements P557Table {
     private static SAttack attack(AttackStarted event) {
         return SAttack.builder()
                 .attackerId(event.handle())
-                .hits(event.blows().stream().map(CombatMappers::hit).toList())
+                .hits(hits(event.blows()))
                 .x(event.place().x())
                 .y(event.place().y())
                 .z(event.place().z())
@@ -54,6 +55,15 @@ final class CombatMappers implements P557Table {
                 .targetY(event.targetPlace().y())
                 .targetZ(event.targetPlace().z())
                 .build();
+    }
+
+    // Every swing in the world comes through here, so no stream for the few blows it has.
+    private static List<SAttack.Hit> hits(List<AttackStarted.Blow> blows) {
+        final List<SAttack.Hit> hits = new ArrayList<>(blows.size());
+        for (AttackStarted.Blow blow : blows) {
+            hits.add(hit(blow));
+        }
+        return hits;
     }
 
     private static SAttack.Hit hit(AttackStarted.Blow blow) {

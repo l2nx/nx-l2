@@ -17,6 +17,7 @@ import app.l2nx.highfive.network.protocol.p267.wire.SAutoAttackStop;
 import app.l2nx.protocol.game.p267.serverpackets.SAttack;
 import app.l2nx.protocol.game.p267.serverpackets.SDie;
 import app.l2nx.protocol.game.p267.serverpackets.SRevive;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -52,12 +53,11 @@ final class CombatMappers implements P267Table {
     }
 
     private static SAttack attack(AttackStarted event) {
-        final List<SAttack.Hit> hits =
-                event.blows().stream().map(CombatMappers::hit).toList();
+        final List<AttackStarted.Blow> blows = event.blows();
         return SAttack.builder()
                 .attackerObjectId(event.handle())
-                .hit(hits.getFirst())
-                .extraHits(hits.subList(1, hits.size()))
+                .hit(hit(blows.getFirst()))
+                .extraHits(blows.size() == 1 ? List.of() : furtherHits(blows))
                 .x(event.place().x())
                 .y(event.place().y())
                 .z(event.place().z())
@@ -65,6 +65,15 @@ final class CombatMappers implements P267Table {
                 .targetY(event.targetPlace().y())
                 .targetZ(event.targetPlace().z())
                 .build();
+    }
+
+    // Every swing in the world comes through here, so no stream for the few blows it has.
+    private static List<SAttack.Hit> furtherHits(List<AttackStarted.Blow> blows) {
+        final List<SAttack.Hit> hits = new ArrayList<>(blows.size() - 1);
+        for (int i = 1; i < blows.size(); i++) {
+            hits.add(hit(blows.get(i)));
+        }
+        return hits;
     }
 
     // The grade of the shot shares the byte with the flags.
