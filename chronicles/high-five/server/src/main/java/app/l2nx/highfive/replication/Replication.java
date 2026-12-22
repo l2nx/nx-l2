@@ -13,6 +13,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.system.StateReplication;
+import app.l2nx.highfive.replication.system.ViewFilling;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
 import java.util.ArrayList;
@@ -26,17 +27,31 @@ import java.util.function.Function;
 public final class Replication {
     // Not volatile: written in the startup pass of the world loop and read only on that loop.
     private static StateReplication replication;
+    private static ViewFilling filling;
 
     private Replication() {}
 
-    public static void bind(StateReplication installed) {
+    public static void bind(StateReplication installed, ViewFilling views) {
         replication = installed;
+        filling = views;
     }
 
     // Public for the world loop fixture, which lives in another package.
     public static StateReplication swap(StateReplication next) {
         final StateReplication previous = replication;
         replication = next;
+        return previous;
+    }
+
+    /** The client is shown whoever it has not in view yet when its turn comes. */
+    public static void fillView(Player viewer) {
+        filling.add(viewer);
+    }
+
+    // Public for the world loop fixture, as swap.
+    public static ViewFilling swapFilling(ViewFilling next) {
+        final ViewFilling previous = filling;
+        filling = next;
         return previous;
     }
 
@@ -145,7 +160,12 @@ public final class Replication {
         WorldPartition.assertOwner();
         final Player shown = attacker.controller();
         final Player victim = target == null ? null : target.controller();
-        if (shown == null || victim == null || shown.crowd() == null) {
+        if (shown == null || victim == null) {
+            return;
+        }
+        victim.clientView().showOutOfTurn(attacker);
+        victim.clientView().showOutOfTurn(shown);
+        if (shown.crowd() == null) {
             return;
         }
         final long now = WorldPartition.loop().gameNow();

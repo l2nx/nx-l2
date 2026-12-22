@@ -43,6 +43,7 @@ public final class OutboundHandoff {
     private volatile List<Lane> known = List.of();
     private Executor waker = Runnable::run;
     private boolean open;
+    private long sentBytes;
 
     public OutboundHandoff() {
         this(PlatformDependent.maxDirectMemory() / BACKLOG_SHARE);
@@ -83,6 +84,12 @@ public final class OutboundHandoff {
             lane.batch = new OutboundBatch(lane.capacity, lane.backlog);
         }
         lane.batch.add(receivers, frame, last);
+        sentBytes += (long) frame.readableBytes() * receivers.length;
+    }
+
+    /** All so far, a shared frame once for each of its receivers. */
+    public long sentBytes() {
+        return sentBytes;
     }
 
     private long limitOf(EventExecutor executor) {

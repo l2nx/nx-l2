@@ -21,6 +21,8 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
 import app.l2nx.highfive.replication.system.StateReplication;
+import app.l2nx.highfive.replication.system.ViewFilling;
+import app.l2nx.highfive.replication.system.ViewProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
@@ -43,6 +45,7 @@ import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.util.unit.DataSize;
 
 /**
  * Users declare {@code @Execution(SAME_THREAD)} and {@code @ResourceLock(LOCK)}: the bridges to the loop and to the clock
@@ -207,15 +210,26 @@ public final class WorldLoopExtension
                 new ReplicationMetrics(new SimpleMeterRegistry()),
                 () -> 0,
                 new P267StatePackets());
+        final ViewFilling filling = new ViewFilling(
+                ViewProperties.builder()
+                        .fillRate(DataSize.ofMegabytes(36))
+                        .unsentLimit(DataSize.ofKilobytes(512))
+                        .build(),
+                Duration.ofMillis(10),
+                () -> 0);
         final Previous previous = Previous.builder()
                 .world(Optional.ofNullable(current))
                 .loop(Optional.ofNullable(WorldPartition.swap(world.loop())))
                 .replication(Optional.ofNullable(Replication.swap(replication)))
+                .filling(Optional.ofNullable(Replication.swapFilling(filling)))
                 .clock(FixedClockBinding.bindLoopsIfUnbound(clock))
                 .build();
         current = world;
         installWriteBehind(world);
-        world.loop().execute(() -> replication.install(world.loop()));
+        world.loop().execute(() -> {
+            replication.install(world.loop());
+            filling.install(world.loop());
+        });
         world.runPass();
 
         final ExtensionContext.Store store = context.getStore(NAMESPACE);
@@ -272,6 +286,7 @@ public final class WorldLoopExtension
         current = previous.world().orElse(null);
         WorldPartition.swap(previous.loop().orElse(null));
         Replication.swap(previous.replication().orElse(null));
+        Replication.swapFilling(previous.filling().orElse(null));
         previous.clock().ifPresent(FixedClockBinding::close);
     }
 
@@ -311,5 +326,6 @@ public final class WorldLoopExtension
             Optional<World> world,
             Optional<Loop> loop,
             Optional<StateReplication> replication,
+            Optional<ViewFilling> filling,
             Optional<FixedClockBinding> clock) {}
 }

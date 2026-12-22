@@ -269,6 +269,14 @@ is in its party or is under its attack sees all of it from any distance, and so 
 | `l2nx.replication.crowd.near-viewers` | `400`   | how many of the nearest see everything; a number above the players online switches the crowd rules off     |
 | `l2nx.replication.crowd.near-refresh` | `2s`    | how often the nearest are chosen again                                                                     |
 
+Whoever comes to a place with more than 100 players sees the nearest at once and the others within seconds, nearest first, so
+that a mass teleport neither stops the server nor floods the clients.
+
+| Key                                  | Default | Meaning                                                                                                             |
+| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `l2nx.replication.view.fill-rate`    | `36MB`  | bytes a second for showing crowds to all clients together; raise it on a line faster than one gigabit               |
+| `l2nx.replication.view.unsent-limit` | `512KB` | a client that has more than this still to take is passed over for a moment; below `l2nx.network.outbound-limit` |
+
 A watchdog thread checks the running pass every 500 ms. A pass that never ends (an endless loop in a script) freezes
 the world, and the world cannot save from a frozen loop: `blocked-pass-exit` gives up the changes since the last save
 for availability, which is why it is off by default. The exit stops the server in order but without saving the world, and the

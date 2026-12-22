@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -143,6 +144,7 @@ class CrowdRulesTest {
     @Test
     void attacked_shouldShowTheOwnerOfTheAttackerToTheOwnerOfTheTarget() {
         final Player victim = mock(Player.class);
+        when(victim.clientView()).thenReturn(new ClientView(victim));
         final Summon attacker = mock(Summon.class);
         final Summon target = mock(Summon.class);
         when(attacker.controller()).thenReturn(player);

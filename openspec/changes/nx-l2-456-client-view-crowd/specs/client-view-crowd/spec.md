@@ -20,7 +20,8 @@ Which objects a client knows, and how often a changed state is sent, is not deci
 | Hits, casts, turns, target selections                                   | A far viewer is not shown the fight of strangers           |
 | Equipment, title, visual effects, speed                                 | A far viewer learns a new appearance later                 |
 | Transformation, mount                                                   | A new shape is shown to everybody at once                  |
-| Movement, death, combat stance, PvP flag, appearing and disappearing    | A far viewer knows where a player is and whether it fights |
+| How soon does a client know everybody around it?                        | A crowd that is new to a client is shown in turns          |
+| Movement, death, combat stance, PvP flag, disappearing                  | A far viewer knows where a player is and whether it fights |
 | The end of a turn, the cancel of a cast                                 | The end of a turn or a cast is shown to everybody          |
 | Emotes, level up, shop signs, picking up an item                        | Rare gestures and signs are shown to everybody             |
 | An event nobody has thought of                                          | An event without a rule is shown                           |
@@ -102,10 +103,51 @@ The server SHALL send a transformation and its end, and mounting and dismounting
 - **WHEN** a far player transforms
 - **THEN** the viewer sees the new shape at once
 
+### Requirement: A crowd that is new to a client is shown in turns
+
+The server SHALL show a client at most 100 characters that are new to it within 50 ms at once: whoever walks, teleports or logs in to a place, and whoever comes there while it stands. If there are more,
+it SHALL show them nearest first in turns of 25 to 100, the fewer the more clients wait, until the client knows everybody it can see (owner, 2026-12-22). Until then a character that has not had its turn
+is not in the view of that client: no event about it goes there, and its first look is the current one.
+
+Out of turn, whoever stands nearer, a client SHALL be shown its own summon, the members of its party, and a player that attacks it or casts at it. Monsters, NPCs, doors and items do not wait.
+
+All turns together SHALL stay within a rate of bytes, 36 MB a second by default (setting `l2nx.replication.view.fill-rate`). A client that has not yet taken more than 512 KB of what it was sent (setting
+`l2nx.replication.view.unsent-limit`) SHALL be passed over until it has.
+
+What the server decides is not touched: whom an area reaches, whom a monster sees and whom a skill may select are asked of the world, never of a view.
+
+#### Scenario: An ordinary town
+
+- **WHEN** a player arrives where 80 others stand
+- **THEN** its client is shown all of them at once
+
+#### Scenario: One player arrives in a crowd
+
+- **WHEN** a player teleports into a crowd of 2,500
+- **THEN** its client is shown the 100 nearest at once and everybody else within a few seconds, each of them once
+- **AND** the client is not disconnected for what waits for it
+
+#### Scenario: Everybody arrives at once
+
+- **WHEN** a siege begins and 2,500 players are sent to one town
+- **THEN** each client is shown players around it within about a second, and the nearest 400 before the others
+
+#### Scenario: Attacked by somebody unseen
+
+- **WHEN** a player whose turn has not come attacks the viewer
+- **THEN** the client is shown the attacker before the hit
+
+#### Scenario: Gone before its turn
+
+- **WHEN** a player leaves the place before a client was shown it
+- **THEN** that client never hears of it
+
 ### Requirement: A far viewer knows where a player is and whether it fights
 
-The server SHALL send a far viewer at once: appearing and disappearing, invisibility included; start, stop and correction of a movement, the change between walking and running, and a teleport; the movement of a rush, a jump
-or a knock back; death, feigned death, resurrection, sitting down and getting up; begin and end of the combat stance; PvP flag, karma and every other relation that says who may be attacked.
+The server SHALL send a far viewer at once: disappearing, invisibility included; start, stop and correction of a movement, the change between walking and running, and a teleport; the movement of a rush, a jump
+or a knock back; death, feigned death, resurrection, sitting down and getting up; begin and end of the combat stance; every relation that says who may be attacked. How soon a player appears to a client is the requirement "A crowd that is new to a client is shown in turns".
+
+A changed PvP flag or karma SHALL reach the near viewers first. When the flags of many players change together, the far viewers MAY get them later, in seconds, not minutes (owner, 2026-12-22).
 
 #### Scenario: A far fight ends
 

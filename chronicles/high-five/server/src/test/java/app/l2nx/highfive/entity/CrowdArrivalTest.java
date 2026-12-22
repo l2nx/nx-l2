@@ -1,0 +1,314 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
+
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.LegacyPacket;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.mechanics.stats.Stats;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.RelationUpdates;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.view.PlayerShown;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
+import sun.reflect.ReflectionFactory;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class CrowdArrivalTest {
+    private static final int X = -71_000;
+    private static final int CROWD = 150;
+
+    private record Look(Player viewer, Player shown) {}
+
+    private final List<Player> players = new ArrayList<>();
+    private final Map<Player, Long> unsent = new IdentityHashMap<>();
+    private final Map<Look, Integer> looks = new HashMap<>();
+    private final AccessLevel user = mock(AccessLevel.class, withSettings().stubOnly());
+    private final CreatureAI ai = mock(CreatureAI.class, withSettings().stubOnly());
+    private final List<MockedStatic<?>> statics = new ArrayList<>();
+
+    @BeforeEach
+    void setUp() {
+        final InstanceManager manager =
+                mock(InstanceManager.class, withSettings().stubOnly());
+        final Instance instance = mock(Instance.class);
+        when(manager.getInstance(anyInt())).thenReturn(instance);
+        final MockedStatic<InstanceManager> instances =
+                mockStatic(InstanceManager.class, withSettings().stubOnly());
+        instances.when(InstanceManager::getInstance).thenReturn(manager);
+        final MockedStatic<PlayerShown> shown =
+                mockStatic(PlayerShown.class, withSettings().stubOnly());
+        shown.when(() -> PlayerShown.of(any(Player.class))).thenAnswer(call -> {
+            final PlayerShown look = mock(PlayerShown.class);
+            when(look.handle()).thenReturn(call.<Player>getArgument(0).getObjectId());
+            return look;
+        });
+        statics.addAll(List.of(
+                instances,
+                shown,
+                mockStatic(RelationUpdates.class, withSettings().stubOnly())));
+    }
+
+    @AfterEach
+    void tearDown() {
+        WorldLoopExtension.runInPass(() -> players.forEach(this::leave));
+        statics.forEach(MockedStatic::close);
+    }
+
+    /**
+     * Each stands ten units further than the one before. A real player without its constructor: a view needs both its sides, and
+     * mocks are too slow for a crowd.
+     */
+    private Player player() {
+        final int number = players.size();
+        final Player player;
+        try {
+            player = (Player) ReflectionFactory.getReflectionFactory()
+                    .newConstructorForSerialization(Player.class, Object.class.getDeclaredConstructor())
+                    .newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        ReflectionTestUtils.setField(player, "objectId", number);
+        ReflectionTestUtils.setField(player, "location", new Location(X + 10 * number, 0, 0));
+        ReflectionTestUtils.setField(player, "stats", new Stats());
+        ReflectionTestUtils.setField(player, "ai", ai);
+        ReflectionTestUtils.setField(player, "accessLevel", user);
+        WorldTestObjects.giveView(player);
+        final ClientPort port = new ClientPort() {
+            @Override
+            public void emit(ViewEvent event) {
+                if (event instanceof PlayerShown shown) {
+                    looks.merge(new Look(player, players.get(shown.handle())), 1, Integer::sum);
+                }
+            }
+
+            @Override
+            public void emitAndClose(ViewEvent event) {}
+
+            @Override
+            public long unsentBytes() {
+                return unsent.getOrDefault(player, 0L);
+            }
+
+            @Override
+            public void legacy(LegacyPacket packet) {}
+
+            @Override
+            public void legacyAndClose(LegacyPacket packet) {}
+        };
+        final GameClient client = mock(GameClient.class, withSettings().stubOnly());
+        when(client.port()).thenReturn(port);
+        ReflectionTestUtils.setField(player, "client", client);
+        players.add(player);
+        return player;
+    }
+
+    private void enter(Player player) {
+        final WorldRegion region = World.regionAt(player);
+        player.setSpawned(true);
+        ReflectionTestUtils.setField(player, "worldRegion", region);
+        region.addVisibleObject(player);
+        World.addVisibleObject(player, region);
+    }
+
+    private void leave(Player player) {
+        if (player.isSpawned()) {
+            player.setSpawned(false);
+            World.removeVisibleObject(player, player.getWorldRegion());
+            ReflectionTestUtils.setField(player, "worldRegion", null);
+        }
+    }
+
+    private List<Player> crowd(int size) {
+        final List<Player> crowd =
+                IntStream.range(0, size).mapToObj(_ -> player()).toList();
+        for (int from = 0; from < size; from += ClientView.MOST_AT_ONCE) {
+            final List<Player> some = crowd.subList(from, Math.min(size, from + ClientView.MOST_AT_ONCE));
+            WorldLoopExtension.runInPass(() -> some.forEach(this::enter));
+            passIntervals(CROWD);
+        }
+        looks.clear();
+        return crowd;
+    }
+
+    private static void passIntervals(int count) {
+        for (int i = 0; i < count; i++) {
+            WorldLoopExtension.passAfter(ClientView.INTERVAL);
+        }
+    }
+
+    private List<Player> seenBy(Player viewer) {
+        return players.stream()
+                .filter(shown -> looks.containsKey(new Look(viewer, shown)))
+                .toList();
+    }
+
+    @Test
+    void newcomer_shouldSeeEverybodyAtOnce_whenTheyAreFew() {
+        final List<Player> crowd = crowd(ClientView.MOST_AT_ONCE);
+        final Player newcomer = player();
+
+        WorldLoopExtension.runInPass(() -> {
+            enter(newcomer);
+            assertThat(seenBy(newcomer)).containsExactlyElementsOf(crowd);
+        });
+
+        assertThat(looks.values()).containsOnly(1);
+    }
+
+    @Test
+    void newcomer_shouldSeeTheNearestFirst_andEverybodyInTheEnd() {
+        final List<Player> crowd = crowd(CROWD);
+        final Player newcomer = player();
+
+        WorldLoopExtension.runInPass(() -> enter(newcomer));
+
+        assertThat(seenBy(newcomer)).containsExactlyElementsOf(crowd.subList(CROWD - ClientView.MOST_AT_ONCE, CROWD));
+        assertThat(crowd).allSatisfy(viewer -> assertThat(seenBy(viewer)).containsExactly(newcomer));
+
+        passIntervals(2);
+
+        assertThat(seenBy(newcomer)).containsExactlyElementsOf(crowd);
+        assertThat(looks.values()).containsOnly(1);
+    }
+
+    @Test
+    void newcomer_shouldSeeItsPartyAtOnce_whereverItStands() {
+        final List<Player> crowd = crowd(CROWD);
+        final Player newcomer = player();
+        final Party party = mock(Party.class);
+        ReflectionTestUtils.setField(newcomer, "party", party);
+        ReflectionTestUtils.setField(crowd.getFirst(), "party", party);
+
+        WorldLoopExtension.runInPass(() -> {
+            enter(newcomer);
+            assertThat(seenBy(newcomer)).containsExactly(crowd.getFirst());
+        });
+    }
+
+    @Test
+    void newcomer_shouldSeeWhoAttacksItAtOnce() {
+        final List<Player> crowd = crowd(CROWD);
+        final Player newcomer = player();
+        WorldLoopExtension.runInPass(() -> enter(newcomer));
+
+        WorldLoopExtension.runInPass(() -> {
+            Replication.attacked(crowd.getFirst(), newcomer);
+            assertThat(seenBy(newcomer)).contains(crowd.getFirst()).doesNotContain(crowd.get(1));
+        });
+        passIntervals(3);
+
+        assertThat(looks.values()).containsOnly(1);
+    }
+
+    @Test
+    void everybody_shouldSeeEverybodyOnce_andFewAtATime_whenAllArriveInOnePass() {
+        final List<Player> crowd =
+                IntStream.range(0, CROWD).mapToObj(_ -> player()).toList();
+        WorldLoopExtension.runInPass(() -> crowd.forEach(this::enter));
+        int before = 0;
+        for (int i = 0; i < CROWD && looks.size() < CROWD * (CROWD - 1); i++) {
+            assertThat(seenBy(crowd.getFirst()).size() - before).isLessThanOrEqualTo(2 * ClientView.MOST_AT_ONCE);
+            before = seenBy(crowd.getFirst()).size();
+            passIntervals(1);
+        }
+
+        assertThat(looks).hasSize(CROWD * (CROWD - 1));
+        assertThat(looks.values()).containsOnly(1);
+    }
+
+    @Test
+    void slowClient_shouldBePassedOver_untilItHasTakenWhatItWasSent() {
+        crowd(CROWD);
+        final Player newcomer = player();
+        unsent.put(newcomer, 1_000_000L);
+
+        WorldLoopExtension.runInPass(() -> enter(newcomer));
+        passIntervals(3);
+        assertThat(seenBy(newcomer)).isEmpty();
+
+        unsent.clear();
+        passIntervals(3);
+        assertThat(seenBy(newcomer)).hasSize(CROWD);
+    }
+
+    @ParameterizedTest(name = "seed {0}")
+    @ValueSource(ints = {1, 2, 3, 4})
+    void everyView_shouldBeAsTheWorldIs_whoeverCameAndWentMeanwhile(int seed) {
+        final Random random = new Random(seed);
+        final List<Player> crowd =
+                IntStream.range(0, 130).mapToObj(_ -> player()).toList();
+        for (int step = 0; step < 30; step++) {
+            WorldLoopExtension.runInPass(() -> {
+                for (int i = 0; i < 40; i++) {
+                    final Player player = crowd.get(random.nextInt(crowd.size()));
+                    switch (random.nextInt(5)) {
+                        case 0 -> leave(player);
+                        case 1 -> {
+                            ReflectionTestUtils.setField(player, "invisible", random.nextBoolean());
+                            World.updateVisibility(player);
+                        }
+                        default -> {
+                            if (!player.isSpawned()) {
+                                enter(player);
+                            }
+                        }
+                    }
+                }
+            });
+            passIntervals(random.nextInt(3));
+        }
+        passIntervals(100);
+
+        WorldLoopExtension.runInPass(() -> {
+            for (Player viewer : crowd) {
+                final List<Player> expected = crowd.stream()
+                        .filter(shown -> shown != viewer
+                                && viewer.isSpawned()
+                                && shown.isSpawned()
+                                && shown.isVisibleFor(viewer))
+                        .toList();
+                assertThat(viewer.clientView().objects())
+                        .as("viewer %d", viewer.getObjectId())
+                        .containsExactlyInAnyOrderElementsOf(expected);
+            }
+        });
+    }
+}
