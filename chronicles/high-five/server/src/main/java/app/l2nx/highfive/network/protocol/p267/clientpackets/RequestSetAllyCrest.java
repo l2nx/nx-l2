@@ -86,10 +86,14 @@ public class RequestSetAllyCrest extends ClientPacket {
                 leaderClan.changeAllyCrest(0, false);
             }
         } else {
-            CrestTable.getInstance().createCrest(leaderClan, data, CrestType.ALLY, crest -> {
+            final boolean picture = CrestTable.getInstance().createCrest(leaderClan, data, CrestType.ALLY, crest -> {
                 leaderClan.changeAllyCrest(crest.getId(), false);
                 player.tell(MessageKey.THE_CREST_WAS_SUCCESSFULLY_REGISTERED);
             });
+            if (!picture) {
+                player.tell(
+                        MessageKey.THE_SIZE_OF_THE_UPLOADED_CREST_OR_INSIGNIA_DOES_NOT_MEET_THE_STANDARD_REQUIREMENTS);
+            }
         }
     }
 }
