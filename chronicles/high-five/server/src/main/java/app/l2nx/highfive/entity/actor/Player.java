@@ -3842,11 +3842,6 @@ public class Player extends Playable {
         return inventory.getPaperdollItem(Inventory.PAPERDOLL_CHEST);
     }
 
-    public Item getLegsArmorInstance() {
-        WorldPartition.assertOwner();
-        return inventory.getPaperdollItem(Inventory.PAPERDOLL_LEGS);
-    }
-
     @Override
     public Item getSecondaryWeaponInstance() {
         WorldPartition.assertOwner();
