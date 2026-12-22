@@ -183,6 +183,17 @@ class ClanRightsTest {
         assertThat(changes()).isEmpty();
     }
 
+    @Test
+    void run_shouldKeepTheLeader_whenAnOfficerDismissesThem() {
+        when(member.hasAccess(ClanAccess.REMOVE_MEMBER)).thenReturn(true);
+        when(clanMember.getObjectId()).thenReturn(TARGET);
+        when(clan.getLeaderId()).thenReturn(TARGET);
+
+        run(new RequestOustPledgeMember(), List.of("Bob"));
+
+        assertThat(changes()).isEmpty();
+    }
+
     static Stream<Arguments> packetsThatResendTheMemberList() {
         return packetsOfARight()
                 .filter(row -> Set.of(ClanAccess.MODIFY_RANKS, ClanAccess.WAR_DECLARATION)

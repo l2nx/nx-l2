@@ -75,6 +75,11 @@ public class RequestOustPledgeMember extends ClientPacket {
             return;
         }
 
+        if (member.getObjectId() == clan.getLeaderId()) {
+            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            return;
+        }
+
         if (member.isOnline() && member.getPlayer().isInCombat()) {
             player.sendPacket(SystemMessageId.A_CLAN_MEMBER_MAY_NOT_BE_DISMISSED_DURING_COMBAT);
             return;
