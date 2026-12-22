@@ -57,6 +57,7 @@ import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreLists;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -122,9 +123,12 @@ public class OfflineTraderTable {
                     final List<OfflineTradeItem> items = stored.offlineTradeItems();
                     switch (type) {
                         case BUY: {
-                            for (OfflineTradeItem item : items) {
-                                StoreLists.ask(player, item.id().targetId(), item.itemCount(), item.price());
-                            }
+                            StoreLists.buyListOf(player)
+                                    .fill(items.stream()
+                                            .map(item -> StoreLists.rowToBuy(
+                                                    item.id().targetId(), item.itemCount(), item.price()))
+                                            .filter(Objects::nonNull)
+                                            .toList());
 
                             StoreLists.buyListOf(player).setTitle(trade.title());
                             break;
@@ -136,14 +140,18 @@ public class OfflineTraderTable {
                                     BuffSales.setOffer(player, item.id().targetId(), item.price());
                                 }
                             } else {
-                                for (OfflineTradeItem item : items) {
-                                    StoreLists.offer(
-                                            player,
-                                            IdManager.getInstance()
-                                                    .handleOf(item.id().itemId()),
-                                            item.itemCount(),
-                                            item.price());
-                                }
+                                final Player owner = player;
+                                StoreLists.sellListOf(player)
+                                        .fill(items.stream()
+                                                .map(item -> StoreLists.rowToSell(
+                                                        owner,
+                                                        IdManager.getInstance()
+                                                                .handleOf(item.id()
+                                                                        .itemId()),
+                                                        item.itemCount(),
+                                                        item.price()))
+                                                .filter(Objects::nonNull)
+                                                .toList());
                             }
 
                             StoreLists.sellListOf(player).setTitle(trade.title());

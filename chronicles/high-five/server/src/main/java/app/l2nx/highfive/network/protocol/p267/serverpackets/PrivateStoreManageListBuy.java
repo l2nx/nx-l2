@@ -22,25 +22,18 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PrivateStoreManageListBuy extends AbstractItemPacket {
     private final int objId;
     private final long playerAdena;
-    private final Collection<Item> itemList;
-    private final Collection<TradeItem> buyList;
-
-    public PrivateStoreManageListBuy(Player player) {
-        objId = player.getObjectId();
-        playerAdena = player.getAdena();
-        itemList = player.getInventory().getUniqueItems(false, true, true, false);
-        buyList = StoreItems.askedFor(player);
-    }
+    private final List<ItemInfo> itemList;
+    private final List<StoreEntry> buyList;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
@@ -50,17 +43,17 @@ public class PrivateStoreManageListBuy extends AbstractItemPacket {
         buffer.writeLong(playerAdena);
 
         buffer.writeInt(itemList.size()); // inventory items for potential buy
-        for (Item item : itemList) {
+        for (ItemInfo item : itemList) {
             writeItem(item, buffer);
-            buffer.writeLong(item.getTemplate().getReferencePrice() * 2);
+            buffer.writeLong(item.getItem().getReferencePrice() * 2);
         }
 
         buffer.writeInt(buyList.size()); // count for all items already added for buy
-        for (TradeItem item : buyList) {
-            writeItem(item, buffer);
-            buffer.writeLong(item.getPrice());
-            buffer.writeLong(item.getItem().getReferencePrice() * 2);
-            buffer.writeLong(item.getCount());
+        for (StoreEntry item : buyList) {
+            writeItem(item.item(), buffer);
+            buffer.writeLong(item.price());
+            buffer.writeLong(item.item().getItem().getReferencePrice() * 2);
+            buffer.writeLong(item.count());
         }
     }
 }

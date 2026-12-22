@@ -6,18 +6,23 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreLists;
+import app.l2nx.highfive.trade.StoreOpener;
 import app.l2nx.highfive.trade.StoreTestObjects;
+import app.l2nx.highfive.trade.command.OpenSellStore;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Deals with a private store as both High Five clients see them: the bytes sent and every byte received, in order. */
 class StoreTranscriptTest extends TranscriptOfTwoClients {
     StoreTranscriptTest() {
-        super("app.l2nx.highfive.trade.command", _ -> List.of(new ActionMappers()));
+        super(
+                List.of(StoreOpener.class, OpenSellStore.class, Duels.class),
+                items -> List.of(new StoreMappers(items), new ActionMappers()));
     }
 
     private void sells(PrivateStoreType type, long price) {
@@ -109,7 +114,12 @@ class StoreTranscriptTest extends TranscriptOfTwoClients {
                 .containsExactly(
                         "Buyer sends 830100001001000000110000100100000000000000f501000000000000",
                         "Buyer gets 621701000000000000",
-                        "Buyer gets 1f");
+                        "Buyer gets 1f",
+                        "Buyer gets a10100001000000000f40100000000000002000000110000103c2d31010000000001000000000"
+                                + "00000050000000000000000000000000000000000fffffffff1d8fffffeff000000000000000000000000000"
+                                + "0000000000000f5010000000000003200000000000000120000103d2d3101000000000a00000000000000050"
+                                + "000000000000000000000000000000000fffffffff1d8fffffeff00000000000000000000000000000000000"
+                                + "0000002000000000000003200000000000000");
     }
 
     @Test

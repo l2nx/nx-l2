@@ -77,7 +77,6 @@ import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.data.sql.StoredEffectRows;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -212,6 +211,7 @@ import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.RecipeManager;
+import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -269,14 +269,12 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.RequestPartner;
-import app.l2nx.highfive.network.protocol.p267.PrivateStoreWindows;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
@@ -290,8 +288,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopSellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
@@ -305,8 +301,6 @@ import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
-import app.l2nx.highfive.recipe.WorkshopOffer;
-import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -325,8 +319,6 @@ import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
 import app.l2nx.highfive.repository.offline.model.OfflinePlayEntryType;
-import app.l2nx.highfive.repository.offline.model.OfflineTrade;
-import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
 import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
@@ -346,10 +338,8 @@ import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
-import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.trade.PrivateStores;
-import app.l2nx.highfive.trade.StoreLists;
-import app.l2nx.highfive.trade.StoreRow;
+import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Vitality;
@@ -385,7 +375,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
 @Slf4j
 @SingleWriter
@@ -3192,7 +3181,13 @@ public class Player extends Playable {
             tell(ActionCancelled.INSTANCE);
 
             switch (PrivateStores.kindOf(temp)) {
-                case SELL, PACKAGE_SELL, BUY -> PrivateStoreWindows.showList(this, temp);
+                case SELL, PACKAGE_SELL, BUY -> {
+                    if (BuffSales.isOpen(temp)) {
+                        SellBuffsManager.getInstance().sendBuffMenu(this, temp, 0);
+                    } else {
+                        StoreWindows.showList(this, temp);
+                    }
+                }
                 case MANUFACTURE -> sendPacket(new RecipeShopSellList(this, temp));
                 default -> {}
             }
@@ -5357,78 +5352,6 @@ public class Player extends Playable {
                 .filter(Objects::nonNull)
                 .findFirst()
                 .map(Item::getPersistentId);
-    }
-
-    /** @return the store the character keeps open offline, empty while it runs none */
-    public Optional<OfflineTrade> offlineTradeRow() {
-        WorldPartition.assertOwner();
-        if (!isOfflineTrader()) {
-            return Optional.empty();
-        }
-        final String title = switch (PrivateStores.kindOf(this)) {
-            case BUY -> StoreLists.buyListOf(this).getTitle();
-            case MANUFACTURE -> Workshops.titleOf(this);
-            default -> StoreLists.sellListOf(this).getTitle();
-        };
-        return Optional.of(OfflineTrade.builder()
-                .characterId(characterId)
-                .startedAt(Instant.ofEpochMilli(offlineStartTime))
-                .storeType(BuffSales.isOpen(this) ? PrivateStoreType.SELL_BUFFS : PrivateStores.kindOf(this))
-                .title(StringUtils.defaultIfEmpty(title, null))
-                .build());
-    }
-
-    /** @return the list of the store the character keeps open offline, of a sell list only the items it holds */
-    public List<OfflineTradeItem> offlineTradeItemRows() {
-        WorldPartition.assertOwner();
-        final List<OfflineTradeItem> rows = new ArrayList<>();
-        if (!isOfflineTrader()) {
-            return rows;
-        }
-        switch (PrivateStores.kindOf(this)) {
-            case BUY -> {
-                for (StoreRow row : StoreLists.buyListOf(this).getRows()) {
-                    rows.add(offlineTradeItem(null, row.itemTemplateId(), row.count(), row.price(), rows));
-                }
-            }
-            case MANUFACTURE -> {
-                for (WorkshopOffer offer : Workshops.offersOf(this)) {
-                    rows.add(offlineTradeItem(null, offer.recipeId(), 0, offer.price(), rows));
-                }
-            }
-            default -> {
-                if (BuffSales.isOpen(this)) {
-                    for (BuffOffer buff : BuffSales.offersOf(this)) {
-                        rows.add(offlineTradeItem(null, buff.skillId(), 0, buff.price(), rows));
-                    }
-                } else {
-                    for (StoreRow row : StoreLists.sellListOf(this).getRows()) {
-                        findHeldItemId(row.itemHandle())
-                                .ifPresent(itemId ->
-                                        rows.add(offlineTradeItem(itemId, null, row.count(), row.price(), rows)));
-                    }
-                }
-            }
-        }
-        return rows;
-    }
-
-    private boolean isOfflineTrader() {
-        return (offlineStartTime != 0) && OfflineTraderTable.isStoreKept(PrivateStores.kindOf(this));
-    }
-
-    private OfflineTradeItem offlineTradeItem(
-            UUID itemId, Integer targetId, long count, long price, List<OfflineTradeItem> listed) {
-        return OfflineTradeItem.builder()
-                .id(OfflineTradeItem.Key.builder()
-                        .characterId(characterId)
-                        .itemId(itemId)
-                        .targetId(targetId)
-                        .build())
-                .itemCount(count)
-                .price(price)
-                .sortOrder(listed.size() + 1)
-                .build();
     }
 
     public int isOnlineInt() {
@@ -8345,23 +8268,10 @@ public class Player extends Playable {
 
         sendRelationIfChanged(player);
 
-        switch (PrivateStores.kindOf(this)) {
-            case SELL: {
-                player.sendPacket(new PrivateStoreMsgSell(this));
-                break;
-            }
-            case PACKAGE_SELL: {
-                player.sendPacket(new ExPrivateStoreSetWholeMsg(this));
-                break;
-            }
-            case BUY: {
-                player.sendPacket(new PrivateStoreMsgBuy(this));
-                break;
-            }
-            case MANUFACTURE: {
-                player.sendPacket(new RecipeShopMsg(this));
-                break;
-            }
+        if (PrivateStores.kindOf(this) == PrivateStoreType.MANUFACTURE) {
+            player.sendPacket(new RecipeShopMsg(this));
+        } else {
+            StoreWindows.showSign(this, player);
         }
 
         // Required for showing mount transformations to players that just entered the game.

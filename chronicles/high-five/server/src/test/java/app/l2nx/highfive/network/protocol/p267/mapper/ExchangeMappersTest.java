@@ -32,7 +32,6 @@ import app.l2nx.highfive.exchange.view.PartnerOfferedItem;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SendTradeRequest;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeDone;
@@ -139,12 +138,11 @@ class ExchangeMappersTest {
                 .build();
     }
 
-    // An entry of a store list shows an item in the same way.
     @Test
     void offered_shouldWriteTheBytesOfTheOldWindow() {
         WorldLoopExtension.runInPass(() -> {
             final Item sword = sword();
-            final ItemInfo before = new ItemInfo(new TradeItem(sword, 1, 0));
+            final ItemInfo before = new ItemInfo(sword);
 
             assertThat(bytes(new ItemOffered(ItemViews.of(sword), 0)))
                     .containsExactly(old(new TradeOwnAdd(before)), old(new TradeUpdate(before, 0)));
@@ -158,7 +156,7 @@ class ExchangeMappersTest {
     void offered_shouldWriteTheBytesOfTheOldWindow_forAPartOfAStack(long count) {
         WorldLoopExtension.runInPass(() -> {
             final Item arrows = arrows(10);
-            final ItemInfo before = new ItemInfo(new TradeItem(arrows, count, 0));
+            final ItemInfo before = new ItemInfo(arrows(count));
 
             assertThat(bytes(new ItemOffered(
                             ItemViews.of(arrows).toBuilder().count(count).build(), 10 - count)))

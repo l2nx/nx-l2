@@ -77,14 +77,18 @@ import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.trade.command.BuyFromStore;
+import app.l2nx.highfive.trade.command.CloseStore;
+import app.l2nx.highfive.trade.command.EditBuyList;
+import app.l2nx.highfive.trade.command.OpenBuyStore;
+import app.l2nx.highfive.trade.command.OpenSellStore;
 import app.l2nx.highfive.trade.command.SellToStore;
+import app.l2nx.highfive.trade.command.WriteSign;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientOpcode;
 import io.netty.buffer.ByteBuf;
-import java.util.List;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 
@@ -120,7 +124,16 @@ public final class P267Inbound {
     private static final int REQUEST_AUTO_SOULSHOT = 0x0D;
     private static final int SEND_WARE_HOUSE_DEPOSIT_LIST = 0x3B;
     private static final int SEND_WARE_HOUSE_WITH_DRAW_LIST = 0x3C;
+    private static final int REQUEST_PRIVATE_STORE_MANAGE_SELL = 0x30;
+    private static final int SET_PRIVATE_STORE_LIST_SELL = 0x31;
     private static final int REQUEST_PRIVATE_STORE_BUY = 0x83;
+    private static final int REQUEST_PRIVATE_STORE_QUIT_SELL = 0x96;
+    private static final int SET_PRIVATE_STORE_MSG_SELL = 0x97;
+    private static final int REQUEST_PRIVATE_STORE_MANAGE_BUY = 0x99;
+    private static final int SET_PRIVATE_STORE_LIST_BUY = 0x9A;
+    private static final int REQUEST_PRIVATE_STORE_QUIT_BUY = 0x9C;
+    private static final int SET_PRIVATE_STORE_MSG_BUY = 0x9D;
+    private static final int SET_PRIVATE_STORE_WHOLE_MSG = 0x4A;
     private static final int REQUEST_PRIVATE_STORE_SELL = 0x9F;
     private static final int BOOKMARK = 0x51;
     private static final int BOOKMARK_PACKETS = 6;
@@ -129,16 +142,6 @@ public final class P267Inbound {
     // packets of the rate limit each. A move click costs two, the client repeats it while the mouse is held.
     private static final int COSTLY = 3;
     private static final int MOVE = 1;
-    private static final List<ClientPackets> COSTLY_PACKETS = List.of(
-            ClientPackets.REQUEST_PRIVATE_STORE_MANAGE_SELL,
-            ClientPackets.SET_PRIVATE_STORE_LIST_SELL,
-            ClientPackets.REQUEST_PRIVATE_STORE_QUIT_SELL,
-            ClientPackets.SET_PRIVATE_STORE_MSG_SELL,
-            ClientPackets.REQUEST_PRIVATE_STORE_MANAGE_BUY,
-            ClientPackets.SET_PRIVATE_STORE_LIST_BUY,
-            ClientPackets.REQUEST_PRIVATE_STORE_QUIT_BUY,
-            ClientPackets.SET_PRIVATE_STORE_MSG_BUY,
-            ClientPackets.MULTI_SELL_CHOOSE);
 
     private P267Inbound() {}
 
@@ -183,15 +186,21 @@ public final class P267Inbound {
             ADD_TRADE_ITEM,
             TRADE_DONE,
             ANSWER_TRADE_REQUEST,
+            REQUEST_PRIVATE_STORE_MANAGE_SELL,
+            SET_PRIVATE_STORE_LIST_SELL,
             REQUEST_PRIVATE_STORE_BUY,
-            REQUEST_PRIVATE_STORE_SELL
+            REQUEST_PRIVATE_STORE_QUIT_SELL,
+            SET_PRIVATE_STORE_MSG_SELL,
+            REQUEST_PRIVATE_STORE_MANAGE_BUY,
+            SET_PRIVATE_STORE_LIST_BUY,
+            REQUEST_PRIVATE_STORE_QUIT_BUY,
+            SET_PRIVATE_STORE_MSG_BUY,
+            REQUEST_PRIVATE_STORE_SELL,
+            ClientPackets.MULTI_SELL_CHOOSE.getPacketId()
         }) {
             table.extraCost(deal, COSTLY);
         }
-        for (ClientPackets packet : COSTLY_PACKETS) {
-            table.extraCost(packet.getPacketId(), COSTLY);
-        }
-        table.exExtraCost(ExClientPackets.SET_PRIVATE_STORE_WHOLE_MSG.getPacketId(), COSTLY);
+        table.exExtraCost(SET_PRIVATE_STORE_WHOLE_MSG, COSTLY);
     }
 
     private static void commands(OpcodeTable.Builder table) {
@@ -237,6 +246,14 @@ public final class P267Inbound {
         table.command(SEND_WARE_HOUSE_WITH_DRAW_LIST, WithdrawItems.class, WarehouseDecoders::withdraw);
         table.command(REQUEST_PRIVATE_STORE_BUY, BuyFromStore.class, StoreDecoders::buy);
         table.command(REQUEST_PRIVATE_STORE_SELL, SellToStore.class, StoreDecoders::sell);
+        table.command(SET_PRIVATE_STORE_LIST_SELL, OpenSellStore.class, StoreDecoders::openSelling);
+        table.command(SET_PRIVATE_STORE_LIST_BUY, OpenBuyStore.class, StoreDecoders::openBuying);
+        table.command(REQUEST_PRIVATE_STORE_MANAGE_BUY, EditBuyList.class, StoreDecoders::editBuyList);
+        table.command(REQUEST_PRIVATE_STORE_QUIT_SELL, CloseStore.class, StoreDecoders::close);
+        table.command(REQUEST_PRIVATE_STORE_QUIT_BUY, CloseStore.class, StoreDecoders::close);
+        table.command(SET_PRIVATE_STORE_MSG_SELL, WriteSign.class, StoreDecoders::signOfSelling);
+        table.command(SET_PRIVATE_STORE_MSG_BUY, WriteSign.class, StoreDecoders::signOfBuying);
+        table.exCommand(SET_PRIVATE_STORE_WHOLE_MSG, WriteSign.class, StoreDecoders::signOfPackage);
         table.command(TRADE_REQUEST, AskForExchange.class, ExchangeDecoders::request);
         table.command(ANSWER_TRADE_REQUEST, AnswerExchange.class, ExchangeDecoders::answer);
         table.command(ADD_TRADE_ITEM, OfferItem.class, ExchangeDecoders::addItem);

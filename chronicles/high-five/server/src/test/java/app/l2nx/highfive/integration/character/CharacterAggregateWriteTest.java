@@ -33,6 +33,7 @@ import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -147,6 +148,7 @@ import app.l2nx.highfive.teleport.repository.BookmarkTable;
 import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmark;
 import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmarkRepository;
 import app.l2nx.highfive.teleport.view.Bookmark;
+import app.l2nx.highfive.trade.StoreTestObjects;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import app.l2nx.highfive.vitality.repository.CharacterRecommendation;
@@ -186,6 +188,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("OfflineTradeConfig")
 class CharacterAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final PlatformTransactionManager JDBC_TRANSACTIONS = new DataSourceTransactionManager(DATA_SOURCE);
@@ -226,6 +229,18 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     private final Player player = mock(Player.class);
     private final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
     private final List<SaveOutcome> outcomes = new ArrayList<>();
+
+    private final boolean offlineTradeEnabled = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
+
+    @BeforeEach
+    void enableOfflineTrade() {
+        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
+    }
+
+    @AfterEach
+    void restoreOfflineTrade() {
+        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = offlineTradeEnabled;
+    }
 
     @BeforeEach
     void heldItems() {
@@ -960,8 +975,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             DATA.template().insertAll(List.of(stem, thread));
             final OfflineTradeItem stemLeft = stem.toBuilder().itemCount(3).build();
             final OfflineTradeItem leather = buy(characterId, 1882, 1, 2);
-            when(player.offlineTradeRow()).thenReturn(Optional.of(trade));
-            when(player.offlineTradeItemRows()).thenReturn(List.of(stemLeft, leather));
+            WorldLoopExtension.runInPass(() -> StoreTestObjects.leaveOpen(player, trade, List.of(stemLeft, leather)));
 
             save(loop, characterId, trade, List.of(stem, thread));
 

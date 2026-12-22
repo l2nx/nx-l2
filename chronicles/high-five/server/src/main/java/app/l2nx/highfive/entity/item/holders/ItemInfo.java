@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.ItemView;
-import app.l2nx.highfive.network.holders.TradeItem;
 import lombok.Getter;
 
 /**
@@ -175,49 +174,6 @@ public class ItemInfo {
         for (int i = 0; i < view.enchantOptions().size(); i++) {
             enchantOptions[i] = view.enchantOptions().get(i);
         }
-    }
-
-    public ItemInfo(TradeItem item) {
-        if (item == null) {
-            return;
-        }
-
-        // Get the Identifier of the Item.
-        objectId = item.getObjectId();
-
-        // Get the Item of the Item.
-        this.item = item.getItem();
-
-        // Get the enchant level of the Item.
-        enchant = item.getEnchant();
-
-        // Get the augmentation bonus.
-        augmentationBonus = 0;
-
-        // Get the quantity of the Item.
-        count = item.getCount();
-
-        // Get custom item types (used loto, race tickets).
-        customType1 = item.getCustomType1();
-        customType2 = item.getCustomType2();
-
-        // Verify if the Item is equipped.
-        equipped = 0;
-
-        // Get the action to do clientside.
-        change = 0;
-
-        // Get shadow item mana.
-        mana = -1;
-        time = -9999;
-        location = item.getLocationSlot();
-        attackElementType = item.getAttackElementType();
-        attackElementPower = item.getAttackElementPower();
-        for (byte i = 0; i < 6; i++) {
-            elemDefAttr[i] = item.getElementDefAttr(i);
-        }
-
-        enchantOptions = item.getEnchantOptions();
     }
 
     public int getElementDefAttr(byte i) {

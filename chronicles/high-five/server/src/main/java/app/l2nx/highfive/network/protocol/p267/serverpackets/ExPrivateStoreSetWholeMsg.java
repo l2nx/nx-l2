@@ -19,42 +19,22 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
-import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author KenM
  */
-public class ExPrivateStoreSetWholeMsg extends ServerPacket implements CrowdEvent {
+@RequiredArgsConstructor
+public class ExPrivateStoreSetWholeMsg extends ServerPacket {
     private final int objectId;
     private final String message;
-
-    public ExPrivateStoreSetWholeMsg(Player player, String msg) {
-        objectId = player.getObjectId();
-        message = msg;
-    }
-
-    public ExPrivateStoreSetWholeMsg(int objectId, String message) {
-        this.objectId = objectId;
-        this.message = message;
-    }
-
-    public ExPrivateStoreSetWholeMsg(Player player) {
-        this(player, StoreLists.sellListOf(player).getTitle());
-    }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_PRIVATE_STORE_PACKAGE_MSG.writeId(this, buffer);
         buffer.writeInt(objectId);
         buffer.writeString(message);
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.GESTURE;
     }
 }

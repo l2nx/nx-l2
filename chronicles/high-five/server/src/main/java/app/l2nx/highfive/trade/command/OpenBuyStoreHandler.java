@@ -1,0 +1,81 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.trade.command;
+
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.trade.StoreLists;
+import app.l2nx.highfive.trade.StoreOpener;
+import app.l2nx.highfive.trade.StoreRow;
+import app.l2nx.highfive.trade.StoreWindows;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+class OpenBuyStoreHandler implements ContextCommandHandler<Player, OpenBuyStore> {
+    private final StoreOpener opener;
+
+    @Override
+    public ContextResolver<Player> context() {
+        return GameContexts.WORLD;
+    }
+
+    @Override
+    public void handle(Player owner, OpenBuyStore command) {
+        if (command.rows().isEmpty()) {
+            PrivateStores.close(owner);
+            owner.broadcastUserInfo();
+            return;
+        }
+        final List<StoreRow> rows = opener.mayOpen(owner) ? rowsOf(owner, command) : null;
+        if (rows == null) {
+            StoreWindows.showBuyEditor(owner);
+            owner.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+        StoreLists.buyListOf(owner).fill(rows);
+        opener.open(owner, PrivateStoreType.BUY);
+    }
+
+    /** @return {@code null} when the list cannot stay as it is; the owner knows why */
+    private static List<StoreRow> rowsOf(Player owner, OpenBuyStore command) {
+        if (command.rows().size() > owner.getPrivateBuyStoreLimit()) {
+            owner.tell(MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
+            return null;
+        }
+        final List<StoreRow> rows = new ArrayList<>(command.rows().size());
+        final IntSet listed = new IntOpenHashSet(command.rows().size());
+        long cost = 0;
+        for (OpenBuyStore.Row wanted : command.rows()) {
+            final boolean tooDear = StoreLists.isAboveTheAdenaLimit(wanted.count(), wanted.price());
+            cost += tooDear ? 0 : wanted.count() * wanted.price();
+            if (tooDear || (cost > owner.getAdena())) {
+                owner.tell(
+                        MessageKey
+                                .THE_PURCHASE_PRICE_IS_HIGHER_THAN_THE_AMOUNT_OF_MONEY_THAT_YOU_HAVE_AND_SO_YOU_CANNOT_OPEN_A_PERSONAL_STORE);
+                return null;
+            }
+            final StoreRow row = StoreLists.rowToBuy(wanted.itemTemplateId(), wanted.count(), wanted.price());
+            if ((row == null) || !listed.add(wanted.itemTemplateId())) {
+                owner.tell(MessageKey.WRONG_ITEM_COUNT);
+                return null;
+            }
+            rows.add(row);
+        }
+        return rows;
+    }
+}

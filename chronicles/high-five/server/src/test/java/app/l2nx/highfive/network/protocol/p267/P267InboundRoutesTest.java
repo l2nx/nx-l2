@@ -192,37 +192,27 @@ class P267InboundRoutesTest {
         }
 
         static Stream<Arguments> costs() {
-            final Stream<Arguments> costly = Stream.of(
-                            "REQUEST_PRIVATE_STORE_MANAGE_SELL",
-                            "SET_PRIVATE_STORE_LIST_SELL",
-                            "REQUEST_PRIVATE_STORE_QUIT_SELL",
-                            "SET_PRIVATE_STORE_MSG_SELL",
-                            "REQUEST_PRIVATE_STORE_MANAGE_BUY",
-                            "SET_PRIVATE_STORE_LIST_BUY",
-                            "REQUEST_PRIVATE_STORE_QUIT_BUY",
-                            "SET_PRIVATE_STORE_MSG_BUY",
-                            "MULTI_SELL_CHOOSE")
-                    .map(name -> Arguments.of(
-                            name, new int[] {ClientPackets.valueOf(name).getPacketId()}, 3));
-            return Stream.concat(
-                    costly,
-                    Stream.of(
-                            Arguments.of("SAY2", new int[] {0x49}, 3),
-                            Arguments.of("BYPASS", new int[] {0x23}, 3),
-                            Arguments.of("REQUEST_PRIVATE_STORE_BUY", new int[] {0x83}, 3),
-                            Arguments.of("REQUEST_PRIVATE_STORE_SELL", new int[] {0x9F}, 3),
-                            Arguments.of("TRADE_REQUEST", new int[] {0x1A}, 3),
-                            Arguments.of("ADD_TRADE_ITEM", new int[] {0x1B}, 3),
-                            Arguments.of("TRADE_DONE", new int[] {0x1C}, 3),
-                            Arguments.of("ANSWER_TRADE_REQUEST", new int[] {0x55}, 3),
-                            Arguments.of(
-                                    "SET_PRIVATE_STORE_WHOLE_MSG",
-                                    new int[] {
-                                        P267Inbound.EX_PREFIX, ExClientPackets.SET_PRIVATE_STORE_WHOLE_MSG.getPacketId()
-                                    },
-                                    3),
-                            Arguments.of("MOVE_BACKWARD_TO_LOCATION", new int[] {0x0F}, 1),
-                            Arguments.of("VALIDATE_POSITION", new int[] {0x59}, 0)));
+            return Stream.of(
+                    Arguments.of("MULTI_SELL_CHOOSE", new int[] {ClientPackets.MULTI_SELL_CHOOSE.getPacketId()}, 3),
+                    Arguments.of("REQUEST_PRIVATE_STORE_MANAGE_SELL", new int[] {0x30}, 3),
+                    Arguments.of("SET_PRIVATE_STORE_LIST_SELL", new int[] {0x31}, 3),
+                    Arguments.of("REQUEST_PRIVATE_STORE_QUIT_SELL", new int[] {0x96}, 3),
+                    Arguments.of("SET_PRIVATE_STORE_MSG_SELL", new int[] {0x97}, 3),
+                    Arguments.of("REQUEST_PRIVATE_STORE_MANAGE_BUY", new int[] {0x99}, 3),
+                    Arguments.of("SET_PRIVATE_STORE_LIST_BUY", new int[] {0x9A}, 3),
+                    Arguments.of("REQUEST_PRIVATE_STORE_QUIT_BUY", new int[] {0x9C}, 3),
+                    Arguments.of("SET_PRIVATE_STORE_MSG_BUY", new int[] {0x9D}, 3),
+                    Arguments.of("SAY2", new int[] {0x49}, 3),
+                    Arguments.of("BYPASS", new int[] {0x23}, 3),
+                    Arguments.of("REQUEST_PRIVATE_STORE_BUY", new int[] {0x83}, 3),
+                    Arguments.of("REQUEST_PRIVATE_STORE_SELL", new int[] {0x9F}, 3),
+                    Arguments.of("TRADE_REQUEST", new int[] {0x1A}, 3),
+                    Arguments.of("ADD_TRADE_ITEM", new int[] {0x1B}, 3),
+                    Arguments.of("TRADE_DONE", new int[] {0x1C}, 3),
+                    Arguments.of("ANSWER_TRADE_REQUEST", new int[] {0x55}, 3),
+                    Arguments.of("SET_PRIVATE_STORE_WHOLE_MSG", new int[] {P267Inbound.EX_PREFIX, 0x4A}, 3),
+                    Arguments.of("MOVE_BACKWARD_TO_LOCATION", new int[] {0x0F}, 1),
+                    Arguments.of("VALIDATE_POSITION", new int[] {0x59}, 0));
         }
     }
 

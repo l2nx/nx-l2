@@ -105,7 +105,6 @@ public enum ExClientPackets {
     REQUEST_EX_ENCHANT_SKILL_INFO_DETAIL(0x46, RequestExEnchantSkillInfoDetail::new),
     REQUEST_FORTRESS_MAP_INFO(0x48, RequestFortressMapInfo::new),
     REQUEST_PVP_MATCH_RECORD(0x49, null),
-    SET_PRIVATE_STORE_WHOLE_MSG(0x4A, SetPrivateStoreWholeMsg::new),
     REQUEST_DISPEL(0x4B, RequestDispel::new),
     REQUEST_EX_TRY_TO_PUT_ENCHANT_TARGET_ITEM(0x4C, RequestExTryToPutEnchantTargetItem::new),
     REQUEST_EX_TRY_TO_PUT_ENCHANT_SUPPORT_ITEM(0x4D, RequestExTryToPutEnchantSupportItem::new),

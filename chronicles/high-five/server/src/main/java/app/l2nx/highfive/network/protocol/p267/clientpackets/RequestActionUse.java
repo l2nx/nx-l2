@@ -56,7 +56,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.PrivateStoreWindows;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChairSit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskCoupleAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
@@ -65,6 +64,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.Arrays;
 
@@ -165,7 +165,7 @@ public class RequestActionUse extends ClientPacket {
             }
             case 10: // Private Store - Sell
             {
-                PrivateStoreWindows.openSellList(player, false);
+                StoreWindows.editSellList(player, false);
                 break;
             }
             case 15: // Change Movement Mode (Pets)
@@ -251,7 +251,7 @@ public class RequestActionUse extends ClientPacket {
             }
             case 28: // Private Store - Buy
             {
-                PrivateStoreWindows.openBuyList(player);
+                StoreWindows.editBuyList(player);
                 break;
             }
             case 32: // Wild Hog Cannon - Wild Cannon
@@ -405,7 +405,7 @@ public class RequestActionUse extends ClientPacket {
             }
             case 61: // Private Store Package Sell
             {
-                PrivateStoreWindows.openSellList(player, true);
+                StoreWindows.editSellList(player, true);
                 break;
             }
             case 65: // Bot Report Button

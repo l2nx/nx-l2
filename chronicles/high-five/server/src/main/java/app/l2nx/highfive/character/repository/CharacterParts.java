@@ -56,6 +56,7 @@ import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.trade.OfflineStores;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -236,13 +237,13 @@ public class CharacterParts {
         parts.add(part(
                 "character_offline_trades",
                 optional(stored.offlineTrade()),
-                () -> player.offlineTradeRow().stream().toList(),
+                () -> OfflineStores.rowOf(player).stream().toList(),
                 OfflineTrade::characterId,
                 () -> offlineTrades.findById(characterId).stream().toList()));
         parts.add(AggregatePart.keyed(
                 "character_offline_trade_items",
                 stored.offlineTradeItems(),
-                player::offlineTradeItemRows,
+                () -> OfflineStores.itemRowsOf(player),
                 OfflineTradeItem::id,
                 offlineTradeItemWriter,
                 () -> offlineTradeItems.findAllByCharacterId(characterId)));

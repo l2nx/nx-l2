@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.enchant.EnchantWindows;
@@ -33,9 +34,9 @@ import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
-import app.l2nx.highfive.trade.StoreDealRefused;
 import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.trade.StoreRow;
+import app.l2nx.highfive.trade.StoreTestObjects;
 import app.l2nx.highfive.util.FloodProtectors;
 import java.util.ArrayList;
 import java.util.List;
@@ -121,13 +122,13 @@ class StoreDealTest {
 
     private void sells(Item item, long count, long price) {
         PrivateStores.open(owner, PrivateStoreType.SELL);
-        assertThat(StoreLists.offer(owner, item.getObjectId(), count, price)).isTrue();
+        StoreTestObjects.putOnSale(owner, item, count, price);
         StoreLists.shownTo(customer, owner);
     }
 
     private void asksFor(int template, long count, long price) {
         PrivateStores.open(owner, PrivateStoreType.BUY);
-        assertThat(StoreLists.ask(owner, template, count, price)).isTrue();
+        StoreTestObjects.askFor(owner, template, count, price);
     }
 
     private void buy(BuyFromStore.Row... rows) {
@@ -147,7 +148,7 @@ class StoreDealTest {
     }
 
     private void assertRefused() {
-        events.verify(() -> DomainEvents.publish(new StoreDealRefused(customer, owner)));
+        verify(customer.getPort()).emit(ActionCancelled.INSTANCE);
     }
 
     private void inPass(Runnable body) {
@@ -339,8 +340,8 @@ class StoreDealTest {
                 sells(blade, 1, 400);
 
                 blade.setEnchantLevel(0);
-                StoreLists.sellListOf(owner).clear();
-                StoreLists.offer(owner, blade.getObjectId(), 1, 400);
+                StoreLists.sellListOf(owner).fill(List.of());
+                StoreTestObjects.putOnSale(owner, blade, 1, 400);
                 buy(purchase(blade, 1, 400));
                 assertThat(stock(customer)).containsExactly(500, 0, 0);
 
@@ -357,7 +358,7 @@ class StoreDealTest {
             inPass(() -> {
                 final Item blade = held(owner, sword, 1);
                 PrivateStores.open(owner, PrivateStoreType.SELL);
-                StoreLists.offer(owner, blade.getObjectId(), 1, 0);
+                StoreTestObjects.putOnSale(owner, blade, 1, 0);
                 buy(purchase(blade, 1, 0));
 
                 assertThat(stock(customer)).containsExactly(0, 0, 0);
@@ -535,15 +536,15 @@ class StoreDealTest {
                     final long count = 1 + random.nextInt(item.isStackable() ? 30 : 1);
                     final long price = random.nextInt(40);
                     if (random.nextBoolean()) {
-                        StoreLists.sellListOf(owner).clear();
+                        StoreLists.sellListOf(owner).fill(List.of());
                         PrivateStores.open(owner, PrivateStoreType.SELL);
-                        StoreLists.offer(owner, item.getObjectId(), count, price);
+                        StoreTestObjects.putOnSale(owner, item, count, price);
                         StoreLists.shownTo(customer, owner);
                         buy(purchase(item, 1 + random.nextInt((int) count), price));
                     } else {
-                        StoreLists.buyListOf(owner).clear();
+                        StoreLists.buyListOf(owner).fill(List.of());
                         PrivateStores.open(owner, PrivateStoreType.BUY);
-                        StoreLists.ask(owner, item.getId(), count, price);
+                        StoreTestObjects.askFor(owner, item.getId(), count, price);
                         sell(sale(item, 1 + random.nextInt((int) count), price));
                     }
                     assertThat(sum(stock(owner), stock(customer))).containsExactly(all);
