@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -47,6 +48,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -357,6 +360,71 @@ class ItemTransfersTest {
                                         seller, seller.getInventory().getAdenaInstance()),
                                 seller);
             });
+        }
+    }
+
+    @Nested
+    class Take {
+        private PlayerInventory bag;
+        private Player player;
+
+        @BeforeEach
+        void aPlayer() {
+            player = items.player(SLOTS, QUEST_SLOTS, LOAD);
+            bag = player.getInventory();
+        }
+
+        @ParameterizedTest(name = "{0} of 5: {1} left")
+        @CsvSource({"0, 5", "2, 3", "5, 0", "6, 5"})
+        void take_shouldTakeAllOrNothing(long count, long left) {
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(bag, potion, 5);
+
+                assertThat(ItemTransfers.take(ItemProcessType.FEE, player, potion.getId(), count, null))
+                        .isEqualTo(count > 5 ? Refusal.NOT_HELD : null);
+
+                assertThat(bag.getInventoryItemCount(potion.getId(), -1)).isEqualTo(left);
+            });
+        }
+
+        @ParameterizedTest(name = "{0} of 5: {1} left")
+        @CsvSource({"0, 5", "2, 3", "5, 0", "6, 5"})
+        void take_shouldTakeAllOrNothing_ofANamedItem(long count, long left) {
+            WorldLoopExtension.runInPass(() -> {
+                final Item stack = items.hold(bag, potion, 5);
+
+                assertThat(ItemTransfers.take(ItemProcessType.FEE, player, stack, count, null))
+                        .isEqualTo(count > 5 ? Refusal.NOT_HELD : null);
+
+                assertThat(bag.getInventoryItemCount(potion.getId(), -1)).isEqualTo(left);
+            });
+        }
+
+        @Test
+        void take_shouldRefuseAnItemOfSomebodyElse() {
+            WorldLoopExtension.runInPass(() -> {
+                final Player other = items.player(SLOTS, QUEST_SLOTS, LOAD);
+                final Item stack = items.hold(other.getInventory(), potion, 5);
+
+                assertThat(ItemTransfers.take(ItemProcessType.FEE, player, stack, 1, null))
+                        .isEqualTo(Refusal.NOT_HELD);
+                assertThat(stack.getCount()).isEqualTo(5);
+            });
+        }
+
+        @Test
+        void charge_shouldTellWhatWasPaid_orWhatIsMissing() {
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(bag, adena, 100);
+
+                assertThat(Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 60, null))
+                        .isTrue();
+                assertThat(Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 60, null))
+                        .isFalse();
+            });
+
+            verify(player).tell(Items.lost(Inventory.ADENA_ID, 60));
+            verify(player).tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
         }
     }
 

@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 
@@ -97,6 +98,11 @@ public final class ItemTransfers {
      * master gives would go unseen when the other one closes the deal.
      */
     private record Acting(ItemProcessType process, Player actor, Object reference) {
+        private Acting {
+            // Without it the item log would miss what happened.
+            Objects.requireNonNull(process, "process");
+        }
+
         private Acting on(ItemContainer container) {
             return (reference instanceof Player other) && (container == other.getInventory())
                     ? new Acting(process, other, actor)
@@ -117,6 +123,50 @@ public final class ItemTransfers {
             WorldPartition.writeBehind().move(() -> apply(plan, new Acting(process, actor, reference)));
         }
         return plan.refusal();
+    }
+
+    /**
+     * What a player pays or uses up: all of it or nothing.
+     *
+     * @param count 0 for what is free
+     * @return {@code null} when it is taken
+     */
+    public static Refusal take(
+            ItemProcessType process, Player player, int itemTemplateId, long count, Object reference) {
+        return take(process, player.getInventory(), itemTemplateId, count, player, reference);
+    }
+
+    public static Refusal take(ItemProcessType process, Player player, Item item, long count, Object reference) {
+        return take(process, player.getInventory(), item, count, player, reference);
+    }
+
+    /** From a container that pays itself, as the warehouse of a clan does. */
+    public static Refusal take(
+            ItemProcessType process,
+            ItemContainer from,
+            int itemTemplateId,
+            long count,
+            Player actor,
+            Object reference) {
+        WorldPartition.assertOwner();
+        return count == 0
+                ? null
+                : transfer(process, List.of(Transfer.take(itemTemplateId, count, from)), actor, reference);
+    }
+
+    /** Of a named item nothing is planned: every shot comes here. */
+    public static Refusal take(
+            ItemProcessType process, ItemContainer from, Item item, long count, Player actor, Object reference) {
+        WorldPartition.assertOwner();
+        if (count == 0) {
+            return null;
+        }
+
+        if ((from.getItemByObjectId(item.getObjectId()) != item) || (item.getCount() < count)) {
+            return Refusal.NOT_HELD;
+        }
+        leave(Transfer.of(item, count, from, null), new Acting(process, actor, reference));
+        return null;
     }
 
     /**

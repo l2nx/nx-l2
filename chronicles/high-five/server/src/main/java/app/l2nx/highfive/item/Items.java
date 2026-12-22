@@ -323,6 +323,35 @@ public class Items {
         return true;
     }
 
+    /**
+     * Takes what something costs, all of it or nothing, and the player reads which.
+     *
+     * @return whether it was paid
+     */
+    public static boolean charge(
+            ItemProcessType process, Player player, int itemTemplateId, long count, Object reference) {
+        return isPaid(
+                player, itemTemplateId, count, ItemTransfers.take(process, player, itemTemplateId, count, reference));
+    }
+
+    public static boolean charge(ItemProcessType process, Player player, Item item, long count, Object reference) {
+        // Read before: a used up item has no count any more.
+        final int itemTemplateId = item.getId();
+        return isPaid(player, itemTemplateId, count, ItemTransfers.take(process, player, item, count, reference));
+    }
+
+    private static boolean isPaid(Player player, int itemTemplateId, long count, Refusal refusal) {
+        if (refusal != null) {
+            player.tell(
+                    itemTemplateId == Inventory.ADENA_ID
+                            ? refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)
+                            : refusal.message());
+        } else if (count > 0) {
+            player.tell(lost(itemTemplateId, count));
+        }
+        return refusal == null;
+    }
+
     /** What the player reads after a deal: what they lost and what they got. */
     public static void tell(Player player, List<Transfer> deal) {
         for (Transfer transfer : deal) {
