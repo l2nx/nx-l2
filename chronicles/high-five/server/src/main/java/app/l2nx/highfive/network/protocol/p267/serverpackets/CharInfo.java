@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -183,7 +184,7 @@ public class CharInfo extends ServerPacket {
         buffer.writeByte(!player.isInOlympiadMode() && player.isAlikeDead());
         buffer.writeByte(!gmSeeInvis && player.isInvisible());
         buffer.writeByte(player.getMountType().ordinal()); // 1-on Strider, 2-on Wyvern, 3-on Great Wolf, 0-no mount
-        buffer.writeByte(player.getPrivateStoreType().getId());
+        buffer.writeByte(PrivateStores.kindOf(player).getId());
 
         final int[] cubicIds = player.getCubicIds();
         buffer.writeShort(cubicIds.length);

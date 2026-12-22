@@ -16,7 +16,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
@@ -85,9 +84,7 @@ class RequestDuelAnswerStartTest {
     }
 
     @BeforeEach
-    void nobodyHasAStore() {
-        when(challenger.getPrivateStoreType()).thenReturn(PrivateStoreType.NONE);
-        when(challenged.getPrivateStoreType()).thenReturn(PrivateStoreType.NONE);
+    void bothHaveAnAppearance() {
         when(challenger.getAppearance()).thenReturn(mock(PlayerAppearance.class));
         when(challenged.getAppearance()).thenReturn(mock(PlayerAppearance.class));
     }

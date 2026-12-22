@@ -6,7 +6,6 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -70,8 +69,6 @@ class SellBuffsManagerTest {
     class StartSellBuffs {
         @Test
         void startSellBuffs_shouldLeaveTheSaleOpen() {
-            doCallRealMethod().when(seller).setPrivateStoreType(any());
-
             final boolean actual = WorldLoopExtension.callInPass(() -> {
                 manager.startSellBuffs(seller, "Buffs");
                 return BuffSales.isOpen(seller);

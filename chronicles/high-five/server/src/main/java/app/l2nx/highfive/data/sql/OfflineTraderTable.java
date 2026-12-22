@@ -52,11 +52,14 @@ import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
 import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.PrivateStoreClosed;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.Calendar;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
@@ -168,7 +171,7 @@ public class OfflineTraderTable {
                         player.getAppearance().setNameColor(OfflineTradeConfig.OFFLINE_NAME_COLOR);
                     }
 
-                    player.setPrivateStoreType(type);
+                    PrivateStores.open(player, type);
                     if (isSellBuff) {
                         BuffSales.open(player);
                     }
@@ -200,6 +203,14 @@ public class OfflineTraderTable {
         }
     }
 
+    @EventListener
+    void on(PrivateStoreClosed closed) {
+        final Player player = closed.player();
+        if (OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED && player.isInOfflineMode()) {
+            Disconnection.of(player).storeAndDelete();
+        }
+    }
+
     private boolean isBanned(StoredCharacter stored) {
         return (stored.character().accessLevel() < 0)
                 || punishments.isBanned(
@@ -224,7 +235,7 @@ public class OfflineTraderTable {
         }
 
         boolean canSetShop = false;
-        switch (player.getPrivateStoreType()) {
+        switch (PrivateStores.kindOf(player)) {
             case SELL:
             case PACKAGE_SELL:
             case BUY: {

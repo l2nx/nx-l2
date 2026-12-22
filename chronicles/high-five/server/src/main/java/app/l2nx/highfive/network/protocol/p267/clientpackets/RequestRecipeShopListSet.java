@@ -37,6 +37,7 @@ import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -73,7 +74,7 @@ public class RequestRecipeShopListSet extends ClientPacket {
         }
 
         if (offers == null) {
-            player.setPrivateStoreType(PrivateStoreType.NONE);
+            PrivateStores.close(player);
             player.broadcastUserInfo();
             return;
         }
@@ -97,7 +98,7 @@ public class RequestRecipeShopListSet extends ClientPacket {
             return;
         }
 
-        if (!player.canOpenPrivateStore()) {
+        if (!PrivateStores.mayOpen(player)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
@@ -133,7 +134,7 @@ public class RequestRecipeShopListSet extends ClientPacket {
         }
 
         Workshops.setOffers(player, offers);
-        player.setPrivateStoreType(PrivateStoreType.MANUFACTURE);
+        PrivateStores.open(player, PrivateStoreType.MANUFACTURE);
         player.sitDown();
         player.broadcastUserInfo();
         player.broadcastPacket(new RecipeShopMsg(player));

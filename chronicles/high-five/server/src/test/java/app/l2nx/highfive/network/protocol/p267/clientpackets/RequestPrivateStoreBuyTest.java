@@ -23,6 +23,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -68,11 +69,11 @@ class RequestPrivateStoreBuyTest {
             final AccessLevel access = mock(AccessLevel.class);
             when(access.allowTransaction()).thenReturn(true);
             when(buyer.getAccessLevel()).thenReturn(access);
-            when(seller.getPrivateStoreType()).thenReturn(PrivateStoreType.PACKAGE_SELL);
             when(seller.getSellList()).thenReturn(items);
             when(items.privateStoreBuy(any(), any())).thenReturn(1);
 
             WorldLoopExtension.runInPass(() -> {
+                PrivateStores.open(seller, PrivateStoreType.PACKAGE_SELL);
                 if (sellsBuffs) {
                     BuffSales.open(seller);
                 }

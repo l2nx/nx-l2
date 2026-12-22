@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -110,7 +111,7 @@ public class CallPc extends AbstractEffect {
             return false;
         }
 
-        if (target.isInStoreMode()) {
+        if (PrivateStores.isOpen(target)) {
             final SystemMessage sm = new SystemMessage(
                     SystemMessageId.C1_IS_CURRENTLY_TRADING_OR_OPERATING_A_PRIVATE_STORE_AND_CANNOT_BE_SUMMONED);
             sm.addPcName(target);

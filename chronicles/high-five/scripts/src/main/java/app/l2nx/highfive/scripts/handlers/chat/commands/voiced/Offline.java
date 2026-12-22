@@ -29,6 +29,7 @@ import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
+import app.l2nx.highfive.trade.PrivateStores;
 
 /**
  * @author Mobius
@@ -41,7 +42,7 @@ public class Offline implements IVoicedCommandHandler {
         if (command.equals("offline")
                 && OfflineTradeConfig.ENABLE_OFFLINE_COMMAND
                 && (OfflineTradeConfig.OFFLINE_TRADE_ENABLE || OfflineTradeConfig.OFFLINE_CRAFT_ENABLE)) {
-            if (!player.isInStoreMode()) {
+            if (!PrivateStores.isOpen(player)) {
                 player.sendPacket(SystemMessageId.PRIVATE_STORE_ALREADY_CLOSED);
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 return false;

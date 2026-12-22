@@ -127,6 +127,7 @@ import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.world.combat.Disposition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -544,7 +545,7 @@ public class Npc extends Creature {
             return false;
         } else if (player.isSitting()) {
             return false;
-        } else if (player.isInStoreMode()) {
+        } else if (PrivateStores.isOpen(player)) {
             return false;
         } else if (!isInsideRadius3D(player, INTERACTION_DISTANCE)) {
             return false;
