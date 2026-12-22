@@ -136,14 +136,6 @@ public final class Casts {
                 targets);
     }
 
-    public static boolean start(Creature caster, Skill skill, Creature target, List<WorldObject> targets) {
-        if (!caster.checkDoCastConditions(skill)) {
-            return false;
-        }
-        caster.stopEffectsOnAction();
-        return begin(caster, skill, skill.isSimultaneousCast(), target, targets);
-    }
-
     private static boolean begin(
             Creature caster, Skill skill, boolean beside, Creature target, List<WorldObject> targets) {
         if ((target == null) || isRefusedByAScript(caster, skill, beside, target, targets)) {

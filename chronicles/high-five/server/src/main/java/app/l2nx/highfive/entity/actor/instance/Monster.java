@@ -23,17 +23,13 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Disposition;
-import java.util.List;
 
 /**
  * This class manages all Monsters.
@@ -151,16 +147,5 @@ public class Monster extends Attackable {
     public boolean giveRaidCurse() {
         WorldPartition.assertOwner();
         return (isRaidMinion() && (leader != null)) ? leader.giveRaidCurse() : super.giveRaidCurse();
-    }
-
-    @Override
-    public void doCast(Skill skill, Creature target, List<WorldObject> targets) {
-        WorldPartition.assertOwner();
-        // Monsters must not buff the player they target.
-        if (!skill.hasNegativeEffect() && (getTarget() != null) && getTarget().isPlayer()) {
-            return;
-        }
-
-        super.doCast(skill, target, targets);
     }
 }

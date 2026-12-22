@@ -572,9 +572,8 @@ class CreatureTest {
                             return new TerminateReturn(true, false, false);
                         },
                         this));
-                final TestAttackable target = new TestAttackable();
-                caster.doCast(first, target, List.of(target));
-                caster.doCast(second, target, List.of(target));
+                caster.doCast(first);
+                caster.doCast(second);
             });
 
             assertThat(events).extracting(OnCreatureSkillUse::skill).containsExactly(first, second);
@@ -582,7 +581,12 @@ class CreatureTest {
 
         // The Skill constructor loads the skill trees from the datapack in the working directory.
         private static Skill castSkill(int id) {
-            return new Skill(new StatSet(Map.of("skill_id", id, "level", 1, "operateType", SkillOperateType.A1)));
+            return new Skill(new StatSet(Map.of("skill_id", id, "level", 1, "operateType", SkillOperateType.A1))) {
+                @Override
+                public List<WorldObject> getTargetList(Creature creature) {
+                    return List.of(creature);
+                }
+            };
         }
     }
 
