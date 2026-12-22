@@ -365,7 +365,7 @@ public class BanditStronghold extends ClanHallSiegeEngine {
             } else if ((BanditStronghold.data.size() == 2) && (hall.getOwnerId() > 0)) {
                 cancelSiegeTask();
                 firstPhase = false;
-                hall.getSiegeZone().setActive(false);
+                hall.updateSiegeZone(false);
                 for (int doorId : INNER_DOORS_TO_OPEN) {
                     hall.openCloseDoor(doorId, true);
                 }
@@ -398,7 +398,7 @@ public class BanditStronghold extends ClanHallSiegeEngine {
                                         }
                                     }
 
-                                    hall.getSiegeZone().setActive(true);
+                                    hall.updateSiegeZone(true);
                                 },
                                 300000,
                                 TimeUnit.MILLISECONDS);
