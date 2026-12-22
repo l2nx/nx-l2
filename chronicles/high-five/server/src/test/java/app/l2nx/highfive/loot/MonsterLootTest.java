@@ -22,7 +22,6 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -116,7 +115,7 @@ class MonsterLootTest {
 
             WorldLoopExtension.runInPass(() -> assertThat(LootScene.onTheGround())
                     .singleElement()
-                    .extracting(Item::getEnchantLevel)
+                    .extracting(ground -> ground.item().getEnchantLevel())
                     .isEqualTo(15));
         }
     }

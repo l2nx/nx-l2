@@ -31,11 +31,10 @@ import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -67,7 +66,7 @@ public class MercTicketManager {
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static MercTicketManager instance;
 
-    private final Set<Item> droppedTickets = new ObjectLinkedOpenHashSet<>();
+    private final Set<GroundItem> droppedTickets = new ObjectLinkedOpenHashSet<>();
 
     // TODO: move all these values into siege.properties
     // @formatter:off
@@ -267,12 +266,7 @@ public class MercTicketManager {
                     if ((castle != null) && !castle.getSiege().isInProgress()) {
                         itemId = ITEM_IDS[i];
 
-                        final Item dropticket = new Item(IdManager.getInstance().getNextId(), itemId);
-                        dropticket.setItemLocation(ItemLocation.VOID);
-                        dropticket.dropMe(null, x, y, z);
-                        dropticket.setDropTime(0); // keeps the auto item destroyer from removing it
-                        World.addObject(dropticket);
-                        droppedTickets.add(dropticket);
+                        droppedTickets.add(GroundItem.lay(new Item(itemId), null, x, y, z));
                     }
                     break;
                 }
@@ -328,8 +322,8 @@ public class MercTicketManager {
         }
 
         int count = 0;
-        for (Item ticket : droppedTickets) {
-            if ((ticket != null) && (ticket.getId() == itemId)) {
+        for (GroundItem ticket : droppedTickets) {
+            if (ticket.getId() == itemId) {
                 count++;
             }
         }
@@ -350,8 +344,8 @@ public class MercTicketManager {
         }
 
         int count = 0;
-        for (Item ticket : droppedTickets) {
-            if ((ticket != null) && (getTicketCastleId(ticket.getId()) == castleId)) {
+        for (GroundItem ticket : droppedTickets) {
+            if (getTicketCastleId(ticket.getId()) == castleId) {
                 count++;
             }
         }
@@ -371,7 +365,7 @@ public class MercTicketManager {
 
     public boolean isTooCloseToAnotherTicket(int x, int y, int z) {
         WorldPartition.assertOwner();
-        for (Item item : droppedTickets) {
+        for (GroundItem item : droppedTickets) {
             final double dx = x - item.getX();
             final double dy = y - item.getY();
             final double dz = z - item.getZ();
@@ -401,13 +395,7 @@ public class MercTicketManager {
 
                 castle.getSiege().getSiegeGuardManager().hireMerc(x, y, z, heading, NPC_IDS[i]);
 
-                final Item dropticket = new Item(IdManager.getInstance().getNextId(), itemId);
-                dropticket.setItemLocation(ItemLocation.VOID);
-                dropticket.dropMe(null, x, y, z);
-                dropticket.setDropTime(0); // keeps the auto item destroyer from removing it
-                World.addObject(dropticket);
-
-                droppedTickets.add(dropticket);
+                droppedTickets.add(GroundItem.lay(new Item(itemId), null, x, y, z));
 
                 return NPC_IDS[i];
             }
@@ -433,8 +421,8 @@ public class MercTicketManager {
 
     public void deleteTickets(int castleId) {
         WorldPartition.assertOwner();
-        try (Snapshot<Item> tickets = ScratchBuffers.snapshot(droppedTickets)) {
-            for (Item item : tickets) {
+        try (Snapshot<GroundItem> tickets = ScratchBuffers.snapshot(droppedTickets)) {
+            for (GroundItem item : tickets) {
                 if ((getTicketCastleId(item.getId()) == castleId) && droppedTickets.remove(item)) {
                     item.decayMe();
                 }
@@ -442,7 +430,7 @@ public class MercTicketManager {
         }
     }
 
-    public void removeTicket(Item item) {
+    public void removeTicket(GroundItem item) {
         WorldPartition.assertOwner();
         final int itemId = item.getId();
         int npcId = -1;

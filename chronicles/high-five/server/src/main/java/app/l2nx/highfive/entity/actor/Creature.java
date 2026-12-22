@@ -78,6 +78,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemSkillType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -287,7 +288,7 @@ public abstract class Creature extends WorldObject {
     private ObjectOpenHashSet<Creature> seenCreatures = null;
     private int seenCreatureRange = PlayerConfig.ALT_PARTY_RANGE;
 
-    private final ObjectArrayList<Item> fakePlayerDrops = new ObjectArrayList<>();
+    private final ObjectArrayList<GroundItem> fakePlayerDrops = new ObjectArrayList<>();
 
     public Creature(CreatureTemplate template) {
         this(IdManager.getInstance().getNextId(), template);
@@ -598,12 +599,12 @@ public abstract class Creature extends WorldObject {
         this.skillCast = skillCast;
     }
 
-    public void addFakePlayerDrop(Item item) {
+    public void addFakePlayerDrop(GroundItem drop) {
         WorldPartition.assertOwner();
-        fakePlayerDrops.add(item);
+        fakePlayerDrops.add(drop);
     }
 
-    public Item getLastFakePlayerDrop() {
+    public GroundItem getLastFakePlayerDrop() {
         WorldPartition.assertOwner();
         return fakePlayerDrops.isEmpty() ? null : fakePlayerDrops.getLast();
     }

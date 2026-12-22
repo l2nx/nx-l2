@@ -7,10 +7,8 @@ package app.l2nx.highfive.entity.item.instance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -24,24 +22,15 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.engine.core.session.outbound.RecordingPort;
-import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldRegion;
-import app.l2nx.highfive.entity.WorldTestObjects;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
-import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -50,8 +39,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.view.GroundItemFell;
-import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -132,7 +119,6 @@ class ItemTest {
                     Named.of("getElementals (accessor)", Item::getElementals),
                     Named.of("hasElementals", Item::hasElementals),
                     Named.of("elementalCount", Item::elementalCount),
-                    Named.of("setDropTime (accessor)", item -> item.setDropTime(1)),
                     Named.of("setCount", item -> item.setCount(2)),
                     Named.of("changeCount", item -> item.changeCount(ItemProcessType.NONE, 1, null, null)),
                     Named.of("setOwnerId", item -> item.setOwnerId(OWNER_ID)),
@@ -144,9 +130,6 @@ class ItemTest {
                     Named.of("saveUnheld", Item::saveUnheld),
                     Named.of("getHolder", Item::getHolder),
                     Named.of("setHolder", item -> item.setHolder(null)),
-                    Named.of("pickupMe", item -> item.pickupMe(null)),
-                    Named.of("dropMe", item -> item.dropMe(null, 0, 0, 0)),
-                    Named.of("decayMe", Item::decayMe),
                     Named.of("getOwner", Item::getOwner),
                     Named.of("clearEnchantStats", Item::clearEnchantStats),
                     Named.of("setHeading", item -> item.setHeading(0)),
@@ -411,8 +394,8 @@ class ItemTest {
                                     PetEntity.builder().name("Wolf").level(13).build())),
                     change(
                             "ground",
-                            item -> item.restoreOnGround(
-                                    GroundPlace.builder().x(1).y(2).z(3).build(), 0)));
+                            item -> item.storePlace(
+                                    GroundPlace.builder().x(1).y(2).z(3).build())));
         }
 
         /** Without the mana: each call takes a unit away. */
@@ -721,131 +704,6 @@ class ItemTest {
             });
 
             verifyNoInteractions(items);
-        }
-    }
-
-    @Nested
-    @ExtendWith(ClockBridgeExtension.class)
-    @ResourceLock(ClockBridgeExtension.LOCK)
-    class DropMe {
-        @Test
-        void dropMe_shouldLeaveTheItemHeldByTheMaster_whenItsPetDropsIt() {
-            new IdManager(registry);
-            final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
-            final Player master = mock(Player.class);
-            when(master.getItemHolding()).thenReturn(holding);
-            final Pet pet = mock(Pet.class);
-            when(pet.isSummon()).thenReturn(true);
-            when(pet.asSummon()).thenReturn(pet);
-            when(pet.getOwner()).thenReturn(master);
-            final Item item = WorldLoopExtension.callInPass(() -> {
-                final Item dropped = new Item(registry.handleOf(EntityIds.next()), template);
-                dropped.setItemLocation(ItemLocation.VOID);
-                return dropped;
-            });
-
-            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
-                    geo.when(() -> Geo.reachable(any(), anyInt(), anyInt(), anyInt()))
-                            .thenReturn(new Location(0, 0, 0));
-                    World.init();
-                    item.dropMe(pet, 0, 0, 0);
-                }
-                final List<Object> held =
-                        List.of(item.getHolder() == holding, holding.onGround().contains(item));
-                item.decayMe();
-                return held;
-            });
-
-            assertThat(actual).containsExactly(true, true);
-        }
-
-        @Test
-        void dropMe_shouldBeOneFallForAllWhoAreThere_andWhoComesLaterSeesItLying() {
-            new IdManager(registry);
-            final RecordingPort one = new RecordingPort();
-            final RecordingPort other = new RecordingPort();
-            final RecordingPort late = new RecordingPort();
-            final Creature monster = mock(Creature.class);
-            when(monster.getObjectId()).thenReturn(7);
-
-            WorldLoopExtension.runInPass(() -> {
-                final Item item = new Item(registry.handleOf(EntityIds.next()), template);
-                item.setItemLocation(ItemLocation.VOID);
-                try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
-                    geo.when(() -> Geo.reachable(any(), anyInt(), anyInt(), anyInt()))
-                            .thenReturn(new Location(0, 0, 0));
-                    World.init();
-                    stands(8, one);
-                    stands(9, other);
-                    item.dropMe(monster, 0, 0, 0);
-                }
-                WorldTestObjects.show(stands(10, late), item);
-                item.decayMe();
-            });
-
-            assertThat(one.events().getFirst())
-                    .isInstanceOfSatisfying(
-                            GroundItemFell.class,
-                            fell -> assertThat(fell.fromHandle()).isEqualTo(7))
-                    .isSameAs(other.events().getFirst());
-            assertThat(one.events())
-                    .filteredOn(GroundItemShown.class::isInstance)
-                    .isEmpty();
-            assertThat(late.events().getFirst()).isInstanceOf(GroundItemShown.class);
-        }
-
-        private Player stands(int handle, RecordingPort port) {
-            final Player viewer = WorldTestObjects.player(handle);
-            final WorldRegion region = World.regionAt(viewer);
-            when(viewer.isSpawned()).thenReturn(true);
-            when(viewer.getPort()).thenReturn(port);
-            doCallRealMethod().when(viewer).tell(any(ViewEvent.class));
-            when(viewer.getWorldRegion()).thenReturn(region);
-            region.addVisibleObject(viewer);
-            return viewer;
-        }
-    }
-
-    @Nested
-    class DecayMe {
-        @Test
-        void decayMe_shouldMarkTheItemDestroyed_whenACharacterHoldsIt() {
-            final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
-            final Item item = dropped(holding);
-
-            final UUID expected = WorldLoopExtension.callInPass(item::getPersistentId);
-            WorldLoopExtension.runInPass(item::decayMe);
-
-            final Set<UUID> actual = WorldLoopExtension.callInPass(() -> Set.copyOf(holding.destroyed()));
-            assertThat(actual).containsExactly(expected);
-            verifyNoInteractions(items);
-        }
-
-        @Test
-        void decayMe_shouldDeleteTheRowUnderItsVersionOffTheLoop_whenNoCharacterHoldsIt() {
-            final Item item = dropped(null);
-
-            final UUID expected = WorldLoopExtension.callInPass(item::getPersistentId);
-            WorldLoopExtension.runInPass(item::decayMe);
-            WorldLoopExtension.passAfter(Duration.ZERO);
-
-            final long actual = WorldLoopExtension.callInPass(item::getVersion);
-            verify(items)
-                    .delete(argThat((ItemEntity deleted) -> deleted.id().equals(expected) && (deleted.version() == 2)));
-            assertThat(actual).isZero();
-        }
-
-        private Item dropped(ItemHolding holding) {
-            new IdManager(registry);
-            return WorldLoopExtension.callInPass(() -> {
-                final Item item = new Item(registry.handleOf(EntityIds.next()), template);
-                item.setItemLocation(ItemLocation.VOID);
-                item.setVersion(2);
-                item.setHolder(holding);
-                item.setSpawned(true);
-                return item;
-            });
         }
     }
 

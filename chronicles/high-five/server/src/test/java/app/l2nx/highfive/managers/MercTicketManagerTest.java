@@ -5,6 +5,7 @@
 package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -15,12 +16,14 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.residence.CastleMercenaryRepository;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -105,7 +108,8 @@ class MercTicketManagerTest {
             try (MockedStatic<CastleManager> castleBridge = mockStatic(CastleManager.class);
                     MockedStatic<IdManager> idBridge = mockStatic(IdManager.class);
                     MockedStatic<World> _ = mockStatic(World.class);
-                    MockedConstruction<Item> tickets = mockConstruction(Item.class)) {
+                    MockedConstruction<Item> tickets = mockConstruction(Item.class);
+                    MockedStatic<GroundItem> _ = mockStatic(GroundItem.class)) {
                 castleBridge.when(CastleManager::getInstance).thenReturn(castles);
                 idBridge.when(IdManager::getInstance).thenReturn(mock(IdManager.class));
 
@@ -124,6 +128,19 @@ class MercTicketManagerTest {
 
     @Nested
     class DeleteTickets {
+        private final List<GroundItem> lying = new ArrayList<>();
+
+        private GroundItem lying(Item ticket, int x) {
+            final int itemId = ticket.getId();
+            final GroundItem ground = mock(GroundItem.class);
+            when(ground.getId()).thenReturn(itemId);
+            when(ground.getX()).thenReturn(x);
+            when(ground.getY()).thenReturn(Y);
+            when(ground.getZ()).thenReturn(Z);
+            lying.add(ground);
+            return ground;
+        }
+
         @Test
         void deleteTickets_shouldDecayEveryTicketOfTheCastle_whenSeveralAreDropped() {
             when(repository.findAllInHiringOrder())
@@ -138,13 +155,13 @@ class MercTicketManagerTest {
             try (MockedStatic<CastleManager> castleBridge = mockStatic(CastleManager.class);
                     MockedStatic<IdManager> idBridge = mockStatic(IdManager.class);
                     MockedStatic<World> _ = mockStatic(World.class);
-                    MockedConstruction<Item> tickets = mockConstruction(Item.class, (ticket, context) -> {
-                        when(ticket.getId())
-                                .thenReturn((Integer) context.arguments().get(1));
-                        when(ticket.getX()).thenReturn(X + (500 * context.getCount() - 500));
-                        when(ticket.getY()).thenReturn(Y);
-                        when(ticket.getZ()).thenReturn(Z);
-                    })) {
+                    MockedConstruction<Item> _ = mockConstruction(
+                            Item.class,
+                            (ticket, context) -> when(ticket.getId())
+                                    .thenReturn((Integer) context.arguments().getFirst()));
+                    MockedStatic<GroundItem> ground = mockStatic(GroundItem.class)) {
+                ground.when(() -> GroundItem.lay(any(), any(), anyInt(), anyInt(), anyInt()))
+                        .thenAnswer(call -> lying(call.getArgument(0), call.getArgument(2)));
                 castleBridge.when(CastleManager::getInstance).thenReturn(castles);
                 idBridge.when(IdManager::getInstance).thenReturn(ids);
 
@@ -156,8 +173,8 @@ class MercTicketManagerTest {
                 });
 
                 assertThat(actual).isFalse();
-                assertThat(tickets.constructed()).hasSize(2);
-                tickets.constructed().forEach(ticket -> verify(ticket).decayMe());
+                assertThat(lying).hasSize(2);
+                lying.forEach(ticket -> verify(ticket).decayMe());
             }
         }
     }

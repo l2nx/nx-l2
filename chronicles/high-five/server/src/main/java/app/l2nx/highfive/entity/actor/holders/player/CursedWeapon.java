@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.loot.GroundItems;
@@ -90,7 +91,7 @@ public class CursedWeapon {
 
     private Player player = null;
 
-    private Item item = null;
+    private GroundItem lying = null;
 
     private int playerKarma = 0;
 
@@ -210,11 +211,6 @@ public class CursedWeapon {
         this.player = player;
     }
 
-    public void setItem(Item item) {
-        WorldPartition.assertOwner();
-        this.item = item;
-    }
-
     public int getPlayerKarma() {
         WorldPartition.assertOwner();
         return playerKarma;
@@ -276,8 +272,8 @@ public class CursedWeapon {
             ItemTransfers.take(ItemProcessType.NONE, player, itemId, 1, null);
             player.getInventory().show(true);
             player.broadcastUserInfo();
-        } else if (item != null) {
-            item.decayMe();
+        } else if (lying != null) {
+            lying.decayMe();
             log.info("{} item has been removed from World.", name);
         }
 
@@ -305,7 +301,7 @@ public class CursedWeapon {
         playerId = 0;
         playerKarma = 0;
         playerPkKills = 0;
-        item = null;
+        lying = null;
         nbKills = 0;
     }
 
@@ -336,18 +332,16 @@ public class CursedWeapon {
     private void dropIt(Attackable attackable, Player player, Creature killer, boolean fromMonster) {
         activated = false;
         if (fromMonster) {
-            item = attackable.dropItem(player, itemId, 1);
-            item.setDropTime(0); // Prevent item from being removed by ItemsAutoDestroy.
+            lying = attackable.dropItem(player, itemId, 1);
+            lying.neverAutoDestroy();
 
             final ExRedSky rs = new ExRedSky(10);
             final Earthquake eq = new Earthquake(player.getX(), player.getY(), player.getZ(), 14, 3);
             World.broadcastToAllOnlinePlayers(rs);
             World.broadcastToAllOnlinePlayers(eq);
         } else {
-            item = this.player.getInventory().getItemByItemId(itemId);
-            if (item != null) {
-                GroundItems.putAtTheFeet(this.player, item, killer);
-            }
+            final Item held = this.player.getInventory().getItemByItemId(itemId);
+            lying = held == null ? null : GroundItems.putAtTheFeet(this.player, held, killer);
             this.player.setKarma(playerKarma);
             this.player.setPkKills(playerPkKills);
             this.player.setCursedWeaponEquippedId(0);
@@ -483,10 +477,10 @@ public class CursedWeapon {
 
         giveSkill();
 
-        this.item = item;
-        this.player.getInventory().equipItem(this.item);
+        lying = null;
+        this.player.getInventory().equipItem(item);
         MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_EQUIPPED_YOUR_S1);
-        sm.item(this.item.getId());
+        sm.item(item.getId());
         this.player.tell(sm.build());
 
         this.player.setCurrentHpMp(this.player.getMaxHp(), this.player.getMaxMp());
@@ -504,7 +498,7 @@ public class CursedWeapon {
 
         sm = MessageShown.builder(MessageKey.THE_OWNER_OF_S2_HAS_APPEARED_IN_THE_S1_REGION);
         sm.place(this.player.getX(), this.player.getY(), this.player.getZ());
-        sm.item(this.item.getId());
+        sm.item(item.getId());
         CursedWeaponsManager.announce(sm.build());
     }
 
@@ -575,8 +569,8 @@ public class CursedWeapon {
 
         if (activated && (this.player != null)) {
             player.teleToLocation(this.player.getLocation(), true);
-        } else if (dropped && (item != null)) {
-            player.teleToLocation(item.getLocation(), true);
+        } else if (dropped && (lying != null)) {
+            player.teleToLocation(lying.getLocation(), true);
         } else {
             player.sendMessage(name + " isn't in the World.");
         }
@@ -588,8 +582,8 @@ public class CursedWeapon {
             return player.getLocation();
         }
 
-        if (dropped && (item != null)) {
-            return item.getLocation();
+        if (dropped && (lying != null)) {
+            return lying.getLocation();
         }
 
         return null;
