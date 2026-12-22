@@ -59,15 +59,25 @@ public class AdminData implements IXmlReader {
         parsedLevels = new HashMap<>();
         parsedCommandAccessRights = new LinkedHashMap<>();
 
-        parseDatapackFile("config/AccessLevels.xml");
-        parseDatapackFile("config/AdminCommands.xml");
-        highestLevel = parsedLevels.isEmpty() ? 0 : Collections.max(parsedLevels.keySet());
-        accessLevels = Map.copyOf(parsedLevels);
-        adminCommandAccessRights = Collections.unmodifiableMap(parsedCommandAccessRights);
+        parseFiles();
+        // A file that cannot be read must not take the rights of everybody.
+        if (parsedLevels.isEmpty() || parsedCommandAccessRights.isEmpty()) {
+            log.error("The access levels or the access commands are empty, the rights stay as they were.");
+        } else {
+            highestLevel = Collections.max(parsedLevels.keySet());
+            accessLevels = Map.copyOf(parsedLevels);
+            adminCommandAccessRights = Collections.unmodifiableMap(parsedCommandAccessRights);
+        }
+
         parsedLevels = null;
         parsedCommandAccessRights = null;
         log.info("Loaded {} access levels.", accessLevels.size());
         log.info("Loaded {} access commands.", adminCommandAccessRights.size());
+    }
+
+    void parseFiles() {
+        parseDatapackFile("config/AccessLevels.xml");
+        parseDatapackFile("config/AdminCommands.xml");
     }
 
     @Override

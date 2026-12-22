@@ -4,8 +4,11 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import java.util.function.Consumer;
 import org.springframework.stereotype.Component;
@@ -24,6 +27,22 @@ public class CharacterAccessTable {
         this.characterInfo = characterInfo;
         this.persistence = persistence;
         instance = this;
+    }
+
+    /** The rights were read anew: whoever has a level in the world gets it as it is now. */
+    public void refreshOnline() {
+        WorldPartition.assertOwner();
+        if (GeneralConfig.EVERYBODY_HAS_ADMIN_RIGHTS) {
+            // Everybody shows the highest level then, which must not become their own.
+            return;
+        }
+
+        for (Player player : World.getPlayers()) {
+            final int level = player.getAccessLevel().getLevel();
+            if (level != 0) {
+                player.setAccessLevel(level);
+            }
+        }
     }
 
     /**

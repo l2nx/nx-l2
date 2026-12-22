@@ -1,0 +1,199 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity.actor;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.chat.ChatService;
+import app.l2nx.highfive.data.GmListTable;
+import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.managers.PetitionManager;
+import app.l2nx.highfive.mechanics.skill.AbnormalType;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
+import org.mockito.verification.VerificationMode;
+
+class GameMasterStatesTest {
+    private final Player player = mock(Player.class);
+    private final AccessLevel level = mock(AccessLevel.class);
+    private final AdminData rights = mock(AdminData.class);
+    private final GmListTable table = mock(GmListTable.class);
+    private final ChatService chat = mock(ChatService.class);
+    private final Skill gameMasterSkill = mock(Skill.class);
+    private final Skill ownSkill = mock(Skill.class);
+    private final SkillTreeData skillTrees = mock(SkillTreeData.class);
+    private final EffectList effects = mock(EffectList.class);
+    private final PlayerStat stat = mock(PlayerStat.class);
+    private final PetitionManager petitions = mock(PetitionManager.class);
+    private int ends;
+
+    @BeforeEach
+    void haveSkills() {
+        when(player.getAccessLevel()).thenReturn(level);
+        when(gameMasterSkill.getId()).thenReturn(7029);
+        when(skillTrees.isGMSkill(7029, -1)).thenReturn(true);
+        when(player.getEffectList()).thenReturn(effects);
+        when(player.getStat()).thenReturn(stat);
+        when(player.getAllSkills()).thenReturn(List.of(gameMasterSkill, ownSkill));
+    }
+
+    static Stream<Arguments> states() {
+        return Stream.of(
+                state("admin_snoop", test -> verify(test.chat, test.once()).stopSnooping(test.player)),
+                state("admin_invul", test -> verify(test.player, test.once()).setInvul(false)),
+                state(
+                        "admin_invisible",
+                        test -> verify(test.player, test.once()).setInvisible(false)),
+                state("admin_silence", test -> verify(test.player, test.once()).setSilenceMode(false)),
+                state("admin_teleto", test -> verify(test.player, test.once()).setTeleMode(0)),
+                state("admin_diet", test -> verify(test.player, test.once()).setDietMode(false)),
+                state("admin_tradeoff", test -> verify(test.player, test.once()).setTradeRefusal(false)),
+                state(
+                        "admin_superhaste",
+                        test -> verify(test.player, test.once()).stopSkillEffects(SkillFinishType.REMOVED, 7029)),
+                state("admin_gmspeed", test -> verify(test.stat, test.once()).setGmSpeedMultiplier(1)),
+                state(
+                        "admin_accept_petition",
+                        test -> verify(test.petitions, test.once()).leaveConsultation(test.player)));
+    }
+
+    private static Arguments state(String command, Consumer<GameMasterStatesTest> ended) {
+        return Arguments.of(command, ended);
+    }
+
+    private VerificationMode once() {
+        return times(ends);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("states")
+    void rightsChanged_shouldEndTheState_whenNoRightToItIsLeft(String command, Consumer<GameMasterStatesTest> ended) {
+        rightsChanged(false, Set.of());
+
+        ends = 1;
+        ended.accept(this);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("states")
+    void rightsChanged_shouldKeepTheState_whenTheLowerLevelStillAllowsIt(
+            String command, Consumer<GameMasterStatesTest> ended) {
+        rightsChanged(true, Set.of(command));
+
+        ended.accept(this);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("states")
+    void rightsChanged_shouldEndTheState_whenALevelThatIsNoGameMasterHasTheCommand(
+            String command, Consumer<GameMasterStatesTest> ended) {
+        rightsChanged(false, Set.of(command));
+
+        ends = 1;
+        ended.accept(this);
+    }
+
+    @ParameterizedTest(name = "down to level {0}")
+    @CsvSource({"70, false", "60, true"})
+    void rightsChanged_shouldFollowTheShippedRights(int lowered, boolean snoopingEnds) {
+        final AdminData shipped = AdminData.getInstance();
+        final AccessLevel now = shipped.getAccessLevel(lowered);
+        when(player.getAccessLevel()).thenReturn(now);
+
+        rightsChanged(now.isGm(), shipped);
+
+        verify(chat, times(snoopingEnds ? 1 : 0)).stopSnooping(player);
+        verify(player).setDietMode(false);
+    }
+
+    @Test
+    void rightsChanged_shouldLeaveAnObserverUnseen() {
+        when(player.inObserverMode()).thenReturn(true);
+
+        rightsChanged(false, Set.of());
+
+        verify(player, never()).setInvul(anyBoolean());
+        verify(player, never()).setInvisible(anyBoolean());
+    }
+
+    @Test
+    void rightsChanged_shouldLeaveTheHideSkillToItsOwnTime() {
+        when(effects.isAffectedByAbnormalType(AbnormalType.HIDE)).thenReturn(true);
+
+        rightsChanged(false, Set.of());
+
+        verify(player, never()).setInvisible(anyBoolean());
+        verify(player).setInvul(false);
+    }
+
+    @Test
+    void rightsChanged_shouldKeepWhatTheHideCommandStarted_whenOnlyThatIsLeft() {
+        rightsChanged(true, Set.of("admin_hide"));
+
+        verify(player, never()).setInvul(anyBoolean());
+        verify(player, never()).setInvisible(anyBoolean());
+        verify(player, never()).setSilenceMode(anyBoolean());
+    }
+
+    @Test
+    void rightsChanged_shouldTakeTheListEntryAndTheSkills_whenThePlayerIsNoGameMasterAnyMore() {
+        rightsChanged(false, Set.of());
+
+        verify(table).deleteGm(player);
+        verify(player).removeSkill(gameMasterSkill, false);
+        verify(player, never()).removeSkill(ownSkill, false);
+    }
+
+    @Test
+    void rightsChanged_shouldKeepTheSkillsAndEnterTheList_whenThePlayerIsAGameMaster() {
+        rightsChanged(true, Set.of());
+
+        verify(table).addNewGm(player);
+        verify(player, never()).removeSkill(any(), anyBoolean());
+    }
+
+    private void rightsChanged(boolean gameMaster, Set<String> allowed) {
+        allowed.forEach(command -> when(rights.hasAccess(command, level)).thenReturn(true));
+        rightsChanged(gameMaster, rights);
+    }
+
+    private void rightsChanged(boolean gameMaster, AdminData adminData) {
+        when(player.isGM()).thenReturn(gameMaster);
+        try (MockedStatic<AdminData> data = mockStatic(AdminData.class);
+                MockedStatic<GmListTable> tables = mockStatic(GmListTable.class);
+                MockedStatic<ChatService> service = mockStatic(ChatService.class);
+                MockedStatic<SkillTreeData> trees = mockStatic(SkillTreeData.class);
+                MockedStatic<PetitionManager> petitionManager = mockStatic(PetitionManager.class)) {
+            data.when(AdminData::getInstance).thenReturn(adminData);
+            tables.when(GmListTable::getInstance).thenReturn(table);
+            service.when(ChatService::getInstance).thenReturn(chat);
+            trees.when(SkillTreeData::getInstance).thenReturn(skillTrees);
+            petitionManager.when(PetitionManager::getInstance).thenReturn(petitions);
+            GameMasterStates.rightsChanged(player);
+        }
+    }
+}

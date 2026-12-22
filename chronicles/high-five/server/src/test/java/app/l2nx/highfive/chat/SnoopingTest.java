@@ -69,6 +69,23 @@ class SnoopingTest {
         verify(port, never()).emit(any());
     }
 
+    @Test
+    void stopAll_shouldEndTheSnoopingOfOneListenerOnly() {
+        final Player other = mock(Player.class);
+        final ClientPort otherPort = mock(ClientPort.class);
+        when(other.getPort()).thenReturn(otherPort);
+
+        WorldLoopExtension.runInPass(() -> {
+            snooping.start(gm, snooped);
+            snooping.start(other, snooped);
+            snooping.stopAll(gm);
+            snooping.forward(snooped, LINE);
+        });
+
+        verify(port, never()).emit(any());
+        verify(otherPort).emit(LINE);
+    }
+
     @ParameterizedTest(name = "the snooper left: {0}")
     @ValueSource(booleans = {true, false})
     void forward_shouldShowNothing_whenOneOfTheTwoLeftTheWorld(boolean snooperLeft) {

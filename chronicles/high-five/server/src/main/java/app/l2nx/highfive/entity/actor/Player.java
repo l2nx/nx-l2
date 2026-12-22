@@ -5867,7 +5867,12 @@ public class Player extends Playable {
 
     public void setAccessLevel(int level) {
         WorldPartition.assertOwner();
+        final boolean wasGameMaster = (accessLevel != null) && isGM();
         accessLevel = AdminData.getInstance().getAccessLevel(level);
+        if (hasEnteredWorld() && (wasGameMaster || isGM())) {
+            GameMasterStates.rightsChanged(this);
+        }
+
         appearance.setNameColor(accessLevel.getNameColor());
         appearance.setTitleColor(accessLevel.getTitleColor());
         World.updateVisibility(this);
@@ -9414,13 +9419,7 @@ public class Player extends Playable {
         setActiveRequester(null);
         cancelActiveTrade();
 
-        if (isGM()) {
-            try {
-                GmListTable.getInstance().deleteGm(this);
-            } catch (Exception e) {
-                log.error("leaveWorld()", e);
-            }
-        }
+        GmListTable.getInstance().deleteGm(this);
 
         try {
             if (observerMode) {
