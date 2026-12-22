@@ -40,9 +40,6 @@ import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.ScreenWelcomeMessageConfig;
-import app.l2nx.highfive.config.custom.WeddingConfig;
-import app.l2nx.highfive.couple.Couple;
-import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.AnnouncementsTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -692,33 +689,6 @@ public final class PlayerWorldEntry {
         AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OFFLINE_PLAY, player);
 
         player.setEnteredWorld();
-
-        if (WeddingConfig.ALLOW_WEDDING) {
-            final int playerObjectId = player.getObjectId();
-            for (Couple couple : CoupleManager.getInstance().getCouples()) {
-                if ((couple.getPlayer1Id() == playerObjectId) || (couple.getPlayer2Id() == playerObjectId)) {
-                    if (couple.getMaried()) {
-                        player.setMarried(true);
-                    }
-
-                    player.setCoupleId(couple.getId());
-
-                    if (couple.getPlayer1Id() == playerObjectId) {
-                        player.setPartnerId(couple.getPlayer2Id());
-                    } else {
-                        player.setPartnerId(couple.getPlayer1Id());
-                    }
-                }
-            }
-
-            final int partnerId = player.getPartnerId();
-            if (partnerId != 0) {
-                final Player partner = World.getPlayer(partnerId);
-                if (partner != null) {
-                    partner.sendMessage("Your partner has logged in.");
-                }
-            }
-        }
 
         if ((player.hasPremiumStatus() || !PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM)
                 && PremiumSystemConfig.PC_CAFE_RETAIL_LIKE) {

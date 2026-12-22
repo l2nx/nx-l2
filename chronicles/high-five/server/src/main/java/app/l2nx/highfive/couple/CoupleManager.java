@@ -119,8 +119,8 @@ public class CoupleManager implements CharacterRowHolder {
         WorldPartition.assertOwner();
         if ((player1 == null)
                 || (player2 == null)
-                || (player1.getPartnerId() != 0)
-                || (player2.getPartnerId() != 0)
+                || Couples.isInCouple(player1)
+                || Couples.isInCouple(player2)
                 || engaging.contains(player1.getObjectId())
                 || engaging.contains(player2.getObjectId())) {
             return;
@@ -152,8 +152,8 @@ public class CoupleManager implements CharacterRowHolder {
                             final Couple couple = new Couple(stored);
                             couples.add(couple);
                             // Paired before the hold ends: ending the mark runs the work queued behind it.
-                            paired(World.getPlayer(player1id), player2id, couple.getId());
-                            paired(World.getPlayer(player2id), player1id, couple.getId());
+                            paired(World.getPlayer(player1id), couple);
+                            paired(World.getPlayer(player2id), couple);
                             engaging.remove(player1id);
                             engaging.remove(player2id);
                             inFlight.end(AGGREGATE_ID);
@@ -173,10 +173,9 @@ public class CoupleManager implements CharacterRowHolder {
     }
 
     // A player who left meanwhile takes the couple when entering the world.
-    private static void paired(Player player, int partnerId, long coupleId) {
+    private static void paired(Player player, Couple couple) {
         if (player != null) {
-            player.setPartnerId(partnerId);
-            player.setCoupleId(coupleId);
+            Couples.engage(player, couple);
         }
     }
 
@@ -191,19 +190,11 @@ public class CoupleManager implements CharacterRowHolder {
         final Player player1 = World.getPlayer(couple.getPlayer1Id());
         final Player player2 = World.getPlayer(couple.getPlayer2Id());
         if (player1 != null) {
-            player1.setPartnerId(0);
-            player1.setMarried(false);
-            player1.setCoupleId(0);
-            player1.setMarryRequest(false);
-            player1.setMarryAccepted(false);
+            Couples.part(player1);
         }
 
         if (player2 != null) {
-            player2.setPartnerId(0);
-            player2.setMarried(false);
-            player2.setCoupleId(0);
-            player2.setMarryRequest(false);
-            player2.setMarryAccepted(false);
+            Couples.part(player2);
         }
 
         couples.remove(index);

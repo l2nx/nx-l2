@@ -26,6 +26,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.couple.CoupleManager;
+import app.l2nx.highfive.couple.Couples;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -77,14 +78,14 @@ public class Wedding implements IVoicedCommandHandler {
     }
 
     private boolean breakUp(Player activeChar) {
-        if (activeChar.getPartnerId() == 0) {
+        if (!Couples.isInCouple(activeChar)) {
             return false;
         }
 
-        final int partnerId = activeChar.getPartnerId();
-        final long coupleId = activeChar.getCoupleId();
+        final int partnerId = Couples.partnerOf(activeChar);
+        final long coupleId = Couples.coupleOf(activeChar);
         long adenaAmount = 0;
-        if (activeChar.isMarried()) {
+        if (Couples.isMarried(activeChar)) {
             activeChar.sendMessage("You are now divorced.");
             adenaAmount = (activeChar.getAdena() / 100) * WeddingConfig.WEDDING_DIVORCE_COSTS;
             activeChar.getInventory().reduceAdena(ItemProcessType.FEE, adenaAmount, activeChar, null);
@@ -94,8 +95,7 @@ public class Wedding implements IVoicedCommandHandler {
 
         final Player partner = World.getPlayer(partnerId);
         if (partner != null) {
-            partner.setPartnerId(0);
-            if (partner.isMarried()) {
+            if (Couples.isMarried(partner)) {
                 partner.sendMessage("Your spouse has decided to divorce you.");
             } else {
                 partner.sendMessage("Your fiance has decided to break the engagement with you.");
@@ -117,7 +117,7 @@ public class Wedding implements IVoicedCommandHandler {
         } else if (!activeChar.getTarget().isPlayer()) {
             activeChar.sendMessage("You can only ask another player to engage you.");
             return false;
-        } else if (activeChar.getPartnerId() != 0) {
+        } else if (Couples.isInCouple(activeChar)) {
             activeChar.sendMessage("You are already engaged.");
             if (WeddingConfig.WEDDING_PUNISH_INFIDELITY) {
                 activeChar.startAbnormalVisualEffect(true, AbnormalVisualEffect.BIG_HEAD);
@@ -150,17 +150,17 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (ptarget.isMarried()) {
+        if (Couples.isMarried(ptarget)) {
             activeChar.sendMessage("Player already married.");
             return false;
         }
 
-        if (ptarget.isEngageRequest()) {
+        if (Couples.hasProposal(ptarget)) {
             activeChar.sendMessage("Player already asked by someone else.");
             return false;
         }
 
-        if (ptarget.getPartnerId() != 0) {
+        if (Couples.isInCouple(ptarget)) {
             activeChar.sendMessage("Player already engaged with someone else.");
             return false;
         }
@@ -178,7 +178,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        ptarget.setEngageRequest(true, activeChar.getObjectId());
+        Couples.propose(activeChar, ptarget);
         ptarget.addAction(PlayerAction.USER_ENGAGE);
 
         final ConfirmDlg dlg = new ConfirmDlg(
@@ -196,14 +196,8 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (!activeChar.isMarried()) {
+        if (!Couples.isMarried(activeChar)) {
             activeChar.sendMessage("You're not married.");
-            return false;
-        }
-
-        if (activeChar.getPartnerId() == 0) {
-            activeChar.sendMessage("Couldn't find your fiance in the Database - Inform a Gamemaster.");
-            log.error("Married but couldn't find parter for {}", activeChar.getName());
             return false;
         }
 
@@ -273,7 +267,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        final Player partner = World.getPlayer(activeChar.getPartnerId());
+        final Player partner = World.getPlayer(Couples.partnerOf(activeChar));
 
         if ((partner == null) || !partner.isOnline()) {
             activeChar.sendMessage("Your partner is not online.");

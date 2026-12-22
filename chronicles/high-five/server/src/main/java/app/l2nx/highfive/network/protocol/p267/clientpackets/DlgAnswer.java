@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
+import app.l2nx.highfive.couple.Couples;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -130,7 +131,7 @@ public class DlgAnswer extends ClientPacket {
 
             if (player.removeAction(PlayerAction.USER_ENGAGE)) {
                 if (WeddingConfig.ALLOW_WEDDING) {
-                    player.engageAnswer(answer);
+                    Couples.answerProposal(player, answer == 1);
                 }
                 return;
             }
