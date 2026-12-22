@@ -52,9 +52,6 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mail.WorldMail;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.item.OnItemCreate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -188,17 +185,6 @@ public class ItemManager {
                             + item.getObjectId() + ")",
                     targetName,
                     "Object referencing this action is: " + referenceName);
-        }
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_ITEM_CREATE, item.getTemplate())) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnItemCreate.builder()
-                                    .item(item)
-                                    .activeChar(actor)
-                                    .reference(reference)
-                                    .build(),
-                            item.getTemplate());
         }
 
         return item;

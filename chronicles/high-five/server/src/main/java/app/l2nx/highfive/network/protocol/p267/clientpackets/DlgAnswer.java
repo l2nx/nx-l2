@@ -30,10 +30,6 @@ import app.l2nx.highfive.entity.actor.holders.player.SummonRequestHolder;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.managers.ZoneBuildManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerDlgAnswer;
-import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -60,22 +56,6 @@ public class DlgAnswer extends ClientPacket {
         final Player player = getPlayer();
         if (player == null) {
             return;
-        }
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_DLG_ANSWER, player)) {
-            final TerminateReturn term = EventDispatcher.getInstance()
-                    .notifyEvent(
-                            OnPlayerDlgAnswer.builder()
-                                    .player(player)
-                                    .messageId(messageId)
-                                    .answer(answer)
-                                    .requesterId(requesterId)
-                                    .build(),
-                            player,
-                            TerminateReturn.class);
-            if ((term != null) && term.terminate()) {
-                return;
-            }
         }
 
         if (messageId == SystemMessageId.S1_3.getId()) {

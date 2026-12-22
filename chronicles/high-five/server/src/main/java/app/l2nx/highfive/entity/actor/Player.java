@@ -234,18 +234,11 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.playable.OnPlayableExpChanged;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerFameChanged;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerItemEquip;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerKarmaChanged;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPKChanged;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPvPChanged;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPvPKill;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSit;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerTransform;
 import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.fishing.Fish;
@@ -2705,17 +2698,6 @@ public class Player extends Playable {
 
     public void setPkKills(int pkKills) {
         WorldPartition.assertOwner();
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PK_CHANGED, this)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnPlayerPKChanged.builder()
-                                    .player(this)
-                                    .oldPoints(this.pkKills)
-                                    .newPoints(pkKills)
-                                    .build(),
-                            this);
-        }
-
         this.pkKills = pkKills;
     }
 
@@ -2750,17 +2732,6 @@ public class Player extends Playable {
     @Override
     public void setKarma(int value) {
         WorldPartition.assertOwner();
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_KARMA_CHANGED, this)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnPlayerKarmaChanged.builder()
-                                    .player(this)
-                                    .oldKarma(getKarma())
-                                    .newKarma(value)
-                                    .build(),
-                            this);
-        }
-
         int karma = value;
         if (karma < 0) {
             karma = 0;
@@ -2938,11 +2909,6 @@ public class Player extends Playable {
                 if ((bodyPart == BodyPart.R_HAND) || (bodyPart == BodyPart.LR_HAND)) {
                     rechargeShots(true, true);
                 }
-
-                if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_EQUIP, item.getTemplate())) {
-                    EventDispatcher.getInstance()
-                            .notifyEventAsync(new OnPlayerItemEquip(this, item), item.getTemplate());
-                }
             } else {
                 sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
             }
@@ -2966,17 +2932,6 @@ public class Player extends Playable {
 
     public void setPvpKills(int pvpKills) {
         WorldPartition.assertOwner();
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PVP_CHANGED, this)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnPlayerPvPChanged.builder()
-                                    .player(this)
-                                    .oldPoints(this.pvpKills)
-                                    .newPoints(pvpKills)
-                                    .build(),
-                            this);
-        }
-
         this.pvpKills = pvpKills;
     }
 
@@ -2987,17 +2942,6 @@ public class Player extends Playable {
             newFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
         } else if (fame < 0) {
             newFame = 0;
-        }
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_FAME_CHANGED, this)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnPlayerFameChanged.builder()
-                                    .player(this)
-                                    .oldFame(this.fame)
-                                    .newFame(newFame)
-                                    .build(),
-                            this);
         }
 
         this.fame = newFame;
@@ -4614,10 +4558,6 @@ public class Player extends Playable {
         sendSkillList();
         sendPacket(new SkillCoolTime(this));
         broadcastUserInfo();
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_TRANSFORM, this)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerTransform(this, transformation.getId()), this);
-        }
     }
 
     @Override
@@ -4634,10 +4574,6 @@ public class Player extends Playable {
         sendSkillList();
         sendPacket(new SkillCoolTime(this));
         broadcastUserInfo();
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_TRANSFORM, this)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerTransform(this, 0), this);
-        }
     }
 
     /** A transformation from a picked-up cursed weapon wins over any earlier one (Zariche over Buffalo). */
@@ -4809,16 +4745,6 @@ public class Player extends Playable {
                 }
 
                 if (pk != null) {
-                    if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PVP_KILL, this)) {
-                        EventDispatcher.getInstance()
-                                .notifyEventAsync(
-                                        OnPlayerPvPKill.builder()
-                                                .player(pk)
-                                                .target(this)
-                                                .build(),
-                                        this);
-                    }
-
                     if (!(PvpRewardItemConfig.DISABLE_REWARDS_IN_INSTANCES && (getInstanceId() != 0))
                             && //
                             !(PvpRewardItemConfig.DISABLE_REWARDS_IN_PVP_ZONES && isInsideZone(ZoneId.PVP))) {

@@ -32,10 +32,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneBuildManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerMoveRequest;
-import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.MoveInput;
@@ -94,18 +90,6 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
 
         if (command.input() == MoveInput.MOUSE) {
             player.setCursorKeyMovement(false);
-
-            if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_MOVE_REQUEST, player)) {
-                final TerminateReturn terminate = EventDispatcher.getInstance()
-                        .notifyEvent(
-                                new OnPlayerMoveRequest(player, new Location(targetX, targetY, targetZ)),
-                                player,
-                                TerminateReturn.class);
-                if ((terminate != null) && terminate.terminate()) {
-                    player.getPort().emit(ActionCancelled.INSTANCE);
-                    return;
-                }
-            }
         } else {
             if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT && !player.inObserverMode()) {
                 player.getPort().emit(ActionCancelled.INSTANCE);

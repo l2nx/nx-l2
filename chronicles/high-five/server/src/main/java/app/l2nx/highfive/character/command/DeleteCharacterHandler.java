@@ -32,11 +32,6 @@ import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.DeleteFailure;
 import app.l2nx.highfive.character.view.CharacterDeleteFailed;
 import app.l2nx.highfive.character.view.CharacterDeleted;
-import app.l2nx.highfive.character.view.CharacterSummary;
-import app.l2nx.highfive.mechanics.events.Containers;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerDelete;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
@@ -76,20 +71,7 @@ class DeleteCharacterHandler implements ContextCommandHandler<GameClient, Delete
     private void answered(GameClient client, DeleteCharacter command, byte answer) {
         try {
             switch (answer) {
-                case 0 -> {
-                    client.port().emit(CharacterDeleted.INSTANCE);
-                    if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_DELETE, Containers.Players())) {
-                        final CharacterSummary info = client.getCharSelection(command.slot());
-                        EventDispatcher.getInstance()
-                                .notifyEvent(
-                                        OnPlayerDelete.builder()
-                                                .objectId(info.objectId())
-                                                .name(info.name())
-                                                .client(client)
-                                                .build(),
-                                        Containers.Players());
-                    }
-                }
+                case 0 -> client.port().emit(CharacterDeleted.INSTANCE);
                 case 1 -> client.port().emit(new CharacterDeleteFailed(DeleteFailure.CLAN_MEMBER));
                 case 2 -> client.port().emit(new CharacterDeleteFailed(DeleteFailure.CLAN_LEADER));
                 case 3 -> client.port().emit(new CharacterDeleteFailed(DeleteFailure.LOADED));

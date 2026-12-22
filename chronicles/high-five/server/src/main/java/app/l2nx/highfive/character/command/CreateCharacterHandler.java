@@ -59,10 +59,6 @@ import app.l2nx.highfive.entity.item.holders.InitialEquipment;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
-import app.l2nx.highfive.mechanics.events.Containers;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerCreate;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
@@ -301,18 +297,6 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         }
 
         InitialShortcutData.getInstance().registerAllShortcuts(newChar);
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CREATE, Containers.Players())) {
-            EventDispatcher.getInstance()
-                    .notifyEvent(
-                            OnPlayerCreate.builder()
-                                    .player(newChar)
-                                    .objectId(newChar.getObjectId())
-                                    .name(newChar.getName())
-                                    .client(client)
-                                    .build(),
-                            Containers.Players());
-        }
 
         newChar.setOnlineStatus(true, false);
         Disconnection.of(client, newChar).storeAndDelete();

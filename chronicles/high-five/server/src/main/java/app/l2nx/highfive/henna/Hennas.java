@@ -13,10 +13,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.henna.model.DrawnHennas;
 import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.henna.view.HennasShown;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerHennaAdd;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerHennaRemove;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
 import app.l2nx.highfive.mechanics.stats.functions.FuncAdd;
@@ -103,9 +99,6 @@ public class Hennas implements PlayerLifecycle {
         }
         slots[free] = henna.getDyeId();
         changed(player);
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_HENNA_ADD, player)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerHennaAdd(player, henna), player);
-        }
     }
 
     /** Gives a part of the dye back for a fee; the active class has this henna. */
@@ -134,9 +127,6 @@ public class Hennas implements PlayerLifecycle {
                         new MessageParam.ItemTemplate(henna.getDyeItemId()),
                         new MessageParam.Numeric(henna.getCancelCount())));
         player.getPort().emit(MessageShown.of(MessageKey.HENNA_ERASED));
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_HENNA_REMOVE, player)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerHennaRemove(player, henna), player);
-        }
     }
 
     @Override

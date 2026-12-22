@@ -59,12 +59,6 @@ import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.SiegeManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanCreate;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanDestroy;
-import app.l2nx.highfive.mechanics.events.holders.clan.OnClanWarFinish;
-import app.l2nx.highfive.mechanics.events.holders.clan.OnClanWarStart;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
@@ -457,10 +451,6 @@ public class ClanTable {
         player.updateUserInfo();
         player.sendPacket(new PledgeShowMemberListUpdate(player));
         player.sendPacket(SystemMessageId.YOUR_CLAN_HAS_BEEN_CREATED);
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CLAN_CREATE)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerClanCreate(player, clan));
-        }
     }
 
     public void destroyClan(int clanId) {
@@ -513,10 +503,6 @@ public class ClanTable {
         }
 
         deleteRows(clanId, clan.getPersistentId());
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CLAN_DESTROY)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerClanDestroy(leaderMember, clan));
-        }
     }
 
     /**
@@ -610,12 +596,6 @@ public class ClanTable {
         final Clan clan1 = getClan(clanId1);
         final Clan clan2 = getClan(clanId2);
 
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_CLAN_WAR_START)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnClanWarStart.builder().clan1(clan1).clan2(clan2).build());
-        }
-
         clan1.setEnemyClan(clan2);
         clan2.setAttackerClan(clan1);
         clan1.broadcastClanStatus();
@@ -636,12 +616,6 @@ public class ClanTable {
         WorldPartition.assertOwner();
         final Clan clan1 = getClan(clanId1);
         final Clan clan2 = getClan(clanId2);
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_CLAN_WAR_FINISH)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnClanWarFinish.builder().clan1(clan1).clan2(clan2).build());
-        }
 
         clan1.deleteEnemyClan(clan2);
         clan2.deleteAttackerClan(clan1);

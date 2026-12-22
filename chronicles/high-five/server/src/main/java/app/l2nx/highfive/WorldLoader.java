@@ -156,8 +156,6 @@ import app.l2nx.highfive.managers.games.LotteryManager;
 import app.l2nx.highfive.managers.games.MonsterRaceManager;
 import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.OnServerStart;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -386,10 +384,6 @@ public class WorldLoader {
 
         if (OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND) {
             AntiFeedManager.getInstance().registerEvent(AntiFeedManager.OFFLINE_PLAY);
-        }
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_SERVER_START)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnServerStart());
         }
 
         PunishmentManager.getInstance().load();

@@ -49,7 +49,6 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
-import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeStart;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -348,11 +347,6 @@ public class FortSiege implements Siegable {
         clearSiegeDate();
 
         log.info("Siege of {} fort started.", fort.getName());
-
-        // Notify to scripts.
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_FORT_SIEGE_START, getFort())) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnFortSiegeStart(this), getFort());
-        }
     }
 
     /**

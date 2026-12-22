@@ -41,9 +41,6 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemDestroy;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemDrop;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemTransfer;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -454,18 +451,6 @@ public class PlayerInventory extends Inventory {
         final Item item = super.transferItem(process, objectId, count, target, actor, reference);
         forgetGoneCurrencies();
 
-        if ((item != null)
-                && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_TRANSFER, item.getTemplate())) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnPlayerItemTransfer.builder()
-                                    .player(actor)
-                                    .item(item)
-                                    .container(target)
-                                    .build(),
-                            item.getTemplate());
-        }
-
         return item;
     }
 
@@ -498,13 +483,6 @@ public class PlayerInventory extends Inventory {
 
         if ((ancientAdenaInstance != null) && (ancientAdenaInstance.getCount() <= 0)) {
             ancientAdenaInstance = null;
-        }
-
-        if ((destroyedItem != null)
-                && EventDispatcher.getInstance()
-                        .hasListener(EventType.ON_PLAYER_ITEM_DESTROY, destroyedItem.getTemplate())) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(new OnPlayerItemDestroy(actor, destroyedItem), destroyedItem.getTemplate());
         }
 
         return destroyedItem;
@@ -569,7 +547,6 @@ public class PlayerInventory extends Inventory {
         WorldPartition.assertOwner();
         final Item droppedItem = super.dropItem(process, item, actor, reference);
         forgetGoneCurrencies();
-        notifyDropped(actor, droppedItem);
         return droppedItem;
     }
 
@@ -578,22 +555,7 @@ public class PlayerInventory extends Inventory {
         WorldPartition.assertOwner();
         final Item item = super.dropItem(process, objectId, count, actor, reference);
         forgetGoneCurrencies();
-        notifyDropped(actor, item);
         return item;
-    }
-
-    private static void notifyDropped(Player actor, Item item) {
-        if ((item != null)
-                && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_DROP, item.getTemplate())) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(
-                            OnPlayerItemDrop.builder()
-                                    .player(actor)
-                                    .item(item)
-                                    .location(item.getLocation())
-                                    .build(),
-                            item.getTemplate());
-        }
     }
 
     @Override

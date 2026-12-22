@@ -99,16 +99,13 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttackAvoid;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageDealt;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureKilled;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureTeleported;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
@@ -826,10 +823,6 @@ public abstract class Creature extends WorldObject {
 
         spawnMe(getX(), getY(), getZ());
         setTeleporting(false);
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_TELEPORTED, this)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnCreatureTeleported(this), this);
-        }
     }
 
     public void addAttackerToAttackByList(Creature creature) {
@@ -1139,22 +1132,6 @@ public abstract class Creature extends WorldObject {
         try {
             if ((target == null) || isAttackDisabled() || !target.isTargetable()) {
                 return;
-            }
-
-            if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_ATTACK, this)) {
-                final TerminateReturn attackReturn = EventDispatcher.getInstance()
-                        .notifyEvent(
-                                OnCreatureAttack.builder()
-                                        .attacker(this)
-                                        .target(target)
-                                        .build(),
-                                this,
-                                TerminateReturn.class);
-                if ((attackReturn != null) && attackReturn.terminate()) {
-                    getAI().setIntentionActive();
-                    sendPacket(ActionFailed.STATIC_PACKET);
-                    return;
-                }
             }
 
             if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_ATTACKED, target)) {
@@ -2219,20 +2196,6 @@ public abstract class Creature extends WorldObject {
                                     .target(this)
                                     .build(),
                             this);
-        }
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_KILLED, this)) {
-            final TerminateReturn returnBack = EventDispatcher.getInstance()
-                    .notifyEvent(
-                            OnCreatureKilled.builder()
-                                    .attacker(killer)
-                                    .target(this)
-                                    .build(),
-                            this,
-                            TerminateReturn.class);
-            if ((returnBack != null) && returnBack.terminate()) {
-                return false;
-            }
         }
 
         final Creature mainDamageDealer = isMonster() ? asMonster().getMainDamageDealer() : null;

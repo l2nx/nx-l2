@@ -67,9 +67,9 @@ Notes: —
 
 ID: `chat.filter` · Shared: **partial**
 
-Words from `nx-l2:chronicles/high-five/datapack/config/chatfilter.txt` are masked in chat messages by a filter hook in `Say2`; a plugin event `ChatFilterReturn` lets scripts replace
-or block text; the config picks the replacement characters.
-Sub-features: word filter file · replacement chars · event hook.
+Words from `nx-l2:chronicles/high-five/datapack/config/chatfilter.txt` are masked in chat messages; the config picks
+the replacement characters.
+Sub-features: word filter file · replacement chars.
 
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                          |
 | --------- | ------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -79,7 +79,7 @@ Sub-features: word filter file · replacement chars · event hook.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/Say2.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/events/returns/ChatFilterReturn.java`, `nx-l2:chronicles/high-five/datapack/config/chatfilter.txt`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/Say2.java`, `nx-l2:chronicles/high-five/datapack/config/chatfilter.txt`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/Say2.java`, `mobius-il:dist/game/config/chatfilter.txt`; Mobius Essence: `mobius-ess:dist/game/config/chatfilter.txt`
 
 Packets

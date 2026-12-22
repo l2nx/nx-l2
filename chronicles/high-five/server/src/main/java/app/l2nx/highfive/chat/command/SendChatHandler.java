@@ -39,10 +39,6 @@ import app.l2nx.highfive.handler.ChatHandler;
 import app.l2nx.highfive.handler.IChatHandler;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerChat;
-import app.l2nx.highfive.mechanics.events.returns.ChatFilterReturn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
@@ -185,21 +181,6 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
 
         if (itemLink && !publishLinkedItems(player, text)) {
             return;
-        }
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CHAT)) {
-            final ChatFilterReturn filter = EventDispatcher.getInstance()
-                    .notifyEvent(
-                            OnPlayerChat.builder()
-                                    .player(player)
-                                    .target(World.getPlayer(target))
-                                    .text(text)
-                                    .chatType(chatType)
-                                    .build(),
-                            ChatFilterReturn.class);
-            if (filter != null) {
-                text = filter.getFilteredText();
-            }
         }
 
         if (GeneralConfig.USE_SAY_FILTER) {

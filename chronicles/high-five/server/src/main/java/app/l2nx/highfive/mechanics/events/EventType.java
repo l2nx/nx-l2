@@ -25,17 +25,13 @@ package app.l2nx.highfive.mechanics.events;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.events.holders.OnDayNightChange;
-import app.l2nx.highfive.mechanics.events.holders.OnServerStart;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttackAvoid;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageDealt;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureKilled;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureTeleported;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneExit;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcCanBeSeen;
@@ -55,62 +51,27 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.events.holders.actor.playable.OnPlayableExpChanged;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerAugment;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerChat;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerCreate;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerDelete;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerDlgAnswer;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerFameChanged;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerHennaAdd;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerHennaRemove;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerItemEquip;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerItemUnequip;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerKarmaChanged;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLevelChanged;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerMoveRequest;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPKChanged;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPressTutorialMark;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPvPChanged;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPvPKill;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerRestore;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSelect;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSit;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSkillLearn;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerTransform;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanCreate;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanDestroy;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanJoin;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanLeaderChange;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanLeft;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanLvlUp;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clanwh.OnPlayerClanWHItemAdd;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clanwh.OnPlayerClanWHItemDestroy;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clanwh.OnPlayerClanWHItemTransfer;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemDestroy;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemDrop;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemPickup;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemTransfer;
 import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
-import app.l2nx.highfive.mechanics.events.holders.clan.OnClanWarFinish;
-import app.l2nx.highfive.mechanics.events.holders.clan.OnClanWarStart;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
-import app.l2nx.highfive.mechanics.events.holders.item.OnItemCreate;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.events.holders.olympiad.OnOlympiadMatchResult;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeOwnerChange;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
 import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
-import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeStart;
-import app.l2nx.highfive.mechanics.events.returns.ChatFilterReturn;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.util.ArrayUtil;
 import lombok.Getter;
@@ -130,31 +91,22 @@ public enum EventType {
     ON_CASTLE_SIEGE_OWNER_CHANGE(OnCastleSiegeOwnerChange.class, void.class),
     ON_CASTLE_SIEGE_START(OnCastleSiegeStart.class, void.class),
 
-    // Clan events
-    ON_CLAN_WAR_FINISH(OnClanWarFinish.class, void.class),
-    ON_CLAN_WAR_START(OnClanWarStart.class, void.class),
-
     // Creature events
-    ON_CREATURE_ATTACK(OnCreatureAttack.class, void.class, TerminateReturn.class),
     ON_CREATURE_ATTACK_AVOID(OnCreatureAttackAvoid.class, void.class, void.class),
     ON_CREATURE_ATTACKED(OnCreatureAttacked.class, void.class, TerminateReturn.class),
     ON_CREATURE_DAMAGE_RECEIVED(OnCreatureDamageReceived.class, void.class),
     ON_CREATURE_DAMAGE_DEALT(OnCreatureDamageDealt.class, void.class),
     ON_CREATURE_DEATH(OnCreatureDeath.class, void.class),
-    ON_CREATURE_KILLED(OnCreatureKilled.class, void.class, TerminateReturn.class),
     ON_CREATURE_SEE(OnCreatureSee.class, void.class),
     ON_CREATURE_SKILL_USE(OnCreatureSkillUse.class, void.class, TerminateReturn.class),
-    ON_CREATURE_TELEPORTED(OnCreatureTeleported.class, void.class),
     ON_CREATURE_ZONE_ENTER(OnCreatureZoneEnter.class, void.class),
     ON_CREATURE_ZONE_EXIT(OnCreatureZoneExit.class, void.class),
 
     // Fortress events
     ON_FORT_SIEGE_FINISH(OnFortSiegeFinish.class, void.class),
-    ON_FORT_SIEGE_START(OnFortSiegeStart.class, void.class),
 
     // Item events
     ON_ITEM_BYPASS_EVENT(OnItemBypassEvent.class, void.class),
-    ON_ITEM_CREATE(OnItemCreate.class, void.class),
     ON_ITEM_TALK(OnItemTalk.class, void.class),
 
     // NPC events
@@ -180,65 +132,28 @@ public enum EventType {
     ON_PLAYABLE_EXP_CHANGED(OnPlayableExpChanged.class, void.class, TerminateReturn.class),
 
     // Player events
-    ON_PLAYER_AUGMENT(OnPlayerAugment.class, void.class),
     ON_PLAYER_BYPASS(OnPlayerBypass.class, void.class),
-    ON_PLAYER_CHAT(OnPlayerChat.class, void.class, ChatFilterReturn.class),
-
-    // Clan events
-    ON_PLAYER_CLAN_CREATE(OnPlayerClanCreate.class, void.class),
-    ON_PLAYER_CLAN_DESTROY(OnPlayerClanDestroy.class, void.class),
-    ON_PLAYER_CLAN_JOIN(OnPlayerClanJoin.class, void.class),
-    ON_PLAYER_CLAN_LEADER_CHANGE(OnPlayerClanLeaderChange.class, void.class),
-    ON_PLAYER_CLAN_LEFT(OnPlayerClanLeft.class, void.class),
-    ON_PLAYER_CLAN_LEVELUP(OnPlayerClanLvlUp.class, void.class),
-
-    // Clan warehouse events
-    ON_PLAYER_CLAN_WH_ITEM_ADD(OnPlayerClanWHItemAdd.class, void.class),
-    ON_PLAYER_CLAN_WH_ITEM_DESTROY(OnPlayerClanWHItemDestroy.class, void.class),
-    ON_PLAYER_CLAN_WH_ITEM_TRANSFER(OnPlayerClanWHItemTransfer.class, void.class),
-    ON_PLAYER_CREATE(OnPlayerCreate.class, void.class),
-    ON_PLAYER_DELETE(OnPlayerDelete.class, void.class),
-    ON_PLAYER_DLG_ANSWER(OnPlayerDlgAnswer.class, void.class, TerminateReturn.class),
-    ON_PLAYER_FAME_CHANGED(OnPlayerFameChanged.class, void.class),
-
-    // Henna events
-    ON_PLAYER_HENNA_ADD(OnPlayerHennaAdd.class, void.class),
-    ON_PLAYER_HENNA_REMOVE(OnPlayerHennaRemove.class, void.class),
 
     // Inventory events
     ON_PLAYER_ITEM_ADD(OnPlayerItemAdd.class, void.class),
-    ON_PLAYER_ITEM_DESTROY(OnPlayerItemDestroy.class, void.class),
-    ON_PLAYER_ITEM_DROP(OnPlayerItemDrop.class, void.class),
     ON_PLAYER_ITEM_PICKUP(OnPlayerItemPickup.class, void.class),
-    ON_PLAYER_ITEM_TRANSFER(OnPlayerItemTransfer.class, void.class),
-    ON_PLAYER_ITEM_EQUIP(OnPlayerItemEquip.class, void.class),
-    ON_PLAYER_ITEM_UNEQUIP(OnPlayerItemUnequip.class, void.class),
 
     // Other player events
-    ON_PLAYER_KARMA_CHANGED(OnPlayerKarmaChanged.class, void.class),
     ON_PLAYER_LEVEL_CHANGED(OnPlayerLevelChanged.class, void.class),
     ON_PLAYER_LOGIN(OnPlayerLogin.class, void.class),
     ON_PLAYER_LOGOUT(OnPlayerLogout.class, void.class),
-    ON_PLAYER_PK_CHANGED(OnPlayerPKChanged.class, void.class),
     ON_PLAYER_PRESS_TUTORIAL_MARK(OnPlayerPressTutorialMark.class, void.class),
-    ON_PLAYER_MOVE_REQUEST(OnPlayerMoveRequest.class, void.class, TerminateReturn.class),
     ON_PLAYER_PROFESSION_CHANGE(OnPlayerProfessionChange.class, void.class),
     ON_PLAYER_PROFESSION_CANCEL(OnPlayerProfessionCancel.class, void.class),
-    ON_PLAYER_PVP_CHANGED(OnPlayerPvPChanged.class, void.class),
-    ON_PLAYER_PVP_KILL(OnPlayerPvPKill.class, void.class),
-    ON_PLAYER_RESTORE(OnPlayerRestore.class, void.class),
-    ON_PLAYER_SELECT(OnPlayerSelect.class, void.class, TerminateReturn.class),
     ON_PLAYER_SIT(OnPlayerSit.class, void.class),
     ON_PLAYER_SKILL_LEARN(OnPlayerSkillLearn.class, void.class),
     ON_PLAYER_SUMMON_SPAWN(OnPlayerSummonSpawn.class, void.class),
     ON_PLAYER_SUMMON_TALK(OnPlayerSummonTalk.class, void.class),
-    ON_PLAYER_TRANSFORM(OnPlayerTransform.class, void.class),
 
     // Trap events
     ON_TRAP_ACTION(OnTrapAction.class, void.class),
 
     // Server events
-    ON_SERVER_START(OnServerStart.class, void.class),
     ON_DAY_NIGHT_CHANGE(OnDayNightChange.class, void.class),
     ON_DAILY_RESET(OnDailyReset.class, void.class);
 

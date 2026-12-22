@@ -44,9 +44,6 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerItemUnequip;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
@@ -810,16 +807,6 @@ public abstract class Inventory extends ItemContainer {
             final Creature wearer = getOwner();
             if ((wearer != null) && wearer.isPlayer()) {
                 wearer.asPlayer().broadcastUserInfo();
-            }
-        }
-
-        if (old != null) {
-            final Creature owner = getOwner();
-            if ((owner != null)
-                    && owner.isPlayer()
-                    && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_UNEQUIP, old.getTemplate())) {
-                EventDispatcher.getInstance()
-                        .notifyEventAsync(new OnPlayerItemUnequip(owner.asPlayer(), old), old.getTemplate());
             }
         }
 

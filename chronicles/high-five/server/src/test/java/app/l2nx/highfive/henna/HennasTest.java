@@ -28,9 +28,6 @@ import app.l2nx.highfive.henna.repository.CharacterHenna;
 import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.henna.view.HennasShown;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerHennaAdd;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerHennaRemove;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -177,23 +174,6 @@ class HennasTest {
             });
             verify(inventory).addItem(ItemProcessType.RESTORE, DYE_ITEM, 5, player, null);
             verify(player).reduceAdena(ItemProcessType.FEE, 50, player, false);
-        }
-
-        @Test
-        void drawAndErase_shouldTellTheScriptsWhichOfTheTwoHappened() {
-            final EventDispatcher events = mock(EventDispatcher.class);
-            when(events.hasListener(any(), eq(player))).thenReturn(true);
-            try (MockedStatic<EventDispatcher> dispatcher = mockStatic(EventDispatcher.class)) {
-                dispatcher.when(EventDispatcher::getInstance).thenReturn(events);
-                WorldLoopExtension.runInPass(() -> {
-                    load();
-                    hennas.draw(player, strong);
-                    verify(events).notifyEventAsync(new OnPlayerHennaAdd(player, strong), player);
-
-                    hennas.erase(player, strong);
-                    verify(events).notifyEventAsync(new OnPlayerHennaRemove(player, strong), player);
-                });
-            }
         }
 
         @ParameterizedTest

@@ -29,10 +29,6 @@ package app.l2nx.highfive.character.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.character.CharacterService;
-import app.l2nx.highfive.character.view.CharacterSummary;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerRestore;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
@@ -62,18 +58,6 @@ class RestoreCharacterHandler implements ContextCommandHandler<GameClient, Resto
             return;
         }
 
-        client.restore(command.slot(), () -> {
-            characters.showCharacterList(client, FIRST_SLOT);
-
-            if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_RESTORE)) {
-                final CharacterSummary info = client.getCharSelection(command.slot());
-                EventDispatcher.getInstance()
-                        .notifyEvent(OnPlayerRestore.builder()
-                                .objectId(info.objectId())
-                                .name(info.name())
-                                .client(client)
-                                .build());
-            }
-        });
+        client.restore(command.slot(), () -> characters.showCharacterList(client, FIRST_SLOT));
     }
 }

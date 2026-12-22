@@ -246,7 +246,7 @@ option picking and probability view (Ess).
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                               |
 | --------- | ------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | `AugmentationData` builds stat / skill from tables; `RequestRefine` / `RequestRefineCancel`; weapon only; no accessory chances           |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | + `retailchances_accessory.xml`, `Augmentation`/`Options` model, `OnPlayerAugment` event                                                 |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | + `retailchances_accessory.xml`, `Augmentation`/`Options` model                                                 |
 | Essence   | differs | mobius-ess                                    | `Variation` UI: `VariationData` (`Variations.xml`), `VariationInstance`, `VariationFee`; open / close UI, option apply, probability list |
 
 Entry points

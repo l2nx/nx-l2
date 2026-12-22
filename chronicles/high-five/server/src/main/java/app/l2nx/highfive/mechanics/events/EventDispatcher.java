@@ -66,10 +66,6 @@ public class EventDispatcher {
         return notifyEvent(event, null, null);
     }
 
-    public <T extends AbstractEventReturn> T notifyEvent(IBaseEvent event, Class<T> callbackClass) {
-        return notifyEvent(event, null, callbackClass);
-    }
-
     public <T extends AbstractEventReturn> T notifyEvent(IBaseEvent event, ListenersContainer container) {
         return notifyEvent(event, container, null);
     }

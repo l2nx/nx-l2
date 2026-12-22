@@ -69,8 +69,6 @@ import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerAugment;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemDrop;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemPickup;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
@@ -840,27 +838,12 @@ public class Item extends WorldObject {
 
         this.augmentation = augmentation;
 
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_AUGMENT, getTemplate())) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(new OnPlayerAugment(asPlayer(), this, augmentation, true), getTemplate());
-        }
-
         return true;
     }
 
     public void removeAugmentation() {
         WorldPartition.assertOwner();
-        if (augmentation == null) {
-            return;
-        }
-
-        final Augmentation augment = augmentation;
         augmentation = null;
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_AUGMENT, getTemplate())) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(new OnPlayerAugment(asPlayer(), this, augment, false), getTemplate());
-        }
     }
 
     public List<ItemElemental> elementalRows() {
@@ -1295,17 +1278,6 @@ public class Item extends WorldObject {
         }
         if ((dropper != null) && dropper.isPlayer()) {
             owner = null;
-
-            if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_DROP, getTemplate())) {
-                EventDispatcher.getInstance()
-                        .notifyEventAsync(
-                                OnPlayerItemDrop.builder()
-                                        .player(dropper.asPlayer())
-                                        .item(this)
-                                        .location(new Location(x, y, z))
-                                        .build(),
-                                getTemplate());
-            }
         }
     }
 

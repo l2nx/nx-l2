@@ -59,12 +59,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanJoin;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanLeaderChange;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanLeft;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.clan.OnPlayerClanLvlUp;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -445,15 +439,6 @@ public class Clan {
         final ClanMember exMember = leader;
         final Player exLeader = exMember.getPlayer();
 
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CLAN_LEADER_CHANGE)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(OnPlayerClanLeaderChange.builder()
-                            .oldLeader(exMember)
-                            .newLeader(member)
-                            .clan(this)
-                            .build());
-        }
-
         if (exLeader != null) {
             if (exLeader.isFlying()) {
                 exLeader.dismount();
@@ -544,10 +529,6 @@ public class Clan {
         player.sendPacket(new PledgeShowMemberListUpdate(player));
         player.sendPacket(new PledgeSkillList(this));
         addSkillEffects(player);
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CLAN_JOIN)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerClanJoin(member, this));
-        }
     }
 
     public void updateClanMember(Player player) {
@@ -617,10 +598,6 @@ public class Clan {
                         clanJoinExpiryTime,
                         createPenaltyEndsAt,
                         player -> leftWhileOnline(exMember, player, clanJoinExpiryTime));
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CLAN_LEFT)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerClanLeft(exMember, this));
-        }
     }
 
     private void leftWhileOnline(ClanMember exMember, Player player, long clanJoinExpiryTime) {
@@ -2207,10 +2184,6 @@ public class Clan {
 
         player.sendItemList(false);
         changeLevel(level + 1);
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CLAN_LEVELUP)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerClanLvlUp(player, this));
-        }
 
         return true;
     }

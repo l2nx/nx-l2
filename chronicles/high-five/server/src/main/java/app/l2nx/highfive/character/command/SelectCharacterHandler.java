@@ -46,11 +46,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.mechanics.events.Containers;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSelect;
-import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -283,23 +278,6 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
 
         cha.setClient(client);
         client.setPlayer(cha);
-
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SELECT, Containers.Players())) {
-            final TerminateReturn terminate = EventDispatcher.getInstance()
-                    .notifyEvent(
-                            OnPlayerSelect.builder()
-                                    .player(cha)
-                                    .objectId(cha.getObjectId())
-                                    .name(cha.getName())
-                                    .client(client)
-                                    .build(),
-                            Containers.Players(),
-                            TerminateReturn.class);
-            if ((terminate != null) && terminate.terminate()) {
-                Disconnection.of(cha).storeAndCloseWith(WorldLeft.INSTANCE);
-                return;
-            }
-        }
 
         client.port().emit(new SevenSignsSkyShown(SevenSigns.getInstance().sky()));
         client.port()
