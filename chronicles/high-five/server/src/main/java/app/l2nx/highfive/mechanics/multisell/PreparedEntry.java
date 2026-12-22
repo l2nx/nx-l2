@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -32,6 +36,9 @@ public class PreparedEntry extends Entry {
     @Getter
     private long taxAmount = 0;
 
+    @Getter
+    private int shownItemHandle = 0;
+
     public PreparedEntry(Entry template, Item item, boolean applyTaxes, boolean maintainEnchantment, double taxRate) {
         entryId = template.getEntryId() * 100000;
         if (maintainEnchantment && (item != null)) {
@@ -64,6 +71,9 @@ public class PreparedEntry extends Entry {
                 final Ingredient newIngredient = ing.getCopy();
                 newIngredient.setItemInfo(info);
                 ingredients.add(newIngredient);
+                if (ing.getItemId() == item.getId()) {
+                    shownItemHandle = item.getObjectId();
+                }
             } else {
                 ingredients.add(ing.getCopy());
             }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -65,6 +69,11 @@ public class Entry {
     }
 
     public long getTaxAmount() {
+        return 0;
+    }
+
+    /** @return the item of the player whose enchant, augmentation and attributes the entry shows, 0 for none */
+    public int getShownItemHandle() {
         return 0;
     }
 }
