@@ -1574,6 +1574,7 @@ public class Clan {
 
     /** A member stored with any other grade can no longer be saved. */
     public static boolean isPowerGrade(int rank) {
+        WorldPartition.assertOwner();
         return (rank >= MIN_POWER_GRADE) && (rank <= MAX_POWER_GRADE);
     }
 
