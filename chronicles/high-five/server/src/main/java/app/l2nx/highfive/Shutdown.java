@@ -38,7 +38,6 @@ import app.l2nx.highfive.login.ListingStatus;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.PrecautionaryRestartManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
@@ -267,9 +266,6 @@ public class Shutdown {
 
         ItemAuctionManager.getInstance().shutdown();
         log.info("Item Auction Manager: All tasks stopped.");
-
-        ScriptManager.getInstance().save();
-        log.info("Script Manager: Data saved.");
     }
 
     // The world lifecycle saves every aggregate before this runs, so nobody is saved again on the way out.

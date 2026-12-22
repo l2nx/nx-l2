@@ -132,13 +132,6 @@ public class SkillData {
         log.info("Loaded {} Skill templates from XML files.", loaded.size());
     }
 
-    public void reload() {
-        load();
-
-        // Reload Skill Tree as well.
-        SkillTreeData.getInstance().load();
-    }
-
     /**
      * Generates a unique hash code for a skill based on its ID and level.
      * @param skill The {@link Skill} instance to be hashed.

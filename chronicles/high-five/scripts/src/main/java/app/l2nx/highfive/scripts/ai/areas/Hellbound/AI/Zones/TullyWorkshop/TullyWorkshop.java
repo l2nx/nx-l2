@@ -354,32 +354,6 @@ public class TullyWorkshop extends Script {
     }
 
     @Override
-    public void unload(boolean removeFromList) {
-        for (Npc npc : spawnedFollowers) {
-            npc.deleteMe();
-        }
-
-        for (Npc npc : spawnedFollowerMinions) {
-            npc.deleteMe();
-        }
-
-        spawnedFollowers.clear();
-        spawnedFollowerMinions.clear();
-        postMortemSpawn.forEach(Npc::deleteMe);
-        postMortemSpawn.clear();
-        if (spawnedAgent != null) {
-            spawnedAgent.deleteMe();
-        }
-
-        if (pillarSpawn != null) {
-            pillarSpawn.stopRespawn();
-            pillarSpawn.getSpawnedNpcs().forEach(Npc::deleteMe);
-        }
-
-        super.unload(removeFromList);
-    }
-
-    @Override
     public String onFirstTalk(Npc npc, Player player) {
         final PlayerClass playerClass = player.getPlayerClass();
         final int npcId = npc.getId();

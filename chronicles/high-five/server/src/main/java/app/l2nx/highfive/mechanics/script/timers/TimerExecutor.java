@@ -164,18 +164,6 @@ public class TimerExecutor<T> {
     }
 
     /**
-     * Cancels and removes all timers from the timers map
-     */
-    public void cancelAllTimers() {
-        WorldPartition.assertOwner();
-        try (Snapshot<TimerHolder<T>> all = ScratchBuffers.empty()) {
-            timers.values().forEach(all::addAll);
-            timers.clear();
-            all.forEach(TimerHolder::cancelTimer);
-        }
-    }
-
-    /**
      * @param event
      * @param npc
      * @param player

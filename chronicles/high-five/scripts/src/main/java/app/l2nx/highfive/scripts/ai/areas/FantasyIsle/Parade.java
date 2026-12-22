@@ -154,14 +154,13 @@ public class Parade extends Script {
     ScheduledFuture<?> spawnTask;
     ScheduledFuture<?> deleteTask;
     ScheduledFuture<?> cleanTask;
-    ScheduledFuture<?> startTask;
 
     @Override
     public void onActivate() {
         // Starts at 8:00 and repeats every 6 hours.
         final long diff = timeLeftMilli(8, 0, 0);
         final long cycle = 3600000;
-        startTask = WorldPartition.loop().scheduleAtFixedRate(new Start(), diff, cycle, TimeUnit.MILLISECONDS);
+        WorldPartition.loop().scheduleAtFixedRate(new Start(), diff, cycle, TimeUnit.MILLISECONDS);
 
         // Test - Starts 3 minutes after server startup and repeats every 20 minutes.
         // final long diff = timeLeftMilli(8, 0, 0), cycle = 600000;
@@ -172,18 +171,6 @@ public class Parade extends Script {
                 DATE_FORMAT.format(Instant.ofEpochMilli(ClockBridge.wallMillis() + diff)
                         .atZone(ClockBridge.wallClock().getZone())),
                 (cycle / 3600000));
-    }
-
-    @Override
-    public void unload(boolean removeFromList) {
-        for (ScheduledFuture<?> task : new ScheduledFuture<?>[] {startTask, spawnTask, deleteTask, cleanTask}) {
-            if (task != null) {
-                task.cancel(false);
-            }
-        }
-
-        clean();
-        super.unload(removeFromList);
     }
 
     void load() {

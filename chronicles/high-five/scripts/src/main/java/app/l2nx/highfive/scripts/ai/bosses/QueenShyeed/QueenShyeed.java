@@ -96,7 +96,7 @@ public class QueenShyeed extends Script {
             return;
         }
 
-        final Npc npc = despawnOnUnload(addSpawn(SHYEED, SHYEED_LOC, false, 0));
+        final Npc npc = addSpawn(SHYEED, SHYEED_LOC, false, 0);
         startQuestTimer("despawn", 10800000, npc, null);
         pcBuffZone().setEnabled(false);
 

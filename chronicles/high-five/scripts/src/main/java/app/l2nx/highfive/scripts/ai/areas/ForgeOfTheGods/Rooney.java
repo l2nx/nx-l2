@@ -84,7 +84,7 @@ public class Rooney extends Script {
 
     @Override
     public void onActivate() {
-        despawnOnUnload(addSpawn(ROONEY, getRandomEntry(LOCATIONS), false, 0));
+        addSpawn(ROONEY, getRandomEntry(LOCATIONS), false, 0);
     }
 
     @Override

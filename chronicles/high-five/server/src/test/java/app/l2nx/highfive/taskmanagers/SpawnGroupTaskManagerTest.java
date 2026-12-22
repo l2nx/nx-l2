@@ -70,25 +70,5 @@ class SpawnGroupTaskManagerTest {
 
             verify(group, times(2)).spawnUnits(entry, 1);
         }
-
-        @Test
-        void run_shouldSkipTheRest_whenASpawnClearsThePendingReplacements() {
-            final SpawnGroupTaskManager manager = WorldLoopExtension.callInPass(SpawnGroupTaskManager::new);
-            final SpawnGroup group = mock(SpawnGroup.class);
-            final SpawnGroupEntry first = mock(SpawnGroupEntry.class);
-            final SpawnGroupEntry second = mock(SpawnGroupEntry.class);
-            when(group.spawnUnits(first, 1)).thenAnswer(_ -> {
-                manager.clear();
-                return 1;
-            });
-            WorldLoopExtension.runInPass(() -> {
-                manager.add(group, first, 0);
-                manager.add(group, second, 0);
-            });
-
-            WorldLoopExtension.runInPass(manager::run);
-
-            verify(group, never()).spawnUnits(second, 1);
-        }
     }
 }

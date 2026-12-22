@@ -46,7 +46,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -391,8 +390,6 @@ public class SiegeGuards extends Script {
     @SuppressWarnings("unchecked")
     protected static final List<Npc>[] RESIDENCE_GUARD_MAP = new ArrayList[122];
 
-    private final List<ScheduledFuture<?>> aggroChecks = new ArrayList<>();
-
     public SiegeGuards() {
         addAttackId(CASTLE_GUARDS);
         addAttackId(FORT_GUARDS);
@@ -431,15 +428,8 @@ public class SiegeGuards extends Script {
             RESIDENCE_GUARD_MAP[residenceId] = new ArrayList<>();
         }
 
-        aggroChecks.add(WorldPartition.loop()
-                .scheduleAtFixedRate(new AggroCheckTask(residenceId), initialDelay, 3000, TimeUnit.MILLISECONDS));
-    }
-
-    @Override
-    public void unload(boolean removeFromList) {
-        aggroChecks.forEach(check -> check.cancel(false));
-        aggroChecks.clear();
-        super.unload(removeFromList);
+        WorldPartition.loop()
+                .scheduleAtFixedRate(new AggroCheckTask(residenceId), initialDelay, 3000, TimeUnit.MILLISECONDS);
     }
 
     private class AggroCheckTask implements Runnable {

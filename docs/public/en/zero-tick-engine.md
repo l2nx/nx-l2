@@ -228,12 +228,10 @@ hand-off back to the loop, is not concurrent state. Only the punishment manager 
   quest scripts that extend it need no mark and no check of their own. The quest timers, the npc timer executor and the
   event listeners are single writers (a listener checks its owner when it runs, about 0.6 ns per listener of a
   dispatch), and so are the clan hall siege engine and its conquerable hall scripts.
-  Scripts load staged ([#86](https://github.com/l2nx/nx-l2/issues/86)): the start and a reload build the new script
-  instances while a construction only records what it registers (listeners, quest timers, handlers), and one loop task
-  then swaps the whole set and runs each script's activation hook, where spawns, own schedules and global variable
-  writes now live. A failure while the set is built keeps the old set live; at the start it stops the start. A script
-  that spawns, schedules, adds a listener, writes a global variable or registers a handler from its constructor fails
-  the load. The boats and the buff-selling handlers are scripts too, and a reload is refused during a clan hall siege.
+  Scripts load staged, once, at the start ([#86](https://github.com/l2nx/nx-l2/issues/86)): a construction only
+  records what it registers (listeners, quest timers, handlers), and once every script is built each one's activation
+  hook runs, where spawns, own schedules and global variable writes now live. A script that spawns, schedules, adds a
+  listener, writes a global variable or registers a handler from its constructor stops the start.
   The tables that change while the world runs are single writers as well: character names and access, summons and
   their stored effects, clans, clan halls, crests, announcements, bot reports, buffer schemes, spawns and spawn
   groups, and the live parts that used to sit in static tables: the GMs online (their own table, split from the access
@@ -241,8 +239,7 @@ hand-off back to the loop, is not concurrent state. Only the punishment manager 
   region reload replaces the region only once it parsed. Their getters hand out copies, and buffer scheme names keep their case-insensitive lookup. The stored
   summon effects of a character are dropped when it leaves memory ([#227](https://github.com/l2nx/nx-l2/issues/227));
   the saved rows bring them back on the next load.
-  Handlers, AI, utilities and scripts are covered as well. The handler registries are live state, since a script
-  reload registers and removes handlers on the loop, so they are single writers, and so are the trade list and the
+  Handlers, AI, utilities and scripts are covered as well. The handler registries are filled by the scripts on the loop, so they are single writers, and so are the trade list and the
   partner request of a player. AI, scripts, quests, the community board and the per-client flood protector carry no
   mark and no check of their own: an AI is reached through its creature, a script through the quest holders and the
   dispatch that check, a flood protector through its client's packets, the board through its registry. Their

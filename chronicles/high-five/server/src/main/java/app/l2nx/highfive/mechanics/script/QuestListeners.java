@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Until the quest registers, a listener is only kept: a staged load that fails leaves none in a container. */
+/** Until the quest registers, a listener is only kept: no script reacts before all are constructed. */
 @SingleWriter
 public class QuestListeners {
     private final List<AbstractEventListener> listeners = new ArrayList<>();
@@ -53,13 +53,5 @@ public class QuestListeners {
     public List<AbstractEventListener> getListeners() {
         WorldPartition.assertOwner();
         return List.copyOf(listeners);
-    }
-
-    /** Unregisters every listener; the registered ids stay. */
-    public void unregisterAll() {
-        WorldPartition.assertOwner();
-        final List<AbstractEventListener> snapshot = List.copyOf(listeners);
-        listeners.clear();
-        snapshot.forEach(AbstractEventListener::unregisterMe);
     }
 }

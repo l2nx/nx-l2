@@ -82,7 +82,7 @@ public class NpcData implements IXmlReader {
     @Override
     public void load() {
         loadingNpcs = new HashMap<>();
-        loadingClans = new HashMap<>(clans);
+        loadingClans = new HashMap<>();
         loadingMasterMonsterIds = new HashSet<>();
         parseDatapackDirectory("data/stats/npcs", false);
         log.info("Loaded {} NPCs.", loadingNpcs.size());
@@ -606,11 +606,6 @@ public class NpcData implements IXmlReader {
                         }
 
                         NpcTemplate template = loadingNpcs.get(npcId);
-                        // The first load has no previous table.
-                        if ((template == null) && (npcs != null)) {
-                            template = npcs.get(npcId);
-                        }
-
                         if (template == null) {
                             template = new NpcTemplate(set);
                         } else {

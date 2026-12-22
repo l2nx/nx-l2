@@ -263,14 +263,4 @@ public class AirShipGludioGracia extends Script implements Runnable {
             log.warn(e.toString());
         }
     }
-
-    @Override
-    public void unload(boolean removeFromList) {
-        if (ship != null) {
-            ship.deleteMe();
-            ship = null;
-        }
-
-        super.unload(removeFromList);
-    }
 }

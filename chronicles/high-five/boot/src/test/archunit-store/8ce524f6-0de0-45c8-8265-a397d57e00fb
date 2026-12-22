@@ -720,7 +720,6 @@ app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminShowQuests reference
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminShowQuests references app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminSkill references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminSkill references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminSpawn references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminTest references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminZoneBuild references app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg
 app.l2nx.highfive.scripts.handlers.chat.commands.user.ChannelDelete references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage

@@ -498,21 +498,6 @@ public class Sailren extends Script {
         }
     }
 
-    /**
-     * Ensures proper cleanup if the script is unloaded while the encounter is active.<br>
-     * If Sailren is currently in fight status, a timeout event is triggered to reset the lair and teleport players out before the script is fully unloaded.
-     * @param removeFromList whether the script should be removed from the script list
-     */
-    @Override
-    public void unload(boolean removeFromList) {
-        if (raidStatus == STATUS_IN_FIGHT) {
-            log.info("Unloading script while Sailren is active. Forcing instance cleanup.");
-            notifyEvent(EVENT_TIMEOUT, null, null);
-        }
-
-        super.unload(removeFromList);
-    }
-
     @Override
     public String onFirstTalk(Npc npc, Player player) {
         return npc.getId() + ".html";

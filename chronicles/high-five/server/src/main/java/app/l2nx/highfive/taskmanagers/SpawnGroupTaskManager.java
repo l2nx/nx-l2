@@ -66,11 +66,6 @@ public class SpawnGroupTaskManager implements Runnable {
         pendingSpawns.add(new PendingGroupSpawn(group, entry, time));
     }
 
-    public void clear() {
-        WorldPartition.assertOwner();
-        pendingSpawns.clear();
-    }
-
     private static class PendingGroupSpawn {
         final SpawnGroup group;
         final SpawnGroupEntry entry;

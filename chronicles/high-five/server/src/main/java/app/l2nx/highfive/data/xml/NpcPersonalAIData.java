@@ -41,11 +41,8 @@ public class NpcPersonalAIData {
      */
     protected NpcPersonalAIData() {}
 
-    /**
-     * Carries the published entries over: a spawn reload keeps the regular spawns and their names.
-     */
     void startLoading() {
-        loadingAiData = new HashMap<>(aiData);
+        loadingAiData = new HashMap<>();
     }
 
     void publish() {

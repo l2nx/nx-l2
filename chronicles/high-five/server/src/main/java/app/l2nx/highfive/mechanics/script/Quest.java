@@ -162,7 +162,6 @@ import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.lang.annotation.Annotation;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -204,19 +203,13 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
     private final QuestTimers questTimers = new QuestTimers(this);
 
-    private final QuestNpcs despawnedOnUnload = new QuestNpcs();
-
-    private final List<HandlerRegistration<?>> handlers = new ArrayList<>();
+    private final List<Runnable> handlers = new ArrayList<>();
     private boolean registered;
-    private boolean activated;
 
     private final TimerExecutor<String> timerExecutor = new TimerExecutor<>(this, this);
 
     @Getter
     private final int id;
-
-    @Getter
-    private final String scriptName;
 
     @Getter
     private boolean customQuest = false;
@@ -230,7 +223,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param questId ID of the quest
      */
     public Quest(int questId) {
-        scriptName = ScriptEngine.getInstance().getCurrentLoadingScript();
         initializeAnnotationListeners();
 
         id = questId;
@@ -301,75 +293,12 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return id > 10000 ? id - 5000 : id;
     }
 
-    /**
-     * Swaps in a new instance; when it fails, this one stays live. Without a public no-argument constructor the quest is recreated by re-running
-     * its script. Static fields keep their values.
-     * @return {@code false} if the quest has neither a public no-argument constructor nor a script
-     */
-    public boolean reload() {
-        final Constructor<? extends Quest> constructor;
-        try {
-            constructor = getClass().getConstructor();
-        } catch (NoSuchMethodException e) {
-            if (scriptName == null) {
-                LoggerFactory.getLogger(getClass())
-                        .warn("Cannot reload, the quest has no public no-argument constructor and was not created by"
-                                + " a script.");
-                return false;
-            }
-
-            ScriptManager.getInstance().load(() -> ScriptEngine.getInstance().executeScript(scriptName));
-            return true;
-        }
-
-        ScriptManager.getInstance().load(constructor::newInstance);
-        return true;
-    }
-
-    public void unload() {
-        unload(true);
-    }
-
-    public void unload(boolean removeFromList) {
-        // A failed activation left the saved state unread, so saving would overwrite it with defaults.
-        if (activated) {
-            onSave();
-        }
-
-        // Cancel all pending timers before reloading.
-        // If timers ought to be restarted, the quest can take care of it with its code (example: save global data
-        // indicating what timer must be restarted).
-        questTimers.cancelAll();
-
-        if (removeFromList) {
-            ScriptManager.getInstance().removeScript(this);
-        }
-
-        listeners.unregisterAll();
-        timerExecutor.cancelAllTimers();
-        despawnedOnUnload.deleteAll();
-        handlers.forEach(HandlerRegistration::remove);
-    }
-
-    /**
-     * Deletes the npc when the quest unloads.
-     * @return the npc; {@code null} passes through
-     */
-    protected Npc despawnOnUnload(Npc npc) {
-        if (npc != null) {
-            despawnedOnUnload.add(npc);
-        }
-        return npc;
-    }
-
-    /**
-     * Records a handler added to its registry on register and removed on unload.
-     */
+    /** Kept until the quest registers, as every side effect of a constructor. */
     protected <H> void addHandler(IHandler<H, ?> registry, H handler) {
-        final HandlerRegistration<H> registration = new HandlerRegistration<>(registry, handler);
-        handlers.add(registration);
         if (registered) {
-            registration.add();
+            registry.registerHandler(handler);
+        } else {
+            handlers.add(() -> registry.registerHandler(handler));
         }
     }
 
@@ -380,33 +309,14 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         registered = true;
         listeners.register();
         questTimers.register();
-        handlers.forEach(HandlerRegistration::add);
-    }
-
-    private record HandlerRegistration<H>(IHandler<H, ?> registry, H handler) {
-        void add() {
-            registry.registerHandler(handler);
-        }
-
-        void remove() {
-            registry.removeHandler(handler);
-        }
+        handlers.forEach(Runnable::run);
     }
 
     /**
      * Runs once every script of a load is registered, so spawns meet all listeners. Spawns, own scheduled tasks and
-     * boss/event state belong here, not in construction; {@link #unload(boolean)} must remove what this creates.
+     * boss/event state belong here, not in construction.
      */
     public void onActivate() {}
-
-    public final void activate() {
-        onActivate();
-        activated = true;
-    }
-
-    protected boolean isActivated() {
-        return activated;
-    }
 
     /**
      * This method is, by default, called by the constructor of all scripts.<br>
@@ -414,14 +324,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * By default, nothing is loaded.
      */
     protected void onLoad() {}
-
-    /**
-     * The function onSave is, by default, called at shutdown, for all quests, by the ScriptManager.<br>
-     * Children of this class can implement this function in order to convert their structures<br>
-     * into <var, value> tuples and make calls to save them to the database, if needed.<br>
-     * By default, nothing is saved.
-     */
-    public void onSave() {}
 
     /**
      * Add a new quest state of this quest to the database.

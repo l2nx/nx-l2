@@ -136,17 +136,6 @@ public class QueenAnt extends Script {
     }
 
     @Override
-    public void unload(boolean removeFromList) {
-        // Not in onSave: the shutdown save runs after GrandBossManager.cleanUp, when the stored status is gone.
-        // The respawn after a reload reads the stat set, so it gets the boss's live hp and position.
-        if (isActivated()) {
-            GrandBossManager.getInstance().updateDb(QUEEN_ANT_ID, false);
-        }
-
-        super.unload(removeFromList);
-    }
-
-    @Override
     public void onActivate() {
         final GrandBossManager bossManager = GrandBossManager.getInstance();
         final StatSet bossInfo = bossManager.getStatSet(QUEEN_ANT_ID);
@@ -158,8 +147,8 @@ public class QueenAnt extends Script {
             if (remainingDelay > 0) {
                 startQuestTimer(EVENT_QUEEN_UNLOCK, remainingDelay, null, null);
             } else {
-                final GrandBoss queen = (GrandBoss)
-                        despawnOnUnload(addSpawn(QUEEN_ANT_ID, QUEEN_NEST_X, QUEEN_NEST_Y, QUEEN_NEST_Z, 0, false, 0));
+                final GrandBoss queen =
+                        (GrandBoss) addSpawn(QUEEN_ANT_ID, QUEEN_NEST_X, QUEEN_NEST_Y, QUEEN_NEST_Z, 0, false, 0);
                 bossManager.setStatus(QUEEN_ANT_ID, STATUS_ALIVE);
                 spawnBoss(queen);
             }
@@ -177,8 +166,7 @@ public class QueenAnt extends Script {
                 locZ = QUEEN_NEST_Z;
             }
 
-            final GrandBoss queen =
-                    (GrandBoss) despawnOnUnload(addSpawn(QUEEN_ANT_ID, locX, locY, locZ, heading, false, 0));
+            final GrandBoss queen = (GrandBoss) addSpawn(QUEEN_ANT_ID, locX, locY, locZ, heading, false, 0);
             queen.setCurrentHpMp(storedHp, storedMp);
             spawnBoss(queen);
         }
@@ -211,8 +199,7 @@ public class QueenAnt extends Script {
                 new PlaySound(1, SOUND_SPAWN, 1, boss.getObjectId(), boss.getX(), boss.getY(), boss.getZ()));
 
         queenInstance = boss;
-        larvaInstance = despawnOnUnload(
-                        addSpawn(LARVA_ID, LARVA_SPAWN_X, LARVA_SPAWN_Y, LARVA_SPAWN_Z, getRandom(360), false, 0))
+        larvaInstance = addSpawn(LARVA_ID, LARVA_SPAWN_X, LARVA_SPAWN_Y, LARVA_SPAWN_Z, getRandom(360), false, 0)
                 .asMonster();
     }
 
@@ -282,8 +269,8 @@ public class QueenAnt extends Script {
                 break;
             }
             case EVENT_QUEEN_UNLOCK: {
-                final GrandBoss queen = (GrandBoss)
-                        despawnOnUnload(addSpawn(QUEEN_ANT_ID, QUEEN_NEST_X, QUEEN_NEST_Y, QUEEN_NEST_Z, 0, false, 0));
+                final GrandBoss queen =
+                        (GrandBoss) addSpawn(QUEEN_ANT_ID, QUEEN_NEST_X, QUEEN_NEST_Y, QUEEN_NEST_Z, 0, false, 0);
                 GrandBossManager.getInstance().setStatus(QUEEN_ANT_ID, STATUS_ALIVE);
                 spawnBoss(queen);
                 break;

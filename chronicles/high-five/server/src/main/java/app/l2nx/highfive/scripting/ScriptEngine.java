@@ -40,8 +40,7 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.w3c.dom.Document;
 
 /**
- * Runs compiled scripts named relative to {@link #SCRIPTS_PACKAGE} by calling their {@code main}. Re-running reuses the loaded classes, so
- * changed script code needs a rebuild.
+ * Runs compiled scripts named relative to {@link #SCRIPTS_PACKAGE} by calling their {@code main}.
  * @author Mobius
  */
 @Slf4j
@@ -53,7 +52,6 @@ public class ScriptEngine implements IXmlReader {
 
     private final Map<String, Set<String>> exclusions = new HashMap<>();
     private final ScriptCatalog catalog = new ScriptCatalog(SCRIPTS_PACKAGE, exclusions);
-    private String currentScript;
 
     protected ScriptEngine() {
         // Load Scripts.xml
@@ -83,10 +81,9 @@ public class ScriptEngine implements IXmlReader {
     }
 
     /**
-     * @param script a script name ({@code quests.QuestMasterHandler}) or a Mobius script path ({@code quests/QuestMasterHandler.java})
+     * @param name a script name ({@code quests.QuestMasterHandler})
      */
-    public void executeScript(String script) throws Exception {
-        final String name = ScriptCatalog.toScriptName(script);
+    public void executeScript(String name) throws Exception {
         final Class<?> scriptClass;
         try {
             scriptClass = Class.forName(SCRIPTS_PACKAGE + "." + name);
@@ -110,13 +107,7 @@ public class ScriptEngine implements IXmlReader {
             throw new Exception("Script " + name + " has no public static main method.");
         }
 
-        final String previous = currentScript;
-        currentScript = name;
-        try {
-            main.invoke(null, (Object) new String[0]);
-        } finally {
-            currentScript = previous;
-        }
+        main.invoke(null, (Object) new String[0]);
     }
 
     /** A class whose static initializer fails counts as a failed script. */
@@ -142,13 +133,6 @@ public class ScriptEngine implements IXmlReader {
             failures.forEach(failure::addSuppressed);
             throw failure;
         }
-    }
-
-    /**
-     * @return the name of the script whose {@code main} is running, {@code null} outside script loading
-     */
-    public String getCurrentLoadingScript() {
-        return currentScript;
     }
 
     public String getScriptFolder(Class<?> scriptClass) {

@@ -32,86 +32,16 @@ import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
-import app.l2nx.highfive.scripting.ScriptEngine;
 import java.util.Set;
-import java.util.StringTokenizer;
 import java.util.TreeSet;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
-@Slf4j
 public class AdminQuest implements IAdminCommandHandler {
 
-    private static final String[] ADMIN_COMMANDS = {
-        "admin_quest_reload", "admin_script_load", "admin_script_unload", "admin_show_quests", "admin_quest_info"
-    };
-
-    private static Quest findScript(String script) {
-        if (StringUtils.isNumeric(script)) {
-            return ScriptManager.getInstance().getQuest(Integer.parseInt(script));
-        }
-
-        return ScriptManager.getInstance().getScript(script);
-    }
+    private static final String[] ADMIN_COMMANDS = {"admin_show_quests", "admin_quest_info"};
 
     @Override
     public boolean onCommand(String command, Player activeChar) {
-        if (command.startsWith("admin_quest_reload")) {
-            final StringTokenizer st = new StringTokenizer(command);
-            st.nextToken(); // skip command token
-            if (!st.hasMoreTokens()) {
-                activeChar.sendSysMessage("Usage: //quest_reload <questName> or <questId>");
-                return false;
-            }
-
-            final String script = st.nextToken();
-            final Quest quest = findScript(script);
-            if (quest == null) {
-                activeChar.sendSysMessage("The script " + script + " couldn't be found!");
-                return false;
-            }
-
-            if (!quest.reload()) {
-                activeChar.sendSysMessage("Failed to reload " + script + ", see the server log.");
-                return false;
-            }
-
-            activeChar.sendSysMessage("Script successfully reloaded.");
-        } else if (command.startsWith("admin_script_load")) {
-            final StringTokenizer st = new StringTokenizer(command);
-            st.nextToken(); // skip command token
-            if (!st.hasMoreTokens()) {
-                activeChar.sendSysMessage("Usage: //script_load package.ScriptClass or path/to/ScriptClass.java");
-                return false;
-            }
-
-            final String script = st.nextToken();
-            try {
-                ScriptManager.getInstance()
-                        .load(() -> ScriptEngine.getInstance().executeScript(script));
-                activeChar.sendSysMessage("Script loaded successfully!");
-            } catch (Exception e) {
-                activeChar.sendSysMessage("Failed to load script: " + e.getMessage());
-                log.warn("Failed to load script {}!", script, e);
-            }
-        } else if (command.startsWith("admin_script_unload")) {
-            final StringTokenizer st = new StringTokenizer(command);
-            st.nextToken(); // skip command token
-            if (!st.hasMoreTokens()) {
-                activeChar.sendSysMessage("Usage: //script_load path/to/script.java");
-                return false;
-            }
-
-            final String script = st.nextToken();
-            final Quest quest = findScript(script);
-            if (quest == null) {
-                activeChar.sendSysMessage("The script " + script + " couldn't be found!");
-                return false;
-            }
-
-            quest.unload();
-            activeChar.sendSysMessage("Script successfully unloaded!");
-        } else if (command.startsWith("admin_show_quests")) {
+        if (command.startsWith("admin_show_quests")) {
             if (activeChar.getTarget() == null) {
                 activeChar.sendSysMessage("Get a target first.");
             } else if (!activeChar.getTarget().isCreature()) {
@@ -254,12 +184,8 @@ public class AdminQuest implements IAdminCommandHandler {
             msg.replace("%quests%", sb.toString());
             msg.replace(
                     "%questName%",
-                    "<table><tr><td width=\"50\" align=\"left\"><a action=\"bypass -h admin_quest_reload "
-                            + quest.getName()
-                            + "\">Reload</a></td> <td width=\"150\"  align=\"center\"><a action=\"bypass -h admin_quest_info "
-                            + quest.getName() + "\">" + quest.getName()
-                            + "</a></td> <td width=\"50\" align=\"right\"><a action=\"bypass -h admin_script_unload "
-                            + quest.getName() + "\">Unload</a></td></tr></table>");
+                    "<table><tr><td width=\"250\" align=\"center\"><a action=\"bypass -h admin_quest_info "
+                            + quest.getName() + "\">" + quest.getName() + "</a></td></tr></table>");
             activeChar.showHtml(msg);
         }
 

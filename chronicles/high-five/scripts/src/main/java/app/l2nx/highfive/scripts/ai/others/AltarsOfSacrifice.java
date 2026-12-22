@@ -70,10 +70,6 @@ public class AltarsOfSacrifice extends Script {
             }
         }
 
-        protected void unload() {
-            despawnBoss();
-        }
-
         protected boolean hasBosses() {
             return bossNpcIds.length > 0;
         }
@@ -184,16 +180,6 @@ public class AltarsOfSacrifice extends Script {
 
     private int getDespawnBossIndex(String event) {
         return Integer.parseInt(event.substring(EVT_DESPAWN_BOSS_PRE.length()));
-    }
-
-    @Override
-    public void unload(boolean removeFromList) {
-        log.info("Unloading altars due to script unloading.");
-        for (Altar altar : altars) {
-            altar.unload();
-        }
-
-        super.unload(removeFromList);
     }
 
     @Override

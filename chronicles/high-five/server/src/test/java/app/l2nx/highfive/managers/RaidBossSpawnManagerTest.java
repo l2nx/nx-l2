@@ -9,8 +9,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
@@ -80,7 +78,7 @@ class RaidBossSpawnManagerTest {
     }
 
     /** The boss of the datapack, killed and stored with a respawn an hour from now. */
-    private RaidBossState storeKilledBoss() {
+    private void storeKilledBoss() {
         when(spawnData.getSpawns())
                 .thenReturn(List.of(RaidBossSpawn.builder()
                         .npcId(BOSS_ID)
@@ -93,67 +91,20 @@ class RaidBossSpawnManagerTest {
                 .currentMp(10)
                 .build();
         when(repository.findAll()).thenReturn(List.of(killed));
-        return killed;
     }
 
     @Nested
-    class Respawn {
+    class Load {
         @Test
-        void respawn_shouldDeleteEveryEarlierSpawn() {
-            when(spawnData.getSpawns()).thenReturn(List.of());
-            when(repository.findAll()).thenReturn(List.of());
-            final List<Spawn> spawns = List.of(spawn(25_101), spawn(25_102), spawn(25_103));
-
-            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                manager.load();
-                final long later = ClockBridge.wallMillis() + 3_600_000;
-                spawns.forEach(spawn -> manager.addNewSpawn(spawn, later, 1, 1));
-
-                manager.respawn();
-
-                return spawns.stream()
-                        .map(spawn -> manager.isDefined(spawn.getId()))
-                        .toList();
-            });
-
-            assertThat(actual).containsExactly(false, false, false);
-            spawns.forEach(spawn -> verify(spawnTable).removeSpawn(spawn));
-        }
-
-        @Test
-        void respawn_shouldScheduleTheBossByTheStateInMemory_withoutReadingTheDatabaseAgain() {
+        void load_shouldScheduleTheBoss_whenItsStoredRespawnIsAhead() {
             storeKilledBoss();
 
             final RaidBossStatus actual = WorldLoopExtension.callInPass(() -> {
                 manager.load();
-                manager.respawn();
                 return manager.getRaidBossStatusId(BOSS_ID);
             });
 
             assertThat(actual).isEqualTo(RaidBossStatus.DEAD);
-            verify(repository, times(1)).findAll();
         }
-    }
-
-    @Nested
-    class CleanUp {
-        @Test
-        void cleanUp_shouldKeepTheStatesTheSaveWrites() {
-            final RaidBossState killed = storeKilledBoss();
-
-            final List<RaidBossState> actual = WorldLoopExtension.callInPass(() -> {
-                manager.load();
-                manager.cleanUp();
-                return manager.stateRows();
-            });
-
-            assertThat(actual).containsExactly(killed);
-        }
-    }
-
-    private static Spawn spawn(int bossId) {
-        final Spawn spawn = mock(Spawn.class);
-        when(spawn.getId()).thenReturn(bossId);
-        return spawn;
     }
 }

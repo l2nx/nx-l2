@@ -28,11 +28,9 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.SpawnGroupTable;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.data.xml.SpawnData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -41,7 +39,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.spawns.AutoSpawnHandler;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.spawns.SpawnGroup;
 import app.l2nx.highfive.entity.spawns.SpawnGroupEntry;
@@ -50,11 +47,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.DayNightSpawnManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.taskmanagers.SpawnGroupTaskManager;
 import app.l2nx.highfive.util.MapUtil;
 import java.util.HashMap;
 import java.util.List;
@@ -78,9 +71,6 @@ public class AdminSpawn implements IAdminCommandHandler {
         "admin_spawn",
         "admin_spawn_monster",
         "admin_spawn_index",
-        "admin_unspawnall",
-        "admin_respawnall",
-        "admin_spawn_reload",
         "admin_spawn_misc",
         "admin_spawnmisc",
         "admin_npc_index",
@@ -196,73 +186,10 @@ public class AdminSpawn implements IAdminCommandHandler {
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage //instance_spawns <instance_number>");
             }
-        } else if (command.startsWith("admin_unspawnall")) {
-            World.broadcastToAllOnlinePlayers(
-                    new SystemMessage(SystemMessageId.THE_NPC_SERVER_IS_NOT_OPERATING_AT_THIS_TIME));
-
-            // Stop group replacement first, the delete loop below fires the death hook of every group unit.
-            SpawnGroupTable.getInstance().deactivateAll();
-            SpawnGroupTaskManager.getInstance().clear();
-
-            // Unload all scripts.
-            ScriptManager.getInstance().unloadAllScripts();
-
-            // Delete all spawns.
-            AutoSpawnHandler.getInstance().unload();
-            RaidBossSpawnManager.getInstance().cleanUp();
-            DayNightSpawnManager.getInstance().cleanUp();
-            for (WorldObject obj : World.getVisibleObjects()) {
-                if ((obj != null) && obj.isNpc()) {
-                    final Npc target = obj.asNpc();
-                    target.deleteMe();
-                    final Spawn spawn = target.getSpawn();
-                    if (spawn != null) {
-                        spawn.stopRespawn();
-                        SpawnTable.getInstance().removeSpawn(spawn);
-                    }
-                }
-            }
-
-            SpawnTable.getInstance().removeGroupSpawns();
-
-            // Reload.
-            ScriptManager.getInstance().reloadAllScripts();
-            GmListTable.getInstance().broadcastMessageToGMs("NPC unspawn completed!");
         } else if (command.startsWith("admin_spawnday")) {
             DayNightSpawnManager.getInstance().spawnDayCreatures();
         } else if (command.startsWith("admin_spawnnight")) {
             DayNightSpawnManager.getInstance().spawnNightCreatures();
-        } else if (command.startsWith("admin_respawnall") || command.startsWith("admin_spawn_reload")) {
-            // Stop group replacement first, the delete loop below fires the death hook of every group unit.
-            SpawnGroupTable.getInstance().deactivateAll();
-            SpawnGroupTaskManager.getInstance().clear();
-
-            // Unload all scripts.
-            ScriptManager.getInstance().unloadAllScripts();
-
-            // Delete all spawns.
-            AutoSpawnHandler.getInstance().unload();
-            RaidBossSpawnManager.getInstance().cleanUp();
-            DayNightSpawnManager.getInstance().cleanUp();
-            for (WorldObject obj : World.getVisibleObjects()) {
-                if ((obj != null) && obj.isNpc()) {
-                    final Npc target = obj.asNpc();
-                    target.deleteMe();
-                    final Spawn spawn = target.getSpawn();
-                    if (spawn != null) {
-                        spawn.stopRespawn();
-                        SpawnTable.getInstance().removeSpawn(spawn);
-                    }
-                }
-            }
-
-            // Reload.
-            SpawnData.getInstance().load();
-            RaidBossSpawnManager.getInstance().respawn();
-            AutoSpawnHandler.getInstance().reload();
-            SevenSigns.getInstance().spawnSevenSignsNPC();
-            ScriptManager.getInstance().reloadAllScripts();
-            GmListTable.getInstance().broadcastMessageToGMs("NPC respawn completed!");
         } else if (command.equals("admin_spawn_misc") || command.equals("admin_spawnmisc")) {
             log.info("{} is spawning GM misc room...", activeChar);
             activeChar.sendSysMessage(

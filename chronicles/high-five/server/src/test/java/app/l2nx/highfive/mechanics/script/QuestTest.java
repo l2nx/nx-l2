@@ -11,7 +11,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -34,7 +33,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
@@ -47,7 +45,6 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -291,43 +288,13 @@ class QuestTest {
     }
 
     @Nested
-    class Unload {
-        @Test
-        void unload_shouldUnregisterEveryListenerOfTheQuest() {
-            final List<AbstractEventListener> actual = callOnQuest(quest -> {
-                quest.registerRunnable(() -> {}, EventType.ON_DAILY_RESET, ListenerRegisterType.GLOBAL);
-                final List<AbstractEventListener> registered = quest.getListeners();
-                quest.unload();
-                final List<AbstractEventListener> left =
-                        new ArrayList<>(Containers.Global().getListeners(EventType.ON_DAILY_RESET));
-                left.retainAll(registered);
-                return left;
-            });
-
-            assertThat(actual).isEmpty();
-        }
-    }
-
-    @Nested
-    class DespawnOnUnload {
-        @Test
-        void unload_shouldDeleteTheNpcsMarkedToDespawn() {
-            final Npc npc = mock(Npc.class);
-
-            callOnQuest(quest -> quest.despawnOnUnload(npc));
-
-            verify(npc).deleteMe();
-        }
-    }
-
-    @Nested
     class GetListeners {
         @Test
-        void getListeners_shouldReturnACopy_whenTheQuestUnloadsAfterwards() {
+        void getListeners_shouldReturnACopy_whenAListenerIsAddedAfterwards() {
             final List<AbstractEventListener> actual = callOnQuest(quest -> {
                 quest.registerRunnable(() -> {}, EventType.ON_DAILY_RESET, ListenerRegisterType.GLOBAL);
                 final List<AbstractEventListener> listeners = quest.getListeners();
-                quest.unload();
+                quest.registerRunnable(() -> {}, EventType.ON_DAILY_RESET, ListenerRegisterType.GLOBAL);
                 return listeners;
             });
 
@@ -345,7 +312,8 @@ class QuestTest {
                 try {
                     return body.apply(quest);
                 } finally {
-                    quest.unload();
+                    quest.cancelAllQuestTimers();
+                    quest.getListeners().forEach(AbstractEventListener::unregisterMe);
                 }
             });
         }

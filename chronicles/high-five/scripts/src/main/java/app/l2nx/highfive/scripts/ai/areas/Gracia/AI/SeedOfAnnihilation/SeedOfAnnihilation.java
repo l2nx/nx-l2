@@ -167,14 +167,14 @@ public class SeedOfAnnihilation extends Script {
     private void startEffectZonesControl() {
         for (SeedRegion aRegionsData : regionsData) {
             for (int j = 0; j < aRegionsData.af_spawns.length; j++) {
-                aRegionsData.af_npcs[j] = despawnOnUnload(addSpawn(
+                aRegionsData.af_npcs[j] = addSpawn(
                         ANNIHILATION_FURNACE,
                         aRegionsData.af_spawns[j][0],
                         aRegionsData.af_spawns[j][1],
                         aRegionsData.af_spawns[j][2],
                         aRegionsData.af_spawns[j][3],
                         false,
-                        0));
+                        0);
                 aRegionsData.af_npcs[j].setDisplayEffect(aRegionsData.activeBuff);
             }
 

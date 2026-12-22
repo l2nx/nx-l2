@@ -105,7 +105,6 @@ class SpawnTest {
                     Named.of("decreaseCount", spawn -> spawn.decreaseCount(null)),
                     Named.of("respawnNpc", spawn -> spawn.respawnNpc(null)),
                     Named.of("getLastSpawn", Spawn::getLastSpawn),
-                    Named.of("getSpawnedNpcs", Spawn::getSpawnedNpcs),
                     Named.of("setXYZ(int, int, int) (Location)", spawn -> spawn.setXYZ(1, 2, 3)),
                     Named.of("setXYZ(ILocational) (Location)", spawn -> spawn.setXYZ(new Location(1, 2, 3))),
                     Named.of("setHeading (Location)", spawn -> spawn.setHeading(100)),
@@ -378,16 +377,6 @@ class SpawnTest {
             final Spawn spawn = spawn();
 
             assertThat(WorldLoopExtension.callInPass(spawn::getLastSpawn)).isNull();
-        }
-
-        @Test
-        void getSpawnedNpcs_shouldBeEmptyAndReadOnly_whenNothingSpawned() {
-            final Spawn spawn = spawn();
-
-            final List<?> actual = WorldLoopExtension.callInPass(spawn::getSpawnedNpcs);
-
-            assertThat(actual).isEmpty();
-            assertThatThrownBy(() -> actual.add(null)).isInstanceOf(UnsupportedOperationException.class);
         }
     }
 

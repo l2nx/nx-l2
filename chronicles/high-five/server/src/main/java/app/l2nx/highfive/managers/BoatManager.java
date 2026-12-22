@@ -105,13 +105,6 @@ public class BoatManager {
         return boat;
     }
 
-    public void deleteBoat(Boat boat) {
-        WorldPartition.assertOwner();
-        releaseDock(boat);
-        boats.remove(boat.getObjectId());
-        boat.deleteMe();
-    }
-
     public Boat getBoat(int boatId) {
         WorldPartition.assertOwner();
         return boats.get(boatId);

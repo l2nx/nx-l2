@@ -185,20 +185,19 @@ public class Baium extends Script {
                 break;
             }
             case STATUS_ALIVE: {
-                despawnOnUnload(addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0));
+                addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
                 break;
             }
             case STATUS_IN_FIGHT: {
-                final GrandBoss restoredBaium = (GrandBoss)
-                        despawnOnUnload(addSpawn(BAIUM_NPC_ID, storedX, storedY, storedZ, storedHeading, false, 0));
+                final GrandBoss restoredBaium =
+                        (GrandBoss) addSpawn(BAIUM_NPC_ID, storedX, storedY, storedZ, storedHeading, false, 0);
                 baiumInstance = restoredBaium;
                 baiumInstance.setCurrentHpMp(storedHp, storedMp);
                 lastAttackTime = ClockBridge.gameMillis();
                 addBoss(baiumInstance);
 
                 for (Location archangelLocation : ARCHANGEL_SPAWN_LOCATIONS) {
-                    final Npc archangelNpc =
-                            despawnOnUnload(addSpawn(ARCHANGEL_NPC_ID, archangelLocation, false, 0, true));
+                    final Npc archangelNpc = addSpawn(ARCHANGEL_NPC_ID, archangelLocation, false, 0, true);
                     startQuestTimer(EVENT_SELECT_TARGET, SELECT_TARGET_INTERVAL_MILLIS, archangelNpc, null);
                 }
 
@@ -264,7 +263,7 @@ public class Baium extends Script {
                 if (getStatus() == STATUS_ALIVE) {
                     setStatus(STATUS_IN_FIGHT);
 
-                    baiumInstance = (GrandBoss) despawnOnUnload(addSpawn(BAIUM_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0));
+                    baiumInstance = (GrandBoss) addSpawn(BAIUM_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
                     baiumInstance.disableCoreAI(true);
                     baiumInstance.setRandomWalking(false);
 
@@ -351,8 +350,7 @@ public class Baium extends Script {
                 baiumInstance.setRandomWalking(true);
 
                 for (Location archangelLocation : ARCHANGEL_SPAWN_LOCATIONS) {
-                    final Npc archangelNpc =
-                            despawnOnUnload(addSpawn(ARCHANGEL_NPC_ID, archangelLocation, false, 0, true));
+                    final Npc archangelNpc = addSpawn(ARCHANGEL_NPC_ID, archangelLocation, false, 0, true);
                     startQuestTimer(EVENT_SELECT_TARGET, SELECT_TARGET_INTERVAL_MILLIS, archangelNpc, null);
                 }
 
@@ -415,7 +413,7 @@ public class Baium extends Script {
                 if ((npc != null) && ((lastAttackTime + INACTIVITY_LIMIT_MILLIS) < ClockBridge.gameMillis())) {
                     cancelQuestTimers(EVENT_SELECT_TARGET);
                     notifyEvent(EVENT_CLEAR_ZONE, null, null);
-                    despawnOnUnload(addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0));
+                    addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
                     setStatus(STATUS_ALIVE);
                 } else if (npc != null) {
                     final long healCheckTime = lastAttackTime + 300000;
@@ -432,7 +430,7 @@ public class Baium extends Script {
             }
             case EVENT_CLEAR_STATUS: {
                 setStatus(STATUS_ALIVE);
-                despawnOnUnload(addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0));
+                addSpawn(BAIUM_STONE_NPC_ID, LOCATION_BAIUM_SPAWN, false, 0);
                 break;
             }
             case EVENT_CLEAR_ZONE: {
@@ -584,7 +582,7 @@ public class Baium extends Script {
         }
 
         setStatus(STATUS_DEAD);
-        despawnOnUnload(addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS));
+        addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS);
         rimZone().broadcastPacket(new PlaySound("BS01_D"));
 
         final long baseIntervalMillis = GrandBossConfig.BAIUM_SPAWN_INTERVAL * 3600000L;
@@ -651,24 +649,6 @@ public class Baium extends Script {
                 && !rimZone().isCharacterInZone(npc)) {
             baiumInstance.teleToLocation(LOCATION_BAIUM_SPAWN);
         }
-    }
-
-    /**
-     * Ensures any active Baium instance is removed safely when the script is unloaded by the engine.<br>
-     * Deletes Baium NPC instance if still spawned and avoids leaving stale references in the world.
-     * @param removeFromList Flag to remove script from list.
-     */
-    @Override
-    public void unload(boolean removeFromList) {
-        // Before the boss is deleted below; not in onSave, which runs after GrandBossManager.cleanUp drops the status.
-        if (isActivated()) {
-            GrandBossManager.getInstance().updateDb(BAIUM_NPC_ID, false);
-        }
-        if (baiumInstance != null) {
-            baiumInstance.deleteMe();
-        }
-
-        super.unload(removeFromList);
     }
 
     /**

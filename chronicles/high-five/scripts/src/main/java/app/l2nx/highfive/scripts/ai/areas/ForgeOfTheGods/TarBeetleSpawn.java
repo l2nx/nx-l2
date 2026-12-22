@@ -32,7 +32,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
 import lombok.extern.slf4j.Slf4j;
@@ -47,8 +46,6 @@ import org.w3c.dom.Node;
 @Slf4j
 public class TarBeetleSpawn implements IXmlReader {
     private final List<SpawnZone> zones = new ArrayList<>();
-    private ScheduledFuture<?> spawnTask;
-    private ScheduledFuture<?> shotTask;
 
     public TarBeetleSpawn() {
         load();
@@ -61,10 +58,10 @@ public class TarBeetleSpawn implements IXmlReader {
 
     public void start() {
         if (!zones.isEmpty()) {
-            spawnTask = WorldPartition.loop()
+            WorldPartition.loop()
                     .scheduleAtFixedRate(
                             () -> zones.forEach(SpawnZone::refreshSpawn), 1000, 60000, TimeUnit.MILLISECONDS);
-            shotTask = WorldPartition.loop()
+            WorldPartition.loop()
                     .scheduleAtFixedRate(
                             () -> zones.forEach(SpawnZone::refreshShots), 300000, 300000, TimeUnit.MILLISECONDS);
         }
@@ -118,19 +115,6 @@ public class TarBeetleSpawn implements IXmlReader {
                 }
             }
         }
-    }
-
-    public void unload() {
-        if (spawnTask != null) {
-            spawnTask.cancel(false);
-        }
-
-        if (shotTask != null) {
-            shotTask.cancel(false);
-        }
-
-        zones.forEach(SpawnZone::unload);
-        zones.clear();
     }
 
     public void removeBeetle(Npc npc) {
@@ -193,12 +177,6 @@ public class TarBeetleSpawn implements IXmlReader {
 
         public void removeSpawn(Npc obj) {
             spawn.remove(obj);
-        }
-
-        public void unload() {
-            spawn.forEach(Npc::deleteMe);
-            spawn.clear();
-            zones.clear();
         }
 
         public void refreshSpawn() {

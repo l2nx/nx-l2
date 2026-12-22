@@ -679,9 +679,7 @@ counter only with captcha on, anti-feed on login, PvP and olympiad, the peace-zo
 D4 has no JMH A/B. The rest of the managers (ids, items, item auctions, scripts, character persistence, premium, daily
 reset, event drops, recipes, prime shop, transmogrification and the small character managers) are single writers too:
 every caller is on the loop, since the database work of loading and saving characters goes through the identity
-registry, not the managers, and hands its outcome back to the loop. A replaced script unloads without unregistering its
-replacement, a finished premium timer leaves the manager, and the scripts are walked over a scratch snapshot, since
-their code may unregister another script. The account variables manager holds no state and is only a database facade,
+registry, not the managers, and hands its outcome back to the loop. A finished premium timer leaves the manager. The account variables manager holds no state and is only a database facade,
 used before a session is authed; it stays outside the single writers. The punishment manager is read by the IP ban check
 on connection accept, off the loop by design, and waits for a banned-address set the loop publishes
 ([#241](https://github.com/l2nx/nx-l2/issues/241)). The managers the frozen gate could not see, since they hold no
@@ -713,8 +711,8 @@ follows. A stat calculator is an immutable value: adding or removing a function 
 swaps it in its own array, and the standard npc calculators are shared by every npc safely, so a stat read pays no check
 and no lock (JMH `CreatureBenchmark`, ns/op before and after: `statCalc` 11.7 and 11.6, `statFuncAddRemove` 395.8 and
 269.4). The buff timers ([effects.md §3](effects.md#3-timer-entries)), the channelized state of a creature and the
-channelizer are single writers (`EffectListBenchmark.addRemove` 5107 and 4696 ns). A skill collects its effect types
-as its effects attach during the load instead of in a lazy cache. The skill use event is a record built per cast for its
+channelizer are single writers (`EffectListBenchmark.addRemove` 5107 and 4696 ns). A skill collects its effect types as
+its effects attach during the load instead of in a lazy cache. The skill use event is a record built per cast for its
 listeners instead of one mutable holder reused per creature, with a copy of the target list; it is built only when a
 listener waits for it, which two scripts do, and replaces five setter calls under a lock, so it has no JMH A/B. A
 limited product of a buy list is a single writer, and the buy list packets copy what they write when they are built,
@@ -728,22 +726,15 @@ The npc timer executor, the quest timer and the event listeners are single write
 runs, about 0.6 ns per listener of a dispatch (JMH `EventDispatchBenchmark`, 1 listener 29 ns both before and after, 4
 listeners 34 and 37 ns). The clan hall siege engine and its six conquerable hall scripts are single writers, and the
 admin command and the quests that changed its attackers through a getter add, remove and count through the engine. Quest
-sounds are an immutable table. Scripts load staged ([#86](https://github.com/l2nx/nx-l2/issues/86)), the recipe of
-static data applied to scripts: the start, a reload of all scripts and a reload of one script build the new instances
-while the script manager is staging, and a staged construction only records what it registers (listeners, quest timers,
-handlers, the quest itself). When the whole list is built, one loop task unloads the old set, which saves it as before,
-registers the new one and runs each script's activation hook, where spawns, own schedules, grand boss state, event
-schedules, global variable writes and vehicles moved from the constructors; the unload removes the listeners, timers,
-npcs, handlers and vehicles a script created, so a reload doubles none of them (tasks a script schedules on the loop
-during play outside its quest timers stay until [#250](https://github.com/l2nx/nx-l2/issues/250)). A failure while the
-new set is built keeps the old set live and reaches the GM; a script whose activation hook fails after the swap is
-unloaded without a save and named to the GM (the old version is already gone, and taking the whole swap back would mean
-reloading the set that was just replaced), and at the start either failure stops the start. A grand boss alive at a
-reload comes back where it stood with the health it had, and a clan hall siege running at a reload keeps its end. A
-staged script that spawns, schedules on the loop, adds a listener directly, writes a global variable or registers a
-handler fails the load even when it swallows the error, since the loop refuses its timers and tasks and every handler
-registry and the global variables check the staging state. Rejected: staging one script at a time, which keeps a partial
-set after a failure in the middle of the list.
+sounds are an immutable table. Scripts load staged, once, at the start ([#86](https://github.com/l2nx/nx-l2/issues/86)):
+the constructors run while the script manager is staging, and a staged construction only records what it registers
+(listeners, quest timers, handlers, the quest itself). When the whole list is built, all scripts are registered and then
+each script's activation hook runs, where spawns, own schedules, grand boss state, event schedules, global variable
+writes and vehicles moved from the constructors, so a spawn on activation meets the listeners of the whole set. A staged
+script that spawns, schedules on the loop, adds a listener directly, writes a global variable or registers a handler
+fails the load even when it swallows the error, since the loop refuses its timers and tasks and every handler registry
+and the global variables check the staging state. A failure of either step stops the start with one error that names
+every script that failed. A script is never taken down: it lives as long as the server.
 
 **Live tables (D6).** The tables that change while the world runs are single writers: characters' names and access,
 summons and their stored effects, clans, clan halls, crests, announcements, bot reports, buffer schemes, spawns and
@@ -763,10 +754,7 @@ loader builds while another parses is published with that loader: the fake playe
 enchant routes with the skill load that collects them, the npc personal AI parameters with the spawn load, which reads
 them from its loading map since spawns spawn while they parse. An unknown class id in the skill learn data and an
 unknown npc in the soul crystal data are skipped with a warning instead of failing the load
-([#270](https://github.com/l2nx/nx-l2/issues/270)). Spawn templates, npc personal AI parameters and npc clan ids start a
-load from the published copy: live npcs keep their keys over a reload, as before. Npc templates stay the objects live
-npcs hold: the npc reload updates them in place and publishes the table whole, so a removed npc leaves it, and a
-template's teach classes are replaced, not appended. The live parts leave their static tables: the GMs in the world are
+([#270](https://github.com/l2nx/nx-l2/issues/270)). The live parts leave their static tables: the GMs in the world are
 `GmListTable`, split from `AdminData` (the GM list packets are built by their callers, since only the p267 adapter
 references server packets), the spawned fences keep `FenceData` a single writer, and `HtmCache` is a single writer too,
 since its lazy mode fills it on reads and an admin reloads single pages. Access levels are read off the loop by the mail
@@ -777,20 +765,20 @@ parsed. Lookups go from concurrent or plain hash maps to immutable maps and from
 with no check and no allocation added, so D7 has no JMH A/B. Rejected: `Map.copyOf` for every table (iteration order);
 one `AdminData` with an unchecked live GM list inside a static table.
 
-**Handlers, AI, utilities and scripts (D8).** The handler registries are live state, since a script reload registers and
-removes handlers on the loop: they are single writers, and no registry is read off the loop (packets serialize on the
-thread that sends them). The trade list and the partner request, game state under `network`, are single writers of their
-player. AI, scripts, quests, the community board and the per-client flood protector carry no mark and no check: an AI is
-reached through its creature, a script through the quest holders and the dispatch that check, a flood protector through
-its client's packets, the board through its registry. Their concurrent collections became linked ones where objects are
-keys or the order is walked (§7.2 asks for a deterministic order; an identity hash is not), and hash ones for boxed ids
-nobody walks. A copy-on-write list tolerated changes during its own walk, so a walk whose body removes from the list it
-walks (a despawn, a logout, a lazy child forum load) goes over a snapshot; the others were read one by one and walk the
-list itself. The community board loads its forum tree at the start in rounds, each round loading the forums the previous
-one added: the weakly consistent walk of a concurrent set loaded most of the tree by chance, and a forum left unloaded
-would load on the loop with its database queries on first use. Locks and the re-entry guards they served are gone, since
-one thread never contended for them: the flag pickup of Capture the Flag, the siege guard aggro check, the character
-select, which keeps its "player already set" check. A loop task handle is a `ScheduledFuture`, the adena formatter is a
+**Handlers, AI, utilities and scripts (D8).** The handler registries are filled by the scripts on the loop: they are
+single writers, and no registry is read off the loop (packets serialize on the thread that sends them). The trade list
+and the partner request, game state under `network`, are single writers of their player. AI, scripts, quests, the
+community board and the per-client flood protector carry no mark and no check: an AI is reached through its creature, a
+script through the quest holders and the dispatch that check, a flood protector through its client's packets, the board
+through its registry. Their concurrent collections became linked ones where objects are keys or the order is walked
+(§7.2 asks for a deterministic order; an identity hash is not), and hash ones for boxed ids nobody walks. A
+copy-on-write list tolerated changes during its own walk, so a walk whose body removes from the list it walks (a
+despawn, a logout, a lazy child forum load) goes over a snapshot; the others were read one by one and walk the list
+itself. The community board loads its forum tree at the start in rounds, each round loading the forums the previous one
+added: the weakly consistent walk of a concurrent set loaded most of the tree by chance, and a forum left unloaded would
+load on the loop with its database queries on first use. Locks and the re-entry guards they served are gone, since one
+thread never contended for them: the flag pickup of Capture the Flag, the siege guard aggro check, the character select,
+which keeps its "player already set" check. A loop task handle is a `ScheduledFuture`, the adena formatter is a
 stateless format, and the static bean bridges are plain fields published by the loop's inbox hand-off. Two event
 outcomes now follow the spec instead of the hash order: Capture the Flag and Team vs Team split their shuffled players
 into teams randomly, and a Deathmatch tie goes to the first registered player. No touched path runs per tick (a registry

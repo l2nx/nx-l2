@@ -45,9 +45,7 @@ import app.l2nx.highfive.taskmanagers.RespawnTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.lang.reflect.Constructor;
-import java.util.List;
 import java.util.random.RandomGenerator;
 import lombok.extern.slf4j.Slf4j;
 
@@ -494,13 +492,6 @@ public class Spawn extends Location {
     public boolean isRespawnEnabled() {
         WorldPartition.assertOwner();
         return respawnEnabled;
-    }
-
-    public List<Npc> getSpawnedNpcs() {
-        WorldPartition.assertOwner();
-        return spawnedNpcs.isEmpty()
-                ? ObjectLists.emptyList()
-                : ObjectLists.unmodifiable(new ObjectArrayList<>(spawnedNpcs));
     }
 
     public void setRandomWalking(boolean randomWalking) {

@@ -11,24 +11,16 @@ import org.junit.jupiter.api.Test;
 
 class EnchantSkillGroupsDataTest {
 
-    private static final int GROUP_ID = 1;
-    private static final int FIRST_SKILL_ID = 3;
-    private static final int SECOND_SKILL_ID = 16;
-
-    // Own instance: the routes of the shared one belong to the skill load.
-    private final EnchantSkillGroupsData data = new EnchantSkillGroupsData();
-
     @Nested
     class LoadRoutes {
 
         @Test
-        void loadRoutes_shouldReplaceRoutesOfPreviousLoad() {
-            data.loadRoutes(() -> data.addNewRouteForSkill(FIRST_SKILL_ID, 37, 1, GROUP_ID));
-            data.loadRoutes(() -> data.addNewRouteForSkill(SECOND_SKILL_ID, 37, 1, GROUP_ID));
+        void loadRoutes_shouldPublishTheRoutesTheSkillLoadCollects() {
+            final EnchantSkillGroupsData data = new EnchantSkillGroupsData();
 
-            assertThat(data.getSkillEnchantmentBySkillId(FIRST_SKILL_ID)).isNull();
-            assertThat(data.getSkillEnchantmentBySkillId(SECOND_SKILL_ID).getAllRoutes())
-                    .containsExactly(1);
+            data.loadRoutes(() -> data.addNewRouteForSkill(3, 37, 1, 1));
+
+            assertThat(data.getSkillEnchantmentBySkillId(3).getAllRoutes()).containsExactly(1);
         }
     }
 }

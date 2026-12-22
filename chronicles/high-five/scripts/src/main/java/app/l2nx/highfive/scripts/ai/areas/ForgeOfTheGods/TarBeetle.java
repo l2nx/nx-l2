@@ -82,12 +82,6 @@ public class TarBeetle extends Script {
         spawn.start();
     }
 
-    @Override
-    public void unload(boolean removeFromList) {
-        spawn.unload();
-        super.unload(removeFromList);
-    }
-
     public static void main(String[] args) {
         new TarBeetle();
     }

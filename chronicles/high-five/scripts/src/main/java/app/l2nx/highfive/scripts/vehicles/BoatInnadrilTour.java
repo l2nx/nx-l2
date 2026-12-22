@@ -134,16 +134,6 @@ public class BoatInnadrilTour extends Script implements Runnable {
     }
 
     @Override
-    public void unload(boolean removeFromList) {
-        if (boat != null) {
-            BoatManager.getInstance().deleteBoat(boat);
-            boat = null;
-        }
-
-        super.unload(removeFromList);
-    }
-
-    @Override
     public void run() {
         try {
             switch (cycle) {

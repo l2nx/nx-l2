@@ -336,7 +336,7 @@ public class WorldLoader {
             throw new IllegalStateException("Failed to load the handlers", e);
         }
 
-        ScriptManager.getInstance().reloadAllScripts();
+        ScriptManager.getInstance().loadAllScripts();
 
         SpawnData.getInstance();
         DayNightSpawnManager.getInstance().trim().notifyChangeMode();

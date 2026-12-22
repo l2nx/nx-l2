@@ -95,14 +95,6 @@ public class SpawnTable {
         }
     }
 
-    public void removeGroupSpawns() {
-        WorldPartition.assertOwner();
-        for (Set<Spawn> spawns : spawnTable.values()) {
-            spawns.removeIf(spawn -> spawn.getGroup() != null);
-        }
-        spawnTable.values().removeIf(Set::isEmpty);
-    }
-
     public static SpawnTable getInstance() {
         WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;

@@ -227,7 +227,7 @@ public class Valakas extends Script {
             final double currentHp = info.getDouble("currentHP");
             final double currentMp = info.getDouble("currentMP");
 
-            valakas = (GrandBoss) despawnOnUnload(addSpawn(VALAKAS, locX, locY, locZ, heading, false, 0));
+            valakas = (GrandBoss) addSpawn(VALAKAS, locX, locY, locZ, heading, false, 0);
             bossManager.addBoss(valakas);
             valakas.setCurrentHpMp(currentHp, currentMp);
             valakas.setRunning();
@@ -463,7 +463,7 @@ public class Valakas extends Script {
      * Spawns dormant Valakas and initializes boss status to DORMANT.
      */
     private void spawnDormantValakas() {
-        valakas = (GrandBoss) despawnOnUnload(addSpawn(VALAKAS, LOC_VALAKAS_REGEN, false, 0));
+        valakas = (GrandBoss) addSpawn(VALAKAS, LOC_VALAKAS_REGEN, false, 0);
         valakas.teleToLocation(LOC_VALAKAS_HIDE);
         valakas.setInvul(true);
         valakas.setRunning();
@@ -651,7 +651,7 @@ public class Valakas extends Script {
         broadcastCamera(npc, 1700, 10, 0, 300, 15000, 250, 20, -20, 1, 1, 0);
 
         for (Location location : TELEPORT_CUBE_LOCATIONS) {
-            despawnOnUnload(addSpawn(TELEPORT_CUBE, location, false, TELEPORT_CUBE_LIFETIME));
+            addSpawn(TELEPORT_CUBE, location, false, TELEPORT_CUBE_LIFETIME);
         }
 
         startQuestTimer(EVT_REMOVE_PLAYERS, TELEPORT_CUBE_LIFETIME, null, null);
@@ -790,21 +790,6 @@ public class Valakas extends Script {
         });
 
         return getRandomEntry(candidates);
-    }
-
-    @Override
-    public void unload(boolean removeFromList) {
-        // Not in onSave: the shutdown save runs after GrandBossManager.cleanUp, when the stored status is gone.
-        // The respawn after a reload reads the stat set, so it gets the boss's live hp and position.
-        if (isActivated()) {
-            GrandBossManager.getInstance().updateDb(VALAKAS, false);
-        }
-        if (valakas != null) {
-            valakas.deleteMe();
-            valakas = null;
-        }
-
-        super.unload(removeFromList);
     }
 
     public static void main(String[] args) {

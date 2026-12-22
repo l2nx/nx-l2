@@ -25,7 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -33,11 +33,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
-@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class AutoSpawnHandlerTest {
+    // A handler leaves its spawn timers behind, so each test gets a loop of its own.
+    @RegisterExtension
+    static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
+
     private static final int NPC_ID = 31_113;
+    // No auto spawn of the datapack.
+    private static final int OTHER_NPC_ID = 1;
 
     @BeforeEach
     void ids() {
@@ -58,25 +63,19 @@ class AutoSpawnHandlerTest {
         @MethodSource("handlerCalls")
         void handlerCall_shouldThrow_whenCalledOffTheLoop(Consumer<AutoSpawnHandler> call) {
             final AutoSpawnHandler handler = handler();
-            try {
-                assertThatThrownBy(() -> call.accept(handler))
-                        .isInstanceOf(IllegalStateException.class)
-                        .hasMessageContaining("touched from thread");
-            } finally {
-                WorldLoopExtension.runInPass(handler::unload);
-            }
+
+            assertThatThrownBy(() -> call.accept(handler))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("touched from thread");
         }
 
         static Stream<Named<Consumer<AutoSpawnHandler>>> handlerCalls() {
             return Stream.of(
                     Named.of("size", AutoSpawnHandler::size),
-                    Named.of("unload", AutoSpawnHandler::unload),
                     Named.of("registerSpawn", handler -> handler.registerSpawn(NPC_ID, -1, -1, -1)),
-                    Named.of("removeSpawn(int)", handler -> handler.removeSpawn(1)),
                     Named.of("setAllActive", handler -> handler.setAllActive(false)),
                     Named.of("getAutoSpawnInstance", handler -> handler.getAutoSpawnInstance(NPC_ID, false)),
                     Named.of("getAutoSpawnInstances", handler -> handler.getAutoSpawnInstances(NPC_ID)),
-                    Named.of("isSpawnRegistered", handler -> handler.isSpawnRegistered(1)),
                     Named.of("getInstance (static)", _ -> AutoSpawnHandler.getInstance()));
         }
 
@@ -106,42 +105,6 @@ class AutoSpawnHandlerTest {
     }
 
     @Nested
-    class RemoveSpawn {
-        @Test
-        void removeSpawn_shouldUnregisterTheInstanceByItsObjectId() {
-            final AutoSpawnHandler handler = handler();
-
-            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final AutoSpawnInstance registered = handler.registerSpawn(NPC_ID, -1, -1, -1);
-                final boolean removed = handler.removeSpawn(registered);
-                final List<Object> result = List.of(
-                        removed,
-                        handler.isSpawnRegistered(registered),
-                        handler.isSpawnRegistered(registered.getObjectId()),
-                        handler.getTimeToNextSpawn(registered));
-                handler.unload();
-                return result;
-            });
-
-            assertThat(actual).containsExactly(true, false, false, -1L);
-        }
-
-        @Test
-        void unload_shouldUnregisterEverySpawn() {
-            final AutoSpawnHandler handler = handler();
-
-            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
-                final int loaded = handler.size();
-                handler.unload();
-                return List.of(loaded, handler.size());
-            });
-
-            assertThat(actual.get(0)).isPositive();
-            assertThat(actual.get(1)).isZero();
-        }
-    }
-
-    @Nested
     class SetSpawnActive {
         @Test
         void setSpawnActive_shouldKeepTheLiveTimer_whenTheSpawnIsActivatedAgain() {
@@ -152,9 +115,7 @@ class AutoSpawnHandlerTest {
 
             final long actual = WorldLoopExtension.callInPass(() -> {
                 handler.setSpawnActive(registered, true);
-                final long delay = handler.getTimeToNextSpawn(registered);
-                handler.unload();
-                return delay;
+                return handler.getTimeToNextSpawn(registered);
             });
 
             assertThat(actual).isBetween(5_000L, 6_000L);
@@ -172,9 +133,7 @@ class AutoSpawnHandlerTest {
 
             final long actual = WorldLoopExtension.callInPass(() -> {
                 handler.setSpawnActive(registered, true);
-                final long delay = handler.getTimeToNextSpawn(registered);
-                handler.unload();
-                return delay;
+                return handler.getTimeToNextSpawn(registered);
             });
 
             assertThat(actual).isNotPositive();
@@ -191,10 +150,7 @@ class AutoSpawnHandlerTest {
                 handler.setSpawnActive(registered, false);
                 final long inactive = handler.getTimeToNextSpawn(registered);
                 handler.setSpawnActive(registered, true);
-                final List<Object> result =
-                        List.of(inactive, handler.getTimeToNextSpawn(registered), registered.isSpawnActive());
-                handler.unload();
-                return result;
+                return List.of(inactive, handler.getTimeToNextSpawn(registered), registered.isSpawnActive());
             });
 
             assertThat(actual).containsExactly(0L, 10_000L, true);
@@ -208,15 +164,12 @@ class AutoSpawnHandlerTest {
             final AutoSpawnHandler handler = handler();
 
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                handler.unload();
-                final AutoSpawnInstance first = handler.registerSpawn(NPC_ID, -1, -1, -1);
-                final AutoSpawnInstance second = handler.registerSpawn(NPC_ID, -1, -1, -1);
-                final List<Object> result = List.of(
-                        handler.getAutoSpawnInstance(NPC_ID, false) == first,
+                final AutoSpawnInstance first = handler.registerSpawn(OTHER_NPC_ID, -1, -1, -1);
+                final AutoSpawnInstance second = handler.registerSpawn(OTHER_NPC_ID, -1, -1, -1);
+                return List.of(
+                        handler.getAutoSpawnInstance(OTHER_NPC_ID, false) == first,
                         handler.getAutoSpawnInstance(second.getObjectId(), true) == second,
-                        handler.getAutoSpawnInstances(NPC_ID).equals(List.of(first, second)));
-                handler.unload();
-                return result;
+                        handler.getAutoSpawnInstances(OTHER_NPC_ID).equals(List.of(first, second)));
             });
 
             assertThat(actual).containsExactly(true, true, true);

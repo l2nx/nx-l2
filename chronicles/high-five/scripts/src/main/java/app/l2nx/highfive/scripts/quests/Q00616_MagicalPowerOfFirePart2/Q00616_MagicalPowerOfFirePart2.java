@@ -66,7 +66,7 @@ public class Q00616_MagicalPowerOfFirePart2 extends Quest {
         if (remain > 0) {
             startQuestTimer("spawn_npc", remain, null, null);
         } else {
-            despawnOnUnload(addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true));
+            addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true);
         }
     }
 
@@ -130,9 +130,9 @@ public class Q00616_MagicalPowerOfFirePart2 extends Quest {
                         ChatType.NPC_GENERAL,
                         NpcStringId.THE_POWER_OF_CONSTRAINT_IS_GETTING_WEAKER_YOUR_RITUAL_HAS_FAILED);
                 npc.deleteMe();
-                despawnOnUnload(addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true));
+                addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true);
             } else if (event.equals("spawn_npc")) {
-                despawnOnUnload(addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true));
+                addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true);
             }
         }
 
@@ -208,7 +208,7 @@ public class Q00616_MagicalPowerOfFirePart2 extends Quest {
         }
 
         npc.deleteMe();
-        final Npc nastron = despawnOnUnload(addSpawn(NASTRON, 142528, -82528, -6496, 0, false, 0));
+        final Npc nastron = addSpawn(NASTRON, 142528, -82528, -6496, 0, false, 0);
         nastron.say(
                 ChatType.NPC_GENERAL,
                 NpcStringId

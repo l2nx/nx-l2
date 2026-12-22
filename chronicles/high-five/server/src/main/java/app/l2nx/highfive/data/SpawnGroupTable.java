@@ -48,21 +48,6 @@ public class SpawnGroupTable {
         groups.add(group);
     }
 
-    public void clear() {
-        WorldPartition.assertOwner();
-        groups.clear();
-    }
-
-    /**
-     * Stops the unit replacement of every group, used by the unspawn admin commands.
-     */
-    public void deactivateAll() {
-        WorldPartition.assertOwner();
-        for (SpawnGroup group : groups) {
-            group.setActive(false);
-        }
-    }
-
     public static SpawnGroupTable getInstance() {
         WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;

@@ -652,14 +652,6 @@ public class ZoneManager implements IXmlReader {
         spawnTerritories.putIfAbsent(name, zone);
     }
 
-    /** Lets a spawn data reload re-declare the banned parts without duplicating them. */
-    public void clearBannedTerritories() {
-        WorldPartition.assertOwner();
-        for (NpcSpawnTerritory territory : spawnTerritories.values()) {
-            territory.clearBannedTerritories();
-        }
-    }
-
     /**
      * Check if spawn territory exists.
      * @param name name of territory to search.

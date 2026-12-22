@@ -37,7 +37,6 @@ import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.RaidBossSpawn;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.RaidBossSpawnData;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -48,10 +47,10 @@ import app.l2nx.highfive.repository.boss.model.RaidBossState;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.Calendar;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -72,7 +71,8 @@ public class RaidBossSpawnManager {
     private final Int2ObjectLinkedOpenHashMap<RaidBoss> bosses = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectLinkedOpenHashMap<Spawn> spawns = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectLinkedOpenHashMap<StatSet> storedInfo = new Int2ObjectLinkedOpenHashMap<>();
-    private final Int2ObjectLinkedOpenHashMap<ScheduledFuture<?>> schedules = new Int2ObjectLinkedOpenHashMap<>();
+    // Bosses that wait for their respawn.
+    private final IntOpenHashSet scheduled = new IntOpenHashSet();
     // The state of every boss with a row; a spawned datapack boss is written with its live state instead.
     private final Int2ObjectLinkedOpenHashMap<RaidBossState> states = new Int2ObjectLinkedOpenHashMap<>();
 
@@ -85,7 +85,10 @@ public class RaidBossSpawnManager {
         instance = this;
     }
 
-    /** Reads the states once and spawns the bosses; the rows read are the first saved-rows of the aggregate. */
+    /**
+     * Reads the states once and spawns the datapack bosses; the rows read are the first saved-rows of the aggregate. A
+     * boss without a state was never killed and spawns at full HP/MP.
+     */
     @StartupPass
     public void load() {
         WorldPartition.assertOwner();
@@ -101,27 +104,6 @@ public class RaidBossSpawnManager {
                                 RaidBossState::npcId,
                                 new TemplatePartWriter<>(template),
                                 stateRepository::findAll))));
-        respawn();
-    }
-
-    /**
-     * Spawns the datapack raid bosses again with the states memory holds: the rows lag them until the next save. A
-     * boss without a state was never killed and spawns now at full HP/MP.
-     */
-    public void respawn() {
-        WorldPartition.assertOwner();
-        captureLiveStates();
-        // A deletion takes the spawn out of the map the walk would otherwise iterate.
-        try (ScratchBuffers.Snapshot<Spawn> previous = ScratchBuffers.snapshot(spawns.values())) {
-            for (Spawn spawn : previous) {
-                deleteSpawn(spawn);
-            }
-        }
-
-        bosses.clear();
-        spawns.clear();
-        storedInfo.clear();
-        schedules.clear();
 
         for (RaidBossSpawn boss : RaidBossSpawnData.getInstance().getSpawns()) {
             try {
@@ -146,7 +128,7 @@ public class RaidBossSpawnManager {
         }
 
         log.info("Loaded {} Instances", bosses.size());
-        log.info("Scheduled {} Instances", schedules.size());
+        log.info("Scheduled {} Instances", scheduled.size());
     }
 
     private void spawnScheduled(int bossId) {
@@ -164,7 +146,7 @@ public class RaidBossSpawnManager {
             bosses.put(bossId, raidboss);
         }
 
-        schedules.remove(bossId);
+        scheduled.remove(bossId);
     }
 
     public void updateStatus(RaidBoss boss, boolean isBossDead) {
@@ -188,7 +170,7 @@ public class RaidBossSpawnManager {
             info.set("currentHP", boss.getMaxHp());
             info.set("currentMP", boss.getMaxMp());
             info.set("respawnTime", respawnTime);
-            if (!schedules.containsKey(boss.getId()) && ((respawnMinDelay > 0) || (respawnMaxDelay > 0))) {
+            if (!scheduled.contains(boss.getId()) && ((respawnMinDelay > 0) || (respawnMaxDelay > 0))) {
                 final Calendar time = ClockBridge.calendar();
                 time.setTimeInMillis(respawnTime);
                 log.info("Updated {} respawn time to {}", boss.getName(), time.getTime());
@@ -207,8 +189,8 @@ public class RaidBossSpawnManager {
     }
 
     private void schedule(int bossId, long delay) {
-        schedules.put(
-                bossId, WorldPartition.loop().schedule(() -> spawnScheduled(bossId), delay, TimeUnit.MILLISECONDS));
+        scheduled.add(bossId);
+        WorldPartition.loop().schedule(() -> spawnScheduled(bossId), delay, TimeUnit.MILLISECONDS);
     }
 
     public void addNewSpawn(Spawn spawnDat, long respawnTime, double currentHP, double currentMP) {
@@ -240,23 +222,6 @@ public class RaidBossSpawnManager {
         }
 
         spawns.put(bossId, spawnDat);
-    }
-
-    private void deleteSpawn(Spawn spawnDat) {
-        final int bossId = spawnDat.getId();
-        if (!spawns.containsKey(bossId)) {
-            return;
-        }
-
-        SpawnTable.getInstance().removeSpawn(spawnDat);
-        spawns.remove(bossId);
-        bosses.remove(bossId);
-        final ScheduledFuture<?> schedule = schedules.remove(bossId);
-        if (schedule != null) {
-            schedule.cancel(true);
-        }
-
-        storedInfo.remove(bossId);
     }
 
     /** Only the datapack bosses are kept over a restart, not one an admin spawned by hand. */
@@ -295,10 +260,6 @@ public class RaidBossSpawnManager {
                 .build();
     }
 
-    private void captureLiveStates() {
-        stateRows().forEach(state -> states.put(state.npcId(), state));
-    }
-
     public String[] getAllRaidBossStatus() {
         WorldPartition.assertOwner();
         final String[] msg = new String[bosses.size()];
@@ -326,7 +287,7 @@ public class RaidBossSpawnManager {
         final RaidBoss boss = bosses.get(bossId);
         if (boss != null) {
             return boss.getRaidStatus();
-        } else if (schedules.containsKey(bossId)) {
+        } else if (scheduled.contains(bossId)) {
             return RaidBossStatus.DEAD;
         } else {
             return RaidBossStatus.UNDEFINED;
@@ -356,23 +317,6 @@ public class RaidBossSpawnManager {
     public RaidBoss getBoss(int bossId) {
         WorldPartition.assertOwner();
         return bosses.get(bossId);
-    }
-
-    /** The states stay in memory for the save and a later {@link #respawn}. */
-    public void cleanUp() {
-        WorldPartition.assertOwner();
-        captureLiveStates();
-
-        bosses.clear();
-
-        for (ScheduledFuture<?> schedule : schedules.values()) {
-            schedule.cancel(true);
-        }
-
-        schedules.clear();
-
-        storedInfo.clear();
-        spawns.clear();
     }
 
     // TODO: callers receive the bean through their constructor (#41).

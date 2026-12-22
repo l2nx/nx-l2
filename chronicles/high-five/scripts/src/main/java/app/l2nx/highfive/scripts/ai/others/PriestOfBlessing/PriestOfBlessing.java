@@ -85,7 +85,7 @@ public class PriestOfBlessing extends Script {
     @Override
     public void onActivate() {
         for (Location spawn : SPAWNS) {
-            despawnOnUnload(addSpawn(PRIEST, spawn, false, 0));
+            addSpawn(PRIEST, spawn, false, 0);
         }
     }
 

@@ -42,7 +42,6 @@ import app.l2nx.highfive.entity.zone.form.ZoneNPoly;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.managers.DayNightSpawnManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.taskmanagers.SpawnGroupTaskManager;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
@@ -76,16 +75,9 @@ public class SpawnData implements IXmlReader {
     @Override
     public void load() {
         if (!DevelopmentConfig.NO_SPAWNS) {
-            // Reloading must not accumulate: groups respawn from scratch and pending replacements die with them.
-            spawnCount = 0;
             parsedFiles = new HashSet<>();
             loadingSpawnTemplates = new HashMap<>(spawnTemplates);
             NpcPersonalAIData.getInstance().startLoading();
-            SpawnTable.getInstance().removeGroupSpawns();
-
-            SpawnGroupTable.getInstance().clear();
-            SpawnGroupTaskManager.getInstance().clear();
-            ZoneManager.getInstance().clearBannedTerritories();
 
             log.info("Initializing spawns...");
             parseDatapackDirectory("data/spawns", true);

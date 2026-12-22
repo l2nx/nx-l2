@@ -89,14 +89,6 @@ public class ScriptCatalog {
         return lastDot < 0 ? "" : relative.substring(0, lastDot).replace('.', '/');
     }
 
-    /**
-     * @param name a script name ({@code quests.QuestMasterHandler}) or a Mobius script path ({@code quests/QuestMasterHandler.java})
-     */
-    public static String toScriptName(String name) {
-        final String withoutExtension = name.endsWith(".java") ? name.substring(0, name.length() - 5) : name;
-        return withoutExtension.replace('\\', '.').replace('/', '.');
-    }
-
     private static boolean hasMain(ClassInfo classInfo) {
         for (MethodInfo method : classInfo.getDeclaredMethodInfo("main")) {
             if (method.isPublic()

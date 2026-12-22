@@ -29,29 +29,21 @@ import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.BuyListData;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.MultisellData;
-import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
 import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.scripting.ScriptEngine;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
 import java.util.StringTokenizer;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * @author NosBit, Mobius
  */
-@Slf4j
 public class AdminReload implements IAdminCommandHandler {
 
     private static final String[] ADMIN_COMMANDS = {"admin_reload", "admin_reload_menu"};
@@ -91,28 +83,6 @@ public class AdminReload implements IAdminCommandHandler {
                     GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Configs.");
                     break;
                 }
-                case "effect": {
-                    try {
-                        ScriptEngine.getInstance().executeScript(ScriptEngine.EFFECT_MASTER_HANDLER);
-                        GmListTable.getInstance()
-                                .broadcastMessageToGMs(activeChar.getName() + ": Reloaded effect master handler.");
-                    } catch (Exception e) {
-                        log.warn("Failed executing effect master handler!", e);
-                        activeChar.sendSysMessage("Error reloading effect master handler!");
-                    }
-                    break;
-                }
-                case "handler": {
-                    try {
-                        ScriptEngine.getInstance().executeScript(ScriptEngine.MASTER_HANDLER);
-                        GmListTable.getInstance()
-                                .broadcastMessageToGMs(activeChar.getName() + ": Reloaded master handler.");
-                    } catch (Exception e) {
-                        log.warn("Failed executing master handler!", e);
-                        activeChar.sendSysMessage("Error reloading master handler!");
-                    }
-                    break;
-                }
                 case "htm":
                 case "html": {
                     if (st.hasMoreElements()) {
@@ -135,11 +105,6 @@ public class AdminReload implements IAdminCommandHandler {
                     }
                     break;
                 }
-                case "item": {
-                    ItemData.getInstance().reload();
-                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Items.");
-                    break;
-                }
                 case "localisations": {
                     SystemMessageId.loadLocalisations();
                     NpcStringId.loadLocalisations();
@@ -152,38 +117,6 @@ public class AdminReload implements IAdminCommandHandler {
                 case "multisell": {
                     MultisellData.getInstance().load();
                     GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Multisells.");
-                    break;
-                }
-                case "npc": {
-                    NpcData.getInstance().load();
-                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Npcs.");
-                    break;
-                }
-                case "quest": {
-                    if (st.hasMoreElements()) {
-                        final String value = st.nextToken();
-                        if (!StringUtils.isNumeric(value)) {
-                            ScriptManager.getInstance().reload(value);
-                            GmListTable.getInstance()
-                                    .broadcastMessageToGMs(
-                                            activeChar.getName() + ": Reloaded Quest Name:" + value + ".");
-                        } else {
-                            final int questId = Integer.parseInt(value);
-                            ScriptManager.getInstance().reload(questId);
-                            GmListTable.getInstance()
-                                    .broadcastMessageToGMs(
-                                            activeChar.getName() + ": Reloaded Quest ID:" + questId + ".");
-                        }
-                    } else {
-                        ScriptManager.getInstance().reloadAllScripts();
-                        activeChar.sendSysMessage("All scripts have been reloaded.");
-                        GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Quests.");
-                    }
-                    break;
-                }
-                case "skill": {
-                    SkillData.getInstance().reload();
-                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Skills.");
                     break;
                 }
                 default: {
@@ -205,16 +138,10 @@ public class AdminReload implements IAdminCommandHandler {
             new String[] {"Access", "admin_reload access"},
             new String[] {"BuyList", "admin_reload buylist"},
             new String[] {"Config", "admin_reload config"},
-            new String[] {"Effects", "admin_reload effect"},
-            new String[] {"Handler", "admin_reload handler"},
             new String[] {"HTM (path/x.htm)", "admin_reload htm $value"},
             new String[] {"HTML (path/x.htm)", "admin_reload html $value"},
-            new String[] {"Item", "admin_reload item"},
             new String[] {"Localisations", "admin_reload localisations"},
-            new String[] {"Multisell", "admin_reload multisell"},
-            new String[] {"NPC", "admin_reload npc $value"},
-            new String[] {"Quest", "admin_reload quest $value"},
-            new String[] {"Skill", "admin_reload skill"});
+            new String[] {"Multisell", "admin_reload multisell"});
     // @formatter:on
 
     private void showReloadMenu(Player activeChar) {

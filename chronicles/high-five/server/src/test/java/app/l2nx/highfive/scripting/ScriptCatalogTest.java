@@ -68,17 +68,4 @@ class ScriptCatalogTest {
             assertThat(catalog.folderOf(className)).isEqualTo(expected);
         }
     }
-
-    @Nested
-    class ToScriptName {
-        @ParameterizedTest(name = "{0} -> {1}")
-        @CsvSource({
-            "quests.QuestMasterHandler, quests.QuestMasterHandler",
-            "quests/QuestMasterHandler.java, quests.QuestMasterHandler",
-            "ai\\others\\Epidos.java, ai.others.Epidos",
-        })
-        void toScriptName_shouldAcceptNameOrMobiusPath(String name, String expected) {
-            assertThat(ScriptCatalog.toScriptName(name)).isEqualTo(expected);
-        }
-    }
 }

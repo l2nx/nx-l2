@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -48,7 +47,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
@@ -76,20 +74,21 @@ class ScriptManagerTest {
                 })
                 .when(engine)
                 .executeScriptList();
-        Flaky.failing = false;
         Spawning.npc = null;
         Spawning.swallowing = false;
         Scheduling.ran = false;
         Scheduling.swallowing = false;
         Early.sawLate = false;
-        FailingActivation.saved = false;
         Handling.registry = mock(IHandler.class);
     }
 
     @AfterEach
     void tearDown() {
         try {
-            WorldLoopExtension.runInPass(manager::unloadAllScripts);
+            WorldLoopExtension.runInPass(() -> manager.forEachScript(script -> {
+                script.cancelAllQuestTimers();
+                script.getListeners().forEach(AbstractEventListener::unregisterMe);
+            }));
         } finally {
             scriptEngine.close();
             scriptManager.close();
@@ -98,7 +97,7 @@ class ScriptManagerTest {
 
     private void loadAll(Runnable list) {
         scriptList = list;
-        WorldLoopExtension.runInPass(manager::reloadAllScripts);
+        WorldLoopExtension.runInPass(manager::loadAllScripts);
     }
 
     private static List<Object> globalListenerOwners() {
@@ -116,10 +115,9 @@ class ScriptManagerTest {
     }
 
     @Nested
-    class ReloadAllScripts {
+    class LoadAllScripts {
         @Test
-        void reloadAllScripts_shouldKeepTheLiveSet_whenAStagedScriptFails() {
-            loadAll(Live::new);
+        void loadAllScripts_shouldRegisterNothing_whenAScriptFails() {
             final Staged[] staged = new Staged[1];
 
             final Throwable thrown = catchThrowable(() -> loadAll(() -> {
@@ -127,30 +125,17 @@ class ScriptManagerTest {
                 throw new IllegalStateException("broken script");
             }));
             final List<Object> owners = WorldLoopExtension.callInPass(ScriptManagerTest::globalListenerOwners);
-            final List<Object> live = WorldLoopExtension.callInPass(() -> List.of(
+            final List<Object> loaded = WorldLoopExtension.callInPass(() -> List.of(
                     manager.getScripts().keySet(),
                     staged[0].getQuestTimers().stream().anyMatch(QuestTimer::isActive)));
 
             assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("broken script");
-            assertThat(owners).hasSize(1).first().isInstanceOf(Live.class);
-            assertThat(live).containsExactly(Set.of("Live"), false);
+            assertThat(owners).isEmpty();
+            assertThat(loaded).containsExactly(Set.of(), false);
         }
 
         @Test
-        void reloadAllScripts_shouldSwapTheSets_whenEveryScriptLoads() {
-            loadAll(Live::new);
-
-            loadAll(Staged::new);
-            final List<Object> owners = WorldLoopExtension.callInPass(ScriptManagerTest::globalListenerOwners);
-            final Map<String, Quest> actual = WorldLoopExtension.callInPass(manager::getScripts);
-
-            assertThat(owners).hasSize(1).first().isInstanceOf(Staged.class);
-            assertThat(actual).containsOnlyKeys("Staged");
-        }
-
-        @Test
-        void reloadAllScripts_shouldFailAndSpawnNothing_whenAScriptSpawnsWhileStaged() {
-            loadAll(Live::new);
+        void loadAllScripts_shouldFailAndSpawnNothing_whenAScriptSpawnsWhileStaged() {
             final Npc npc = mock(Npc.class);
             when(npc.spawnMe()).thenCallRealMethod();
             Spawning.npc = npc;
@@ -160,24 +145,22 @@ class ScriptManagerTest {
 
             assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("onActivate");
             verify(npc, never()).onSpawn();
-            assertThat(actual).containsOnlyKeys("Live");
+            assertThat(actual).isEmpty();
         }
 
         @Test
-        void reloadAllScripts_shouldFailAndLeaveNoTask_whenAScriptSchedulesWhileStaged() {
-            loadAll(Live::new);
-
+        void loadAllScripts_shouldFailAndLeaveNoTask_whenAScriptSchedulesWhileStaged() {
             final Throwable thrown = catchThrowable(() -> loadAll(Scheduling::new));
             WorldLoopExtension.passAfter(Duration.ofMinutes(1));
             final Map<String, Quest> actual = WorldLoopExtension.callInPass(manager::getScripts);
 
             assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("onActivate");
             assertThat(Scheduling.ran).isFalse();
-            assertThat(actual).containsOnlyKeys("Live");
+            assertThat(actual).isEmpty();
         }
 
         @Test
-        void reloadAllScripts_shouldFail_whenAScriptSwallowsTheRefusedSpawn() {
+        void loadAllScripts_shouldFail_whenAScriptSwallowsTheRefusedSpawn() {
             final Npc npc = mock(Npc.class);
             when(npc.spawnMe()).thenCallRealMethod();
             Spawning.npc = npc;
@@ -190,7 +173,7 @@ class ScriptManagerTest {
 
         @ParameterizedTest
         @MethodSource("swallowingScripts")
-        void reloadAllScripts_shouldFail_whenAScriptSwallowsTheRefusal(Runnable script) {
+        void loadAllScripts_shouldFail_whenAScriptSwallowsTheRefusal(Runnable script) {
             Scheduling.swallowing = true;
             WorldLoopExtension.runInPass(() -> new GlobalVariablesManager(
                     mock(GlobalVariableRepository.class), mock(JdbcAggregateOperations.class)));
@@ -208,30 +191,22 @@ class ScriptManagerTest {
         }
 
         @Test
-        void reloadAllScripts_shouldFailAndLoadNothing_whenAScriptLoadsScriptsWhileStaged() {
-            final Throwable thrown = catchThrowable(() -> loadAll(() -> manager.load(Live::new)));
-            final Quest actual = WorldLoopExtension.callInPass(() -> manager.getScript("Live"));
+        void loadAllScripts_shouldActivateTheRestAndNameEveryFailure_whenActivationsFail() {
+            final Throwable thrown = catchThrowable(() -> loadAll(() -> {
+                new FailingActivation();
+                new Staged();
+                new Early();
+                new AlsoFailingActivation();
+            }));
 
-            assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("A script load");
-            assertThat(actual).isNull();
+            assertThat(thrown)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageEndingWith("FailingActivation, AlsoFailingActivation");
+            assertThat(Early.sawLate).isTrue();
         }
 
         @Test
-        void reloadAllScripts_shouldNameTheScript_whenItsActivationFails() {
-            final Throwable thrown = catchThrowable(() -> loadAll(FailingActivation::new));
-
-            assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("FailingActivation");
-        }
-
-        @Test
-        void reloadAllScripts_shouldNotSaveTheScript_whenItsActivationFails() {
-            catchThrowable(() -> loadAll(FailingActivation::new));
-
-            assertThat(FailingActivation.saved).isFalse();
-        }
-
-        @Test
-        void reloadAllScripts_shouldNotRegisterTheHandler_whenAStagedScriptFails() {
+        void loadAllScripts_shouldNotRegisterTheHandler_whenAStagedScriptFails() {
             catchThrowable(() -> loadAll(() -> {
                 new Handling();
                 throw new IllegalStateException("broken script");
@@ -241,19 +216,14 @@ class ScriptManagerTest {
         }
 
         @Test
-        void reloadAllScripts_shouldRemoveTheReplacedHandler_beforeTheNewOneRegisters() {
+        void loadAllScripts_shouldRegisterTheHandlerOfAScript() {
             loadAll(Handling::new);
 
-            loadAll(Handling::new);
-
-            final InOrder order = inOrder(Handling.registry);
-            order.verify(Handling.registry).registerHandler(Handling.handler);
-            order.verify(Handling.registry).removeHandler(Handling.handler);
-            order.verify(Handling.registry).registerHandler(Handling.handler);
+            verify(Handling.registry).registerHandler(Handling.handler);
         }
 
         @Test
-        void reloadAllScripts_shouldRegisterEveryScript_beforeAnyActivates() {
+        void loadAllScripts_shouldRegisterEveryScript_beforeAnyActivates() {
             loadAll(() -> {
                 new Early();
                 new Staged();
@@ -261,68 +231,17 @@ class ScriptManagerTest {
 
             assertThat(Early.sawLate).isTrue();
         }
-
-        @Test
-        void reloadAllScripts_shouldSkipAQuest_whenAnEarlierUnloadRemovedIt() {
-            final Quest first = quest("Q1");
-            final Quest second = quest("Q2");
-            doAnswer(_ -> manager.removeScript(second)).when(first).unload(false);
-            loadAll(() -> {
-                manager.addQuest(first);
-                manager.addQuest(second);
-            });
-
-            loadAll(() -> {});
-
-            verify(first).unload(false);
-            verify(second, never()).unload(false);
-        }
-    }
-
-    @Nested
-    class Reload {
-        @Test
-        void reload_shouldKeepTheLiveQuest_whenItsNewInstanceFails() {
-            loadAll(Flaky::new);
-            final Quest live = WorldLoopExtension.callInPass(() -> manager.getScript("Flaky"));
-            Flaky.failing = true;
-
-            final Throwable thrown = catchThrowable(() -> WorldLoopExtension.runInPass(() -> manager.reload("Flaky")));
-            final Quest actual = WorldLoopExtension.callInPass(() -> manager.getScript("Flaky"));
-            final List<Object> owners = WorldLoopExtension.callInPass(ScriptManagerTest::globalListenerOwners);
-
-            assertThat(thrown).isInstanceOf(IllegalStateException.class);
-            assertThat(actual).isSameAs(live);
-            assertThat(owners).containsExactly(live);
-        }
-
-        @Test
-        void reload_shouldReplaceTheLiveQuest_whenItsNewInstanceLoads() {
-            loadAll(Flaky::new);
-            final Quest live = WorldLoopExtension.callInPass(() -> manager.getScript("Flaky"));
-
-            WorldLoopExtension.runInPass(() -> manager.reload("Flaky"));
-            final Quest actual = WorldLoopExtension.callInPass(() -> manager.getScript("Flaky"));
-            final List<Object> owners = WorldLoopExtension.callInPass(ScriptManagerTest::globalListenerOwners);
-
-            assertThat(actual).isNotSameAs(live).isInstanceOf(Flaky.class);
-            assertThat(owners).containsExactly(actual);
-        }
     }
 
     @Nested
     class GetScripts {
         @Test
-        void getScripts_shouldReturnACopy_whenTheScriptsAreUnloadedAfterwards() {
+        void getScripts_shouldReturnACopy_whenScriptsLoadAfterwards() {
+            final Map<String, Quest> actual = WorldLoopExtension.callInPass(manager::getScripts);
+
             loadAll(Live::new);
 
-            final Map<String, Quest> actual = WorldLoopExtension.callInPass(() -> {
-                final Map<String, Quest> scripts = manager.getScripts();
-                manager.unloadAllScripts();
-                return scripts;
-            });
-
-            assertThat(actual).containsOnlyKeys("Live");
+            assertThat(actual).isEmpty();
         }
 
         @Test
@@ -332,60 +251,6 @@ class ScriptManagerTest {
             assertThatThrownBy(() -> WorldLoopExtension.runInPass(
                             () -> manager.getScripts().put("Script", script)))
                     .isInstanceOf(UnsupportedOperationException.class);
-        }
-    }
-
-    @Nested
-    class Save {
-        @Test
-        void save_shouldSkipAQuest_whenAnEarlierSaveRemovedIt() {
-            final Quest first = quest("Q1");
-            final Quest second = quest("Q2");
-            doAnswer(_ -> manager.removeScript(second)).when(first).onSave();
-            loadAll(() -> {
-                manager.addQuest(first);
-                manager.addQuest(second);
-            });
-
-            WorldLoopExtension.runInPass(manager::save);
-
-            verify(first).onSave();
-            verify(second, never()).onSave();
-        }
-    }
-
-    @Nested
-    class ForEachScript {
-        @Test
-        void forEachScript_shouldSkipAScript_whenAnEarlierOneRemovedIt() {
-            final Quest first = mock(FirstScript.class);
-            final Quest second = mock(SecondScript.class);
-            when(second.getName()).thenReturn(second.getClass().getSimpleName());
-            loadAll(() -> {
-                manager.addScript(first);
-                manager.addScript(second);
-            });
-            final List<Quest> actual = new ArrayList<>();
-
-            WorldLoopExtension.runInPass(() -> manager.forEachScript(script -> {
-                actual.add(script);
-                manager.removeScript(second);
-            }));
-
-            assertThat(actual).containsExactly(first);
-        }
-    }
-
-    // A script registers under its class name, so two scripts need two classes.
-    abstract static class FirstScript extends Quest {
-        FirstScript() {
-            super(-1);
-        }
-    }
-
-    abstract static class SecondScript extends Quest {
-        SecondScript() {
-            super(-1);
         }
     }
 
@@ -399,17 +264,6 @@ class ScriptManagerTest {
         Staged() {
             registerRunnable(() -> {}, EVENT, ListenerRegisterType.GLOBAL);
             startQuestTimer("staged", 60_000, null, null);
-        }
-    }
-
-    public static class Flaky extends Script {
-        static boolean failing;
-
-        public Flaky() {
-            registerRunnable(() -> {}, EVENT, ListenerRegisterType.GLOBAL);
-            if (failing) {
-                throw new IllegalStateException("broken quest");
-            }
         }
     }
 
@@ -474,18 +328,13 @@ class ScriptManagerTest {
     }
 
     static class FailingActivation extends Script {
-        static boolean saved;
-
         @Override
         public void onActivate() {
             throw new IllegalStateException("broken activation");
         }
-
-        @Override
-        public void onSave() {
-            saved = true;
-        }
     }
+
+    static class AlsoFailingActivation extends FailingActivation {}
 
     static class Early extends Script {
         static boolean sawLate;

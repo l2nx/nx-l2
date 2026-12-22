@@ -59,12 +59,6 @@ public class NpcSpawnTerritory {
         bannedTerritories.add(territory);
     }
 
-    /** Drops the banned parts, which the spawn data declares again on each load of it. */
-    public void clearBannedTerritories() {
-        WorldPartition.assertOwner();
-        bannedTerritories = null;
-    }
-
     public Location getRandomPoint() {
         WorldPartition.assertOwner();
         int count = 0; // Prevent infinite loop.

@@ -5,7 +5,6 @@
 package app.l2nx.highfive.mechanics.siege.clanhalls;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -25,13 +24,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
@@ -64,28 +61,6 @@ class ClanHallSiegeEngineTest {
     }
 
     @Nested
-    class Construct {
-        @ParameterizedTest
-        @EnumSource(
-                value = SiegeStatus.class,
-                names = {"WAITING_BATTLE", "RUNNING"})
-        void construct_shouldRefuseTheLoad_whenTheSiegeIsInProgress(SiegeStatus status) {
-            when(hall.getSiegeStatus()).thenReturn(status);
-
-            assertThatThrownBy(() -> WorldLoopExtension.callInPass(Engine::new))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Bandit Stronghold: clan hall siege in progress, reload after it ends");
-        }
-
-        @Test
-        void construct_shouldLoad_whenTheHallIsRegistering() {
-            when(hall.getSiegeStatus()).thenReturn(SiegeStatus.REGISTERING);
-
-            assertThat(WorldLoopExtension.callInPass(Engine::new)).isNotNull();
-        }
-    }
-
-    @Nested
     class NextSiege {
         private static final Duration UNTIL_THE_SIEGE = Duration.ofDays(2);
         private static final Duration OWNER_PREPARED_BEFORE = Duration.ofHours(1);
@@ -93,7 +68,6 @@ class ClanHallSiegeEngineTest {
         @ParameterizedTest(name = "{0}")
         @MethodSource("reschedules")
         void reschedule_shouldPrepareTheOwnerAnHourBeforeTheNextSiege(Consumer<Engine> reschedule) {
-            when(hall.getSiegeStatus()).thenReturn(SiegeStatus.REGISTERING);
             final long now = WorldLoopExtension.callInPass(ClockBridge::wallMillis);
             final long siegeAt = now + UNTIL_THE_SIEGE.toMillis();
             when(hall.getNextSiegeTime()).thenReturn(siegeAt);

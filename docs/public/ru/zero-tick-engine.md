@@ -230,13 +230,11 @@ punishment manager и его holder ([#241](https://github.com/l2nx/nx-l2/issues
   не нужна ни своя пометка, ни своя проверка. Quest timers, npc timer executor и event listeners — single writers
   (listener проверяет владельца при запуске, около 0,6 нс на listener при dispatch), как и clan hall siege engine
   с его скриптами conquerable halls.
-  Скрипты загружаются staged ([#86](https://github.com/l2nx/nx-l2/issues/86)): старт и reload строят новые экземпляры
-  скриптов, а конструктор при этом только записывает, что регистрирует (listeners, quest timers, handlers); затем одна
-  задача цикла подменяет весь набор целиком и запускает activation hook каждого скрипта, где теперь живут spawns,
-  собственные расписания и запись глобальных переменных. Сбой при построении набора оставляет старый набор в работе;
-  на старте он останавливает старт. Скрипт, который в конструкторе делает spawn, ставит задачу в расписание, добавляет
-  listener, пишет глобальную переменную или регистрирует handler, не проходит загрузку. Лодки и handlers продажи баффов
-  тоже скрипты, а reload во время осады clan hall отклоняется.
+  Скрипты загружаются staged, один раз, на старте ([#86](https://github.com/l2nx/nx-l2/issues/86)): конструктор только
+  записывает, что регистрирует (listeners, quest timers, handlers), а когда построены все скрипты, запускается
+  activation hook каждого, где теперь живут spawns, собственные расписания и запись глобальных переменных. Скрипт,
+  который в конструкторе делает spawn, ставит задачу в расписание, добавляет listener, пишет глобальную переменную или
+  регистрирует handler, останавливает старт.
   Таблицы, которые меняются, пока мир работает, тоже single writers: имена и доступ персонажей, summons и их
   сохранённые effects, кланы, clan halls, crests, объявления, bot reports, buffer schemes, спауны и spawn groups, а также живые части, которые раньше лежали в статических таблицах: GM в сети
   (отдельная таблица, выделенная из уровней доступа), заспауненные fences и HTML cache. Geodata остаётся обычными
@@ -244,8 +242,7 @@ punishment manager и его holder ([#241](https://github.com/l2nx/nx-l2/issues
   getters отдают копии, а имена buffer schemes сохраняют поиск без учёта регистра. Сохранённые effects summons
   персонажа сбрасываются, когда он выходит из памяти ([#227](https://github.com/l2nx/nx-l2/issues/227)); сохранённые
   строки возвращают их при следующей загрузке.
-  Handlers, AI, utilities и скрипты тоже покрыты. Реестры handlers — живое состояние, потому что reload скриптов
-  регистрирует и снимает handlers в цикле, поэтому они single writers, как и trade list и partner request игрока.
+  Handlers, AI, utilities и скрипты тоже покрыты. Реестры handlers заполняют скрипты в цикле, поэтому они single writers, как и trade list и partner request игрока.
   У AI, скриптов, quests, community board и flood protector каждого клиента нет ни своей пометки, ни своей проверки:
   до AI доходят через его creature, до скрипта — через quest holders и dispatch, которые проверяют, до flood protector —
   через пакеты его клиента, до board — через её реестр. Их concurrent-коллекции стали linked там, где ключи — объекты

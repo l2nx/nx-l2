@@ -44,11 +44,9 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -109,9 +107,6 @@ public class TowerOfNaia extends Script {
 
     private Monster lock;
     private Npc controller;
-    private Npc elpy;
-    private ScheduledFuture<?> elpyRespawn;
-    private final Map<Integer, ScheduledFuture<?>> roomStops = new HashMap<>();
     private int counter;
     private int despawnedSporesCount;
     private final int[] indexCount = {0, 0};
@@ -283,31 +278,6 @@ public class TowerOfNaia extends Script {
     }
 
     @Override
-    public void unload(boolean removeFromList) {
-        if (elpyRespawn != null) {
-            elpyRespawn.cancel(false);
-        }
-
-        roomStops.values().forEach(stop -> stop.cancel(false));
-        roomStops.clear();
-
-        for (Npc npc : new Npc[] {lock, controller, elpy}) {
-            if (npc != null) {
-                npc.deleteMe();
-            }
-        }
-
-        for (int npcId = ROOM_MANAGER_FIRST; npcId <= ROOM_MANAGER_LAST; npcId++) {
-            initRoom(npcId);
-        }
-
-        final List<Npc> spores = List.copyOf(sporeSpawn);
-        sporeSpawn.clear();
-        spores.forEach(Npc::deleteMe);
-        super.unload(removeFromList);
-    }
-
-    @Override
     public String onFirstTalk(Npc npc, Player player) {
         final int npcId = npc.getId();
         if (npcId == CONTROLLER) {
@@ -450,8 +420,7 @@ public class TowerOfNaia extends Script {
             if (party != null) {
                 removeForeigners(npcId, party);
                 startRoom(npcId);
-                roomStops.put(
-                        npcId, WorldPartition.loop().schedule(new StopRoomTask(npcId), 300000, TimeUnit.MILLISECONDS));
+                WorldPartition.loop().schedule(new StopRoomTask(npcId), 300000, TimeUnit.MILLISECONDS);
             } else {
                 player.sendPacket(SystemMessageId.YOU_MUST_BE_IN_A_PARTY_IN_ORDER_TO_OPERATE_THE_MACHINE);
             }
@@ -681,11 +650,11 @@ public class TowerOfNaia extends Script {
     private void spawnElpy() {
         final long respawnTime = GlobalVariablesManager.getInstance().getLong("elpy_respawn_time", 0);
         if (respawnTime <= ClockBridge.wallMillis()) {
-            elpy = addSpawn(MUTATED_ELPY, -45474, 247450, -13994, 49152, false, 0, false);
+            addSpawn(MUTATED_ELPY, -45474, 247450, -13994, 49152, false, 0, false);
         } else {
-            elpyRespawn = WorldPartition.loop()
+            WorldPartition.loop()
                     .schedule(
-                            () -> elpy = addSpawn(MUTATED_ELPY, -45474, 247450, -13994, 49152, false, 0, false),
+                            () -> addSpawn(MUTATED_ELPY, -45474, 247450, -13994, 49152, false, 0, false),
                             respawnTime - ClockBridge.wallMillis(),
                             TimeUnit.MILLISECONDS);
         }

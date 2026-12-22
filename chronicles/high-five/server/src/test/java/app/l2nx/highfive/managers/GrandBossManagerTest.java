@@ -20,7 +20,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.boss.GrandBossStateRepository;
 import app.l2nx.highfive.repository.boss.GrandBossZoneCharacterRepository;
 import app.l2nx.highfive.repository.boss.model.GrandBossState;
-import app.l2nx.highfive.util.StatSet;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -144,29 +143,6 @@ class GrandBossManagerTest {
             });
 
             assertThat(actual).isEmpty();
-        }
-    }
-
-    @Nested
-    class UpdateDb {
-        @Test
-        void updateDb_shouldKeepTheLiveStateInTheStatSet() {
-            final GrandBoss boss = liveBoss();
-
-            final StatSet actual = WorldLoopExtension.callInPass(() -> {
-                manager.addBoss(boss);
-                manager.updateDb(LISTED_BOSS_ID, false);
-                return manager.getStatSet(LISTED_BOSS_ID);
-            });
-
-            assertThat(List.of(
-                            actual.getDouble("currentHP"),
-                            actual.getDouble("currentMP"),
-                            actual.getInt("loc_x"),
-                            actual.getInt("loc_y"),
-                            actual.getInt("loc_z"),
-                            actual.getInt("heading")))
-                    .containsExactly(100.0, 50.0, 1, 2, 3, 4);
         }
     }
 

@@ -86,8 +86,7 @@ public class EnchantItemHPBonusData implements IXmlReader {
         log.info("Loaded {} enchant HP bonuses.", armorHPBonuses.size());
     }
 
-    /** Call once per item load: attaching again would stack a second function and double the bonus. */
-    void attachToArmors() {
+    private void attachToArmors() {
         final ItemData it = ItemData.getInstance();
         final Collection<Integer> armorIds = it.getAllArmorsId();
         for (Integer itemId : armorIds) {

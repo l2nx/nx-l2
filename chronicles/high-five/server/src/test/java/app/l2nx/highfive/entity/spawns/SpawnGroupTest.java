@@ -46,8 +46,6 @@ class SpawnGroupTest {
                     Named.of("getName", SpawnGroup::getName),
                     Named.of("getSelection", SpawnGroup::getSelection),
                     Named.of("getMaximumNpc", SpawnGroup::getMaximumNpc),
-                    Named.of("isActive", SpawnGroup::isActive),
-                    Named.of("setActive", group -> group.setActive(false)),
                     Named.of("getEntries", SpawnGroup::getEntries),
                     Named.of("addEntry", group -> group.addEntry(new SpawnGroupEntry(1, 0, 0))),
                     Named.of("getAliveOrReserved (was synchronized)", SpawnGroup::getAliveOrReserved),
@@ -177,23 +175,6 @@ class SpawnGroupTest {
 
             assertThat(actual).containsExactly(first, second);
             assertThatThrownBy(() -> actual.add(first)).isInstanceOf(UnsupportedOperationException.class);
-        }
-    }
-
-    @Nested
-    class SpawnUnits {
-        @Test
-        void spawnUnits_shouldReleaseTheReservation_whenTheGroupIsInactive() {
-            final SpawnGroup group = group(SpawnSelection.RANDOM_FILL, 0);
-            final SpawnGroupEntry entry = new SpawnGroupEntry(2, 0, 0);
-
-            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
-                group.tryReserve(entry, 2);
-                group.setActive(false);
-                return List.of(group.spawnUnits(entry, 2), group.getAliveOrReserved(), entry.getAliveOrReserved());
-            });
-
-            assertThat(actual).containsExactly(0, 0, 0);
         }
     }
 }

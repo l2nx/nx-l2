@@ -56,7 +56,7 @@ public class FactionSystem extends Script {
     @Override
     public void onActivate() {
         if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
-            despawnOnUnload(addSpawn(MANAGER, FactionSystemConfig.FACTION_MANAGER_LOCATION, false, 0));
+            addSpawn(MANAGER, FactionSystemConfig.FACTION_MANAGER_LOCATION, false, 0);
         }
     }
 

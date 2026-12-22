@@ -682,19 +682,6 @@ public class SavingSanta extends LongTimeEvent {
     }
 
     @Override
-    public void unload(boolean removeFromList) {
-        for (Npc santaHelper : santaHelpers) {
-            santaHelper.deleteMe();
-        }
-
-        for (Npc specialTree : specialTrees) {
-            specialTree.deleteMe();
-        }
-
-        super.unload(removeFromList);
-    }
-
-    @Override
     public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
         // FIXME: Increase Thomas D. Turkey aggro rage.
         if (npc.getId() == THOMAS_D_TURKEY_ID) {

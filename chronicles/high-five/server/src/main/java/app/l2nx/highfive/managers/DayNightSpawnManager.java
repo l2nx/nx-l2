@@ -131,12 +131,6 @@ public class DayNightSpawnManager {
         }
     }
 
-    public void cleanUp() {
-        WorldPartition.assertOwner();
-        nightCreatures.clear();
-        dayCreatures.clear();
-    }
-
     public static DayNightSpawnManager getInstance() {
         WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;

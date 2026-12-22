@@ -50,7 +50,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -90,11 +89,6 @@ public class LongTimeEvent extends Script {
 
     protected final List<Integer> destroyItemsOnEnd = new ArrayList<>();
 
-    private ScheduledFuture<?> startTask;
-    private ScheduledFuture<?> endTask;
-    private final List<Npc> spawned = new ArrayList<>();
-    private final List<ScheduledFuture<?>> respawnStops = new ArrayList<>();
-
     protected class NpcSpawn {
         protected final int npcId;
         protected final Location loc;
@@ -120,43 +114,12 @@ public class LongTimeEvent extends Script {
                 log.info("Event {} active till {}", eventName, endDate);
             } else if (startDate.after(now)) {
                 final long delay = startDate.getTime() - ClockBridge.wallMillis();
-                startTask = WorldPartition.loop().schedule(new ScheduleStart(), delay, TimeUnit.MILLISECONDS);
+                WorldPartition.loop().schedule(new ScheduleStart(), delay, TimeUnit.MILLISECONDS);
                 log.info("Event {} will be started at {}", eventName, startDate);
             } else {
                 destroyItemsOnEnd();
                 log.info("Event {} has passed... Ignored ", eventName);
             }
-        }
-    }
-
-    /** Takes back what {@link #onActivate()} started. */
-    @Override
-    public void unload(boolean removeFromList) {
-        cancel(startTask);
-        cancel(endTask);
-        respawnStops.forEach(LongTimeEvent::cancel);
-        respawnStops.clear();
-        EventDropManager.getInstance().removeDrops(this);
-        for (Npc npc : spawned) {
-            final Spawn spawn = npc.getSpawn();
-            if (spawn != null) {
-                spawn.stopRespawn();
-                spawn.getSpawnedNpcs().forEach(Npc::deleteMe);
-            }
-            npc.deleteMe();
-        }
-        spawned.clear();
-        if (enterAnnounceId != -1) {
-            AnnouncementsTable.getInstance().deleteAnnouncement(enterAnnounceId);
-            enterAnnounceId = -1;
-        }
-
-        super.unload(removeFromList);
-    }
-
-    private static void cancel(ScheduledFuture<?> task) {
-        if (task != null) {
-            task.cancel(false);
         }
     }
 
@@ -477,7 +440,7 @@ public class LongTimeEvent extends Script {
         }
 
         final Long millisToEventEnd = endDate.getTime() - ClockBridge.wallMillis();
-        endTask = WorldPartition.loop().schedule(new ScheduleEnd(), millisToEventEnd, TimeUnit.MILLISECONDS);
+        WorldPartition.loop().schedule(new ScheduleEnd(), millisToEventEnd, TimeUnit.MILLISECONDS);
     }
 
     protected void spawnNpcs() {
@@ -492,13 +455,12 @@ public class LongTimeEvent extends Script {
                     false,
                     millisToEventEnd,
                     false);
-            spawned.add(npc);
             if (npcSpawn.respawnTime > 0) {
                 final Spawn spawn = npc.getSpawn();
                 spawn.setRespawnDelay(npcSpawn.respawnTime);
                 spawn.startRespawn();
-                respawnStops.add(WorldPartition.loop()
-                        .schedule(spawn::stopRespawn, millisToEventEnd - npcSpawn.respawnTime, TimeUnit.MILLISECONDS));
+                WorldPartition.loop()
+                        .schedule(spawn::stopRespawn, millisToEventEnd - npcSpawn.respawnTime, TimeUnit.MILLISECONDS);
             }
         }
     }

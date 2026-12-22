@@ -20,16 +20,15 @@ class FakePlayerDataTest {
     class Load {
 
         @Test
-        void load_shouldReplaceEveryName_whenReloaded() {
+        void load_shouldFindAFakePlayer_whateverTheCaseOfItsName() {
             final FakePlayerData data = new FakePlayerData();
-            data.load(List.of(fakePlayer("Alice", true)));
 
-            data.load(List.of(fakePlayer("Bob", false)));
+            data.load(List.of(fakePlayer("Alice", true), fakePlayer("Bob", false)));
 
-            assertThat(data.getProperName("alice")).isNull();
-            assertThat(data.isTalkable("alice")).isFalse();
-            assertThat(data.getProperName("bob")).isEqualTo("Bob");
+            assertThat(data.getProperName("aLICE")).isEqualTo("Alice");
+            assertThat(data.isTalkable("alice")).isTrue();
             assertThat(data.isTalkable("bob")).isFalse();
+            assertThat(data.getProperName("carol")).isNull();
         }
     }
 

@@ -421,9 +421,6 @@
 	<admin command="premium_remove" description="Remove premium service from a account." accessLevel="100" confirmDlg="true" />
 
 	<!-- ADMIN QUEST -->
-	<admin command="quest_reload" description="Reloads the specified quest script" accessLevel="100" />
-	<admin command="script_load" description="Load specified script (Path/to/script.java)." accessLevel="100" />
-	<admin command="script_unload" description="Unload specified script (Path/to/script.java)." accessLevel="100" />
 	<admin command="show_quests" description="Displays all quests assigned to the target NPC." accessLevel="100" />
 	<admin command="quest_info" description="Displays detailed information about a specific quest." accessLevel="100" />
 
@@ -522,9 +519,6 @@
 	<admin command="spawnat" description="Spawn an NPC or monster at specified coordinates." accessLevel="100" />
 	<admin command="spawn_monster" description="Spawn a monster by ID or name with optional respawn time and count." accessLevel="100" />
 	<admin command="spawn_index" description="Show list of monsters by level for spawning." accessLevel="100" />
-	<admin command="unspawnall" description="Remove all NPCs and monsters from the world." accessLevel="100" confirmDlg="true" />
-	<admin command="respawnall" description="Reload and respawn all NPCs and monsters." accessLevel="100" confirmDlg="true" />
-	<admin command="spawn_reload" description="Reload all spawn data from database." accessLevel="100" confirmDlg="true" />
 	<admin command="spawn_misc" description="Spawn all NPCs in GM testing area." accessLevel="100" confirmDlg="true" />
 	<admin command="spawnmisc" description="Alias for spawn_misc command." accessLevel="100" confirmDlg="true" />
 	<admin command="npc_index" description="Show list of NPCs by name prefix for spawning." accessLevel="100" />

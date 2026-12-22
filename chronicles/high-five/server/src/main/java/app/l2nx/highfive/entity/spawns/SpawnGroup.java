@@ -44,7 +44,6 @@ public class SpawnGroup {
     private final int maximumNpc;
     private final ObjectArrayList<SpawnGroupEntry> entries = new ObjectArrayList<>();
     private int aliveOrReserved = 0;
-    private boolean active = true;
 
     public SpawnGroup(String name, SpawnSelection selection, int maximumNpc) {
         this.name = name;
@@ -65,16 +64,6 @@ public class SpawnGroup {
     public int getMaximumNpc() {
         WorldPartition.assertOwner();
         return maximumNpc;
-    }
-
-    public boolean isActive() {
-        WorldPartition.assertOwner();
-        return active;
-    }
-
-    public void setActive(boolean active) {
-        WorldPartition.assertOwner();
-        this.active = active;
     }
 
     public List<SpawnGroupEntry> getEntries() {
@@ -181,11 +170,6 @@ public class SpawnGroup {
         deadEntry.setAliveOrReserved(deadEntry.getAliveOrReserved() - 1);
         aliveOrReserved--;
 
-        if (!active) {
-            // Deactivated groups keep their census truthful but stop replacing dead units.
-            return;
-        }
-
         final SpawnGroupEntry rolled = entries.get(ClockBridge.random().nextInt(entries.size()));
         if (tryReserve(rolled, 1)) {
             // Reserve now, materialize later. The delay comes from the rolled entry, not from the dead one.
@@ -219,12 +203,6 @@ public class SpawnGroup {
     /** Materializes already reserved units, rolling a territory slot per unit. */
     public int spawnUnits(SpawnGroupEntry entry, int count) {
         WorldPartition.assertOwner();
-        if (!active) {
-            // A pending replacement dequeued while the group was being stopped must not materialize.
-            release(entry, count);
-            return 0;
-        }
-
         int spawned = 0;
         for (int i = 0; i < count; i++) {
             final Spawn slot = entry.getSlot(ClockBridge.random().nextInt(entry.getSlotCount()));

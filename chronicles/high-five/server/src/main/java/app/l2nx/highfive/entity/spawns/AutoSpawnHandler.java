@@ -83,33 +83,6 @@ public class AutoSpawnHandler {
         return registeredSpawns.size();
     }
 
-    public void reload() {
-        WorldPartition.assertOwner();
-        unload();
-
-        registeredSpawns.clear();
-        runningSpawns.clear();
-
-        restoreSpawnData();
-    }
-
-    public void unload() {
-        WorldPartition.assertOwner();
-        for (ScheduledFuture<?> sf : runningSpawns.values()) {
-            if (sf != null) {
-                sf.cancel(true);
-            }
-        }
-
-        try (ScratchBuffers.Snapshot<AutoSpawnInstance> walk = ScratchBuffers.snapshot(registeredSpawns.values())) {
-            for (AutoSpawnInstance asi : walk) {
-                if (asi != null) {
-                    removeSpawn(asi);
-                }
-            }
-        }
-    }
-
     private void restoreSpawnData() {
         for (AutoSpawnGroup group : AutoSpawnData.getInstance().getGroups()) {
             try {
@@ -166,27 +139,6 @@ public class AutoSpawnHandler {
         return registerSpawn(npcId, null, initialDelay, respawnDelay, despawnDelay);
     }
 
-    public boolean removeSpawn(AutoSpawnInstance spawnInst) {
-        WorldPartition.assertOwner();
-        if (!isSpawnRegistered(spawnInst)) {
-            return false;
-        }
-
-        registeredSpawns.remove(spawnInst.objectId);
-
-        final ScheduledFuture<?> task = runningSpawns.remove(spawnInst.objectId);
-        if (task != null) {
-            task.cancel(false);
-        }
-
-        return true;
-    }
-
-    public void removeSpawn(int objectId) {
-        WorldPartition.assertOwner();
-        removeSpawn(registeredSpawns.get(objectId));
-    }
-
     public void setSpawnActive(AutoSpawnInstance spawnInst, boolean isActive) {
         WorldPartition.assertOwner();
         if (spawnInst == null) {
@@ -194,10 +146,6 @@ public class AutoSpawnHandler {
         }
 
         final int objectId = spawnInst.objectId;
-        if (!isSpawnRegistered(objectId)) {
-            return;
-        }
-
         ScheduledFuture<?> spawnTask = null;
         if (isActive) {
             // Seven Signs activates some spawns again without asking: an active spawn keeps its timer and its NPCs,
@@ -241,15 +189,10 @@ public class AutoSpawnHandler {
         activeState = isActive;
     }
 
-    /** @return milliseconds to the next spawn; -1 when not registered, 0 when no task is scheduled */
+    /** @return milliseconds to the next spawn; 0 when no task is scheduled */
     public long getTimeToNextSpawn(AutoSpawnInstance spawnInst) {
         WorldPartition.assertOwner();
-        final int objectId = spawnInst.objectId;
-        if (!registeredSpawns.containsKey(objectId)) {
-            return -1;
-        }
-
-        final ScheduledFuture<?> task = runningSpawns.get(objectId);
+        final ScheduledFuture<?> task = runningSpawns.get(spawnInst.objectId);
         return task != null ? task.getDelay(TimeUnit.MILLISECONDS) : 0;
     }
 
@@ -281,16 +224,6 @@ public class AutoSpawnHandler {
         return result;
     }
 
-    public boolean isSpawnRegistered(int objectId) {
-        WorldPartition.assertOwner();
-        return registeredSpawns.containsKey(objectId);
-    }
-
-    public boolean isSpawnRegistered(AutoSpawnInstance spawnInst) {
-        WorldPartition.assertOwner();
-        return (spawnInst != null) && (registeredSpawns.get(spawnInst.objectId) == spawnInst);
-    }
-
     @SingleWriter
     private class AutoSpawner implements Runnable {
         private final int objectId;
@@ -305,8 +238,7 @@ public class AutoSpawnHandler {
             try {
                 final AutoSpawnInstance spawnInst = registeredSpawns.get(objectId);
 
-                // A removed spawn or one not scheduled to be active spawns nothing.
-                if ((spawnInst == null) || !spawnInst.spawnActive) {
+                if (!spawnInst.spawnActive) {
                     return;
                 }
 
@@ -412,11 +344,6 @@ public class AutoSpawnHandler {
             WorldPartition.assertOwner();
             try {
                 final AutoSpawnInstance spawnInst = registeredSpawns.get(objectId);
-                if (spawnInst == null) {
-                    log.info("No spawn registered for object ID = {}.", objectId);
-                    return;
-                }
-
                 try (ScratchBuffers.Snapshot<Npc> walk = ScratchBuffers.snapshot(spawnInst.npcList)) {
                     for (Npc npcInst : walk) {
                         if (npcInst == null) {

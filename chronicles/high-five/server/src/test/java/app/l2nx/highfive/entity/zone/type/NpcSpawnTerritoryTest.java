@@ -50,7 +50,6 @@ class NpcSpawnTerritoryTest {
             return Stream.of(
                     Named.of("getName (accessor)", NpcSpawnTerritory::getName),
                     Named.of("addBannedTerritory", t -> t.addBannedTerritory(westernHalf())),
-                    Named.of("clearBannedTerritories", NpcSpawnTerritory::clearBannedTerritories),
                     Named.of("getRandomPoint", NpcSpawnTerritory::getRandomPoint),
                     Named.of("isInsideZone(x, y, z)", t -> t.isInsideZone(1, 1, 0)),
                     Named.of("isInsideZone(x, y)", t -> t.isInsideZone(1, 1)),
@@ -66,33 +65,6 @@ class NpcSpawnTerritoryTest {
             final NpcSpawnTerritory territory = territory();
 
             final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                territory.addBannedTerritory(westernHalf());
-                return List.of(territory.isInsideZone(250, 500), territory.isInsideZone(750, 500));
-            });
-
-            assertThat(actual).containsExactly(false, true);
-        }
-
-        @Test
-        void clearBannedTerritories_shouldOpenTheBannedPartAgain() {
-            final NpcSpawnTerritory territory = territory();
-
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                territory.addBannedTerritory(westernHalf());
-                territory.clearBannedTerritories();
-                return territory.isInsideZone(250, 500);
-            });
-
-            assertThat(actual).isTrue();
-        }
-
-        @Test
-        void addBannedTerritory_shouldBanTheSameParts_whenTheSpawnDataLoadsAgain() {
-            final NpcSpawnTerritory territory = territory();
-
-            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                territory.addBannedTerritory(westernHalf());
-                territory.clearBannedTerritories();
                 territory.addBannedTerritory(westernHalf());
                 return List.of(territory.isInsideZone(250, 500), territory.isInsideZone(750, 500));
             });

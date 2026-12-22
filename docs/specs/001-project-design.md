@@ -269,19 +269,17 @@ quests and NPC behaviour it covers. It is meant to become a recognisable unit th
   top of `nx-l2` (forks, operator customisations) consume the artifact as is.
 - **Target:** a stable script API that other emulators implement, so the scripts run outside `nx-l2`. [#5](https://github.com/l2nx/nx-l2/issues/5).
 - **Release:** stage 1 builds `scripts` as a module; the separate release and its README come later ([#11](https://github.com/l2nx/nx-l2/issues/11)).
-- **Cost of a compiled module:** Mobius' runtime compilation of script sources is gone; a change to script code
-  needs a rebuild. An operator changes scripts through their own build or a module on top. Reloading without a
-  restart stays, on the loaded classes: `//quest_reload` replaces the quest with a new instance of its class (a class
-  without a public no-argument constructor runs its script's `main` again), `//script_load` and
-  `//reload handler|effect` run a script's `main` again. Instances start with fresh state; static fields keep their
-  values, because the classes are not loaded anew.
+- **Cost of a compiled module:** Mobius' runtime compilation of script sources is gone; a change to script code needs a
+  rebuild. An operator changes scripts through their own build or a module on top. A changed script needs a restart, as
+  does every table with live objects behind it ([spec 003, execution
+  §7.3](003-engine-core/execution.md#73-single-writer-outside-entity-e6)).
 
 How the server finds scripts (`server` cannot depend on `scripts`, so discovery goes through the classpath):
 
 - **`ScriptEngine` scans `app.l2nx.highfive.scripts` with ClassGraph** and calls the
   `public static void main(String[])` of each top-level class, sorted by name, as Mobius did after compiling.
   `handlers.MasterHandler` and `handlers.EffectMasterHandler` run first. A script is named relative to that package
-  (`quests.QuestMasterHandler`); admin commands also accept the Mobius path form (`quests/QuestMasterHandler.java`).
+  (`quests.QuestMasterHandler`).
 - **`config/Scripts.xml` keeps its meaning:** an excluded folder or file name matches a package segment or a
   simple class name; `include` inside an excluded folder re-admits a class.
 - **Script data stays on disk** in `datapack/data/scripts/<path>/`, the path Mobius used, so `HtmCache` and the

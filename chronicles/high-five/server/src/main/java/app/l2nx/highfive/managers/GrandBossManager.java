@@ -143,7 +143,7 @@ public class GrandBossManager implements CharacterRowHolder {
                                         zoneCharacterRepository::findAll))));
 
         WorldPartition.loop()
-                .scheduleAtFixedRate(this::captureStates, 5 * 60 * 1000, 5 * 60 * 1000, TimeUnit.MILLISECONDS);
+                .scheduleAtFixedRate(this::keepStatuses, 5 * 60 * 1000, 5 * 60 * 1000, TimeUnit.MILLISECONDS);
     }
 
     private void admit(List<GrandBossZoneCharacter> entrants) {
@@ -328,35 +328,14 @@ public class GrandBossManager implements CharacterRowHolder {
     public void setStatSet(int bossId, StatSet info) {
         WorldPartition.assertOwner();
         storedInfo.put(bossId, info);
-        updateDb(bossId, false);
-    }
-
-    private void captureStates() {
-        for (IntIterator bossIds = storedInfo.keySet().iterator(); bossIds.hasNext(); ) {
-            updateDb(bossIds.nextInt(), false);
-        }
-    }
-
-    /**
-     * Keeps the status in the boss's row, which the save writes; the full state also takes the live HP/MP and
-     * position into the stat set.
-     */
-    public void updateDb(int bossId, boolean statusOnly) {
-        WorldPartition.assertOwner();
         keepStatus(bossId);
-        final GrandBoss boss = bosses.get(bossId);
-        final StatSet info = storedInfo.get(bossId);
-        if (statusOnly || (boss == null) || (info == null)) {
-            return;
-        }
+    }
 
-        // The next spawn of the boss, a reloaded script's included, reads the stat set, not the row.
-        info.set("currentHP", boss.isDead() ? boss.getMaxHp() : boss.getCurrentHp());
-        info.set("currentMP", boss.isDead() ? boss.getMaxMp() : boss.getCurrentMp());
-        info.set("loc_x", boss.getX());
-        info.set("loc_y", boss.getY());
-        info.set("loc_z", boss.getZ());
-        info.set("heading", boss.getHeading());
+    // A boss whose status never changed gets its row here.
+    private void keepStatuses() {
+        for (IntIterator bossIds = storedInfo.keySet().iterator(); bossIds.hasNext(); ) {
+            keepStatus(bossIds.nextInt());
+        }
     }
 
     private void keepStatus(int bossId) {

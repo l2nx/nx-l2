@@ -410,8 +410,6 @@ public class NpcTemplate extends CreatureTemplate {
      * @return {@code true} if at least one of the clan names belong to this NPC template clans, {@code false} otherwise.
      */
     public boolean isClan(String clanName, String... clanNames) {
-        // Using local variable for the sake of reloading since it can be turned to null.
-        final Set<Integer> clans = this.clans;
         if (clans == null) {
             return false;
         }
@@ -441,7 +439,6 @@ public class NpcTemplate extends CreatureTemplate {
      * @return {@code true} if at least one of the clan names belong to this NPC template clans, {@code false} otherwise.
      */
     public boolean isClan(Set<Integer> clans) {
-        // Using local variable for the sake of reloading since it can be turned to null.
         final Set<Integer> clanSet = this.clans;
         if ((clanSet == null) || (clans == null)) {
             return false;

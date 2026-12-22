@@ -49,21 +49,6 @@ class BoatManagerTest {
         }
     }
 
-    @Nested
-    class DeleteBoat {
-        @Test
-        void deleteBoat_shouldReleaseTheDockTheBoatHolds() {
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                final Boat boat = boat(1);
-                manager.holdDock(boat, BoatManager.GLUDIN_HARBOR);
-                manager.deleteBoat(boat);
-                return manager.dockBusy(BoatManager.GLUDIN_HARBOR);
-            });
-
-            assertThat(actual).isFalse();
-        }
-    }
-
     private static Boat boat(int objectId) {
         final Boat boat = mock(Boat.class);
         when(boat.getObjectId()).thenReturn(objectId);

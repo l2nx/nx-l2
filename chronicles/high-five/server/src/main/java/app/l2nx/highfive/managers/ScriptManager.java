@@ -25,8 +25,6 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.DevelopmentConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripting.ScriptEngine;
@@ -40,8 +38,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
 /**
- * The live script set. A load constructs scripts staged (listeners and quest timers only recorded; spawning or
- * scheduling fails the load) and swaps them in once all constructed; a failed load leaves the live set as it was.
+ * The script set. The start constructs the scripts staged (listeners and quest timers only recorded; spawning or
+ * scheduling fails the load) and registers them once all constructed.
  */
 @Slf4j
 @SingleWriter
@@ -55,59 +53,26 @@ public class ScriptManager {
 
     protected ScriptManager() {}
 
-    @FunctionalInterface
-    public interface Construction {
-        void run() throws Exception;
-    }
-
     public Map<String, Quest> getScripts() {
         WorldPartition.assertOwner();
         return Collections.unmodifiableMap(new LinkedHashMap<>(scripts));
     }
 
-    /** Walks the registered scripts; one unregistered by an earlier script's code meanwhile is skipped. */
     public void forEachScript(Consumer<Quest> action) {
         WorldPartition.assertOwner();
-        forEachRegistered(scripts, action);
+        scripts.values().forEach(action);
     }
 
-    public void reload(String questFolder) {
-        WorldPartition.assertOwner();
-        final Quest q = getScript(questFolder);
-        if (q != null) {
-            q.reload();
-        }
-    }
-
-    public void reload(int questId) {
-        WorldPartition.assertOwner();
-        final Quest q = getQuest(questId);
-        if (q != null) {
-            q.reload();
-        }
-    }
-
-    public void reloadAllScripts() {
+    public void loadAllScripts() {
         WorldPartition.assertOwner();
         log.info("Loading all server scripts.");
-        final Staged loaded = stage(() -> ScriptEngine.getInstance().executeScriptList());
-        unloadAllScripts();
-        activate(loaded);
+        activate(stage());
         report();
     }
 
-    /** Each script the construction creates replaces its live namesake; the other live scripts stay. */
-    public void load(Construction construction) {
-        WorldPartition.assertOwner();
-        final Staged loaded = stage(construction);
-        loaded.quests().keySet().forEach(name -> unloadReplaced(quests, name));
-        loaded.scripts().keySet().forEach(name -> unloadReplaced(scripts, name));
-        activate(loaded);
-    }
-
     /**
-     * Fails a side effect that a staged construction must not have, since a failed load could not take it back. The
-     * load fails even when script code swallows the exception.
+     * Fails a side effect that a staged construction must not have: a spawn would miss the listeners of the scripts
+     * constructed later. The load fails even when script code swallows the exception.
      */
     public void checkNotStaging(String effect) {
         WorldPartition.assertOwner();
@@ -119,18 +84,17 @@ public class ScriptManager {
         }
     }
 
-    private Staged stage(Construction construction) {
-        checkNotStaging("A script load");
+    private Staged stage() {
         final Staged loading =
                 new Staged(new LinkedHashMap<>(), new LinkedHashMap<>(), new ArrayList<>(), new ArrayList<>());
         final Loop loop = WorldPartition.loop();
         staged = loading;
         loop.refuseTimers(SCHEDULE_REFUSED);
-        Exception failure = null;
+        RuntimeException failure = null;
         final int refusedTimers;
         try {
-            construction.run();
-        } catch (Exception e) {
+            ScriptEngine.getInstance().executeScriptList();
+        } catch (RuntimeException e) {
             failure = e;
         } finally {
             refusedTimers = loop.acceptTimers();
@@ -145,24 +109,15 @@ public class ScriptManager {
         }
         if (failure != null) {
             throw new IllegalStateException(
-                    "Script load failed, the live scripts stay: " + ExceptionUtils.getRootCauseMessage(failure),
-                    failure);
+                    "Script load failed: " + ExceptionUtils.getRootCauseMessage(failure), failure);
         }
 
         return loading;
     }
 
-    private void unloadReplaced(Map<String, Quest> registry, String name) {
-        final Quest replaced = registry.get(name);
-        if (replaced != null) {
-            replaced.unload();
-            log.info("Replaced script {} with a new version.", name);
-        }
-    }
-
     /**
      * Every script registers before any activates, so a spawn on activation meets the listeners of the whole set. A
-     * script whose activation fails is unloaded, the others stay live, and the failures are reported together.
+     * failed activation stops the start only after every script ran, so one error names all that failed.
      */
     private void activate(Staged loaded) {
         quests.putAll(loaded.quests());
@@ -171,38 +126,17 @@ public class ScriptManager {
         final Map<String, RuntimeException> failures = new LinkedHashMap<>();
         for (Quest quest : loaded.order()) {
             try {
-                quest.activate();
+                quest.onActivate();
             } catch (RuntimeException e) {
-                quest.unload();
                 failures.put(quest.getName(), e);
             }
         }
 
         if (!failures.isEmpty()) {
-            final IllegalStateException failure = new IllegalStateException(
-                    "Scripts failed to activate and were unloaded: " + String.join(", ", failures.keySet()));
+            final IllegalStateException failure =
+                    new IllegalStateException("Scripts failed to activate: " + String.join(", ", failures.keySet()));
             failures.forEach((name, e) -> failure.addSuppressed(new IllegalStateException(name, e)));
             throw failure;
-        }
-    }
-
-    public void unloadAllScripts() {
-        WorldPartition.assertOwner();
-        log.info("Unloading all server scripts.");
-        forEachRegistered(quests, quest -> quest.unload(false));
-        quests.clear();
-        forEachRegistered(scripts, script -> script.unload(false));
-        scripts.clear();
-    }
-
-    private static void forEachRegistered(Map<String, Quest> registry, Consumer<Quest> action) {
-        try (Snapshot<String> names = ScratchBuffers.snapshot(registry.keySet())) {
-            for (String name : names) {
-                final Quest quest = registry.get(name);
-                if (quest != null) {
-                    action.accept(quest);
-                }
-            }
         }
     }
 
@@ -210,12 +144,6 @@ public class ScriptManager {
         WorldPartition.assertOwner();
         log.info("Loaded {} quests.", quests.size());
         log.info("Loaded {} scripts.", scripts.size());
-    }
-
-    public void save() {
-        WorldPartition.assertOwner();
-        forEachRegistered(quests, Quest::onSave);
-        forEachRegistered(scripts, Quest::onSave);
     }
 
     /** Looks in the quests first, then the scripts; {@code null} when in neither. */
@@ -249,12 +177,6 @@ public class ScriptManager {
                     : quest.getName();
             log.info("Loaded quest {}.", separateWords(questName));
         }
-    }
-
-    public boolean removeScript(Quest script) {
-        WorldPartition.assertOwner();
-        // By instance: a replaced quest unloads after its replacement took its name.
-        return quests.remove(script.getName(), script) || scripts.remove(script.getName(), script);
     }
 
     public void addScript(Quest script) {

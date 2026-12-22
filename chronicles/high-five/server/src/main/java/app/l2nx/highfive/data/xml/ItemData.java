@@ -161,11 +161,6 @@ public class ItemData {
         log.info("Loaded {} items in total.", (etcItems.size() + armors.size() + weapons.size()));
     }
 
-    public void reload() {
-        load();
-        EnchantItemHPBonusData.getInstance().attachToArmors();
-    }
-
     /**
      * Returns the item template corresponding to the specified item ID.
      * @param id the ID of the item to retrieve
