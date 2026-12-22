@@ -43,19 +43,14 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.entity.zone.type.BossZone;
-import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.util.LocationUtil;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.random.RandomGenerator;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -67,11 +62,6 @@ public class AttackableAI extends CreatureAI {
     protected static final int FEAR_TICKS = 5;
     private static final int RANDOM_WALK_RATE = 30; // confirmed
     private static final int MAX_ATTACK_TIMEOUT = 1200; // int ticks, i.e. 2min
-    private static final int WANDER_ATTEMPTS = 3;
-    private static final int MINION_LEASH_INTERVAL =
-            120000; // Retail raid minion territory check runs every 120 seconds.
-    private static final int MINION_LEASH_OFFSET =
-            100; // Retail raid minion is placed on a random point around its master.
 
     /** The delay after which the attacked is stopped. */
     private int attackTimeout;
@@ -80,9 +70,6 @@ public class AttackableAI extends CreatureAI {
     private int globalAggro;
     /** The flag used to indicate that a thinking action is in progress, to prevent recursive thinking. */
     private boolean thinking;
-
-    /** The time of the next raid minion territory check. */
-    private long minionLeashTime;
 
     // Fear parameters.
     @Getter
@@ -93,11 +80,13 @@ public class AttackableAI extends CreatureAI {
 
     private final TargetChoice targetChoice;
     private final SkillChoice skillChoice;
+    private final Home home;
 
     public AttackableAI(Attackable attackable) {
         super(attackable);
         targetChoice = new TargetChoice(attackable);
         skillChoice = new SkillChoice(attackable);
+        home = new Home(attackable);
         attackTimeout = Integer.MAX_VALUE;
         rollGlobalAggro();
     }
@@ -155,15 +144,7 @@ public class AttackableAI extends CreatureAI {
             return true;
         }
 
-        if ((npc.getSpawn() != null)
-                && ((npc.getSpawn().getSpawnTerritory() != null)
-                        ? !npc.getSpawn().getSpawnTerritory().isInsideZone(npc.getX(), npc.getY())
-                        : !npc.isInsideRadius3D(
-                                npc.getSpawn().getLocation(), NpcConfig.MAX_DRIFT_RANGE + NpcConfig.MAX_DRIFT_RANGE))) {
-            return true;
-        }
-
-        return false;
+        return home.isFarAway();
     }
 
     @Override
@@ -374,166 +355,71 @@ public class AttackableAI extends CreatureAI {
             npc.clearAttackByList();
         }
 
-        // If this is a festival monster, then it remains in the same location.
-        // if (npc instanceof FestivalMonster)
-        // {
-        // return;
-        // }
-
-        // Check if the mob should not return to spawn point.
-        if (!npc.canReturnToSpawnPoint()
-        /* || npc.isReturningToSpawnPoint() */ ) // Commented because sometimes it stops movement.
-        {
+        if (!npc.canReturnToSpawnPoint()) {
             return;
         }
 
-        // Order this attackable to return to its spawn because there's no target to attack.
-        if (!npc.isWalker()
-                && (npc.getSpawn() != null)
-                && ((npc.getSpawn().getSpawnTerritory() != null)
-                        ? !npc.getSpawn().getSpawnTerritory().isInsideZone(npc.getX(), npc.getY())
-                        : (npc.calculateDistance2D(npc.getSpawn()) > NpcConfig.MAX_DRIFT_RANGE))
-                && ((getTarget() == null)
-                        || getTarget().isInvisible()
-                        || ((getTarget() instanceof Player player)
-                                && !NpcConfig.ATTACKABLES_CAMP_PLAYER_CORPSES
-                                && player.isAlikeDead()))) {
+        if (!npc.isWalker() && home.isAway() && hasNobodyBefore()) {
             npc.setWalking();
             npc.returnHome();
             return;
         }
 
-        // Do not leave dead player.
+        // It does not leave a dead player.
         if ((getTarget() instanceof Player player) && player.isAlikeDead()) {
             return;
         }
 
-        // Minions following leader.
-        final Creature leader = npc.getLeader();
+        final Attackable leader = npc.getLeader();
         if ((leader != null) && !leader.isAlikeDead()) {
-            final int offset;
-            final int minRadius = 30;
-            if (npc.isRaidMinion()) {
-                offset = 500; // For Raids.
-            } else {
-                offset = 200; // For normal minions.
-            }
-
-            if (leader.isRunning()) {
-                npc.setRunning();
-            } else {
-                npc.setWalking();
-            }
-
-            if (npc.calculateDistance2D(leader) > offset) {
-                final RandomGenerator random = ClockBridge.random();
-                int x1 = random.nextInt(minRadius * 2, (offset * 2) + 1); // x
-                int y1 = random.nextInt(x1, (offset * 2) + 1); // distance
-                y1 = (int) Math.sqrt((y1 * y1) - (x1 * x1)); // y
-                x1 = x1 > (offset + minRadius) ? (leader.getX() + x1) - offset : (leader.getX() - x1) + minRadius;
-                y1 = y1 > (offset + minRadius) ? (leader.getY() + y1) - offset : (leader.getY() - y1) + minRadius;
-
-                // Move the actor to Location (x,y,z) server side AND client side by sending Server->Client packet
-                // MoveToLocation (broadcast).
-                moveTo(x1, y1, leader.getZ());
-                return;
-            }
-
-            if (ClockBridge.random().nextInt(RANDOM_WALK_RATE) == 0) {
-                final SkillChoice.Cast buff = skillChoice.buff();
-                if (buff != null) {
-                    npc.setTarget(npc);
-                    npc.doCast(buff.skill());
-                    return;
-                }
-            }
-        }
-        // Order to the Monster to random walk (1/100).
-        else if ((npc.getSpawn() != null)
+            stayWith(leader);
+        } else if ((npc.getSpawn() != null)
                 && (ClockBridge.random().nextInt(RANDOM_WALK_RATE) == 0)
-                && npc.isRandomWalkingEnabled()) {
-            final SkillChoice.Cast buff = skillChoice.buff();
-            if (buff != null) {
-                npc.setTarget(npc);
-                npc.doCast(buff.skill());
-                return;
-            }
-
-            // A territory spawn has no fixed home, the Spawn location holds the point rolled for the last NPC of the
-            // group.
-            final NpcSpawnTerritory spawnTerritory = npc.getSpawn().getSpawnTerritory();
-            if (spawnTerritory != null) {
-                // Near a territory border most offsets fall outside, so give the roll a few attempts before giving up.
-                final RandomGenerator random = ClockBridge.random();
-                final int driftDiameter = NpcConfig.MAX_DRIFT_RANGE * 2;
-                for (int i = 0; i < WANDER_ATTEMPTS; i++) {
-                    final int deltaX = driftDiameter > 0 ? random.nextInt(driftDiameter) : 0; // x
-                    int deltaY =
-                            deltaX < driftDiameter ? random.nextInt(deltaX, driftDiameter + 1) : deltaX; // distance
-                    deltaY = (int) Math.sqrt((deltaY * deltaY) - (deltaX * deltaX)); // y
-                    final int x2 = (deltaX + npc.getX()) - NpcConfig.MAX_DRIFT_RANGE;
-                    final int y2 = (deltaY + npc.getY()) - NpcConfig.MAX_DRIFT_RANGE;
-                    if (!spawnTerritory.isInsideZone(x2, y2)) {
-                        continue;
-                    }
-
-                    // Move the actor to Location (x,y,z) server side AND client side by sending Server->Client packet
-                    // MoveToLocation (broadcast)
-                    final Location moveLoc = actor.isFlying()
-                            ? new Location(x2, y2, npc.getZ())
-                            : Geo.reachable(npc, x2, y2, npc.getZ());
-                    if (spawnTerritory.isInsideZone(moveLoc.getX(), moveLoc.getY())) {
-                        moveTo(moveLoc.getX(), moveLoc.getY(), moveLoc.getZ());
-                        break;
-                    }
-                }
-
-                return;
-            }
-
-            int x1 = npc.getSpawn().getX();
-            int y1 = npc.getSpawn().getY();
-            int z1 = npc.getSpawn().getZ();
-            if (npc.isInsideRadius2D(x1, y1, 0, NpcConfig.MAX_DRIFT_RANGE)) {
-                final RandomGenerator random = ClockBridge.random();
-                final int driftDiameter = NpcConfig.MAX_DRIFT_RANGE * 2;
-                final int deltaX = driftDiameter > 0 ? random.nextInt(driftDiameter) : 0; // x
-                int deltaY = deltaX < driftDiameter ? random.nextInt(deltaX, driftDiameter + 1) : deltaX; // distance
-                deltaY = (int) Math.sqrt((deltaY * deltaY) - (deltaX * deltaX)); // y
-                x1 = (deltaX + x1) - NpcConfig.MAX_DRIFT_RANGE;
-                y1 = (deltaY + y1) - NpcConfig.MAX_DRIFT_RANGE;
-                z1 = npc.getZ();
-            }
-
-            // Move the actor to Location (x,y,z) server side AND client side by sending Server->Client packet
-            // MoveToLocation (broadcast).
-            final Location moveLoc = actor.isFlying() ? new Location(x1, y1, z1) : Geo.reachable(npc, x1, y1, z1);
-            if (LocationUtil.calculateDistance(npc.getSpawn(), moveLoc, false, false) <= NpcConfig.MAX_DRIFT_RANGE) {
-                moveTo(moveLoc.getX(), moveLoc.getY(), moveLoc.getZ());
-            }
+                && npc.isRandomWalkingEnabled()
+                && !buffItself()) {
+            walkTo(home.wander());
         }
     }
 
-    /**
-     * A territory spawn keeps a single location that every npc of the group shares, and Spawn.initializeNpc re-rolls
-     * it on each respawn, so it names the sibling that spawned last rather than this npc and cannot anchor a distance check.<br>
-     * Zone membership is the only stable test for those, the same one shouldPromoteIdleToActive already uses.
-     * @param npc the npc to test
-     * @param spawn the spawn the npc belongs to
-     * @return {@code true} if the npc has strayed outside the area it is meant to hold
-     */
-    private static boolean hasStrayedFromSpawn(Attackable npc, Spawn spawn) {
-        final int range = spawn.getChaseRange() > 0
-                ? Math.max(NpcConfig.MAX_DRIFT_RANGE, spawn.getChaseRange())
-                : npc.isRaid() ? NpcConfig.AGGRO_DISTANCE_CHECK_RAID_RANGE : NpcConfig.AGGRO_DISTANCE_CHECK_RANGE;
-        final boolean outOfRange = npc.calculateDistance2D(spawn.getLocation()) > range;
-        final NpcSpawnTerritory territory = spawn.getSpawnTerritory();
-        if (territory != null) {
-            // Leaving the territory alone is not straying, the chase range still applies.
-            return outOfRange && !territory.isInsideZone(npc.getX(), npc.getY());
+    private boolean hasNobodyBefore() {
+        final WorldObject before = getTarget();
+        return (before == null)
+                || before.isInvisible()
+                || ((before instanceof Player player)
+                        && !NpcConfig.ATTACKABLES_CAMP_PLAYER_CORPSES
+                        && player.isAlikeDead());
+    }
+
+    private void stayWith(Attackable leader) {
+        if (leader.isRunning()) {
+            actor.setRunning();
+        } else {
+            actor.setWalking();
         }
 
-        return outOfRange;
+        final Location place = home.besideLeader(leader);
+        if (place != null) {
+            walkTo(place);
+        } else if (ClockBridge.random().nextInt(RANDOM_WALK_RATE) == 0) {
+            buffItself();
+        }
+    }
+
+    private boolean buffItself() {
+        final SkillChoice.Cast buff = skillChoice.buff();
+        if (buff == null) {
+            return false;
+        }
+        actor.setTarget(actor);
+        actor.doCast(buff.skill());
+        return true;
+    }
+
+    /** @param place {@code null} to stay */
+    private void walkTo(Location place) {
+        if (place != null) {
+            moveTo(place.getX(), place.getY(), place.getZ());
+        }
     }
 
     /**
@@ -553,46 +439,15 @@ public class AttackableAI extends CreatureAI {
             return;
         }
 
-        if ((npc.isMonster() && !npc.isWalker() && !(npc instanceof GrandBoss))
-                && (npc.isRaid() ? NpcConfig.AGGRO_DISTANCE_CHECK_RAIDS : NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED)) {
-            final Spawn spawn = npc.getSpawn();
-            if ((spawn != null) && hasStrayedFromSpawn(npc, spawn)) {
-                if (NpcConfig.AGGRO_DISTANCE_CHECK_INSTANCES || !npc.isInInstance()) {
-                    if (NpcConfig.AGGRO_DISTANCE_CHECK_RESTORE_LIFE) {
-                        npc.setCurrentHp(npc.getMaxHp());
-                        npc.setCurrentMp(npc.getMaxMp());
-                    }
-
-                    npc.abortAttack();
-                    npc.clearAggroList();
-                    npc.clearAttackByList();
-                    if (npc.hasAI()) {
-                        npc.getAI().setIntentionMoveTo(spawn.getLocation());
-                    } else {
-                        npc.teleToLocation(spawn.getLocation(), true);
-                    }
-
-                    // Minions should return as well.
-                    if (actor.asMonster().hasMinions()) {
-                        for (Monster minion : actor.asMonster().getMinionList().getSpawnedMinions()) {
-                            if (NpcConfig.AGGRO_DISTANCE_CHECK_RESTORE_LIFE) {
-                                minion.setCurrentHp(minion.getMaxHp());
-                                minion.setCurrentMp(minion.getMaxMp());
-                            }
-
-                            minion.abortAttack();
-                            minion.clearAggroList();
-                            minion.clearAttackByList();
-                            if (minion.hasAI()) {
-                                minion.getAI().setIntentionMoveTo(spawn.getLocation());
-                            } else {
-                                minion.teleToLocation(spawn.getLocation(), true);
-                            }
-                        }
-                    }
-                    return;
+        if (mayNotStray(npc) && home.hasStrayed()) {
+            giveUp(npc, npc.getSpawn());
+            // Its minions go with it.
+            if (actor.asMonster().hasMinions()) {
+                for (Monster minion : actor.asMonster().getMinionList().getSpawnedMinions()) {
+                    giveUp(minion, npc.getSpawn());
                 }
             }
+            return;
         }
 
         if (npc.isCoreAIDisabled()) {
@@ -763,6 +618,30 @@ public class AttackableAI extends CreatureAI {
         actor.doAttack(getAttackTarget());
     }
 
+    private static boolean mayNotStray(Attackable npc) {
+        return npc.isMonster()
+                && !npc.isWalker()
+                && !(npc instanceof GrandBoss)
+                && (npc.isRaid() ? NpcConfig.AGGRO_DISTANCE_CHECK_RAIDS : NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED)
+                && (NpcConfig.AGGRO_DISTANCE_CHECK_INSTANCES || !npc.isInInstance());
+    }
+
+    private static void giveUp(Attackable npc, Spawn spawn) {
+        if (NpcConfig.AGGRO_DISTANCE_CHECK_RESTORE_LIFE) {
+            npc.setCurrentHp(npc.getMaxHp());
+            npc.setCurrentMp(npc.getMaxMp());
+        }
+
+        npc.abortAttack();
+        npc.clearAggroList();
+        npc.clearAttackByList();
+        if (npc.hasAI()) {
+            npc.getAI().setIntentionMoveTo(spawn.getLocation());
+        } else {
+            npc.teleToLocation(spawn.getLocation(), true);
+        }
+    }
+
     private void movementDisable() {
         final Creature target = getAttackTarget();
         if (target == null) {
@@ -844,7 +723,7 @@ public class AttackableAI extends CreatureAI {
 
         try {
             // Send raid minions back to their master when they were dragged out of the master territory.
-            checkMinionLeash();
+            home.pullToLeader();
 
             // Manage AI thinks of a Attackable.
             switch (getIntention()) {
@@ -867,61 +746,6 @@ public class AttackableAI extends CreatureAI {
             // Stop thinking action.
             thinking = false;
         }
-    }
-
-    /**
-     * Sends a raid minion back to its master when it was dragged out of the master territory.<br>
-     * A minion that is outside of the territory, while its master is still alive and while it is standing still, is teleported next to its master and loses all aggro.<br>
-     * The check runs every 120 seconds, the first one 120 seconds after the minion started to think.
-     */
-    private void checkMinionLeash() {
-        final Attackable npc = getActiveChar();
-        if (!npc.isRaidMinion() || npc.isDead() || npc.isMoving()) {
-            return;
-        }
-
-        final long currentTime = ClockBridge.gameMillis();
-        if (minionLeashTime == 0) {
-            minionLeashTime = currentTime + MINION_LEASH_INTERVAL;
-            return;
-        }
-
-        if (minionLeashTime > currentTime) {
-            return;
-        }
-
-        minionLeashTime = currentTime + MINION_LEASH_INTERVAL;
-
-        final Attackable master = npc.getLeader();
-        if ((master == null) || master.isDead() || isInsideMasterTerritory(npc, master)) {
-            return;
-        }
-
-        npc.clearAggroList();
-        npc.clearAttackByList();
-        npc.teleToLocation(master, MINION_LEASH_OFFSET);
-    }
-
-    /**
-     * @param npc the raid minion.
-     * @param master the master of the raid minion.
-     * @return {@code true} if the minion is inside the territory of its master or if no territory could be resolved, {@code false} otherwise.
-     */
-    private boolean isInsideMasterTerritory(Attackable npc, Attackable master) {
-        final Spawn masterSpawn = master.getSpawn();
-        if (masterSpawn != null) {
-            final NpcSpawnTerritory territory = masterSpawn.getSpawnTerritory();
-            if (territory != null) {
-                return territory.isInsideZone(npc.getX(), npc.getY(), npc.getZ());
-            }
-        }
-
-        final BossZone bossZone = ZoneManager.getInstance().getZone(master, BossZone.class);
-        if (bossZone != null) {
-            return bossZone.isInsideZone(npc.getX(), npc.getY(), npc.getZ());
-        }
-
-        return true;
     }
 
     /**
