@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -376,7 +380,8 @@ public class Q00025_HidingBehindTheTruth extends Quest {
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
         if (npc.getCurrentHp() <= (0.30 * npc.getMaxHp())) {
             final QuestState qs = getQuestState(attacker, false);
-            if (qs.isMemoState(8)
+            if ((qs != null)
+                    && qs.isMemoState(8)
                     && !hasQuestItems(attacker, TOTEM_DOLL3)
                     && (attacker.getObjectId() == npc.getScriptValue())) {
                 giveItems(attacker, TOTEM_DOLL3, 1);

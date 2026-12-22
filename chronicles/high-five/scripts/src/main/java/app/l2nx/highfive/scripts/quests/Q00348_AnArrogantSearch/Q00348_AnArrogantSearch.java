@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -360,7 +364,8 @@ public class Q00348_AnArrogantSearch extends Quest {
             }
             case ANGEL_KILLER: {
                 final QuestState qs = getQuestState(attacker, false);
-                if ((qs.getMemoStateEx(0) < 8)
+                if ((qs != null)
+                        && (qs.getMemoStateEx(0) < 8)
                         && !hasQuestItems(attacker, FIRST_KEY_OF_ARK)
                         && !hasQuestItems(attacker, BLOOD_OF_SAINT)) {
                     if ((((qs.getMemoStateEx(1) % 100) / 10) == 1)) {

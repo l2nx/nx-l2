@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -23,6 +27,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -269,8 +274,9 @@ public class Q00716_PathToBecomingALordRune extends Quest {
             return;
         }
 
-        final Castle castle = CastleManager.getInstance().getCastleById(RUNE_CASTLE);
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        final Clan owner =
+                CastleManager.getInstance().getCastleById(RUNE_CASTLE).getOwner();
+        final Player castleOwner = owner == null ? null : owner.getLeader().getPlayer();
         if ((qs.getState() == State.STARTED)
                 && qs.isCond(0)
                 && (castleOwner != null)
