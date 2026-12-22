@@ -30,6 +30,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -142,6 +143,32 @@ class MacroListTest {
                             .name("Heal")
                             .commands("1,1177,1;3,0,0,/target;")
                             .build());
+        }
+    }
+
+    @Nested
+    class StoredText {
+        @ParameterizedTest
+        @ValueSource(strings = {"/w a ;b,c,d", ",", ";", "\\", "\\;", "\\,x;", "/target"})
+        void restore_shouldGiveBackTheText_thePlayerTyped(String text) {
+            final Macro macro = new Macro(
+                    1000,
+                    2,
+                    "Heal",
+                    "",
+                    "",
+                    List.of(
+                            new MacroCmd(0, MacroType.TEXT, 0, 0, text),
+                            new MacroCmd(1, MacroType.SKILL, 1177, 1, null)));
+
+            final List<List<CharacterMacro>> actual = WorldLoopExtension.callInPass(() -> {
+                macros.registerMacro(macro);
+                final List<CharacterMacro> typed = macros.rows(CHARACTER_ID);
+                macros.restore(typed);
+                return List.of(typed, macros.rows(CHARACTER_ID));
+            });
+
+            assertThat(actual.getLast()).isEqualTo(actual.getFirst());
         }
     }
 

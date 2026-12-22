@@ -39,7 +39,6 @@ import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.StringTokenizer;
 import java.util.UUID;
 
 @SingleWriter
@@ -149,15 +148,39 @@ public class MacroList {
         for (MacroCmd cmd : macro.getCommands()) {
             sb.append(cmd.getType().ordinal() + "," + cmd.getD1() + "," + cmd.getD2());
             if ((cmd.getCmd() != null) && !cmd.getCmd().isEmpty()) {
-                sb.append("," + cmd.getCmd());
+                sb.append(",").append(escaped(cmd.getCmd()));
             }
             sb.append(';');
         }
 
-        if (sb.length() > 255) {
-            sb.setLength(255);
-        }
         return sb.toString();
+    }
+
+    /** A player types the text of a command: without the mark its own {@code ,} and {@code ;} would end the command. */
+    private static String escaped(String text) {
+        return text.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;");
+    }
+
+    private static String unescaped(String text) {
+        return text.indexOf('\\') < 0 ? text : text.replaceAll("\\\\(.)", "$1");
+    }
+
+    /** The parts between unmarked separators; the marks stay. */
+    private static List<String> split(String text, char separator) {
+        final List<String> parts = new ArrayList<>();
+        int start = 0;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '\\') {
+                i++;
+            } else if (text.charAt(i) == separator) {
+                parts.add(text.substring(start, i));
+                start = i + 1;
+            }
+        }
+        if (start < text.length()) {
+            parts.add(text.substring(start));
+        }
+        return parts;
     }
 
     public void restore(List<CharacterMacro> stored) {
@@ -166,17 +189,16 @@ public class MacroList {
         for (CharacterMacro macro : stored) {
             final List<MacroCmd> commands = new ArrayList<>();
             if (macro.commands() != null) {
-                final StringTokenizer st1 = new StringTokenizer(macro.commands(), ";");
-                while (st1.hasMoreTokens()) {
-                    final StringTokenizer st = new StringTokenizer(st1.nextToken(), ",");
-                    if (st.countTokens() < 3) {
+                for (String command : split(macro.commands(), ';')) {
+                    final List<String> parts = split(command, ',');
+                    if (parts.size() < 3) {
                         continue;
                     }
 
-                    final MacroType type = MacroType.values()[Integer.parseInt(st.nextToken())];
-                    final int d1 = Integer.parseInt(st.nextToken());
-                    final int d2 = Integer.parseInt(st.nextToken());
-                    final String cmd = st.hasMoreTokens() ? st.nextToken() : null;
+                    final MacroType type = MacroType.values()[Integer.parseInt(parts.get(0))];
+                    final int d1 = Integer.parseInt(parts.get(1));
+                    final int d2 = Integer.parseInt(parts.get(2));
+                    final String cmd = parts.size() > 3 ? unescaped(parts.get(3)) : null;
                     commands.add(new MacroCmd(commands.size(), type, d1, d2, cmd));
                 }
             }

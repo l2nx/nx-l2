@@ -674,7 +674,7 @@ CREATE TABLE character_macros (
     name         text CHECK (name <> ''),
     description  text CHECK (description <> ''),
     acronym      text CHECK (acronym <> ''),
-    -- Serialized MacroCmd list: "type,d1,d2[,command];..." as MacroList writes it.
+    -- Serialized MacroCmd list: "type,d1,d2[,command];..." as MacroList writes it, a "," or ";" of a text after a "\".
     commands     text CHECK (commands <> ''),
     PRIMARY KEY (character_id, macro_id)
 );
