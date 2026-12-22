@@ -69,11 +69,11 @@ public class EtcItem extends ItemTemplate {
     private boolean blessed;
 
     /**
-     * Milliseconds between bite checks per unit of the fish's guts check time, by lure grade: 133 low, 100 normal, 66
+     * The time between two checks for a bite, in percent of the time of the fish, by lure grade: 133 low, 100 normal, 66
      * high. Zero for an item that is no lure; the item load refuses a lure without it.
      */
     @Getter
-    private int gutsCheckMultiplier;
+    private int biteCheckPercent;
 
     /**
      * Relative weights of the fish groups the lure catches. Empty for an item that is no lure and for a lure with
@@ -120,7 +120,7 @@ public class EtcItem extends ItemTemplate {
 
         handlerName = set.getString("handler", null); // ! null !
 
-        gutsCheckMultiplier = set.getInt("guts_check_multiplier", 0);
+        biteCheckPercent = set.getInt("guts_check_multiplier", 0);
         fishGroups = parseFishGroups(set.getString("fish_groups", null));
         nightLure = set.getBoolean("is_night_lure", false);
 
