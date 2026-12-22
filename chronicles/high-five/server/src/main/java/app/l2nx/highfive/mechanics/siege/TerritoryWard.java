@@ -26,7 +26,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Items;
@@ -168,8 +167,6 @@ public class TerritoryWard {
         WorldPartition.assertOwner();
         // Reset player stats
         player.setCombatFlagEquipped(false);
-        final BodyPart bodyPart = BodyPart.fromItem(item);
-        player.getInventory().unEquipItemInBodySlot(bodyPart);
         Items.charge(ItemProcessType.DESTROY, player, item, item.getCount(), null);
         item = null;
         player.broadcastUserInfo();

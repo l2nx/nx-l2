@@ -47,11 +47,11 @@ import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -1892,6 +1892,11 @@ public class Clan {
                 PENALTY_TYPE_DISSOLVE_ALLY);
     }
 
+    private static boolean pay(Player player, int itemTemplateId, long count) {
+        final List<ItemHolder> price = List.of(new ItemHolder(itemTemplateId, count));
+        return Items.chargeAll(ItemProcessType.FEE, player, price, player.getTarget());
+    }
+
     /** One move: what the leader pays and the reputation spent commit with the new level. */
     public boolean levelUpClan(Player player) {
         WorldPartition.assertOwner();
@@ -1914,9 +1919,7 @@ public class Clan {
 
         switch (level) {
             case 0: {
-                if ((player.getSp() >= 20000)
-                        && (player.getAdena() >= 650000)
-                        && Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 650000, player.getTarget())) {
+                if ((player.getSp() >= 20000) && pay(player, Inventory.ADENA_ID, 650000)) {
                     player.setSp(player.getSp() - 20000);
                     final MessageShownBuilder sp = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
                     sp.number(20000);
@@ -1926,9 +1929,7 @@ public class Clan {
                 break;
             }
             case 1: {
-                if ((player.getSp() >= 100000)
-                        && (player.getAdena() >= 2500000)
-                        && Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 2500000, player.getTarget())) {
+                if ((player.getSp() >= 100000) && pay(player, Inventory.ADENA_ID, 2500000)) {
                     player.setSp(player.getSp() - 100000);
                     final MessageShownBuilder sp = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
                     sp.number(100000);
@@ -1938,48 +1939,33 @@ public class Clan {
                 break;
             }
             case 2: {
-                if ((player.getSp() >= 350000)
-                        && (player.getInventory().getItemByItemId(1419) != null)
-                        && ItemTransfers.take(ItemProcessType.FEE, player, 1419, 1, player.getTarget()) == null) {
+                if ((player.getSp() >= 350000) && pay(player, 1419, 1)) {
                     player.setSp(player.getSp() - 350000);
                     final MessageShownBuilder sp = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
                     sp.number(350000);
                     player.tell(sp.build());
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
-                    sm.item(1419);
-                    player.tell(sm.build());
                     increaseClanLevel = true;
                 }
                 break;
             }
             case 3: {
                 // itemId 3874 = Alliance Manifesto.
-                if ((player.getSp() >= 1000000)
-                        && (player.getInventory().getItemByItemId(3874) != null)
-                        && ItemTransfers.take(ItemProcessType.FEE, player, 3874, 1, player.getTarget()) == null) {
+                if ((player.getSp() >= 1000000) && pay(player, 3874, 1)) {
                     player.setSp(player.getSp() - 1000000);
                     final MessageShownBuilder sp = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
                     sp.number(1000000);
                     player.tell(sp.build());
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
-                    sm.item(3874);
-                    player.tell(sm.build());
                     increaseClanLevel = true;
                 }
                 break;
             }
             case 4: {
                 // itemId 3870 = Seal of Aspiration.
-                if ((player.getSp() >= 2500000)
-                        && (player.getInventory().getItemByItemId(3870) != null)
-                        && ItemTransfers.take(ItemProcessType.FEE, player, 3870, 1, player.getTarget()) == null) {
+                if ((player.getSp() >= 2500000) && pay(player, 3870, 1)) {
                     player.setSp(player.getSp() - 2500000);
                     final MessageShownBuilder sp = MessageShown.builder(MessageKey.YOUR_SP_HAS_DECREASED_BY_S1);
                     sp.number(2500000);
                     player.tell(sp.build());
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
-                    sm.item(3870);
-                    player.tell(sm.build());
                     increaseClanLevel = true;
                 }
                 break;
@@ -2023,39 +2009,28 @@ public class Clan {
             case 8: {
                 // itemId 9910 = Blood Oath.
                 if ((reputationScore >= FeatureConfig.CLAN_LEVEL_9_COST)
-                        && (player.getInventory().getItemByItemId(9910) != null)
                         && (members.size() >= FeatureConfig.CLAN_LEVEL_9_REQUIREMENT)
-                        && ItemTransfers.take(ItemProcessType.FEE, player, 9910, 150, player.getTarget()) == null) {
+                        && pay(player, 9910, 150)) {
                     setReputationScore(reputationScore - FeatureConfig.CLAN_LEVEL_9_COST);
                     final MessageShownBuilder cr = MessageShown.builder(
                             MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
                     cr.number(FeatureConfig.CLAN_LEVEL_9_COST);
                     player.tell(cr.build());
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
-                    sm.item(9910);
-                    sm.number(150);
-                    player.tell(sm.build());
                     increaseClanLevel = true;
                 }
                 break;
             }
             case 9: {
+                // itemId 9911 == Blood Alliance
                 if ((reputationScore >= FeatureConfig.CLAN_LEVEL_10_COST)
-                        && (player.getInventory().getItemByItemId(9911) != null)
-                        && (members.size() >= FeatureConfig.CLAN_LEVEL_10_REQUIREMENT)) {
-                    // itemId 9911 == Blood Alliance
-                    if (ItemTransfers.take(ItemProcessType.FEE, player, 9911, 5, player.getTarget()) == null) {
-                        setReputationScore(reputationScore - FeatureConfig.CLAN_LEVEL_10_COST);
-                        final MessageShownBuilder cr = MessageShown.builder(
-                                MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
-                        cr.number(FeatureConfig.CLAN_LEVEL_10_COST);
-                        player.tell(cr.build());
-                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
-                        sm.item(9911);
-                        sm.number(5);
-                        player.tell(sm.build());
-                        increaseClanLevel = true;
-                    }
+                        && (members.size() >= FeatureConfig.CLAN_LEVEL_10_REQUIREMENT)
+                        && pay(player, 9911, 5)) {
+                    setReputationScore(reputationScore - FeatureConfig.CLAN_LEVEL_10_COST);
+                    final MessageShownBuilder cr = MessageShown.builder(
+                            MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE);
+                    cr.number(FeatureConfig.CLAN_LEVEL_10_COST);
+                    player.tell(cr.build());
+                    increaseClanLevel = true;
                 }
                 break;
             }

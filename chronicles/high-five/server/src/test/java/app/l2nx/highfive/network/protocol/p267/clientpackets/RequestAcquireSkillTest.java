@@ -111,7 +111,6 @@ class RequestAcquireSkillTest {
     void tearDown() {
         bridges.forEach(MockedStatic::close);
         PlayerConfig.LIFE_CRYSTAL_NEEDED = lifeCrystalNeeded;
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 

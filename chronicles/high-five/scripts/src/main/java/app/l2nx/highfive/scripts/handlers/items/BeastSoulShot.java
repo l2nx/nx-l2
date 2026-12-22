@@ -64,24 +64,13 @@ public class BeastSoulShot implements IItemHandler {
 
         final int itemId = item.getId();
         final short shotConsumption = activeOwner.getSummon().getSoulShotsPerHit();
-        final long shotCount = item.getCount();
-
-        if (shotCount < shotConsumption) {
-            // Not enough Soulshots to use.
-            if (!activeOwner.disableAutoShot(itemId)) {
-                activeOwner.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
-            }
-
-            return false;
-        }
-
         if (activeOwner.getSummon().isChargedShot(ShotType.SOULSHOTS)) {
             // SoulShots are already active.
             return false;
         }
 
         // If the player doesn't have enough beast soulshot remaining, remove any auto soulshot task.
-        if (ItemTransfers.take(ItemProcessType.NONE, activeOwner, item, shotConsumption, null) != null) {
+        if (!ItemTransfers.take(ItemProcessType.NONE, activeOwner, item, shotConsumption, null)) {
             if (!activeOwner.disableAutoShot(itemId)) {
                 activeOwner.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
             }

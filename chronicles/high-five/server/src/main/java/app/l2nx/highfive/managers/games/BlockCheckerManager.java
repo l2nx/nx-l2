@@ -524,14 +524,9 @@ public class BlockCheckerManager {
                 player.untransform();
 
                 final PlayerInventory inv = player.getInventory();
-                if (inv.getItemByItemId(13787) != null) {
+                for (int itemId : new int[] {13787, 13788}) {
                     ItemTransfers.take(
-                            ItemProcessType.DESTROY, inv, 13787, inv.getInventoryItemCount(13787, 0), player, player);
-                }
-
-                if (inv.getItemByItemId(13788) != null) {
-                    ItemTransfers.take(
-                            ItemProcessType.DESTROY, inv, 13788, inv.getInventoryItemCount(13788, 0), player, player);
+                            ItemProcessType.DESTROY, player, itemId, inv.getInventoryItemCount(itemId, 0), player);
                 }
 
                 broadcastRelationChanged(player);

@@ -159,7 +159,6 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
         }
 
         if (!Items.charge(ItemProcessType.FEE, player, stone, 1, player)) {
-            player.tell(MessageKey.INCORRECT_ITEM_COUNT);
             PunishmentManager.handleIllegalPlayerAction(
                     player,
                     player + " tried to attribute enchant with a stone he doesn't have",

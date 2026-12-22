@@ -177,7 +177,7 @@ public class Fishing extends AbstractEffect {
             }
         }
 
-        if (ItemTransfers.take(ItemProcessType.NONE, player, equipedLeftHand, 1, null) != null) {
+        if (!ItemTransfers.take(ItemProcessType.NONE, player, equipedLeftHand, 1, null)) {
             player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_BAIT);
             return;
         }

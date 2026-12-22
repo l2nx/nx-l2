@@ -87,7 +87,7 @@ public class BlessedSpiritShot implements IItemHandler {
             return false;
         }
 
-        if (ItemTransfers.take(ItemProcessType.NONE, player, item, weaponItem.getSpiritShotCount(), null) != null) {
+        if (!ItemTransfers.take(ItemProcessType.NONE, player, item, weaponItem.getSpiritShotCount(), null)) {
             if (!player.disableAutoShot(itemId)) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SPIRITSHOT_FOR_THAT);
             }

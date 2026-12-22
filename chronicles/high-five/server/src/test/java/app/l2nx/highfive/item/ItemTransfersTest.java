@@ -77,7 +77,7 @@ class ItemTransfersTest {
     void setUp() {
         PlayerConfig.MAX_ADENA = MAX_ADENA;
         items = new HeldItems();
-        adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+        adena = items.adena();
         potion = items.template(20_000_080, "is_stackable", true, "weight", 3);
         ring = items.template(20_000_081, "weight", 7);
         scroll = items.template(20_000_082, "is_stackable", true, "is_questitem", true);
@@ -382,7 +382,7 @@ class ItemTransfersTest {
                 items.hold(bag, potion, 5);
 
                 assertThat(ItemTransfers.take(ItemProcessType.FEE, player, potion.getId(), count, null))
-                        .isEqualTo(count > 5 ? Refusal.NOT_HELD : null);
+                        .isEqualTo(count <= 5);
 
                 assertThat(bag.getInventoryItemCount(potion.getId(), -1)).isEqualTo(left);
             });
@@ -395,7 +395,7 @@ class ItemTransfersTest {
                 final Item stack = items.hold(bag, potion, 5);
 
                 assertThat(ItemTransfers.take(ItemProcessType.FEE, player, stack, count, null))
-                        .isEqualTo(count > 5 ? Refusal.NOT_HELD : null);
+                        .isEqualTo(count <= 5);
 
                 assertThat(bag.getInventoryItemCount(potion.getId(), -1)).isEqualTo(left);
             });
@@ -408,7 +408,7 @@ class ItemTransfersTest {
                 final Item stack = items.hold(other.getInventory(), potion, 5);
 
                 assertThat(ItemTransfers.take(ItemProcessType.FEE, player, stack, 1, null))
-                        .isEqualTo(Refusal.NOT_HELD);
+                        .isFalse();
                 assertThat(stack.getCount()).isEqualTo(5);
             });
         }

@@ -551,12 +551,10 @@ public class SavingSanta extends LongTimeEvent {
                 return htmltext;
             } else if (event.equalsIgnoreCase("buySpecialTree")) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                if (player.getInventory().getInventoryItemCount(X_MAS_TREE1, -1) < 10) {
-                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
+                if (!Items.charge(ItemProcessType.FEE, player, X_MAS_TREE1, 10, player)) {
                     return null;
                 }
 
-                Items.charge(ItemProcessType.FEE, player, X_MAS_TREE1, 10, player);
                 player.addItem(ItemProcessType.BUY, X_MAS_TREE2, 1, player, true);
             } else if (event.equalsIgnoreCase("SantaHat")) {
                 htmltext =
@@ -585,12 +583,10 @@ public class SavingSanta extends LongTimeEvent {
                 return htmltext;
             } else if (event.equalsIgnoreCase("buyHat")) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                if (player.getInventory().getInventoryItemCount(X_MAS_TREE1, -1) < 10) {
-                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
+                if (!Items.charge(ItemProcessType.FEE, player, X_MAS_TREE1, 10, player)) {
                     return null;
                 }
 
-                Items.charge(ItemProcessType.FEE, player, X_MAS_TREE1, 10, player);
                 player.addItem(ItemProcessType.BUY, SANTAS_HAT_ID, 1, player, true);
             } else if (event.equalsIgnoreCase("SavingSantaHat")) {
                 htmltext =
@@ -619,8 +615,7 @@ public class SavingSanta extends LongTimeEvent {
                 return htmltext;
             } else if (event.equalsIgnoreCase("buySavingHat")) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                if ((player.getInventory().getAdena() < 50000)
-                        || !Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 50000, player)) {
+                if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 50000, player)) {
                     return null;
                 }
 

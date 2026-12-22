@@ -60,7 +60,6 @@ class FortUpdaterTest {
     @AfterEach
     void tearDown() {
         FeatureConfig.FS_FEE_FOR_CASTLE = (int) fee;
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 
@@ -69,8 +68,7 @@ class FortUpdaterTest {
         @Test
         void run_shouldPayTheFeeToTheCastle_inOneMove() {
             final List<String> actual = new ArrayList<>();
-            WorldLoopExtension.runInPass(
-                    () -> items.hold(warehouse, items.template(Inventory.ADENA_ID, "is_stackable", true), FEE));
+            WorldLoopExtension.runInPass(() -> items.hold(warehouse, items.adena(), FEE));
             doAnswer(call -> {
                         actual.add("fee taken, moving "
                                 + WorldPartition.writeBehind().isMoving());

@@ -84,7 +84,7 @@ class ItemAuctionTest {
         new ItemAuctionManager(repository, mock(BackgroundQueries.class));
         when(item.createNewItemInstance()).thenReturn(mock(Item.class));
         when(item.getAuctionInitBid()).thenReturn(INIT_BID);
-        final EtcItem adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+        final EtcItem adena = items.adena();
         for (Player player : List.of(first, second)) {
             items.giveBag(player, 80, 20, 1_000);
             WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), adena, HELD));
@@ -94,7 +94,6 @@ class ItemAuctionTest {
     @AfterEach
     void releaseTheItems() {
         PlayerConfig.MAX_ADENA = maxAdena;
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 

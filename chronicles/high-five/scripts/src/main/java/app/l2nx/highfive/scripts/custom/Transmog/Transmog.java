@@ -48,7 +48,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -101,19 +100,15 @@ public class Transmog extends Script {
                 if (item != null) {
                     final int transmogId = item.getTransmogId();
                     if (transmogId > 0) {
-                        if (TransmogConfig.TRANSMOG_REMOVE_COST > 0) {
-                            if ((player.getAdena() < TransmogConfig.TRANSMOG_REMOVE_COST)
-                                    || !Items.charge(
-                                            ItemProcessType.FEE,
-                                            player,
-                                            Inventory.ADENA_ID,
-                                            TransmogConfig.TRANSMOG_REMOVE_COST,
-                                            player)) {
-                                player.getInventory().equipItem(item);
-                                player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                                onEvent(slot + "!" + page, npc, player);
-                                return null;
-                            }
+                        if (!Items.charge(
+                                ItemProcessType.FEE,
+                                player,
+                                Inventory.ADENA_ID,
+                                TransmogConfig.TRANSMOG_REMOVE_COST,
+                                player)) {
+                            player.getInventory().equipItem(item);
+                            onEvent(slot + "!" + page, npc, player);
+                            return null;
                         }
 
                         item.removeTransmog();
@@ -145,19 +140,15 @@ public class Transmog extends Script {
                         final Set<Integer> itemIds =
                                 playerTransmogs.getOrDefault(bodypart.getMask(), Collections.emptySet());
                         if (itemIds.contains(transmogId)) {
-                            if (TransmogConfig.TRANSMOG_APPLY_COST > 0) {
-                                if ((player.getAdena() < TransmogConfig.TRANSMOG_APPLY_COST)
-                                        || !Items.charge(
-                                                ItemProcessType.FEE,
-                                                player,
-                                                Inventory.ADENA_ID,
-                                                TransmogConfig.TRANSMOG_APPLY_COST,
-                                                player)) {
-                                    player.getInventory().equipItem(item);
-                                    player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                                    onEvent(slot + "!" + page, npc, player);
-                                    return null;
-                                }
+                            if (!Items.charge(
+                                    ItemProcessType.FEE,
+                                    player,
+                                    Inventory.ADENA_ID,
+                                    TransmogConfig.TRANSMOG_APPLY_COST,
+                                    player)) {
+                                player.getInventory().equipItem(item);
+                                onEvent(slot + "!" + page, npc, player);
+                                return null;
                             }
 
                             item.setTransmogId(transmogId);

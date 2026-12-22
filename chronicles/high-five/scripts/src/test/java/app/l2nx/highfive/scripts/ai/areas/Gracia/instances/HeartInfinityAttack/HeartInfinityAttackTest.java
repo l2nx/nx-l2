@@ -142,7 +142,6 @@ class HeartInfinityAttackTest {
         quests.close();
         instanceManager.close();
         clock.close();
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 

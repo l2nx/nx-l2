@@ -90,7 +90,7 @@ public class SoulShots implements IItemHandler {
             count = weaponItem.getReducedSoulShot();
         }
 
-        if (ItemTransfers.take(ItemProcessType.NONE, player, item, count, null) != null) {
+        if (!ItemTransfers.take(ItemProcessType.NONE, player, item, count, null)) {
             if (!player.disableAutoShot(itemId)) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SOULSHOTS_FOR_THAT);
             }

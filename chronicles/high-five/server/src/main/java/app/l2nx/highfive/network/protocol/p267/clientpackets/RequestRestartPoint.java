@@ -268,9 +268,9 @@ public class RequestRestartPoint extends ClientPacket {
                 }
 
                 if (player.isGM()
-                        || ItemTransfers.take(ItemProcessType.FEE, player, 10649, 1, player) == null
-                        || ItemTransfers.take(ItemProcessType.FEE, player, 13300, 1, player) == null
-                        || ItemTransfers.take(ItemProcessType.FEE, player, 13128, 1, player) == null) {
+                        || ItemTransfers.take(ItemProcessType.FEE, player, 10649, 1, player)
+                        || ItemTransfers.take(ItemProcessType.FEE, player, 13300, 1, player)
+                        || ItemTransfers.take(ItemProcessType.FEE, player, 13128, 1, player)) {
                     player.doRevive(100.00);
                 } else
                 // Festival Participant

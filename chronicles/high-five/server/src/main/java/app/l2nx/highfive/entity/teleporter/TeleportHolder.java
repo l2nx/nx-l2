@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportType;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
@@ -184,7 +185,11 @@ public class TeleportHolder {
 
         // Check if player should pay fee.
         if (shouldPayFee(player, loc)
-                && !Items.charge(ItemProcessType.FEE, player, loc.getFeeId(), calculateFee(player, loc), npc)) {
+                && !Items.chargeAll(
+                        ItemProcessType.FEE,
+                        player,
+                        List.of(new ItemHolder(loc.getFeeId(), calculateFee(player, loc))),
+                        npc)) {
             if (loc.getFeeId() == Inventory.ADENA_ID) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             } else {

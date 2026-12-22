@@ -203,8 +203,7 @@ public class AuctionableHall extends ClanHall {
 
     /** One move: the paid period commits with the adena the warehouse gave for it. */
     private boolean payLease(Clan clan, long time) {
-        if (ItemTransfers.take(ItemProcessType.FEE, clan.getWarehouse(), Inventory.ADENA_ID, lease, null, null)
-                != null) {
+        if (!ItemTransfers.take(ItemProcessType.FEE, clan.getWarehouse(), Inventory.ADENA_ID, lease, null, null)) {
             return false;
         }
 

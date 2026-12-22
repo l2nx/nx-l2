@@ -360,7 +360,7 @@ public class Wedding implements IVoicedCommandHandler {
 
         if (!Items.charge(
                 ItemProcessType.FEE, activeChar, Inventory.ADENA_ID, WeddingConfig.WEDDING_TELEPORT_PRICE, null)) {
-            return false; // Player already informed by system message inside reduceAdena.
+            return false;
         }
 
         String formattedTime = DurationFormatUtils.formatDurationWords(teleportTimer, true, true);

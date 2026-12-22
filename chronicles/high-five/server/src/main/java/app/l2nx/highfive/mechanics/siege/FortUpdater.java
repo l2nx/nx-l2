@@ -91,14 +91,13 @@ public class FortUpdater implements Runnable {
     }
 
     private boolean payFee() {
-        if (ItemTransfers.take(
-                        ItemProcessType.FEE,
-                        clan.getWarehouse(),
-                        Inventory.ADENA_ID,
-                        FeatureConfig.FS_FEE_FOR_CASTLE,
-                        null,
-                        null)
-                != null) {
+        if (!ItemTransfers.take(
+                ItemProcessType.FEE,
+                clan.getWarehouse(),
+                Inventory.ADENA_ID,
+                FeatureConfig.FS_FEE_FOR_CASTLE,
+                null,
+                null)) {
             return false;
         }
 

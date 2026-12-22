@@ -71,7 +71,7 @@ public class Q00636_TruthBeyond extends Quest {
         // QuestState already null on enter because quest is finished.
         if (creature.isPlayer()) {
             final Player player = creature.asPlayer();
-            if (ItemTransfers.take(ItemProcessType.FEE, player, VISITOR_MARK, 1, player) == null) {
+            if (ItemTransfers.take(ItemProcessType.FEE, player, VISITOR_MARK, 1, player)) {
                 player.addItem(ItemProcessType.QUEST, FADED_MARK, 1, player, true);
             }
         }

@@ -26,8 +26,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.SummonRequestHolder;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -40,6 +41,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
+import java.util.List;
 
 /**
  * Call Pc effect implementation.
@@ -71,18 +73,12 @@ public class CallPc extends AbstractEffect {
         final Player player = effector.asPlayer();
         if (player != null) {
             if (checkSummonTargetStatus(target, player)) {
-                if ((itemId != 0) && (itemCount != 0)) {
-                    if (target.getInventory().getInventoryItemCount(itemId, 0) < itemCount) {
-                        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_REQUIRED_FOR_SUMMONING);
-                        sm.item(itemId);
-                        target.tell(sm.build());
-                        return;
-                    }
-
-                    ItemTransfers.take(ItemProcessType.FEE, target.getInventory(), itemId, itemCount, player, target);
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_DISAPPEARED);
+                final List<ItemHolder> price = List.of(new ItemHolder(itemId, itemCount));
+                if ((itemId != 0) && !Items.chargeAll(ItemProcessType.FEE, target, price, player)) {
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_IS_REQUIRED_FOR_SUMMONING);
                     sm.item(itemId);
                     target.tell(sm.build());
+                    return;
                 }
 
                 target.addScript(SummonRequestHolder.of(player, () -> checkSummonTargetStatus(target, player)));

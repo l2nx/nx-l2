@@ -17,7 +17,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.henna.Hennas;
 import app.l2nx.highfive.item.HeldItems;
@@ -51,7 +50,7 @@ class RequestHennaEquipTest {
 
     private final HeldItems items = new HeldItems();
     private final EtcItem dyes = items.template(DYE_ID, "is_stackable", true);
-    private final EtcItem adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+    private final EtcItem adena = items.adena();
     private final Player player = items.player(80, 20, 1_000);
     private final PlayerInventory inventory = player.getInventory();
     private final GameClient client = mock(GameClient.class);
@@ -86,7 +85,6 @@ class RequestHennaEquipTest {
     void tearDown() {
         hennaData.close();
         slice.close();
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 

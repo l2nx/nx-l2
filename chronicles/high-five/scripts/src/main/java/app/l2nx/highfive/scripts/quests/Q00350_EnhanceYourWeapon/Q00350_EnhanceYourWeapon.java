@@ -170,7 +170,7 @@ public class Q00350_EnhanceYourWeapon extends Quest {
     }
 
     private static void exchangeCrystal(Player player, Attackable mob, int takeId, int giveId, boolean broke) {
-        if (ItemTransfers.take(ItemProcessType.FEE, player, takeId, 1, mob) == null) {
+        if (ItemTransfers.take(ItemProcessType.FEE, player, takeId, 1, mob)) {
             // Add new crystal to the killer's inventory.
             player.getInventory().addItem(ItemProcessType.REWARD, giveId, 1, player, mob);
 

@@ -331,14 +331,12 @@ public class Items {
      */
     public static boolean charge(
             ItemProcessType process, Player player, int itemTemplateId, long count, Object reference) {
-        return isPaid(
+        return tellPaid(
                 player, itemTemplateId, count, ItemTransfers.take(process, player, itemTemplateId, count, reference));
     }
 
     public static boolean charge(ItemProcessType process, Player player, Item item, long count, Object reference) {
-        // Read before: a used up item has no count any more.
-        final int itemTemplateId = item.getId();
-        return isPaid(player, itemTemplateId, count, ItemTransfers.take(process, player, item, count, reference));
+        return tellPaid(player, item.getId(), count, ItemTransfers.take(process, player, item, count, reference));
     }
 
     /**
@@ -361,16 +359,16 @@ public class Items {
         return true;
     }
 
-    private static boolean isPaid(Player player, int itemTemplateId, long count, Refusal refusal) {
-        if (refusal != null) {
+    private static boolean tellPaid(Player player, int itemTemplateId, long count, boolean paid) {
+        if (!paid) {
             player.tell(
                     itemTemplateId == Inventory.ADENA_ID
-                            ? refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)
-                            : refusal.message());
+                            ? MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA
+                            : Refusal.NOT_HELD.message());
         } else if (count > 0) {
             player.tell(lost(itemTemplateId, count));
         }
-        return refusal == null;
+        return paid;
     }
 
     /** What the player reads after a deal: what they lost and what they got. */

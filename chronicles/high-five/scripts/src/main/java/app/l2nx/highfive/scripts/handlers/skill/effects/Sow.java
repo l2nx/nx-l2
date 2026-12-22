@@ -66,7 +66,7 @@ public class Sow extends AbstractEffect {
 
         // Consuming used seed
         final Seed seed = target.getSeed();
-        if (ItemTransfers.take(ItemProcessType.FEE, player, seed.getSeedId(), 1, target) != null) {
+        if (!ItemTransfers.take(ItemProcessType.FEE, player, seed.getSeedId(), 1, target)) {
             return;
         }
 

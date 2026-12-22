@@ -19,7 +19,6 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -72,8 +71,7 @@ class FortSiegeTest {
         final Clan clan = mock(Clan.class);
         when(clan.getId()).thenReturn(CLAN_ID);
         when(player.getClan()).thenReturn(clan);
-        WorldLoopExtension.runInPass(
-                () -> items.hold(player.getInventory(), items.template(Inventory.ADENA_ID, "is_stackable", true), FEE));
+        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.adena(), FEE));
         siege = WorldLoopExtension.callInPass(() -> new FortSiege(fort));
         when(fort.getSiege()).thenReturn(siege);
     }
@@ -81,7 +79,6 @@ class FortSiegeTest {
     @AfterEach
     void releaseBridges() {
         bridges.forEach(MockedStatic::close);
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 

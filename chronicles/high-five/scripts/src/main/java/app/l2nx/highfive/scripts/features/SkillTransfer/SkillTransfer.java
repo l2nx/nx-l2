@@ -87,7 +87,7 @@ public class SkillTransfer extends Script {
         final Player player = event.player();
         final PlayerInventory inv = player.getInventory();
         for (Item itemI : inv.getAllItemsByItemId(pomanderId)) {
-            ItemTransfers.take(ItemProcessType.DESTROY, inv, itemI, itemI.getCount(), player, null);
+            ItemTransfers.take(ItemProcessType.DESTROY, player, itemI, itemI.getCount(), null);
         }
 
         // remove holy pomander variable

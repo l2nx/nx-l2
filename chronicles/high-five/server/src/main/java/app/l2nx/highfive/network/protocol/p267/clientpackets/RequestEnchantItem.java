@@ -595,7 +595,7 @@ public class RequestEnchantItem extends ClientPacket {
                         }
                     } else {
                         // Enchant failed, destroy item.
-                        if (ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), null) != null) {
+                        if (!ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), null)) {
                             // Unable to destroy item, cheater?
                             PunishmentManager.handleIllegalPlayerAction(
                                     player,

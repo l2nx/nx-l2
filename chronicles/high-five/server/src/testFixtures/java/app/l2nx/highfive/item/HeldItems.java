@@ -28,12 +28,14 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerRefund;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.StatSet;
@@ -127,6 +129,10 @@ public final class HeldItems implements AutoCloseable {
         return container.addItem(ItemProcessType.NONE, item, null, null);
     }
 
+    public EtcItem adena() {
+        return template(Inventory.ADENA_ID, "is_stackable", true);
+    }
+
     /** On the world loop. */
     public void forgetTheItems() {
         created.forEach(World::removeObject);
@@ -135,6 +141,7 @@ public final class HeldItems implements AutoCloseable {
 
     @Override
     public void close() {
+        WorldLoopExtension.runInPass(this::forgetTheItems);
         itemData.close();
     }
 }

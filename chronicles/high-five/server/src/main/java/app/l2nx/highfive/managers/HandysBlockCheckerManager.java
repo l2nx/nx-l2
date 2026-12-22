@@ -247,14 +247,9 @@ public class HandysBlockCheckerManager {
 
             final PlayerInventory inv = player.getInventory();
 
-            if (inv.getItemByItemId(13787) != null) {
-                final long count = inv.getInventoryItemCount(13787, 0);
-                ItemTransfers.take(ItemProcessType.DESTROY, inv, 13787, count, player, player);
-            }
-
-            if (inv.getItemByItemId(13788) != null) {
-                final long count = inv.getInventoryItemCount(13788, 0);
-                ItemTransfers.take(ItemProcessType.DESTROY, inv, 13788, count, player, player);
+            for (int itemId : new int[] {13787, 13788}) {
+                ItemTransfers.take(
+                        ItemProcessType.DESTROY, player, itemId, inv.getInventoryItemCount(itemId, 0), player);
             }
 
             player.setInsideZone(ZoneId.PVP, false);

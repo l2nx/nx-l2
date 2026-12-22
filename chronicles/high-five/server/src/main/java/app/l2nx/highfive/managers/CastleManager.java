@@ -39,7 +39,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -301,12 +300,7 @@ public class CastleManager {
     }
 
     private static void removeCirclet(Player player, int circletId) {
-        final Item circlet = player.getInventory().getItemByItemId(circletId);
-        if (circlet != null) {
-            if (circlet.isEquipped()) {
-                player.getInventory().unEquipItemInSlot(circlet.getLocationSlot());
-            }
-
+        if (player.getInventory().getItemByItemId(circletId) != null) {
             Items.charge(ItemProcessType.DESTROY, player, circletId, 1, player);
         }
     }

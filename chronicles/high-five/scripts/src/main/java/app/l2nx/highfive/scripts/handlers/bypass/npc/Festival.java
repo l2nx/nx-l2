@@ -173,13 +173,8 @@ public class Festival implements IBypassHandler {
                     // The offerings and the score they register commit together.
                     final Optional<Boolean> highestScore = WorldPartition.writeBehind()
                             .move(() -> {
-                                if (ItemTransfers.take(
-                                                ItemProcessType.FEE,
-                                                player,
-                                                bloodOfferings,
-                                                bloodOfferings.getCount(),
-                                                npc)
-                                        != null) {
+                                if (!ItemTransfers.take(
+                                        ItemProcessType.FEE, player, bloodOfferings, bloodOfferings.getCount(), npc)) {
                                     return Optional.<Boolean>empty();
                                 }
                                 return Optional.of(SevenSignsFestival.getInstance()

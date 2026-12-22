@@ -129,19 +129,19 @@ public final class ItemTransfers {
      * What a player pays or uses up: all of it or nothing.
      *
      * @param count 0 for what is free
-     * @return {@code null} when it is taken
+     * @return whether it was taken
      */
-    public static Refusal take(
+    public static boolean take(
             ItemProcessType process, Player player, int itemTemplateId, long count, Object reference) {
         return take(process, player.getInventory(), itemTemplateId, count, player, reference);
     }
 
-    public static Refusal take(ItemProcessType process, Player player, Item item, long count, Object reference) {
+    public static boolean take(ItemProcessType process, Player player, Item item, long count, Object reference) {
         return take(process, player.getInventory(), item, count, player, reference);
     }
 
     /** From a container that pays itself, as the warehouse of a clan does. */
-    public static Refusal take(
+    public static boolean take(
             ItemProcessType process,
             ItemContainer from,
             int itemTemplateId,
@@ -149,24 +149,23 @@ public final class ItemTransfers {
             Player actor,
             Object reference) {
         WorldPartition.assertOwner();
-        return count == 0
-                ? null
-                : transfer(process, List.of(Transfer.take(itemTemplateId, count, from)), actor, reference);
+        return (count == 0)
+                || (transfer(process, List.of(Transfer.take(itemTemplateId, count, from)), actor, reference) == null);
     }
 
     /** Of a named item nothing is planned: every shot comes here. */
-    public static Refusal take(
+    public static boolean take(
             ItemProcessType process, ItemContainer from, Item item, long count, Player actor, Object reference) {
         WorldPartition.assertOwner();
         if (count == 0) {
-            return null;
+            return true;
         }
 
         if ((from.getItemByObjectId(item.getObjectId()) != item) || (item.getCount() < count)) {
-            return Refusal.NOT_HELD;
+            return false;
         }
         leave(Transfer.of(item, count, from, null), new Acting(process, actor, reference));
-        return null;
+        return true;
     }
 
     /**

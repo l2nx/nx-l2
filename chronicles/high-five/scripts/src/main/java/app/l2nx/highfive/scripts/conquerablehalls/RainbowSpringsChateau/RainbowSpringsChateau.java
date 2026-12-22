@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
@@ -65,6 +66,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -222,7 +224,13 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                 new int[] {ITEM_N, 1},
                 new int[] {ITEM_U, 1},
                 new int[] {ITEM_S, 1}),
-        new Word("TRITON", new int[] {ITEM_T, 2}, new int[] {ITEM_R, 1}, new int[] {ITEM_I, 1}, new int[] {ITEM_N, 1}),
+        new Word(
+                "TRITON",
+                new int[] {ITEM_T, 2},
+                new int[] {ITEM_R, 1},
+                new int[] {ITEM_I, 1},
+                new int[] {ITEM_O, 1},
+                new int[] {ITEM_N, 1}),
         new Word(
                 "RAINBOW",
                 new int[] {ITEM_R, 1},
@@ -405,98 +413,12 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                 return null;
             }
 
-            final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-            boolean has = true;
-            if (generated == -1) {
-                has = false;
-            } else {
-                final Word word = WORLD_LIST[generated];
-                switch (generated) {
-                    case 0: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_B, -1) >= 2)
-                                && (player.getInventory().getInventoryItemCount(ITEM_A, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_Y, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_D, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_U, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_C, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_K, -1) >= 1);
-                        break;
-                    }
-                    case 1: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_A, -1) >= 2)
-                                && (player.getInventory().getInventoryItemCount(ITEM_L, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_B, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_T, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_R, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_O, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_S, -1) >= 1);
-                        break;
-                    }
-                    case 2: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_P, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_E, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_L, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_I, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_C, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_A, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1);
-                        break;
-                    }
-                    case 3: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_K, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_I, -1) >= 2)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_G, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_F, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_S, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_H, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_E, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_R, -1) >= 1);
-                        break;
-                    }
-                    case 4: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_C, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_Y, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_G, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_U, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_S, -1) >= 1);
-                        break;
-                    }
-                    case 5: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_T, -1) >= 2)
-                                && (player.getInventory().getInventoryItemCount(ITEM_R, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_I, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_O, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1);
-                        break;
-                    }
-                    case 6: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_R, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_A, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_I, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_B, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_O, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_W, -1) >= 1);
-                        break;
-                    }
-                    case 7: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_S, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_P, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_R, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_I, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_G, -1) >= 1);
-                        break;
-                    }
-                }
-
+            if (generated != -1) {
+                final List<ItemHolder> word = Arrays.stream(WORLD_LIST[generated].getItems())
+                        .map(letter -> new ItemHolder(letter[0], letter[1]))
+                        .toList();
+                final boolean has = Items.chargeAll(ItemProcessType.DESTROY, player, word, player);
                 if (has) {
-                    for (int[] itemInfo : word.getItems()) {
-                        Items.charge(ItemProcessType.DESTROY, player, itemInfo[0], itemInfo[1], player);
-                    }
-
                     final int rnd = ClockBridge.random().nextInt(100);
                     if ((generated >= 0) && (generated <= 5)) {
                         if (rnd < 70) {
@@ -521,12 +443,9 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                     }
                 }
 
-                if (!has) {
-                    html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-02.htm");
-                } else {
-                    html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-04.htm");
-                }
-
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
+                final String page = has ? "35596-04.htm" : "35596-02.htm";
+                html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/" + page);
                 player.showHtml(html);
             }
 

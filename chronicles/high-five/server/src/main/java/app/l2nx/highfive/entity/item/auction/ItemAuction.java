@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -480,7 +481,8 @@ public class ItemAuction {
     }
 
     private boolean reduceItemCount(Player player, long count) {
-        if (Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, count, player)) {
+        final List<ItemHolder> price = List.of(new ItemHolder(Inventory.ADENA_ID, count));
+        if (Items.chargeAll(ItemProcessType.FEE, player, price, player)) {
             return true;
         }
 

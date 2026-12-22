@@ -65,7 +65,7 @@ public class CharmOfCourage implements IItemHandler {
             return false;
         }
 
-        if (ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null) == null) {
+        if (ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null)) {
             player.setCharmOfCourage(true);
             player.getPort().emit(StatusIconsShown.of(player));
             return true;

@@ -103,7 +103,7 @@ class ClanHallAuctionTest {
     private final Player bidder = mock(Player.class);
     private final Clan bidderClan = mock(Clan.class);
     private final HeldItems items = new HeldItems();
-    private final EtcItem adena = items.template(ADENA_ID, "is_stackable", true);
+    private final EtcItem adena = items.adena();
     private final ItemContainer warehouse = items.warehouse(bidderClan);
 
     private long maxAdena;
@@ -133,7 +133,6 @@ class ClanHallAuctionTest {
     @AfterEach
     void restoreConfig() {
         PlayerConfig.MAX_ADENA = maxAdena;
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 

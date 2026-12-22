@@ -107,7 +107,6 @@ class AbstractResidenceFunctionTest {
 
     @AfterEach
     void releaseTheItems() {
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 
@@ -369,8 +368,7 @@ class AbstractResidenceFunctionTest {
         }
 
         private void whenTheWarehousePays() {
-            WorldLoopExtension.runInPass(
-                    () -> items.hold(warehouse, items.template(Inventory.ADENA_ID, "is_stackable", true), 5_000));
+            WorldLoopExtension.runInPass(() -> items.hold(warehouse, items.adena(), 5_000));
         }
     }
 }

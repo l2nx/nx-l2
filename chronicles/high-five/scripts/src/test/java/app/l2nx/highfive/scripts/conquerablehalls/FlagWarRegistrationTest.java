@@ -52,7 +52,6 @@ class FlagWarRegistrationTest {
 
     @AfterEach
     void releaseTheItems() {
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 

@@ -36,10 +36,10 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRiftRoom;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -192,50 +192,24 @@ public class DimensionalRiftManager {
             return;
         }
 
-        Item i;
         final int count = getNeededItems(type);
+        final List<Transfer> price = new ArrayList<>();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             party.collectMembers(members);
             for (Player p : members) {
-                i = p.getInventory().getItemByItemId(DIMENSIONAL_FRAGMENT_ITEM_ID);
-                if (i == null) {
-                    canPass = false;
-                    break;
-                }
-
-                if (i.getCount() > 0) {
-                    if (i.getCount() < getNeededItems(type)) {
-                        canPass = false;
-                        break;
-                    }
-                } else {
-                    canPass = false;
-                    break;
+                if (count > 0) {
+                    price.add(Transfer.take(DIMENSIONAL_FRAGMENT_ITEM_ID, count, p.getInventory()));
                 }
             }
         }
 
-        if (!canPass) {
+        if (ItemTransfers.transfer(ItemProcessType.FEE, price, player, npc) != null) {
             final HtmlDialog html = new HtmlDialog(npc.getObjectId());
             html.setFile(player, "data/html/seven_signs/rift/NoFragments.htm");
             html.replace("%npc_name%", npc.getName());
             html.replace("%count%", Integer.toString(count));
             player.showHtml(html);
             return;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player p : members) {
-                if (ItemTransfers.take(ItemProcessType.FEE, p, DIMENSIONAL_FRAGMENT_ITEM_ID, count, npc) != null) {
-                    final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-                    html.setFile(player, "data/html/seven_signs/rift/NoFragments.htm");
-                    html.replace("%npc_name%", npc.getName());
-                    html.replace("%count%", Integer.toString(count));
-                    player.showHtml(html);
-                    return;
-                }
-            }
         }
 
         byte room;

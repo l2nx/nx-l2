@@ -739,37 +739,24 @@ public class LastImperialTomb extends InstanceScript {
         return true;
     }
 
+    private static void takeDewdrops(Player player) {
+        final long held = player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1);
+        Items.charge(ItemProcessType.FEE, player, DEWDROP_OF_DESTRUCTION_ITEM_ID, held, null);
+    }
+
     @Override
     protected void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
         if (firstEntrance) {
             final Party party = player.getParty();
             if ((party == null) || (party.getCommandChannel() == null)) {
-                if (player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1) > 0) {
-                    Items.charge(
-                            ItemProcessType.FEE,
-                            player,
-                            DEWDROP_OF_DESTRUCTION_ITEM_ID,
-                            player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1),
-                            null);
-                }
-
+                takeDewdrops(player);
                 world.addAllowed(player);
                 teleportPlayer(player, ENTER_TELEPORT, world.getInstanceId(), false);
             } else {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.getCommandChannel().collectMembers(members);
                     for (Player channelMember : members) {
-                        if (player.getInventory().getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1) > 0) {
-                            Items.charge(
-                                    ItemProcessType.FEE,
-                                    channelMember,
-                                    DEWDROP_OF_DESTRUCTION_ITEM_ID,
-                                    channelMember
-                                            .getInventory()
-                                            .getInventoryItemCount(DEWDROP_OF_DESTRUCTION_ITEM_ID, -1),
-                                    null);
-                        }
-
+                        takeDewdrops(channelMember);
                         world.addAllowed(channelMember);
                         teleportPlayer(channelMember, ENTER_TELEPORT, world.getInstanceId(), false);
                     }

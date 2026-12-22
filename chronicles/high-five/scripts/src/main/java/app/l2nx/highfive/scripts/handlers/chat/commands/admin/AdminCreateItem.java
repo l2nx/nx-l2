@@ -209,9 +209,8 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 }
 
                 if ((numval < 0)
-                        || (ItemTransfers.take(
-                                        ItemProcessType.DESTROY, player.getInventory(), item, numval, activeChar, null)
-                                != null)) {
+                        || !ItemTransfers.take(
+                                ItemProcessType.DESTROY, player.getInventory(), item, numval, activeChar, null)) {
                     activeChar.sendSysMessage("The player does not hold that many.");
                     return false;
                 }

@@ -114,7 +114,6 @@ public class SignsPriest extends Npc {
                             Inventory.ADENA_ID,
                             SevenSigns.RECORD_SEVEN_SIGNS_COST,
                             this)) {
-                        player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                         break;
                     }
 

@@ -203,14 +203,12 @@ public class RequestPreviewItem extends ClientPacket {
         }
 
         // Charge buyer and add tax to castle treasury if not owned by npc clan because a Try On is not Free.
-        if ((totalPrice < 0)
-                || !Items.charge(
-                        ItemProcessType.FEE,
-                        player,
-                        Inventory.ADENA_ID,
-                        totalPrice,
-                        NpcServices.npcOf(player, NpcService.EQUIPMENT_PREVIEW))) {
-            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        if (!Items.charge(
+                ItemProcessType.FEE,
+                player,
+                Inventory.ADENA_ID,
+                totalPrice,
+                NpcServices.npcOf(player, NpcService.EQUIPMENT_PREVIEW))) {
             return;
         }
 

@@ -4208,7 +4208,7 @@ public class Player extends Playable {
     protected void reduceArrowCount(boolean bolts) {
         final Item arrows = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
         if ((arrows != null)
-                && (ItemTransfers.take(ItemProcessType.NONE, this, arrows, 1, null) == null)
+                && ItemTransfers.take(ItemProcessType.NONE, this, arrows, 1, null)
                 && (arrows.getCount() > 0)) {
             return;
         }

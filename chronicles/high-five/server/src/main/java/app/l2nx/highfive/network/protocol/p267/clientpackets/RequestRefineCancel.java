@@ -132,10 +132,8 @@ public class RequestRefineCancel extends ClientPacket {
             }
         }
 
-        // try to reduce the players adena
         if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, price, null)) {
             player.sendPacket(new ExVariationCancelResult(0));
-            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             return;
         }
 

@@ -65,7 +65,7 @@ class StoreDealTest {
     private final HeldItems items = new HeldItems();
     private final EtcItem arrows = items.template(ARROW_ID, "is_stackable", true, "weight", 1);
     private final EtcItem sword = items.template(SWORD_ID, "weight", 10);
-    private final EtcItem adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+    private final EtcItem adena = items.adena();
     private final Player owner = trader("Owner");
     private final Player customer = trader("Customer");
     private final MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class);

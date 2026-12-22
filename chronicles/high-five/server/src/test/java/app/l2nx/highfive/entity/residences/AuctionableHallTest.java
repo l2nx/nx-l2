@@ -96,7 +96,6 @@ class AuctionableHallTest {
     @AfterEach
     void releaseClanTable() {
         clanTable.close();
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 
@@ -219,8 +218,7 @@ class AuctionableHallTest {
             final Clan clan = mock(Clan.class);
             final ItemContainer warehouse = items.warehouse(clan);
             when(clan.getId()).thenReturn(clanId);
-            WorldLoopExtension.runInPass(
-                    () -> items.hold(warehouse, items.template(Inventory.ADENA_ID, "is_stackable", true), 200_000));
+            WorldLoopExtension.runInPass(() -> items.hold(warehouse, items.adena(), 200_000));
             when(ClanTable.getInstance().getClan(clanId)).thenReturn(clan);
             final List<ClanHallState> actual = new ArrayList<>();
             final StatSet due = hallOwnedBy(clanId);

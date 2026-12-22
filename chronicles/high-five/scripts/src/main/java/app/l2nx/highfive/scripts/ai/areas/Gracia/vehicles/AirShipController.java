@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.fishing.Angling;
@@ -45,6 +46,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -147,7 +149,7 @@ public abstract class AirShipController extends Script {
                 return null;
             }
 
-            if (!Items.charge(ItemProcessType.FEE, player, STARSTONE, SUMMON_COST, npc)) {
+            if (!Items.chargeAll(ItemProcessType.FEE, player, List.of(new ItemHolder(STARSTONE, SUMMON_COST)), npc)) {
                 player.tell(SM_NEED_MORE);
                 return null;
             }
@@ -229,7 +231,7 @@ public abstract class AirShipController extends Script {
                 return null;
             }
 
-            if (!Items.charge(ItemProcessType.FEE, player, LICENSE, 1, npc)) {
+            if (!Items.chargeAll(ItemProcessType.FEE, player, List.of(new ItemHolder(LICENSE, 1)), npc)) {
                 player.tell(SM_NEED_MORE);
                 return null;
             }

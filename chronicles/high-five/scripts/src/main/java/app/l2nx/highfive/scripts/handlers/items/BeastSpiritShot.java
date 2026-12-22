@@ -66,22 +66,12 @@ public class BeastSpiritShot implements IItemHandler {
         final boolean isBlessed = ((itemId == 6647) || (itemId == 20334)); // TODO: Unhardcode these!
         final short shotConsumption = activeOwner.getSummon().getSpiritShotsPerHit();
 
-        final long shotCount = item.getCount();
-        if (shotCount < shotConsumption) {
-            // Not enough SpiritShots to use.
-            if (!activeOwner.disableAutoShot(itemId)) {
-                activeOwner.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SPIRITSHOTS_NEEDED_FOR_A_PET_SERVITOR);
-            }
-
-            return false;
-        }
-
         if (activeOwner.getSummon().isChargedShot(isBlessed ? ShotType.BLESSED_SPIRITSHOTS : ShotType.SPIRITSHOTS)) {
             // shots are already active.
             return false;
         }
 
-        if (ItemTransfers.take(ItemProcessType.NONE, activeOwner, item, shotConsumption, null) != null) {
+        if (!ItemTransfers.take(ItemProcessType.NONE, activeOwner, item, shotConsumption, null)) {
             if (!activeOwner.disableAutoShot(itemId)) {
                 activeOwner.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SPIRITSHOTS_NEEDED_FOR_A_PET_SERVITOR);
             }
