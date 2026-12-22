@@ -36,6 +36,8 @@ public final class RecordedLogs extends AppenderBase<ILoggingEvent> implements A
 
     @Override
     protected void append(ILoggingEvent event) {
+        // An event takes the name of its thread when it is first read, which another test may do.
+        event.prepareForDeferredProcessing();
         events.add(event);
     }
 
