@@ -38,7 +38,8 @@ public class ObserverReturn extends ClientPacket {
             return;
         }
 
-        if (player.inObserverMode()) {
+        // A viewer of the Olympiad leaves by a packet of its own, which also takes them out of the arena.
+        if (player.inObserverMode() && (player.getOlympiadGameId() < 0)) {
             player.leaveObserverMode();
             // player.teleToLocation(activeChar.getObsX(), activeChar.getObsY(), activeChar.getObsZ());
         }
