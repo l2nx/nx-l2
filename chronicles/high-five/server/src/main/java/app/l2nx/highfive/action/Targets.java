@@ -7,9 +7,12 @@ package app.l2nx.highfive.action;
 import app.l2nx.highfive.action.view.OwnTargetSelected;
 import app.l2nx.highfive.action.view.TargetSelected;
 import app.l2nx.highfive.entity.ObjectPlace;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
+import app.l2nx.highfive.mechanics.skill.AbnormalType;
+import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -45,5 +48,18 @@ public final class Targets {
     /** An airship is selected by its helm; the others see the ship as the target. */
     private static int clickedHandleOf(Creature target) {
         return (target instanceof ControllableAirShip ship) ? ship.getHelmObjectId() : target.getObjectId();
+    }
+
+    /** What a client may name in a click or an attack: nothing hidden from it, nothing of another instance. */
+    public static boolean mayName(Player player, WorldObject object) {
+        return (object.isTargetable() || player.isGM())
+                && ((object.getInstanceId() == player.getInstanceId()) || (player.getInstanceId() == -1))
+                && object.isVisibleFor(player);
+    }
+
+    /** @param action its number among those the penalty of a reported player may forbid */
+    public static boolean isForbidden(Player player, int action) {
+        final BuffInfo penalty = player.getEffectList().getBuffInfoByAbnormalType(AbnormalType.BOT_PENALTY);
+        return (penalty != null) && penalty.getEffects().stream().anyMatch(effect -> !effect.checkCondition(action));
     }
 }

@@ -31,6 +31,7 @@ import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
@@ -104,6 +105,7 @@ import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientOpcode;
 import app.l2nx.protocol.game.p557.wire.CAcquireSkillInfo;
 import app.l2nx.protocol.game.p557.wire.CAnswerJoinParty;
+import app.l2nx.protocol.game.p557.wire.CAttack;
 import app.l2nx.protocol.game.p557.wire.CBuyList;
 import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
@@ -207,6 +209,7 @@ final class P557Inbound {
         table.command(GameClientOpcode.TARGET_UNSELECTED.opcode(), ClearTarget.class, ActionDecoders::targetUnselected);
         table.command(
                 GameClientOpcode.RESTART_POINT.opcode(), ReturnToRestartPoint.class, CombatDecoders::restartPoint);
+        table.command(CAttack.OPCODE, AttackTarget.class, CombatDecoders::attack);
         table.command(QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
         table.command(
                 GameClientOpcode.REQUEST_SKILL_COOL_TIME.opcode(),

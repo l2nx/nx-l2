@@ -21,9 +21,10 @@ The order is the one in which a player of protocol 557 is stuck. Every delivery 
 
 ## 3. Hit (delivery 1b)
 
-- [ ] 3.1 `Attacks` with swing, blows, landing and stance; the five copies of a hit are one.
-- [ ] 3.2 `AttackStarted`, `AttackStanceChanged`, `AttackTarget`; the packets of 267 as mappers, bytes unchanged. For the client of protocol 557 too.
-- [ ] 3.3 Benchmarks, recorded fights, limits of `EntityFacadeSizeTest` lowered.
+- [x] 3.1 `Attacks`, `Swing` and `Blow`: when a creature may strike, what its blows do, how they land; the five copies of a hit are one.
+- [x] 3.2 `AttackStarted`, `AttackStanceChanged`, `AttackTarget`; the packets of 267 as mappers, bytes unchanged. For the client of protocol 557 too.
+- [x] 3.3 Benchmarks, recorded fights, limits of `EntityFacadeSizeTest` lowered.
+- [ ] 3.4 Once the casts are in: the names of `Creature` that only pass a call on go, and who holds the stance (`AttackStanceTaskManager` and the AI both know it today) is `combat` alone.
 
 ## 4. Casts (delivery 2)
 
