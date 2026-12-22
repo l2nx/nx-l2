@@ -959,11 +959,6 @@ public abstract class Creature extends WorldObject {
         Casts.start(this, skill, true);
     }
 
-    public void doCast(Skill skill, Creature target, List<WorldObject> targets) {
-        WorldPartition.assertOwner();
-        Casts.start(this, skill, target, targets);
-    }
-
     public boolean checkDoCastConditions(Skill skill) {
         WorldPartition.assertOwner();
         if ((skill == null)
