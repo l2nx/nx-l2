@@ -24,9 +24,8 @@ class ItemMovesArchitectureTest {
     private static final Set<String> MOVES =
             Set.of("addItem", "destroyItem", "destroyItemByItemId", "destroyAllItems", "dropItem", "transferItem");
 
-    // TODO: putting an item on the ground leaves the list when it is moved. Nothing joins it.
-    private static final Set<String> LEFT =
-            Set.of("ClanTable.destroyClan", "Pet.dropItemHere", "Player.dropItem", "Summon.deleteMe");
+    // A whole container that goes with its owner. Nothing joins the list.
+    private static final Set<String> LEFT = Set.of("ClanTable.destroyClan", "Summon.deleteMe");
 
     @ArchTest
     static void items_shouldMoveThroughItemTransfers(JavaClasses classes) {

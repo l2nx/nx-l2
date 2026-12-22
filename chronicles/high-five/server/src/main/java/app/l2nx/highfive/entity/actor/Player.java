@@ -187,7 +187,7 @@ import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.loot.GroundItems;
+import app.l2nx.highfive.loot.DeathDrops;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -349,7 +349,6 @@ import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.HashMap;
@@ -2313,71 +2312,6 @@ public class Player extends Playable {
         return inventory.getAdena();
     }
 
-    public boolean dropItem(
-            ItemProcessType process, Item item, WorldObject reference, boolean sendMessage, boolean protectItem) {
-        WorldPartition.assertOwner();
-        final Item droppedItem = inventory.dropItem(process, item, this, reference);
-        if (droppedItem == null) {
-            if (sendMessage) {
-                tell(MessageKey.INCORRECT_ITEM_COUNT);
-            }
-
-            return false;
-        }
-
-        GroundItems.putAtTheFeet(droppedItem, this);
-        if (protectItem) {
-            droppedItem.getDropProtection().protect(this);
-        }
-
-        if (sendMessage) {
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_DROPPED_S1);
-            sm.item(droppedItem.getId());
-            tell(sm.build());
-        }
-
-        return true;
-    }
-
-    public boolean dropItem(ItemProcessType process, Item item, WorldObject reference, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        return dropItem(process, item, reference, sendMessage, false);
-    }
-
-    public Item dropItem(
-            ItemProcessType process,
-            int objectId,
-            long count,
-            int x,
-            int y,
-            int z,
-            WorldObject reference,
-            boolean sendMessage,
-            boolean protectItem) {
-        WorldPartition.assertOwner();
-        final Item item = inventory.dropItem(process, objectId, count, this, reference);
-        if (item == null) {
-            if (sendMessage) {
-                tell(MessageKey.INCORRECT_ITEM_COUNT);
-            }
-
-            return null;
-        }
-
-        GroundItems.put(item, this, x, y, z);
-        if (protectItem) {
-            item.getDropProtection().protect(this);
-        }
-
-        if (sendMessage) {
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_DROPPED_S1);
-            sm.item(item.getId());
-            tell(sm.build());
-        }
-
-        return item;
-    }
-
     public Item checkItemManipulation(int objectId, long count, String action) {
         WorldPartition.assertOwner();
         // TODO: if we remove objects that are not visible from the World, we'll have to remove this check
@@ -2898,7 +2832,7 @@ public class Player extends Playable {
                 final boolean insidePvpZone = isInsideZone(ZoneId.PVP);
                 final boolean insideSiegeZone = isInsideZone(ZoneId.SIEGE);
                 if ((pk == null) || !pk.isCursedWeaponEquipped()) {
-                    onDieDropItem(killer);
+                    DeathDrops.takeFrom(this, killer);
                     if (!insidePvpZone && !insideSiegeZone) {
                         if ((pk != null)
                                 && (pk.getClan() != null)
@@ -2987,101 +2921,6 @@ public class Player extends Playable {
         }
 
         return true;
-    }
-
-    private void onDieDropItem(Creature killer) {
-        if (isOnEvent() || (killer == null)) {
-            return;
-        }
-
-        final Player pk = killer.controller();
-        if ((getKarma() <= 0)
-                && (pk != null)
-                && (pk.getClan() != null)
-                && (getClan() != null)
-                && (pk.getClan().isAtWarWith(clanId))) {
-            return;
-        }
-
-        if ((!isInsideZone(ZoneId.PVP) || (pk == null)) && (!isGM() || PvpConfig.KARMA_DROP_GM)) {
-            boolean isKarmaDrop = false;
-            final boolean isKillerNpc = killer instanceof Npc;
-            final int pkLimit = PvpConfig.KARMA_PK_LIMIT;
-            int dropEquip = 0;
-            int dropEquipWeapon = 0;
-            int dropItem = 0;
-            int dropLimit = 0;
-            int dropPercent = 0;
-            if ((getKarma() > 0) && (pkKills >= pkLimit)) {
-                isKarmaDrop = true;
-                dropPercent = RatesConfig.KARMA_RATE_DROP;
-                dropEquip = RatesConfig.KARMA_RATE_DROP_EQUIP;
-                dropEquipWeapon = RatesConfig.KARMA_RATE_DROP_EQUIP_WEAPON;
-                dropItem = RatesConfig.KARMA_RATE_DROP_ITEM;
-                dropLimit = RatesConfig.KARMA_DROP_LIMIT;
-            } else if (isKillerNpc && (getLevel() > 4) && !isFestivalParticipant()) {
-                dropPercent = RatesConfig.PLAYER_RATE_DROP;
-                dropEquip = RatesConfig.PLAYER_RATE_DROP_EQUIP;
-                dropEquipWeapon = RatesConfig.PLAYER_RATE_DROP_EQUIP_WEAPON;
-                dropItem = RatesConfig.PLAYER_RATE_DROP_ITEM;
-                dropLimit = RatesConfig.PLAYER_DROP_LIMIT;
-            }
-
-            if ((dropPercent > 0) && (ClockBridge.random().nextInt(100) < dropPercent)) {
-                int dropCount = 0;
-                int itemDropPercent = 0;
-                try (Snapshot<Item> droppable = ScratchBuffers.empty()) {
-                    inventory.collectItems(droppable, this::isDroppableOnDeath);
-                    for (Item itemDrop : droppable) {
-                        if (itemDrop.isEquipped()) {
-                            itemDropPercent = itemDrop.getTemplate().getType2() == ItemTemplate.TYPE2_WEAPON
-                                    ? dropEquipWeapon
-                                    : dropEquip;
-                        } else {
-                            itemDropPercent = dropItem;
-                        }
-
-                        if (ClockBridge.random().nextInt(100) < itemDropPercent) {
-                            if (itemDrop.isEquipped()) {
-                                inventory.unEquipItemInSlot(itemDrop.getLocationSlot());
-                            }
-
-                            dropItem(ItemProcessType.DEATH, itemDrop, killer, true);
-                            inventory.show(false);
-
-                            if (isKarmaDrop) {
-                                log.warn(
-                                        "{} has karma and dropped id = {}, count = {}",
-                                        getName(),
-                                        itemDrop.getId(),
-                                        itemDrop.getCount());
-                            } else {
-                                log.warn(
-                                        "{} dropped id = {}, count = {}",
-                                        getName(),
-                                        itemDrop.getId(),
-                                        itemDrop.getCount());
-                            }
-
-                            if (++dropCount >= dropLimit) {
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private boolean isDroppableOnDeath(Item item) {
-        return !item.isShadowItem()
-                && !item.isTimeLimitedItem()
-                && item.isDropable()
-                && (item.getId() != Inventory.ADENA_ID)
-                && (item.getTemplate().getType2() != ItemTemplate.TYPE2_QUEST)
-                && !(hasSummon() && (summon.getControlObjectId() == item.getObjectId()))
-                && (Arrays.binarySearch(PvpConfig.KARMA_LIST_NONDROPPABLE_ITEMS, item.getId()) < 0)
-                && (Arrays.binarySearch(PvpConfig.KARMA_LIST_NONDROPPABLE_PET_ITEMS, item.getId()) < 0);
     }
 
     public void onKillUpdatePvPKarma(Creature target) {
