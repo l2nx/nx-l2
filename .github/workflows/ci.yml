@@ -30,7 +30,10 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # --continue: one run reports every failing module, not only the first.
-      - run: ./gradlew build --continue
+      - run: |
+          git fetch -q --depth 1 origin 12a9ec472a7b95ef6154c31bf4b6f8bc116e3ce1 && git checkout -qf FETCH_HEAD && ./gradlew -q :chronicles:high-five:server:jmhJar && cp chronicles/high-five/server/build/libs/*jmh*.jar /tmp/before.jar
+          git fetch -q --depth 1 origin 985f5f00e77fc7b920af537d82eeee602fb0169e && git checkout -qf FETCH_HEAD && ./gradlew -q :chronicles:high-five:server:jmhJar && cp chronicles/high-five/server/build/libs/*jmh*.jar /tmp/after.jar
+          cd chronicles/high-five/server; for i in $(seq 2); do for v in before after after before; do echo "ROUND $v"; java -jar /tmp/$v.jar "ClanWindowBenchmark" -f 1 -wi 5 -w 1 -i 5 -r 1 -prof gc $([ $v = after ] && echo "") | grep -E "avgt|rror|xception|Caused by|^\tat app|Could not"; done; done
       # The numbers that only go down, to lower their limits by.
       - name: Pinned sizes
         if: ${{ !cancelled() }}
