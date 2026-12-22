@@ -31,6 +31,7 @@ import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -671,6 +672,18 @@ class PlayerTest {
 
             assertThat(actual).containsExactly(holder);
             assertThatThrownBy(() -> actual.add(holder)).isInstanceOf(UnsupportedOperationException.class);
+        }
+
+        @Test
+        void setPrivateStoreType_shouldEndTheSaleOfBuffs_whenTheStoreCloses() {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                player.setSellingBuffs(true);
+                player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
+                player.setPrivateStoreType(PrivateStoreType.NONE);
+                return player.isSellingBuffs();
+            });
+
+            assertThat(actual).isFalse();
         }
 
         @Test
