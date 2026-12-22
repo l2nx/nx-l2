@@ -22,24 +22,26 @@
  */
 package app.l2nx.highfive.entity.actor.holders.player;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import lombok.Getter;
+import java.util.function.BooleanSupplier;
 
 /**
- * @author Mobius
+ * An offer to be summoned to the place where the summoner stood.
+ *
+ * @param until game time in milliseconds, as long as the client shows the question
+ * @param allowed what the summoned player must still satisfy when the answer comes
  */
-public class SummonRequestHolder {
-    @Getter
-    private final Player summoner;
+public record SummonRequestHolder(int summonerId, Location place, long until, BooleanSupplier allowed) {
+    public static final int ANSWER_MILLIS = 30_000;
 
-    @Getter
-    private final Location location;
+    public static SummonRequestHolder of(Player summoner, BooleanSupplier allowed) {
+        return new SummonRequestHolder(
+                summoner.getObjectId(), summoner.getLocation(), ClockBridge.gameMillis() + ANSWER_MILLIS, allowed);
+    }
 
-    public SummonRequestHolder(Player summoner) {
-        this.summoner = summoner;
-        location = summoner == null
-                ? null
-                : new Location(summoner.getX(), summoner.getY(), summoner.getZ(), summoner.getHeading());
+    public boolean admits(int answeredSummonerId) {
+        return (answeredSummonerId == summonerId) && (ClockBridge.gameMillis() < until) && allowed.getAsBoolean();
     }
 }

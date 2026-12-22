@@ -20,8 +20,9 @@
 package app.l2nx.highfive.entity.actor.holders.creature;
 
 import app.l2nx.highfive.entity.actor.instance.Door;
+import java.util.function.BooleanSupplier;
 
 /**
- * @author UnAfraid
+ * @param allowed what the player must still satisfy when the answer comes: the owner may change and a siege begin
  */
-public record DoorRequestHolder(Door door) {}
+public record DoorRequestHolder(Door door, BooleanSupplier allowed) {}

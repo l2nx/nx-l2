@@ -81,13 +81,13 @@ public class CallPc extends AbstractEffect {
                     target.sendPacket(sm);
                 }
 
-                target.addScript(new SummonRequestHolder(player));
+                target.addScript(SummonRequestHolder.of(player, () -> checkSummonTargetStatus(target, player)));
 
                 final ConfirmDlg confirm =
                         new ConfirmDlg(SystemMessageId.C1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT.getId());
                 confirm.getSystemMessage().addString(player.getName());
                 confirm.getSystemMessage().addZoneName(player.getX(), player.getY(), player.getZ());
-                confirm.addTime(30000);
+                confirm.addTime(SummonRequestHolder.ANSWER_MILLIS);
                 confirm.addRequesterId(player.getObjectId());
                 target.sendPacket(confirm);
             }
