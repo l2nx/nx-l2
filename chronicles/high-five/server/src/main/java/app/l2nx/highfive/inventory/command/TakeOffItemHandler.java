@@ -1,0 +1,62 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.inventory.command;
+
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.enums.BodyPart;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.inventory.WornItems;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.session.GameContexts;
+import org.springframework.stereotype.Component;
+
+@Component
+class TakeOffItemHandler implements ContextCommandHandler<Player, TakeOffItem> {
+    @Override
+    public ContextResolver<Player> context() {
+        return GameContexts.WORLD;
+    }
+
+    @Override
+    public void handle(Player player, TakeOffItem command) {
+        final Item item = player.getInventory().getPaperdollItemByBodyPart(command.bodyPart());
+        if (item == null) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+        // The message names a weapon, but the client shows it for anything worn.
+        if (player.isAttackingNow() || player.isCastingNow() || player.isCastingSimultaneouslyNow()) {
+            player.tell(MessageKey.YOU_CANNOT_CHANGE_WEAPONS_DURING_AN_ATTACK);
+            return;
+        }
+        if (isAmmunition(command.bodyPart(), item) || isWeaponThatStays(player, item) || isHelpless(player)) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+        if (!player.getInventory().canManipulateWithItemId(item.getId())
+                || (item.isWeapon() && item.getWeaponItem().isForceEquip() && !player.isGM())) {
+            player.tell(MessageKey.THAT_ITEM_CANNOT_BE_TAKEN_OFF);
+            return;
+        }
+        WornItems.takeOff(player, item);
+    }
+
+    /** Arrows and bolts leave the hand with the bow. */
+    private static boolean isAmmunition(BodyPart bodyPart, Item item) {
+        return (bodyPart == BodyPart.L_HAND) && (item.getTemplate() instanceof EtcItem);
+    }
+
+    private static boolean isWeaponThatStays(Player player, Item item) {
+        return item.isWeapon() && (player.isCursedWeaponEquipped() || player.isCombatFlagEquipped());
+    }
+
+    private static boolean isHelpless(Player player) {
+        return player.isStunned() || player.isSleeping() || player.isParalyzed() || player.isAlikeDead();
+    }
+}

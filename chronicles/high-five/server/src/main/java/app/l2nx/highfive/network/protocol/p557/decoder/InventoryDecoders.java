@@ -1,0 +1,51 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p557.decoder;
+
+import app.l2nx.highfive.entity.item.enums.BodyPart;
+import app.l2nx.highfive.inventory.command.DestroyItem;
+import app.l2nx.highfive.inventory.command.DropItem;
+import app.l2nx.highfive.inventory.command.ShowInventory;
+import app.l2nx.highfive.inventory.command.SwitchAutoShots;
+import app.l2nx.highfive.inventory.command.TakeOffItem;
+import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.protocol.game.p557.wire.CDestroyItem;
+import app.l2nx.protocol.game.p557.wire.CDropItem;
+import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
+import app.l2nx.protocol.game.p557.wire.CUnequipItem;
+import io.netty.buffer.ByteBuf;
+
+public final class InventoryDecoders {
+    private InventoryDecoders() {}
+
+    public static Object list(ByteBuf frame, GameConnection connection) {
+        return new ShowInventory();
+    }
+
+    public static Object unequip(ByteBuf frame, GameConnection connection) {
+        return new TakeOffItem(BodyPart.fromMask(CUnequipItem.decode(frame).bodyPart()));
+    }
+
+    public static Object drop(ByteBuf frame, GameConnection connection) {
+        final CDropItem packet = CDropItem.decode(frame);
+        return DropItem.builder()
+                .itemHandle(packet.objectId())
+                .count(packet.count())
+                .x(packet.x())
+                .y(packet.y())
+                .z(packet.z())
+                .build();
+    }
+
+    public static Object destroy(ByteBuf frame, GameConnection connection) {
+        final CDestroyItem packet = CDestroyItem.decode(frame);
+        return new DestroyItem(packet.objectId(), packet.count());
+    }
+
+    public static Object autoSoulshot(ByteBuf frame, GameConnection connection) {
+        final CExAutoSoulshot packet = CExAutoSoulshot.decode(frame);
+        return new SwitchAutoShots(packet.itemId(), packet.active());
+    }
+}

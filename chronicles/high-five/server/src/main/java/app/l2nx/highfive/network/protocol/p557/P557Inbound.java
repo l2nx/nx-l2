@@ -35,6 +35,11 @@ import app.l2nx.highfive.exchange.command.ConfirmExchange;
 import app.l2nx.highfive.exchange.command.OfferItem;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
+import app.l2nx.highfive.inventory.command.DestroyItem;
+import app.l2nx.highfive.inventory.command.DropItem;
+import app.l2nx.highfive.inventory.command.ShowInventory;
+import app.l2nx.highfive.inventory.command.SwitchAutoShots;
+import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
@@ -49,6 +54,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ExchangeDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.HtmlDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.InventoryDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
@@ -67,12 +73,16 @@ import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
 import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CDelShortcut;
+import app.l2nx.protocol.game.p557.wire.CDestroyItem;
+import app.l2nx.protocol.game.p557.wire.CDropItem;
+import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
 import app.l2nx.protocol.game.p557.wire.CExRequestPostItemList;
 import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
+import app.l2nx.protocol.game.p557.wire.CItemList;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
@@ -87,6 +97,7 @@ import app.l2nx.protocol.game.p557.wire.CTradeRequest;
 import app.l2nx.protocol.game.p557.wire.CTradeStart;
 import app.l2nx.protocol.game.p557.wire.CTutorialLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CTutorialPassCmdToServer;
+import app.l2nx.protocol.game.p557.wire.CUnequipItem;
 import app.l2nx.protocol.game.p557.wire.CWarehouseDepositList;
 import app.l2nx.protocol.game.p557.wire.CWarehouseWithdrawList;
 
@@ -141,6 +152,7 @@ final class P557Inbound {
         table.command(CTutorialPassCmdToServer.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialPassCmdToServer);
         mail(table);
         deals(table);
+        inventory(table);
         // As for the High Five client; a key mapping is up to 8 KiB either way.
         table.extraCost(CSay2.OPCODE, 3);
         table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);
@@ -197,6 +209,14 @@ final class P557Inbound {
         table.command(CTradeDone.OPCODE, ConfirmExchange.class, ExchangeDecoders::done);
         table.command(CWarehouseDepositList.OPCODE, DepositItems.class, WarehouseDecoders::deposit);
         table.command(CWarehouseWithdrawList.OPCODE, WithdrawItems.class, WarehouseDecoders::withdraw);
+    }
+
+    private static void inventory(OpcodeTable.Builder table) {
+        table.command(CItemList.OPCODE, ShowInventory.class, InventoryDecoders::list);
+        table.command(CUnequipItem.OPCODE, TakeOffItem.class, InventoryDecoders::unequip);
+        table.command(CDropItem.OPCODE, DropItem.class, InventoryDecoders::drop);
+        table.command(CDestroyItem.OPCODE, DestroyItem.class, InventoryDecoders::destroy);
+        table.exCommand(CExAutoSoulshot.EX_OPCODE, SwitchAutoShots.class, InventoryDecoders::autoSoulshot);
     }
 
     private static InboundDecoder unsupported(String name) {

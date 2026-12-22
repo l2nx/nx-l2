@@ -8,12 +8,14 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
+import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
 import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryContent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -33,7 +35,12 @@ final class InventoryMappers implements P267Table {
 
     @Override
     public List<ViewMapping<?>> rows() {
-        return List.of(shared(InventoryChanged.class, this::changed), shared(InventoryShown.class, this::shown));
+        return List.of(
+                shared(InventoryChanged.class, this::changed),
+                shared(InventoryShown.class, this::shown),
+                shared(
+                        AutoShotsSwitched.class,
+                        event -> new ExAutoSoulShot(event.itemTemplateId(), event.active() ? 1 : 0)));
     }
 
     private List<ServerPacket> changed(InventoryChanged event) {

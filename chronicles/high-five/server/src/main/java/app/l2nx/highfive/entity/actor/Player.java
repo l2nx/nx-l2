@@ -195,6 +195,7 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -271,7 +272,6 @@ import app.l2nx.highfive.network.protocol.p267.PrivateStoreWindows;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
@@ -6393,7 +6393,7 @@ public class Player extends Playable {
             return false;
         }
 
-        sendPacket(new ExAutoSoulShot(itemId, 0));
+        tell(new AutoShotsSwitched(itemId, false));
         return true;
     }
 
@@ -6401,7 +6401,7 @@ public class Player extends Playable {
     public void showAutoSoulShots() {
         WorldPartition.assertOwner();
         for (int itemId : autoSoulShot) {
-            sendPacket(new ExAutoSoulShot(itemId, 1));
+            tell(new AutoShotsSwitched(itemId, true));
         }
     }
 
@@ -6472,7 +6472,7 @@ public class Player extends Playable {
         try (IntSnapshot shots = ScratchBuffers.intSnapshot(autoSoulShot)) {
             for (int i = 0; i < shots.size(); i++) {
                 final int itemId = shots.getInt(i);
-                sendPacket(new ExAutoSoulShot(itemId, 0));
+                tell(new AutoShotsSwitched(itemId, false));
                 final MessageShownBuilder sm =
                         MessageShown.builder(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED);
                 sm.item(itemId);

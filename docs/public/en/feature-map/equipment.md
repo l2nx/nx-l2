@@ -23,7 +23,7 @@ Sub-features: paperdoll slots · two-handed and shield rules · unequip request 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/Inventory.java` (`PAPERDOLL_*`, `PAPERDOLL_TOTALSLOTS = 25`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestUnEquipItem.java`, equip via `UseItem`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/Inventory.java` (`PAPERDOLL_*`, `PAPERDOLL_TOTALSLOTS = 25`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/TakeOffItemHandler.java`, equip via `UseItem`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java` (`PAPERDOLL_TOTALSLOTS = 17`), `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestUnEquipItem.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java` (`PAPERDOLL_TOTALSLOTS = 59`), `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/pet/{ExPetEquipItem,ExPetUnequipItem}.java`
 
