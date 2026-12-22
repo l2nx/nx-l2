@@ -19,50 +19,36 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.skill.view.ClanSkillsShown;
+import app.l2nx.highfive.skill.view.ClanSkillsShown.ClanSkill;
+import app.l2nx.highfive.skill.view.ClanSkillsShown.SquadSkill;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
 
 /**
  * @author -Wooden-
  */
 public class PledgeSkillList extends ServerPacket {
-    private final Collection<Skill> skills;
-    private final Collection<SubPledgeSkill> subSkills;
+    private final ClanSkillsShown event;
 
-    public static class SubPledgeSkill {
-        int subType;
-        int skillId;
-        int skillLevel;
-
-        public SubPledgeSkill(int subType, int skillId, int skillLevel) {
-            this.subType = subType;
-            this.skillId = skillId;
-            this.skillLevel = skillLevel;
-        }
-    }
-
-    public PledgeSkillList(Clan clan) {
-        skills = clan.getAllSkills();
-        subSkills = clan.getAllSubSkills();
+    public PledgeSkillList(ClanSkillsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PLEDGE_SKILL_LIST.writeId(this, buffer);
-        buffer.writeInt(skills.size());
-        buffer.writeInt(subSkills.size()); // Squad skill length
-        for (Skill sk : skills) {
-            buffer.writeInt(sk.getDisplayId());
-            buffer.writeInt(sk.getDisplayLevel());
+        buffer.writeInt(event.skills().size());
+        buffer.writeInt(event.squadSkills().size());
+        for (ClanSkill skill : event.skills()) {
+            buffer.writeInt(skill.id());
+            buffer.writeInt(skill.level());
         }
 
-        for (SubPledgeSkill sk : subSkills) {
-            buffer.writeInt(sk.subType); // Clan Sub-unit types
-            buffer.writeInt(sk.skillId);
-            buffer.writeInt(sk.skillLevel);
+        for (SquadSkill skill : event.squadSkills()) {
+            buffer.writeInt(skill.subunit());
+            buffer.writeInt(skill.id());
+            buffer.writeInt(skill.level());
         }
     }
 }

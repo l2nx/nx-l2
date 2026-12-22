@@ -40,7 +40,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
+import app.l2nx.highfive.skill.view.ClanSkillsShown;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -245,7 +245,7 @@ public class AdminSkill implements IAdminCommandHandler {
         }
 
         // Notify target and active char.
-        clan.broadcastToOnlineMembers(new PledgeSkillList(clan));
+        clan.broadcastToOnlineMembers(ClanSkillsShown.of(clan));
         for (Player member : clan.getOnlineMembers(0)) {
             member.sendSkillList();
         }
@@ -671,7 +671,7 @@ public class AdminSkill implements IAdminCommandHandler {
         clan.broadcastToOnlineMembers(sm.build());
         clan.addNewSkill(skill);
         activeChar.sendSysMessage("You gave the Clan Skill: " + skillname + " to the clan " + clan.getName() + ".");
-        clan.broadcastToOnlineMembers(new PledgeSkillList(clan));
+        clan.broadcastToOnlineMembers(ClanSkillsShown.of(clan));
         for (Player member : clan.getOnlineMembers(0)) {
             member.sendSkillList();
         }

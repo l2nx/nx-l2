@@ -191,6 +191,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
+import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.loot.GroundItems;
@@ -274,7 +275,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendStatusPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
@@ -1923,7 +1923,7 @@ public class Player extends Playable {
         }
 
         if (getInventoryLimit() != oldInvLimit) {
-            sendPacket(new ExStorageMaxCount(this));
+            tell(StorageLimitsShown.of(this));
         }
     }
 
@@ -6430,7 +6430,7 @@ public class Player extends Playable {
             getPort().emit(ShortcutsShown.of(this));
             Replication.emit(this, GestureShown.of(this, GestureShown.LEVEL_UP));
             sendPacket(new SkillCoolTime(this));
-            sendPacket(new ExStorageMaxCount(this));
+            tell(StorageLimitsShown.of(this));
             return true;
         } finally {
             changingClass = false;

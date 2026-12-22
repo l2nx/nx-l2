@@ -10,6 +10,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
+import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
@@ -26,6 +27,7 @@ import app.l2nx.protocol.game.p557.wire.AutoShotKind;
 import app.l2nx.protocol.game.p557.wire.SExAdenaInvenCount;
 import app.l2nx.protocol.game.p557.wire.SExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
+import app.l2nx.protocol.game.p557.wire.SExStorageMaxCount;
 import app.l2nx.protocol.game.p557.wire.SExUseSharedGroupItem;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +46,7 @@ final class InventoryMappers implements P557Table {
         return List.of(
                 shared(InventoryChanged.class, this::changed),
                 shared(InventoryShown.class, this::shown),
+                shared(StorageLimitsShown.class, InventoryMappers::limits),
                 shared(AutoShotsSwitched.class, this::autoShots),
                 shared(
                         GroupReuseShown.class,
@@ -135,6 +138,20 @@ final class InventoryMappers implements P557Table {
                         .currentWeight(totals.load())
                         .maxWeight(totals.maxLoad())
                         .build());
+    }
+
+    private static SExStorageMaxCount limits(StorageLimitsShown event) {
+        return SExStorageMaxCount.builder()
+                .bag(event.bag())
+                .warehouse(event.warehouse())
+                .clanWarehouse(event.clanWarehouse())
+                .sellStore(event.sellStore())
+                .buyStore(event.buyStore())
+                .dwarvenRecipes(event.dwarvenRecipes())
+                .commonRecipes(event.commonRecipes())
+                .bagFromSkills(event.bagFromSkills())
+                .questItems(event.questItems())
+                .build();
     }
 
     private ItemTemplate template(ItemView item) {

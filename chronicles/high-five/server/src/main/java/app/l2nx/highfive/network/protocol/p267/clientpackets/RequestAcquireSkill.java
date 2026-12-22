@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -56,13 +57,12 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.view.ClanSkillsShown;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -216,7 +216,7 @@ public class RequestAcquireSkill extends ClientPacket {
 
                     clan.addNewSkill(skill);
 
-                    clan.broadcastToOnlineMembers(new PledgeSkillList(clan));
+                    clan.broadcastToOnlineMembers(ClanSkillsShown.of(clan));
                     player.sendPacket(new AcquireSkillDone());
                     VillageMaster.showPledgeSkillList(player);
                 } else {
@@ -271,7 +271,7 @@ public class RequestAcquireSkill extends ClientPacket {
                 }
 
                 clan.addNewSkill(skill, subType);
-                clan.broadcastToOnlineMembers(new PledgeSkillList(clan));
+                clan.broadcastToOnlineMembers(ClanSkillsShown.of(clan));
                 player.sendPacket(new AcquireSkillDone());
                 showSubUnitSkillList(player);
                 break;
@@ -467,7 +467,7 @@ public class RequestAcquireSkill extends ClientPacket {
 
         // If skill is expand type then sends packet:
         if ((id >= 1368) && (id <= 1372)) {
-            player.sendPacket(new ExStorageMaxCount(player));
+            player.tell(StorageLimitsShown.of(player));
         }
 
         // Notify scripts of the skill learn.

@@ -75,8 +75,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdat
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDeleteAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList.SubPledgeSkill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
@@ -91,6 +89,8 @@ import app.l2nx.highfive.repository.clan.model.ClanSkill;
 import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.repository.clan.model.RankPrivilege;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
+import app.l2nx.highfive.skill.view.ClanSkillsShown;
+import app.l2nx.highfive.skill.view.ClanSkillsShown.SquadSkill;
 import app.l2nx.highfive.util.Names;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntCollection;
@@ -503,7 +503,7 @@ public class Clan {
         player.setClan(this);
         member.setPlayer(player);
         player.sendPacket(new PledgeShowMemberListUpdate(player));
-        player.sendPacket(new PledgeSkillList(this));
+        player.tell(ClanSkillsShown.of(this));
     }
 
     public ClanMember getClanMember(String name) {
@@ -2200,16 +2200,16 @@ public class Clan {
         return false;
     }
 
-    public List<SubPledgeSkill> getAllSubSkills() {
+    public List<SquadSkill> getAllSubSkills() {
         WorldPartition.assertOwner();
-        final ObjectArrayList<SubPledgeSkill> list = new ObjectArrayList<>();
+        final ObjectArrayList<SquadSkill> list = new ObjectArrayList<>();
         for (Skill skill : subPledgeSkills.values()) {
-            list.add(new SubPledgeSkill(0, skill.getId(), skill.getLevel()));
+            list.add(new SquadSkill(0, skill.getId(), skill.getLevel()));
         }
 
         for (SubPledge subunit : subPledges.values()) {
             for (Skill skill : subunit.subPledgeSkills.values()) {
-                list.add(new SubPledgeSkill(subunit.id, skill.getId(), skill.getLevel()));
+                list.add(new SquadSkill(subunit.id, skill.getId(), skill.getLevel()));
             }
         }
 

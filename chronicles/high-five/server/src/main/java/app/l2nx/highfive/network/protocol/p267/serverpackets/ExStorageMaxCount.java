@@ -19,47 +19,28 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.network.codec.PacketWriter;
 
 public class ExStorageMaxCount extends ServerPacket {
-    private final int inventory;
-    private final int warehouse;
-    private final int clan;
-    private final int privateSell;
-    private final int privateBuy;
-    private final int receipeD;
-    private final int recipe;
-    private final int inventoryExtraSlots;
-    private final int inventoryQuestItems;
+    private final StorageLimitsShown event;
 
-    public ExStorageMaxCount(Player player) {
-        inventory = player.getInventoryLimit();
-        warehouse = player.getWareHouseLimit();
-        privateSell = player.getPrivateSellStoreLimit();
-        privateBuy = player.getPrivateBuyStoreLimit();
-        clan = PlayerConfig.WAREHOUSE_SLOTS_CLAN;
-        receipeD = RecipeBooks.dwarvenLimitOf(player);
-        recipe = RecipeBooks.commonLimitOf(player);
-        inventoryExtraSlots = (int) player.calcStat(Stat.INV_LIM, 0, null, null);
-        inventoryQuestItems = PlayerConfig.INVENTORY_MAXIMUM_QUEST_ITEMS;
+    public ExStorageMaxCount(StorageLimitsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_STORAGE_MAX_COUNT.writeId(this, buffer);
-        buffer.writeInt(inventory);
-        buffer.writeInt(warehouse);
-        buffer.writeInt(clan);
-        buffer.writeInt(privateSell);
-        buffer.writeInt(privateBuy);
-        buffer.writeInt(receipeD);
-        buffer.writeInt(recipe);
-        buffer.writeInt(inventoryExtraSlots);
-        buffer.writeInt(inventoryQuestItems);
+        buffer.writeInt(event.bag());
+        buffer.writeInt(event.warehouse());
+        buffer.writeInt(event.clanWarehouse());
+        buffer.writeInt(event.sellStore());
+        buffer.writeInt(event.buyStore());
+        buffer.writeInt(event.dwarvenRecipes());
+        buffer.writeInt(event.commonRecipes());
+        buffer.writeInt(event.bagFromSkills());
+        buffer.writeInt(event.questItems());
     }
 }

@@ -70,6 +70,7 @@ import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.LanguageWindow;
+import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.login.LoginService;
@@ -110,12 +111,10 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeStatusChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
@@ -124,6 +123,7 @@ import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.view.ClanSkillsShown;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -266,7 +266,7 @@ public final class PlayerWorldEntry {
 
         final Clan clan = player.getClan();
         if (clan != null) {
-            player.sendPacket(new PledgeSkillList(clan));
+            player.tell(ClanSkillsShown.of(clan));
             notifyClanMembers(player);
 
             notifySponsorOrApprentice(player);
@@ -433,7 +433,7 @@ public final class PlayerWorldEntry {
 
         player.getPort().emit(StatusIconsShown.of(player));
 
-        player.sendPacket(new ExStorageMaxCount(player));
+        player.tell(StorageLimitsShown.of(player));
         player.sendPacket(new FriendList(player));
         MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_FRIEND_S1_JUST_LOGGED_IN);
         sm.text(player.getName());
