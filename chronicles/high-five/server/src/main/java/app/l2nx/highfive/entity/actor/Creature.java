@@ -5364,6 +5364,8 @@ public abstract class Creature extends WorldObject {
         if (move != null) {
             move.xAccurate = x;
             move.yAccurate = y;
+            // The walk goes on from here and now: the time until now was spent on getting here.
+            move.moveTimestamp = ClockBridge.gameMillis();
         }
     }
 }

@@ -801,14 +801,6 @@ public class Player extends Playable {
     private double originalHp = .0;
     private double originalMp = .0;
 
-    private int clientX;
-
-    private int clientY;
-
-    private int clientZ;
-
-    private int clientHeading;
-
     // Position validation is disabled for this many ms after a fall.
     private static final int FALLING_VALIDATION_DELAY = 1000;
     private long fallingTimestamp = 0;
@@ -1719,31 +1711,6 @@ public class Player extends Playable {
     public boolean isRevivingPet() {
         WorldPartition.assertOwner();
         return revivingPet;
-    }
-
-    public void setClientX(int clientX) {
-        WorldPartition.assertOwner();
-        this.clientX = clientX;
-    }
-
-    public void setClientY(int clientY) {
-        WorldPartition.assertOwner();
-        this.clientY = clientY;
-    }
-
-    public int getClientZ() {
-        WorldPartition.assertOwner();
-        return clientZ;
-    }
-
-    public void setClientZ(int clientZ) {
-        WorldPartition.assertOwner();
-        this.clientZ = clientZ;
-    }
-
-    public void setClientHeading(int clientHeading) {
-        WorldPartition.assertOwner();
-        this.clientHeading = clientHeading;
     }
 
     public int getMultiSocialTarget() {

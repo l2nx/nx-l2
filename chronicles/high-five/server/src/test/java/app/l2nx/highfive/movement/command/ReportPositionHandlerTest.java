@@ -7,23 +7,33 @@ package app.l2nx.highfive.movement.command;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.intThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.entity.ILocational;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
-import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,6 +43,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -45,13 +56,24 @@ class ReportPositionHandlerTest {
 
     private final Player player = mock(Player.class);
     private final ClientPort port = mock(ClientPort.class);
-    private final ReportPositionHandler handler = new ReportPositionHandler();
+    private final ReportedPlaces places = mock(ReportedPlaces.class);
+    private final GeoEngine geo = mock(GeoEngine.class);
+    private final ReportPositionHandler handler = new ReportPositionHandler(places);
 
     @BeforeEach
     void setUp() {
         when(player.getPort()).thenReturn(port);
         when(player.getX()).thenReturn(REAL_X);
-        when(player.getStat()).thenReturn(mock(PlayerStat.class));
+        final PlayerStat stat = mock(PlayerStat.class);
+        when(stat.getMoveSpeed()).thenReturn(200.0);
+        when(player.getStat()).thenReturn(stat);
+        when(geo.covers(anyInt(), anyInt())).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Geo.bind(geo, null));
+    }
+
+    @AfterEach
+    void unbind() {
+        WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
     }
 
     @Nested
@@ -71,8 +93,7 @@ class ReportPositionHandlerTest {
             handler.handle(
                     player, ReportPosition.builder().x(5).y(6).z(7).heading(8).build());
 
-            verify(player, never()).setClientX(anyInt());
-            verifyNoInteractions(port);
+            verifyNoInteractions(places, port);
         }
 
         @Test
@@ -80,7 +101,72 @@ class ReportPositionHandlerTest {
             handler.handle(
                     player, ReportPosition.builder().x(0).y(0).z(7).heading(8).build());
 
-            verify(player, never()).setClientX(anyInt());
+            verifyNoInteractions(places);
+        }
+
+        /** The server took over any place farther away than a second of movement. */
+        @ParameterizedTest(name = "{0} units away, corrected: {1}")
+        @CsvSource({"0,false", "150,false", "201,true", "599,true", "5000,true", "1000000,true"})
+        void handle_shouldNeverMoveThePlayerToTheReportedPlace_whenTheServerLeadsIt(int away, boolean corrected) {
+            WorldLoopExtension.runInPass(() ->
+                    handle(ReportPosition.builder().x(REAL_X + away).heading(8).build()));
+
+            verify(player, never()).setXYZ(intThat(x -> x != REAL_X), anyInt(), anyInt());
+            verify(player, never()).setSyncedXYZ(anyInt(), anyInt(), anyInt());
+            verify(places, times(corrected ? 1 : 0))
+                    .correct(eq(player), anyInt(), anyInt(), anyInt(), eq(ReportedPlaces.Reason.DRIFT));
+            verify(places, times(corrected ? 0 : 1)).agree(player);
+        }
+
+        @Test
+        void handle_shouldTakeTheHeightFromTheGround_whenAWalkOnASlopeHasLeftIt() {
+            when(player.getZ()).thenReturn(1_000, 1_000, 1_000, 1_300);
+            when(geo.height(REAL_X, 0, 1_000)).thenReturn(1_300);
+
+            WorldLoopExtension.runInPass(
+                    () -> handle(ReportPosition.builder().x(REAL_X).z(1_310).build()));
+
+            verify(player).setXYZ(REAL_X, 0, 1_300);
+            verify(places, never()).correct(any(), anyInt(), anyInt(), anyInt(), any());
+        }
+
+        /** Halfway up a ramp under a bridge the straight line is nearer to the bridge than to the ramp. */
+        @Test
+        void handle_shouldTakeTheFloorTheGroundLeadsTo_notTheNearestOne() {
+            when(player.getZ()).thenReturn(1_000, 1_000, 1_000, 1_000, 1_250);
+            when(player.getLastServerPosition()).thenReturn(new Location(REAL_X - 50, 0, 1_240));
+            when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(700);
+            when(geo.reachable(REAL_X - 50, 0, 1_240, REAL_X, 0, 1_260, 0)).thenReturn(new GeoPoint(REAL_X, 0, 1_250));
+
+            WorldLoopExtension.runInPass(
+                    () -> handle(ReportPosition.builder().x(REAL_X).z(1_260).build()));
+
+            verify(player).setXYZ(REAL_X, 0, 1_250);
+        }
+
+        /** It took the player back to its last reported place, out of a fight or a root. */
+        @ParameterizedTest(name = "z {0}")
+        @ValueSource(ints = {-20_001, 30_000})
+        void handle_shouldOnlyCorrectTheClient_whenTheHeightIsImpossible(int z) {
+            when(player.getLastServerPosition()).thenReturn(new Location(5, 6, 7));
+
+            WorldLoopExtension.runInPass(
+                    () -> handle(ReportPosition.builder().x(REAL_X).z(z).build()));
+
+            verify(player, never()).teleToLocation(any(ILocational.class));
+            verify(places).correct(player, REAL_X, 0, z, ReportedPlaces.Reason.DRIFT);
+        }
+
+        @ParameterizedTest(name = "in the zone of a castle: {0}")
+        @ValueSource(booleans = {true, false})
+        void handle_shouldLetTheClientChooseTheHeightInWater_butNotInACastle(boolean castle) {
+            when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
+            when(player.isInsideZone(ZoneId.CASTLE)).thenReturn(castle);
+
+            WorldLoopExtension.runInPass(
+                    () -> handle(ReportPosition.builder().x(REAL_X).z(150).build()));
+
+            verify(places, times(castle ? 0 : 1)).followHeight(player, 150);
         }
 
         @ParameterizedTest(name = "drift {0} corrected: {1}")
@@ -88,23 +174,31 @@ class ReportPositionHandlerTest {
         void handle_shouldCorrectAFlyingPlayer_whenPastTheFlyingDrift(int drift, boolean corrected) {
             when(player.isFlying()).thenReturn(true);
 
-            handle(ReportPosition.builder().x(REAL_X + drift).heading(8).build());
+            WorldLoopExtension.runInPass(() ->
+                    handle(ReportPosition.builder().x(REAL_X + drift).z(40).build()));
 
-            if (corrected) {
-                verify(port).emit(PositionCorrected.of(player));
-            } else {
-                verifyNoInteractions(port);
-            }
-            verify(player).setClientX(REAL_X + drift);
-            verify(player).setClientHeading(8);
+            verify(places, times(corrected ? 1 : 0))
+                    .correct(eq(player), anyInt(), anyInt(), anyInt(), eq(ReportedPlaces.Reason.DRIFT));
         }
 
         @Test
-        void handle_shouldFollowAKeyboardMoveAndShowItToThePlayerAndItsObservers() {
+        void handle_shouldWait_whileTheClientFliesToWhereASkillPutThePlayer() {
+            when(player.isBlinkActive()).thenReturn(true);
+
+            WorldLoopExtension.runInPass(
+                    () -> handle(ReportPosition.builder().x(REAL_X - 600).build()));
+
+            verifyNoInteractions(places);
+        }
+
+        @ParameterizedTest(name = "taken over: {0}")
+        @ValueSource(booleans = {true, false})
+        void handle_shouldShowAKeyboardMoveToThePlayerAndItsObservers_whenItsPlaceIsTakenOver(boolean followed) {
             final RecordingPort own = new RecordingPort();
             final RecordingPort seen = new RecordingPort();
             final Player observer = mock(Player.class);
             when(player.isCursorKeyMovement()).thenReturn(true);
+            when(places.follow(player, REAL_X + 10, 20, 30)).thenReturn(followed);
             when(player.getPort()).thenReturn(own);
             when(observer.getPort()).thenReturn(seen);
             doAnswer(call -> {
@@ -117,9 +211,8 @@ class ReportPositionHandlerTest {
             WorldLoopExtension.runInPass(() ->
                     handle(ReportPosition.builder().x(REAL_X + 10).y(20).z(30).build()));
 
-            verify(player).setSyncedXYZ(REAL_X + 10, 20, 30);
-            assertThat(own.events()).containsExactly(PositionCorrected.of(player));
-            assertThat(seen.events()).containsExactly(PositionCorrected.of(player));
+            assertThat(own.events()).hasSize(followed ? 1 : 0);
+            assertThat(seen.events()).hasSize(followed ? 1 : 0);
         }
     }
 

@@ -35,15 +35,21 @@ import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
 @Component
 class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
-    private static final int KEYBOARD_SYNC_RANGE_SQ = 1_000 * 1_000;
     private static final int MAX_MOVE_RANGE_SQ = 9_900 * 9_900;
     private static final int TELE_MODE_ONCE = 1;
     private static final int TELE_MODE_ZONE_BUILD = 3;
+
+    private final ReportedPlaces places;
+
+    MoveToHandler(ReportedPlaces places) {
+        this.places = places;
+    }
 
     @Override
     public ContextResolver<Player> context() {
@@ -96,16 +102,13 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
                 return;
             }
 
-            // In double: an int square wraps, so an origin 65536 away would pass as near and teleport the player.
-            final double dx = (double) command.originX() - player.getX();
-            final double dy = (double) command.originY() - player.getY();
-            if (((dx * dx) + (dy * dy)) < KEYBOARD_SYNC_RANGE_SQ) {
-                player.setSyncedXYZ(command.originX(), command.originY(), command.originZ());
+            if (!player.isBlinkActive()) {
+                places.follow(player, command.originX(), command.originY(), command.originZ());
             }
-
             player.setCursorKeyMovement(true);
-            player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
         }
+
+        player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
 
         final int teleMode = player.getTeleMode();
         if (teleMode > 0) {

@@ -28,8 +28,8 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -40,13 +40,16 @@ import org.springframework.stereotype.Component;
 @Component
 class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosition> {
     private static final int MAX_CLIENT_Z = 20_000;
-    private static final int FLYING_CORRECTION_SQ = 300 * 300;
-    private static final int OBSERVATION_LIMIT_SQ = 600 * 600;
-    private static final int CORRECTION_SQ = 500 * 500;
-    private static final int Z_CORRECTION = 200;
-    private static final int Z_FOLLOW_LIMIT = 1_500;
-    private static final int CLIENT_Z_DRIFT = 800;
+    private static final int FLOATING_DRIFT = 300;
+    private static final int GROUND_DRIFT = 150;
+    private static final int HEIGHT_DRIFT = 200;
     private static final int BLINK_RESET_MILLIS = 100;
+
+    private final ReportedPlaces places;
+
+    ReportPositionHandler(ReportedPlaces places) {
+        this.places = places;
+    }
 
     @Override
     public ContextResolver<Player> context() {
@@ -77,10 +80,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
         }
 
         if ((z < -MAX_CLIENT_Z) || (z > MAX_CLIENT_Z)) {
-            final Location lastServerPosition = player.getLastServerPosition();
-            if (lastServerPosition != null) {
-                player.teleToLocation(lastServerPosition);
-            }
+            places.correct(player, x, y, z, ReportedPlaces.Reason.DRIFT);
             return;
         }
 
@@ -89,54 +89,60 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
         }
 
         final int realY = player.getY();
-        int realZ = player.getZ();
-        // In double: the client sends any int, and an int square wraps to a small or negative distance.
-        final double dx = (double) x - realX;
-        final double dy = (double) y - realY;
-        final int dz = z - realZ;
-        final double diffSq = (dx * dx) + (dy * dy);
-        if (player.isFlying() || player.isInsideZone(ZoneId.WATER)) {
-            player.setXYZ(realX, realY, z);
-            if (diffSq > FLYING_CORRECTION_SQ) {
-                player.getPort().emit(PositionCorrected.of(player));
+        final int realZ = player.getZ();
+        if (player.isBlinkActive()) {
+            // The client is still on its way to where a skill has put the player.
+            WorldPartition.loop()
+                    .schedule(() -> player.setBlinkActive(false), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);
+        } else if (player.isCursorKeyMovement()) {
+            if (places.follow(player, x, y, z)) {
+                Replication.emit(player, PositionCorrected.of(player));
             }
-        } else if (diffSq < OBSERVATION_LIMIT_SQ) {
-            // A larger difference would disturb observers; it is left to the out-of-sync check below.
-            if ((diffSq > CORRECTION_SQ) || (Math.abs(dz) > Z_CORRECTION)) {
-                if ((Math.abs(dz) > Z_CORRECTION)
-                        && (Math.abs(dz) < Z_FOLLOW_LIMIT)
-                        && (Math.abs(z - player.getClientZ()) < CLIENT_Z_DRIFT)) {
-                    player.setXYZ(realX, realY, z);
-                    realZ = z;
-                } else {
-                    player.getPort().emit(PositionCorrected.of(player));
-                }
-            }
+        } else {
+            compare(player, x, y, z);
         }
-
-        if (player.calculateDistance3D(x, y, z) > player.getStat().getMoveSpeed()) {
-            if (player.isBlinkActive()) {
-                WorldPartition.loop()
-                        .schedule(() -> player.setBlinkActive(false), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);
-            } else {
-                player.setXYZ(x, y, (realZ > z) ? Geo.height(x, y, realZ) : z);
-            }
-        }
-
-        player.setClientX(x);
-        player.setClientY(y);
-        player.setClientZ(z);
-        player.setClientHeading(command.heading());
 
         if (!DoorData.getInstance().checkIfDoorsBetween(realX, realY, realZ, x, y, z, player.getInstanceId(), false)) {
             player.setLastServerPosition(realX, realY, realZ);
         }
+    }
 
-        if (player.isCursorKeyMovement()) {
-            // setSyncedXYZ also moves the active move's accurate coordinates; plain setXYZ would let the next
-            // MovementSystems tick snap the player back to them.
-            player.setSyncedXYZ(x, y, z);
-            Replication.emit(player, PositionCorrected.of(player));
+    /** The server leads the player to where it was sent; the client only learns when it has drifted away from that. */
+    private void compare(Player player, int x, int y, int z) {
+        // In double: the client sends any int, and an int square wraps to a small or negative distance.
+        final double drift = Math.hypot((double) x - player.getX(), (double) y - player.getY());
+        if (ReportedPlaces.floats(player) || !Geo.covers(player.getX(), player.getY())) {
+            places.followHeight(player, z);
+            if (drift > FLOATING_DRIFT) {
+                places.correct(player, x, y, z, ReportedPlaces.Reason.DRIFT);
+            }
+            return;
         }
+
+        if (Math.abs((double) z - player.getZ()) > HEIGHT_DRIFT) {
+            // A straight move from one height to another leaves the ground on a slope.
+            player.setXYZ(player.getX(), player.getY(), ground(player, z));
+        }
+        if ((drift > Math.max(player.getStat().getMoveSpeed(), GROUND_DRIFT))
+                || (Math.abs((double) z - player.getZ()) > HEIGHT_DRIFT)) {
+            places.correct(player, x, y, z, ReportedPlaces.Reason.DRIFT);
+        } else {
+            places.agree(player);
+        }
+    }
+
+    /** The floor the client means, when the ground leads there from the last place; the nearest one otherwise. */
+    private static int ground(Player player, int z) {
+        final int x = player.getX();
+        final int y = player.getY();
+        final Location last = player.getLastServerPosition();
+        if (last != null) {
+            final Location walked =
+                    Geo.reachable(last.getX(), last.getY(), last.getZ(), x, y, z, player.getInstanceId());
+            if ((walked.getX() == x) && (walked.getY() == y)) {
+                return walked.getZ();
+            }
+        }
+        return Geo.height(x, y, player.getZ());
     }
 }
