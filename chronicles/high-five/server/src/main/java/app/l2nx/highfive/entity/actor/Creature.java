@@ -158,6 +158,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -821,17 +822,18 @@ public abstract class Creature extends WorldObject {
         WorldPartition.assertOwner();
     }
 
-    public void broadcastPacket(ServerPacket packet) {
+    /** Takes only a packet that names its kind, so what a crowd gets of it is decided, never forgotten. */
+    public <P extends ServerPacket & CrowdEvent> void broadcastPacket(P packet) {
         WorldPartition.assertOwner();
         packet.sendToPorts(this::forEachViewerPort);
     }
 
-    public void broadcastSkillPacket(ServerPacket packet, WorldObject target) {
+    public <P extends ServerPacket & CrowdEvent> void broadcastSkillPacket(P packet, WorldObject target) {
         WorldPartition.assertOwner();
         broadcastPacket(packet);
     }
 
-    public void broadcastSkillPacket(ServerPacket packet, Collection<WorldObject> targets) {
+    public <P extends ServerPacket & CrowdEvent> void broadcastSkillPacket(P packet, Collection<WorldObject> targets) {
         WorldPartition.assertOwner();
         broadcastPacket(packet);
     }

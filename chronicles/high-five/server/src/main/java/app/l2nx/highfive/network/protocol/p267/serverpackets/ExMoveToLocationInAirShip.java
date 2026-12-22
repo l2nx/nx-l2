@@ -25,9 +25,10 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class ExMoveToLocationInAirShip extends ServerPacket {
+public class ExMoveToLocationInAirShip extends ServerPacket implements CrowdEvent {
     private final int objectId;
     private final int airShipId;
     private final Location destination;
@@ -49,5 +50,10 @@ public class ExMoveToLocationInAirShip extends ServerPacket {
         buffer.writeInt(destination.getY());
         buffer.writeInt(destination.getZ());
         buffer.writeInt(heading);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.MOVEMENT;
     }
 }

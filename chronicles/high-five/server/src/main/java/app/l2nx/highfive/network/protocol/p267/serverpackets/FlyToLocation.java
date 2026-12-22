@@ -24,12 +24,13 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author KenM
  */
-public class FlyToLocation extends ServerPacket {
+public class FlyToLocation extends ServerPacket implements CrowdEvent {
     private final int destX;
     private final int destY;
     private final int destZ;
@@ -68,5 +69,10 @@ public class FlyToLocation extends ServerPacket {
         buffer.writeInt(orgY);
         buffer.writeInt(orgZ);
         buffer.writeInt(type.ordinal());
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.MOVEMENT;
     }
 }

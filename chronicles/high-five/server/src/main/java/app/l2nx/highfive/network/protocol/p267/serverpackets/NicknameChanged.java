@@ -21,12 +21,13 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author devScarlet
  */
-public class NicknameChanged extends ServerPacket {
+public class NicknameChanged extends ServerPacket implements CrowdEvent {
     private final String title;
     private final int objectId;
 
@@ -40,5 +41,10 @@ public class NicknameChanged extends ServerPacket {
         ServerPackets.NICK_NAME_CHANGED.writeId(this, buffer);
         buffer.writeInt(objectId);
         buffer.writeString(title);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.APPEARANCE;
     }
 }

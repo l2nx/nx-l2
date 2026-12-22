@@ -21,12 +21,13 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author Maktakien
  */
-public class GetOnVehicle extends ServerPacket {
+public class GetOnVehicle extends ServerPacket implements CrowdEvent {
     private final int objectId;
     private final int boatObjId;
     private final Location pos;
@@ -50,5 +51,10 @@ public class GetOnVehicle extends ServerPacket {
         buffer.writeInt(pos.getX());
         buffer.writeInt(pos.getY());
         buffer.writeInt(pos.getZ());
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.MOVEMENT;
     }
 }

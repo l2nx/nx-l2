@@ -48,6 +48,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.util.StatSet;
@@ -371,7 +372,7 @@ class CreatureTest {
                     }
 
                     @Override
-                    public void broadcastPacket(ServerPacket packet) {
+                    public <P extends ServerPacket & CrowdEvent> void broadcastPacket(P packet) {
                         sent.add(packet.getClass().getSimpleName());
                     }
                 };

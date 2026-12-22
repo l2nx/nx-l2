@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.movement.view;
 
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -14,7 +13,7 @@ import lombok.Builder;
 
 /** Tells no speed: the client moves the object at the speed it was last shown. */
 @Builder(toBuilder = true)
-public record MovementStarted(int handle, PlaceView place, Destination destination) implements ViewEvent {
+public record MovementStarted(int handle, PlaceView place, Destination destination) implements MovementEvent {
     public static MovementStarted of(Creature creature) {
         return builder()
                 .handle(creature.getObjectId())

@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.SystemMessageId.SMLocalisation;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
@@ -45,7 +46,7 @@ import lombok.extern.slf4j.Slf4j;
  * @author Forsaiken
  */
 @Slf4j
-public class SystemMessage extends ServerPacket {
+public class SystemMessage extends ServerPacket implements CrowdEvent {
     private static final SMParam[] EMPTY_PARAM_ARRAY = new SMParam[0];
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
@@ -381,5 +382,10 @@ public class SystemMessage extends ServerPacket {
             }
             default -> throw new IllegalStateException("Unknown system message parameter type " + param.getType());
         };
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
     }
 }

@@ -34,6 +34,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
+import app.l2nx.highfive.replication.CrowdEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -323,7 +324,7 @@ public class AndreasVanHalter extends Script {
         ritualVictim = null;
     }
 
-    private void broadcastCinematic(ServerPacket packet) {
+    private <P extends ServerPacket & CrowdEvent> void broadcastCinematic(P packet) {
         if (boss == null) {
             return;
         }

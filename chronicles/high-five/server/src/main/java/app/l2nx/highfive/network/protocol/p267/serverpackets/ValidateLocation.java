@@ -25,10 +25,11 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SValidateLocation;
 
-public class ValidateLocation extends ServerPacket {
+public class ValidateLocation extends ServerPacket implements CrowdEvent {
     private final int objectId;
     private final Location loc;
 
@@ -48,5 +49,10 @@ public class ValidateLocation extends ServerPacket {
                 .heading(loc.getHeading())
                 .build()
                 .write(buffer.buffer());
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.MOVEMENT;
     }
 }

@@ -23,9 +23,10 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class SocialAction extends ServerPacket {
+public class SocialAction extends ServerPacket implements CrowdEvent {
     public static final int LEVEL_UP = 2122;
 
     private final int objectId;
@@ -41,5 +42,10 @@ public class SocialAction extends ServerPacket {
         ServerPackets.SOCIAL_ACTION.writeId(this, buffer);
         buffer.writeInt(objectId);
         buffer.writeInt(actionId);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.GESTURE;
     }
 }

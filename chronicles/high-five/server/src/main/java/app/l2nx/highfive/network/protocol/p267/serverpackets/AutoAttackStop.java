@@ -23,9 +23,10 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class AutoAttackStop extends ServerPacket {
+public class AutoAttackStop extends ServerPacket implements CrowdEvent {
     private final int targetObjId;
 
     /**
@@ -39,5 +40,10 @@ public class AutoAttackStop extends ServerPacket {
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.AUTO_ATTACK_STOP.writeId(this, buffer);
         buffer.writeInt(targetObjId);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.COMBAT_STANCE;
     }
 }

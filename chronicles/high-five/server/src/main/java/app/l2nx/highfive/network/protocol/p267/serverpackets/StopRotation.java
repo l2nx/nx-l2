@@ -23,9 +23,10 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class StopRotation extends ServerPacket {
+public class StopRotation extends ServerPacket implements CrowdEvent {
     private final int objectId;
     private final int degree;
     private final int speed;
@@ -43,5 +44,10 @@ public class StopRotation extends ServerPacket {
         buffer.writeInt(degree);
         buffer.writeInt(speed);
         buffer.writeByte(0); // ?
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.TURN;
     }
 }

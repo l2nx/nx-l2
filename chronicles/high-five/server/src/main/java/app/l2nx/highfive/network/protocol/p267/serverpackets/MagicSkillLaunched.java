@@ -25,11 +25,12 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.Collection;
 import java.util.Collections;
 
-public class MagicSkillLaunched extends ServerPacket {
+public class MagicSkillLaunched extends ServerPacket implements CrowdEvent {
     private final int objectId;
     private final int skillId;
     private final int skillLevel;
@@ -65,5 +66,10 @@ public class MagicSkillLaunched extends ServerPacket {
         for (WorldObject target : targets) {
             buffer.writeInt(target.getObjectId());
         }
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.CAST;
     }
 }

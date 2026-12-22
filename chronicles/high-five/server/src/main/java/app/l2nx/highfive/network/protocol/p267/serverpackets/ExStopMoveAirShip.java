@@ -21,12 +21,13 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author Kerberos
  */
-public class ExStopMoveAirShip extends ServerPacket {
+public class ExStopMoveAirShip extends ServerPacket implements CrowdEvent {
     private final int objectId;
     private final int x;
     private final int y;
@@ -49,5 +50,10 @@ public class ExStopMoveAirShip extends ServerPacket {
         buffer.writeInt(y);
         buffer.writeInt(z);
         buffer.writeInt(heading);
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.MOVEMENT;
     }
 }

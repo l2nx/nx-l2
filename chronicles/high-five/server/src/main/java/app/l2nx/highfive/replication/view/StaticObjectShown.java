@@ -5,6 +5,7 @@
 package app.l2nx.highfive.replication.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.replication.CrowdEvent;
 import lombok.Builder;
 
 /**
@@ -14,4 +15,10 @@ import lombok.Builder;
  * @param meshIndex 0 for the default textures, 1 for the alternate ones
  */
 @Builder(toBuilder = true)
-public record StaticObjectShown(int handle, int staticId, int meshIndex) implements ViewEvent {}
+public record StaticObjectShown(int handle, int staticId, int meshIndex) implements ViewEvent, CrowdEvent {
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
+    }
+}

@@ -40,7 +40,7 @@ public final class Replication {
     }
 
     /** Sends the event to everybody whose client has the creature; a player has itself. */
-    public static void emit(Creature creature, ViewEvent event) {
+    public static <E extends ViewEvent & CrowdEvent> void emit(Creature creature, E event) {
         WorldPartition.assertOwner();
         Audience.emit(event, send -> {
             if (creature instanceof Player player) {
@@ -48,6 +48,12 @@ public final class Replication {
             }
             creature.forEachViewerPort(send);
         });
+    }
+
+    /** {@link #emit} without the player itself. */
+    public static <E extends ViewEvent & CrowdEvent> void emitToViewers(Creature creature, E event) {
+        WorldPartition.assertOwner();
+        Audience.emit(event, creature::forEachViewerPort);
     }
 
     private static StateReplication current() {

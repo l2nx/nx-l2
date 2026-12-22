@@ -20,6 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ import java.util.List;
  * This class is made to create packets with any format
  * @author Maktakien
  */
-public class AdminForgePacket extends ServerPacket {
+public class AdminForgePacket extends ServerPacket implements CrowdEvent {
     private final List<Part> parts = new ArrayList<>();
 
     private static class Part {
@@ -84,5 +85,10 @@ public class AdminForgePacket extends ServerPacket {
 
     public void addPart(byte b, String string) {
         parts.add(new Part(b, string));
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
     }
 }

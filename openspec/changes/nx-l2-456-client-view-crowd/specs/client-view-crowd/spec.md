@@ -33,7 +33,7 @@ Which objects a client knows, and how often a changed state is sent, is not deci
 
 The server SHALL send every event about a shown player to its near viewers: the 400 nearest ones, by default (setting `l2nx.replication.crowd.near-viewers`). With that many viewers
 or fewer all of them are near, and this spec changes nothing. Distances are compared in steps of 128 units: among viewers equally far by that measure any may be
-the near one. A setting above the number of players online switches the crowd rules off.
+the near one, but not the same few for every shown player. A setting above the number of players online switches the crowd rules off.
 
 #### Scenario: Not a crowd
 
@@ -44,6 +44,12 @@ the near one. A setting above the number of players online switches the crowd ru
 
 - **WHEN** 2,500 clients see a player who hits a monster
 - **THEN** the 400 nearest of them get the hit
+
+#### Scenario: Everybody in one spot
+
+- **WHEN** 2,500 players stand within the same 128 units, at the feet of an epic boss
+- **THEN** each player is shown whole to 400 of the others
+- **AND** each client sees about 400 players whole, none of them all and none of them nobody
 
 ### Requirement: The near viewers are chosen again
 
@@ -120,7 +126,7 @@ The server SHALL send an event that this spec does not name to every viewer.
 
 ### Requirement: Whole at any distance: the selected target
 
-The server SHALL show a player whole to a viewer that has selected it as its target, from the selection until the viewer selects something else.
+The server SHALL show a player whole to a viewer that has selected it as its target, from the selection until the near viewers are chosen the next time after the viewer has selected something else.
 
 #### Scenario: Selecting somebody far away
 
@@ -139,7 +145,7 @@ The server SHALL show the members of a party whole to each other.
 ### Requirement: Whole at any distance: the attacker
 
 The server SHALL show a player whole to a viewer whom this player or its summon has attacked, with a hit or a skill, for at least 15 seconds from the last attack, the time of the
-combat stance. It ends when the near viewers are chosen the next time after that.
+combat stance. Attacks from before the player was in a crowd do not count. It ends when the near viewers are chosen the next time after that.
 
 #### Scenario: An archer far away
 
