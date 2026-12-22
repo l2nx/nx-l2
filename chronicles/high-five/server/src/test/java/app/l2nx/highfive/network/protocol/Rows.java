@@ -20,7 +20,7 @@ public final class Rows {
     /** The packet of an event that is the same for every viewer. */
     public static Object packet(List<ViewMapping<?>> rows, ViewEvent event) {
         final ViewMapping<?> row = row(rows, event);
-        if (!row.isShared()) {
+        if (row.variant(event, null) == null) {
             throw new AssertionError(event.getClass().getSimpleName() + " is mapped for each viewer");
         }
         return row.map(event, null);

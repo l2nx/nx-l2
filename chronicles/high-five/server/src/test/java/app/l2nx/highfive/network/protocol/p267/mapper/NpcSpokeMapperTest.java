@@ -12,6 +12,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.NpcSpoke;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -21,6 +22,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.wire.SNpcSay;
 import app.l2nx.protocol.game.p267.ChatChannel;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -94,7 +96,8 @@ class NpcSpokeMapperTest {
         try {
             assertThat(mapper.sharesFrames()).isEqualTo(!enabled);
             assertThat(messages.sharesFrames()).isEqualTo(!enabled);
-            assertThat(screenLine.isShared()).isEqualTo(!enabled);
+            assertThat(screenLine.variant(ScreenLineShown.of("A", Duration.ofSeconds(1)), null) != null)
+                    .isEqualTo(!enabled);
         } finally {
             MultilingualSupportConfig.MULTILANG_ENABLE = multilang;
         }

@@ -78,7 +78,7 @@ class P267MappersTest {
     }
 
     @Test
-    void sharesFrames_shouldFollowTheKindOfTheMapper() {
+    void frameVariant_shouldFollowTheKindOfTheMapper() {
         final OutboundMapper<Shown> perViewer = new OutboundMapper<>() {
             @Override
             public Class<Shown> eventType() {
@@ -91,18 +91,18 @@ class P267MappersTest {
             }
         };
 
-        assertThat(mappers(SLogoutOk.INSTANCE).sharesFrames(new Shown())).isTrue();
-        assertThat(new P267Mappers(List.of(perViewer)).sharesFrames(new Shown()))
-                .isFalse();
+        assertThat(mappers(SLogoutOk.INSTANCE).frameVariant(new Shown(), null)).isNotNull();
+        assertThat(new P267Mappers(List.of(perViewer)).frameVariant(new Shown(), null))
+                .isNull();
     }
 
     @Test
-    void sharesFrames_shouldFollowTheRow() {
-        assertThat(table(shared(Shown.class, event -> SLogoutOk.INSTANCE)).sharesFrames(new Shown()))
-                .isTrue();
+    void frameVariant_shouldFollowTheRow() {
+        assertThat(table(shared(Shown.class, event -> SLogoutOk.INSTANCE)).frameVariant(new Shown(), null))
+                .isNotNull();
         assertThat(table(perViewer(Shown.class, (event, viewer) -> SLogoutOk.INSTANCE))
-                        .sharesFrames(new Shown()))
-                .isFalse();
+                        .frameVariant(new Shown(), null))
+                .isNull();
     }
 
     @Test

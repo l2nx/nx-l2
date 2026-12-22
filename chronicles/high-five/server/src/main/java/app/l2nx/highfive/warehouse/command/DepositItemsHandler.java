@@ -17,6 +17,7 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.warehouse.ItemAmount;
@@ -40,7 +41,7 @@ class DepositItemsHandler implements ContextCommandHandler<Player, DepositItems>
     @Override
     public void handle(Player player, DepositItems command) {
         if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are depositing items too fast.");
+            player.tell(ServerText.DEPOSITING_TOO_FAST);
             return;
         }
         final WarehouseKind kind = Warehouses.kindToDepositInto(player);
@@ -73,7 +74,7 @@ class DepositItemsHandler implements ContextCommandHandler<Player, DepositItems>
         deal.add(Transfer.take(Inventory.ADENA_ID, deal.size() * FEE_PER_ITEM, player.getInventory()));
         final Refusal refusal = ItemTransfers.transfer(ItemProcessType.TRANSFER, deal, player, Talks.npcOf(player));
         if (refusal == Refusal.ADENA_LIMIT) {
-            player.sendMessage("The warehouse cannot hold that much adena.");
+            player.tell(ServerText.WAREHOUSE_ADENA_LIMIT);
         } else if (refusal != null) {
             tell(
                     player,
