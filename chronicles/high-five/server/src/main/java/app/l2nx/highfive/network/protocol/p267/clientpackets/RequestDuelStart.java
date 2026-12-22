@@ -19,6 +19,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.duel.DuelRefusal;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -61,15 +63,18 @@ public class RequestDuelStart extends ClientPacket {
         }
 
         // Check if duel is possible.
-        if (!player.canDuel()) {
+        if (Duels.refusalOf(player) != null) {
             player.sendPacket(SystemMessageId.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
             return;
-        } else if (!targetChar.canDuel()) {
-            player.sendPacket(targetChar.getNoDuelReason());
+        }
+
+        final DuelRefusal refusal = Duels.refusalOf(targetChar);
+        if (refusal != null) {
+            player.sendPacket(new SystemMessage(messageOf(refusal)).addPcName(targetChar));
             return;
         }
         // Players may not be too far apart.
-        else if (!player.isInsideRadius2D(targetChar, 250)) {
+        if (!player.isInsideRadius2D(targetChar, 250)) {
             final SystemMessage msg =
                     new SystemMessage(SystemMessageId.C1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_C1_IS_TOO_FAR_AWAY);
             msg.addString(targetChar.getName());
@@ -102,7 +107,7 @@ public class RequestDuelStart extends ClientPacket {
             try (ScratchBuffers.Snapshot<Player> groupMembers = ScratchBuffers.empty()) {
                 party.collectMembers(groupMembers);
                 for (Player temp : groupMembers) {
-                    if (!temp.canDuel()) {
+                    if (Duels.refusalOf(temp) != null) {
                         player.sendMessage("Not all the members of your party are ready for a duel.");
                         return;
                     }
@@ -117,7 +122,7 @@ public class RequestDuelStart extends ClientPacket {
                         partyLeader = temp;
                     }
 
-                    if (!temp.canDuel()) {
+                    if (Duels.refusalOf(temp) != null) {
                         player.sendPacket(
                                 SystemMessageId.THE_OPPOSING_PARTY_IS_CURRENTLY_UNABLE_TO_ACCEPT_A_CHALLENGE_TO_A_DUEL);
                         return;
@@ -164,5 +169,22 @@ public class RequestDuelStart extends ClientPacket {
                 player.sendPacket(msg);
             }
         }
+    }
+
+    private static SystemMessageId messageOf(DuelRefusal refusal) {
+        return switch (refusal) {
+            case IN_BATTLE -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_BATTLE;
+            case HP_OR_MP_BELOW_HALF -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_S_HP_OR_MP_IS_BELOW_50;
+            case ALREADY_IN_A_DUEL -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_ALREADY_ENGAGED_IN_A_DUEL;
+            case IN_THE_OLYMPIAD -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_PARTICIPATING_IN_THE_OLYMPIAD;
+            case HOLDS_A_CURSED_WEAPON -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_IN_A_CHAOTIC_STATE;
+            case IN_A_PRIVATE_STORE ->
+                SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_A_PRIVATE_STORE_OR_MANUFACTURE;
+            case RIDING -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_RIDING_A_BOAT_STEED_OR_STRIDER;
+            case FISHING -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_FISHING;
+            case PROHIBITED_AREA ->
+                SystemMessageId
+                        .C1_CANNOT_MAKE_A_CHALLENGE_TO_A_DUEL_BECAUSE_C1_IS_CURRENTLY_IN_A_DUEL_PROHIBITED_AREA_PEACEFUL_ZONE_SEVEN_SIGNS_ZONE_NEAR_WATER_RESTART_PROHIBITED_AREA;
+        };
     }
 }

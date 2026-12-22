@@ -24,6 +24,7 @@ import static org.springframework.test.util.ReflectionTestUtils.setField;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -32,7 +33,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Tower;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
-import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.entity.actor.instance.Artefact;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
 import app.l2nx.highfive.entity.actor.instance.Door;
@@ -153,7 +153,6 @@ class HostilityTest {
         castleManager.when(CastleManager::getInstance).thenReturn(castles);
         setField(target, "location", new Location(0, 0, 0));
         doReturn(false).when(target).isGM();
-        both("duelState", Duel.DUELSTATE_NODUEL, Duel.DUELSTATE_NODUEL);
         both("team", Team.NONE, Team.NONE);
     }
 
@@ -183,8 +182,10 @@ class HostilityTest {
             doReturn(true).when(t.target).isInvisible();
         }),
         ONE_DUEL(t -> {
-            t.both("duelState", Duel.DUELSTATE_DUELLING, Duel.DUELSTATE_DUELLING);
-            t.both("duelId", 5, 5);
+            WorldLoopExtension.runInPass(() -> {
+                Duels.begin(t.attacker, 5);
+                Duels.begin(t.target, 5);
+            });
         }),
         ONE_PARTY(t -> {
             final Party party = mock(Party.class);

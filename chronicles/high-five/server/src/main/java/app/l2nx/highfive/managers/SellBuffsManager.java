@@ -25,6 +25,7 @@ import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -448,7 +449,7 @@ public class SellBuffsManager implements IXmlReader {
         } else if (player.isCursedWeaponEquipped() || (player.getKarma() > 0)) {
             player.sendMessage("You can't sell buffs in Chaotic state!");
             return false;
-        } else if (player.isInDuel()) {
+        } else if (Duels.isInDuel(player)) {
             player.sendMessage("You can't sell buffs in Duel state!");
             return false;
         } else if (player.isFishing()) {

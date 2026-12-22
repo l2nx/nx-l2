@@ -26,6 +26,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -383,7 +384,7 @@ public class Party extends AbstractPlayerGroup {
                 SevenSignsFestival.getInstance().updateParticipants(player, this);
             }
 
-            if (player.isInDuel()) {
+            if (Duels.isInDuel(player)) {
                 DuelManager.getInstance().onRemoveFromParty(player);
             }
 
@@ -449,7 +450,7 @@ public class Party extends AbstractPlayerGroup {
                 final Player leader = getLeader();
                 if (leader != null) {
                     leader.setParty(null);
-                    if (leader.isInDuel()) {
+                    if (Duels.isInDuel(leader)) {
                         DuelManager.getInstance().onRemoveFromParty(leader);
                     }
                 }
@@ -491,7 +492,7 @@ public class Party extends AbstractPlayerGroup {
     @Override
     public void setLeader(Player player) {
         WorldPartition.assertOwner();
-        if ((player != null) && !player.isInDuel()) {
+        if ((player != null) && !Duels.isInDuel(player)) {
             if (members.contains(player)) {
                 if (isLeader(player)) {
                     player.sendPacket(SystemMessageId.SLOW_DOWN_YOU_ARE_ALREADY_THE_PARTY_LEADER);

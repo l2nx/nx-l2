@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.CubicData;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -319,12 +320,12 @@ public class Cubic {
                 return;
             }
 
-            if (owner.isInDuel()) {
+            if (Duels.isInDuel(owner)) {
                 final Player playerA =
-                        DuelManager.getInstance().getDuel(owner.getDuelId()).getPlayerA();
+                        DuelManager.getInstance().getDuel(Duels.duelOf(owner)).getPlayerA();
                 final Player playerB =
-                        DuelManager.getInstance().getDuel(owner.getDuelId()).getPlayerB();
-                if (DuelManager.getInstance().getDuel(owner.getDuelId()).isPartyDuel()) {
+                        DuelManager.getInstance().getDuel(Duels.duelOf(owner)).getPlayerB();
+                if (DuelManager.getInstance().getDuel(Duels.duelOf(owner)).isPartyDuel()) {
                     final Party partyA = playerA.getParty();
                     final Party partyB = playerB.getParty();
                     Party partyEnemy = null;
@@ -505,7 +506,7 @@ public class Cubic {
             applyCubicEffects(skill, target);
 
             if (target instanceof Player player) {
-                if (player.isInDuel() && skill.hasNegativeEffect() && (owner.getDuelId() == player.getDuelId())) {
+                if (skill.hasNegativeEffect() && Duels.areInOneDuel(owner, player)) {
                     DuelManager.getInstance().onBuff(player, skill);
                 }
             }
@@ -590,7 +591,7 @@ public class Cubic {
                 applyCubicEffects(skill, target);
 
                 if (target instanceof Player player) {
-                    if (player.isInDuel() && skill.hasNegativeEffect() && (owner.getDuelId() == player.getDuelId())) {
+                    if (skill.hasNegativeEffect() && Duels.areInOneDuel(owner, player)) {
                         DuelManager.getInstance().onBuff(player, skill);
                     }
                 }
@@ -628,8 +629,8 @@ public class Cubic {
         double percentleft = 100.0;
         Party party = owner.getParty();
 
-        if (owner.isInDuel()
-                && !DuelManager.getInstance().getDuel(owner.getDuelId()).isPartyDuel()) {
+        if (Duels.isInDuel(owner)
+                && !DuelManager.getInstance().getDuel(Duels.duelOf(owner)).isPartyDuel()) {
             party = null;
         }
 

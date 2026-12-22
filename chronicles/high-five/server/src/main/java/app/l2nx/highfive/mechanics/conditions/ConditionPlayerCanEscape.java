@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -44,7 +45,7 @@ public class ConditionPlayerCanEscape extends Condition {
             canTeleport = false;
         } else if (player.isOnEvent()) {
             canTeleport = false;
-        } else if (player.isInDuel()) {
+        } else if (Duels.isInDuel(player)) {
             canTeleport = false;
         } else if (player.isControlBlocked()) {
             canTeleport = false;
