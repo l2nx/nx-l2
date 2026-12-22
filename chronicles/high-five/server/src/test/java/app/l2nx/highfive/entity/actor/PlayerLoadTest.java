@@ -34,7 +34,6 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
-import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
@@ -122,6 +121,7 @@ import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.teleport.Bookmarks;
+import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
 import java.time.Clock;
@@ -601,8 +601,8 @@ class PlayerLoadTest {
 
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                player.setSellingBuffs(true);
-                player.addSellingBuff(new SellBuffHolder(1204, 5000));
+                BuffSales.open(player);
+                BuffSales.offer(player, 1204, 5000);
                 player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
                 player.setOfflineStartTime(STARTED_AT);
                 return List.of(player.offlineTradeRow(), player.offlineTradeItemRows());
@@ -629,8 +629,8 @@ class PlayerLoadTest {
 
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                player.setSellingBuffs(true);
-                player.addSellingBuff(new SellBuffHolder(1204, 5000));
+                BuffSales.open(player);
+                BuffSales.offer(player, 1204, 5000);
                 player.setPrivateStoreType(PrivateStoreType.PACKAGE_SELL);
                 return List.of(player.offlineTradeRow(), player.offlineTradeItemRows());
             });

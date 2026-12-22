@@ -61,6 +61,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopManageLis
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.BuffSales;
 import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
 
@@ -261,7 +262,7 @@ public class RequestActionUse extends ClientPacket {
             }
             case 37: // Dwarven Manufacture
             {
-                if (player.isAlikeDead() || player.isSellingBuffs()) {
+                if (player.isAlikeDead() || BuffSales.isOpen(player)) {
                     player.sendPacket(ActionFailed.STATIC_PACKET);
                     return;
                 }

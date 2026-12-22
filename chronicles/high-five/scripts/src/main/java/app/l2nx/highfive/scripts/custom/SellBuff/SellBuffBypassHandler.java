@@ -24,7 +24,6 @@
 package app.l2nx.highfive.scripts.custom.SellBuff;
 
 import app.l2nx.highfive.config.custom.SellBuffsConfig;
-import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -39,6 +38,8 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Collections;
 import java.util.StringTokenizer;
@@ -97,9 +98,9 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
 
         switch (command) {
             case "sellbuffstart": {
-                if (player.isSellingBuffs() || (params == null) || params.isEmpty()) {
+                if (BuffSales.isOpen(player) || (params == null) || params.isEmpty()) {
                     return false;
-                } else if (!player.hasSellingBuffs()) {
+                } else if (BuffSales.offersOf(player).isEmpty()) {
                     player.sendMessage("Your list of buffs is empty, please add some buffs first!");
                     return false;
                 } else {
@@ -120,13 +121,13 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                 break;
             }
             case "sellbuffstop": {
-                if (player.isSellingBuffs()) {
+                if (BuffSales.isOpen(player)) {
                     SellBuffsManager.getInstance().stopSellBuffs(player);
                 }
                 break;
             }
             case "sellbuffadd": {
-                if (!player.isSellingBuffs()) {
+                if (!BuffSales.isOpen(player)) {
                     int index = 0;
                     if ((params != null) && !params.isEmpty() && StringUtils.isNumeric(params)) {
                         index = Integer.parseInt(params);
@@ -137,13 +138,13 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                 break;
             }
             case "sellbuffedit": {
-                if (!player.isSellingBuffs()) {
+                if (!BuffSales.isOpen(player)) {
                     SellBuffsManager.getInstance().sendBuffEditMenu(player);
                 }
                 break;
             }
             case "sellbuffchangeprice": {
-                if (!player.isSellingBuffs() && (params != null) && !params.isEmpty()) {
+                if (!BuffSales.isOpen(player) && (params != null) && !params.isEmpty()) {
                     final StringTokenizer st = new StringTokenizer(params, " ");
 
                     int skillId = -1;
@@ -163,19 +164,19 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                         return false;
                     }
 
-                    final SellBuffHolder holder = player.getSellingBuff(skillToChange.getId());
-                    if (holder != null) {
+                    final BuffOffer offer = BuffSales.offerOf(player, skillToChange.getId());
+                    if (offer != null) {
                         player.sendMessage("Price of "
-                                + player.getKnownSkill(holder.getSkillId()).getName() + " has been changed to " + price
+                                + player.getKnownSkill(offer.skillId()).getName() + " has been changed to " + price
                                 + "!");
-                        holder.setPrice(price);
+                        BuffSales.offer(player, offer.skillId(), price);
                         SellBuffsManager.getInstance().sendBuffEditMenu(player);
                     }
                 }
                 break;
             }
             case "sellbuffremove": {
-                if (!player.isSellingBuffs() && (params != null) && !params.isEmpty()) {
+                if (!BuffSales.isOpen(player) && (params != null) && !params.isEmpty()) {
                     final StringTokenizer st = new StringTokenizer(params, " ");
 
                     int skillId = -1;
@@ -193,17 +194,18 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                         return false;
                     }
 
-                    final SellBuffHolder holder = player.getSellingBuff(skillToRemove.getId());
-                    if ((holder != null) && player.removeSellingBuff(holder)) {
-                        player.sendMessage("Skill "
-                                + player.getKnownSkill(holder.getSkillId()).getName() + " has been removed!");
+                    final BuffOffer offer = BuffSales.offerOf(player, skillToRemove.getId());
+                    if (offer != null) {
+                        BuffSales.withdraw(player, offer.skillId());
+                        player.sendMessage(
+                                "Skill " + player.getKnownSkill(offer.skillId()).getName() + " has been removed!");
                         SellBuffsManager.getInstance().sendBuffEditMenu(player);
                     }
                 }
                 break;
             }
             case "sellbuffaddskill": {
-                if (!player.isSellingBuffs() && (params != null) && !params.isEmpty()) {
+                if (!BuffSales.isOpen(player) && (params != null) && !params.isEmpty()) {
                     final StringTokenizer st = new StringTokenizer(params, " ");
 
                     int skillId = -1;
@@ -221,12 +223,12 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                     final Skill skillToAdd = player.getKnownSkill(skillId);
                     if ((skillToAdd == null) || !isPriceAllowed(player, price)) {
                         return false;
-                    } else if (player.getSellingBuffCount() >= SellBuffsConfig.SELLBUFF_MAX_BUFFS) {
+                    } else if (BuffSales.offersOf(player).size() >= SellBuffsConfig.SELLBUFF_MAX_BUFFS) {
                         player.sendMessage("You already reached max count of buffs! Max buffs is: "
                                 + SellBuffsConfig.SELLBUFF_MAX_BUFFS);
                         return false;
-                    } else if (!SellBuffsManager.getInstance().isInSellList(player, skillToAdd)) {
-                        player.addSellingBuff(new SellBuffHolder(skillToAdd.getId(), price));
+                    } else if (BuffSales.offerOf(player, skillToAdd.getId()) == null) {
+                        BuffSales.offer(player, skillToAdd.getId(), price);
                         player.sendMessage(skillToAdd.getName() + " has been added!");
                         SellBuffsManager.getInstance().sendBuffChoiceMenu(player, 0);
                     }
@@ -249,7 +251,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
 
                     final Player seller = World.getPlayer(objId);
                     if (seller != null) {
-                        if (!seller.isSellingBuffs() || !player.isInsideRadius3D(seller, Npc.INTERACTION_DISTANCE)) {
+                        if (!BuffSales.isOpen(seller) || !player.isInsideRadius3D(seller, Npc.INTERACTION_DISTANCE)) {
                             return false;
                         }
 
@@ -287,7 +289,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                     }
 
                     final Skill skillToBuy = seller.getKnownSkill(skillId);
-                    if (!seller.isSellingBuffs()
+                    if (!BuffSales.isOpen(seller)
                             || !LocationUtil.checkIfInRange(Npc.INTERACTION_DISTANCE, player, seller, true)
                             || (skillToBuy == null)) {
                         return false;
@@ -320,9 +322,9 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                         }
                     }
 
-                    final SellBuffHolder holder = seller.getSellingBuff(skillToBuy.getId());
-                    if (holder != null) {
-                        if (pay(player, seller, holder.getPrice())) {
+                    final BuffOffer offer = BuffSales.offerOf(seller, skillToBuy.getId());
+                    if (offer != null) {
+                        if (pay(player, seller, offer.price())) {
                             seller.reduceCurrentMp(skillToBuy.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER);
 
                             if ((itemConsumeId > 0) && (itemConsumeCount > 0)) {
@@ -367,7 +369,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                     }
 
                     final Skill skillToBuy = seller.getKnownSkill(skillId);
-                    if (!seller.isSellingBuffs()
+                    if (!BuffSales.isOpen(seller)
                             || !LocationUtil.checkIfInRange(Npc.INTERACTION_DISTANCE, player, seller, true)
                             || (skillToBuy == null)) {
                         return false;
@@ -400,11 +402,11 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                         }
                     }
 
-                    final SellBuffHolder holder = seller.getSellingBuff(skillToBuy.getId());
-                    if (holder != null) {
+                    final BuffOffer offer = BuffSales.offerOf(seller, skillToBuy.getId());
+                    if (offer != null) {
                         if ((player.getSummon() == null) || player.getSummon().isDead()) {
                             player.sendMessage("Your pet must be summoned and alive to receive buffs.");
-                        } else if (pay(player, seller, holder.getPrice())) {
+                        } else if (pay(player, seller, offer.price())) {
                             seller.reduceCurrentMp(skillToBuy.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER);
 
                             if ((itemConsumeId > 0) && (itemConsumeCount > 0)) {

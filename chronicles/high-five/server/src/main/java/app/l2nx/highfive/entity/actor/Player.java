@@ -68,7 +68,6 @@ import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.holders.PetLevelData;
-import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -363,6 +362,8 @@ import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
+import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Vitality;
@@ -376,9 +377,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMaps;
 import it.unimi.dsi.fastutil.ints.IntArrays;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSets;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -1752,56 +1751,6 @@ public class Player extends Playable {
 
     private final List<QuestTimer> questTimers = new ArrayList<>();
     private final List<TimerHolder<?>> timerHolders = new ArrayList<>();
-
-    private boolean sellingBuffs = false;
-
-    private final ObjectArrayList<SellBuffHolder> sellBuffs = new ObjectArrayList<>();
-
-    public boolean isSellingBuffs() {
-        WorldPartition.assertOwner();
-        return sellingBuffs;
-    }
-
-    public void setSellingBuffs(boolean sellingBuffs) {
-        WorldPartition.assertOwner();
-        this.sellingBuffs = sellingBuffs;
-    }
-
-    public List<SellBuffHolder> getSellingBuffs() {
-        WorldPartition.assertOwner();
-        return ObjectLists.unmodifiable(new ObjectArrayList<>(sellBuffs));
-    }
-
-    public boolean hasSellingBuffs() {
-        WorldPartition.assertOwner();
-        return !sellBuffs.isEmpty();
-    }
-
-    public int getSellingBuffCount() {
-        WorldPartition.assertOwner();
-        return sellBuffs.size();
-    }
-
-    public SellBuffHolder getSellingBuff(int skillId) {
-        WorldPartition.assertOwner();
-        for (SellBuffHolder holder : sellBuffs) {
-            if (holder.getSkillId() == skillId) {
-                return holder;
-            }
-        }
-
-        return null;
-    }
-
-    public void addSellingBuff(SellBuffHolder holder) {
-        WorldPartition.assertOwner();
-        sellBuffs.add(holder);
-    }
-
-    public boolean removeSellingBuff(SellBuffHolder holder) {
-        WorldPartition.assertOwner();
-        return sellBuffs.remove(holder);
-    }
 
     /** A new character in memory only: {@link #insertRow()} is inserted before it is used. */
     public static Player create(PlayerTemplate template, UUID accountId, String name, PlayerAppearance app) {
@@ -4923,7 +4872,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         this.privateStoreType = privateStoreType;
         if (privateStoreType == PrivateStoreType.NONE) {
-            sellingBuffs = false;
+            BuffSales.close(this);
         }
         if (OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED
                 && (privateStoreType == PrivateStoreType.NONE)
@@ -6312,7 +6261,7 @@ public class Player extends Playable {
         return Optional.of(OfflineTrade.builder()
                 .characterId(characterId)
                 .startedAt(Instant.ofEpochMilli(offlineStartTime))
-                .storeType(sellingBuffs ? PrivateStoreType.SELL_BUFFS : privateStoreType)
+                .storeType(BuffSales.isOpen(this) ? PrivateStoreType.SELL_BUFFS : privateStoreType)
                 .title(StringUtils.defaultIfEmpty(title, null))
                 .build());
     }
@@ -6336,9 +6285,9 @@ public class Player extends Playable {
                 }
             }
             default -> {
-                if (sellingBuffs) {
-                    for (SellBuffHolder buff : sellBuffs) {
-                        rows.add(offlineTradeItem(null, buff.getSkillId(), 0, buff.getPrice(), rows));
+                if (BuffSales.isOpen(this)) {
+                    for (BuffOffer buff : BuffSales.offersOf(this)) {
+                        rows.add(offlineTradeItem(null, buff.skillId(), 0, buff.price(), rows));
                     }
                 } else {
                     for (TradeItem item : getSellList().getItems()) {

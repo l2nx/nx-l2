@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.network.codec.PacketWriter;
 
 public class PrivateStoreMsgSell extends ServerPacket {
@@ -32,7 +33,7 @@ public class PrivateStoreMsgSell extends ServerPacket {
 
     public PrivateStoreMsgSell(Player player) {
         objectId = player.getObjectId();
-        if ((player.getSellList() != null) || player.isSellingBuffs()) {
+        if ((player.getSellList() != null) || BuffSales.isOpen(player)) {
             message = player.getSellList().getTitle();
         }
     }
