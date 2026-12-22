@@ -1,0 +1,44 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p267.decoder;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import app.l2nx.highfive.action.command.ClearTarget;
+import app.l2nx.highfive.action.command.ClickObject;
+import app.l2nx.protocol.codec.PacketDecodeException;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.util.HexFormat;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+class ActionDecodersTest {
+    @ParameterizedTest
+    @CsvSource({"00, false", "01, true"})
+    void action_shouldBeTheClickOnTheObject(String action, boolean shift) {
+        assertThat(ActionDecoders.action(body("07000000" + "010000000200000003000000" + action), null))
+                .isEqualTo(new ClickObject(7, shift));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0000, true", "0100, false"})
+    void targetCancel_shouldGiveUpTheCastFirst_whenTheClientSendsZero(String unselect, boolean abortCastFirst) {
+        assertThat(ActionDecoders.targetCancel(body(unselect), null)).isEqualTo(new ClearTarget(abortCastFirst));
+    }
+
+    @Test
+    void targetCancel_shouldFailAsABadPacket_whenTheBodyIsCutShort() {
+        final ByteBuf cut = body("00");
+
+        assertThatThrownBy(() -> ActionDecoders.targetCancel(cut, null)).isInstanceOf(PacketDecodeException.class);
+    }
+
+    private static ByteBuf body(String hex) {
+        return Unpooled.wrappedBuffer(HexFormat.of().parseHex(hex));
+    }
+}

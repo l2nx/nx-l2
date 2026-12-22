@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -31,7 +32,6 @@ import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.games.BlockCheckerManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoints;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameExtendedChangePoints;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -101,7 +101,7 @@ public class Block extends Monster {
             player.setTarget(this);
             getAI(); // wake up ai
         } else if (interact) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
+            player.getPort().emit(ActionCancelled.INSTANCE);
         }
     }
 

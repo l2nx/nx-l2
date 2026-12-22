@@ -497,6 +497,7 @@ Lineage 2.
 | 2b  | stand in the world, walk, leave to the lobby and enter again | view events of own state, and of movement |
 | 2c  | see others | E8 view events of spawn, changed state and relation |
 | 2d  | see doors, map signs, thrones, fences and the effects of the map | the view events below, no E8 |
+| 2e  | select a target, talk to an NPC and follow its links, leave from the menu | the commands and events below, no E8 |
 | 3   | fight as `load-crowd-pvp` does                                   | view events of status, attack, cast, death           |
 | 4   | use each further feature                                         | its slice (E10)                                      |
 
@@ -587,6 +588,29 @@ Delivery 2d, for both protocols, in the slice `replication`:
 
 A door is a target for everybody when its data says so, else for game masters only. This is the one thing that depends on the viewer, so the viewers of such a door are two groups with a frame each; no
 mapper sees the viewer. The same rule holds at first sight and for a change. The HP of a door goes to all who see it, as in High Five: it is no secret.
+
+Delivery 2e, for both protocols: click, target, links of a dialog, leaving from the menu.
+
+| Client packet                                | Command       | Slice       |
+| -------------------------------------------- | ------------- | ----------- |
+| `C_ACTION`                                   | `ClickObject` | `action`    |
+| `C_TARGET_UNSELECTED`                        | `ClearTarget` | `action`    |
+| `C_PASS_CMD_TO_SERVER`, `C_LINK_HTML`        | `FollowLink` (exists) | `html` |
+| `C_LOGOUT`                                   | `Logout`      | `character` |
+
+| View event          | For                    | Carries                                          | `p557`                                    |
+| ------------------- | ---------------------- | ------------------------------------------------ | ----------------------------------------- |
+| `OwnTargetSelected` | the player             | the level difference that colours the name, the HP | `S_MY_TARGET_SELECTED`, `S_STATUS_UPDATE` |
+| `TargetSelected`    | those who see the player | the target, the place of the player            | `S_TARGET_SELECTED`                       |
+| `TargetCleared`     | the player and those who see it | the place of the player                 | `S_TARGET_UNSELECTED`                     |
+
+- **The rules of a click do not change:** what a click does stays in the click handlers of each kind of object. The attack request
+  (`C_ATTACK_REQUEST`) comes with the fight.
+- **Every click ends with an answer,** carried out or refused (`ActionCancelled`): the client waits for it.
+- **The HP of a target is exact, of another player too,** as before in `p267`. Whether a stranger gets only the share of the bar is
+  decided for both protocols in [#418](https://github.com/l2nx/nx-l2/issues/418).
+- **Restart and logout share what a leaving character has to end** (boss zone, Olympiad registration, instance, offline trade) in
+  `CharacterService`; what each of them refuses and answers stays its own.
 
 The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot
 that reads only frame headers is planned for the largest runs. It has to run by the thousand, so its memory per bot and

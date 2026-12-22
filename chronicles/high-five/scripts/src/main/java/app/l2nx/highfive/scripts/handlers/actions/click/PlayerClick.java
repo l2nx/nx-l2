@@ -22,12 +22,13 @@
  */
 package app.l2nx.highfive.scripts.handlers.actions.click;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.handler.IActionClickHandler;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.world.combat.Hostility;
 
@@ -60,7 +61,7 @@ public class PlayerClick implements IActionClickHandler {
 
         // Aggression target lock effect.
         if (player.isLockedTarget() && (player.getLockedTarget() != target)) {
-            player.sendPacket(SystemMessageId.FAILED_TO_CHANGE_ATTACK_TARGET);
+            player.getPort().emit(MessageShown.of(MessageKey.OTHER_TARGET_LOCKED));
             return false;
         }
 
@@ -82,14 +83,14 @@ public class PlayerClick implements IActionClickHandler {
                                     && (player.getLevel() < CURSED_WEAPON_VICTIM_MIN_LEVEL)) //
                             || (player.isCursedWeaponEquipped()
                                     && (targetPlayer.getLevel() < CURSED_WEAPON_VICTIM_MIN_LEVEL))) {
-                        player.sendPacket(ActionFailed.STATIC_PACKET);
+                        player.getPort().emit(ActionCancelled.INSTANCE);
                     } else {
                         player.getAI().setIntentionAttack(target);
                         player.onActionRequest();
                     }
                 } else {
                     // This Action Failed packet avoids player getting stuck when clicking three or more times.
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
+                    player.getPort().emit(ActionCancelled.INSTANCE);
 
                     // if (Geo.canMove(player, target))
                     // {

@@ -237,7 +237,6 @@ class P267InboundRoutesTest {
 
             assertThat(actual)
                     .containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
-                            Map.entry("LOGOUT", GameContext.ACCOUNT),
                             Map.entry("REQUEST_HARDWARE_INFO", GameContext.ACCOUNT),
                             Map.entry("NEW_CHARACTER", GameContext.LOBBY),
                             Map.entry("REQUEST_EX_2ND_PASSWORD_CHECK", GameContext.LOBBY),

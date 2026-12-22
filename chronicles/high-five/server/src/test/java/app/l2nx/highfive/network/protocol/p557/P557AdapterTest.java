@@ -6,18 +6,22 @@ package app.l2nx.highfive.network.protocol.p557;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.action.command.ClearTarget;
+import app.l2nx.highfive.action.command.ClickObject;
 import app.l2nx.highfive.character.command.CheckCharacterName;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
 import app.l2nx.highfive.character.command.EnterWorld;
 import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.character.command.ListStartingClasses;
+import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
+import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.movement.MoveInput;
@@ -33,12 +37,16 @@ import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
+import app.l2nx.protocol.game.p557.clientpackets.CAction;
 import app.l2nx.protocol.game.p557.clientpackets.CAppearing;
 import app.l2nx.protocol.game.p557.clientpackets.CCharacterSelect;
 import app.l2nx.protocol.game.p557.clientpackets.CEnterWorld;
 import app.l2nx.protocol.game.p557.clientpackets.CExLoadUiSetting;
 import app.l2nx.protocol.game.p557.clientpackets.CExReqManorList;
 import app.l2nx.protocol.game.p557.clientpackets.CLogin;
+import app.l2nx.protocol.game.p557.clientpackets.CLogout;
+import app.l2nx.protocol.game.p557.clientpackets.CPassCmdToServer;
+import app.l2nx.protocol.game.p557.clientpackets.CTargetUnselected;
 import app.l2nx.protocol.game.p557.clientpackets.CValidatePosition;
 import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
@@ -46,6 +54,7 @@ import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
 import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
+import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
 import app.l2nx.protocol.game.p557.wire.CRestart;
@@ -123,6 +132,14 @@ class P557AdapterTest {
                 command(new CheckCharacterName("Alice"), new CExCheckCharName("Alice")::write),
                 command(new ListCharacters(), CExCharacterBack.INSTANCE::write),
                 command(Restart.INSTANCE, CRestart.INSTANCE::write),
+                command(Logout.INSTANCE, CLogout.INSTANCE::encode),
+                command(
+                        new ClickObject(7, true),
+                        CAction.builder().objectId(7).shiftPressed(true).build()::encode),
+                command(new ClearTarget(true), new CTargetUnselected(false)::encode),
+                command(new ClearTarget(false), new CTargetUnselected(true)::encode),
+                command(new FollowLink("npc_1_Chat 1"), new CPassCmdToServer("npc_1_Chat 1")::encode),
+                command(new FollowLink("link a/b.htm"), new CLinkHtml("a/b.htm")::write),
                 command(
                         CreateCharacter.builder()
                                 .name("Alice")

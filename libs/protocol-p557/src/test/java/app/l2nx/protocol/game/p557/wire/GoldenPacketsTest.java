@@ -123,6 +123,27 @@ class GoldenPacketsTest {
                                 .build(),
                         CSay2::decode),
                 unconfirmed("CSnoopQuit", new CSnoopQuit(0x10000001), CSnoopQuit::decode),
+                unconfirmed("CLinkHtml", new CLinkHtml("a/b.htm"), CLinkHtml::decode),
+                golden("SMyTargetSelected", new SMyTargetSelected(0x10000001, -9), SMyTargetSelected::read),
+                golden(
+                        "STargetSelected",
+                        STargetSelected.builder()
+                                .objectId(0x10000002)
+                                .targetObjectId(0x10000001)
+                                .x(-71332)
+                                .y(258271)
+                                .z(-3104)
+                                .build(),
+                        STargetSelected::read),
+                golden(
+                        "STargetUnselected",
+                        STargetUnselected.builder()
+                                .objectId(0x10000002)
+                                .x(-71332)
+                                .y(258271)
+                                .z(-3104)
+                                .build(),
+                        STargetUnselected::read),
                 unconfirmed(
                         "CCanNotMoveAnymore",
                         CCanNotMoveAnymore.builder()

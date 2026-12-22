@@ -9,6 +9,7 @@ import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
 import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.character.command.ListStartingClasses;
+import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
@@ -50,6 +51,10 @@ public final class CharacterDecoders {
 
     public static Object characterBack(ByteBuf frame, GameConnection connection) {
         return new ListCharacters();
+    }
+
+    public static Object logout(ByteBuf frame, GameConnection connection) {
+        return Logout.INSTANCE;
     }
 
     public static Object restart(ByteBuf frame, GameConnection connection) {

@@ -14,12 +14,21 @@ import app.l2nx.highfive.character.view.CharacterListShown;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.sql.OfflineTraderTable;
+import app.l2nx.highfive.data.xml.MapRegionData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
+import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.OfflineRows;
@@ -32,6 +41,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -39,6 +50,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CharacterService {
     public static final int MAX_NAME_LENGTH = 16;
+
+    private static final Logger ACCOUNTING_LOG = LoggerFactory.getLogger("accounting");
 
     private final CharacterSlots slots;
     private final CharacterSummaries summaries;
@@ -56,6 +69,49 @@ public class CharacterService {
 
     public void refreshSlots(GameClient client) {
         list(client, client::setCharSelection);
+    }
+
+    /** Takes a character that is about to leave the world out of what it takes part in. */
+    public void endActivities(Player player) {
+        player.removeFromBossZone();
+
+        if (OlympiadManager.getInstance().isRegistered(player)) {
+            OlympiadManager.getInstance().unRegisterNoble(player);
+        }
+
+        if (!GeneralConfig.RESTORE_PLAYER_INSTANCE) {
+            leaveInstance(player);
+        }
+    }
+
+    /** @return whether the character stays in the world to trade or craft offline; its client is gone then */
+    public boolean enteredOfflineMode(Player player) {
+        final GameClient client = player.getClient();
+        if (!OfflineTraderTable.getInstance().enteredOfflineMode(player)) {
+            return false;
+        }
+        ACCOUNTING_LOG.info("Entered offline mode, {}", client);
+        return true;
+    }
+
+    private static void leaveInstance(Player player) {
+        final int instanceId = player.getInstanceId();
+        if (instanceId <= 0) {
+            return;
+        }
+        final Instance world = InstanceManager.getInstance().getInstance(instanceId);
+        if (world == null) {
+            return;
+        }
+        player.setInstanceId(0);
+        Location location = world.getExitLoc();
+        if (location == null) {
+            location = MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN);
+        }
+
+        player.getVariables()
+                .set(PlayerVariables.RESTORE_LOCATION, location.getX() + ";" + location.getY() + ";" + location.getZ());
+        world.removePlayer(player.getObjectId());
     }
 
     private void list(GameClient client, Consumer<List<CharacterSummary>> onListed) {

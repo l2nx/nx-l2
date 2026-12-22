@@ -109,6 +109,8 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -529,7 +531,7 @@ public class Npc extends Creature {
         }
 
         if (player.isLockedTarget() && (player.getLockedTarget() != this)) {
-            player.sendPacket(SystemMessageId.FAILED_TO_CHANGE_ATTACK_TARGET);
+            player.getPort().emit(MessageShown.of(MessageKey.OTHER_TARGET_LOCKED));
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return false;
         }

@@ -15,6 +15,11 @@ final class P557Messages {
             case CANNOT_MOVE_TOO_ENCUMBERED -> 555;
             case CANNOT_MOVE_WHILE_SPEAKING_TO_NPC -> 3_226;
             case CANNOT_RESTART_IN_COMBAT -> 102;
+            case CANNOT_LOGOUT_IN_COMBAT -> 101;
+            case OBSERVERS_CANNOT_PARTICIPATE -> 781;
+            case REPORTED_AS_ILLEGAL_PROGRAM -> 2_485;
+            case TARGET_LOCKED -> 563;
+            case OTHER_TARGET_LOCKED -> 564;
             case CHAT_INPUT_SPAM_BAN -> 1_078;
             case CANNOT_SHOUT_WITH_CURSED_WEAPON -> 2_085;
             case CHAT_BLOCKED_ILLEGAL_PROGRAM -> 2_483;

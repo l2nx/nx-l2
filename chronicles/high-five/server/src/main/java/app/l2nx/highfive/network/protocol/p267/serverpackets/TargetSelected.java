@@ -32,19 +32,12 @@ public class TargetSelected extends ServerPacket {
     private final int y;
     private final int z;
 
-    /**
-     * @param objectId
-     * @param targetId
-     * @param x
-     * @param y
-     * @param z
-     */
-    public TargetSelected(int objectId, int targetId, int x, int y, int z) {
-        this.objectId = objectId;
-        targetObjId = targetId;
-        this.x = x;
-        this.y = y;
-        this.z = z;
+    public TargetSelected(app.l2nx.highfive.action.view.TargetSelected event) {
+        objectId = event.handle();
+        targetObjId = event.targetHandle();
+        x = event.place().x();
+        y = event.place().y();
+        z = event.place().z();
     }
 
     @Override

@@ -33,7 +33,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public enum ClientPackets {
-    LOGOUT(0x00, Logout::new, GameContext.ACCOUNT),
     ATTACK(0x01, AttackRequest::new),
     REQUEST_START_PLEDGE_WAR(0x03, RequestStartPledgeWar::new),
     REQUEST_REPLY_START_PLEDGE(0x04, null),
@@ -51,7 +50,6 @@ public enum ClientPackets {
     TRADE_REQUEST(0x1A, TradeRequest::new),
     ADD_TRADE_ITEM(0x1B, AddTradeItem::new),
     TRADE_DONE(0x1C, TradeDone::new),
-    ACTION(0x1F, Action::new),
     REQUEST_BBS_WRITE(0x24, RequestBBSwrite::new),
     REQUEST_JOIN_PLEDGE(0x26, RequestJoinPledge::new),
     REQUEST_ANSWER_JOIN_PLEDGE(0x27, RequestAnswerJoinPledge::new),
@@ -79,7 +77,6 @@ public enum ClientPackets {
     REQUEST_ANSWER_JOIN_PARTY(0x43, RequestAnswerJoinParty::new),
     REQUEST_WITH_DRAWAL_PARTY(0x44, RequestWithDrawalParty::new),
     REQUEST_OUST_PARTY_MEMBER(0x45, RequestOustPartyMember::new),
-    REQUEST_TARGET_CANCELD(0x48, RequestTargetCanceld::new),
     REQUEST_PLEDGE_MEMBER_LIST(0x4D, RequestPledgeMemberList::new),
     REQUEST_MAGIC_LIST(0x4F, null),
     REQUEST_SKILL_LIST(0x50, RequestSkillList::new),

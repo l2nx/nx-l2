@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -32,14 +32,11 @@ public class TargetUnselected extends ServerPacket {
     private final int y;
     private final int z;
 
-    /**
-     * @param creature
-     */
-    public TargetUnselected(Creature creature) {
-        targetObjId = creature.getObjectId();
-        x = creature.getX();
-        y = creature.getY();
-        z = creature.getZ();
+    public TargetUnselected(TargetCleared event) {
+        targetObjId = event.handle();
+        x = event.place().x();
+        y = event.place().y();
+        z = event.place().z();
     }
 
     @Override

@@ -20,9 +20,9 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -55,7 +55,7 @@ public abstract class Tower extends Npc {
             player.getAI().setIntentionAttack(this);
         }
 
-        player.sendPacket(ActionFailed.STATIC_PACKET);
+        player.getPort().emit(ActionCancelled.INSTANCE);
     }
 
     @Override

@@ -27,6 +27,13 @@ public final class P267Messages {
                 MessageKey.CANNOT_MOVE_WHILE_SPEAKING_TO_NPC,
                 SystemMessageId.YOU_CANNOT_MOVE_WHILE_SPEAKING_TO_AN_NPC_ONE_MOMENT_PLEASE);
         table.put(MessageKey.CANNOT_RESTART_IN_COMBAT, SystemMessageId.YOU_CANNOT_RESTART_WHILE_IN_COMBAT);
+        table.put(MessageKey.CANNOT_LOGOUT_IN_COMBAT, SystemMessageId.YOU_CANNOT_EXIT_THE_GAME_WHILE_IN_COMBAT);
+        table.put(MessageKey.OBSERVERS_CANNOT_PARTICIPATE, SystemMessageId.OBSERVERS_CANNOT_PARTICIPATE);
+        table.put(
+                MessageKey.REPORTED_AS_ILLEGAL_PROGRAM,
+                SystemMessageId.YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_SO_YOUR_ACTIONS_HAVE_BEEN_RESTRICTED);
+        table.put(MessageKey.TARGET_LOCKED, SystemMessageId.FAILED_TO_DISABLE_ATTACK_TARGET);
+        table.put(MessageKey.OTHER_TARGET_LOCKED, SystemMessageId.FAILED_TO_CHANGE_ATTACK_TARGET);
         table.put(
                 MessageKey.CHAT_INPUT_SPAM_BAN,
                 SystemMessageId

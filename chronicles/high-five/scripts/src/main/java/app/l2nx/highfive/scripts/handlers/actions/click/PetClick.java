@@ -29,7 +29,8 @@ import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
-import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow;
 import app.l2nx.highfive.world.combat.Hostility;
 
@@ -38,7 +39,7 @@ public class PetClick implements IActionClickHandler {
     public boolean onAction(Player player, WorldObject target, boolean interact) {
         // Aggression target lock effect.
         if (player.isLockedTarget() && (player.getLockedTarget() != target)) {
-            player.sendPacket(SystemMessageId.FAILED_TO_CHANGE_ATTACK_TARGET);
+            player.getPort().emit(MessageShown.of(MessageKey.OTHER_TARGET_LOCKED));
             return false;
         }
 
