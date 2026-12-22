@@ -15,6 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Scripts;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -104,6 +106,23 @@ class QuestWindowTest {
 
         verify(old).notifyTalk(npc, player);
         verify(scripts, never()).talk(any(), any(), any());
+    }
+
+    @Test
+    void talk_shouldRefuseTheQuestAfterTheFortieth() {
+        final Quest old = startsHere(20, "Q00020_Old");
+        when(player.getAllActiveQuests()).thenReturn(Collections.nCopies(39, old));
+        WorldLoopExtension.runInPass(() -> window.talk(player, npc, "Q00020_Old"));
+        verify(old).notifyTalk(npc, player);
+        when(player.getAllActiveQuests()).thenReturn(Collections.nCopies(40, old));
+
+        try (MockedStatic<HtmCache> pages = mockStatic(HtmCache.class)) {
+            pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
+            WorldLoopExtension.runInPass(() -> window.talk(player, npc, "Q00020_Old"));
+        }
+
+        verify(old).notifyTalk(npc, player);
+        verify(player).showHtml(any());
     }
 
     @Test

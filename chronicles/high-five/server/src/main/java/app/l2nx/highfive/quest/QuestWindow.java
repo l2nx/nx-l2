@@ -115,7 +115,7 @@ class QuestWindow {
         }
 
         if (!player.hasQuestState(quest.getName())
-                && (player.getAllActiveQuests().size() > MAX_ACTIVE_QUESTS)) {
+                && (player.getAllActiveQuests().size() >= MAX_ACTIVE_QUESTS)) {
             final HtmlDialog full = new HtmlDialog(npc.getObjectId());
             full.setFile(player, "data/html/fullquest.html");
             player.showHtml(full);
