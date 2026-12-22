@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.ServerText;
 import org.springframework.stereotype.Component;
 
 /** What two players are to each other, from the proposal over the engagement to the wedding. */
@@ -73,9 +74,9 @@ public class Couples implements PlayerLifecycle {
         }
         if (accepted) {
             CoupleManager.getInstance().createCouple(suitor, player);
-            suitor.sendMessage("Request to Engage has been >ACCEPTED<");
+            suitor.tell(ServerText.ENGAGEMENT_ACCEPTED);
         } else {
-            suitor.sendMessage("Request to Engage has been >DENIED<!");
+            suitor.tell(ServerText.ENGAGEMENT_DENIED);
         }
     }
 
@@ -113,7 +114,7 @@ public class Couples implements PlayerLifecycle {
         }
         final Player partner = isInCouple(player) ? World.getPlayer(partnerOf(player)) : null;
         if (partner != null) {
-            partner.sendMessage("Your partner has logged in.");
+            partner.tell(ServerText.PARTNER_LOGGED_IN);
         }
     }
 

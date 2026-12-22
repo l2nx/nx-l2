@@ -6,7 +6,9 @@ package app.l2nx.highfive.chat;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 
 /** Why a player may not speak on a channel, and how he hears of it. */
 @FunctionalInterface
@@ -18,8 +20,12 @@ public interface ChatRefusal {
         return player -> player.getPort().emit(MessageShown.of(message));
     }
 
-    static ChatRefusal of(String text) {
-        return player -> player.sendMessage(text);
+    static ChatRefusal of(TextKey text) {
+        return of(ServerTextShown.of(text));
+    }
+
+    static ChatRefusal of(ServerTextShown text) {
+        return player -> player.tell(text);
     }
 
     void tell(Player player);

@@ -37,7 +37,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.session.GameContexts;
@@ -73,7 +75,7 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
         }
 
         if (PrivateStores.isOpen(player)) {
-            player.sendMessage("Cannot restart while trading.");
+            player.tell(ServerText.CANNOT_RESTART_WHILE_TRADING);
             player.getPort().emit(RestartAnswered.REFUSED);
             return;
         }
@@ -87,14 +89,16 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
 
         if (player.isFestivalParticipant()) {
             if (SevenSignsFestival.getInstance().isFestivalInitialized()) {
-                player.sendMessage("You cannot restart while you are a participant in a festival.");
+                player.tell(ServerText.CANNOT_RESTART_IN_FESTIVAL);
                 refuse(player);
                 return;
             }
 
             final Party playerParty = player.getParty();
             if (playerParty != null) {
-                playerParty.broadcastString(player.getName() + " has been removed from the upcoming festival.");
+                playerParty.tell(ServerTextShown.builder(ServerText.REMOVED_FROM_UPCOMING_FESTIVAL)
+                        .player(player.getName())
+                        .build());
             }
         }
 

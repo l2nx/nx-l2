@@ -47,6 +47,7 @@ import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.TraitType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.LocationUtil;
@@ -624,7 +625,7 @@ public class Skill {
         }
 
         if (creature != null) {
-            creature.sendMessage("Target type of skill is not currently handled.");
+            creature.tell(ServerText.SKILL_TARGET_NOT_HANDLED);
         }
 
         return Collections.emptyList();

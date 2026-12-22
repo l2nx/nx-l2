@@ -35,7 +35,9 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.Radar;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.StatSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -253,16 +255,17 @@ public class Race extends Event {
     public boolean eventBypass(Player player, String bypass) {
         if (bypass.startsWith("skill")) {
             if (raceStarted) {
-                player.sendMessage("Race already started, you cannot change transform skill now");
+                player.tell(ScriptText.RACE_ALREADY_STARTED);
             } else {
                 final int number = Integer.parseInt(bypass.substring(5));
                 final Skill skill = SkillData.getInstance().getSkill(number, 1);
                 if (skill != null) {
                     Race.skill = number;
-                    player.sendMessage("Transform skill set to:");
-                    player.sendMessage(skill.getName());
+                    player.tell(ServerTextShown.builder(ScriptText.RACE_SKILL_CHOSEN)
+                            .skill(skill.getId(), skill.getLevel())
+                            .build());
                 } else {
-                    player.sendMessage("Error while changing transform skill");
+                    player.tell(ScriptText.RACE_SKILL_ERROR);
                 }
             }
         } else if (bypass.startsWith("tele")) {

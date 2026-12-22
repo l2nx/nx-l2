@@ -11,7 +11,9 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreDeals;
@@ -52,8 +54,14 @@ class SellToStoreHandler implements ContextCommandHandler<Player, SellToStore> {
             return;
         }
         switch (refusal) {
-            case NOT_HELD -> customer.sendMessage(owner.getName() + " does not have enough adena.");
-            case NO_SLOTS, TOO_HEAVY -> customer.sendMessage(owner.getName() + " cannot carry any more.");
+            case NOT_HELD ->
+                customer.tell(ServerTextShown.builder(ServerText.STORE_OWNER_LACKS_ADENA)
+                        .text(owner.getName())
+                        .build());
+            case NO_SLOTS, TOO_HEAVY ->
+                customer.tell(ServerTextShown.builder(ServerText.STORE_OWNER_TOO_HEAVY)
+                        .text(owner.getName())
+                        .build());
             case ADENA_LIMIT ->
                 customer.getPort().emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT));
         }

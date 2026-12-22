@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
@@ -78,7 +79,7 @@ public class AutoPotionTaskManager implements Runnable {
                                 ItemHandler.getInstance()
                                         .getHandler(hpPotion.getEtcItem())
                                         .onItemUse(player, hpPotion, false);
-                                player.sendMessage("Auto potion: Restored HP.");
+                                player.tell(ServerText.AUTO_POTION_RESTORED_HP);
                                 break HP;
                             }
                         }
@@ -97,7 +98,7 @@ public class AutoPotionTaskManager implements Runnable {
                                 ItemHandler.getInstance()
                                         .getHandler(cpPotion.getEtcItem())
                                         .onItemUse(player, cpPotion, false);
-                                player.sendMessage("Auto potion: Restored CP.");
+                                player.tell(ServerText.AUTO_POTION_RESTORED_CP);
                                 break CP;
                             }
                         }
@@ -116,7 +117,7 @@ public class AutoPotionTaskManager implements Runnable {
                                 ItemHandler.getInstance()
                                         .getHandler(mpPotion.getEtcItem())
                                         .onItemUse(player, mpPotion, false);
-                                player.sendMessage("Auto potion: Restored MP.");
+                                player.tell(ServerText.AUTO_POTION_RESTORED_MP);
                                 break MP;
                             }
                         }
@@ -124,7 +125,7 @@ public class AutoPotionTaskManager implements Runnable {
                 }
 
                 if (!success) {
-                    player.sendMessage("Auto potion: You are out of potions!");
+                    player.tell(ServerText.AUTO_POTION_EMPTY);
                 }
             }
         }

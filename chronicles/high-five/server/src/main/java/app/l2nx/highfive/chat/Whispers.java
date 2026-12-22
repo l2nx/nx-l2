@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import org.springframework.stereotype.Component;
 
 /** A line to one player by name. No channel: its rules are about the one who receives it. */
@@ -80,7 +81,7 @@ public class Whispers {
         }
 
         if (GeneralConfig.JAIL_DISABLE_CHAT && receiver.isJailed() && !speaker.isGM()) {
-            return ChatRefusal.of("Player is in jail.");
+            return ChatRefusal.of(ServerText.PLAYER_IN_JAIL);
         }
 
         if (receiver.isChatBanned()) {
@@ -88,11 +89,11 @@ public class Whispers {
         }
 
         if ((receiver.getClient() == null) || receiver.getClient().isDetached()) {
-            return ChatRefusal.of("Player is in offline mode.");
+            return ChatRefusal.of(ServerText.PLAYER_IN_OFFLINE_MODE);
         }
 
         if (ChatRules.opposingFactions(speaker, receiver)) {
-            return ChatRefusal.of("Player belongs to the opposing faction.");
+            return ChatRefusal.of(ServerText.PLAYER_OF_OPPOSING_FACTION);
         }
 
         return BlockList.isBlocked(receiver, speaker) ? ChatRefusal.of(MessageKey.MESSAGE_REFUSAL_MODE) : null;

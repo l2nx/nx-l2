@@ -30,6 +30,8 @@ import app.l2nx.highfive.communityboard.BoardFavorites;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -72,8 +74,9 @@ public class FavoriteBoard implements IParseBoardHandler {
 
                 BoardFavorites.getInstance().add(player, title, link, added -> {
                     if (!added) {
-                        player.sendMessage(
-                                "You have " + BoardFavorites.MAX_PER_CHARACTER + " favorites, delete one first.");
+                        player.tell(ServerTextShown.builder(ScriptText.FAVORITES_FULL)
+                                .number(BoardFavorites.MAX_PER_CHARACTER)
+                                .build());
                     }
                     onCommand("_bbsgetfav", player);
                 });

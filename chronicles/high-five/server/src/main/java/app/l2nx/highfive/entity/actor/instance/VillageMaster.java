@@ -54,6 +54,7 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
@@ -373,7 +374,7 @@ public class VillageMaster extends Folk {
                             player.showHtml(html);
                         } else {
                             // TODO: Retail message
-                            player.sendMessage("There are no sub classes available at this time.");
+                            player.tell(ServerText.NO_SUBCLASSES);
                         }
                         return;
                     }
@@ -546,7 +547,7 @@ public class VillageMaster extends Folk {
 
                     if ((subsAvailable == null) || subsAvailable.isEmpty()) {
                         // TODO: Retail message
-                        player.sendMessage("There are no sub classes available at this time.");
+                        player.tell(ServerText.NO_SUBCLASSES);
                         return;
                     }
 
@@ -605,8 +606,7 @@ public class VillageMaster extends Folk {
                         // modifySubClass() dropped the subclass from memory; a stale class index throws
                         // IndexOutOfBoundsException.
                         player.setActiveClass(0);
-                        player.sendMessage(
-                                "The sub class could not be added, you have been reverted to your base class.");
+                        player.tell(ServerText.SUBCLASS_NOT_ADDED);
                         return;
                     }
                     break;
@@ -982,7 +982,7 @@ public class VillageMaster extends Folk {
 
         final SubPledge subPledge = player.getClan().getSubPledge(pledgeType);
         if (subPledge == null) {
-            player.sendMessage("Pledge don't exists.");
+            player.tell(ServerText.SUBPLEDGE_DOES_NOT_EXIST);
             return;
         }
 
@@ -999,7 +999,7 @@ public class VillageMaster extends Folk {
         subPledge.setName(pledgeName);
         final Clan clan = player.getClan();
         clan.broadcastClanStatus();
-        player.sendMessage("Pledge name changed.");
+        player.tell(ServerText.SUBPLEDGE_RENAMED);
     }
 
     private void assignSubPledgeLeader(Player player, String clanName, String leaderName) {

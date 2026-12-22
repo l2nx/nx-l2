@@ -39,8 +39,10 @@ import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.LegacyValues;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
@@ -285,8 +287,9 @@ public class CHSiegeManager {
     public void registerClan(Clan clan, SiegableHall hall, Player player) {
         WorldPartition.assertOwner();
         if (clan.getLevel() < ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL) {
-            player.sendMessage("Only clans of level " + ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL
-                    + " or higher may register for a castle siege");
+            player.tell(ServerTextShown.builder(ServerText.CLAN_LEVEL_FOR_SIEGE)
+                    .number(ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL)
+                    .build());
         } else if (hall.isWaitingBattle()) {
             final MessageShownBuilder sm =
                     MessageShown.builder(MessageKey.THE_DEADLINE_TO_REGISTER_FOR_THE_SIEGE_OF_S1_HAS_PASSED);

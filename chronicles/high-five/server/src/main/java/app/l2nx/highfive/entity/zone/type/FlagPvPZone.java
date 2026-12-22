@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -42,7 +43,7 @@ public class FlagPvPZone extends ZoneType {
     protected void onEnter(Creature creature) {
         if (creature instanceof Player player) {
             player.updatePvPFlag(1);
-            player.sendMessage("You entered a PvP Flag zone.");
+            player.tell(ServerText.ENTERED_PVP_ZONE);
             player.broadcastUserInfo();
         }
     }
@@ -53,7 +54,7 @@ public class FlagPvPZone extends ZoneType {
             if (player.getPvpFlag() > 0) {
                 player.updatePvPFlag(0);
             }
-            player.sendMessage("You left the PvP Flag zone.");
+            player.tell(ServerText.LEFT_PVP_ZONE);
             player.broadcastUserInfo();
         }
     }

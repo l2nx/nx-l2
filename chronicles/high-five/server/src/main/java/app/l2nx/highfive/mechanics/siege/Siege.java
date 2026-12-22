@@ -54,8 +54,10 @@ import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeOwn
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -887,8 +889,9 @@ public class Siege implements Siegable {
     public void registerDefender(Player player, boolean force) {
         WorldPartition.assertOwner();
         if (getCastle().getOwnerId() <= 0) {
-            player.sendMessage(
-                    "You cannot register as a defender because " + getCastle().getName() + " is owned by NPC.");
+            player.tell(ServerTextShown.builder(ServerText.CASTLE_OWNED_BY_NPC)
+                    .text(getCastle().getName())
+                    .build());
             return;
         }
 

@@ -16,6 +16,7 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +31,7 @@ public final class StoreDeals {
     /** @return {@code null} when the player may have no deal with this store now */
     public static Player ownerIfMayDeal(Player customer, int ownerHandle) {
         if (!customer.getClient().getFloodProtectors().canPerformTransaction()) {
-            customer.sendMessage("You are trading too fast.");
+            customer.tell(ServerText.TRADING_TOO_FAST);
             return null;
         }
         final Player owner = World.getPlayer(ownerHandle);
@@ -44,7 +45,7 @@ public final class StoreDeals {
             return null;
         }
         if (!customer.getAccessLevel().allowTransaction()) {
-            customer.sendMessage("Transactions are disabled for your Access Level.");
+            customer.tell(ServerText.TRANSACTIONS_DISABLED);
             customer.getPort().emit(ActionCancelled.INSTANCE);
             return null;
         }
@@ -97,7 +98,7 @@ public final class StoreDeals {
 
     /** For a customer whose list is not the one of the store any more; the store may even have closed. */
     public static void refuseAnOldList(Player customer, Player owner) {
-        customer.sendMessage("The store has changed. Please look at the list again.");
+        customer.tell(ServerText.STORE_HAS_CHANGED);
         refuse(customer, owner);
     }
 

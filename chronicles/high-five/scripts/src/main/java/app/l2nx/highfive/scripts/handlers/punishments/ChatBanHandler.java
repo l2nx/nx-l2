@@ -30,6 +30,8 @@ import app.l2nx.highfive.handler.IPunishmentHandler;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 
 /**
  * This class handles chat ban punishment.
@@ -54,24 +56,13 @@ public class ChatBanHandler implements IPunishmentHandler {
     private void applyToPlayer(PunishmentTask task, Player player) {
         final long delay = ((task.getExpirationTime() - ClockBridge.wallMillis()) / 1000) + 1;
         if (delay > 0) {
-            final long hours = delay / 3600;
-            final long minutes = (delay % 3600) / 60;
-            String message = "You've been chat banned for ";
-            if (hours > 0) {
-                message += hours + " hour" + (hours > 1 ? "'s." : ".");
-                if (minutes > 0) {
-                    message += " and ";
-                }
-            }
-
-            if ((minutes > 0) || (hours == 0)) {
-                message += minutes + " minute" + (minutes > 1 ? "'s." : ".");
-            }
-
             player.tell(MessageKey.CHAT_DISABLED);
-            player.sendMessage(message);
+            player.tell(ServerTextShown.builder(ScriptText.CHAT_BANNED_FOR)
+                    .number(delay / 3600)
+                    .number((delay % 3600) / 60)
+                    .build());
         } else {
-            player.sendMessage("You've been chat banned forever.");
+            player.tell(ScriptText.CHAT_BANNED_FOREVER);
         }
 
         player.getPort().emit(StatusIconsShown.of(player));

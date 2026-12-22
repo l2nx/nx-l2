@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.RecipeManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 
 public class RequestRecipeBookOpen extends ClientPacket {
     private boolean dwarvenCraft;
@@ -47,7 +48,7 @@ public class RequestRecipeBookOpen extends ClientPacket {
         }
 
         if (player.getActiveRequester() != null) {
-            player.sendMessage("You may not alter your recipe book while trading.");
+            player.tell(ServerText.CANNOT_ALTER_RECIPES_WHILE_TRADING);
             return;
         }
 

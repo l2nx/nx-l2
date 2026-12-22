@@ -45,6 +45,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsParticipantRepository;
@@ -1294,9 +1295,7 @@ public class SevenSigns implements CharacterRowHolder {
                         && ((currPlayer == null) || !compWinner.equals(currPlayer.getString("cabal", null)))) {
                     player.teleToLocation(TeleportWhereType.TOWN);
                     player.setIn7sDungeon(false);
-                    player.sendMessage(
-                            "You have been teleported to the nearest town due to the beginning of the Seal Validation"
-                                    + " period.");
+                    player.tell(ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION);
                 }
             } else {
                 if (!player.isGM()
@@ -1304,8 +1303,7 @@ public class SevenSigns implements CharacterRowHolder {
                         && ((currPlayer == null) || (currPlayer.getString("cabal", null) == null))) {
                     player.teleToLocation(TeleportWhereType.TOWN);
                     player.setIn7sDungeon(false);
-                    player.sendMessage(
-                            "You have been teleported to the nearest town because you have not signed for any cabal.");
+                    player.tell(ServerText.SENT_TO_TOWN_WITHOUT_CABAL);
                 }
             }
         }

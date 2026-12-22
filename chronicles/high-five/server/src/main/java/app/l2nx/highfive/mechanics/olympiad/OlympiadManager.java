@@ -35,6 +35,7 @@ import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -437,7 +438,7 @@ public class OlympiadManager {
 
                 if (teamPoints < 10) {
                     // TODO: replace with retail message
-                    player.sendMessage("Your team must have at least 10 points in total.");
+                    player.tell(ServerText.OLYMPIAD_TEAM_POINTS_NEEDED);
 
                     // remove previously registered party members
                     if (DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0) {
@@ -592,7 +593,7 @@ public class OlympiadManager {
         }
 
         if (noble.isRegisteredOnEvent()) {
-            player.sendMessage("You can't join olympiad while participating on an event.");
+            player.tell(ServerText.CANNOT_JOIN_OLYMPIAD_IN_EVENT);
             return false;
         }
 

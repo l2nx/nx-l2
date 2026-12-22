@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchList;
+import app.l2nx.highfive.scripts.ScriptText;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -74,7 +75,7 @@ public class OlympiadObservation implements IBypassHandler {
                 }
 
                 if (player.isRegisteredOnEvent()) {
-                    player.sendMessage("You can not observe games while registered on an event.");
+                    player.tell(ScriptText.CANNOT_OBSERVE_IN_EVENT);
                     return false;
                 }
 

@@ -31,6 +31,7 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import org.slf4j.Logger;
@@ -54,16 +55,16 @@ public class IllegalPlayerActionTask implements Runnable {
 
         switch (punishment) {
             case KICK: {
-                this.actor.sendMessage("You will be kicked for illegal action, GM informed.");
+                this.actor.tell(ServerText.KICKED_FOR_ILLEGAL_ACTION);
                 break;
             }
             case KICKBAN: {
-                this.actor.sendMessage("You are banned for illegal action, GM informed.");
+                this.actor.tell(ServerText.BANNED_FOR_ILLEGAL_ACTION);
                 break;
             }
             case JAIL: {
-                this.actor.sendMessage("Illegal action performed!");
-                this.actor.sendMessage("You will be teleported to GM Consultation Service area and jailed.");
+                this.actor.tell(ServerText.ILLEGAL_ACTION);
+                this.actor.tell(ServerText.JAILED_FOR_ILLEGAL_ACTION);
                 break;
             }
         }

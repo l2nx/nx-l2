@@ -32,6 +32,8 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.StringTokenizer;
@@ -116,7 +118,9 @@ public class ChatAdmin implements IVoicedCommandHandler {
                             activeChar.sendSysMessage("Player " + player.getName() + " chat banned forever.");
                         }
 
-                        player.sendMessage("Chat banned by moderator " + activeChar.getName());
+                        player.tell(ServerTextShown.builder(ScriptText.CHAT_BANNED_BY)
+                                .text(activeChar.getName())
+                                .build());
                     } else {
                         activeChar.sendSysMessage("Player not found!");
                         return false;
@@ -151,7 +155,9 @@ public class ChatAdmin implements IVoicedCommandHandler {
                         PunishmentManager.getInstance()
                                 .stopPunishment(objId, PunishmentAffect.CHARACTER, PunishmentType.CHAT_BAN);
                         activeChar.sendSysMessage("Player " + player.getName() + " chat unbanned.");
-                        player.sendMessage("Chat unbanned by moderator " + activeChar.getName());
+                        player.tell(ServerTextShown.builder(ScriptText.CHAT_UNBANNED_BY)
+                                .text(activeChar.getName())
+                                .build());
                     } else {
                         activeChar.sendSysMessage("Player not found!");
                         return false;

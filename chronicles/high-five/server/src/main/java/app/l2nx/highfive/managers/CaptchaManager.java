@@ -41,6 +41,8 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest;
@@ -319,7 +321,7 @@ public class CaptchaManager {
             }
         }
 
-        player.sendMessage("Unfortunately, code doesn't match.");
+        player.tell(ServerText.CAPTCHA_FAILED);
     }
 
     private int getPlayerJailCount(Player player) {
@@ -350,10 +352,7 @@ public class CaptchaManager {
                 incrementPlayerJailCount(player);
 
                 WorldPartition.loop()
-                        .schedule(
-                                () -> player.sendMessage("Warning: Your next jail time will be increased."),
-                                2000,
-                                TimeUnit.MILLISECONDS);
+                        .schedule(() -> player.tell(ServerText.CAPTCHA_JAIL_WARNING), 2000, TimeUnit.MILLISECONDS);
             } else {
                 jailTime = CaptchaConfig.JAIL_TIME;
             }
@@ -419,14 +418,15 @@ public class CaptchaManager {
             if (retries >= CaptchaConfig.CAPTCHA_ATTEMPTS) {
                 banPunishment(player);
             } else {
-                player.sendMessage("Incorrect code. You have " + (CaptchaConfig.CAPTCHA_ATTEMPTS - retries)
-                        + " more attempt(s) left.");
+                player.tell(ServerTextShown.builder(ServerText.CAPTCHA_WRONG_CODE)
+                        .number(CaptchaConfig.CAPTCHA_ATTEMPTS - retries)
+                        .build());
                 validationWindow(player);
 
                 player.tell(QuestSound.ITEMSOUND_BROKEN_KEY.getEvent());
             }
         } else {
-            player.sendMessage("Congratulations, code matches!");
+            player.tell(ServerText.CAPTCHA_PASSED);
             validation.remove(player.getObjectId());
             beginValidation.get(player.getObjectId()).cancel(true);
             beginValidation.remove(player.getObjectId());
@@ -459,7 +459,9 @@ public class CaptchaManager {
                     case 180:
                     case 120:
                     case 60: {
-                        player.sendMessage((time / 60) + " minute(s) to enter the code.");
+                        player.tell(ServerTextShown.builder(ServerText.CAPTCHA_MINUTES_LEFT)
+                                .number(time / 60)
+                                .build());
                         break;
                     }
                     case 30:
@@ -469,7 +471,9 @@ public class CaptchaManager {
                     case 3:
                     case 2:
                     case 1: {
-                        player.sendMessage(time + " second(s) to enter the code!");
+                        player.tell(ServerTextShown.builder(ServerText.CAPTCHA_SECONDS_LEFT)
+                                .number(time)
+                                .build());
                         break;
                     }
                 }

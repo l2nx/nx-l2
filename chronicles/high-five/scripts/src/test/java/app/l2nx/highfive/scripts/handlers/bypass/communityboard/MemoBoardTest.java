@@ -24,6 +24,7 @@ import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.io.File;
 import java.io.IOException;
 import java.time.Instant;
@@ -133,7 +134,7 @@ class MemoBoardTest {
         onLoop(() -> board.writeCommunityBoardCommand(player, "Create", "_", " ", "text", " "));
 
         verify(memos, never()).create(any(), any(), any(), any());
-        verify(player).sendMessage("The memo needs a title.");
+        verify(player).tell(ScriptText.MEMO_NEEDS_TITLE);
     }
 
     @Test

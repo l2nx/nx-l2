@@ -20,6 +20,8 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
@@ -104,11 +106,11 @@ class ChatChannelsTest {
         final List<ChatMessage> archive = new ArrayList<>();
 
         say(channel(Factions.ANY)
-                .refusal(_ -> ChatRefusal.of("Not here."))
+                .refusal(_ -> ChatRefusal.of(ServerText.NOT_IN_PARTY))
                 .archive((_, message) -> archive.add(message))
                 .build());
 
-        verify(speaker).sendMessage("Not here.");
+        verify(speaker).tell(ServerTextShown.of(ServerText.NOT_IN_PARTY));
         assertThat(heardBy(friend)).isEmpty();
         assertThat(archive).isEmpty();
     }

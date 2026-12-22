@@ -34,6 +34,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
 import java.time.Duration;
@@ -197,7 +198,7 @@ class AuctioneerTest {
         void onBypassFeedback_shouldTellThePlayer_whenTheHallToBidOnIsNotOnSale(String command) {
             say(command);
 
-            verify(member).sendMessage("Invalid auction!");
+            verify(member).tell(ServerText.INVALID_AUCTION);
         }
 
         @ParameterizedTest(name = "\"{0}\" is {1}")
@@ -250,7 +251,7 @@ class AuctioneerTest {
 
             say("confirmAuction");
 
-            verify(member).sendMessage("Invalid auction");
+            verify(member).tell(ServerText.INVALID_AUCTION);
             verify(auctions, never()).addAuction(any());
         }
 

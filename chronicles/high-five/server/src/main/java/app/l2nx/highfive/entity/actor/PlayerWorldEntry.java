@@ -36,6 +36,7 @@ import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -96,8 +97,10 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
@@ -388,22 +391,26 @@ public final class PlayerWorldEntry {
             if (player.isGood()) {
                 appearance.setNameColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
                 appearance.setTitleColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
-                player.sendMessage("Welcome " + player.getName() + ", you are fighting for the "
-                        + FactionSystemConfig.FACTION_GOOD_TEAM_NAME + " faction.");
-                player.tell(ScreenLineShown.of(
-                        "Welcome " + player.getName() + ", you are fighting for the "
-                                + FactionSystemConfig.FACTION_GOOD_TEAM_NAME + " faction.",
-                        Duration.ofSeconds(10)));
+                player.tell(ServerTextShown.builder(ServerText.FACTION_WELCOME)
+                        .text(player.getName())
+                        .text(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)
+                        .build());
+                player.tell(ScreenTextShown.builder(ServerText.FACTION_WELCOME, Duration.ofSeconds(10))
+                        .text(player.getName())
+                        .text(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)
+                        .build());
                 player.updateUserInfo(); // for seeing self name color
             } else if (player.isEvil()) {
                 appearance.setNameColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
                 appearance.setTitleColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
-                player.sendMessage("Welcome " + player.getName() + ", you are fighting for the "
-                        + FactionSystemConfig.FACTION_EVIL_TEAM_NAME + " faction.");
-                player.tell(ScreenLineShown.of(
-                        "Welcome " + player.getName() + ", you are fighting for the "
-                                + FactionSystemConfig.FACTION_EVIL_TEAM_NAME + " faction.",
-                        Duration.ofSeconds(10)));
+                player.tell(ServerTextShown.builder(ServerText.FACTION_WELCOME)
+                        .text(player.getName())
+                        .text(FactionSystemConfig.FACTION_EVIL_TEAM_NAME)
+                        .build());
+                player.tell(ScreenTextShown.builder(ServerText.FACTION_WELCOME, Duration.ofSeconds(10))
+                        .text(player.getName())
+                        .text(FactionSystemConfig.FACTION_EVIL_TEAM_NAME)
+                        .build());
                 player.updateUserInfo(); // for seeing self name color
             }
         }
@@ -545,9 +552,9 @@ public final class PlayerWorldEntry {
             }
 
             if (punish && (PlayerConfig.OVER_ENCHANT_PUNISHMENT != IllegalActionPunishmentType.NONE)) {
-                player.sendMessage("[Server]: You have over-enchanted items!");
-                player.sendMessage("[Server]: Respect our server rules.");
-                player.tell(ScreenLineShown.of("You have over-enchanted items!", Duration.ofSeconds(6)));
+                player.tell(ServerText.OVER_ENCHANTED_ITEMS);
+                player.tell(ServerText.RESPECT_THE_RULES);
+                player.tell(ScreenTextShown.of(ServerText.OVER_ENCHANTED_ITEMS, Duration.ofSeconds(6)));
                 PunishmentManager.handleIllegalPlayerAction(
                         player, player.getName() + " has over-enchanted items.", PlayerConfig.OVER_ENCHANT_PUNISHMENT);
             }
@@ -586,7 +593,7 @@ public final class PlayerWorldEntry {
 
         if (player.getVariables().getBoolean("EXPOFF", false)) {
             player.disableExpGain();
-            player.sendMessage("Experience gain is disabled.");
+            player.tell(ServerText.EXPERIENCE_GAIN_DISABLED);
         }
 
         player.broadcastUserInfo();

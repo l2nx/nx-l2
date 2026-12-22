@@ -51,8 +51,10 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeBookItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeItemMakeInfo;
@@ -278,7 +280,7 @@ public class RecipeManager {
         @Override
         public void run() {
             if (!PlayerConfig.IS_CRAFTING_ENABLED) {
-                target.sendMessage("Item creation is currently disabled.");
+                target.tell(ServerText.CRAFT_DISABLED);
                 abort();
                 return;
             }
@@ -291,10 +293,10 @@ public class RecipeManager {
 
             if (PlayerConfig.ALT_GAME_CREATION && !activeMakers.containsKey(player.getObjectId())) {
                 if (target != player) {
-                    target.sendMessage("Manufacture aborted");
-                    player.sendMessage("Manufacture aborted");
+                    target.tell(ServerText.MANUFACTURE_ABORTED);
+                    player.tell(ServerText.MANUFACTURE_ABORTED);
                 } else {
-                    player.sendMessage("Item creation aborted");
+                    player.tell(ServerText.CRAFT_ABORTED);
                 }
 
                 abort();
@@ -419,8 +421,11 @@ public class RecipeManager {
                     sm.item(item.getItemId());
                     player.tell(sm.build());
                 } else {
-                    target.sendMessage(
-                            "Manufacturer " + player.getName() + " used " + count + " " + item.getItemName());
+                    target.tell(ServerTextShown.builder(ServerText.MANUFACTURER_USED)
+                            .text(player.getName())
+                            .number(count)
+                            .text(item.getItemName())
+                            .build());
                 }
             }
         }
@@ -477,7 +482,7 @@ public class RecipeManager {
                         player.reduceCurrentMp(modifiedValue);
                     }
                 } else {
-                    target.sendMessage("Recipe error!!!, please tell this to your GM.");
+                    target.tell(ServerText.RECIPE_ERROR);
                     ret = false;
                     abort();
                 }
@@ -560,7 +565,9 @@ public class RecipeManager {
         private void refuse(Refusal refusal) {
             if (refusal == Refusal.ADENA_LIMIT) {
                 player.getPort().emit(MessageShown.of(refusal.message()));
-                target.sendMessage(player.getName() + " cannot hold that much adena.");
+                target.tell(ServerTextShown.builder(ServerText.ADENA_LIMIT_OF_OTHER)
+                        .text(player.getName())
+                        .build());
             } else {
                 target.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
             }
