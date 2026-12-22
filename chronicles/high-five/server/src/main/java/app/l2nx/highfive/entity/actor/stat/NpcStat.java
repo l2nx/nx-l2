@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity.actor.stat;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
@@ -43,6 +44,13 @@ public class NpcStat extends CreatureStat {
     public Npc getActiveChar() {
         WorldPartition.assertOwner();
         return (Npc) super.getActiveChar();
+    }
+
+    /** Of its template, whatever it holds: the stats of a weapon reach only a player, who wears it. */
+    @Override
+    public int getPhysicalAttackRange() {
+        WorldPartition.assertOwner();
+        return (int) calc(Stat.POWER_ATTACK_RANGE, template().getBaseAttackRange(), null, null);
     }
 
     @Override
