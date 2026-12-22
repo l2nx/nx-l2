@@ -56,6 +56,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
@@ -2092,9 +2093,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
                         }
 
                         relocatePlayer(participant, false);
-                        participant.sendMessage(
-                                "The festival has ended. Your party leader must now register your score before the"
-                                        + " next festival takes place.");
+                        participant.tell(ServerText.FESTIVAL_ENDED);
                     } catch (Exception e) {
                         // Ignore.
                     }
@@ -2138,12 +2137,12 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
                 participant.getAI().setIntentionIdle();
                 participant.teleToLocation(new Location(origPosition.x, origPosition.y, origPosition.z), true);
-                participant.sendMessage("You have been removed from the festival arena.");
+                participant.tell(ServerText.REMOVED_FROM_FESTIVAL);
             } catch (Exception e) {
                 // If an exception occurs, just move the player to the nearest town.
                 try {
                     participant.teleToLocation(TeleportWhereType.TOWN);
-                    participant.sendMessage("You have been removed from the festival arena.");
+                    participant.tell(ServerText.REMOVED_FROM_FESTIVAL);
                 } catch (Exception e2) {
                     // Ignore.
                 }

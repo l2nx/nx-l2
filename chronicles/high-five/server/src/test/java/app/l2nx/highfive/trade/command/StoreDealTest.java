@@ -28,7 +28,9 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -296,7 +298,10 @@ class StoreDealTest {
                 assertThat(stock(customer)).containsExactly(100, 0, 0);
             });
 
-            verify(customer).sendMessage("Owner cannot hold that much adena.");
+            verify(customer)
+                    .tell(ServerTextShown.builder(ServerText.ADENA_LIMIT_OF_OTHER)
+                            .text("Owner")
+                            .build());
         }
 
         @Test
@@ -383,7 +388,10 @@ class StoreDealTest {
                 assertThat(stock(customer)).containsExactly(0, 10, 0);
             });
 
-            verify(customer).sendMessage("Owner cannot sell that right now.");
+            verify(customer)
+                    .tell(ServerTextShown.builder(ServerText.STORE_CANNOT_SELL_NOW)
+                            .text("Owner")
+                            .build());
         }
     }
 
@@ -465,7 +473,10 @@ class StoreDealTest {
                 assertThat(stock(customer)).containsExactly(0, 100, 0);
             });
 
-            verify(customer).sendMessage("Owner does not have enough adena.");
+            verify(customer)
+                    .tell(ServerTextShown.builder(ServerText.STORE_OWNER_LACKS_ADENA)
+                            .text("Owner")
+                            .build());
             assertRefused();
         }
 
@@ -480,7 +491,10 @@ class StoreDealTest {
                 assertThat(stock(customer)).containsExactly(0, 100, 0);
             });
 
-            verify(customer).sendMessage("Owner cannot carry any more.");
+            verify(customer)
+                    .tell(ServerTextShown.builder(ServerText.STORE_OWNER_TOO_HEAVY)
+                            .text("Owner")
+                            .build());
         }
 
         @Test

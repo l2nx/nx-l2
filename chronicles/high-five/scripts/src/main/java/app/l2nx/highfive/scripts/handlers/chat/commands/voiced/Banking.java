@@ -32,6 +32,8 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.util.List;
 
 /**
@@ -39,17 +41,22 @@ import java.util.List;
  * @author Ahmed, CostyKiller, Mobius
  */
 public class Banking implements IVoicedCommandHandler {
+    private static final int GOLD_BAR_ID = 3_470;
     private static final String[] VOICED_COMMANDS = {"bank", "withdraw", "deposit"};
 
     @Override
     public boolean onCommand(String command, Player activeChar, String params) {
-        final String goldBarText = "Gold " + (BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT > 1 ? "Bars" : "Bar");
-
         if (command.equals("bank")) {
-            activeChar.sendMessage("Use .deposit to convert " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT + " Adena to "
-                    + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " " + goldBarText + ".");
-            activeChar.sendMessage("Use .withdraw to convert " + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " "
-                    + goldBarText + " to " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT + " Adena.");
+            activeChar.tell(ServerTextShown.builder(ScriptText.HOW_TO_DEPOSIT)
+                    .number(BankingConfig.BANKING_SYSTEM_ADENA_COUNT)
+                    .number(BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT)
+                    .item(GOLD_BAR_ID)
+                    .build());
+            activeChar.tell(ServerTextShown.builder(ScriptText.HOW_TO_WITHDRAW)
+                    .number(BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT)
+                    .item(GOLD_BAR_ID)
+                    .number(BankingConfig.BANKING_SYSTEM_ADENA_COUNT)
+                    .build());
         } else if (command.equals("deposit")) {
             final PlayerInventory inventory = activeChar.getInventory();
             final long currentAdena = inventory.getInventoryItemCount(Inventory.ADENA_ID, 0);
@@ -57,36 +64,51 @@ public class Banking implements IVoicedCommandHandler {
                 if (!convert(
                         activeChar,
                         Transfer.take(Inventory.ADENA_ID, BankingConfig.BANKING_SYSTEM_ADENA_COUNT, inventory),
-                        Transfer.give(3470, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, inventory))) {
+                        Transfer.give(GOLD_BAR_ID, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, inventory))) {
                     return false;
                 }
 
-                activeChar.sendMessage("Successfully converted " + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " "
-                        + goldBarText + " into " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT + " Adena.");
+                activeChar.tell(ServerTextShown.builder(ScriptText.CONVERTED_BARS)
+                        .number(BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT)
+                        .item(GOLD_BAR_ID)
+                        .number(BankingConfig.BANKING_SYSTEM_ADENA_COUNT)
+                        .build());
             } else {
                 final long needed = BankingConfig.BANKING_SYSTEM_ADENA_COUNT - currentAdena;
-                activeChar.sendMessage("You don't have enough Adena to convert to " + goldBarText + ".");
-                activeChar.sendMessage("You need " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT
-                        + " Adena but you only have " + currentAdena + ". You need " + needed + " more.");
+                activeChar.tell(ServerTextShown.builder(ScriptText.NOT_ENOUGH_ADENA_FOR)
+                        .item(GOLD_BAR_ID)
+                        .build());
+                activeChar.tell(ServerTextShown.builder(ScriptText.ADENA_NEEDED)
+                        .number(BankingConfig.BANKING_SYSTEM_ADENA_COUNT)
+                        .number(currentAdena)
+                        .number(needed)
+                        .build());
             }
         } else if (command.equals("withdraw")) {
             final PlayerInventory inventory = activeChar.getInventory();
-            final long currentBars = inventory.getInventoryItemCount(3470, 0);
+            final long currentBars = inventory.getInventoryItemCount(GOLD_BAR_ID, 0);
             if (currentBars >= BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT) {
                 if (!convert(
                         activeChar,
-                        Transfer.take(3470, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, inventory),
+                        Transfer.take(GOLD_BAR_ID, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, inventory),
                         Transfer.give(Inventory.ADENA_ID, BankingConfig.BANKING_SYSTEM_ADENA_COUNT, inventory))) {
                     return false;
                 }
 
-                activeChar.sendMessage("Successfully converted " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT
-                        + " Adena to " + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " " + goldBarText + ".");
+                activeChar.tell(ServerTextShown.builder(ScriptText.CONVERTED_ADENA)
+                        .number(BankingConfig.BANKING_SYSTEM_ADENA_COUNT)
+                        .number(BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT)
+                        .item(GOLD_BAR_ID)
+                        .build());
             } else {
                 final long needed = BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT - currentBars;
-                activeChar.sendMessage("You don't have enough Gold Bars to convert to Adena.");
-                activeChar.sendMessage("You need " + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " " + goldBarText
-                        + " but you only have " + currentBars + ". You need " + needed + " more.");
+                activeChar.tell(ScriptText.GOLD_BARS_NEEDED);
+                activeChar.tell(ServerTextShown.builder(ScriptText.BARS_NEEDED)
+                        .number(BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT)
+                        .item(GOLD_BAR_ID)
+                        .number(currentBars)
+                        .number(needed)
+                        .build());
             }
         }
 

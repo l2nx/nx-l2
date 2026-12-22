@@ -90,7 +90,7 @@ class NpcSpokeMapperTest {
     void sharesFrames_shouldBeTrueOnlyWhileEverybodyReadsOneLanguage(boolean enabled) {
         final MessageShownMapper messages =
                 new MessageShownMapper(mock(NpcData.class), mock(SkillData.class), mock(ItemData.class));
-        final ViewMapping<?> screenLine = new ChatMappers().rows().getFirst();
+        final ViewMapping<?> screenLine = new ChatMappers(null).rows().getLast();
         final boolean multilang = MultilingualSupportConfig.MULTILANG_ENABLE;
         MultilingualSupportConfig.MULTILANG_ENABLE = enabled;
         try {

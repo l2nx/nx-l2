@@ -36,6 +36,7 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,8 +66,7 @@ public class ExtractableItems implements IItemHandler {
 
         final Player player = playable.asPlayer();
         if (!player.isInventoryUnder80(false)) {
-            player.sendMessage(
-                    "You've exceeded the limit and cannot retrieve the item. Please check your limit in the inventory.");
+            player.tell(ScriptText.EXTRACT_NO_ROOM);
             return false;
         }
 

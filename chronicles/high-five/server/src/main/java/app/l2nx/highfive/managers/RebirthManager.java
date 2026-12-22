@@ -40,7 +40,10 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -85,8 +88,6 @@ public final class RebirthManager {
 
     private static final int SKILLS_PER_ROW = 3;
     private static final int SKILL_ICON_PADDING_THRESHOLD = 1000;
-
-    private static final String REBIRTH_BUSY_MESSAGE = "A rebirth operation is already in progress.";
 
     private static final String CLASS_LIST_FILE = "data/stats/players/classList.xml";
 
@@ -455,14 +456,14 @@ public final class RebirthManager {
         WorldPartition.assertOwner();
         final int rebirthCount = getRebirthLevel(player);
         if (rebirthCount <= 0) {
-            player.sendMessage("You must perform at least one Rebirth before selecting skills.");
+            player.tell(ServerText.REBIRTH_NEEDED_FOR_SKILLS);
             return;
         }
 
         final List<String> skillDefinitions = getSkillPool(player);
         final Map<Integer, String> skillDefinitionMap = createSkillDefinitionMap(skillDefinitions, player);
         if (skillDefinitionMap.isEmpty()) {
-            player.sendMessage("There are no skills configured for your class. Contact an administrator.");
+            player.tell(ServerText.REBIRTH_NO_SKILLS_FOR_CLASS);
             return;
         }
 
@@ -578,7 +579,7 @@ public final class RebirthManager {
         WorldPartition.assertOwner();
         final int playerId = player.getObjectId();
         if (!rebirthSkillOperationsInProgress.add(playerId)) {
-            player.sendMessage(REBIRTH_BUSY_MESSAGE);
+            player.tell(ServerText.REBIRTH_BUSY);
             return;
         }
 
@@ -587,35 +588,41 @@ public final class RebirthManager {
             final List<Integer> savedSkills = loadValidatedSelectedSkills(player, skillDefinitionMap);
             final int rebirthCount = getRebirthLevel(player);
             if (rebirthCount <= 0) {
-                player.sendMessage("You must perform at least one Rebirth before selecting skills.");
+                player.tell(ServerText.REBIRTH_NEEDED_FOR_SKILLS);
                 displayMainWindow(player, objectId, savedSkills, rebirthCount, skillDefinitionMap);
                 return;
             }
 
             final Set<Integer> savedSkillSet = createSkillSet(savedSkills);
             if (savedSkillSet.contains(Integer.valueOf(skillId))) {
-                player.sendMessage("You already own this rebirth skill.");
+                player.tell(ServerText.REBIRTH_SKILL_OWNED);
                 displayMainWindow(player, objectId, savedSkills, rebirthCount, skillDefinitionMap);
                 return;
             }
 
             final int allowedSkills = Math.min(rebirthCount, RebirthConfig.REBIRTH_MAX_SELECTED_SKILLS);
             if (savedSkills.size() >= allowedSkills) {
-                player.sendMessage("You have reached the maximum number of skills allowed. (" + allowedSkills + ").");
+                player.tell(ServerTextShown.builder(ServerText.REBIRTH_SKILLS_FULL)
+                        .number(allowedSkills)
+                        .build());
                 displayMainWindow(player, objectId, savedSkills, rebirthCount, skillDefinitionMap);
                 return;
             }
 
             final String definition = getSkillDefinition(skillDefinitionMap, skillId);
             if (definition == null) {
-                player.sendMessage("This skill is not configured for your class.");
+                player.tell(ServerText.REBIRTH_SKILL_NOT_FOR_CLASS);
                 displayMainWindow(player, objectId, savedSkills, rebirthCount, skillDefinitionMap);
                 return;
             }
 
             final int itemCost = getSkillCost(definition);
             if (!consumeItem(
-                    player, RebirthConfig.REBIRTH_REWARD_ITEM_ID, itemCost, ItemProcessType.DESTROY, "rebirth token")) {
+                    player,
+                    RebirthConfig.REBIRTH_REWARD_ITEM_ID,
+                    itemCost,
+                    ItemProcessType.DESTROY,
+                    ServerText.REBIRTH_ITEMS_NEEDED_FOR_SKILL)) {
                 displaySkillPreviewWindow(
                         player, objectId, skillId, skillDefinitionMap, savedSkills, savedSkillSet, rebirthCount);
                 return;
@@ -625,7 +632,7 @@ public final class RebirthManager {
             saveSelectedSkills(player, savedSkills);
             grantRebirthSkills(player, skillDefinitionMap, savedSkills);
             playRebirthSelectFx(player);
-            player.sendMessage("Rebirth skill purchased successfully.");
+            player.tell(ServerText.REBIRTH_SKILL_BOUGHT);
             displayMainWindow(player, objectId, savedSkills, rebirthCount, skillDefinitionMap);
         } finally {
             rebirthSkillOperationsInProgress.remove(playerId);
@@ -636,7 +643,7 @@ public final class RebirthManager {
         WorldPartition.assertOwner();
         final int playerId = player.getObjectId();
         if (!rebirthSkillOperationsInProgress.add(playerId)) {
-            player.sendMessage(REBIRTH_BUSY_MESSAGE);
+            player.tell(ServerText.REBIRTH_BUSY);
             return;
         }
 
@@ -646,14 +653,14 @@ public final class RebirthManager {
             final Set<Integer> savedSkillSet = createSkillSet(savedSkills);
             final int rebirthCount = getRebirthLevel(player);
             if (!savedSkillSet.contains(Integer.valueOf(skillId))) {
-                player.sendMessage("You do not own this rebirth skill.");
+                player.tell(ServerText.REBIRTH_SKILL_NOT_OWNED);
                 displayMainWindow(player, objectId, savedSkills, rebirthCount, skillDefinitionMap);
                 return;
             }
 
             final String definition = getSkillDefinition(skillDefinitionMap, skillId);
             if (definition == null) {
-                player.sendMessage("The configured skill data is invalid.");
+                player.tell(ServerText.REBIRTH_SKILL_DATA_INVALID);
                 displayMainWindow(player, objectId, savedSkills, rebirthCount, skillDefinitionMap);
                 return;
             }
@@ -683,10 +690,13 @@ public final class RebirthManager {
             if (refundAmount > 0) {
                 player.addItem(
                         ItemProcessType.REFUND, RebirthConfig.REBIRTH_REWARD_ITEM_ID, refundAmount, player, true);
-                player.sendMessage("Refunded " + refundAmount + " rebirth token(s).");
+                player.tell(ServerTextShown.builder(ServerText.REBIRTH_TOKENS_REFUNDED)
+                        .number(refundAmount)
+                        .build());
             } else {
-                player.sendMessage("Skill removed. Refund mode " + RebirthConfig.REBIRTH_SKILL_REFUND_MODE
-                        + " returned no tokens.");
+                player.tell(ServerTextShown.builder(ServerText.REBIRTH_SKILL_REMOVED_WITHOUT_REFUND)
+                        .text(RebirthConfig.REBIRTH_SKILL_REFUND_MODE)
+                        .build());
             }
 
             displayMainWindow(player, objectId, savedSkills, rebirthCount, skillDefinitionMap);
@@ -699,28 +709,29 @@ public final class RebirthManager {
         WorldPartition.assertOwner();
         final int playerId = player.getObjectId();
         if (!rebirthOperationsInProgress.add(playerId)) {
-            player.sendMessage(REBIRTH_BUSY_MESSAGE);
+            player.tell(ServerText.REBIRTH_BUSY);
             return;
         }
 
         try {
             if (!RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
-                player.sendMessage("Rebirth is disabled by configuration.");
+                player.tell(ServerText.REBIRTH_DISABLED);
                 return;
             }
             if (player.getLevel() < RebirthConfig.REBIRTH_MIN_LEVEL) {
-                player.sendMessage(
-                        "You do not meet the minimum level for Rebirth (" + RebirthConfig.REBIRTH_MIN_LEVEL + ").");
+                player.tell(ServerTextShown.builder(ServerText.REBIRTH_LEVEL_TOO_LOW)
+                        .number(RebirthConfig.REBIRTH_MIN_LEVEL)
+                        .build());
                 return;
             }
             if (player.isAlikeDead() || player.isCastingNow() || player.isAttackingNow()) {
-                player.sendMessage("You cannot request Rebirth right now.");
+                player.tell(ServerText.REBIRTH_NOT_NOW);
                 return;
             }
 
             final int currentRebirthCount = getRebirthLevel(player);
             if (currentRebirthCount >= RebirthConfig.REBIRTH_MAX_COUNT) {
-                player.sendMessage("You are currently at your maximum rebirth count.");
+                player.tell(ServerText.REBIRTH_AT_MAXIMUM);
                 return;
             }
 
@@ -729,7 +740,7 @@ public final class RebirthManager {
                     RebirthConfig.REBIRTH_ITEM_ID,
                     RebirthConfig.REBIRTH_ITEM_AMOUNT,
                     ItemProcessType.DESTROY,
-                    "rebirth request")) {
+                    ServerText.REBIRTH_ITEMS_NEEDED_TO_REQUEST)) {
                 return;
             }
 
@@ -781,7 +792,7 @@ public final class RebirthManager {
                     playerName,
                     newCount,
                     e);
-            player.sendMessage("Rebirth could not be completed due to an internal error.");
+            player.tell(ServerText.REBIRTH_FAILED);
             return;
         }
 
@@ -796,7 +807,7 @@ public final class RebirthManager {
             player.broadcastUserInfo();
             player.broadcastStatusUpdate();
             displayCongrats(player, newCount);
-            player.sendMessage("Rebirth applied successfully. You have been reborn!");
+            player.tell(ServerText.REBIRTH_DONE);
             routePostRebirthUi(player, selectedSkills, newCount, skillDefinitionMap);
         } catch (Exception e) {
             log.error(
@@ -909,7 +920,9 @@ public final class RebirthManager {
                 RebirthConfig.REBIRTH_REWARD_ITEM_AMOUNT,
                 player,
                 true);
-        player.sendMessage("You received " + RebirthConfig.REBIRTH_REWARD_ITEM_AMOUNT + " rebirth token(s).");
+        player.tell(ServerTextShown.builder(ServerText.REBIRTH_TOKENS_RECEIVED)
+                .number(RebirthConfig.REBIRTH_REWARD_ITEM_AMOUNT)
+                .build());
     }
 
     private void displayCongrats(Player player, int rebirthCount) {
@@ -943,13 +956,15 @@ public final class RebirthManager {
             World.broadcastToAllOnlinePlayers(globalAnnouncement, RebirthConfig.REBIRTH_GLOBAL_ANNOUNCEMENT_CRITICAL);
         }
 
-        player.sendMessage("Congratulations " + player.getName() + "! You have been Reborn!");
+        player.tell(ServerTextShown.builder(ServerText.REBIRTH_CONGRATULATIONS)
+                .text(player.getName())
+                .build());
     }
 
     private void routePostRebirthUi(
             Player player, List<Integer> selectedSkills, int rebirthCount, Map<Integer, String> skillDefinitionMap) {
         displayMainWindow(player, 0, selectedSkills, rebirthCount, skillDefinitionMap);
-        player.sendMessage("Use your rebirth tokens to purchase skills.");
+        player.tell(ServerText.REBIRTH_USE_TOKENS);
     }
 
     public void playRebirthSelectFx(Player player) {
@@ -968,15 +983,14 @@ public final class RebirthManager {
         }
     }
 
-    private boolean consumeItem(Player player, int itemId, long amount, ItemProcessType processType, String reason) {
+    private boolean consumeItem(Player player, int itemId, long amount, ItemProcessType processType, TextKey lacking) {
         if ((player == null) || (itemId <= 0) || (amount <= 0) || (amount > Integer.MAX_VALUE)) {
             log.warn(
-                    "Invalid consumeItem request: player={} itemId={} amount={} processType={} reason={}",
+                    "Invalid consumeItem request: player={} itemId={} amount={} processType={}",
                     player,
                     itemId,
                     amount,
-                    processType,
-                    reason);
+                    processType);
             return false;
         }
 
@@ -985,7 +999,10 @@ public final class RebirthManager {
             final String itemName = ((item != null) && (item.getTemplate() != null))
                     ? item.getTemplate().getName()
                     : ("Item " + itemId);
-            player.sendMessage("You need at least " + amount + " [ " + itemName + " ] for " + reason + ".");
+            player.tell(ServerTextShown.builder(lacking)
+                    .number(amount)
+                    .text(itemName)
+                    .build());
             return false;
         }
 
@@ -1063,7 +1080,7 @@ public final class RebirthManager {
             int rebirthCount) {
         final String definition = getSkillDefinition(skillDefinitionMap, skillId);
         if (definition == null) {
-            player.sendMessage("Invalid skill.");
+            player.tell(ServerText.INVALID_SKILL);
             return;
         }
 
@@ -1078,7 +1095,7 @@ public final class RebirthManager {
                     skillId,
                     targetLevel,
                     definition);
-            player.sendMessage("Invalid skill.");
+            player.tell(ServerText.INVALID_SKILL);
             return;
         }
 

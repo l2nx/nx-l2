@@ -28,6 +28,7 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -55,7 +56,7 @@ public class RequestJoinSiege extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are doing that too fast.");
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
             return;
         }
 

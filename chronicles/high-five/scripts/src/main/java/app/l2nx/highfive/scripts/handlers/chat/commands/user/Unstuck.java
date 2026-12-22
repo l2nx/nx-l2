@@ -32,9 +32,11 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -49,12 +51,12 @@ public class Unstuck implements IUserCommandHandler {
             player.tell(ActionCancelled.INSTANCE);
             return false;
         } else if (player.isJailed()) {
-            player.sendMessage("You cannot use this function while you are jailed.");
+            player.tell(ScriptText.UNSTUCK_IN_JAIL);
             return false;
         }
 
         if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && !player.isGood() && !player.isEvil()) {
-            player.sendMessage("You cannot use this function while you are neutral.");
+            player.tell(ScriptText.UNSTUCK_NEUTRAL);
             return false;
         }
 
@@ -83,7 +85,7 @@ public class Unstuck implements IUserCommandHandler {
                 return true;
             }
 
-            player.sendMessage("You use Escape: 1 second.");
+            player.tell(ScriptText.ESCAPE_IN_A_SECOND);
         } else if ((PlayerConfig.UNSTUCK_INTERVAL == 300) && (escape != null)) {
             // If unstuck is default (5min), send retail system message.
             player.tell(MessageKey.YOU_ARE_STUCK_YOU_WILL_BE_TRANSPORTED_TO_THE_NEAREST_VILLAGE_IN_FIVE_MINUTES);
@@ -93,9 +95,13 @@ public class Unstuck implements IUserCommandHandler {
             return true;
         } else {
             if (PlayerConfig.UNSTUCK_INTERVAL > 100) {
-                player.sendMessage("You use Escape: " + (unstuckTimer / 60000) + " minutes.");
+                player.tell(ServerTextShown.builder(ScriptText.ESCAPE_IN_MINUTES)
+                        .number(unstuckTimer / 60000)
+                        .build());
             } else {
-                player.sendMessage("You use Escape: " + (unstuckTimer / 1000) + " seconds.");
+                player.tell(ServerTextShown.builder(ScriptText.ESCAPE_IN_SECONDS)
+                        .number(unstuckTimer / 1000)
+                        .build());
             }
         }
 

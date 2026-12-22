@@ -38,6 +38,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -65,7 +66,7 @@ public class RequestCrystallizeItem extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are crystallizing too fast.");
+            player.tell(ServerText.CRYSTALLIZING_TOO_FAST);
             return;
         }
 
@@ -130,7 +131,7 @@ public class RequestCrystallizeItem extends ClientPacket {
         }
 
         if (!player.getInventory().canManipulateWithItemId(itemToRemove.getId())) {
-            player.sendMessage("You cannot use this item.");
+            player.tell(ServerText.CANNOT_USE_ITEM);
             return;
         }
 

@@ -32,9 +32,11 @@ import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.StringTokenizer;
@@ -85,10 +87,10 @@ public class ItemAuctionLink implements IBypassHandler {
                     player.tell(MessageKey.IT_IS_NOT_AN_AUCTION_PERIOD);
 
                     if (nextAuction != null) {
-                        player.sendMessage("The next auction will begin on the "
-                                + SDF.format(Instant.ofEpochMilli(nextAuction.getStartingTime())
-                                        .atZone(ClockBridge.wallClock().getZone()))
-                                + ".");
+                        player.tell(ServerTextShown.builder(ScriptText.NEXT_ITEM_AUCTION)
+                                .text(SDF.format(Instant.ofEpochMilli(nextAuction.getStartingTime())
+                                        .atZone(ClockBridge.wallClock().getZone())))
+                                .build());
                     }
 
                     return true;

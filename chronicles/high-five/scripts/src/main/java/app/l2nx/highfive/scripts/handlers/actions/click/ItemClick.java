@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.managers.MercTicketManager;
+import app.l2nx.highfive.scripts.ScriptText;
 
 public class ItemClick implements IActionClickHandler {
     @Override
@@ -36,9 +37,9 @@ public class ItemClick implements IActionClickHandler {
         final int castleId = MercTicketManager.getInstance().getTicketCastleId(target.getId());
         if ((castleId > 0) && (!player.isCastleLord(castleId) || player.isInParty())) {
             if (player.isInParty()) {
-                player.sendMessage("You cannot pickup mercenaries while in a party.");
+                player.tell(ScriptText.MERCENARIES_NOT_IN_PARTY);
             } else {
-                player.sendMessage("Only the castle lord can pickup mercenaries.");
+                player.tell(ScriptText.MERCENARIES_ONLY_FOR_LORD);
             }
 
             player.setTarget(target);

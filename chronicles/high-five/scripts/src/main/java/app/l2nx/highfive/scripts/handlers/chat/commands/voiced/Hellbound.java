@@ -21,6 +21,8 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
@@ -33,14 +35,19 @@ public class Hellbound implements IVoicedCommandHandler {
     @Override
     public boolean onCommand(String command, Player activeChar, String params) {
         if (HellboundEngine.getInstance().isLocked()) {
-            activeChar.sendMessage("Hellbound is currently locked.");
+            activeChar.tell(ScriptText.HELLBOUND_LOCKED);
             return true;
         }
 
         final int maxTrust = HellboundEngine.getInstance().getMaxTrust();
-        activeChar.sendMessage(
-                "Hellbound level: " + HellboundEngine.getInstance().getLevel() + " trust: "
-                        + HellboundEngine.getInstance().getTrust() + (maxTrust > 0 ? "/" + maxTrust : ""));
+        final ServerTextShown.ServerTextShownBuilder text = ServerTextShown.builder(
+                        maxTrust > 0 ? ScriptText.HELLBOUND_LEVEL_OF : ScriptText.HELLBOUND_LEVEL)
+                .number(HellboundEngine.getInstance().getLevel())
+                .number(HellboundEngine.getInstance().getTrust());
+        if (maxTrust > 0) {
+            text.number(maxTrust);
+        }
+        activeChar.tell(text.build());
         return true;
     }
 

@@ -46,11 +46,14 @@ import app.l2nx.highfive.handler.IParseBoardHandler;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.TextKey;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -99,9 +102,9 @@ public class HomeBoard implements IParseBoardHandler {
 
     @Override
     public boolean onCommand(String command, Player player) {
-        final String refusal = BoardAccess.refusal(player, isService(command));
+        final TextKey refusal = BoardAccess.refusal(player, isService(command));
         if (refusal != null) {
-            player.sendMessage(refusal);
+            player.tell(refusal);
             return false;
         }
 
@@ -175,7 +178,7 @@ public class HomeBoard implements IParseBoardHandler {
             final String teleBuypass = command.replace("_bbsteleport;", "");
             if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1)
                     < CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE) {
-                player.sendMessage("Not enough currency!");
+                player.tell(ScriptText.NOT_ENOUGH_CURRENCY);
             } else if (CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass) != null) {
                 player.disableAllSkills();
                 player.sendPacket(new ShowBoard());
@@ -235,7 +238,7 @@ public class HomeBoard implements IParseBoardHandler {
                                     price,
                                     player,
                                     true))) {
-                player.sendMessage("Not enough currency!");
+                player.tell(ScriptText.NOT_ENOUGH_CURRENCY);
             } else {
                 final Summon pet = player.getSummon();
                 final List<Creature> targets = new ArrayList<>(4);
@@ -269,7 +272,7 @@ public class HomeBoard implements IParseBoardHandler {
             final String page = command.replace("_bbsheal;", "");
             if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1)
                     < (CommunityBoardConfig.COMMUNITYBOARD_HEAL_PRICE)) {
-                player.sendMessage("Not enough currency!");
+                player.tell(ScriptText.NOT_ENOUGH_CURRENCY);
             } else {
                 player.destroyItemByItemId(
                         ItemProcessType.FEE,
@@ -287,16 +290,16 @@ public class HomeBoard implements IParseBoardHandler {
                 }
 
                 player.updateUserInfo();
-                player.sendMessage("You used heal!");
+                player.tell(ScriptText.HEALED);
             }
 
             returnHtml = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/" + page + ".html");
         } else if (command.equals("_bbsdelevel")) {
             if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1)
                     < CommunityBoardConfig.COMMUNITYBOARD_DELEVEL_PRICE) {
-                player.sendMessage("Not enough currency!");
+                player.tell(ScriptText.NOT_ENOUGH_CURRENCY);
             } else if (player.getLevel() == 1) {
-                player.sendMessage("You are at minimum level!");
+                player.tell(ScriptText.AT_MINIMUM_LEVEL);
             } else {
                 player.destroyItemByItemId(
                         ItemProcessType.FEE,
@@ -322,7 +325,7 @@ public class HomeBoard implements IParseBoardHandler {
                     || (premiumDays > 30)
                     || (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITY_PREMIUM_COIN_ID, -1)
                             < (CommunityBoardConfig.COMMUNITY_PREMIUM_PRICE_PER_DAY * premiumDays))) {
-                player.sendMessage("Not enough currency!");
+                player.tell(ScriptText.NOT_ENOUGH_CURRENCY);
             } else {
                 WorldPartition.writeBehind().move(() -> {
                     if (player.destroyItemByItemId(
@@ -336,11 +339,11 @@ public class HomeBoard implements IParseBoardHandler {
                                         player.getObjectId(),
                                         premiumDays,
                                         TimeUnit.DAYS,
-                                        endsAt -> player.sendMessage("You will now have premium status until "
-                                                + PREMIUM_FORMAT.format(Instant.ofEpochMilli(endsAt)
+                                        endsAt -> player.tell(ServerTextShown.builder(ScriptText.PREMIUM_UNTIL)
+                                                .text(PREMIUM_FORMAT.format(Instant.ofEpochMilli(endsAt)
                                                         .atZone(ClockBridge.wallClock()
-                                                                .getZone()))
-                                                + "."));
+                                                                .getZone())))
+                                                .build()));
                     }
                 });
                 if (PremiumSystemConfig.PC_CAFE_RETAIL_LIKE) {

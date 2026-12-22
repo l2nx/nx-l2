@@ -35,6 +35,7 @@ import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -61,7 +62,7 @@ public class RequestGiveItemToPet extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are giving items to pet too fast.");
+            player.tell(ServerText.GIVING_TO_PET_TOO_FAST);
             return;
         }
 
@@ -78,7 +79,7 @@ public class RequestGiveItemToPet extends ClientPacket {
         }
 
         if (PrivateStores.isOpen(player)) {
-            player.sendMessage("You cannot give items while trading.");
+            player.tell(ServerText.CANNOT_GIVE_WHILE_TRADING);
             return;
         }
 

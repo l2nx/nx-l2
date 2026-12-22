@@ -29,6 +29,7 @@ import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -61,19 +62,17 @@ public class ChangePassword implements IVoicedCommandHandler {
 
                 if (!((curpass == null) || (newpass == null) || (repeatnewpass == null))) {
                     if (!newpass.equals(repeatnewpass)) {
-                        activeChar.sendMessage("The new password doesn't match with the repeated one!");
+                        activeChar.tell(ScriptText.PASSWORDS_DIFFER);
                         return false;
                     }
 
                     if (newpass.length() < 3) {
-                        activeChar.sendMessage(
-                                "The new password is shorter than 3 chars! Please try with a longer one.");
+                        activeChar.tell(ScriptText.PASSWORD_TOO_SHORT);
                         return false;
                     }
 
                     if (newpass.length() > 30) {
-                        activeChar.sendMessage(
-                                "The new password is longer than 30 chars! Please try with a shorter one.");
+                        activeChar.tell(ScriptText.PASSWORD_TOO_LONG);
                         return false;
                     }
 
@@ -83,7 +82,7 @@ public class ChangePassword implements IVoicedCommandHandler {
                         return false;
                     }
                 } else {
-                    activeChar.sendMessage("Invalid password data! You have to fill all boxes.");
+                    activeChar.tell(ScriptText.PASSWORD_FIELDS_EMPTY);
                     return false;
                 }
             } catch (Exception e) {

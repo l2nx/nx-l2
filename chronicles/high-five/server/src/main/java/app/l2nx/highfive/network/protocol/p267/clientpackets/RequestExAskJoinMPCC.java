@@ -25,8 +25,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinMPCC;
 
 /**
@@ -84,8 +86,9 @@ public class RequestExAskJoinMPCC extends ClientPacket {
                             askJoinMPCC(player, target);
                         }
                     } else {
-                        player.sendMessage(
-                                target.getName() + " doesn't have party and cannot be invited to Command Channel.");
+                        player.tell(ServerTextShown.builder(ServerText.NO_PARTY_FOR_COMMAND_CHANNEL)
+                                .text(target.getName())
+                                .build());
                     }
                 } else if (activeParty.isInCommandChannel()
                         && !activeParty.getCommandChannel().getLeader().equals(player)) {
@@ -107,8 +110,9 @@ public class RequestExAskJoinMPCC extends ClientPacket {
                             askJoinMPCC(player, target);
                         }
                     } else {
-                        player.sendMessage(
-                                target.getName() + " doesn't have party and cannot be invited to Command Channel.");
+                        player.tell(ServerTextShown.builder(ServerText.NO_PARTY_FOR_COMMAND_CHANNEL)
+                                .text(target.getName())
+                                .build());
                     }
                 }
             } else {
@@ -147,7 +151,9 @@ public class RequestExAskJoinMPCC extends ClientPacket {
             sm.text(requestor.getName());
             targetLeader.tell(sm.build());
             targetLeader.sendPacket(new ExAskJoinMPCC(requestor.getName()));
-            requestor.sendMessage("You invited " + targetLeader.getName() + " to your Command Channel.");
+            requestor.tell(ServerTextShown.builder(ServerText.INVITED_TO_COMMAND_CHANNEL)
+                    .text(targetLeader.getName())
+                    .build());
         } else {
             sm = MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
             sm.text(targetLeader.getName());

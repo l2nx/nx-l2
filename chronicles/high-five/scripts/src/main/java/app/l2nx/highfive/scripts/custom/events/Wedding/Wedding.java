@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
+import app.l2nx.highfive.scripts.ScriptText;
 
 /**
  * Wedding AI.
@@ -87,7 +88,7 @@ public class Wedding extends Script {
             }
             case "accept": {
                 if (!Couples.hasGivenVow(partner)) {
-                    player.sendMessage("Your partner has to ask you again.");
+                    player.tell(ScriptText.PARTNER_HAS_TO_ASK_AGAIN);
                     return null;
                 }
 
@@ -105,8 +106,8 @@ public class Wedding extends Script {
                     htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
                 } else {
                     Couples.marry(player, partner);
-                    player.sendMessage("Congratulations you are married!");
-                    partner.sendMessage("Congratulations you are married!");
+                    player.tell(ScriptText.MARRIED);
+                    partner.tell(ScriptText.MARRIED);
 
                     // Wedding march
                     player.broadcastPacket(new MagicSkillUse(player, player, 2230, 1, 1, 0));
@@ -128,8 +129,8 @@ public class Wedding extends Script {
             case "decline": {
                 Couples.refuseToMarry(player, partner);
 
-                player.sendMessage("You declined your partner's marriage request.");
-                partner.sendMessage("Your partner declined your marriage request.");
+                player.tell(ScriptText.MARRIAGE_DECLINED);
+                partner.tell(ScriptText.MARRIAGE_DECLINED_BY_PARTNER);
                 htmltext = sendHtml(partner, "Declined.html", null, null);
                 break;
             }

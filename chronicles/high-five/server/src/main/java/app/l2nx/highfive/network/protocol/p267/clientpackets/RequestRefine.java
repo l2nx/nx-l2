@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationResult;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -56,7 +57,7 @@ public class RequestRefine extends AbstractRefinePacket {
 
         // The flood limit comes first, so forged packets do not flood the log.
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are doing that too fast.");
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
             player.sendPacket(new ExVariationResult(0, 0, 0));
             return;
         }

@@ -35,6 +35,7 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShopPreviewInfo;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -107,13 +108,13 @@ public class RequestPreviewItem extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are previewing items too fast.");
+            player.tell(ServerText.PREVIEWING_TOO_FAST);
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         if (!player.getAccessLevel().allowTransaction()) {
-            player.sendMessage("Transactions are disabled for your access level.");
+            player.tell(ServerText.TRANSACTIONS_DISABLED);
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

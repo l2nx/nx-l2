@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket;
@@ -113,7 +114,7 @@ public class Petition {
 
         if ((responder != null) && responder.isOnline()) {
             if (endState == PetitionState.RESPONDER_REJECT) {
-                petitioner.sendMessage("Your petition was rejected. Please try again later.");
+                petitioner.tell(ServerText.PETITION_REJECTED);
             } else {
                 MessageShownBuilder sm = MessageShown.builder(MessageKey.ENDING_PETITION_CONSULTATION_WITH_C1);
                 sm.text(petitioner.getName());

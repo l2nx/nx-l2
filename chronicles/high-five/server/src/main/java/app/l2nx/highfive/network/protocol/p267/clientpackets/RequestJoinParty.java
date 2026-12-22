@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinParty;
@@ -64,7 +65,7 @@ public class RequestJoinParty extends ClientPacket {
         }
 
         if ((target.getClient() == null) || target.getClient().isDetached()) {
-            requestor.sendMessage("Player is in offline mode.");
+            requestor.tell(ServerText.PLAYER_IN_OFFLINE_MODE);
             return;
         }
 
@@ -94,16 +95,16 @@ public class RequestJoinParty extends ClientPacket {
                 if (!((requestor.getInstanceId() == target.getInstanceId())
                         && requestor.isRegisteredOnEvent()
                         && target.isRegisteredOnEvent())) {
-                    requestor.sendMessage("Event paticipants cannot be invited to parties.");
+                    requestor.tell(ServerText.CANNOT_INVITE_EVENT_PARTICIPANT);
                     return;
                 }
 
                 if (!requestor.getTeam().equals(target.getTeam())) {
-                    requestor.sendMessage("You cannot be invited to a party of another team.");
+                    requestor.tell(ServerText.CANNOT_INVITE_OTHER_TEAM);
                     return;
                 }
             } else {
-                requestor.sendMessage("Event paticipants cannot be invited to parties.");
+                requestor.tell(ServerText.CANNOT_INVITE_EVENT_PARTICIPANT);
                 return;
             }
         }
@@ -134,7 +135,7 @@ public class RequestJoinParty extends ClientPacket {
         }
 
         if (target.isJailed() || requestor.isJailed()) {
-            requestor.sendMessage("You cannot invite a player while is in Jail.");
+            requestor.tell(ServerText.CANNOT_INVITE_JAILED);
             return;
         }
 
@@ -175,7 +176,7 @@ public class RequestJoinParty extends ClientPacket {
             createNewParty(target, requestor);
         } else {
             if (requestor.getParty().isInDimensionalRift()) {
-                requestor.sendMessage("You cannot invite a player when you are in the Dimensional Rift.");
+                requestor.tell(ServerText.CANNOT_INVITE_IN_RIFT);
             } else {
                 addTargetToParty(target, requestor);
             }

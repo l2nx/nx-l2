@@ -10,7 +10,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.atLeast;
@@ -38,6 +37,8 @@ import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -373,12 +374,12 @@ class FriendsBoardTest {
         void handleWriteCommand_shouldRefuseACharacterAlreadyIgnored() {
             named(BOB, 0);
             block(BOB);
-            doNothing().when(player).sendMessage(anyString());
+            doNothing().when(player).tell(any(TextKey.class));
 
             write("Player" + BOB);
 
             assertThat(blocked()).containsExactly(BOB);
-            verify(player).sendMessage("Already in ignore list.");
+            verify(player).tell(ServerText.ALREADY_IN_BLOCK_LIST);
         }
 
         private String write(String name) {

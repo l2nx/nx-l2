@@ -36,6 +36,8 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.text.NumberFormat;
@@ -127,7 +129,9 @@ public class SchemeBuffer extends Npc {
 
             final Map<String, List<Integer>> playerSchemes = schemeBufferTable.getPlayerSchemes(player.getObjectId());
             if ((playerSchemes == null) || !playerSchemes.containsKey(schemeName)) {
-                player.sendMessage("Invalid scheme name: " + schemeName + ".");
+                player.tell(ServerTextShown.builder(ServerText.INVALID_SCHEME_NAME)
+                        .text(schemeName)
+                        .build());
                 showGiveBuffsWindow(player);
                 return;
             }
@@ -141,7 +145,7 @@ public class SchemeBuffer extends Npc {
             }
 
             if (target == null) {
-                player.sendMessage("You don't have a pet.");
+                player.tell(ServerText.NO_PET);
                 return;
             }
 
@@ -195,7 +199,9 @@ public class SchemeBuffer extends Npc {
 
             final Map<String, List<Integer>> playerSchemes = schemeBufferTable.getPlayerSchemes(player.getObjectId());
             if ((playerSchemes == null) || !playerSchemes.containsKey(schemeName)) {
-                player.sendMessage("Invalid scheme name: " + schemeName + ".");
+                player.tell(ServerTextShown.builder(ServerText.INVALID_SCHEME_NAME)
+                        .text(schemeName)
+                        .build());
                 showGiveBuffsWindow(player);
                 return;
             }
@@ -215,7 +221,7 @@ public class SchemeBuffer extends Npc {
                             schemeBufferTable.addSkillToScheme(player.getObjectId(), schemeName, skillId);
                         }
                     } else {
-                        player.sendMessage("This scheme has reached the maximum amount of dances/songs.");
+                        player.tell(ServerText.SCHEME_DANCES_FULL);
                     }
                 } else {
                     if (getCountOf(schemeSkills, false) < player.getStat().getMaxBuffCount()) {
@@ -223,7 +229,7 @@ public class SchemeBuffer extends Npc {
                             schemeBufferTable.addSkillToScheme(player.getObjectId(), schemeName, skillId);
                         }
                     } else {
-                        player.sendMessage("This scheme has reached the maximum amount of buffs.");
+                        player.tell(ServerText.SCHEME_BUFFS_FULL);
                     }
                 }
             } else if (currentCommand.startsWith("skillunselect")) {
@@ -234,29 +240,35 @@ public class SchemeBuffer extends Npc {
             return;
         } else if (currentCommand.startsWith("createscheme")) {
             if (!tokenizer.hasMoreTokens()) {
-                player.sendMessage("Scheme's name must contain up to " + SCHEME_NAME_MAX_LENGTH + " chars.");
+                player.tell(ServerTextShown.builder(ServerText.SCHEME_NAME_TOO_LONG)
+                        .number(SCHEME_NAME_MAX_LENGTH)
+                        .build());
                 return;
             }
 
             final String schemeName = tokenizer.nextToken().trim();
             if (schemeName.isEmpty() || (schemeName.length() > SCHEME_NAME_MAX_LENGTH)) {
-                player.sendMessage("Scheme's name must contain up to " + SCHEME_NAME_MAX_LENGTH + " chars.");
+                player.tell(ServerTextShown.builder(ServerText.SCHEME_NAME_TOO_LONG)
+                        .number(SCHEME_NAME_MAX_LENGTH)
+                        .build());
                 return;
             }
 
             if (!isSchemeName(schemeName)) {
-                player.sendMessage("Please use plain alphanumeric characters.");
+                player.tell(ServerText.SCHEME_NAME_ALPHANUMERIC);
                 return;
             }
 
             final Map<String, List<Integer>> playerSchemes = schemeBufferTable.getPlayerSchemes(player.getObjectId());
             if (playerSchemes != null) {
                 if (playerSchemes.size() >= SchemeBufferConfig.BUFFER_MAX_SCHEMES) {
-                    player.sendMessage("Maximum schemes amount is already reached.");
+                    player.tell(ServerText.SCHEMES_FULL);
                     return;
                 }
                 if (playerSchemes.containsKey(schemeName)) {
-                    player.sendMessage("The scheme name already exists: " + schemeName + ".");
+                    player.tell(ServerTextShown.builder(ServerText.SCHEME_NAME_TAKEN)
+                            .text(schemeName)
+                            .build());
                     return;
                 }
             }
@@ -266,7 +278,7 @@ public class SchemeBuffer extends Npc {
             return;
         } else if (currentCommand.startsWith("deletescheme")) {
             if (!tokenizer.hasMoreTokens()) {
-                player.sendMessage("This scheme name is invalid.");
+                player.tell(ServerText.SCHEME_NAME_INVALID);
                 showGiveBuffsWindow(player);
                 return;
             }
@@ -306,7 +318,7 @@ public class SchemeBuffer extends Npc {
 
             final Creature target = "pet".equalsIgnoreCase(targetType) ? player.getSummon() : player;
             if (target == null) {
-                player.sendMessage("You don't have a pet.");
+                player.tell(ServerText.NO_PET);
                 showManualWindow(player, category, page, targetType);
                 return;
             }
@@ -421,7 +433,7 @@ public class SchemeBuffer extends Npc {
 
         List<Integer> skillIds = schemeBufferTable.getSkillsIdsByType(category);
         if (skillIds.isEmpty()) {
-            player.sendMessage("That category doesn't contain any skills.");
+            player.tell(ServerText.NO_SKILLS_IN_CATEGORY);
             return;
         }
 
@@ -604,7 +616,7 @@ public class SchemeBuffer extends Npc {
 
         final Creature target = "pet".equalsIgnoreCase(targetType) ? player.getSummon() : player;
         if (target == null) {
-            player.sendMessage("You don't have a pet.");
+            player.tell(ServerText.NO_PET);
             showMainMenu(player);
             return;
         }
@@ -613,7 +625,7 @@ public class SchemeBuffer extends Npc {
         final List<Integer> skillIds = schemeBufferTable.getSkillsIdsByType(category);
 
         if (skillIds.isEmpty()) {
-            player.sendMessage("Auto buff configuration is not available.");
+            player.tell(ServerText.AUTO_BUFF_NOT_CONFIGURED);
             showMainMenu(player);
             return;
         }
@@ -630,7 +642,7 @@ public class SchemeBuffer extends Npc {
             }
         }
 
-        player.sendMessage("Auto buff applied successfully!");
+        player.tell(ServerText.AUTO_BUFF_APPLIED);
         showMainMenu(player);
     }
 

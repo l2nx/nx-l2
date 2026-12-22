@@ -42,6 +42,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -96,7 +97,7 @@ public class RequestProcureCropList extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are selling crops too fast!");
+            player.tell(ServerText.SELLING_CROPS_TOO_FAST);
             return;
         }
 

@@ -10,7 +10,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -51,7 +53,9 @@ class BuyFromStoreHandler implements ContextCommandHandler<Player, BuyFromStore>
         }
         if (lines.stream()
                 .anyMatch(line -> StoreLists.sellableBy(owner, line.row().itemHandle()) == null)) {
-            customer.sendMessage(owner.getName() + " cannot sell that right now.");
+            customer.tell(ServerTextShown.builder(ServerText.STORE_CANNOT_SELL_NOW)
+                    .text(owner.getName())
+                    .build());
             StoreDeals.refuse(customer, owner);
             return;
         }
@@ -62,7 +66,9 @@ class BuyFromStoreHandler implements ContextCommandHandler<Player, BuyFromStore>
             return;
         }
         if (refusal == Refusal.ADENA_LIMIT) {
-            customer.sendMessage(owner.getName() + " cannot hold that much adena.");
+            customer.tell(ServerTextShown.builder(ServerText.ADENA_LIMIT_OF_OTHER)
+                    .text(owner.getName())
+                    .build());
         } else {
             customer.getPort().emit(MessageShown.of(refusal.message(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA)));
         }

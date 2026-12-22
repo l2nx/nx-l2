@@ -47,6 +47,8 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -111,14 +113,17 @@ public class Transmog extends Script {
                         }
 
                         item.removeTransmog();
-                        player.sendMessage("You have removed your "
-                                + ItemData.getInstance().getTemplate(transmogId).getName() + " transmog.");
+                        player.tell(ServerTextShown.builder(ScriptText.TRANSMOG_REMOVED)
+                                .text(ItemData.getInstance()
+                                        .getTemplate(transmogId)
+                                        .getName())
+                                .build());
                     }
 
                     player.getInventory().equipItem(item);
                     player.broadcastInfo();
                 } else {
-                    player.sendMessage("No item equipped in this slot.");
+                    player.tell(ScriptText.TRANSMOG_SLOT_EMPTY);
                 }
             }
 
@@ -154,14 +159,16 @@ public class Transmog extends Script {
                             }
 
                             item.setTransmogId(transmogId);
-                            player.sendMessage("You have set your item transmog to " + itemTemplate.getName() + ".");
+                            player.tell(ServerTextShown.builder(ScriptText.TRANSMOG_SET)
+                                    .text(itemTemplate.getName())
+                                    .build());
                         }
                     }
 
                     player.getInventory().equipItem(item);
                     player.broadcastInfo();
                 } else {
-                    player.sendMessage("No item equipped in this slot.");
+                    player.tell(ScriptText.TRANSMOG_SLOT_EMPTY);
                 }
             }
 

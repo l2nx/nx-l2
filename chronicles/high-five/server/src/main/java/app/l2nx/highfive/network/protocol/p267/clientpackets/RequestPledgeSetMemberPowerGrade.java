@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.clan.ClanPrivileges;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeReceivePowerInfo;
 import app.l2nx.highfive.util.PacketLimit;
 
@@ -52,7 +53,7 @@ public class RequestPledgeSetMemberPowerGrade extends ClientPacket {
 
         // The change resends the member list to the whole clan.
         if (!getClient().getFloodProtectors().admits(PacketLimit.CLAN_ACTION)) {
-            player.sendMessage("You are doing that too fast.");
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
             return;
         }
 
@@ -76,7 +77,7 @@ public class RequestPledgeSetMemberPowerGrade extends ClientPacket {
 
         if (member.getPledgeType() == Clan.SUBUNIT_ACADEMY) {
             // Also checked from client side.
-            player.sendMessage("You cannot change academy member grade");
+            player.tell(ServerText.CANNOT_CHANGE_ACADEMY_GRADE);
             return;
         }
 

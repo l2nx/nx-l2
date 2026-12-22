@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendAddRequest;
@@ -67,7 +68,7 @@ public class RequestFriendInvite extends ClientPacket {
         }
 
         if (BlockList.isBlocked(friend, player)) {
-            player.sendMessage("You are in target's block list.");
+            player.tell(ServerText.IN_BLOCK_LIST_OF_TARGET);
             return;
         }
 

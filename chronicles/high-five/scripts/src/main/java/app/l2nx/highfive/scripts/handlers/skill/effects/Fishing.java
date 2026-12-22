@@ -46,6 +46,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -80,7 +81,7 @@ public class Fishing extends AbstractEffect {
 
         final Player player = effector.asPlayer();
         if (!GeneralConfig.ALLOW_FISHING && !player.isGM()) {
-            player.sendMessage("Fishing is disabled!");
+            player.tell(ScriptText.FISHING_DISABLED);
             return;
         }
 

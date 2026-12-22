@@ -12,6 +12,8 @@ import app.l2nx.highfive.communityboard.Memos.MemoPage;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IWriteBoardHandler;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
@@ -68,11 +70,13 @@ public class MemoBoard implements IWriteBoardHandler {
         if (!arg1.equals(CREATE)) {
             memos.edit(player, Integer.parseInt(arg2), arg3, memo -> show(player, memo));
         } else if (arg3.isBlank()) {
-            player.sendMessage("The memo needs a title.");
+            player.tell(ScriptText.MEMO_NEEDS_TITLE);
         } else {
             memos.create(player, arg3, arg4, created -> {
                 if (!created) {
-                    player.sendMessage("You have " + Memos.MAX_PER_ACCOUNT + " memos, delete one first.");
+                    player.tell(ServerTextShown.builder(ScriptText.MEMOS_FULL)
+                            .number(Memos.MAX_PER_ACCOUNT)
+                            .build());
                 }
                 onCommand(COMMANDS[0], player);
             });

@@ -42,6 +42,7 @@ import app.l2nx.highfive.handler.IParseBoardHandler;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -300,7 +301,7 @@ public class DropSearchBoard implements IParseBoardHandler {
                 final int npcId = Integer.parseInt(params[1]);
                 final Spawn spawn = SpawnTable.getInstance().getAnySpawn(npcId);
                 if (spawn == null) {
-                    player.sendMessage("Cannot find any spawn. Maybe dropped by a boss or instance monster.");
+                    player.tell(ScriptText.DROP_SPAWN_NOT_FOUND);
                 } else {
                     player.sendPacket(new ShowMiniMap(-1));
                     WorldPartition.loop()

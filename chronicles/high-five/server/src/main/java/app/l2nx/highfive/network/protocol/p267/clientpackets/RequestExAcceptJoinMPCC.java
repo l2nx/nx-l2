@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
@@ -63,7 +64,7 @@ public class RequestExAcceptJoinMPCC extends ClientPacket {
                     player.tell(sm.build());
                 }
             } else {
-                requestor.sendMessage("The player declined to join your Command Channel.");
+                requestor.tell(ServerText.COMMAND_CHANNEL_DECLINED);
             }
 
             player.setActiveRequester(null);

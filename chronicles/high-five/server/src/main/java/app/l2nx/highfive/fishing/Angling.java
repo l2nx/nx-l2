@@ -19,6 +19,7 @@ import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.mechanics.fishing.FishGroup;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -71,7 +72,7 @@ public class Angling implements PlayerLifecycle {
         final int level = rollFishLevel(fishingLevel);
         final List<Fish> fishOfLevel = FishData.getInstance().getFish(level);
         if (fishOfLevel.isEmpty()) {
-            player.sendMessage("Error - Fish are not defined");
+            player.tell(ServerText.NO_FISH_HERE);
             endFishing(player, false);
             return;
         }

@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -131,7 +132,7 @@ public class TerritoryWard {
             spawnMe();
             return false;
         } else if (TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) == 0) {
-            player.sendMessage("Non participants can't pickup Territory Wards!");
+            player.tell(ServerText.CANNOT_PICK_UP_TERRITORY_WARD);
             player.destroyItem(ItemProcessType.DESTROY, item, null, true);
             spawnMe();
             return false;
