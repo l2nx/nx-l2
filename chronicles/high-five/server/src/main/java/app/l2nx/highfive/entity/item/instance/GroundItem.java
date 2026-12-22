@@ -1,0 +1,295 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity.item.instance;
+
+import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
+import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
+
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.ObjectPlace;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.WorldRegion;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
+import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.entity.item.holders.DropProtection;
+import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.managers.ItemsOnGroundManager;
+import app.l2nx.highfive.managers.MercTicketManager;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemPickup;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.view.GroundItemFell;
+import app.l2nx.highfive.replication.view.GroundItemShown;
+import app.l2nx.highfive.replication.view.GroundItemTaken;
+import app.l2nx.highfive.repository.item.model.GroundPlace;
+
+/** An {@link Item} that lies in the world, under the handle of the item: the client knows both as one. */
+@SingleWriter
+public final class GroundItem extends WorldObject {
+    private final Item item;
+    private final DropProtection dropProtection = new DropProtection();
+
+    // In wall time; 0 when auto destroy leaves it alone.
+    private long droppedAt;
+    private boolean sparedByAutoDestroy;
+    private boolean falling;
+
+    private int lootOwner;
+    private long lootOwnerUntil;
+
+    private GroundItem(Item item) {
+        super(item.getObjectId());
+        setInstanceType(InstanceType.Item);
+        setName(item.getName());
+        this.item = item;
+    }
+
+    /** @param dropper {@code null} for what nobody drops, as the flag of a fort */
+    public static GroundItem lay(Item item, Creature dropper, int x, int y, int z) {
+        WorldPartition.assertOwner();
+        final GroundItem ground = new GroundItem(item);
+        ground.fall(dropper, dropper == null ? new Location(x, y, z) : Geo.reachable(dropper, x, y, z));
+        return ground;
+    }
+
+    /** Puts an item read at start back where it lay. */
+    public static GroundItem restore(Item item, GroundPlace place) {
+        WorldPartition.assertOwner();
+        final GroundItem ground = new GroundItem(item);
+        World.addObject(ground);
+        ground.setXYZ(place.x(), place.y(), place.z());
+        ground.setWorldRegion(World.regionAt(ground));
+        ground.getWorldRegion().addVisibleObject(ground);
+        ground.droppedAt = epochMillisOrZero(place.droppedAt());
+        ground.sparedByAutoDestroy = place.protectedItem();
+        ground.storePlace(true);
+        ground.setSpawned(true);
+        World.addVisibleObject(ground, ground.getWorldRegion());
+        return ground;
+    }
+
+    // The one place where the item and what holds it on the ground change under their handle, which the world gives to
+    // one of them at a time.
+    private static void exchange(WorldObject from, WorldObject to) {
+        World.removeObject(from);
+        World.addObject(to);
+    }
+
+    private void fall(Creature dropper, Location place) {
+        exchange(item, this);
+        setInstanceId(dropper == null ? 0 : dropper.getInstanceId());
+        setSpawned(true);
+        setXYZ(place.getX(), place.getY(), place.getZ());
+        droppedAt = ClockBridge.wallMillis();
+
+        final WorldRegion region = getWorldRegion();
+        region.addVisibleObject(this);
+        showFalling(dropper, region);
+
+        // A character's drop, or its pet's, stays the character's row while it lies here and the character is loaded;
+        // any other has none.
+        item.setHolder(null);
+        final Player keeper = keeperOf(dropper);
+        final boolean kept = GeneralConfig.SAVE_DROPPED_ITEM
+                && (dropper != null)
+                && ((keeper != null) || (getInstanceId() == 0))
+                && !item.getTemplate().hasExImmediateEffect()
+                && !CursedWeaponsManager.getInstance().isCursed(item.getId());
+        storePlace(kept);
+        if (keeper != null) {
+            item.setHolder(keeper.getItemHolding());
+            keeper.getItemHolding().dropped(this);
+        } else if (kept) {
+            ItemsOnGroundManager.getInstance().dropped(this);
+        }
+        if (dropper instanceof Player) {
+            item.forgetOwnerObject();
+        }
+    }
+
+    private static Player keeperOf(Creature dropper) {
+        if (dropper instanceof Player player) {
+            return player;
+        }
+        return (dropper != null) && dropper.isSummon() ? dropper.asSummon().getOwner() : null;
+    }
+
+    private void showFalling(Creature dropper, WorldRegion region) {
+        falling = true;
+        try {
+            World.addVisibleObject(this, region);
+        } finally {
+            falling = false;
+        }
+        final GroundItemShown shown = GroundItemShown.of(this);
+        Audience.emit(
+                dropper == null ? shown : new GroundItemFell(dropper.getObjectId(), shown), this::forEachViewerPort);
+    }
+
+    @Override
+    public void sendInfo(Player player) {
+        WorldPartition.assertOwner();
+        if (!falling) {
+            player.tell(GroundItemShown.of(this));
+        }
+    }
+
+    public Item item() {
+        WorldPartition.assertOwner();
+        return item;
+    }
+
+    /** The item behind an object found by its handle, wherever it is; {@code null} for anything else. */
+    public static Item itemOf(WorldObject object) {
+        WorldPartition.assertOwner();
+        return switch (object) {
+            case GroundItem ground -> ground.item;
+            case Item held -> held;
+            case null, default -> null;
+        };
+    }
+
+    /** Laid down again, the same item is another one that lies there: both have its handle. */
+    @Override
+    public boolean equals(Object other) {
+        return this == other;
+    }
+
+    @Override
+    public int hashCode() {
+        return super.hashCode();
+    }
+
+    @Override
+    public int getId() {
+        WorldPartition.assertOwner();
+        return item.getId();
+    }
+
+    /** The item leaves the ground and is in nobody's hands yet. */
+    public Item pickUp(Creature picker) {
+        WorldPartition.assertOwner();
+        Replication.emit(picker, new GroundItemTaken(getObjectId(), picker.getObjectId(), new ObjectPlace(this)));
+        final WorldRegion region = getWorldRegion();
+        setSpawned(false);
+        if (MercTicketManager.getInstance().getTicketCastleId(item.getId()) > 0) {
+            MercTicketManager.getInstance().removeTicket(this);
+        }
+
+        World.removeVisibleObject(this, region);
+        setWorldRegion(null);
+        exchange(this, item);
+        if (item.isKeptOnGround()) {
+            forgetThePlace();
+            // Joins the move of the pickup, which then waits for a write of the row still running.
+            item.saveUnheld();
+        }
+
+        if (picker instanceof Player player) {
+            tellScripts(player);
+        }
+        return item;
+    }
+
+    private void tellScripts(Player player) {
+        final EventDispatcher events = EventDispatcher.getInstance();
+        if (events.hasListener(EventType.ON_PLAYER_ITEM_PICKUP, item.getTemplate())) {
+            events.notifyEventAsync(new OnPlayerItemPickup(player, item), item.getTemplate());
+        } else if (events.hasListener(EventType.ON_PLAYER_ITEM_PICKUP, player)) {
+            events.notifyEventAsync(new OnPlayerItemPickup(player, item), player);
+        }
+    }
+
+    // What vanishes is destroyed: its holder's save deletes the row, or, with no holder, a linked save of the row
+    // alone.
+    @Override
+    public boolean decayMe() {
+        WorldPartition.assertOwner();
+        // Picked up, the item is somebody's.
+        if (!isSpawned()) {
+            return false;
+        }
+        final ItemHolding holder = item.getHolder();
+        if (holder != null) {
+            holder.destroyed(item);
+        }
+        final boolean kept = item.isKeptOnGround();
+        if (kept) {
+            forgetThePlace();
+        }
+        if (kept || ((item.getVersion() > 0) && (item.getItemLocation() == ItemLocation.VOID))) {
+            item.saveUnheld();
+        }
+        return super.decayMe();
+    }
+
+    private void forgetThePlace() {
+        storePlace(false);
+        ItemsOnGroundManager.getInstance().left(this);
+    }
+
+    private void storePlace(boolean kept) {
+        item.storePlace(
+                kept
+                        ? GroundPlace.builder()
+                                .x(getX())
+                                .y(getY())
+                                .z(getZ())
+                                .droppedAt(sparedByAutoDestroy ? null : instantOrNull(droppedAt))
+                                .protectedItem(sparedByAutoDestroy)
+                                .build()
+                        : null);
+    }
+
+    public DropProtection getDropProtection() {
+        WorldPartition.assertOwner();
+        return dropProtection;
+    }
+
+    /** For a while only this character and its party may take it. */
+    public void leaveToLooter(int handle, long millis) {
+        WorldPartition.assertOwner();
+        lootOwner = handle;
+        lootOwnerUntil = WorldPartition.loop().gameNow() + millis;
+    }
+
+    /** @return the handle of who alone may take it now, 0 when anybody may */
+    public int lootOwner() {
+        WorldPartition.assertOwner();
+        return WorldPartition.loop().gameNow() < lootOwnerUntil ? lootOwner : 0;
+    }
+
+    /** In wall time, 0 when auto destroy is never to take it. */
+    public long droppedAt() {
+        WorldPartition.assertOwner();
+        return droppedAt;
+    }
+
+    public void neverAutoDestroy() {
+        WorldPartition.assertOwner();
+        droppedAt = 0;
+    }
+
+    public void setSparedByAutoDestroy(boolean spared) {
+        WorldPartition.assertOwner();
+        sparedByAutoDestroy = spared;
+        storePlace(item.isKeptOnGround());
+    }
+
+    public boolean isSparedByAutoDestroy() {
+        WorldPartition.assertOwner();
+        return sparedByAutoDestroy;
+    }
+}

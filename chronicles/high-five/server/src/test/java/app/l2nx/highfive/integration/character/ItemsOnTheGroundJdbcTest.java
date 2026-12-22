@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.item.ItemTransfers;
@@ -173,8 +174,8 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
-    void dropMe_shouldBeWrittenOnlyOnceItHasLain_whenAMonsterDropsTheItem() {
-        final Item loot = loot(monster);
+    void lay_shouldBeWrittenOnlyOnceItHasLain_whenAMonsterDropsTheItem() {
+        final GroundItem loot = loot(monster);
 
         WorldLoopExtension.passAfter(Duration.ofSeconds(29));
         WorldLoopExtension.settle(executor);
@@ -188,9 +189,9 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
-    void dropMe_shouldNeverBeWritten_whenTheLootIsPickedUpAtOnce() {
+    void lay_shouldNeverBeWritten_whenTheLootIsPickedUpAtOnce() {
         final Player picker = login(insertCharacter());
-        final Item loot = loot(monster);
+        final GroundItem loot = loot(monster);
 
         WorldLoopExtension.runInPass(() -> GroundItems.take(picker, loot));
         WorldLoopExtension.passAfter(Duration.ofSeconds(35));
@@ -202,7 +203,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     @Test
     void take_shouldTakeOverTheRow_whenTheFirstWriteOfTheLootIsStillRunning() {
         final Player picker = login(insertCharacter());
-        final Item loot = loot(monster);
+        final GroundItem loot = loot(monster);
         WorldLoopExtension.passAfter(Duration.ofSeconds(35));
         assertThat(executor).as("the write of the loot").isNotEmpty();
         final UUID id = idOf(loot);
@@ -218,7 +219,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
 
     @Test
     void decayMe_shouldDeleteTheRow_whenSavedLootVanishes() {
-        final Item loot = loot(monster);
+        final GroundItem loot = loot(monster);
         WorldLoopExtension.passAfter(Duration.ofSeconds(35));
         WorldLoopExtension.settle(executor);
         assertThat(rowsOnGround()).isEqualTo(1);
@@ -232,7 +233,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
 
     @Test
     void saveAll_shouldWriteTheFreshestLoot_whenTheServerStops() {
-        final Item loot = loot(monster);
+        final GroundItem loot = loot(monster);
 
         WorldLoopExtension.runInPass(ground::saveAll);
         WorldLoopExtension.settle(executor);
@@ -259,21 +260,23 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
-    void dropMe_shouldNotBeKept_whenAMonsterDropsTheItemInAnInstance() {
+    void lay_shouldNotBeKept_whenAMonsterDropsTheItemInAnInstance() {
         when(monster.getInstanceId()).thenReturn(7);
         when(InstanceManager.getInstance().getInstance(7)).thenReturn(mock(Instance.class));
 
-        final Item loot = loot(monster);
+        final GroundItem loot = loot(monster);
 
-        assertThat(WorldLoopExtension.callInPass(loot::isKeptOnGround)).isFalse();
+        assertThat(WorldLoopExtension.callInPass(() -> loot.item().isKeptOnGround()))
+                .isFalse();
     }
 
     /** Its castle puts a mercenary ticket back: kept here as well, it would come back twice (#377). */
     @Test
-    void dropMe_shouldNotBeKept_whenNobodyDropsTheItem() {
-        final Item ticket = loot(null);
+    void lay_shouldNotBeKept_whenNobodyDropsTheItem() {
+        final GroundItem ticket = loot(null);
 
-        assertThat(WorldLoopExtension.callInPass(ticket::isKeptOnGround)).isFalse();
+        assertThat(WorldLoopExtension.callInPass(() -> ticket.item().isKeptOnGround()))
+                .isFalse();
     }
 
     @Test
@@ -425,11 +428,14 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
 
         private void take(Player player, Playable picker) {
             WorldLoopExtension.runInPass(() -> {
-                final List<Item> lying = lying();
+                final List<GroundItem> lying = lying();
                 if (!lying.isEmpty()) {
-                    final Item item = lying.get(random.nextInt(lying.size()));
+                    final GroundItem item = lying.get(random.nextInt(lying.size()));
                     moves.add("%s takes %d of %d"
-                            .formatted(picker == player ? "player" : "pet", item.getCount(), item.getId()));
+                            .formatted(
+                                    picker == player ? "player" : "pet",
+                                    item.item().getCount(),
+                                    item.getId()));
                     GroundItems.take(picker, item);
                 }
             });
@@ -437,21 +443,21 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
 
         private void autoDestroy() {
             WorldLoopExtension.runInPass(() -> {
-                final List<Item> lying = lying();
+                final List<GroundItem> lying = lying();
                 if (!lying.isEmpty()) {
-                    final Item item = lying.get(random.nextInt(lying.size()));
-                    moves.add("destroyed %d of %d".formatted(item.getCount(), item.getId()));
-                    destroyed.merge(item.getId(), item.getCount(), Long::sum);
+                    final GroundItem item = lying.get(random.nextInt(lying.size()));
+                    moves.add("destroyed %d of %d".formatted(item.item().getCount(), item.getId()));
+                    destroyed.merge(item.getId(), item.item().getCount(), Long::sum);
                     item.decayMe();
                 }
             });
         }
 
-        private List<Item> lying() {
+        private List<GroundItem> lying() {
             return World.getVisibleObjects().stream()
-                    .filter(object -> (object instanceof Item item) && item.isSpawned())
-                    .map(Item.class::cast)
-                    .sorted(Comparator.comparing(Item::getObjectId))
+                    .filter(GroundItem.class::isInstance)
+                    .map(GroundItem.class::cast)
+                    .sorted(Comparator.comparing(GroundItem::getObjectId))
                     .toList();
         }
 
@@ -474,21 +480,21 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     private UUID drop(Player dropper, int itemTemplateId, long count) {
-        final Item dropped = WorldLoopExtension.callInPass(() ->
+        final GroundItem dropped = WorldLoopExtension.callInPass(() ->
                 GroundItems.put(dropper, dropper.getInventory().getItemByItemId(itemTemplateId), count, 10, 20, 30));
         return idOf(dropped);
     }
 
-    private Item loot(Creature dropper) {
+    private GroundItem loot(Creature dropper) {
         return WorldLoopExtension.callInPass(() -> {
             final Item loot = ItemManager.createItem(ItemProcessType.QUEST, STONE_ID, 1, null, null);
-            loot.dropMe(dropper, 10, 20, 30);
-            return loot;
+            return GroundItem.lay(loot, dropper, 10, 20, 30);
         });
     }
 
     private void pickUp(Player picker, UUID item) {
-        WorldLoopExtension.runInPass(() -> GroundItems.take(picker, (Item) World.findObject(registry.handleOf(item))));
+        WorldLoopExtension.runInPass(
+                () -> GroundItems.take(picker, (GroundItem) World.findObject(registry.handleOf(item))));
     }
 
     private void save(Player player) {
@@ -509,19 +515,25 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
 
     private void forgetTheWorld() {
         WorldLoopExtension.runInPass(() -> World.getVisibleObjects().stream()
-                .filter(Item.class::isInstance)
+                .filter(object -> GroundItem.itemOf(object) != null)
                 .toList()
                 .forEach(World::removeObject));
     }
 
-    private UUID idOf(Item item) {
-        return WorldLoopExtension.callInPass(() -> item.getPersistentId());
+    private UUID idOf(GroundItem item) {
+        return WorldLoopExtension.callInPass(() -> item.item().getPersistentId());
     }
 
     private String onGround(UUID itemId) {
-        return WorldLoopExtension.callInPass(() -> World.findObject(registry.handleOf(itemId)) instanceof Item item
-                ? "%d %d %d x%d".formatted(item.getX(), item.getY(), item.getZ(), item.getCount())
-                : null);
+        return WorldLoopExtension.callInPass(
+                () -> World.findObject(registry.handleOf(itemId)) instanceof GroundItem item
+                        ? "%d %d %d x%d"
+                                .formatted(
+                                        item.getX(),
+                                        item.getY(),
+                                        item.getZ(),
+                                        item.item().getCount())
+                        : null);
     }
 
     private long carried(Player player, int itemTemplateId) {

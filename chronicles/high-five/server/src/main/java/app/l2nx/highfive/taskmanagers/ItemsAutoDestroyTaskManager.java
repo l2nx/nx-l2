@@ -26,15 +26,15 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
 
 @SingleWriter
 public class ItemsAutoDestroyTaskManager implements Runnable {
-    private final ObjectLinkedOpenHashSet<Item> items = new ObjectLinkedOpenHashSet<>();
+    private final ObjectLinkedOpenHashSet<GroundItem> items = new ObjectLinkedOpenHashSet<>();
 
     protected ItemsAutoDestroyTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 5000, 5000, TimeUnit.MILLISECONDS);
@@ -48,42 +48,45 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
         }
 
         final long currentTime = ClockBridge.wallMillis();
-        try (ScratchBuffers.Snapshot<Item> dropped = ScratchBuffers.snapshot(items)) {
-            for (Item itemInstance : dropped) {
-                if (items.contains(itemInstance)) {
-                    destroyIfExpired(itemInstance, currentTime);
+        try (ScratchBuffers.Snapshot<GroundItem> dropped = ScratchBuffers.snapshot(items)) {
+            for (GroundItem ground : dropped) {
+                if (items.contains(ground)) {
+                    destroyIfExpired(ground, currentTime);
                 }
             }
         }
     }
 
-    private void destroyIfExpired(Item itemInstance, long currentTime) {
-        if ((itemInstance.getDropTime() == 0) || (itemInstance.getItemLocation() != ItemLocation.VOID)) {
-            items.remove(itemInstance);
+    private void destroyIfExpired(GroundItem ground, long currentTime) {
+        final ItemTemplate template = ground.item().getTemplate();
+        final long usualTime = usualTime(template);
+        // The settings may have been reloaded since it was added.
+        if ((ground.droppedAt() == 0) || !ground.isSpawned() || (usualTime == 0)) {
+            items.remove(ground);
             return;
         }
 
-        final long autoDestroyTime;
-        if (itemInstance.getTemplate().getAutoDestroyTime() > 0) {
-            autoDestroyTime = itemInstance.getTemplate().getAutoDestroyTime();
-        } else if (itemInstance.getTemplate().hasExImmediateEffect()) {
-            autoDestroyTime = GeneralConfig.HERB_AUTO_DESTROY_TIME;
-        } else {
-            autoDestroyTime = ((GeneralConfig.AUTODESTROY_ITEM_AFTER == 0)
-                    ? 3600000
-                    : GeneralConfig.AUTODESTROY_ITEM_AFTER * 1000);
-        }
-
-        if ((currentTime - itemInstance.getDropTime()) > autoDestroyTime) {
-            items.remove(itemInstance);
-            itemInstance.decayMe();
+        final long time = template.getAutoDestroyTime() > 0 ? template.getAutoDestroyTime() : usualTime;
+        if ((currentTime - ground.droppedAt()) > time) {
+            items.remove(ground);
+            ground.decayMe();
         }
     }
 
-    public void addItem(Item item) {
+    /** @return 0 when the settings leave such an item where it lies */
+    private static long usualTime(ItemTemplate template) {
+        return template.hasExImmediateEffect()
+                ? GeneralConfig.HERB_AUTO_DESTROY_TIME
+                : GeneralConfig.AUTODESTROY_ITEM_AFTER * 1000L;
+    }
+
+    /** Unless the settings leave the item where it lies. */
+    public void add(GroundItem ground) {
         WorldPartition.assertOwner();
-        item.setDropTime(ClockBridge.wallMillis());
-        items.add(item);
+        if ((usualTime(ground.item().getTemplate()) > 0)
+                && !GeneralConfig.LIST_PROTECTED_ITEMS.contains(ground.getId())) {
+            items.add(ground);
+        }
     }
 
     public static ItemsAutoDestroyTaskManager getInstance() {

@@ -35,18 +35,16 @@ import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.EventMonster;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -68,7 +66,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
@@ -120,27 +117,6 @@ public class ItemManager {
     public static Item createItem(ItemProcessType process, int itemId, long count, Creature actor, Object reference) {
         WorldPartition.assertOwner();
         final Item item = new Item(IdManager.getInstance().getNextId(), itemId);
-        if ((process == ItemProcessType.LOOT) && !PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(itemId)) {
-            ScheduledFuture<?> itemLootShedule;
-            if ((reference instanceof Attackable) && ((Attackable) reference).isRaid()) {
-                final Attackable raid = (Attackable) reference;
-                if ((raid.getFirstCommandChannelAttacked() != null) && !PlayerConfig.AUTO_LOOT_RAIDS) {
-                    item.setOwnerId(raid.getFirstCommandChannelAttacked().getLeaderObjectId());
-                    itemLootShedule = WorldPartition.loop()
-                            .schedule(
-                                    new ResetOwner(item),
-                                    PlayerConfig.LOOT_RAIDS_PRIVILEGE_INTERVAL,
-                                    TimeUnit.MILLISECONDS);
-                    item.setItemLootShedule(itemLootShedule);
-                }
-            } else if (!PlayerConfig.AUTO_LOOT
-                    || ((reference instanceof EventMonster) && ((EventMonster) reference).eventDropOnGround())) {
-                item.setOwnerId(actor.getObjectId());
-                itemLootShedule = WorldPartition.loop().schedule(new ResetOwner(item), 15000, TimeUnit.MILLISECONDS);
-                item.setItemLootShedule(itemLootShedule);
-            }
-        }
-
         World.addObject(item);
 
         if (item.isStackable() && (count > 1)) {
@@ -414,7 +390,8 @@ public class ItemManager {
     private static List<Item> loadedItems(int itemId, Predicate<Item> filter) {
         final List<Item> loaded = new ArrayList<>();
         for (WorldObject object : World.getVisibleObjects()) {
-            if ((object instanceof Item item) && (item.getId() == itemId) && filter.test(item)) {
+            final Item item = GroundItem.itemOf(object);
+            if ((item != null) && (item.getId() == itemId) && filter.test(item)) {
                 loaded.add(item);
             }
         }
@@ -448,13 +425,9 @@ public class ItemManager {
                 yield (pet != null) && pet.useUp(ItemProcessType.DESTROY, item, count);
             }
             case VOID -> {
-                if (!item.isSpawned() || !item.decayMe()) {
+                if (!(World.findObject(item.getObjectId()) instanceof GroundItem ground) || !ground.decayMe()) {
                     yield false;
                 }
-
-                // ItemsAutoDestroyTaskManager drops an item without a drop time instead of decaying it again,
-                // which would hit the object that reuses the released id.
-                item.setDropTime(0);
                 destroyItem(ItemProcessType.DESTROY, item, null, null);
                 yield true;
             }
@@ -482,23 +455,6 @@ public class ItemManager {
     private static ItemContainer ofPlayer(Item item, Function<Player, ItemContainer> container) {
         final Player player = World.getPlayer(item.getOwnerId());
         return player == null ? null : container.apply(player);
-    }
-
-    protected static class ResetOwner implements Runnable {
-        Item item;
-
-        public ResetOwner(Item item) {
-            this.item = item;
-        }
-
-        @Override
-        public void run() {
-            if (item.getItemLocation() == ItemLocation.VOID) {
-                item.setOwnerId(0);
-            }
-
-            item.setItemLootShedule(null);
-        }
     }
 
     /** Equal by the item's id: a group linking the row twice, as two moves into one stack do, writes it once. */

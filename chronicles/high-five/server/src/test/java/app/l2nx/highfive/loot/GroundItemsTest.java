@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.PlayerAI;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.CursedWeapon;
@@ -25,6 +24,7 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
@@ -125,13 +125,13 @@ class GroundItemsTest {
 
         @Test
         void take_shouldGiveItToAnybody_whenTheProtectionHasEnded() {
-            final Item item = WorldLoopExtension.callInPass(() -> protectedFor(mock(Player.class)));
+            final GroundItem ground = WorldLoopExtension.callInPass(() -> protectedFor(mock(Player.class)));
 
             WorldLoopExtension.passAfter(Duration.ofSeconds(15));
-            WorldLoopExtension.runInPass(() -> GroundItems.take(player, item));
+            WorldLoopExtension.runInPass(() -> GroundItems.take(player, ground));
 
             WorldLoopExtension.runInPass(
-                    () -> assertThat(player.getInventory().getItems()).containsExactly(item));
+                    () -> assertThat(player.getInventory().getItems()).containsExactly(ground.item()));
         }
     }
 
@@ -170,7 +170,7 @@ class GroundItemsTest {
 
             final String outcome = WorldLoopExtension.callInPass(() -> {
                 flag.spawnMe();
-                GroundItems.take(player, flag.getCombatFlagInstance());
+                GroundItems.take(player, flag.lying());
                 return scene.outcome(9819, player.getInventory());
             });
 
@@ -236,27 +236,25 @@ class GroundItemsTest {
         @Test
         void take_shouldSaveThePlayerWithWhatTheRuleKeeps_whenAMonsterDroppedTheItem() {
             assertThat(linkedAfter(false, () -> {
-                        final Item weapon = cursed(onTheGround(scene.ring, 1));
+                        final GroundItem weapon = cursed(onTheGround(scene.ring, 1));
                         doAnswer(_ -> {
                                     WorldPartition.writeBehind()
                                             .join(dropper.getItemHolding().characterId());
                                     return null;
                                 })
                                 .when(scene.cursedWeapons)
-                                .pickedUp(player, weapon);
+                                .pickedUp(player, weapon.item());
                         return weapon;
                     }))
                     .containsExactlyInAnyOrder(dropper, player);
         }
 
-        private Item droppedBy(Player owner) {
-            final Item item = new Item(scene.held.registry().handleOf(EntityIds.next()), scene.ring);
-            World.addObject(item);
-            item.dropMe(owner, 10, 20, 30);
-            return item;
+        private GroundItem droppedBy(Player owner) {
+            return GroundItem.lay(
+                    new Item(scene.held.registry().handleOf(EntityIds.next()), scene.ring), owner, 10, 20, 30);
         }
 
-        private List<Player> linkedAfter(boolean byPet, Supplier<Item> ground) {
+        private List<Player> linkedAfter(boolean byPet, Supplier<GroundItem> ground) {
             return WorldLoopExtension.callInPass(() -> {
                 GroundItems.take(byPet ? pet : player, ground.get());
                 return Stream.of(dropper, player, scene.member)
@@ -277,8 +275,8 @@ class GroundItemsTest {
                 row(
                         "an enchanted item",
                         t -> {
-                            final Item item = t.onTheGround(t.scene.ring, 1);
-                            item.setEnchantLevel(3);
+                            final GroundItem item = t.onTheGround(t.scene.ring, 1);
+                            item.item().setEnchantLevel(3);
                             return item;
                         },
                         "bag 1: YOU_HAVE_OBTAINED_A_S1_S2",
@@ -329,17 +327,17 @@ class GroundItemsTest {
                         "bag 1: YOUR_PET_PICKED_UP_S1"),
                 row(
                         "an item of another",
-                        t -> t.ownedBy(STRANGER, t.onTheGround(t.scene.ring, 1)),
+                        t -> t.leftTo(STRANGER, t.onTheGround(t.scene.ring, 1)),
                         "ground 1: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S1",
                         "ground 1: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S1"),
                 row(
                         "a stack of another",
-                        t -> t.ownedBy(STRANGER, t.onTheGround(t.scene.potion, 5)),
+                        t -> t.leftTo(STRANGER, t.onTheGround(t.scene.potion, 5)),
                         "ground 5: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S",
                         "ground 5: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S"),
                 row(
                         "adena of another",
-                        t -> t.ownedBy(STRANGER, t.onTheGround(t.scene.adena, 100)),
+                        t -> t.leftTo(STRANGER, t.onTheGround(t.scene.adena, 100)),
                         "ground 100: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA",
                         "ground 100: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA"),
                 row(
@@ -347,7 +345,7 @@ class GroundItemsTest {
                         t -> {
                             t.scene.inAParty(PartyDistributionType.FINDERS_KEEPERS);
                             when(t.player.isInLooterParty(STRANGER)).thenReturn(true);
-                            return t.ownedBy(STRANGER, t.onTheGround(t.scene.ring, 1));
+                            return t.leftTo(STRANGER, t.onTheGround(t.scene.ring, 1));
                         },
                         "bag 1: YOU_HAVE_OBTAINED_S1, member: C1_HAS_OBTAINED_S2",
                         "bag 1: YOUR_PET_PICKED_UP_S1"),
@@ -399,8 +397,8 @@ class GroundItemsTest {
                 row(
                         "an item somebody else has taken",
                         t -> {
-                            final Item item = t.onTheGround(t.scene.ring, 1);
-                            item.pickupMe(t.scene.member);
+                            final GroundItem item = t.onTheGround(t.scene.ring, 1);
+                            item.pickUp(t.scene.member);
                             return item;
                         },
                         "nowhere: cancelled",
@@ -457,8 +455,8 @@ class GroundItemsTest {
                         "a cursed weapon, no room",
                         t -> {
                             t.scene.fill(t.bag);
-                            final Item weapon = t.cursed(t.onTheGround(t.scene.ring, 1));
-                            when(t.scene.cursedWeapons.refusal(t.player, weapon))
+                            final GroundItem weapon = t.cursed(t.onTheGround(t.scene.ring, 1));
+                            when(t.scene.cursedWeapons.refusal(t.player, weapon.item()))
                                     .thenAnswer(_ -> {
                                         t.scene.told.add("off the mount");
                                         return null;
@@ -478,8 +476,8 @@ class GroundItemsTest {
                 row(
                         "an item its rule refuses",
                         t -> {
-                            final Item weapon = t.cursed(t.onTheGround(t.scene.ring, 1));
-                            when(t.scene.cursedWeapons.refusal(t.player, weapon))
+                            final GroundItem weapon = t.cursed(t.onTheGround(t.scene.ring, 1));
+                            when(t.scene.cursedWeapons.refusal(t.player, weapon.item()))
                                     .thenReturn(MessageShown.of(MessageKey.INVALID_TARGET));
                             return weapon;
                         },
@@ -488,16 +486,17 @@ class GroundItemsTest {
     }
 
     /** The outcomes are those of {@link LootScene#outcome}. */
-    record Case(Function<GroundItemsTest, Item> ground, String byPlayer, String byPet) {}
+    record Case(Function<GroundItemsTest, GroundItem> ground, String byPlayer, String byPet) {}
 
-    private static Arguments row(String name, Function<GroundItemsTest, Item> ground, String byPlayer, String byPet) {
+    private static Arguments row(
+            String name, Function<GroundItemsTest, GroundItem> ground, String byPlayer, String byPet) {
         return Arguments.of(Named.of(name, new Case(ground, byPlayer, byPet)));
     }
 
     private String play(Case theCase, Playable picker, ItemContainer pickersBag) {
         bag = pickersBag;
         return WorldLoopExtension.callInPass(() -> {
-            final Item item = theCase.ground().apply(this);
+            final GroundItem item = theCase.ground().apply(this);
             scene.told.clear();
 
             GroundItems.take(picker, item);
@@ -506,30 +505,28 @@ class GroundItemsTest {
         });
     }
 
-    private Item onTheGround(ItemTemplate template, long count) {
+    private GroundItem onTheGround(ItemTemplate template, long count) {
         final Item item = new Item(scene.held.registry().handleOf(EntityIds.next()), template);
         item.setCount(count);
-        World.addObject(item);
-        item.dropMe(null, 10, 20, 30);
-        return item;
+        return GroundItem.lay(item, null, 10, 20, 30);
     }
 
-    private Item protectedFor(Player owner) {
-        final Item item = onTheGround(scene.ring, 1);
-        item.getDropProtection().protect(owner);
-        return item;
+    private GroundItem protectedFor(Player owner) {
+        final GroundItem ground = onTheGround(scene.ring, 1);
+        ground.getDropProtection().protect(owner);
+        return ground;
     }
 
-    private Item ownedBy(int ownerId, Item item) {
-        item.setOwnerId(ownerId);
-        return item;
+    private GroundItem leftTo(int ownerId, GroundItem ground) {
+        ground.leaveToLooter(ownerId, 15_000);
+        return ground;
     }
 
-    private Item cursed(Item item) {
-        when(scene.cursedWeapons.covers(item.getId())).thenReturn(true);
+    private GroundItem cursed(GroundItem ground) {
+        when(scene.cursedWeapons.covers(ground.getId())).thenReturn(true);
         doAnswer(_ -> scene.told.add("the curse begins"))
                 .when(scene.cursedWeapons)
-                .pickedUp(player, item);
-        return item;
+                .pickedUp(player, ground.item());
+        return ground;
     }
 }

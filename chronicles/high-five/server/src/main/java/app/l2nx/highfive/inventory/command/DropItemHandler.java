@@ -13,6 +13,7 @@ import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -70,12 +71,13 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
         if (item.isEquipped()) {
             takeOff(player, item);
         }
-        final Item dropped = GroundItems.put(player, item, command.count(), command.x(), command.y(), command.z());
+        final GroundItem dropped =
+                GroundItems.put(player, item, command.count(), command.x(), command.y(), command.z());
         if (dropped == null) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
-        report(player, dropped, command);
+        report(player, dropped.item(), command);
     }
 
     private static boolean mayDiscard(Player player, Item item, DropItem command) {

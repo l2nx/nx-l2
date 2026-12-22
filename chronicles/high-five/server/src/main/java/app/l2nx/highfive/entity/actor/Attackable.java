@@ -58,6 +58,7 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.loot.Loot;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -1178,7 +1179,7 @@ public class Attackable extends Npc {
 
                             mainDamageDealer.broadcastInfo();
                         } else {
-                            final Item droppedItem = dropItem(mainDamageDealer, drop);
+                            final GroundItem droppedItem = dropItem(mainDamageDealer, drop);
                             if (FakePlayersConfig.FAKE_PLAYER_CAN_PICKUP && (droppedItem != null)) {
                                 mainDamageDealer.addFakePlayerDrop(droppedItem);
                             }

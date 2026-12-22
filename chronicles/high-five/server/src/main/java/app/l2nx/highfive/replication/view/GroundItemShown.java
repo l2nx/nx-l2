@@ -6,6 +6,7 @@ package app.l2nx.highfive.replication.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.ObjectPlace;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.world.view.PlaceView;
 import lombok.Builder;
@@ -19,11 +20,12 @@ import lombok.Builder;
 @Builder(toBuilder = true)
 public record GroundItemShown(int handle, int displayId, PlaceView place, Long count, int enchant, boolean augmented)
         implements ViewEvent {
-    public static GroundItemShown of(Item item) {
+    public static GroundItemShown of(GroundItem ground) {
+        final Item item = ground.item();
         return builder()
                 .handle(item.getObjectId())
                 .displayId(item.getDisplayId())
-                .place(new ObjectPlace(item))
+                .place(new ObjectPlace(ground))
                 .count(item.isStackable() ? item.getCount() : null)
                 .enchant(item.getEnchantLevel())
                 .augmented(item.isAugmented())
