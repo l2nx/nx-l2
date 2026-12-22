@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -152,6 +153,9 @@ class SiegeGuardFightTest {
         });
         final Player player = (Player) scene.enemy();
         when(player.controller()).thenReturn(player);
+        final AccessLevel access = mock(AccessLevel.class);
+        when(access.canTakeAggro()).thenReturn(true);
+        when(player.getAccessLevel()).thenReturn(access);
 
         scene.play(s -> {
             final GuardAI ai = new GuardAI(guard, s);
@@ -163,14 +167,25 @@ class SiegeGuardFightTest {
         verify(guard, times(expected ? 1 : 0)).addDamageHate(player, 0, 1);
     }
 
-    @ParameterizedTest(name = "dead {0}, spared {1}")
-    @CsvSource({"false, false, true", "true, false, false", "false, true, false"})
-    void attacksOnSight_shouldLeaveTheDeadAndTheDefendersAlone(boolean dead, boolean spared, boolean expected) {
+    @ParameterizedTest(name = "dead {0}, spared {1}, takes aggro {2}, just stood up from fake death {3}")
+    @CsvSource({
+        "false, false, true, false, true",
+        "true, false, true, false, false",
+        "false, true, true, false, false",
+        "false, false, false, false, false",
+        "false, false, true, true, false"
+    })
+    void attacksOnSight_shouldLeaveAloneWhomNobodyMayAttack(
+            boolean dead, boolean spared, boolean takesAggro, boolean stoodUp, boolean expected) {
         when(guard.spares(any())).thenReturn(spared);
         final FightScene scene = new FightScene(guard).enemyAt(50);
         when(scene.enemy().isAlikeDead()).thenReturn(dead);
         final Player player = (Player) scene.enemy();
         when(player.controller()).thenReturn(player);
+        when(player.isRecentFakeDeath()).thenReturn(stoodUp);
+        final AccessLevel access = mock(AccessLevel.class);
+        when(access.canTakeAggro()).thenReturn(takesAggro);
+        when(player.getAccessLevel()).thenReturn(access);
 
         final List<String> actual =
                 scene.play(s -> s.order(String.valueOf(new GuardAI(guard, s).attacksOnSight(player))));

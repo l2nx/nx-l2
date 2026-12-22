@@ -17,9 +17,12 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.instance.FriendlyMob;
+import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
@@ -34,6 +37,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -143,9 +147,10 @@ class WorldRegionsOnDemandTest {
     }
 
     /** Else it fights only whom it has been hit by. */
-    @Test
-    void enter_shouldWakeAGuardOfASiege_whenAPlayerSeesIt() {
-        final Defender guard = mock(Defender.class);
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(classes = {Defender.class, Guard.class, FriendlyMob.class})
+    void enter_shouldWakeWhoLooksForEnemies_whenAPlayerSeesIt(Class<? extends Attackable> kind) {
+        final Attackable guard = mock(kind);
         final CreatureAI ai = mock(CreatureAI.class);
         when(ai.getIntention()).thenReturn(Intention.IDLE);
         WorldLoopExtension.runInPass(() -> {
