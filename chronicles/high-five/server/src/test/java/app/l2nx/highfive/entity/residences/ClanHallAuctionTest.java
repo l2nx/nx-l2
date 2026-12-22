@@ -556,6 +556,7 @@ class ClanHallAuctionTest {
             when(halls.getAuctionableHallById(HALL)).thenReturn(hall);
             when(halls.loaded()).thenReturn(true);
             for (ItemContainer container : List.of(sellerWarehouse, warehouse)) {
+                when(container.adenaRoom()).thenReturn(Long.MAX_VALUE);
                 when(container.destroyItemByItemId(any(), eq(ADENA_ID), anyLong(), any(), any()))
                         .thenAnswer(call -> {
                             taken.add(call.<Long>getArgument(2));
@@ -845,6 +846,7 @@ class ClanHallAuctionTest {
             final Clan bidding = mock(Clan.class);
             final ItemContainer bidderWarehouse = mock(ItemContainer.class);
             when(bidding.getWarehouse()).thenReturn(bidderWarehouse);
+            when(bidderWarehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
             when(bidding.getHideoutId()).thenReturn(OTHER_HALL);
             when(clans.getClan(BIDDER)).thenReturn(bidding);
             final Player member = mock(Player.class);
@@ -877,6 +879,7 @@ class ClanHallAuctionTest {
             final Clan bidding = mock(Clan.class);
             final ItemContainer bidderWarehouse = mock(ItemContainer.class);
             when(bidding.getWarehouse()).thenReturn(bidderWarehouse);
+            when(bidderWarehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
             when(clans.getClan(BIDDER)).thenReturn(bidding);
 
             WorldLoopExtension.runInPass(() -> end.accept(storedSale(List.of(
@@ -909,6 +912,7 @@ class ClanHallAuctionTest {
             final Player loser = leaderOf(losing);
             final ItemContainer losingWarehouse = mock(ItemContainer.class);
             when(losing.getWarehouse()).thenReturn(losingWarehouse);
+            when(losingWarehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
             when(losing.getHideoutId()).thenReturn(OTHER_HALL);
             when(clans.getClan(BIDDER)).thenReturn(losing);
 

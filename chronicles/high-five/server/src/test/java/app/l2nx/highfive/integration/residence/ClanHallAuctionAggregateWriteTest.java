@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -17,6 +18,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
+import app.l2nx.engine.mail.SystemMailOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -30,8 +32,10 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
@@ -40,6 +44,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -130,6 +135,7 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
         final int handle = registry.handleOf(clanId);
         final ItemContainer warehouse = mock(ItemContainer.class);
         when(warehouse.getAdena()).thenReturn(1_000_000L);
+        when(warehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
         when(warehouse.destroyItemByItemId(any(), anyInt(), anyLong(), any(), any()))
                 .thenReturn(mock(Item.class));
         final Clan clan = mock(Clan.class);
@@ -234,6 +240,37 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
             assertStoredAsMemoryHolds(hallId);
             assertStoredAsMemoryHolds(freeHallId);
             assertThat(repository.findBids(freeHallId)).hasSize(1);
+        }
+
+        @Test
+        void endAuction_shouldMailTheRestOfALosingBidOnce_afterTheSaleHasLeftTheDatabase() {
+            when(first.getClan().getWarehouse().adenaRoom()).thenReturn(0L);
+            final IdManager ids = mock(IdManager.class);
+            when(ids.findId(anyInt())).thenReturn(Optional.of(UUID.randomUUID()));
+            final List<Boolean> storedWhenMailed = new ArrayList<>();
+            final WorldMail mails = mock(WorldMail.class);
+            doAnswer(call -> {
+                        storedWhenMailed.add(repository.find(hallId).isPresent());
+                        call.<Consumer<SystemMailOutcome>>getArgument(1).accept(SystemMailOutcome.SENT);
+                        return null;
+                    })
+                    .when(mails)
+                    .sendSystem(any(), any());
+
+            try (MockedStatic<IdManager> idManager = mockStatic(IdManager.class);
+                    MockedStatic<WorldMail> mail = mockStatic(WorldMail.class)) {
+                idManager.when(IdManager::getInstance).thenReturn(ids);
+                mail.when(WorldMail::getInstance).thenReturn(mails);
+                inPass(m -> {
+                    m.getAuction(hallId).setBid(second, 3_000);
+                    m.getAuction(hallId).endAuction();
+                });
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                WorldLoopExtension.passAfter(Duration.ofSeconds(60));
+                WorldLoopExtension.passAfter(Duration.ofSeconds(60));
+            }
+
+            assertThat(storedWhenMailed).containsExactly(false);
         }
 
         @Test

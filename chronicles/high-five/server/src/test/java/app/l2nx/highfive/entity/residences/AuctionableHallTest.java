@@ -278,6 +278,7 @@ class AuctionableHallTest {
             final Clan bidder = mock(Clan.class);
             final ItemContainer bidderWarehouse = mock(ItemContainer.class);
             when(bidder.getWarehouse()).thenReturn(bidderWarehouse);
+            when(bidderWarehouse.adenaRoom()).thenReturn(Long.MAX_VALUE);
             when(ClanTable.getInstance().getClan(bidderId)).thenReturn(bidder);
             final ClanHallAuctionRepository repository = mock(ClanHallAuctionRepository.class);
             when(repository.findAllIds()).thenReturn(List.of(HALL));

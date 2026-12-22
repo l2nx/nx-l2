@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.ItemAuctionAggregate;
 import app.l2nx.highfive.managers.ItemAuctionManager;
@@ -131,7 +132,10 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
     }
 
     private Player bidder(UUID characterId) {
+        final PlayerInventory purse = mock(PlayerInventory.class);
+        when(purse.hasRoomForAdena(anyLong())).thenReturn(true);
         final Player player = mock(Player.class);
+        when(player.getInventory()).thenReturn(purse);
         when(player.getObjectId()).thenReturn(registry.handleOf(characterId));
         when(player.reduceAdena(eq(ItemProcessType.FEE), anyLong(), eq(player), anyBoolean()))
                 .thenReturn(true);

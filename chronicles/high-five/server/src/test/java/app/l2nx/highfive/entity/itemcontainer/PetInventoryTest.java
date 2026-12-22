@@ -131,7 +131,8 @@ class PetInventoryTest {
                 inventory.transferItemsToOwner();
             });
 
-            verify(pet).transferItem(ItemProcessType.TRANSFER, adena.getObjectId(), given, purse, master, pet);
+            final int adenaId = WorldLoopExtension.callInPass(adena::getObjectId);
+            verify(pet).transferItem(ItemProcessType.TRANSFER, adenaId, given, purse, master, pet);
         }
     }
 
