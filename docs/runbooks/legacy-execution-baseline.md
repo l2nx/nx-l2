@@ -77,8 +77,10 @@ max_over_time(l2nx_session_queue_depth_max[1m])
 ```
 
 The loop meters carry no task class, so they do not name the heavy task as `l2nx_legacy_task_seconds` did. A pass
-over budget is logged with its phase breakdown and its slowest task; the code behind it is found with JDK Flight Recorder
-(`jcmd <pid> JFR.start duration=120s filename=e6.jfr`).
+over budget is logged with its phase breakdown, its time on the CPU and its slowest task; the code behind it is found with
+JDK Flight Recorder (`jcmd <pid> JFR.start duration=120s filename=e6.jfr`). Much less time on the CPU than the pass took
+means that the thread stood still: no code of the slowest task explains it, but too few cores for all that runs, or a pause
+of the JVM. Windows counts CPU time in steps of 15.6 ms.
 
 Not measured by the loop: packet parsing (`read()`) on the Netty I/O threads, before the packet is queued, and the
 static data parse pool of `IXmlReader` (startup only).

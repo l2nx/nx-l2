@@ -826,8 +826,8 @@ slice, E10).
 
 - **Micrometer meters per partition:** pass duration (timer with p95, p99), time per phase and per periodic system,
   inbox depth, session queue depth, overdue timers, packets per pass.
-- **A pass over budget** (`pass-budget`, configurable, default 50 ms) is counted and logged with the phase breakdown and
-  its slowest single task (message, input, timer or deferred work; by class, since its content may be player text), so a heavy task has a name without a profiler. No
+- **A pass over budget** (`pass-budget`, configurable, default 50 ms) is counted and logged with the phase breakdown,
+  the CPU time of the pass (`ThreadMXBean`; much less than its length means that the thread stood still, not that a task was heavy) and its slowest single task (message, input, timer or deferred work; by class, since its content may be player text), so a heavy task has a name without a profiler. No
   meter per task class: thousands of legacy lambdas would each be a series.
 - **A running pass:** `l2nx.engine.pass.running{loop}`, a gauge of the seconds since the running pass started, 0
   between passes, since the pass timer records a blocked pass only once it ends.
