@@ -61,6 +61,11 @@ public class ChatService {
         snooping.start(snooper, snooped);
     }
 
+    /** The player listens to nobody any more. */
+    public void stopSnooping(Player snooper) {
+        snooping.stopAll(snooper);
+    }
+
     public void forget(Player player) {
         snooping.forget(player);
     }

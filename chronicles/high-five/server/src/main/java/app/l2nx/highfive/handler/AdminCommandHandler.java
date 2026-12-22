@@ -107,6 +107,13 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
             player.sendPacket(dlg);
         } else {
             WorldPartition.loop().execute(() -> {
+                // The right, or the player, may be gone since the command was queued.
+                if (!player.isOnline()
+                        || !player.isGM()
+                        || !AdminData.getInstance().hasAccess(command, player.getAccessLevel())) {
+                    return;
+                }
+
                 try {
                     if (GeneralConfig.GMAUDIT) {
                         final WorldObject target = player.getTarget();

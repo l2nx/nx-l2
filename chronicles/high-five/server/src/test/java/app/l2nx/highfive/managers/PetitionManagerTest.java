@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -68,6 +69,37 @@ class PetitionManagerTest {
             });
 
             assertThat(actual).containsExactly(true, 0, 1);
+        }
+    }
+
+    @Nested
+    class LeaveConsultation {
+        @Test
+        void leaveConsultation_shouldEndTheOneItAnswers_andKeepItsOwnPetition() {
+            final Player petitioner = player(268_435_456, "Petitioner");
+            final Player gm = player(268_435_457, "Gm");
+            when(gm.isGM()).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                final int own = manager.submitPetition(gm, "My own", 1);
+                final int answered = manager.submitPetition(petitioner, "Stuck in a wall", 1);
+                manager.acceptPetition(gm, answered);
+
+                manager.leaveConsultation(gm);
+
+                assertThat(manager.isPlayerInConsultation(petitioner)).isFalse();
+                assertThat(manager.isPetitionInProcess(own)).isFalse();
+                assertThat(manager.isPlayerPetitionPending(gm)).isTrue();
+            });
+        }
+
+        private static Player player(int handle, String name) {
+            final Player player = mock(Player.class);
+            when(player.getObjectId()).thenReturn(handle);
+            when(player.getName()).thenReturn(name);
+            when(player.isOnline()).thenReturn(true);
+            when(player.getPort()).thenReturn(mock(ClientPort.class));
+            return player;
         }
     }
 

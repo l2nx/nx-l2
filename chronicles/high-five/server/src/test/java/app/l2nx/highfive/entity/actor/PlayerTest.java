@@ -21,6 +21,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -29,8 +30,13 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.holders.SellBuffHolder;
+import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
@@ -429,6 +435,43 @@ class PlayerTest {
 
             verify(script).notifyEvent("despawn_npc", offered, player);
             verifyNoMoreInteractions(script);
+        }
+    }
+
+    @Nested
+    class SetAccessLevel {
+        private final AccessLevel previous = mock(AccessLevel.class);
+
+        @BeforeEach
+        void enterTheWorld() {
+            install("accessLevel", previous);
+            install("enteredWorld", true);
+            install("appearance", mock(PlayerAppearance.class));
+            doNothing().when(player).broadcastUserInfo();
+        }
+
+        @ParameterizedTest(name = "{0} to {1}")
+        @CsvSource({"true, false, 1", "true, true, 1", "false, true, 1", "false, false, 0"})
+        void setAccessLevel_shouldReviewTheStatesOfAGameMaster_beforeAndAfter(boolean was, boolean is, int reviews) {
+            when(previous.isGm()).thenReturn(was);
+            final AccessLevel next = mock(AccessLevel.class);
+            when(next.isGm()).thenReturn(is);
+            final AdminData levels = mock(AdminData.class);
+            when(levels.getAccessLevel(50)).thenReturn(next);
+
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<AdminData> data = mockStatic(AdminData.class);
+                        MockedStatic<World> world = mockStatic(World.class);
+                        MockedStatic<CharInfoTable> names = mockStatic(CharInfoTable.class);
+                        MockedStatic<GameMasterStates> states = mockStatic(GameMasterStates.class)) {
+                    data.when(AdminData::getInstance).thenReturn(levels);
+                    names.when(CharInfoTable::getInstance).thenReturn(mock(CharInfoTable.class));
+
+                    player.setAccessLevel(50);
+
+                    states.verify(() -> GameMasterStates.rightsChanged(player), times(reviews));
+                }
+            });
         }
     }
 
