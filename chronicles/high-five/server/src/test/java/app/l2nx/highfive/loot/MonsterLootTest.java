@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -22,9 +23,12 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -107,6 +111,61 @@ class MonsterLootTest {
             verify(player).doSimultaneousCast(effect);
         }
 
+        /** A crowd that sees it makes each item cost a part of the pass. */
+        @Test
+        void doItemDrop_shouldLayTheRestInLaterPasses_whenThePassHasNoMoreTimeForIt() {
+            final long[] nanos = new long[1];
+            final MassWork previous = MassWork.swap(
+                    new MassWork(() -> nanos[0] += Duration.ofMillis(3).toNanos()));
+            try {
+                PlayerConfig.AUTO_LOOT = false;
+                final NpcTemplate template = mock(NpcTemplate.class);
+                final List<ItemHolder> loot = List.of(
+                        new ItemHolder(scene.ring.getId(), 1),
+                        new ItemHolder(scene.potion.getId(), 7),
+                        new ItemHolder(scene.stone.getId(), 1));
+                when(template.calculateDrops(DropType.DROP, monster, player)).thenReturn(new ArrayList<>(loot));
+
+                WorldLoopExtension.runInPass(() -> {
+                    monster.doItemDrop(template, player);
+                    assertThat(lying()).containsExactlyInAnyOrder(scene.ring.getId(), scene.potion.getId());
+                });
+                WorldLoopExtension.passAfter(Duration.ofMillis(25));
+
+                assertThat(WorldLoopExtension.callInPass(MonsterLootTest::lying))
+                        .containsExactlyInAnyOrder(scene.ring.getId(), scene.potion.getId(), scene.stone.getId());
+            } finally {
+                MassWork.swap(previous);
+            }
+        }
+
+        /** Each piece costs the pass as much as an item of its own. */
+        @Test
+        void doItemDrop_shouldLayThePiecesOfOneItemOneByOne_whenTheyDoNotStack() {
+            final long[] nanos = new long[1];
+            final MassWork previous = MassWork.swap(
+                    new MassWork(() -> nanos[0] += Duration.ofMillis(5).toNanos()));
+            try {
+                GeneralConfig.MULTIPLE_ITEM_DROP = true;
+                PlayerConfig.AUTO_LOOT = false;
+                final NpcTemplate template = mock(NpcTemplate.class);
+                when(template.calculateDrops(DropType.DROP, monster, player))
+                        .thenReturn(new ArrayList<>(List.of(new ItemHolder(scene.ring.getId(), 3))));
+
+                WorldLoopExtension.runInPass(() -> {
+                    monster.doItemDrop(template, player);
+                    assertThat(lying()).hasSize(1);
+                });
+                WorldLoopExtension.passAfter(Duration.ofMillis(25));
+                WorldLoopExtension.passAfter(Duration.ofMillis(25));
+
+                assertThat(WorldLoopExtension.callInPass(MonsterLootTest::lying))
+                        .hasSize(3);
+            } finally {
+                MassWork.swap(previous);
+            }
+        }
+
         @Test
         void doItemDrop_shouldKeepTheEnchantOfTheTemplate_whenItFallsOutOfAFullBag() {
             final EtcItem sword = scene.held.template(20_000_068, "enchanted", 15);
@@ -118,6 +177,10 @@ class MonsterLootTest {
                     .extracting(ground -> ground.item().getEnchantLevel())
                     .isEqualTo(15));
         }
+    }
+
+    private static List<Integer> lying() {
+        return LootScene.onTheGround().map(GroundItem::getId).toList();
     }
 
     static Stream<Arguments> cases() {

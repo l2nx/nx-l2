@@ -6,8 +6,12 @@ package app.l2nx.highfive.entity.groups;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,17 +20,25 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.custom.ClassBalanceConfig;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.party.PartyTestObjects;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -37,12 +49,15 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock("ClassBalanceConfig")
 @ResourceLock("PlayerConfig")
+@ResourceLock("RatesConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class PartyTest {
     private final Player leader = player(268_200_001, "Leader");
@@ -120,6 +135,67 @@ class PartyTest {
             final int actual = WorldLoopExtension.callInPass(party::getMemberCount);
 
             assertThat(actual).isEqualTo(3);
+        }
+    }
+
+    @Nested
+    class DistributeXpAndSp {
+        private final PartyExpType method = PlayerConfig.PARTY_XP_CUTOFF_METHOD;
+        private final int[][] gaps = PlayerConfig.PARTY_XP_CUTOFF_GAPS;
+        private final int[] percents = PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS;
+        private final float[] expOfClass = ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS;
+        private final float rate = RatesConfig.RATE_PARTY_XP;
+        private BusyMassWork crowd;
+
+        @BeforeEach
+        void letACrowdTakeTheTime() {
+            PlayerConfig.PARTY_XP_CUTOFF_METHOD = PartyExpType.HIGHFIVE;
+            PlayerConfig.PARTY_XP_CUTOFF_GAPS = new int[][] {{0, 9}, {10, 99}};
+            PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS = new int[] {100, 0};
+            ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS = new float[expOfClass.length];
+            Arrays.fill(ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS, 1);
+            RatesConfig.RATE_PARTY_XP = 1;
+            crowd = new BusyMassWork();
+        }
+
+        @AfterEach
+        void restore() {
+            PlayerConfig.PARTY_XP_CUTOFF_METHOD = method;
+            PlayerConfig.PARTY_XP_CUTOFF_GAPS = gaps;
+            PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS = percents;
+            ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS = expOfClass;
+            RatesConfig.RATE_PARTY_XP = rate;
+            crowd.close();
+        }
+
+        @Test
+        void distributeXpAndSp_shouldPayTheShareOfTheDeath_whenAMemberLeavesOrChangesItsLevelMeanwhile() {
+            final Party party = partyOfThree();
+            final List<Player> members = List.of(leader, second, third);
+            for (Player member : members) {
+                when(member.getLevel()).thenReturn(80);
+                when(member.controller()).thenReturn(member);
+                when(member.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
+                when(member.calcStat(any(), anyDouble(), any(), any())).thenAnswer(call -> call.getArgument(1));
+            }
+
+            WorldLoopExtension.runInPass(() ->
+                    party.distributeXpAndSp(30_000, 3_000, members, 80, 1_000, mock(Attackable.class), 1_000, false));
+            verify(third, never()).addExpAndSp(anyDouble(), anyDouble(), anyBoolean());
+            when(second.getLevel()).thenReturn(20);
+            WorldLoopExtension.runInPass(() -> party.removePartyMember(third, PartyMessageType.LEFT));
+            crowd.end();
+
+            final double share = paid(leader);
+            assertThat(share).isPositive();
+            assertThat(paid(second)).isEqualTo(share);
+            assertThat(paid(third)).isEqualTo(share);
+        }
+
+        private static double paid(Player member) {
+            final ArgumentCaptor<Double> exp = ArgumentCaptor.forClass(Double.class);
+            verify(member).addExpAndSp(exp.capture(), anyDouble(), anyBoolean());
+            return exp.getValue();
         }
     }
 
