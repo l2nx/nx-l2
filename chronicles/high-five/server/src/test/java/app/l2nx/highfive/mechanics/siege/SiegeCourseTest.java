@@ -159,6 +159,16 @@ class SiegeCourseTest {
     }
 
     @Test
+    void teleportPlayer_shouldLeaveAnObserverWhereItIs_whenTheSpectatorsAreSentAway() {
+        when(owner.isInSiege()).thenReturn(true);
+
+        WorldLoopExtension.runInPass(
+                () -> siege.teleportPlayer(SiegeTeleportWhoType.Spectator, TeleportWhereType.TOWN));
+
+        verifyOnlyTheStrangerWasSentAway(1);
+    }
+
+    @Test
     void removeDissolvedClan_shouldTakeItsFlags() {
         final Npc flag = mock(Npc.class);
 
