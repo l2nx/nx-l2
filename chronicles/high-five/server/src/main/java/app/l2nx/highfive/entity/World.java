@@ -157,15 +157,22 @@ public class World {
         }
     }
 
+    /** Only this very object: another one that has taken its handle meanwhile stays. */
     public static void removeObject(WorldObject object) {
         WorldPartition.checkOwner();
-        allObjects.remove(object.getObjectId());
+        // Objects of one handle are equal.
+        if (allObjects.get(object.getObjectId()) == object) {
+            allObjects.remove(object.getObjectId());
+        }
         if (object instanceof Player player) {
             if (player.isTeleporting()) // TODO: Drop when we stop removing player from the world while teleporting.
             {
                 return;
             }
 
+            if (allPlayers.get(object.getObjectId()) != player) {
+                return;
+            }
             allPlayers.remove(object.getObjectId());
 
             if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
