@@ -59,8 +59,24 @@ dependencies {
     questRecordFixtures(testFixtures(project(":chronicles:high-five:server")))
 }
 
+val fightSpeedTag = "fight-speed"
+
 tasks.test {
-    useJUnitPlatform { excludeTags(questRecordTag) }
+    useJUnitPlatform { excludeTags(questRecordTag, fightSpeedTag) }
+}
+
+tasks.register<Test>("measureFights") {
+    group = "verification"
+    description = "Prints what a blow and a cast cost on the booted server. Compare two versions in turns on one machine."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags(fightSpeedTag) }
+    // The assertions of tests check the owner of the loop on every call, which costs more than what is measured.
+    enableAssertions = false
+    // The same for the search for leaked buffers, which notes a stack trace for every byte written.
+    systemProperty("io.netty.leakDetection.level", "disabled")
+    testLogging.showStandardStreams = true
+    outputs.upToDateWhen { false }
 }
 
 // It plays every quest for minutes and checks nothing, so `test`, and with it `build`, leaves it out.

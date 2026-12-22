@@ -1,0 +1,440 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.integration.recording;
+
+import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.data.xml.PetDataTable;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.DuelManager;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/**
+ * The recorded fights by name. In each there is a hero, whom it is about, and a stranger, who only looks on. A scene fails
+ * when what its name says has not happened.
+ */
+public final class FightScenes {
+    private static final int REACH = 20;
+    private static final Duration SOME_SWINGS = Duration.ofSeconds(6);
+    private static final Duration ATTACK_STANCE = Duration.ofSeconds(20);
+    private static final Duration CAST = Duration.ofSeconds(9);
+    private static final int WIND_STRIKE = 1_177;
+    private static final int BLAZING_CIRCLE = 1_171;
+    private static final int RESURRECTION = 1_016;
+    private static final int POLEARM_MASTERY = 216;
+    private static final int WOLF = 12_077;
+    private static final int SWORD = 1;
+    private static final int BOW = 13;
+    private static final int POLE = 15;
+    private static final int ARROW = 17;
+    private static final int BOLT_D = 9_633;
+    private static final int SOULSHOT = 1_835;
+    private static final int SOULSHOT_D = 1_463;
+    private static final int HEALING_POTION = 1_060;
+    private static final int SCROLL_OF_ESCAPE = 736;
+    // The hero has given somebody damage.
+    private static final String MESSAGE_OF_DAMAGE = "62d508";
+
+    private FightScenes() {}
+
+    public static Map<String, Consumer<RecordedFight>> all() {
+        final Map<String, Consumer<RecordedFight>> scenes = new LinkedHashMap<>();
+        scenes.put("fists", fight -> swings(fight, 0, 0, 0));
+        scenes.put("sword", fight -> swings(fight, SWORD, SOULSHOT, 0));
+        scenes.put("dual swords", fight -> swings(fight, 2_516, SOULSHOT_D, 0));
+        scenes.put("bow", fight -> swings(fight, BOW, SOULSHOT, ARROW));
+        scenes.put("crossbow", fight -> swings(fight, 9_212, SOULSHOT_D, BOLT_D));
+        scenes.put("bow without arrows", FightScenes::noArrows);
+        scenes.put("pole among three", FightScenes::pole);
+        scenes.put("kill of a monster", FightScenes::kill);
+        scenes.put("kill of a player", FightScenes::killOfAPlayer);
+        scenes.put("death and return to town", FightScenes::death);
+        scenes.put("death and resurrection", FightScenes::resurrection);
+        scenes.put("death that costs an item", FightScenes::deathWithDrop);
+        scenes.put("death with a pet out", FightScenes::deathWithPet);
+        scenes.put("target dies before the blow lands", FightScenes::targetDies);
+        scenes.put("target leaves before the blow lands", FightScenes::targetLeaves);
+        scenes.put("defeat in a duel", FightScenes::duel);
+        scenes.put("defeat in the olympiad", FightScenes::olympiad);
+        scenes.put("cast", FightScenes::cast);
+        scenes.put("cast at all around", FightScenes::castAround);
+        scenes.put("cast given up", FightScenes::castGivenUp);
+        scenes.put("cast interrupted by a stun", FightScenes::castStunned);
+        scenes.put("death during a cast", FightScenes::deathDuringACast);
+        scenes.put("potion", FightScenes::potion);
+        scenes.put("scroll with a cast time", FightScenes::scroll);
+        return scenes;
+    }
+
+    /** {@code 0} for no weapon, no shots, no ammunition. */
+    private static void swings(RecordedFight fight, int weapon, int shots, int ammunition) {
+        fight.act(() -> {
+            final Player hero = warrior(fight);
+            if (ammunition != 0) {
+                fight.give(hero, ammunition, 100);
+            }
+            if (weapon != 0) {
+                fight.equip(hero, weapon);
+            }
+            if (shots != 0) {
+                fight.give(hero, shots, 100);
+                hero.addAutoSoulShot(shots);
+                hero.rechargeShots(true, false);
+            }
+            stranger(fight);
+            monster(fight);
+        });
+        attack(fight, "monster");
+        fight.play(SOME_SWINGS);
+        fight.require("the monster is hit", () -> isHurt(fight.creature("monster")));
+        fight.require(
+                "shots are used up",
+                () -> (shots == 0)
+                        || (hero(fight).getInventory().getItemByItemId(shots).getCount() < 99));
+    }
+
+    private static Player warrior(RecordedFight fight) {
+        return fight.player("hero", PlayerClass.WARRIOR, 1);
+    }
+
+    private static void stranger(RecordedFight fight) {
+        fight.player("stranger", PlayerClass.CLERIC, -200);
+    }
+
+    private static Monster monster(RecordedFight fight) {
+        return fight.monster("monster", REACH);
+    }
+
+    private static Player hero(RecordedFight fight) {
+        return fight.creature("hero");
+    }
+
+    private static boolean isHurt(Creature creature) {
+        return creature.getCurrentHp() < creature.getMaxHp();
+    }
+
+    // The client selects the target first and then attacks it.
+    private static void attack(RecordedFight fight, String target) {
+        fight.play(Duration.ofSeconds(1));
+        fight.record();
+        fight.send("hero", "1f <" + target + "> 01000000 01000000 00000000 00");
+        fight.play(Duration.ofSeconds(1));
+        fight.send("hero", "01 <" + target + "> 01000000 01000000 00000000 00");
+    }
+
+    private static void noArrows(RecordedFight fight) {
+        fight.act(() -> {
+            fight.equip(warrior(fight), BOW);
+            stranger(fight);
+            monster(fight);
+        });
+        attack(fight, "monster");
+        fight.play(Duration.ofSeconds(2));
+        fight.require("nothing is shot", () -> !isHurt(fight.creature("monster")));
+    }
+
+    private static void pole(RecordedFight fight) {
+        fight.act(() -> {
+            final Player hero = warrior(fight);
+            fight.equip(hero, POLE);
+            hero.addSkill(skill(POLEARM_MASTERY, 1));
+            stranger(fight);
+            monster(fight);
+            fight.monster("second", REACH + 5);
+            fight.monster("third", REACH + 10);
+        });
+        attack(fight, "monster");
+        fight.play(SOME_SWINGS);
+        for (String target : List.of("monster", "second", "third")) {
+            fight.require(target + " is hit", () -> isHurt(fight.creature(target)));
+        }
+    }
+
+    private static void kill(RecordedFight fight) {
+        fight.act(() -> {
+            fight.equip(warrior(fight), SWORD);
+            stranger(fight);
+            monster(fight).setCurrentHp(1);
+        });
+        attack(fight, "monster");
+        fight.playUntil(() -> fight.<Monster>creature("monster").isDead());
+        fight.play(ATTACK_STANCE);
+        fight.require("the body is gone", () -> !fight.creature("monster").isSpawned());
+    }
+
+    private static void killOfAPlayer(RecordedFight fight) {
+        fight.act(() -> {
+            fight.equip(warrior(fight), SWORD);
+            stranger(fight);
+            nearDeath(fight.player("victim", PlayerClass.WARRIOR, REACH));
+        });
+        attack(fight, "victim");
+        fight.playUntil(() -> fight.<Player>creature("victim").isDead());
+        fight.play(ATTACK_STANCE);
+        fight.require("the hero is a murderer", () -> hero(fight).getKarma() > 0);
+    }
+
+    private static void nearDeath(Player player) {
+        player.setCurrentCp(0);
+        player.setCurrentHp(1);
+    }
+
+    private static void death(RecordedFight fight) {
+        fight.act(() -> warrior(fight));
+        dieByTheMonster(fight);
+        fight.send("hero", "7d 00000000");
+        fight.play(Duration.ofSeconds(2));
+        fight.require("the hero is on its way", () -> hero(fight).isTeleporting());
+    }
+
+    private static void dieByTheMonster(RecordedFight fight) {
+        fight.act(() -> {
+            stranger(fight);
+            monster(fight);
+        });
+        fight.play(Duration.ofSeconds(1));
+        fight.record();
+        attackedByTheMonster(fight);
+        fight.play(Duration.ofSeconds(1));
+    }
+
+    private static void attackedByTheMonster(RecordedFight fight) {
+        fight.act(() -> {
+            nearDeath(hero(fight));
+            final Monster monster = fight.creature("monster");
+            monster.addDamageHate(hero(fight), 0, 100);
+            monster.getAI().setIntentionAttack(hero(fight));
+        });
+        fight.playUntil(() -> hero(fight).isDead());
+    }
+
+    private static void resurrection(RecordedFight fight) {
+        fight.act(() -> warrior(fight));
+        dieByTheMonster(fight);
+        fight.act(() -> {
+            fight.creature("monster").decayMe();
+            final Player healer = fight.creature("stranger");
+            healer.addSkill(skill(RESURRECTION, 9));
+            healer.setTarget(hero(fight));
+            healer.useMagic(healer.getKnownSkill(RESURRECTION), false, false);
+        });
+        fight.playUntil(() -> hero(fight).isReviveRequested());
+        // The message the question is known by, "yes", no requester.
+        fight.send("hero", "c6 e6050000 01000000 00000000");
+        fight.play(Duration.ofSeconds(2));
+        fight.require("the hero is alive", () -> !hero(fight).isDead());
+    }
+
+    private static void deathWithDrop(RecordedFight fight) {
+        final int chance = RatesConfig.PLAYER_RATE_DROP;
+        final int chanceOfAnItem = RatesConfig.PLAYER_RATE_DROP_ITEM;
+        final int limit = RatesConfig.PLAYER_DROP_LIMIT;
+        try {
+            RatesConfig.PLAYER_RATE_DROP = 100;
+            RatesConfig.PLAYER_RATE_DROP_ITEM = 100;
+            RatesConfig.PLAYER_DROP_LIMIT = 1;
+            fight.act(() -> fight.give(warrior(fight), SWORD, 1));
+            dieByTheMonster(fight);
+            fight.require(
+                    "the sword lies on the ground",
+                    () -> World.getVisibleObjects(hero(fight), Item.class).stream()
+                            .anyMatch(item -> item.getId() == SWORD));
+        } finally {
+            RatesConfig.PLAYER_RATE_DROP = chance;
+            RatesConfig.PLAYER_RATE_DROP_ITEM = chanceOfAnItem;
+            RatesConfig.PLAYER_DROP_LIMIT = limit;
+        }
+    }
+
+    private static void deathWithPet(RecordedFight fight) {
+        fight.act(() -> {
+            final Player hero = warrior(fight);
+            final Item collar = fight.give(hero, PetDataTable.getInstance().getPetItemsByNpc(WOLF), 1);
+            final Pet pet = new Pet(NpcData.getInstance().getTemplate(WOLF), hero, collar);
+            hero.setPet(pet);
+            World.addPet(hero.getObjectId(), pet);
+            pet.setCurrentHpMp(pet.getMaxHp(), pet.getMaxMp());
+            fight.place("pet", pet, -REACH);
+        });
+        dieByTheMonster(fight);
+        // It would kill the pet next.
+        fight.act(() -> fight.creature("monster").decayMe());
+        fight.play(Duration.ofSeconds(5));
+        fight.require(
+                "the pet stays with its dead master",
+                () -> hero(fight).hasPet() && !fight.creature("pet").isDead());
+    }
+
+    private static void targetDies(RecordedFight fight) {
+        swingAnd(fight, () -> fight.<Creature>creature("monster").doDie(null));
+        fight.require("the monster is dead", () -> fight.creature("monster").isDead());
+    }
+
+    private static void targetLeaves(RecordedFight fight) {
+        swingAnd(fight, () -> fight.creature("monster").teleToLocation(10_000, 10_000, 0));
+    }
+
+    private static void swingAnd(RecordedFight fight, Runnable between) {
+        fight.act(() -> {
+            fight.equip(warrior(fight), SWORD);
+            stranger(fight);
+            monster(fight);
+        });
+        attack(fight, "monster");
+        fight.playUntil(() -> hero(fight).isAttackingNow() && fight.lastSwingHits("hero"));
+        fight.act(between);
+        fight.play(Duration.ofSeconds(3));
+        fight.require("the blow does not land", () -> !fight.got("hero", MESSAGE_OF_DAMAGE));
+    }
+
+    private static void duel(RecordedFight fight) {
+        fight.act(() -> {
+            armedRivals(fight);
+            DuelManager.getInstance().addDuel(hero(fight), fight.creature("rival"), 0);
+        });
+        // The countdown of a duel.
+        fight.play(Duration.ofSeconds(8));
+        fight.require("the duel runs", () -> Duels.isInDuel(hero(fight)));
+        fight.record();
+        strikeTheRival(fight);
+        fight.require("the duel is over", () -> !Duels.isInDuel(hero(fight)));
+        fight.require("nobody dies of it", () -> !fight.creature("rival").isDead());
+    }
+
+    private static void armedRivals(RecordedFight fight) {
+        fight.equip(warrior(fight), SWORD);
+        stranger(fight);
+        fight.equip(fight.player("rival", PlayerClass.WARRIOR, REACH), SWORD);
+    }
+
+    private static void strikeTheRival(RecordedFight fight) {
+        fight.act(() -> {
+            final Player rival = fight.creature("rival");
+            nearDeath(rival);
+            hero(fight).setTarget(rival);
+            hero(fight).getAI().setIntentionAttack(rival);
+        });
+        fight.play(Duration.ofSeconds(8));
+    }
+
+    /** The rule for the last blow only: there is no match behind it, which would end it. */
+    private static void olympiad(RecordedFight fight) {
+        fight.act(() -> {
+            armedRivals(fight);
+            for (String fighter : List.of("hero", "rival")) {
+                final Player player = fight.creature(fighter);
+                player.setInOlympiadMode(true);
+                player.setOlympiadStart(true);
+                player.setOlympiadGameId(1);
+                player.setOlympiadSide("hero".equals(fighter) ? 1 : 2);
+            }
+        });
+        fight.play(Duration.ofSeconds(1));
+        fight.record();
+        strikeTheRival(fight);
+        fight.require(
+                "the rival lies there and waits", () -> fight.creature("rival").isPendingRevive());
+    }
+
+    private static void cast(RecordedFight fight) {
+        beginCast(fight, WIND_STRIKE);
+        fight.play(CAST);
+        fight.require("the skill hits", () -> isHurt(fight.creature("monster")));
+    }
+
+    private static void castAround(RecordedFight fight) {
+        fight.act(() -> fight.monster("second", REACH + 5));
+        beginCast(fight, BLAZING_CIRCLE);
+        fight.play(CAST);
+        for (String target : List.of("monster", "second")) {
+            fight.require("the skill hits " + target, () -> isHurt(fight.creature(target)));
+        }
+    }
+
+    private static void beginCast(RecordedFight fight, int skillId) {
+        fight.act(() -> {
+            fight.player("hero", PlayerClass.MAGE, 1).addSkill(skill(skillId, 1));
+            stranger(fight);
+            monster(fight);
+        });
+        fight.play(Duration.ofSeconds(1));
+        fight.record();
+        fight.act(() -> hero(fight).setTarget(fight.creature("monster")));
+        fight.send("hero", "39 %08x 00000000 00".formatted(Integer.reverseBytes(skillId)));
+        fight.playUntil(() -> hero(fight).isCastingNow());
+        fight.play(Duration.ofMillis(500));
+    }
+
+    private static void castGivenUp(RecordedFight fight) {
+        beginCast(fight, WIND_STRIKE);
+        fight.send("hero", "48 0000");
+        castHasEnded(fight);
+    }
+
+    private static void castStunned(RecordedFight fight) {
+        beginCast(fight, WIND_STRIKE);
+        fight.act(() -> hero(fight).startStunning());
+        castHasEnded(fight);
+    }
+
+    private static void castHasEnded(RecordedFight fight) {
+        fight.require("the cast has ended", () -> !hero(fight).isCastingNow());
+        fight.play(CAST);
+        fight.require("the skill hits nobody", () -> !isHurt(fight.creature("monster")));
+    }
+
+    private static void deathDuringACast(RecordedFight fight) {
+        beginCast(fight, WIND_STRIKE);
+        attackedByTheMonster(fight);
+        // It would go for the stranger next, and nobody walks here.
+        fight.act(() -> fight.creature("monster").decayMe());
+        fight.play(CAST);
+        fight.require("the skill hits nobody", () -> !isHurt(fight.creature("monster")));
+    }
+
+    private static void potion(RecordedFight fight) {
+        useItem(fight, HEALING_POTION);
+        fight.play(Duration.ofSeconds(5));
+        fight.require(
+                "the potion is drunk",
+                () -> !hero(fight).getInventory().getItems().stream()
+                        .map(Item::getId)
+                        .toList()
+                        .contains(HEALING_POTION));
+    }
+
+    private static void scroll(RecordedFight fight) {
+        useItem(fight, SCROLL_OF_ESCAPE);
+        fight.playUntil(() -> hero(fight).isTeleporting());
+    }
+
+    private static void useItem(RecordedFight fight, int template) {
+        fight.act(() -> {
+            fight.give(warrior(fight), template, 1);
+            hero(fight).setCurrentHp(100);
+            stranger(fight);
+        });
+        fight.play(Duration.ofSeconds(1));
+        fight.record();
+        fight.send("hero", "19 <item" + template + "> 00000000");
+    }
+
+    private static Skill skill(int id, int level) {
+        return SkillData.getInstance().getSkill(id, level);
+    }
+}

@@ -23,6 +23,9 @@ import app.l2nx.highfive.OpenGamePort;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
+import app.l2nx.highfive.boot.integration.recording.FightScenes;
+import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
+import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -77,6 +80,7 @@ import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.net.http.HttpResponse;
@@ -94,6 +98,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
@@ -102,10 +107,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -650,6 +657,64 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
             Files.write(Path.of(System.getProperty("java.io.tmpdir"), "stats-golden.txt"), actual);
             assertThat(actual).hasSize(500).isEqualTo(recorded);
+        }
+    }
+
+    /** What the clients of protocol 267 get in a fight. The files are what the packets did before combat had events. */
+    @Nested
+    @Order(3)
+    class Fights {
+        static Stream<String> scenes() {
+            return FightScenes.all().keySet().stream();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("scenes")
+        void fight_shouldSendWhatIsRecorded(String scene) throws IOException {
+            final List<String> actual = StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    scene.hashCode(),
+                    FightScenes.all().get(scene)));
+
+            final String file = scene.replace(' ', '-') + ".txt";
+            final Path written = Path.of(System.getProperty("java.io.tmpdir"), "fights", file);
+            Files.createDirectories(written.getParent());
+            Files.write(written, actual);
+            try (InputStream recorded = getClass().getResourceAsStream("/fights/" + file)) {
+                assertThat(recorded).as("a record of the scene").isNotNull();
+                assertThat(actual)
+                        .isEqualTo(new String(recorded.readAllBytes(), StandardCharsets.UTF_8)
+                                .lines()
+                                .toList());
+            }
+        }
+    }
+
+    /** Only by {@code measureFights}: it takes a minute and checks nothing but that every blow and skill lands. */
+    @Nested
+    @Order(3)
+    @Tag("fight-speed")
+    class FightSpeed {
+        @Test
+        void measure() {
+            // The first time warms up what all of them run, or whoever comes first pays for it.
+            for (String time : List.of("WARM-UP ", "SPEED ")) {
+                FightSpeeds.all().forEach((name, scene) -> {
+                    final String speed = StatCalculation.onLoop(() -> speedOf(scene));
+                    System.out.println(time + name + "|" + speed);
+                });
+            }
+        }
+
+        private String speedOf(Function<RecordedFight, FightSpeeds.Measured> scene) {
+            final String[] speed = new String[1];
+            RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    1,
+                    fight -> speed[0] = FightSpeeds.measure(fight, scene.apply(fight)));
+            return speed[0];
         }
     }
 
