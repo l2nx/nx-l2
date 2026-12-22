@@ -28,6 +28,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatService;
@@ -54,7 +55,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
@@ -1669,7 +1669,7 @@ class PlayerLoadTest {
 
             final List<CharacterRelation> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                BlockList.addToBlockList(player, registry.handleOf(blockedId));
+                BlockLists.restore(player, List.of(registry.handleOf(blockedId)));
                 return player.relationRows();
             });
 
@@ -1718,7 +1718,7 @@ class PlayerLoadTest {
                         .otherCharacters(Map.of(friendId, "Friend"))
                         .build());
                 final int friend = registry.findHandle(friendId).orElseThrow();
-                BlockList.addToBlockList(player, friend);
+                BlockLists.restore(player, List.of(friend));
 
                 player.forgetCharacter(friend, friendId);
 

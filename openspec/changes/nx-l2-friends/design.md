@@ -8,12 +8,16 @@
 3. **The window is one event for both clients,** and it needs the level and the class of absent friends, which only the database has. One query for all of them, none while another one runs, no query when all are there. Rejected: a second event for
    the 557 client alone, since a slice does not know who plays which client.
 4. **Who enters or leaves the world tells their friends** through the life cycle of a player, no longer `Player` itself.
+5. **The block list is a slice of its own,** `block`, below `request`, `chat`, `mail` and `friend`, which all ask it. In the slice `friend` it would close a circle: a request asks whom somebody has blocked, and a friendship begins with a request. That a
+   friend cannot be blocked is said by `friend` through `BlockObstacle`, as a duel stands in the way of a store.
+6. **One command for the one packet of both clients,** with the action in it. The High Five client reads the list in its chat, the 557 client in a window.
 
 | Commands                                                 | View events                                                      |
 | -------------------------------------------------------- | ---------------------------------------------------------------- |
 | `InviteFriend`, `AnswerFriendInvitation`, `EndFriendship` | `FriendInvited`, `FriendAdded`, `FriendRemoved`                  |
 | `ShowFriends`, `ListFriends`                             | `FriendsShown`, `FriendPresenceChanged`; the list is chat lines  |
 | `SayToFriend`                                            | `FriendSaid`                                                     |
+| `UseBlockList`                                           | `BlockedShown` (557); the list is chat lines for High Five       |
 
 ## What is standard
 

@@ -17,6 +17,7 @@ import app.l2nx.engine.mail.command.ReturnMail;
 import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
+import app.l2nx.highfive.block.command.UseBlockList;
 import app.l2nx.highfive.character.command.AnswerCoupleGesture;
 import app.l2nx.highfive.character.command.CheckCharacterName;
 import app.l2nx.highfive.character.command.CreateCharacter;
@@ -61,6 +62,7 @@ import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p557.decoder.ActionDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.BlockDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.CombatDecoders;
@@ -117,6 +119,7 @@ import app.l2nx.protocol.game.p557.clientpackets.GameClientOpcode;
 import app.l2nx.protocol.game.p557.wire.CAcquireSkillInfo;
 import app.l2nx.protocol.game.p557.wire.CAnswerJoinParty;
 import app.l2nx.protocol.game.p557.wire.CAttack;
+import app.l2nx.protocol.game.p557.wire.CBlockPacket;
 import app.l2nx.protocol.game.p557.wire.CBuyList;
 import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
 import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
@@ -303,6 +306,7 @@ final class P557Inbound {
     }
 
     private static void friends(OpcodeTable.Builder table) {
+        table.command(CBlockPacket.OPCODE, UseBlockList.class, BlockDecoders::block);
         table.command(CFriendAddRequest.OPCODE, InviteFriend.class, FriendDecoders::invite);
         table.command(CFriendAddReply.OPCODE, AnswerFriendInvitation.class, FriendDecoders::answer);
         table.command(CFriendRemove.OPCODE, EndFriendship.class, FriendDecoders::end);

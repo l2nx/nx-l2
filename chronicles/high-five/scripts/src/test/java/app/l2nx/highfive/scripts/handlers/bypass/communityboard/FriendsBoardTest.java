@@ -19,11 +19,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.block.BlockLists;
+import app.l2nx.highfive.block.Blocks;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
@@ -85,7 +86,7 @@ class FriendsBoardTest {
         // The tests run in the datapack folder, the way the server reads its html.
         ServerConfig.DATAPACK_ROOT = new File(".").getCanonicalFile();
 
-        install("blockList", new BlockList(player));
+        WorldLoopExtension.runInPass(() -> new Blocks(List.of(FriendLists::isFriend)));
         doReturn(OWNER).when(player).getObjectId();
         doReturn(false).when(player).isGM();
 
@@ -371,6 +372,7 @@ class FriendsBoardTest {
         final ArgumentCaptor<ViewEvent> told = ArgumentCaptor.forClass(ViewEvent.class);
         verify(player, atLeast(0)).tell(told.capture());
         return told.getAllValues().stream()
+                .filter(MessageShown.class::isInstance)
                 .map(event -> ((MessageShown) event).key())
                 .toList();
     }
@@ -402,7 +404,7 @@ class FriendsBoardTest {
     }
 
     private void block(Integer... targets) {
-        WorldLoopExtension.runInPass(() -> player.getBlockList().restore(List.of(targets)));
+        WorldLoopExtension.runInPass(() -> BlockLists.restore(player, List.of(targets)));
     }
 
     private List<Integer> friends() {
@@ -410,8 +412,7 @@ class FriendsBoardTest {
     }
 
     private List<Integer> blocked() {
-        return WorldLoopExtension.callInPass(
-                () -> List.copyOf(player.getBlockList().handles()));
+        return WorldLoopExtension.callInPass(() -> List.copyOf(BlockLists.of(player)));
     }
 
     private static String link(int characterId, String bypass) {

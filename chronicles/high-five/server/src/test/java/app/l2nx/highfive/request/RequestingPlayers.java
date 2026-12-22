@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -24,10 +23,8 @@ public final class RequestingPlayers implements AutoCloseable {
 
     public Player enter(String name) {
         final Player player = mock(Player.class);
-        final BlockList blocked = new BlockList(player);
         when(player.getObjectId()).thenReturn(FIRST_HANDLE + players.size());
         when(player.getName()).thenReturn(name);
-        when(player.getBlockList()).thenReturn(blocked);
         asksWithoutALimit(player);
         players.add(player);
         WorldLoopExtension.runInPass(() -> World.addObject(player));

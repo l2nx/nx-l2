@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.chat;
 
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -30,7 +31,6 @@ import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import org.springframework.stereotype.Component;
@@ -96,6 +96,6 @@ public class Whispers {
             return ChatRefusal.of(ServerText.PLAYER_OF_OPPOSING_FACTION);
         }
 
-        return BlockList.isBlocked(receiver, speaker) ? ChatRefusal.of(MessageKey.MESSAGE_REFUSAL_MODE) : null;
+        return BlockLists.isBlocked(receiver, speaker) ? ChatRefusal.of(MessageKey.MESSAGE_REFUSAL_MODE) : null;
     }
 }

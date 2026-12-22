@@ -10,11 +10,11 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.mail.MailActor;
 import app.l2nx.engine.mail.MailParticipants;
 import app.l2nx.engine.mail.ParticipantState;
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -105,7 +105,7 @@ class WorldMailParticipants implements MailParticipants {
     @Override
     public boolean refusesMailFrom(String receiverName, UUID senderId) {
         final Player receiver = World.getPlayer(receiverName);
-        return (receiver != null) && BlockList.isBlocked(receiver, registry.handleOf(senderId));
+        return (receiver != null) && BlockLists.isBlocked(receiver, registry.handleOf(senderId));
     }
 
     MailActor actor(Player player) {

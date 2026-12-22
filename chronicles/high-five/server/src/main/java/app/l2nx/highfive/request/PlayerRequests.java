@@ -5,12 +5,12 @@
 package app.l2nx.highfive.request;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -49,7 +49,7 @@ public class PlayerRequests implements PlayerLifecycle {
 
     /** Who is on the block list of the other one is turned away first, so that they cannot keep them busy. */
     private static ViewEvent refusal(Player asking, Player asked) {
-        if (BlockList.isBlocked(asked, asking)) {
+        if (BlockLists.isBlocked(asked, asking)) {
             return MessageShown.builder(MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST)
                     .text(asked.getName())
                     .build();
