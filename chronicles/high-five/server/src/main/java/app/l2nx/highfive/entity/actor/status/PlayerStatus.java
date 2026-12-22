@@ -28,12 +28,12 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -123,15 +123,13 @@ public class PlayerStatus extends PlayableStatus {
                     return;
                 }
 
-                if (player.isInDuel()) {
-                    if (player.getDuelState() == Duel.DUELSTATE_DEAD) {
-                        return;
-                    } else if (player.getDuelState() == Duel.DUELSTATE_WINNER) {
+                if (Duels.isInDuel(player)) {
+                    if (Duels.isDefeated(player) || Duels.isWinner(player)) {
                         return;
                     }
 
-                    if (attackerPlayer.getDuelId() != player.getDuelId()) {
-                        player.setDuelState(Duel.DUELSTATE_INTERRUPTED);
+                    if (!Duels.areInOneDuel(attackerPlayer, player)) {
+                        Duels.interrupt(player);
                     }
                 }
             }
@@ -246,7 +244,7 @@ public class PlayerStatus extends PlayableStatus {
         if (amount > 0) {
             amount = getCurrentHp() - amount;
             if (amount <= 0) {
-                if (player.isInDuel()) {
+                if (Duels.isInDuel(player)) {
                     player.disableAllSkills();
                     stopHpMpRegeneration();
                     if (attacker != null) {

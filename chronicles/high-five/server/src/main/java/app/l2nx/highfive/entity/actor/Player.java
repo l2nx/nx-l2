@@ -91,6 +91,7 @@ import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
@@ -119,7 +120,6 @@ import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.actor.holders.player.ContactList;
-import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.entity.actor.holders.player.Macro;
 import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
@@ -557,16 +557,6 @@ public class Player extends Playable {
 
     private int olympiadSide = -1;
     private int olympiadBuffCount = 0;
-
-    private boolean inDuel = false;
-
-    private boolean startingDuel = false;
-
-    private int duelState = Duel.DUELSTATE_NODUEL;
-
-    private int duelId = 0;
-
-    private SystemMessageId noDuelReason = SystemMessageId.THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL;
 
     private Vehicle vehicle = null;
 
@@ -1149,26 +1139,6 @@ public class Player extends Playable {
     public void setOlympiadBuffCount(int olympiadBuffCount) {
         WorldPartition.assertOwner();
         this.olympiadBuffCount = olympiadBuffCount;
-    }
-
-    public boolean isInDuel() {
-        WorldPartition.assertOwner();
-        return inDuel;
-    }
-
-    public int getDuelState() {
-        WorldPartition.assertOwner();
-        return duelState;
-    }
-
-    public void setDuelState(int duelState) {
-        WorldPartition.assertOwner();
-        this.duelState = duelState;
-    }
-
-    public int getDuelId() {
-        WorldPartition.assertOwner();
-        return duelId;
     }
 
     public Vehicle getVehicle() {
@@ -4828,7 +4798,7 @@ public class Player extends Playable {
             return;
         }
 
-        if (isInDuel() && killedPlayer.isInDuel()) {
+        if (Duels.isInDuel(this) && Duels.isInDuel(killedPlayer)) {
             return;
         }
 
@@ -4964,7 +4934,7 @@ public class Player extends Playable {
             return;
         }
 
-        if (inDuel && (targetPlayer.getDuelId() == getDuelId())) {
+        if (Duels.areInOneDuel(this, targetPlayer)) {
             return;
         }
 
@@ -7211,9 +7181,9 @@ public class Player extends Playable {
             }
         }
 
-        if (inDuel && target.isPlayable()) {
+        if (Duels.isInDuel(this) && target.isPlayable()) {
             final Player cha = target.controller();
-            if (cha.getDuelId() != getDuelId()) {
+            if (!Duels.areInOneDuel(this, cha)) {
                 sendMessage("You cannot do this while duelling.");
                 sendPacket(ActionFailed.STATIC_PACKET);
                 return false;
@@ -7415,7 +7385,7 @@ public class Player extends Playable {
                 return false;
             }
 
-            if (isInDuel() && targetPlayer.isInDuel() && (getDuelId() == targetPlayer.getDuelId())) {
+            if (Duels.areInOneDuel(this, targetPlayer)) {
                 return true;
             }
 
@@ -7997,96 +7967,6 @@ public class Player extends Playable {
 
         this.hero = hero;
         sendSkillList();
-    }
-
-    public void setStartingDuel() {
-        WorldPartition.assertOwner();
-        startingDuel = true;
-    }
-
-    /** @param duelId 0 for not in a duel */
-    public void setInDuel(int duelId) {
-        WorldPartition.assertOwner();
-        if (duelId > 0) {
-            inDuel = true;
-            duelState = Duel.DUELSTATE_DUELLING;
-            this.duelId = duelId;
-        } else {
-            if (duelState == Duel.DUELSTATE_DEAD) {
-                enableAllSkills();
-                getStatus().startHpMpRegeneration();
-            }
-
-            inDuel = false;
-            duelState = Duel.DUELSTATE_NODUEL;
-            this.duelId = 0;
-        }
-
-        startingDuel = false;
-    }
-
-    public SystemMessage getNoDuelReason() {
-        WorldPartition.assertOwner();
-        final SystemMessage sm = new SystemMessage(noDuelReason);
-        sm.addPcName(this);
-        noDuelReason = SystemMessageId.THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL;
-        return sm;
-    }
-
-    /** On {@code false}, {@link #getNoDuelReason()} gives the reason. */
-    public boolean canDuel() {
-        WorldPartition.assertOwner();
-        if (isInCombat() || isJailed()) {
-            noDuelReason = SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_BATTLE;
-            return false;
-        }
-
-        if (isDead() || isAlikeDead() || ((getCurrentHp() < (getMaxHp() / 2)) || (getCurrentMp() < (getMaxMp() / 2)))) {
-            noDuelReason = SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_S_HP_OR_MP_IS_BELOW_50;
-            return false;
-        }
-
-        if (inDuel || startingDuel) {
-            noDuelReason = SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_ALREADY_ENGAGED_IN_A_DUEL;
-            return false;
-        }
-
-        if (inOlympiadMode) {
-            noDuelReason = SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_PARTICIPATING_IN_THE_OLYMPIAD;
-            return false;
-        }
-
-        if (isCursedWeaponEquipped()) {
-            noDuelReason = SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_IN_A_CHAOTIC_STATE;
-            return false;
-        }
-
-        if (privateStoreType != PrivateStoreType.NONE) {
-            noDuelReason =
-                    SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_A_PRIVATE_STORE_OR_MANUFACTURE;
-            return false;
-        }
-
-        if (isMounted() || isInBoat()) {
-            noDuelReason = SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_RIDING_A_BOAT_STEED_OR_STRIDER;
-            return false;
-        }
-
-        if (fishing) {
-            noDuelReason = SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_FISHING;
-            return false;
-        }
-
-        if (isInsideZone(ZoneId.PVP)
-                || isInsideZone(ZoneId.PEACE)
-                || isInsideZone(ZoneId.SIEGE)
-                || isInsideZone(ZoneId.NO_PVP)) {
-            noDuelReason = SystemMessageId
-                    .C1_CANNOT_MAKE_A_CHALLENGE_TO_A_DUEL_BECAUSE_C1_IS_CURRENTLY_IN_A_DUEL_PROHIBITED_AREA_PEACEFUL_ZONE_SEVEN_SIGNS_ZONE_NEAR_WATER_RESTART_PROHIBITED_AREA;
-            return false;
-        }
-
-        return true;
     }
 
     public void setNoble(boolean value) {
@@ -10057,7 +9937,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if (inDuel || startingDuel) {
+        if (Duels.isEngaged(this)) {
             sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_DURING_A_DUEL);
             return false;
         } else if (isFlying()) {
@@ -10982,11 +10862,6 @@ public class Player extends Playable {
     public boolean isInAllyWith(Creature target) {
         WorldPartition.assertOwner();
         return (getAllyId() != 0) && (target.getAllyId() != 0) && (getAllyId() == target.getAllyId());
-    }
-
-    public boolean isInDuelWith(Creature target) {
-        WorldPartition.assertOwner();
-        return isInDuel() && target.isInDuel() && (getDuelId() == target.getDuelId());
     }
 
     public boolean isOnSameSiegeSideWith(Creature target) {

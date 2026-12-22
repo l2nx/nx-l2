@@ -41,6 +41,7 @@ import app.l2nx.highfive.data.sql.StoredEffectRows;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -567,7 +568,7 @@ public class Pet extends Summon {
     protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
         final Player owner = getOwner();
-        if ((owner != null) && !owner.isInDuel() && (!isInsideZone(ZoneId.PVP) || isInsideZone(ZoneId.SIEGE))) {
+        if ((owner != null) && !Duels.isInDuel(owner) && (!isInsideZone(ZoneId.PVP) || isInsideZone(ZoneId.SIEGE))) {
             deathPenalty();
         }
 

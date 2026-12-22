@@ -27,6 +27,7 @@
 package app.l2nx.highfive.communityboard;
 
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 
@@ -76,7 +77,7 @@ public final class BoardAccess {
         return player.isCastingNow()
                 || player.isCastingSimultaneouslyNow()
                 || player.isInCombat()
-                || player.isInDuel()
+                || Duels.isInDuel(player)
                 || player.isInOlympiadMode()
                 || player.isInsideZone(ZoneId.SIEGE)
                 || player.isInsideZone(ZoneId.PVP)

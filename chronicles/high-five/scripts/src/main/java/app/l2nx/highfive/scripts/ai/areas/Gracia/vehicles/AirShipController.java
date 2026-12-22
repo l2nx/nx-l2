@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -181,7 +182,7 @@ public abstract class AirShipController extends Script {
             } else if (player.isInCombat()) {
                 player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_BATTLE);
                 return null;
-            } else if (player.isInDuel()) {
+            } else if (Duels.isInDuel(player)) {
                 player.sendPacket(SystemMessageId.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_A_DUEL);
                 return null;
             } else if (player.isSitting()) {

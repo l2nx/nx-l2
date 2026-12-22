@@ -32,6 +32,7 @@ import app.l2nx.highfive.data.holders.RecipeHolder;
 import app.l2nx.highfive.data.holders.RecipeStatHolder;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.RecipeData;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -120,7 +121,7 @@ public class RecipeManager {
 
     public void requestMakeItem(Player player, int recipeListId) {
         WorldPartition.assertOwner();
-        if ((player.isInCombat() && !PlayerConfig.CRAFTING_IN_COMBAT) || player.isInDuel()) {
+        if ((player.isInCombat() && !PlayerConfig.CRAFTING_IN_COMBAT) || Duels.isInDuel(player)) {
             player.sendPacket(
                     SystemMessageId
                             .WHILE_YOU_ARE_ENGAGED_IN_COMBAT_YOU_CANNOT_OPERATE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);

@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.targets;
 
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
@@ -65,8 +66,8 @@ public class CorpseClan implements ITargetTypeHandler {
                             continue;
                         }
 
-                        if (player.isInDuel()) {
-                            if (player.getDuelId() != obj.getDuelId()) {
+                        if (Duels.isInDuel(player)) {
+                            if (!Duels.areInOneDuel(player, obj)) {
                                 continue;
                             }
 

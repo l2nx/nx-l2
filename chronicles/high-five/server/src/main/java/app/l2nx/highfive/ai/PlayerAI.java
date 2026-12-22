@@ -22,10 +22,10 @@
  */
 package app.l2nx.highfive.ai;
 
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -248,7 +248,7 @@ public class PlayerAI extends PlayableAI {
         }
 
         final Player player = actor.controller();
-        if (player.getDuelState() == Duel.DUELSTATE_DEAD) {
+        if (Duels.isDefeated(player)) {
             clientActionFailed();
             player.sendPacket(new SystemMessage(SystemMessageId.YOU_CANNOT_MOVE_WHILE_FROZEN_PLEASE_WAIT));
             return;

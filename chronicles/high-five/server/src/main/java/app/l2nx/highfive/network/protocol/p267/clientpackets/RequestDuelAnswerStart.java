@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.managers.DuelManager;
@@ -59,12 +60,12 @@ public class RequestDuelAnswerStart extends ClientPacket {
         if (response == 1) {
             SystemMessage msg1 = null;
             SystemMessage msg2 = null;
-            if (requestor.isInDuel()) {
+            if (Duels.isInDuel(requestor)) {
                 msg1 = new SystemMessage(SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_ALREADY_ENGAGED_IN_A_DUEL);
                 msg1.addString(requestor.getName());
                 player.sendPacket(msg1);
                 return;
-            } else if (player.isInDuel()) {
+            } else if (Duels.isInDuel(player)) {
                 player.sendPacket(SystemMessageId.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
                 return;
             }

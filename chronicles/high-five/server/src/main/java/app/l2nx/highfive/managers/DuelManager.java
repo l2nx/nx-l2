@@ -23,6 +23,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.Duel;
@@ -109,21 +110,21 @@ public class DuelManager {
 
     public void doSurrender(Player player) {
         WorldPartition.assertOwner();
-        if ((player == null) || !player.isInDuel()) {
+        if ((player == null) || !Duels.isInDuel(player)) {
             return;
         }
 
-        final Duel duel = getDuel(player.getDuelId());
+        final Duel duel = getDuel(Duels.duelOf(player));
         duel.doSurrender(player);
     }
 
     public void onPlayerDefeat(Player player) {
         WorldPartition.assertOwner();
-        if ((player == null) || !player.isInDuel()) {
+        if ((player == null) || !Duels.isInDuel(player)) {
             return;
         }
 
-        final Duel duel = getDuel(player.getDuelId());
+        final Duel duel = getDuel(Duels.duelOf(player));
         if (duel != null) {
             duel.onPlayerDefeat(player);
         }
@@ -132,11 +133,11 @@ public class DuelManager {
     /** Registers a buff that is removed when the duel ends. */
     public void onBuff(Player player, Skill buff) {
         WorldPartition.assertOwner();
-        if ((player == null) || !player.isInDuel() || (buff == null)) {
+        if ((player == null) || !Duels.isInDuel(player) || (buff == null)) {
             return;
         }
 
-        final Duel duel = getDuel(player.getDuelId());
+        final Duel duel = getDuel(Duels.duelOf(player));
         if (duel != null) {
             duel.onBuff(player, buff);
         }
@@ -144,11 +145,11 @@ public class DuelManager {
 
     public void onRemoveFromParty(Player player) {
         WorldPartition.assertOwner();
-        if ((player == null) || !player.isInDuel()) {
+        if ((player == null) || !Duels.isInDuel(player)) {
             return;
         }
 
-        final Duel duel = getDuel(player.getDuelId());
+        final Duel duel = getDuel(Duels.duelOf(player));
         if (duel != null) {
             duel.onRemoveFromParty(player);
         }
@@ -156,11 +157,11 @@ public class DuelManager {
 
     public void broadcastToOppositTeam(Player player, ServerPacket packet) {
         WorldPartition.assertOwner();
-        if ((player == null) || !player.isInDuel()) {
+        if ((player == null) || !Duels.isInDuel(player)) {
             return;
         }
 
-        final Duel duel = getDuel(player.getDuelId());
+        final Duel duel = getDuel(Duels.duelOf(player));
         if (duel == null) {
             return;
         }

@@ -5269,16 +5269,6 @@ public abstract class Creature extends WorldObject {
         super.setXYZ(newX, newY, newZ);
     }
 
-    public boolean isInDuel() {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
-    public int getDuelId() {
-        WorldPartition.assertOwner();
-        return 0;
-    }
-
     public byte getSiegeState() {
         WorldPartition.assertOwner();
         return 0;
