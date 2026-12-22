@@ -31,18 +31,14 @@ final class ServerProcess implements AutoCloseable {
         this.log = log;
     }
 
-    static ServerProcess start(String name, Path distribution, String mainClass, Path log, List<String> arguments)
+    static ServerProcess start(
+            String name, Path distribution, List<String> jvmOptions, String mainClass, Path log, List<String> arguments)
             throws IOException {
         final String java = ProcessHandle.current().info().command().orElseThrow();
         final List<String> command = new ArrayList<>(List.of(
-                java,
-                "-Dfile.encoding=UTF-8",
-                "-Djava.awt.headless=true",
-                "-XX:+ExitOnOutOfMemoryError",
-                "-Xmx2g",
-                "-cp",
-                distribution.resolve("lib").toAbsolutePath() + "/*",
-                mainClass));
+                java, "-Dfile.encoding=UTF-8", "-Djava.awt.headless=true", "-XX:+ExitOnOutOfMemoryError", "-Xmx2g"));
+        command.addAll(jvmOptions);
+        command.addAll(List.of("-cp", distribution.resolve("lib").toAbsolutePath() + "/*", mainClass));
         command.addAll(arguments);
         final Process process = new ProcessBuilder(command)
                 .directory(distribution.toFile())

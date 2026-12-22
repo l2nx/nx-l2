@@ -500,6 +500,9 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   sender's bag still shows what the mail has. When the owner of a trader does not wait for its last save, or a restored trader is not registered as loaded
   ([#437](https://github.com/l2nx/nx-l2/issues/437)), the owner gets back what was sold; and a sale that is not paid, or is paid a second later, breaks
   the laws at the first commit.
+- **The game server runs with its assertions on** (`-ea:app.l2nx...`), which a real one does not: they tell when the state of a loop is touched from
+  another thread. One that breaks and is logged before the kill fails the run with its place, whatever else the server makes of it.
+  `-Pcrash.assertions=false` leaves them off.
 - **Where it runs:** the job `crash` (about 9 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
   High Five, and the protocol is not developed further.
