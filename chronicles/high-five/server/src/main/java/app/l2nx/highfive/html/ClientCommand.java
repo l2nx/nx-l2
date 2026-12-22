@@ -42,12 +42,30 @@ public sealed interface ClientCommand {
      */
     record AnswerCaptcha(String code) implements ClientCommand {}
 
+    /**
+     * A button of the community board window. Homepage, Mail and Friends send a text the client has built in: the board
+     * packet has no entry for the first, and the client ignores those of the other two.
+     *
+     * @param command as the boards know it
+     */
+    record OpenBoard(String command) implements ClientCommand {}
+
     /** @return {@code null} when the text is none of these commands or lacks one of its values; never throws */
     static ClientCommand parse(String text) {
         if (text.startsWith("report_")) {
             // The form puts a space before what was typed, so an answer "continue" is not the button.
             final String answer = text.substring("report_".length());
             return "continue".equals(answer) ? new OpenCaptcha() : new AnswerCaptcha(StringUtils.stripToNull(answer));
+        }
+
+        final String board = switch (text) {
+            case "_bbshome", "_bbsgetfav", "_bbslink", "_bbsloc", "_bbsclan", "_bbsmemo", "bbs_add_fav" -> text;
+            case "_maillist", "_maillist_0_1_0_" -> "_maillist";
+            case "_friendlist", "_friendlist_0_" -> "_friendlist";
+            default -> null;
+        };
+        if (board != null) {
+            return new OpenBoard(board);
         }
 
         final String[] parameters = StringUtils.split(StringUtils.substringAfter(text, "?"), '&');
