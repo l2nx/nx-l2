@@ -53,7 +53,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.view.GroundItemFell;
 import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.model.GroundItem;
+import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
@@ -412,7 +412,7 @@ class ItemTest {
                     change(
                             "ground",
                             item -> item.restoreOnGround(
-                                    GroundItem.builder().x(1).y(2).z(3).build(), 0)));
+                                    GroundPlace.builder().x(1).y(2).z(3).build(), 0)));
         }
 
         /** Without the mana: each call takes a unit away. */

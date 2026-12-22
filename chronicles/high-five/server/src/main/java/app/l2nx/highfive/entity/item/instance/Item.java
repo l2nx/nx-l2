@@ -92,7 +92,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.view.GroundItemFell;
 import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.replication.view.GroundItemTaken;
-import app.l2nx.highfive.repository.item.model.GroundItem;
+import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
@@ -1236,7 +1236,7 @@ public class Item extends WorldObject {
     }
 
     /** Puts an item read at start back where it lay. */
-    public void restoreOnGround(GroundItem place, long dropTime) {
+    public void restoreOnGround(GroundPlace place, long dropTime) {
         WorldPartition.assertOwner();
         setXYZ(place.x(), place.y(), place.z());
         setWorldRegion(World.regionAt(this));
@@ -1263,7 +1263,7 @@ public class Item extends WorldObject {
         store(row.toBuilder()
                 .ground(
                         kept
-                                ? GroundItem.builder()
+                                ? GroundPlace.builder()
                                         .x(getX())
                                         .y(getY())
                                         .z(getZ())
