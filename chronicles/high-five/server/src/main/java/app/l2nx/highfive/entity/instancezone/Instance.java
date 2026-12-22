@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
+import app.l2nx.highfive.entity.instancezone.InstanceTemplate.InstanceNpc;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -48,26 +49,18 @@ import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntCollection;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
-import java.io.File;
-import java.io.IOException;
-import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.extern.slf4j.Slf4j;
-import org.w3c.dom.Document;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
 
 /**
  * Main class for game instances.
@@ -77,23 +70,20 @@ import org.w3c.dom.Node;
 @SingleWriter
 public class Instance {
 
+    private static final int FIRST_CHECK_MILLIS = 15_000;
+
     private final int id;
 
-    private int templateId = -1;
+    private InstanceTemplate template = InstanceTemplate.NONE;
 
     private int ejectTime = GeneralConfig.EJECT_DEAD_PLAYER_TIME;
-    /** Allow random walk for NPCs, global parameter. */
-    private boolean allowRandomWalk = true;
 
     // Entry and spawn order: timer notices, ejections and NPC lookups follow it on every run.
     private final IntLinkedOpenHashSet players = new IntLinkedOpenHashSet();
 
     private final ObjectLinkedOpenHashSet<Npc> npcs = new ObjectLinkedOpenHashSet<>();
 
-    // By door id, so a door the template lists twice spawns once.
-    private final Int2ObjectLinkedOpenHashMap<StatSet> doorTemplates = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectLinkedOpenHashMap<Door> doors = new Int2ObjectLinkedOpenHashMap<>();
-    private final List<StatSet> spawnTemplates = new ObjectArrayList<>();
 
     private final List<Location> enterLocs = new ObjectArrayList<>();
 
@@ -111,19 +101,7 @@ public class Instance {
 
     private boolean pvP = false;
 
-    private boolean showTimer = false;
-
-    private boolean timerIncrease = true;
-
-    private String timerText;
-
     private InstanceReenterType reenterType = InstanceReenterType.NONE;
-
-    private final List<InstanceReenterTimeHolder> reenterData = new ObjectArrayList<>();
-
-    private InstanceRemoveBuffType removeBuffType = InstanceRemoveBuffType.NONE;
-
-    private final IntArrayList buffExceptions = new IntArrayList();
 
     protected ScheduledFuture<?> checkTimeUpTask = null;
     private final Int2ObjectOpenHashMap<ScheduledFuture<?>> ejectDeadTasks = new Int2ObjectOpenHashMap<>();
@@ -140,7 +118,7 @@ public class Instance {
 
     public int getTemplateId() {
         WorldPartition.assertOwner();
-        return templateId;
+        return template.id();
     }
 
     public int getEjectTime() {
@@ -198,12 +176,12 @@ public class Instance {
 
     public boolean isShowTimer() {
         WorldPartition.assertOwner();
-        return showTimer;
+        return template.timerShown();
     }
 
     public boolean isTimerIncrease() {
         WorldPartition.assertOwner();
-        return timerIncrease;
+        return template.timerIncreases();
     }
 
     /**
@@ -211,7 +189,7 @@ public class Instance {
      */
     public String getTimerText() {
         WorldPartition.assertOwner();
-        return timerText;
+        return template.timerText();
     }
 
     public InstanceReenterType getReenterType() {
@@ -225,16 +203,16 @@ public class Instance {
     }
 
     /**
-     * @return a read-only snapshot of the reset times in template order
+     * @return the reset times in template order
      */
     public List<InstanceReenterTimeHolder> getReenterData() {
         WorldPartition.assertOwner();
-        return ObjectLists.unmodifiable(new ObjectArrayList<>(reenterData));
+        return template.reenterTimes();
     }
 
     public InstanceRemoveBuffType getRemoveBuffType() {
         WorldPartition.assertOwner();
-        return removeBuffType;
+        return template.removeBuffType();
     }
 
     /**
@@ -243,7 +221,7 @@ public class Instance {
      */
     public boolean isBuffException(int skillId) {
         WorldPartition.assertOwner();
-        return buffExceptions.contains(skillId);
+        return template.buffExceptions().contains(skillId);
     }
 
     /**
@@ -384,30 +362,13 @@ public class Instance {
         }
     }
 
-    /**
-     * Adds a door into the instance
-     * @param set - StatSet for initializing door
-     */
-    public void addDoor(StatSet set) {
-        WorldPartition.assertOwner();
-        final int doorId = set.getInt("DoorId");
-        if (doorTemplates.containsKey(doorId)) {
-            log.warn("Door ID {} already exists in instance {}", doorId, id);
-            return;
-        }
-
-        doorTemplates.put(doorId, set);
-    }
-
-    /**
-     * Spawn doors inside instance world.
-     */
-    public void spawnDoors() {
-        WorldPartition.assertOwner();
-        // The templates change only while the instance template loads, so spawning walks them live.
-        for (StatSet template : doorTemplates.values()) {
-            // Create new door instance.
-            final int doorId = template.getInt("DoorId");
+    private void spawnDoors() {
+        for (int doorId : template.doorIds()) {
+            // A template may list a door twice.
+            if (doors.containsKey(doorId)) {
+                log.warn("Door ID {} already exists in instance {}", doorId, id);
+                continue;
+            }
             final StatSet doorTemplate = DoorData.getInstance().getDoorTemplate(doorId);
             final Door newdoor = new Door(new DoorTemplate(doorTemplate));
             newdoor.setInstanceId(id);
@@ -540,29 +501,10 @@ public class Instance {
     public List<Npc> spawnGroup(String groupName) {
         WorldPartition.assertOwner();
         final List<Npc> spawnedNpcs = new ArrayList<>();
-        // The templates change only while the instance template loads, so spawning walks them live.
-        for (StatSet set : spawnTemplates) {
-            if (set.getString("spawnGroup").equals(groupName)) {
+        for (InstanceNpc npc : template.npcs()) {
+            if (npc.group().equals(groupName)) {
                 try {
-                    final Spawn spawnDat = new Spawn(set.getInt("npcId"));
-                    spawnDat.setXYZ(set.getInt("x"), set.getInt("y"), set.getInt("z"));
-                    spawnDat.setAmount(1);
-                    spawnDat.setHeading(set.getInt("heading"));
-                    spawnDat.setRespawnDelay(set.getInt("respawn"), set.getInt("respawnRandom"));
-                    spawnDat.setInstanceId(id);
-                    spawnDat.setRandomWalking(set.getBoolean("allowRandomWalk"));
-                    final Npc spawned = spawnDat.doSpawn(false);
-                    if ((set.getInt("delay") >= 0) && spawned.isAttackable()) {
-                        spawned.asAttackable().setOnKillDelay(set.getInt("delay"));
-                    }
-
-                    if (set.getInt("respawn") == 0) {
-                        spawnDat.stopRespawn();
-                    } else {
-                        spawnDat.startRespawn();
-                    }
-
-                    spawnedNpcs.add(spawned);
+                    spawnedNpcs.add(spawn(npc));
                 } catch (Exception e) {
                     log.warn("Problem with Instance: {}", e.toString());
                 }
@@ -572,284 +514,48 @@ public class Instance {
         return spawnedNpcs;
     }
 
-    public void loadInstanceTemplate(int templateId) {
-        WorldPartition.assertOwner();
-        // TODO: Cache templates.
-        Document document = null;
-        final File xml = new File("." + File.separator + "data" + File.separator + "instances" + File.separator
-                + InstanceManager.getInstance().getInstanceTemplateFileName(templateId));
-        try {
-            final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setValidating(false);
-            factory.setIgnoringComments(true);
-            document = factory.newDocumentBuilder().parse(xml);
-            for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
-                if ("instance".equalsIgnoreCase(n.getNodeName())) {
-                    parseInstance(n);
-                }
-            }
-        } catch (IOException e) {
-            log.warn("can not find {} ! {}", xml.getAbsolutePath(), e.getMessage(), e);
-        } catch (Exception e) {
-            log.warn("error while loading {} ! {}", xml.getAbsolutePath(), e.getMessage(), e);
+    private Npc spawn(InstanceNpc npc) throws ReflectiveOperationException {
+        final Spawn spawn = new Spawn(npc.npcId());
+        spawn.setXYZ(npc.x(), npc.y(), npc.z());
+        spawn.setAmount(1);
+        spawn.setHeading(npc.heading());
+        spawn.setRespawnDelay(npc.respawn(), npc.respawnRandom());
+        spawn.setInstanceId(id);
+        // TODO: the opposite of what the template says.
+        spawn.setRandomWalking(!npc.randomWalk());
+        final Npc spawned = spawn.doSpawn(false);
+        if ((npc.killDelayMillis() >= 0) && spawned.isAttackable()) {
+            spawned.asAttackable().setOnKillDelay(npc.killDelayMillis());
         }
+        if (npc.respawn() == 0) {
+            spawn.stopRespawn();
+        } else {
+            spawn.startRespawn();
+        }
+        return spawned;
     }
 
-    private void parseInstance(Node node) throws Exception {
-        Node n = node;
-        templateId = Integer.parseInt(n.getAttributes().getNamedItem("id").getNodeValue());
-        Node a = n.getAttributes().getNamedItem("ejectTime");
-        if (a != null) {
-            ejectTime = 1000 * Integer.parseInt(a.getNodeValue());
+    /** Its doors and the npcs of the group {@code general} come too. */
+    void apply(InstanceTemplate template) {
+        WorldPartition.assertOwner();
+        this.template = template;
+        if (template.ejectMillis() != null) {
+            ejectTime = template.ejectMillis();
         }
-
-        a = n.getAttributes().getNamedItem("allowRandomWalk");
-        if (a != null) {
-            this.allowRandomWalk = Boolean.parseBoolean(a.getNodeValue());
+        if (template.activityMinutes() != null) {
+            final int millis = template.activityMinutes() * 60_000;
+            checkTimeUpTask =
+                    WorldPartition.loop().schedule(new CheckTimeUp(millis), FIRST_CHECK_MILLIS, TimeUnit.MILLISECONDS);
+            instanceEndTime = ClockBridge.gameMillis() + millis + FIRST_CHECK_MILLIS;
         }
-
-        for (n = n.getFirstChild(); n != null; n = n.getNextSibling()) {
-            switch (n.getNodeName().toLowerCase()) {
-                case "activitytime": {
-                    a = n.getAttributes().getNamedItem("val");
-                    if (a != null) {
-                        checkTimeUpTask = WorldPartition.loop()
-                                .schedule(
-                                        new CheckTimeUp(Integer.parseInt(a.getNodeValue()) * 60000),
-                                        15000,
-                                        TimeUnit.MILLISECONDS);
-                        instanceEndTime = ClockBridge.gameMillis() + (Long.parseLong(a.getNodeValue()) * 60000) + 15000;
-                    }
-                    break;
-                }
-                case "allowsummon": {
-                    a = n.getAttributes().getNamedItem("val");
-                    if (a != null) {
-                        summonAllowed = Boolean.parseBoolean(a.getNodeValue());
-                    }
-                    break;
-                }
-                case "emptydestroytime": {
-                    a = n.getAttributes().getNamedItem("val");
-                    if (a != null) {
-                        emptyDestroyTime = Long.parseLong(a.getNodeValue()) * 1000;
-                    }
-                    break;
-                }
-                case "showtimer": {
-                    a = n.getAttributes().getNamedItem("val");
-                    if (a != null) {
-                        showTimer = Boolean.parseBoolean(a.getNodeValue());
-                    }
-
-                    a = n.getAttributes().getNamedItem("increase");
-                    if (a != null) {
-                        timerIncrease = Boolean.parseBoolean(a.getNodeValue());
-                    }
-
-                    a = n.getAttributes().getNamedItem("text");
-                    if (a != null) {
-                        timerText = a.getNodeValue();
-                    }
-                    break;
-                }
-                case "pvpinstance": {
-                    a = n.getAttributes().getNamedItem("val");
-                    if (a != null) {
-                        pvP = Boolean.parseBoolean(a.getNodeValue());
-                    }
-                    break;
-                }
-                case "doorlist": {
-                    for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
-                        int doorId = 0;
-                        if ("door".equalsIgnoreCase(d.getNodeName())) {
-                            doorId = Integer.parseInt(
-                                    d.getAttributes().getNamedItem("id").getNodeValue());
-                            final StatSet set = new StatSet();
-                            set.set("DoorId", doorId);
-                            for (Node bean = d.getFirstChild(); bean != null; bean = bean.getNextSibling()) {
-                                if ("set".equalsIgnoreCase(bean.getNodeName())) {
-                                    final NamedNodeMap attrs = bean.getAttributes();
-                                    final String setname =
-                                            attrs.getNamedItem("name").getNodeValue();
-                                    final String value =
-                                            attrs.getNamedItem("val").getNodeValue();
-                                    set.set(setname, value);
-                                }
-                            }
-
-                            addDoor(set);
-                        }
-                    }
-                    break;
-                }
-                case "spawnlist": {
-                    for (Node group = n.getFirstChild(); group != null; group = group.getNextSibling()) {
-                        if ("group".equalsIgnoreCase(group.getNodeName())) {
-                            final String spawnGroup =
-                                    group.getAttributes().getNamedItem("name").getNodeValue();
-                            for (Node d = group.getFirstChild(); d != null; d = d.getNextSibling()) {
-                                int npcId = 0;
-                                int x = 0;
-                                int y = 0;
-                                int z = 0;
-                                int heading = 0;
-                                int respawn = 0;
-                                int respawnRandom = 0;
-                                int delay = -1;
-                                Boolean allowRandomWalk = null;
-                                if ("npc".equalsIgnoreCase(d.getNodeName())) {
-                                    npcId = Integer.parseInt(
-                                            d.getAttributes().getNamedItem("id").getNodeValue());
-                                    x = Integer.parseInt(
-                                            d.getAttributes().getNamedItem("x").getNodeValue());
-                                    y = Integer.parseInt(
-                                            d.getAttributes().getNamedItem("y").getNodeValue());
-                                    z = Integer.parseInt(
-                                            d.getAttributes().getNamedItem("z").getNodeValue());
-                                    if (d.getAttributes().getNamedItem("heading") != null) {
-                                        heading = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("heading")
-                                                .getNodeValue());
-                                    }
-
-                                    if (d.getAttributes().getNamedItem("respawn") != null) {
-                                        respawn = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("respawn")
-                                                .getNodeValue());
-                                    }
-
-                                    if (d.getAttributes().getNamedItem("onKillDelay") != null) {
-                                        delay = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("onKillDelay")
-                                                .getNodeValue());
-                                    }
-
-                                    if (d.getAttributes().getNamedItem("respawnRandom") != null) {
-                                        respawnRandom = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("respawnRandom")
-                                                .getNodeValue());
-                                    }
-
-                                    if (d.getAttributes().getNamedItem("allowRandomWalk") != null) {
-                                        allowRandomWalk = Boolean.parseBoolean(d.getAttributes()
-                                                .getNamedItem("allowRandomWalk")
-                                                .getNodeValue());
-                                    }
-
-                                    final StatSet spawnSet = new StatSet();
-                                    spawnSet.set("spawnGroup", spawnGroup);
-                                    spawnSet.set("npcId", npcId);
-                                    spawnSet.set("x", x);
-                                    spawnSet.set("y", y);
-                                    spawnSet.set("z", z);
-                                    spawnSet.set("heading", heading);
-                                    spawnSet.set("delay", delay);
-                                    spawnSet.set("respawn", respawn);
-                                    spawnSet.set("respawnRandom", respawnRandom);
-                                    if (allowRandomWalk == null) {
-                                        spawnSet.set("allowRandomWalk", !this.allowRandomWalk);
-                                    } else {
-                                        spawnSet.set("allowRandomWalk", !allowRandomWalk);
-                                    }
-
-                                    spawnTemplates.add(spawnSet);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case "exitpoint": {
-                    final int x =
-                            Integer.parseInt(n.getAttributes().getNamedItem("x").getNodeValue());
-                    final int y =
-                            Integer.parseInt(n.getAttributes().getNamedItem("y").getNodeValue());
-                    final int z =
-                            Integer.parseInt(n.getAttributes().getNamedItem("z").getNodeValue());
-                    exitLoc = new Location(x, y, z);
-                    break;
-                }
-                case "spawnpoints": {
-                    enterLocs.clear();
-                    for (Node loc = n.getFirstChild(); loc != null; loc = loc.getNextSibling()) {
-                        if (loc.getNodeName().equals("Location")) {
-                            try {
-                                final int x = Integer.parseInt(
-                                        loc.getAttributes().getNamedItem("x").getNodeValue());
-                                final int y = Integer.parseInt(
-                                        loc.getAttributes().getNamedItem("y").getNodeValue());
-                                final int z = Integer.parseInt(
-                                        loc.getAttributes().getNamedItem("z").getNodeValue());
-                                enterLocs.add(new Location(x, y, z));
-                            } catch (Exception e) {
-                                log.warn("Error parsing instance xml: {}", e.getMessage(), e);
-                            }
-                        }
-                    }
-                    break;
-                }
-                case "reenter": {
-                    a = n.getAttributes().getNamedItem("additionStyle");
-                    if (a != null) {
-                        reenterType = InstanceReenterType.valueOf(a.getNodeValue());
-                    }
-
-                    for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
-                        long time = -1;
-                        DayOfWeek day = null;
-                        int hour = -1;
-                        int minute = -1;
-                        if ("reset".equalsIgnoreCase(d.getNodeName())) {
-                            a = d.getAttributes().getNamedItem("time");
-                            if (a != null) {
-                                time = Long.parseLong(a.getNodeValue());
-                                if (time > 0) {
-                                    reenterData.add(new InstanceReenterTimeHolder(time));
-                                    break;
-                                }
-                            } else if (time == -1) {
-                                a = d.getAttributes().getNamedItem("day");
-                                if (a != null) {
-                                    day = DayOfWeek.valueOf(a.getNodeValue().toUpperCase());
-                                }
-
-                                a = d.getAttributes().getNamedItem("hour");
-                                if (a != null) {
-                                    hour = Integer.parseInt(a.getNodeValue());
-                                }
-
-                                a = d.getAttributes().getNamedItem("minute");
-                                if (a != null) {
-                                    minute = Integer.parseInt(a.getNodeValue());
-                                }
-
-                                reenterData.add(new InstanceReenterTimeHolder(day, hour, minute));
-                            }
-                        }
-                    }
-                    break;
-                }
-                case "removebuffs": {
-                    a = n.getAttributes().getNamedItem("type");
-                    if (a != null) {
-                        removeBuffType =
-                                InstanceRemoveBuffType.valueOf(a.getNodeValue().toUpperCase());
-                    }
-
-                    for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
-                        if ("skill".equalsIgnoreCase(d.getNodeName())) {
-                            a = d.getAttributes().getNamedItem("id");
-                            if (a != null) {
-                                buffExceptions.add(Integer.parseInt(a.getNodeValue()));
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-        }
+        summonAllowed = template.summonAllowed();
+        emptyDestroyTime = template.emptyMillis();
+        pvP = template.pvP();
+        reenterType = template.reenterType();
+        setExitLoc(template.exit());
+        template.entries().forEach(this::addEnterLoc);
+        spawnDoors();
+        spawnGroup("general");
     }
 
     protected void doCheckTimeUp(int value) {
@@ -1001,6 +707,6 @@ public class Instance {
 
     public boolean isRemoveBuffEnabled() {
         WorldPartition.assertOwner();
-        return removeBuffType != InstanceRemoveBuffType.NONE;
+        return template.removeBuffType() != InstanceRemoveBuffType.NONE;
     }
 }
