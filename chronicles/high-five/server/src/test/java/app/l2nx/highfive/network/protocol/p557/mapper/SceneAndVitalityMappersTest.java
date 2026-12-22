@@ -17,6 +17,8 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
@@ -75,8 +77,13 @@ class SceneAndVitalityMappersTest {
                                 .pitch(4)
                                 .travel(Duration.ofMillis(5))
                                 .stay(Duration.ofMillis(6))
+                                .turn(7)
+                                .rise(8)
+                                .wide(true)
+                                .relativeAngle(9)
+                                .unknown(10)
                                 .build(),
-                        new SSpecialCamera(1, 2, 3, 4, 5, 6)),
+                        new SSpecialCamera(1, 2, 3, 4, 5, 6, 7, 8, true, 9, 10)),
                 argumentSet(
                         "earthquake",
                         EarthquakeFelt.builder()
@@ -89,8 +96,17 @@ class SceneAndVitalityMappersTest {
                         new SEarthquake(1, 2, 3, 20, 90)),
                 argumentSet(
                         "gesture", GestureShown.builder().handle(7).gesture(2).build(), new SSocialAction(7, 2)),
-                argumentSet("sound", new SoundPlayed("A"), new SPlaySound(0, "A")),
-                argumentSet("music", new MusicPlayed("A"), new SPlaySound(1, "A")),
+                argumentSet("sound", new SoundPlayed("A"), SPlaySound.of(0, "A")),
+                argumentSet("music", new MusicPlayed("A"), SPlaySound.of(1, "A")),
+                argumentSet(
+                        "sound of an object",
+                        new SoundPlayedAt(false, "A", 7, 8, 9, 10),
+                        new SPlaySound(0, "A", 7, 8, 9, 10)),
+                argumentSet(
+                        "music of an object",
+                        new SoundPlayedAt(true, "A", 7, 8, 9, 10),
+                        new SPlaySound(1, "A", 7, 8, 9, 10)),
+                argumentSet("voice", new VoicePlayed("A", 8, 9, 10), new SPlaySound(2, "A", 0, 8, 9, 10)),
                 argumentSet("arrow", radar(RadarChanged.Change.ARROW_SHOWN), new SRadarControl(0, 1, 7, 8, 9)),
                 argumentSet("no arrow", radar(RadarChanged.Change.ARROW_REMOVED), new SRadarControl(1, 1, 7, 8, 9)),
                 argumentSet("flag", radar(RadarChanged.Change.FLAG_SHOWN), new SRadarControl(0, 2, 7, 8, 9)),
@@ -120,11 +136,21 @@ class SceneAndVitalityMappersTest {
         final NpcStringId otherInClient = NpcStringId.AN_OLD_BATTLEFIELD;
 
         assertThat(Rows.packet(ROWS, line(ofBoth, "A")))
-                .isEqualTo(new SExShowScreenMessage(4_000, ofBoth.getId(), List.of("A")));
+                .isEqualTo(new SExShowScreenMessage(2, false, 4_000, false, ofBoth.getId(), List.of("A")));
         assertThat(Rows.packet(ROWS, line(otherInClient)))
-                .isEqualTo(new SExShowScreenMessage(4_000, -1, List.of("An old battlefield")));
+                .isEqualTo(new SExShowScreenMessage(2, false, 4_000, false, -1, List.of("An old battlefield")));
         assertThat(Rows.packet(ROWS, ScreenLineShown.of("A", Duration.ofSeconds(4))))
-                .isEqualTo(new SExShowScreenMessage(4_000, -1, List.of("A")));
+                .isEqualTo(new SExShowScreenMessage(2, false, 4_000, false, -1, List.of("A")));
+    }
+
+    @Test
+    void screenLine_shouldKeepItsPlaceAndStyle() {
+        final ScreenLineShown line = ScreenLineShown.of("A", Duration.ofSeconds(4))
+                .at(ScreenLineShown.Position.BOTTOM_RIGHT)
+                .fading()
+                .withEffect();
+
+        assertThat(Rows.packet(ROWS, line)).isEqualTo(new SExShowScreenMessage(8, true, 4_000, true, -1, List.of("A")));
     }
 
     private static ScreenLineShown line(NpcStringId string, String... parameters) {

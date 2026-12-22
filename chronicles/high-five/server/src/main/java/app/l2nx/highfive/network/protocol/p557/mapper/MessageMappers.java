@@ -15,6 +15,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.SEarthquake;
 import app.l2nx.protocol.game.p557.wire.SPlaySound;
@@ -42,6 +44,11 @@ final class MessageMappers implements P557Table {
                                 .pitch(event.pitch())
                                 .travelMillis(Math.toIntExact(event.travel().toMillis()))
                                 .stayMillis(Math.toIntExact(event.stay().toMillis()))
+                                .turn(event.turn())
+                                .rise(event.rise())
+                                .wide(event.wide())
+                                .relativeAngle(event.relativeAngle())
+                                .unknown(event.unknown())
                                 .build()),
                 shared(
                         EarthquakeFelt.class,
@@ -55,9 +62,28 @@ final class MessageMappers implements P557Table {
                 perViewer(MessageShown.class, messages::map)
                         .sharedWhen(() -> !MultilingualSupportConfig.MULTILANG_ENABLE),
                 shared(GestureShown.class, event -> new SSocialAction(event.handle(), event.gesture())),
-                shared(MusicPlayed.class, event -> new SPlaySound(SPlaySound.MUSIC, event.file())),
+                shared(MusicPlayed.class, event -> SPlaySound.of(SPlaySound.MUSIC, event.file())),
                 shared(RadarChanged.class, MessageMappers::radar),
-                shared(SoundPlayed.class, event -> new SPlaySound(SPlaySound.EFFECT, event.file())));
+                shared(SoundPlayed.class, event -> SPlaySound.of(SPlaySound.EFFECT, event.file())),
+                shared(
+                        SoundPlayedAt.class,
+                        event -> SPlaySound.builder()
+                                .kind(event.music() ? SPlaySound.MUSIC : SPlaySound.EFFECT)
+                                .file(event.file())
+                                .objectId(event.source())
+                                .x(event.x())
+                                .y(event.y())
+                                .z(event.z())
+                                .build()),
+                shared(
+                        VoicePlayed.class,
+                        event -> SPlaySound.builder()
+                                .kind(SPlaySound.VOICE)
+                                .file(event.file())
+                                .x(event.x())
+                                .y(event.y())
+                                .z(event.z())
+                                .build()));
     }
 
     private static SRadarControl radar(RadarChanged event) {

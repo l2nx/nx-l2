@@ -31,14 +31,14 @@ class SceneVitalityAndFishingPacketsTest {
     static Stream<Arguments> recorded() {
         return Stream.of(
                 argumentSet("gesture", new SSocialAction(7, 2), "27" + "07000000" + "02000000" + ZERO),
-                argumentSet("sound", new SPlaySound(0, "A"), "9e" + ZERO + "41000000" + ZERO.repeat(5)),
+                argumentSet("sound", SPlaySound.of(0, "A"), "9e" + ZERO + "41000000" + ZERO.repeat(5)),
                 argumentSet(
                         "recommendations",
                         new SExVoteSystemInfo(20, 3, 60, 50, 1),
                         "fecd00" + "14000000" + "03000000" + "3c000000" + "32000000" + "01000000"),
                 argumentSet(
                         "screen line",
-                        new SExShowScreenMessage(5_000, -1, List.of("A")),
+                        new SExShowScreenMessage(2, false, 5_000, false, -1, List.of("A")),
                         "fe3900" + "02000000" + "ffffffff" + "02000000" + ZERO.repeat(5) + "88130000" + ZERO
                                 + "ffffffff" + "41000000"));
     }
@@ -55,9 +55,19 @@ class SceneVitalityAndFishingPacketsTest {
                         "d3" + "01000000" + "02000000" + "03000000" + "14000000" + "5a000000" + ZERO),
                 argumentSet(
                         "camera",
-                        new SSpecialCamera(1, 2, 3, 4, 5, 6),
-                        "d6" + "01000000" + "02000000" + "03000000" + "04000000" + "05000000" + "06000000"
-                                + ZERO.repeat(5)),
+                        new SSpecialCamera(1, 2, 3, 4, 5, 6, 7, 8, true, 9, 10),
+                        "d6" + "01000000" + "02000000" + "03000000" + "04000000" + "05000000" + "06000000" + "07000000"
+                                + "08000000" + "01000000" + "09000000" + "0a000000"),
+                argumentSet(
+                        "sound of an object",
+                        new SPlaySound(1, "A", 7, 8, 9, 10),
+                        "9e" + "01000000" + "41000000" + "01000000" + "07000000" + "08000000" + "09000000"
+                                + "0a000000"),
+                argumentSet(
+                        "line with an effect",
+                        new SExShowScreenMessage(8, true, 5_000, true, -1, List.of("A")),
+                        "fe3900" + "02000000" + "ffffffff" + "08000000" + ZERO.repeat(4) + "01000000" + "88130000"
+                                + "01000000" + "ffffffff" + "41000000"),
                 argumentSet(
                         "radar",
                         new SRadarControl(2, 1, 7, 8, 9),
