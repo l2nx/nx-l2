@@ -227,7 +227,6 @@ final class StatScenario implements AutoCloseable {
                 .skillSaves(Map.of())
                 .macros(List.of())
                 .shortcuts(Map.of())
-                .recipeShop(List.of())
                 .premiumItems(List.of())
                 .petItems(List.of())
                 .itemReuses(List.of())

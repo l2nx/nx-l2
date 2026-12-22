@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.recipe.Workshops;
 
 /**
  * @version $Revision: 1.1.2.2.2.2 $ $Date: 2005/03/27 15:29:30 $
@@ -52,6 +53,6 @@ public class RequestRecipeShopMessageSet extends ClientPacket {
             return;
         }
 
-        player.setStoreName(name);
+        Workshops.setTitle(player, name);
     }
 }

@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.network.codec.PacketWriter;
 
 public class RecipeShopMsg extends ServerPacket {
@@ -32,7 +33,7 @@ public class RecipeShopMsg extends ServerPacket {
 
     public RecipeShopMsg(Player player) {
         objectId = player.getObjectId();
-        message = player.getStoreName();
+        message = Workshops.titleOf(player);
     }
 
     public RecipeShopMsg(int objectId, String message) {

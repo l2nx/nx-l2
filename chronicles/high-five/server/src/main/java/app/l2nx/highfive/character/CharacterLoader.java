@@ -141,7 +141,6 @@ public class CharacterLoader {
                 .skillSaves(Map.of())
                 .ofSlices(SavedRows.NONE)
                 .macros(List.of())
-                .recipeShop(List.of())
                 .premiumItems(List.of())
                 .friends(List.of())
                 .blocked(List.of())
