@@ -85,11 +85,9 @@ final class StraightSwim {
 
     /** The floor of a pier just above is a roof; it is a step only for who walks up to it from the ground it touches. */
     private int floorAhead(int nextX, int nextY, int floor) {
-        final int below = geodata.floorZ(nextX, nextY, z);
-        if (touches(floor)) {
-            return geodata.floorZ(nextX, nextY, Math.max(z, floor + STEP));
-        }
-        return below == NO_FLOOR ? geodata.floorZ(nextX, nextY, z + STEP) : below;
+        final int reach = touches(floor) ? Math.max(z, floor + STEP) : z;
+        final int ahead = geodata.floorZ(nextX, nextY, reach);
+        return ahead == NO_FLOOR ? geodata.floorZ(nextX, nextY, z + STEP) : ahead;
     }
 
     private boolean isWalled(int floor, int nextX, int nextY, int nextFloor) {

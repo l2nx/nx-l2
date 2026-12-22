@@ -76,6 +76,14 @@ class StraightSwimTest {
                         15,
                         -16),
                 way(
+                        "a harbour step from shallow water",
+                        tile -> tile.cells(0, 0, 20, 10, new Layer(-40, Direction.ALL))
+                                .cells(10, 0, 20, 10, new Layer(24, Direction.ALL)),
+                        -8,
+                        -8,
+                        15,
+                        24),
+                way(
                         "a closed edge under an island in the sky",
                         tile -> tile.cells(0, 0, 20, 10, BED, new Layer(8_000, Direction.ALL))
                                 .cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED), new Layer(8_000, Direction.ALL)),
