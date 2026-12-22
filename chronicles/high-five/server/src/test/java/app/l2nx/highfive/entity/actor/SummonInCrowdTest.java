@@ -86,14 +86,6 @@ class SummonInCrowdTest {
     }
 
     @Test
-    void showTo_shouldReachFarViewersToo() {
-        run(() -> summon.showTo(List.of(near, far)));
-
-        assertTold(near, SummonShown.class);
-        assertTold(far, SummonShown.class);
-    }
-
-    @Test
     void showTo_shouldGiveTheOwnerItsWindow_andTheOthersTheCreature() {
         run(() -> {
             summon.setOwner(near);

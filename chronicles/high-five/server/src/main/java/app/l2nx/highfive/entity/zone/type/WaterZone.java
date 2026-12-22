@@ -48,7 +48,7 @@ public class WaterZone extends ZoneType {
             } else {
                 player.broadcastUserInfo();
             }
-        } else if (creature.isNpc()) {
+        } else if (creature.isNpc() || creature.isSummon()) {
             Replication.markChanged(creature, StateChange.APPEARANCE);
         }
     }
@@ -66,7 +66,7 @@ public class WaterZone extends ZoneType {
             if (!creature.isTeleporting()) {
                 player.broadcastUserInfo();
             }
-        } else if (creature.isNpc()) {
+        } else if (creature.isNpc() || creature.isSummon()) {
             Replication.markChanged(creature, StateChange.APPEARANCE);
         }
     }

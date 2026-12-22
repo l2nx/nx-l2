@@ -38,7 +38,7 @@ import app.l2nx.network.codec.PacketWriter;
 /** An NPC, and a pet or a servitor of somebody else. */
 public class NpcInfo extends ServerPacket {
     static final int NPC_ID_OFFSET = 1_000_000;
-    private static final int NO_CLIENT_STRING = -1;
+    static final int NO_CLIENT_STRING = -1;
     private static final int ALREADY_THERE = 1;
     private static final int WITH_SUMMON_ANIMATION = 2;
     private static final int TITLE_OF_A_SUMMON = 1;
