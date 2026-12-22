@@ -329,6 +329,13 @@ class PlayerWalkTest {
                 .isEqualTo(new GeoPoint(200, 0, -60));
     }
 
+    @Test
+    void updatePosition_shouldReachThePlaceUnderItsGoal_whenTheGoalIsAboveTheWater() {
+        assertThat(swimTo(
+                        700, 300, call -> new GeoPoint(call.getArgument(3), call.getArgument(4), call.getArgument(5))))
+                .isEqualTo(new GeoPoint(700, 0, 0));
+    }
+
     /** Out of the water nothing was asked but doors, 700 units a click. */
     @Test
     void updatePosition_shouldEndASwim_beforeAWall() {
@@ -347,13 +354,17 @@ class PlayerWalkTest {
         ReflectionTestUtils.setField(player, "spawned", true);
         doNothing().when(player).revalidateZone(anyBoolean());
         try (MockedStatic<ZoneManager> zones = mockStatic(ZoneManager.class)) {
-            zones.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
+            final ZoneManager waters = mock(ZoneManager.class);
+            final WaterZone sea = mock(WaterZone.class);
+            zones.when(ZoneManager::getInstance).thenReturn(waters);
+            when(waters.getZones(player)).thenReturn(List.of(sea));
             WorldLoopExtension.runInPass(() -> {
                 Geo.bind(geo, null);
                 player.moveToLocation(goalX, 0, goalZ, 0);
             });
             boolean ended = false;
-            for (int tick = 0; (tick < 60) && !ended; tick++) {
+            // 700 units take 3.5 s: a goal out of reach in height must not slow the swim down.
+            for (int tick = 0; (tick < 40) && !ended; tick++) {
                 ended = finishes();
             }
             assertThat(ended).as("the swim ends").isTrue();

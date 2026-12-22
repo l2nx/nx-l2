@@ -28,6 +28,7 @@ import app.l2nx.highfive.movement.model.WalkAllowance;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -61,6 +62,7 @@ class ReportedPlacesTest {
     private final RecordingPort port = new RecordingPort();
     private final ZoneManager zones = mock(ZoneManager.class);
     private final MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
+    private final WaterZone sea = mock(WaterZone.class);
     private final Player player = mock(Player.class);
     private int x = START;
     private int y;
@@ -69,6 +71,8 @@ class ReportedPlacesTest {
     @BeforeEach
     void openWater() {
         zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
+        when(zones.getZones(player)).thenReturn(List.of(sea));
+        when(sea.getWaterZ()).thenReturn(10_000);
         when(geo.swim(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> new GeoPoint(
                         call.getArgument(3),
@@ -377,6 +381,17 @@ class ReportedPlacesTest {
             verify(player).revalidateZone(false);
         }
 
+        /** Its flag goes up to 100 units after the shore; till then it could climb the air. */
+        @Test
+        void follow_shouldAskTheGround_onceThePlayerIsAshore() {
+            when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
+            when(zones.getZones(player)).thenReturn(List.of());
+
+            assertThat(reports(START + 40, 0, 190)).isTrue();
+
+            assertThat(z).isZero();
+        }
+
         @Test
         void follow_shouldAskTheGround_inTheWaterOfACastle() {
             when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
@@ -422,9 +437,7 @@ class ReportedPlacesTest {
 
         @Test
         void follow_shouldNotLiftASwimmerOutOfTheWater() {
-            final WaterZone sea = mock(WaterZone.class);
             when(sea.getWaterZ()).thenReturn(20);
-            when(zones.getZone(START, 0, 0, WaterZone.class)).thenReturn(sea);
             when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
 
             assertThat(reports(START + 40, 0, 140)).isTrue();

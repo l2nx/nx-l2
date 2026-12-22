@@ -19,6 +19,9 @@ final class StraightSwim {
     /** What a creature climbs from one cell to the next, and how near to the ground it moves along it. */
     private static final int STEP = 40;
 
+    /** A layer farther above is another part of the world, not the roof of this room. */
+    private static final int HIGHEST_ROOM = 1_000;
+
     private final Geodata geodata;
     private final GeoPoint start;
     private int geoX;
@@ -31,6 +34,10 @@ final class StraightSwim {
         geoX = Geodata.toGeoX(start.x());
         geoY = Geodata.toGeoY(start.y());
         z = start.z();
+        // A walk drawn straight over a curved beach ends below the ground; from there every cell around would be rock.
+        if (geodata.covers(geoX, geoY) && (geodata.floorZ(geoX, geoY, z) == NO_FLOOR)) {
+            z = geodata.ceilingZ(geoX, geoY, z);
+        }
     }
 
     GeoPoint to(GeoPoint target) {
@@ -64,7 +71,7 @@ final class StraightSwim {
     private boolean enter(int nextX, int nextY) {
         if (geodata.covers(nextX, nextY)) {
             final int floor = geodata.floorZ(geoX, geoY, z);
-            final int nextFloor = floorAhead(nextX, nextY, touches(floor));
+            final int nextFloor = floorAhead(nextX, nextY, floor);
             // Rock, a wall or a shore that is too high.
             if ((nextFloor == NO_FLOOR) || isWalled(floor, nextX, nextY, nextFloor)) {
                 return false;
@@ -76,10 +83,13 @@ final class StraightSwim {
         return true;
     }
 
-    /** Afloat the floor of a pier just above it is a roof; only without a bottom below, or walking up, is it a step. */
-    private int floorAhead(int nextX, int nextY, boolean walks) {
+    /** The floor of a pier just above is a roof; it is a step only for who walks up to it from the ground it touches. */
+    private int floorAhead(int nextX, int nextY, int floor) {
         final int below = geodata.floorZ(nextX, nextY, z);
-        return walks || (below == NO_FLOOR) ? geodata.floorZ(nextX, nextY, z + STEP) : below;
+        if (touches(floor)) {
+            return geodata.floorZ(nextX, nextY, Math.max(z, floor + STEP));
+        }
+        return below == NO_FLOOR ? geodata.floorZ(nextX, nextY, z + STEP) : below;
     }
 
     private boolean isWalled(int floor, int nextX, int nextY, int nextFloor) {
@@ -95,7 +105,7 @@ final class StraightSwim {
         }
         // Under a roof a closed side between two floors of one height is the wall of a room, not the edge of a slope.
         return (closedHere || closedThere)
-                && (geodata.ceilingZ(geoX, geoY, z) != NO_CEILING)
+                && (geodata.ceilingZ(geoX, geoY, z) <= (z + HIGHEST_ROOM))
                 && (Math.abs((long) nextFloor - floor) <= STEP);
     }
 
