@@ -551,10 +551,12 @@ class PlayerLoadTest {
         private static final long STARTED_AT = 1_760_000_000_000L;
 
         private final boolean tradeEnabled = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
+        private final boolean craftEnabled = OfflineTradeConfig.OFFLINE_CRAFT_ENABLE;
 
         @AfterEach
         void restoreConfig() {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = tradeEnabled;
+            OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craftEnabled;
         }
 
         // Priced 0: a sell list checks the price against the adena limit, which no test config sets.
@@ -626,7 +628,7 @@ class PlayerLoadTest {
         @EnumSource(names = {"SELL", "PACKAGE_SELL", "BUY", "MANUFACTURE"})
         void offlineTradeRow_shouldHaveNoTitle_whenTheOwnerLeftItEmpty(PrivateStoreType type) {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-
+            OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = true;
             final Workshops workshops = new Workshops(new WorkshopTable(mock(CharacterRecipeShopRepository.class)));
 
             final Optional<OfflineTrade> actual = withSlices(List.of(workshops), () -> {
