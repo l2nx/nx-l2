@@ -89,8 +89,10 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
+import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -213,6 +215,36 @@ class PlayerLoadTest {
             assertThat(actual)
                     .containsExactly(500L, Set.of(registry.findHandle(friendId).orElseThrow()), true);
             assertThat(reads()).as("reads of the build").isEmpty();
+        }
+
+        /** The class of the row is neither the base class nor that of a subclass, so the load gives the base class back. */
+        @Test
+        void load_shouldRepairTheClass_andKeepTheStoredSkills() {
+            final StoredCharacter sound = stored(null);
+            final StoredCharacter stored = sound.toBuilder()
+                    .character(sound.character().toBuilder()
+                            .classId(PlayerClass.WARRIOR.getId())
+                            .build())
+                    .skills(Map.of(0, List.of(skillRow(0, 3, 2))))
+                    .build();
+            final Skill given = skill(3, 1);
+            final Skill known = skill(3, 2);
+            when(skills.getSkill(3, 1)).thenReturn(given);
+            when(skills.getSkill(3, 2)).thenReturn(known);
+            final SkillLearn autoGet = mock(SkillLearn.class);
+            when(autoGet.getSkillId()).thenReturn(3);
+            when(autoGet.getSkillLevel()).thenReturn(1);
+
+            final List<Object> actual = inWorld(() -> {
+                // Only a skill the character lacks is given: after the load it knows a higher level.
+                when(SkillTreeData.getInstance().getAvailableAutoGetSkills(any()))
+                        .thenAnswer(call ->
+                                call.<Player>getArgument(0).getKnownSkill(3) == null ? List.of(autoGet) : List.of());
+                final Player player = Player.load(stored);
+                return List.of(player.getActiveClass(), LearnedSkills.rows(player));
+            });
+
+            assertThat(actual).containsExactly(PlayerClass.FIGHTER.getId(), List.of(skillRow(0, 3, 2)));
         }
 
         @Test
@@ -397,7 +429,7 @@ class PlayerLoadTest {
                 player.addSkill(enchanted, true);
                 player.addSkill(removed, true);
                 player.removeSkill(removed);
-                return player.skillRows();
+                return LearnedSkills.rows(player);
             });
 
             assertThat(actual).containsExactly(skillRow(0, 3, 2));

@@ -247,6 +247,7 @@ import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
@@ -320,7 +321,6 @@ import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
-import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
@@ -375,7 +375,6 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -630,9 +629,6 @@ public class Player extends Playable {
     private final Int2ObjectLinkedOpenHashMap<String> accountChars = new Int2ObjectLinkedOpenHashMap<>();
 
     private StoredCharacter.WorldEntry storedWorldEntry;
-
-    // The skill levels of every class by skill id, kept with each skill change, so a class switch reads no database.
-    private final Map<Integer, Map<Integer, Integer>> classSkills = new HashMap<>();
 
     // The saves not yet applied: the classes not active, and the active class until the world entry applies its own.
     private final Map<Integer, List<CharacterSkillSave>> classSkillSaves = new HashMap<>();
@@ -2398,7 +2394,7 @@ public class Player extends Playable {
             }
         }
 
-        storeSkills(skillsForStore);
+        LearnedSkills.learn(this, classIndex, skillsForStore);
 
         if (PlayerConfig.AUTO_LEARN_SKILLS && (skillCounter > 0)) {
             getPort().emit(ShortcutsShown.of(this));
@@ -4921,6 +4917,8 @@ public class Player extends Playable {
         }
 
         if ((player.getClassIndex() == 0) && (activeClassId != player.getBaseClass())) {
+            // It learns the skills of the class, and the stored ones are read later and win.
+            LearnedSkills.load(player, Map.of());
             player.setPlayerClass(player.getBaseClass());
             log.warn("{} reverted to base class. Possibly has tried a relogin exploit while subclassing.", player);
         } else {
@@ -5009,12 +5007,8 @@ public class Player extends Playable {
 
     // Only the active class is applied; the rows of the others wait in memory for a class switch.
     private void restoreClasses(StoredCharacter stored) {
-        stored.skills().forEach((index, rows) -> {
-            final Map<Integer, Integer> levels = new LinkedHashMap<>();
-            rows.forEach(row -> levels.put(row.id().skillId(), row.skillLevel()));
-            classSkills.put(index, levels);
-        });
-        restoreSkills(classSkills.getOrDefault(classIndex, Map.of()));
+        LearnedSkills.load(this, stored.skills());
+        restoreSkills(LearnedSkills.levels(this, classIndex));
         // The saves of the class that was in play are read against the character row's save time.
         stored.skillSaves()
                 .forEach((index, saves) -> classSkillSaves.put(
@@ -5027,20 +5021,6 @@ public class Player extends Playable {
                 shortcuts.keepClass(index, rows);
             }
         });
-    }
-
-    public List<CharacterSkill> skillRows() {
-        WorldPartition.assertOwner();
-        final List<CharacterSkill> rows = new ArrayList<>();
-        classSkills.forEach((index, levels) -> levels.forEach((skillId, level) -> rows.add(CharacterSkill.builder()
-                .id(CharacterSkill.Key.builder()
-                        .characterId(characterId)
-                        .classIndex(index)
-                        .skillId(skillId)
-                        .build())
-                .skillLevel(level)
-                .build())));
-        return rows;
     }
 
     /** @return the stored state of the servitor of the summon skill, {@code null} when none is stored */
@@ -5637,8 +5617,8 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         final Skill oldSkill = addSkill(newSkill);
 
-        if (store) {
-            storeSkill(newSkill);
+        if (store && (newSkill != null)) {
+            LearnedSkills.learn(this, classIndex, List.of(newSkill));
         }
 
         return oldSkill;
@@ -5663,7 +5643,7 @@ public class Player extends Playable {
 
         final Skill oldSkill = super.removeSkill(skill, true);
         if (oldSkill != null) {
-            classSkills.getOrDefault(classIndex, new HashMap<>()).remove(oldSkill.getId());
+            LearnedSkills.forget(this, classIndex, oldSkill.getId());
         }
 
         if ((getTransformationId() > 0) || isCursedWeaponEquipped()) {
@@ -5682,17 +5662,6 @@ public class Player extends Playable {
         }
 
         return oldSkill;
-    }
-
-    private void storeSkill(Skill newSkill) {
-        if (newSkill != null) {
-            storeSkills(List.of(newSkill));
-        }
-    }
-
-    private void storeSkills(List<Skill> newSkills) {
-        final Map<Integer, Integer> levels = classSkills.computeIfAbsent(classIndex, _ -> new LinkedHashMap<>());
-        newSkills.forEach(skill -> levels.put(skill.getId(), skill.getLevel()));
     }
 
     private void restoreSkills(Map<Integer, Integer> stored) {
@@ -6959,9 +6928,8 @@ public class Player extends Playable {
             }
 
             subClasses.put(newClass.getClassIndex(), newClass);
-            final Map<Integer, Integer> levels = new LinkedHashMap<>();
-            prevSkillList.values().forEach(skill -> levels.put(skill.getId(), skill.getLevel()));
-            classSkills.put(newClass.getClassIndex(), levels);
+            LearnedSkills.forgetClass(this, classIndex);
+            LearnedSkills.learn(this, classIndex, prevSkillList.values());
 
             return true;
         } finally {
@@ -6988,7 +6956,7 @@ public class Player extends Playable {
     }
 
     private void forgetClassRows(int index) {
-        classSkills.remove(index);
+        LearnedSkills.forgetClass(this, index);
         classSkillSaves.remove(index);
         shortcuts.forgetClass(index);
         PlayerLifecycles.current().classRemoved(this, index);
@@ -7115,7 +7083,7 @@ public class Player extends Playable {
 
             restoreDeathPenaltyBuffLevel();
 
-            restoreSkills(classSkills.getOrDefault(classIndex, Map.of()));
+            restoreSkills(LearnedSkills.levels(this, classIndex));
             rewardSkills();
             regiveTemporarySkills();
             getInventory().applyItemSkills();

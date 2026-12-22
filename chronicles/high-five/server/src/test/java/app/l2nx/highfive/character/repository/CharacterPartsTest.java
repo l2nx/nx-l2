@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.holders.player.Macro;
 import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
@@ -141,9 +142,11 @@ class CharacterPartsTest {
 
     @BeforeEach
     void bindMemory() {
+        when(player.getCharacterId()).thenReturn(CHARACTER_ID);
         when(player.getMacros()).thenReturn(macros);
         when(player.characterRow()).thenReturn(memoryOf(CHARACTER));
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> null, _ -> {}));
+        WorldLoopExtension.runInPass(() -> LearnedSkills.load(player, Map.of()));
     }
 
     @SuppressWarnings("unchecked")
@@ -394,7 +397,7 @@ class CharacterPartsTest {
                 Object added) {
             final StoredCharacter.StoredCharacterBuilder stored = stored();
             saved.accept(stored);
-            memory.accept(player);
+            WorldLoopExtension.runInPass(() -> memory.accept(player));
 
             final RowChanges<?, ?> actual = changes(stored.build(), table);
 
@@ -441,8 +444,7 @@ class CharacterPartsTest {
                             "character_skills",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
                                     stored -> stored.skills(Map.of(1, List.of(skillGone))),
-                            (Consumer<Player>)
-                                    player -> when(player.skillRows()).thenReturn(List.of(skillAdded)),
+                            (Consumer<Player>) player -> LearnedSkills.load(player, Map.of(0, List.of(skillAdded))),
                             skillGone,
                             skillAdded),
                     Arguments.of(
