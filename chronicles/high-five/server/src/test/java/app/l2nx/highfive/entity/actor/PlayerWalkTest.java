@@ -184,13 +184,20 @@ class PlayerWalkTest {
     }
 
     /** The ground is 900 lower: the bottom of the sea before a pier, or the foot of a cliff. */
-    @ParameterizedTest(name = "surface at {0}, swims {1}: floats {2}")
-    @CsvSource({"-20, false, true", "50, true, true", "50, false, false", "-950, false, false"})
-    void comeDown_shouldFloatOnWater_andFallOntoTheGround(int surface, boolean swims, boolean floats) {
+    @ParameterizedTest(name = "surface at {0}, swims {1}, inside the zone {2}: floats {3}")
+    @CsvSource({
+        "-20, false, false, true",
+        "50, true, false, true",
+        "50, false, true, true",
+        "50, false, false, false",
+        "-950, false, false, false"
+    })
+    void comeDown_shouldFloatOnWater_andFallOntoTheGround(int surface, boolean swims, boolean inside, boolean floats) {
         final GeoEngine geo = mock(GeoEngine.class);
         when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(-900);
         final WaterZone sea = mock(WaterZone.class);
         when(sea.getWaterZ()).thenReturn(surface);
+        when(sea.isInsideZone(100, 0, 0)).thenReturn(inside);
         doReturn(swims).when(player).isInsideZone(ZoneId.WATER);
         final ZoneManager zones = mock(ZoneManager.class);
         when(zones.getZones(110, 0)).thenReturn(List.of(sea));

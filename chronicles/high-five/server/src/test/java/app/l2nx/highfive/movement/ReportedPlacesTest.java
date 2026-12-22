@@ -303,6 +303,16 @@ class ReportedPlacesTest {
             assertThat(port.events()).as("the client is told").hasSize(1);
         }
 
+        @ParameterizedTest(name = "{0} above the place of the server, corrected: {1}")
+        @CsvSource({"-150, false", "-900, true", "900, true"})
+        void follow_shouldTellAHeldPlayer_thatItIsOnAnotherHeight(int height, boolean corrected) {
+            when(player.isSitting()).thenReturn(true);
+
+            assertThat(reports(START, 0, height)).isFalse();
+
+            assertThat(port.events()).hasSize(corrected ? 1 : 0);
+        }
+
         /** Saved up by standing, casting or being rooted, it was a jump at the end. */
         @Test
         void follow_shouldNotSaveUpAWalk_whileThePlayerStands() {
