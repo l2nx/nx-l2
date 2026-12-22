@@ -93,6 +93,53 @@ class MonsterFightTest {
                         "short range goes first",
                         s -> s.enemyAt(100).shortRange(s.skill("smash", 200)).longRange(s.skill("bolt", 600)),
                         "stop, cast smash on enemy"),
+                // The data of the NPC narrows a skill. The second number picks the skill, the third is of 10,000.
+                scene(
+                        "a skill with half a chance",
+                        s -> s.enemyAt(500)
+                                .longRange(s.skill("bolt", 600, "Prob", 5_000))
+                                .draws(99, 0, 4_999),
+                        "stop, cast bolt on enemy"),
+                scene(
+                        "a skill that misses its half a chance",
+                        s -> s.enemyAt(500)
+                                .longRange(s.skill("bolt", 600, "Prob", 5_000))
+                                .draws(99, 0, 5_000),
+                        "walk to enemy up to " + FightScene.REACH),
+                scene(
+                        "a skill from a distance",
+                        s -> s.enemyAt(300)
+                                .longRange(s.skill("bolt", 600, "Check_Dist", 1))
+                                .also("Dist_Min", 300),
+                        "stop, cast bolt on enemy"),
+                scene(
+                        "a skill from a distance, nearer than that",
+                        s -> s.enemyAt(299)
+                                .longRange(s.skill("bolt", 600, "Check_Dist", 1))
+                                .also("Dist_Min", 300),
+                        "walk to enemy up to " + FightScene.REACH),
+                scene(
+                        "a skill up to a distance, farther than that",
+                        s -> s.enemyAt(401)
+                                .longRange(s.skill("bolt", 600, "Check_Dist", 1))
+                                .also("Dist_Max", 400),
+                        "walk to enemy up to " + FightScene.REACH),
+                scene(
+                        "a skill for a healthy enemy",
+                        s -> s.enemyAt(500).enemyLife(51).longRange(s.skill("bolt", 600, "HighHP", 50)),
+                        "stop, cast bolt on enemy"),
+                scene(
+                        "a skill for a healthy enemy, a wounded one",
+                        s -> s.enemyAt(500).enemyLife(50).longRange(s.skill("bolt", 600, "HighHP", 50)),
+                        "walk to enemy up to " + FightScene.REACH),
+                scene(
+                        "a skill for its own good health",
+                        s -> s.enemyAt(500)
+                                .enemyLife(1)
+                                .life(51)
+                                .longRange(s.skill("bolt", 600, "HighHP", 50))
+                                .also("HPTarget", 1),
+                        "stop, cast bolt on enemy"),
                 scene(
                         "no skill without its chance",
                         s -> s.enemyAt(50).noSkillChance().longRange(s.skill("bolt", 600)),
@@ -146,6 +193,13 @@ class MonsterFightTest {
                                 .has(AISkillScope.HEAL, s.skill("heal", 600))
                                 .draws(99, 99, 0),
                         "stop, cast heal on ally"),
+                scene(
+                        "does not heal the dead of its clan out of its reach",
+                        s -> s.enemyAt(50)
+                                .ally(true, 0)
+                                .has(AISkillScope.HEAL, s.skill("heal", 80))
+                                .draws(99, 99, 0),
+                        "attack enemy"),
                 scene(
                         "does not heal the wounded of its clan",
                         s -> s.enemyAt(50)
@@ -223,6 +277,10 @@ class MonsterFightTest {
                 scene(
                         "rooted, it casts what hurts in every turn",
                         s -> s.enemyAt(500).rooted().has(AISkillScope.ATTACK, s.skill("bolt", 600)),
+                        "stop, cast bolt on enemy"),
+                scene(
+                        "rooted after a buff on itself, it casts on its enemy all the same",
+                        s -> s.enemyAt(500).looksAtItself().rooted().has(AISkillScope.ATTACK, s.skill("bolt", 600)),
                         "stop, cast bolt on enemy"),
                 scene(
                         "rooted, its skill reaches one body farther",

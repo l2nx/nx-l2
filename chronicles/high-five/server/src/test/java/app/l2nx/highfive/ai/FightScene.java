@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
@@ -41,6 +42,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -78,6 +80,7 @@ final class FightScene {
     private boolean skillChance = true;
     private final List<Skill> own = new ArrayList<>();
     private int home;
+    private final Map<String, Object> parameters = new HashMap<>();
     private final List<Consumer<Attackable>> traits = new ArrayList<>();
 
     FightScene(Attackable npc) {
@@ -239,6 +242,32 @@ final class FightScene {
         return skill;
     }
 
+    /** The first of the skills whose use the data of the NPC narrows, with one of its limits. */
+    Skill skill(String name, int range, String limit, int value) {
+        final Skill skill = skill(name, range);
+        when(skill.getId()).thenReturn(4_001);
+        parameters.put("Skill01_ID", new SkillHolder(4_001, 1));
+        parameters.put("Skill01_" + limit, value);
+        return skill;
+    }
+
+    FightScene also(String limit, int value) {
+        parameters.put("Skill01_" + limit, value);
+        return this;
+    }
+
+    FightScene enemyLife(int percent) {
+        when(enemy.getMaxHp()).thenReturn(100);
+        when(enemy.getCurrentHp()).thenReturn((double) percent);
+        return this;
+    }
+
+    /** As after a buff it has cast on itself. */
+    FightScene looksAtItself() {
+        target = npc;
+        return this;
+    }
+
     /** Hits whoever stands around the caster. */
     Skill auraSkill(String name, int radius) {
         final Skill skill = skill(name, -1, radius);
@@ -293,7 +322,7 @@ final class FightScene {
     /** @param turn makes the AI of the NPC and lets it think once */
     List<String> play(Consumer<FightScene> turn) {
         when(template.getCollisionRadius()).thenReturn(BODY);
-        when(template.getParameters()).thenReturn(new StatSet());
+        when(template.getParameters()).thenReturn(new StatSet(parameters));
         when(template.getAISkills(any()))
                 .thenAnswer(call -> skills.getOrDefault(call.<AISkillScope>getArgument(0), List.of()));
         when(geo.canSee(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
