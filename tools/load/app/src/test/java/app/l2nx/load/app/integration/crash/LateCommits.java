@@ -23,12 +23,14 @@ final class LateCommits {
     static final Duration COMMIT = PATIENCE.plusSeconds(3);
 
     /**
-     * The server has asked twice for the outcome, without an answer both times, and waits five seconds before it asks
-     * again: what happens in them, the server does while it does not know that the mail was sent.
+     * The server has waited for the commit and asked three times for the outcome, after pauses of one and two seconds,
+     * without an answer. It waits four seconds before it asks again: what happens in them, the server does while it does
+     * not know that the mail was sent.
      */
-    private static final Duration MAIL_COMMIT = PATIENCE.multipliedBy(3).plusMillis(2_500);
+    private static final Duration MAIL_COMMIT =
+            PATIENCE.multipliedBy(4).plusSeconds(1 + 2).plusMillis(500);
 
-    /** Leaves the server time to save what piled up; without it every retry would fail and wait longer and longer. */
+    /** Leaves the server time to save what piled up; without it every retry would fail. */
     private static final Duration BETWEEN = Duration.ofSeconds(12);
 
     private LateCommits() {}
