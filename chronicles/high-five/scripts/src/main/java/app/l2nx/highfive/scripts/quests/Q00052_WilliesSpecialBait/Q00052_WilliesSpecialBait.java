@@ -85,14 +85,14 @@ public class Q00052_WilliesSpecialBait extends Quest {
         }
 
         final QuestState qs = getQuestState(partyMember, false);
-        if (getQuestItemsCount(player, TARLK_EYE) < 100) {
+        if (getQuestItemsCount(partyMember, TARLK_EYE) < 100) {
             if (getRandom(100) < 33) {
-                rewardItems(player, TARLK_EYE, 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                rewardItems(partyMember, TARLK_EYE, 1);
+                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
 
-        if (getQuestItemsCount(player, TARLK_EYE) >= 100) {
+        if (getQuestItemsCount(partyMember, TARLK_EYE) >= 100) {
             qs.setCond(2, true);
         }
     }

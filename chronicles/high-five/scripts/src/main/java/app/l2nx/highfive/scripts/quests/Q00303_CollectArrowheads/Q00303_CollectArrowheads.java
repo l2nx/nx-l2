@@ -67,7 +67,7 @@ public class Q00303_CollectArrowheads extends Quest {
         final Player partyMember = getRandomPartyMember(player, 1);
         if (partyMember != null) {
             final QuestState qs = getQuestState(partyMember, false);
-            if (giveItemRandomly(player, npc, ORCISH_ARROWHEAD, 1, REQUIRED_ITEM_COUNT, 0.4, true)) {
+            if (giveItemRandomly(partyMember, npc, ORCISH_ARROWHEAD, 1, REQUIRED_ITEM_COUNT, 0.4, true)) {
                 qs.setCond(2);
             }
         }

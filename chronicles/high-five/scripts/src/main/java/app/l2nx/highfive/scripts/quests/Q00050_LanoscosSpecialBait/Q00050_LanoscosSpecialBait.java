@@ -86,14 +86,14 @@ public class Q00050_LanoscosSpecialBait extends Quest {
         }
 
         final QuestState qs = getQuestState(partyMember, false);
-        if (getQuestItemsCount(player, ESSENCE_OF_WIND) < 100) {
+        if (getQuestItemsCount(partyMember, ESSENCE_OF_WIND) < 100) {
             if (getRandom(100) < 33) {
-                rewardItems(player, ESSENCE_OF_WIND, 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                rewardItems(partyMember, ESSENCE_OF_WIND, 1);
+                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
 
-        if (getQuestItemsCount(player, ESSENCE_OF_WIND) >= 100) {
+        if (getQuestItemsCount(partyMember, ESSENCE_OF_WIND) >= 100) {
             qs.setCond(2, true);
         }
     }

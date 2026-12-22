@@ -104,8 +104,8 @@ public class Q00690_JudesRequest extends Quest {
         // Normalize
         chance %= 1000;
         if (getRandom(1000) <= chance) {
-            giveItems(player, EVIL_WEAPON, Math.max(chance / 1000, 1));
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+            giveItems(partyMember, EVIL_WEAPON, Math.max(chance / 1000, 1));
+            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }
 

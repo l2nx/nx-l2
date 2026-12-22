@@ -152,8 +152,8 @@ public class Q00299_GatherIngredientsForPie extends Quest {
         final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
         if ((qs != null)
                 && (getRandom(1000) < MONSTERS_CHANCES.get(npc.getId()))
-                && (getQuestItemsCount(killer, HONEY_POUCH) < 100)
-                && giveItemRandomly(killer, npc, HONEY_POUCH, 1, 2, 100, 1, true)) {
+                && (getQuestItemsCount(qs.getPlayer(), HONEY_POUCH) < 100)
+                && giveItemRandomly(qs.getPlayer(), npc, HONEY_POUCH, 1, 2, 100, 1, true)) {
             qs.setCond(2);
         }
     }

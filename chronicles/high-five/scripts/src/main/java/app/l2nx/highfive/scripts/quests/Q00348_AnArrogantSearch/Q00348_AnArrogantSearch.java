@@ -461,11 +461,10 @@ public class Q00348_AnArrogantSearch extends Quest {
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-        if ((qs != null) && npc.isInsideRadius3D(player, PlayerConfig.ALT_PARTY_RANGE)) {
+        if (qs != null) {
             switch (npc.getId()) {
                 case ARK_GUARDIAN_ELBEROTH: {
-                    if (npc.isInsideRadius3D(player, PlayerConfig.ALT_PARTY_RANGE)
-                            && (qs.getMemoStateEx(0) < 8)
+                    if ((qs.getMemoStateEx(0) < 8)
                             && (((qs.getMemoStateEx(1) % 1000) / 100) == 1)
                             && !hasQuestItems(qs.getPlayer(), SECOND_KEY_OF_ARK)
                             && !hasQuestItems(qs.getPlayer(), BOOK_OF_SAINT)) {
@@ -475,14 +474,13 @@ public class Q00348_AnArrogantSearch extends Quest {
                         }
 
                         giveItems(qs.getPlayer(), SECOND_KEY_OF_ARK, 1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_FOOLS_WILL_GET_WHAT_S_COMING_TO_YOU);
                     }
                     break;
                 }
                 case ARK_GUARDIAN_SHADOWFANG: {
-                    if (npc.isInsideRadius3D(player, PlayerConfig.ALT_PARTY_RANGE)
-                            && (qs.getMemoStateEx(0) < 8)
+                    if ((qs.getMemoStateEx(0) < 8)
                             && (((qs.getMemoStateEx(1) % 10000) / 1000) == 1)
                             && !hasQuestItems(qs.getPlayer(), THIRD_KEY_OF_ARK)
                             && !hasQuestItems(qs.getPlayer(), BOUGH_OF_SAINT)) {
@@ -492,18 +490,16 @@ public class Q00348_AnArrogantSearch extends Quest {
                         }
 
                         giveItems(qs.getPlayer(), THIRD_KEY_OF_ARK, 1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_GUYS_WOULDN_T_KNOW_THE_SEVEN_SEALS_ARE_ARRRGH);
                     }
                     break;
                 }
                 case YINTZU:
                 case PALIOTE: {
-                    if (npc.isInsideRadius3D(player, PlayerConfig.ALT_PARTY_RANGE)
-                            && qs.isMemoState(1)
-                            && !hasQuestItems(qs.getPlayer(), SHELL_OF_MONSTERS)) {
+                    if (qs.isMemoState(1) && !hasQuestItems(qs.getPlayer(), SHELL_OF_MONSTERS)) {
                         giveItems(qs.getPlayer(), SHELL_OF_MONSTERS, 1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     }
                     break;
                 }
@@ -526,7 +522,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                                 takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                                 qs.setMemoState(14); // Custom line
                                 qs.setMemoStateEx(0, 14);
-                                playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
+                                playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             }
                         }
                     }
@@ -551,7 +547,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                                 takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
                                 qs.setMemoState(14); // Custom line
                                 qs.setMemoStateEx(0, 14);
-                                playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
+                                playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             }
                         }
                     }
@@ -566,7 +562,7 @@ public class Q00348_AnArrogantSearch extends Quest {
                         if ((qs.getMemoStateEx(1) + i0) > 750) {
                             giveItems(qs.getPlayer(), BLOODED_FABRIC, 1);
                             takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
-                            playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
+                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
                             qs.setMemoStateEx(1, 0);
                         }
                     }

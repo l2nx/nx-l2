@@ -19,12 +19,10 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00117_TheOceanOfDistantStars;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -174,11 +172,12 @@ public class Q00117_TheOceanOfDistantStars extends Quest {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getRandomPartyMemberState(killer, 7, 3, npc);
-        if ((qs == null) || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
+        if (qs == null) {
             return;
         }
 
-        if (giveItemRandomly(killer, npc, BOOK_OF_GREY_STAR, 1, 1, MONSTER_DROP_CHANCES.get(npc.getId()), true)) {
+        if (giveItemRandomly(
+                qs.getPlayer(), npc, BOOK_OF_GREY_STAR, 1, 1, MONSTER_DROP_CHANCES.get(npc.getId()), true)) {
             qs.setCond(8);
         }
     }

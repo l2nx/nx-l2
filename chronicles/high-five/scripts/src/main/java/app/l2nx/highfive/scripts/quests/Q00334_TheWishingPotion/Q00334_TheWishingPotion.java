@@ -701,13 +701,13 @@ public class Q00334_TheWishingPotion extends Quest {
         if (qs != null) {
             switch (npc.getId()) {
                 case WHISPERING_WIND: {
-                    if (hasQuestItems(killer, Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
-                            && !hasQuestItems(killer, Q_WIND_SOULSTONE)
+                    if (hasQuestItems(qs.getPlayer(), Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
+                            && !hasQuestItems(qs.getPlayer(), Q_WIND_SOULSTONE)
                             && (getRandom(10) == 0)) {
-                        giveItems(killer, Q_WIND_SOULSTONE, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        giveItems(qs.getPlayer(), Q_WIND_SOULSTONE, 1);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         if (hasQuestItems(
-                                killer,
+                                qs.getPlayer(),
                                 Q_AMBER_SCALE,
                                 Q_GLASS_EYE,
                                 Q_HORROR_ECTOPLASM,
@@ -718,20 +718,20 @@ public class Q00334_TheWishingPotion extends Quest {
                             qs.setCond(4, true);
                             qs.showQuestionMark(334);
                         } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
                     break;
                 }
                 case ANT_SOLDIER:
                 case ANT_WARRIOR_CAPTAIN: {
-                    if (hasQuestItems(killer, Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
-                            && !hasQuestItems(killer, Q_ANT_SOLDIER_APHID)
+                    if (hasQuestItems(qs.getPlayer(), Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
+                            && !hasQuestItems(qs.getPlayer(), Q_ANT_SOLDIER_APHID)
                             && (getRandom(10) == 0)) {
-                        giveItems(killer, Q_ANT_SOLDIER_APHID, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        giveItems(qs.getPlayer(), Q_ANT_SOLDIER_APHID, 1);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         if (hasQuestItems(
-                                killer,
+                                qs.getPlayer(),
                                 Q_AMBER_SCALE,
                                 Q_WIND_SOULSTONE,
                                 Q_GLASS_EYE,
@@ -743,19 +743,19 @@ public class Q00334_TheWishingPotion extends Quest {
                             qs.setCond(4, true);
                             qs.showQuestionMark(334);
                         } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
                     break;
                 }
                 case SILENOS: {
-                    if (hasQuestItems(killer, Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
-                            && !hasQuestItems(killer, Q_SILENOS_HORN)
+                    if (hasQuestItems(qs.getPlayer(), Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
+                            && !hasQuestItems(qs.getPlayer(), Q_SILENOS_HORN)
                             && (getRandom(10) == 0)) {
-                        giveItems(killer, Q_SILENOS_HORN, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        giveItems(qs.getPlayer(), Q_SILENOS_HORN, 1);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         if (hasQuestItems(
-                                killer,
+                                qs.getPlayer(),
                                 Q_AMBER_SCALE,
                                 Q_WIND_SOULSTONE,
                                 Q_GLASS_EYE,
@@ -766,20 +766,20 @@ public class Q00334_TheWishingPotion extends Quest {
                             qs.setCond(4, true);
                             qs.showQuestionMark(334);
                         } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
                     break;
                 }
                 case TYRANT:
                 case TYRANT_KINGPIN: {
-                    if (hasQuestItems(killer, Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
-                            && !hasQuestItems(killer, Q_TYRANTS_CHITIN)
+                    if (hasQuestItems(qs.getPlayer(), Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
+                            && !hasQuestItems(qs.getPlayer(), Q_TYRANTS_CHITIN)
                             && (getRandom(10) == 0)) {
-                        giveItems(killer, Q_TYRANTS_CHITIN, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        giveItems(qs.getPlayer(), Q_TYRANTS_CHITIN, 1);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         if (hasQuestItems(
-                                killer,
+                                qs.getPlayer(),
                                 Q_AMBER_SCALE,
                                 Q_WIND_SOULSTONE,
                                 Q_GLASS_EYE,
@@ -791,19 +791,19 @@ public class Q00334_TheWishingPotion extends Quest {
                             qs.setCond(4, true);
                             qs.showQuestionMark(334);
                         } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
                     break;
                 }
                 case AMBER_BASILISK: {
-                    if (hasQuestItems(killer, Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
-                            && !hasQuestItems(killer, Q_AMBER_SCALE)
+                    if (hasQuestItems(qs.getPlayer(), Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
+                            && !hasQuestItems(qs.getPlayer(), Q_AMBER_SCALE)
                             && (getRandom(10) == 0)) {
-                        giveItems(killer, Q_AMBER_SCALE, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        giveItems(qs.getPlayer(), Q_AMBER_SCALE, 1);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         if (hasQuestItems(
-                                killer,
+                                qs.getPlayer(),
                                 Q_WIND_SOULSTONE,
                                 Q_GLASS_EYE,
                                 Q_HORROR_ECTOPLASM,
@@ -814,19 +814,19 @@ public class Q00334_TheWishingPotion extends Quest {
                             qs.setCond(4, true);
                             qs.showQuestionMark(334);
                         } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
                     break;
                 }
                 case MIST_HORROR_RIPPER: {
-                    if (hasQuestItems(killer, Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
-                            && !hasQuestItems(killer, Q_HORROR_ECTOPLASM)
+                    if (hasQuestItems(qs.getPlayer(), Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
+                            && !hasQuestItems(qs.getPlayer(), Q_HORROR_ECTOPLASM)
                             && (getRandom(10) == 0)) {
-                        giveItems(killer, Q_HORROR_ECTOPLASM, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        giveItems(qs.getPlayer(), Q_HORROR_ECTOPLASM, 1);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         if (hasQuestItems(
-                                killer,
+                                qs.getPlayer(),
                                 Q_AMBER_SCALE,
                                 Q_WIND_SOULSTONE,
                                 Q_GLASS_EYE,
@@ -838,20 +838,20 @@ public class Q00334_TheWishingPotion extends Quest {
                             qs.setCond(4, true);
                             qs.showQuestionMark(334);
                         } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
                     break;
                 }
                 case TURAK_BUGBEAR:
                 case TURAK_BUGBEAR_WARRIOR: {
-                    if (hasQuestItems(killer, Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
-                            && !hasQuestItems(killer, Q_BUGBEAR_BLOOD)
+                    if (hasQuestItems(qs.getPlayer(), Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
+                            && !hasQuestItems(qs.getPlayer(), Q_BUGBEAR_BLOOD)
                             && (getRandom(10) == 0)) {
-                        giveItems(killer, Q_BUGBEAR_BLOOD, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        giveItems(qs.getPlayer(), Q_BUGBEAR_BLOOD, 1);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         if (hasQuestItems(
-                                killer,
+                                qs.getPlayer(),
                                 Q_AMBER_SCALE,
                                 Q_WIND_SOULSTONE,
                                 Q_GLASS_EYE,
@@ -863,19 +863,19 @@ public class Q00334_TheWishingPotion extends Quest {
                             qs.setCond(4, true);
                             qs.showQuestionMark(334);
                         } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
                     break;
                 }
                 case GLASS_JAGUAR: {
-                    if (hasQuestItems(killer, Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
-                            && !hasQuestItems(killer, Q_GLASS_EYE)
+                    if (hasQuestItems(qs.getPlayer(), Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)
+                            && !hasQuestItems(qs.getPlayer(), Q_GLASS_EYE)
                             && (getRandom(10) == 0)) {
-                        giveItems(killer, Q_GLASS_EYE, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        giveItems(qs.getPlayer(), Q_GLASS_EYE, 1);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         if (hasQuestItems(
-                                killer,
+                                qs.getPlayer(),
                                 Q_AMBER_SCALE,
                                 Q_WIND_SOULSTONE,
                                 Q_GLASS_EYE,
@@ -887,7 +887,7 @@ public class Q00334_TheWishingPotion extends Quest {
                             qs.setCond(4, true);
                             qs.showQuestionMark(334);
                         } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         }
                     }
                     break;
@@ -895,41 +895,41 @@ public class Q00334_TheWishingPotion extends Quest {
                 case GRIMA: {
                     if (qs.isMemoState(2) && (qs.getInt(FLAG) == 2) && (getRandom(1000) < 33)) {
                         if (getRandom(1000) == 0) {
-                            giveAdena(killer, 100_000_000, true);
+                            giveAdena(qs.getPlayer(), 100_000_000, true);
                         } else {
-                            giveAdena(killer, 900_000, true);
+                            giveAdena(qs.getPlayer(), 900_000, true);
                         }
 
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         qs.set(FLAG, 0);
                     }
                     break;
                 }
                 case SUCCUBUS_OF_SEDUCTION: {
                     if (qs.isMemoState(2)
-                            && !hasQuestItems(killer, Q_FOBBIDEN_LOVE_SCROLL)
+                            && !hasQuestItems(qs.getPlayer(), Q_FOBBIDEN_LOVE_SCROLL)
                             && (qs.getInt(FLAG) == 1)
                             && (getRandom(1000) < 28)) {
-                        giveItems(killer, Q_FOBBIDEN_LOVE_SCROLL, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        giveItems(qs.getPlayer(), Q_FOBBIDEN_LOVE_SCROLL, 1);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         qs.set(FLAG, 0);
                     }
                     break;
                 }
                 case GREAT_DEMON_KING: {
                     if (qs.isMemoState(2) && (qs.getInt(FLAG) == 3)) {
-                        giveAdena(killer, 1_406_956, true);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        giveAdena(qs.getPlayer(), 1_406_956, true);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         qs.set(FLAG, 0);
                     }
                     break;
                 }
                 case SECRET_KEEPER_TREE: {
-                    if (qs.isMemoState(1) && !hasQuestItems(killer, Q_SECRET_BOOK_OF_POTION)) {
-                        giveItems(killer, Q_SECRET_BOOK_OF_POTION, 1);
+                    if (qs.isMemoState(1) && !hasQuestItems(qs.getPlayer(), Q_SECRET_BOOK_OF_POTION)) {
+                        giveItems(qs.getPlayer(), Q_SECRET_BOOK_OF_POTION, 1);
                         qs.setCond(2, true);
                         qs.showQuestionMark(334);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     }
                     break;
                 }
@@ -941,19 +941,19 @@ public class Q00334_TheWishingPotion extends Quest {
                         } else {
                             switch (getRandom(4)) {
                                 case 0: {
-                                    giveItems(killer, DEMONS_TUNIC_FABRIC, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_TUNIC_FABRIC, 1);
                                     break;
                                 }
                                 case 1: {
-                                    giveItems(killer, DEMONS_HOSE_PATTERN, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_HOSE_PATTERN, 1);
                                     break;
                                 }
                                 case 2: {
-                                    giveItems(killer, DEMONS_BOOTS_FABRIC, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_BOOTS_FABRIC, 1);
                                     break;
                                 }
                                 case 3: {
-                                    giveItems(killer, DEMONS_GLOVES_FABRIC, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_GLOVES_FABRIC, 1);
                                 }
                             }
                         }
@@ -968,19 +968,19 @@ public class Q00334_TheWishingPotion extends Quest {
                         } else {
                             switch (getRandom(4)) {
                                 case 0: {
-                                    giveItems(killer, DEMONS_TUNIC_FABRIC, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_TUNIC_FABRIC, 1);
                                     break;
                                 }
                                 case 1: {
-                                    giveItems(killer, DEMONS_HOSE_PATTERN, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_HOSE_PATTERN, 1);
                                     break;
                                 }
                                 case 2: {
-                                    giveItems(killer, DEMONS_BOOTS_FABRIC, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_BOOTS_FABRIC, 1);
                                     break;
                                 }
                                 case 3: {
-                                    giveItems(killer, DEMONS_GLOVES_FABRIC, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_GLOVES_FABRIC, 1);
                                     break;
                                 }
                             }
@@ -997,19 +997,19 @@ public class Q00334_TheWishingPotion extends Quest {
                         } else {
                             switch (getRandom(4)) {
                                 case 0: {
-                                    giveItems(killer, DEMONS_TUNIC_FABRIC, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_TUNIC_FABRIC, 1);
                                     break;
                                 }
                                 case 1: {
-                                    giveItems(killer, DEMONS_HOSE_PATTERN, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_HOSE_PATTERN, 1);
                                     break;
                                 }
                                 case 2: {
-                                    giveItems(killer, DEMONS_BOOTS_FABRIC, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_BOOTS_FABRIC, 1);
                                     break;
                                 }
                                 case 3: {
-                                    giveItems(killer, DEMONS_GLOVES_FABRIC, 1);
+                                    giveItems(qs.getPlayer(), DEMONS_GLOVES_FABRIC, 1);
                                     break;
                                 }
                             }

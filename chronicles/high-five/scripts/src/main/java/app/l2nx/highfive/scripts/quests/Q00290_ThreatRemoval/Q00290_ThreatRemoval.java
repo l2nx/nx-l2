@@ -159,8 +159,8 @@ public class Q00290_ThreatRemoval extends Quest {
 
         final int npcId = npc.getId();
         if (getRandom(1000) < MOBS_TAG.get(npcId)) {
-            rewardItems(player, SEL_MAHUM_ID_TAG, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+            rewardItems(partyMember, SEL_MAHUM_ID_TAG, 1);
+            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }
 

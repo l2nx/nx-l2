@@ -135,17 +135,17 @@ public class Q00135_TempleExecutor extends Quest {
 
         final QuestState qs = getQuestState(member, false);
         if (getRandom(1000) < MOBS.get(npc.getId())) {
-            if (getQuestItemsCount(player, STOLEN_CARGO) < ITEM_COUNT) {
-                giveItems(player, STOLEN_CARGO, 1);
-            } else if (getQuestItemsCount(player, HATE_CRYSTAL) < ITEM_COUNT) {
-                giveItems(player, HATE_CRYSTAL, 1);
+            if (getQuestItemsCount(member, STOLEN_CARGO) < ITEM_COUNT) {
+                giveItems(member, STOLEN_CARGO, 1);
+            } else if (getQuestItemsCount(member, HATE_CRYSTAL) < ITEM_COUNT) {
+                giveItems(member, HATE_CRYSTAL, 1);
             } else {
-                giveItems(player, OLD_TREASURE_MAP, 1);
+                giveItems(member, OLD_TREASURE_MAP, 1);
             }
 
-            if ((getQuestItemsCount(player, STOLEN_CARGO) >= ITEM_COUNT)
-                    && (getQuestItemsCount(player, HATE_CRYSTAL) >= ITEM_COUNT)
-                    && (getQuestItemsCount(player, OLD_TREASURE_MAP) >= ITEM_COUNT)) {
+            if ((getQuestItemsCount(member, STOLEN_CARGO) >= ITEM_COUNT)
+                    && (getQuestItemsCount(member, HATE_CRYSTAL) >= ITEM_COUNT)
+                    && (getQuestItemsCount(member, OLD_TREASURE_MAP) >= ITEM_COUNT)) {
                 qs.setCond(4, true);
             }
         }

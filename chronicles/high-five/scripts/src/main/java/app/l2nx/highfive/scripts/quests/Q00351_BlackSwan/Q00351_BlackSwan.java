@@ -19,13 +19,11 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00351_BlackSwan;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.scripts.quests.Q00345_MethodToRaiseTheDead.Q00345_MethodToRaiseTheDead;
-import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -136,7 +134,7 @@ public class Q00351_BlackSwan extends Quest {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if ((qs == null) || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
+        if (qs == null) {
             return;
         }
 

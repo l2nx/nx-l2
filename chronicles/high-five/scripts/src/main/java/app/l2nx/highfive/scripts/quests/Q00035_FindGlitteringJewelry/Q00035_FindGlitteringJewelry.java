@@ -113,11 +113,11 @@ public class Q00035_FindGlitteringJewelry extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final Player member = getRandomPartyMember(player, 2);
         if ((member != null) && getRandomBoolean()) {
-            giveItems(player, ROUGH_JEWEL, 1);
-            if (getQuestItemsCount(player, ROUGH_JEWEL) >= JEWEL_COUNT) {
+            giveItems(member, ROUGH_JEWEL, 1);
+            if (getQuestItemsCount(member, ROUGH_JEWEL) >= JEWEL_COUNT) {
                 getQuestState(member, false).setCond(3, true);
             } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
     }

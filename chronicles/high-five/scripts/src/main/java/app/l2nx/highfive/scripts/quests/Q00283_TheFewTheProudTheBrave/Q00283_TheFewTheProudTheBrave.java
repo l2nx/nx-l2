@@ -124,7 +124,7 @@ public class Q00283_TheFewTheProudTheBrave extends Quest {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
         if (qs != null) {
-            giveItemRandomly(killer, npc, CRIMSON_SPIDER_CLAW, 1, 0, 0.6, true);
+            giveItemRandomly(qs.getPlayer(), npc, CRIMSON_SPIDER_CLAW, 1, 0, 0.6, true);
         }
     }
 

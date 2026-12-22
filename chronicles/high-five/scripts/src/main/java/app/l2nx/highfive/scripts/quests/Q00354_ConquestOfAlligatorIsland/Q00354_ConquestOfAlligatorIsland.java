@@ -127,13 +127,13 @@ public class Q00354_ConquestOfAlligatorIsland extends Quest {
             final int npcId = npc.getId();
             final Double mob1Chance = MOB1.get(npcId);
             if (mob1Chance != null) {
-                giveItemRandomly(player, npc, ALLIGATOR_TOOTH, 1, 0, mob1Chance, true);
+                giveItemRandomly(qs.getPlayer(), npc, ALLIGATOR_TOOTH, 1, 0, mob1Chance, true);
             } else {
                 final int itemCount = ((getRandom(100) < MOB2.get(npcId)) ? 2 : 1);
-                giveItemRandomly(player, npc, ALLIGATOR_TOOTH, itemCount, 0, 1, true);
+                giveItemRandomly(qs.getPlayer(), npc, ALLIGATOR_TOOTH, itemCount, 0, 1, true);
             }
 
-            giveItemRandomly(player, npc, MYSTERIOUS_MAP_PIECE, 1, 0, 0.1, false);
+            giveItemRandomly(qs.getPlayer(), npc, MYSTERIOUS_MAP_PIECE, 1, 0, 0.1, false);
         }
     }
 

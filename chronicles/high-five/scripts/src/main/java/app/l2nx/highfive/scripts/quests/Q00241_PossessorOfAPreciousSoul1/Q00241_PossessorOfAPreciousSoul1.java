@@ -219,7 +219,7 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
                 }
 
                 qs = getQuestState(partyMember, false);
-                giveItems(player, LEGEND_OF_SEVENTEEN, 1);
+                giveItems(partyMember, LEGEND_OF_SEVENTEEN, 1);
                 qs.setCond(4, true);
                 break;
             }

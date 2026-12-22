@@ -196,8 +196,8 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
 
         final QuestState qs = getQuestState(partyMember, false);
         if (npc.isInsideRadius3D(partyMember, PlayerConfig.ALT_PARTY_RANGE)) {
-            giveItems(player, SCULPTURE_OF_DOUBT, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_FINISH);
+            giveItems(partyMember, SCULPTURE_OF_DOUBT, 1);
+            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_FINISH);
             qs.setCond(5);
         }
 

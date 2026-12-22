@@ -136,10 +136,10 @@ public class Q00632_NecromancersRequest extends Quest {
         final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
         if (qs != null) {
             if (BRAIN_MONSTERS.containsKey(npc.getId())) {
-                giveItemRandomly(player, npc, ZOMBIES_BRAIN, 1, 0, BRAIN_MONSTERS.get(npc.getId()), true);
+                giveItemRandomly(qs.getPlayer(), npc, ZOMBIES_BRAIN, 1, 0, BRAIN_MONSTERS.get(npc.getId()), true);
             } else {
-                giveItemRandomly(player, npc, VAMPIRES_HEART, 1, 0, HEART_MONSTERS.get(npc.getId()), true);
-                if (getQuestItemsCount(player, VAMPIRES_HEART) >= REQUIRED_ITEM_COUNT) {
+                giveItemRandomly(qs.getPlayer(), npc, VAMPIRES_HEART, 1, 0, HEART_MONSTERS.get(npc.getId()), true);
+                if (getQuestItemsCount(qs.getPlayer(), VAMPIRES_HEART) >= REQUIRED_ITEM_COUNT) {
                     qs.setCond(2);
                     qs.setMemoState(12);
                 }

@@ -86,9 +86,9 @@ public class Q10290_LandDragonConqueror extends Quest {
         final Function<Player, Boolean> rewardCheck = p -> {
             if (LocationUtil.checkIfInRange(8000, npc, p, false)) {
                 final QuestState qs = getQuestState(p, false);
-                if ((qs != null) && qs.isCond(1) && hasQuestItems(player, SHABBY_NECKLACE)) {
-                    takeItems(player, SHABBY_NECKLACE, -1);
-                    giveItems(player, MIRACLE_NECKLACE, 1);
+                if ((qs != null) && qs.isCond(1) && hasQuestItems(p, SHABBY_NECKLACE)) {
+                    takeItems(p, SHABBY_NECKLACE, -1);
+                    giveItems(p, MIRACLE_NECKLACE, 1);
                     qs.setCond(2, true);
                 }
             }

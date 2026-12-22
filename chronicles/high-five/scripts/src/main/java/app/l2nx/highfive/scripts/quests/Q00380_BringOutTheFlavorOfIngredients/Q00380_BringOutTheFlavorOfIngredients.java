@@ -179,12 +179,12 @@ public class Q00380_BringOutTheFlavorOfIngredients extends Quest {
         if ((qs != null) && (qs.getCond() < 4)) {
             final ItemChanceHolder item = MONSTER_CHANCES.get(npc.getId());
             if (giveItemRandomly(qs.getPlayer(), npc, item.getId(), 1, item.getCount(), item.getChance(), false)) {
-                if ((getQuestItemsCount(killer, RITRON_FRUIT) >= 3)
-                        && (getQuestItemsCount(killer, MOON_FLOWER) >= 20)
-                        && (getQuestItemsCount(killer, LEECH_FLUIDS) >= 10)) {
+                if ((getQuestItemsCount(qs.getPlayer(), RITRON_FRUIT) >= 3)
+                        && (getQuestItemsCount(qs.getPlayer(), MOON_FLOWER) >= 20)
+                        && (getQuestItemsCount(qs.getPlayer(), LEECH_FLUIDS) >= 10)) {
                     qs.setCond(qs.getCond() + 1, true);
                 } else {
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                    playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
             }
         }
