@@ -91,6 +91,8 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.recipe.Workshops;
+import app.l2nx.highfive.recipe.repository.CharacterRecipeShopRepository;
+import app.l2nx.highfive.recipe.repository.WorkshopTable;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
@@ -625,7 +627,9 @@ class PlayerLoadTest {
         void offlineTradeRow_shouldHaveNoTitle_whenTheOwnerLeftItEmpty(PrivateStoreType type) {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
 
-            final Optional<OfflineTrade> actual = inWorld(() -> {
+            final Workshops workshops = new Workshops(new WorkshopTable(mock(CharacterRecipeShopRepository.class)));
+
+            final Optional<OfflineTrade> actual = withSlices(List.of(workshops), () -> {
                 final Player player = Player.load(stored(null));
                 player.getSellList().setTitle("");
                 player.getBuyList().setTitle("");
