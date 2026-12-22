@@ -15,22 +15,30 @@ import lombok.Builder;
  * A saved key that disappeared is a delete of its saved row, or, when the row moved to another aggregate, a release:
  * it leaves the saved-rows without a write.
  *
+ * @param unstored the destroyed keys without a row to delete: this save settles them, and no mark made after its diff
  * @param state the state of the part these changes were taken from, {@code null} for a part without one
  * @param refused whether the database refused a value of the aggregate, so that its next save compares with the database
  */
 @Builder(toBuilder = true)
 public record RowChanges<K, R>(
-        Map<K, R> inserts, Map<K, R> updates, Map<K, R> deletes, Set<K> releases, Object state, boolean refused) {
+        Map<K, R> inserts,
+        Map<K, R> updates,
+        Map<K, R> deletes,
+        Set<K> releases,
+        Set<K> unstored,
+        Object state,
+        boolean refused) {
     public RowChanges {
         inserts = Map.copyOf(inserts);
         updates = Map.copyOf(updates);
         deletes = Map.copyOf(deletes);
         releases = Set.copyOf(releases);
+        unstored = Set.copyOf(unstored);
     }
 
     /** Of a part whose state is the one of its last commit. */
     static <K, R> RowChanges<K, R> none(Object state) {
-        return new RowChanges<>(Map.of(), Map.of(), Map.of(), Set.of(), state, false);
+        return new RowChanges<>(Map.of(), Map.of(), Map.of(), Set.of(), Set.of(), state, false);
     }
 
     public static <K, R> RowChanges<K, R> of(Map<K, R> saved, Map<K, R> current) {
@@ -61,7 +69,7 @@ public record RowChanges<K, R>(
                 releases.add(key);
             }
         });
-        return new RowChanges<>(inserts, updates, deletes, releases, null, false);
+        return new RowChanges<>(inserts, updates, deletes, releases, Set.of(), null, false);
     }
 
     /** Whether the save has nothing to write; releases need no write. */

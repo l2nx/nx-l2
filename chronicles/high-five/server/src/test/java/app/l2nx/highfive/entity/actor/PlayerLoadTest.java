@@ -198,6 +198,9 @@ class PlayerLoadTest {
             SevenSignsFestival.class,
             PetDataTable.class);
     private static final long EFFECTS_SAVED_AT = 9_000_000_000L;
+    /** Names the row of an item and asks nobody for it. */
+    private static final String NO_ACCESS = "unheldRow";
+
     private static final List<String> WRITES = List.of("save", "delete", "update", "store", "replace", "insert");
 
     private final IdentityRegistry registry =
@@ -2097,6 +2100,7 @@ class PlayerLoadTest {
         return stores.values().stream()
                 .flatMap(store -> mockingDetails(store).getInvocations().stream())
                 .map(Invocation::getMethod)
+                .filter(method -> !method.getName().equals(NO_ACCESS))
                 .filter(method -> WRITES.stream().anyMatch(method.getName()::startsWith) == writes)
                 .map(method -> method.getDeclaringClass().getSimpleName() + "." + method.getName())
                 .toList();

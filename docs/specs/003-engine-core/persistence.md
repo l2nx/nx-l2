@@ -464,6 +464,17 @@ flowchart TB
   (`runUntilCommitted_shouldWriteAgainAfterAPause_whenTheFailureMayPassOrHideACommit`). A permanent failure (a bug)
   repeats every window with a counted failure until it is fixed; the aggregate is never dropped, since dropping it
   loses its data.
+- **What a save settles of the destroyed items.** A destroyed item leaves a mark at its last holder, whose save deletes
+  the row. A mark lives as long as a row may exist:
+  - A save settles only the marks its own diff has seen; a later one waits for the next save.
+  - After a reconciling save every mark it took is settled, whether it deleted the row or found none, and an item still
+    alive (sold to a merchant, who gives it back) forgets the version of that row.
+  - Members of a group and of a hold reconcile together, all or none.
+  - A new holder is saved with the former one. An item whose row still waits for its write links whoever takes it to that
+    write, wherever it is taken from (`Item.setHolder`).
+
+  Tests: `WriteBehindThingsTest`, random orders of moves, uses, sales and saves that fail or lose their answer;
+  `LinkedMoveFlowsTest` on the containers of the game.
 - **A commit that ends late** ([#350](https://github.com/l2nx/nx-l2/issues/350)). A failure may also hide a commit still
   running: the answer did not come, the connection was closed, and the backend commits a minute later. A read before that
   misses an inserted item, and the late commit brings back what the player already used up. So every save first takes a
