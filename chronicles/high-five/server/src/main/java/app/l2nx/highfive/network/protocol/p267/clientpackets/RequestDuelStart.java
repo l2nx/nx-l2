@@ -171,7 +171,7 @@ public class RequestDuelStart extends ClientPacket {
         }
     }
 
-    private static SystemMessageId messageOf(DuelRefusal refusal) {
+    static SystemMessageId messageOf(DuelRefusal refusal) {
         return switch (refusal) {
             case IN_BATTLE -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_BATTLE;
             case HP_OR_MP_BELOW_HALF -> SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_S_HP_OR_MP_IS_BELOW_50;

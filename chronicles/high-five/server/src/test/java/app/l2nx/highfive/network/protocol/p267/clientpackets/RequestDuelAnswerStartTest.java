@@ -9,15 +9,20 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -58,10 +63,40 @@ class RequestDuelAnswerStartTest {
         verify(duels, never()).addDuel(any(), any(), anyInt());
     }
 
+    @ParameterizedTest(name = "{0}, the challenger fights already {1}, the challenged {2}: started {3}")
+    @CsvSource({
+        "DUEL, true, false, 0",
+        "DUEL, false, true, 0",
+        "PARTY_DUEL, false, true, 0",
+        "PARTY_DUEL, false, false, 1"
+    })
+    void run_shouldStartNothing_whenAFightHasBegunSinceTheChallenge(
+            RequestKind challenge, boolean challengerFights, boolean challengedFights, int started) {
+        lead(challenger, true);
+        lead(challenged, true);
+        when(challenger.isInCombat()).thenReturn(challengerFights);
+        when(challenged.isInCombat()).thenReturn(challengedFights);
+
+        accept(challenge, 0);
+
+        verify(duels, times(started)).addDuel(any(), any(), anyInt());
+        verify(challenged).setActiveRequester(null);
+        verify(challenger).onTransactionResponse();
+    }
+
+    @BeforeEach
+    void nobodyHasAStore() {
+        when(challenger.getPrivateStoreType()).thenReturn(PrivateStoreType.NONE);
+        when(challenged.getPrivateStoreType()).thenReturn(PrivateStoreType.NONE);
+        when(challenger.getAppearance()).thenReturn(mock(PlayerAppearance.class));
+        when(challenged.getAppearance()).thenReturn(mock(PlayerAppearance.class));
+    }
+
     private static void lead(Player player, boolean leads) {
         final Party party = mock(Party.class);
         when(party.isLeader(player)).thenReturn(leads);
         when(player.getParty()).thenReturn(party);
+        when(party.getMembers()).thenReturn(List.of(player));
     }
 
     private void accept(RequestKind challenge, int answered) {
