@@ -68,6 +68,19 @@ flowchart LR
   - Whether an NPC takes damage follows from its disposition and not from its class ([#353](https://github.com/l2nx/nx-l2/issues/353)): a peaceful NPC
     loses no HP by any way, a hit, an area, a reflection or a damage over time.
   - Range, sight and stealth are what an AI perceives, not hostility: the AI asks for them itself.
+  - What `attacksOnClick` costs, against the rules it replaced (JMH `HostilityBenchmark`, ns per pair, 2026-12-22, no allocation in either):
+
+    | Pair                    | Before     | `Hostility` |
+    | ----------------------- | ---------- | ----------- |
+    | players in a field      | 38 ± 7     | 64 ± 19     |
+    | players of clans at war | 55 ± 9     | 105 ± 7     |
+    | players in an arena     | 42 ± 10    | 60 ± 6      |
+    | a player and an NPC     | 12.7 ± 0.3 | 7.9 ± 0.4   |
+
+    Sieges and castles are not measured. Players cost more because more is asked: peace zones of both sides and their masters, the command
+    channel, the allies of a siege. A walk over all pairs of a crowd is therefore done in portions: 2,000 players in one place are 4 million
+    pairs, about 0.4 s by this table.
+
   - **Kept:** the class was first a port of about 30 overrides. A test asked the old and the new rules the same 895,920 questions (831,600 between players, the rest
     about NPCs, doors and siege objects) and found no difference; it was deleted together with the overrides.
   - **Changed on purpose, each in its own commit.** These are decisions and not facts about the retail server:
