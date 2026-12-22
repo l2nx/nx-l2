@@ -354,8 +354,8 @@ public class PlayerInventory extends Inventory {
                 ancientAdenaInstance = addedItem;
             }
 
-            if ((actor != null) && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, actor)) {
-                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemAdd(actor, addedItem), actor);
+            if ((actor != null) && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, owner)) {
+                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemAdd(owner, addedItem), owner);
             }
         }
 
@@ -373,8 +373,8 @@ public class PlayerInventory extends Inventory {
                 ancientAdenaInstance = item;
             }
 
-            if ((actor != null) && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, actor)) {
-                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemAdd(actor, item), actor);
+            if ((actor != null) && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_ADD, owner)) {
+                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerItemAdd(owner, item), owner);
             }
         }
 

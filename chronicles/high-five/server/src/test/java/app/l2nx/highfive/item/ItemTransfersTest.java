@@ -6,6 +6,11 @@ package app.l2nx.highfive.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
@@ -18,6 +23,10 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenersContainer;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -38,6 +47,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
@@ -320,6 +330,34 @@ class ItemTransfersTest {
             assertThat(all(to)).containsExactly(enchanted);
             assertThat(enchanted.getEnchantLevel()).isEqualTo(7);
         });
+    }
+
+    /** A deal has one actor, but what comes to the other side is theirs. */
+    @Test
+    void transfer_shouldTellTheListenersWhoGotTheItem() {
+        final EventDispatcher events = mock(EventDispatcher.class);
+        when(events.hasListener(any(EventType.class), any(ListenersContainer.class)))
+                .thenReturn(true);
+        try (MockedStatic<EventDispatcher> dispatcher = mockStatic(EventDispatcher.class)) {
+            dispatcher.when(EventDispatcher::getInstance).thenReturn(events);
+            WorldLoopExtension.runInPass(() -> {
+                final Player buyer = items.player(SLOTS, QUEST_SLOTS, LOAD);
+                final Player seller = items.player(SLOTS, QUEST_SLOTS, LOAD);
+                items.hold(buyer.getInventory(), adena, 5);
+
+                ItemTransfers.transfer(
+                        ItemProcessType.TRANSFER,
+                        List.of(Transfer.move(Inventory.ADENA_ID, 5, buyer.getInventory(), seller.getInventory())),
+                        buyer,
+                        null);
+
+                verify(events)
+                        .notifyEventAsync(
+                                new OnPlayerItemAdd(
+                                        seller, seller.getInventory().getAdenaInstance()),
+                                seller);
+            });
+        }
     }
 
     /** Merged into itself, a stack would be gone. */
