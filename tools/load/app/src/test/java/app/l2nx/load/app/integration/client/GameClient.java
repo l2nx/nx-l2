@@ -47,6 +47,7 @@ public class GameClient implements SessionListener, GameFrames {
     private final String account;
     private final String password;
     private final CreateCharacter newCharacter;
+    private final int slot;
     private final CompletableFuture<Void> inGame = new CompletableFuture<>();
     private final CompletableFuture<Void> stopped = new CompletableFuture<>();
     private final Map<Integer, HeldItem> bag = new ConcurrentHashMap<>();
@@ -56,12 +57,16 @@ public class GameClient implements SessionListener, GameFrames {
     private volatile Position position;
     private ClientSession session;
 
-    /** @param newCharacter {@code null} to play the first character of the account */
-    public GameClient(EventLoop loop, String account, String password, CreateCharacter newCharacter) {
+    /**
+     * @param newCharacter a character to create first, {@code null} for none
+     * @param slot of the character to play, in the order of their creation
+     */
+    public GameClient(EventLoop loop, String account, String password, CreateCharacter newCharacter, int slot) {
         this.loop = loop;
         this.account = account;
         this.password = password;
         this.newCharacter = newCharacter;
+        this.slot = slot;
     }
 
     /**
@@ -198,7 +203,7 @@ public class GameClient implements SessionListener, GameFrames {
         switch (state) {
             case LOGIN_AUTH -> session.send(new Login(account, password));
             case SERVER_LIST -> session.send(new SelectServer());
-            case CHARACTER_SELECT -> session.send(newCharacter == null ? new SelectCharacter(0) : newCharacter);
+            case CHARACTER_SELECT -> session.send(newCharacter == null ? new SelectCharacter(slot) : newCharacter);
             case ENTERING -> session.send(new EnterWorld());
             case IN_GAME -> inGame.complete(null);
             case STOPPED -> {
@@ -212,7 +217,7 @@ public class GameClient implements SessionListener, GameFrames {
     @Override
     public void acknowledged(IntentKind kind) {
         if (kind == IntentKind.CREATE_CHARACTER) {
-            session.send(new SelectCharacter(0));
+            session.send(new SelectCharacter(slot));
         }
     }
 

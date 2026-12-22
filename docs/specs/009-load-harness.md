@@ -436,12 +436,16 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   a random kill would nearly always miss it. Rejected: kills alone; reading totals again and again, which samples states;
   an audit trigger, which changes the timing of what is tested.
 - **The laws:** items that do not stack are the seeded ones, each once, with their enchant level, attributes and pet;
-  of each stackable template, adena included, there is as much as was seeded: nothing the bots do costs a fee. No item
+  of each stackable template there is as much as was seeded. Adena only falls, in each commit by the fee of what the commit adds: 1,000
+  for a freight line, exactly; at least 30 for a warehouse line and always a multiple of it, since a line put in and taken out between two
+  saves leaves only its fee. Such fees without a line may add up to five lines in a run. No item
   has a place on the ground while somebody holds it. What a start removes from the ground on purpose leaves the seed as well.
 - **The kills** (`destroyForcibly`) show what the stream cannot: the server starts on the state left behind, everybody logs
   in, and the bag of every character and the ground on the wire equal the rows. A client is told of a move before its save, so the
-  `Journal` of what the clients saw allows a lost move only if it is younger than the save window plus 5 s.
-- **The bots** (`CrashBot`) exchange, drop, pick up and use a pet. Every item that does not stack has a template of its own, pet collars aside, so
+  `Journal` of what the clients saw allows a lost move only if it is younger than the save window plus 5 s. A freight is told after its
+  commit, so none that was told may be missing. After the last start the warehouses and the freight on the wire equal their rows too.
+- **The bots** (`CrashBot`) exchange, drop, pick up, use a pet, put into and take out of their own and their clan's warehouse,
+  and send freight to the second character of their account. Warehouses open through the dialogs, as the server accepts no link it has not shown. Every item that does not stack has a template of its own, pet collars aside, so
   the wire, the journal and the database know it by one number. A round in which one of these ways was never taken fails, the one with late answers aside.
 - **Once with the ground not saved, once saved** (`SaveDroppedItem`). On a saved ground every dropped item must have its place in the same
   commit: the next start deletes a dropped item without one. Before the place became a part of the item
@@ -458,11 +462,12 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   leaves `items`, and without the fix
   of [#40](https://github.com/l2nx/nx-l2/issues/40), in the days of a separate ground row, items lay on the ground and in a bag after the start. Without the
   fix of [#350](https://github.com/l2nx/nx-l2/issues/350) six seeds of six fail: what a player dropped and took back comes back by the late
-  commit, or is missing from the stored bag.
-- **Where it runs:** the job `crash` (about 7 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
+  commit, or is missing from the stored bag. Without
+  the move that links a character with its clan's warehouse the laws break at the first deposit.
+- **Where it runs:** the job `crash` (about 8 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
   High Five, and the protocol is not developed further.
-- **A green run says nothing about a way no bot takes.** Not covered: private stores, warehouses, freight, mail, logout after a move; items with
+- **A green run says nothing about a way no bot takes.** Not covered: private stores, mail, logout after a move; items with
   an augmentation, pets with saved effects; whatever uses up, creates or changes an item (shops, crafting, enchanting, fees, quests, drops of
   monsters, manor, bids), loss on death, GM commands, purges and the deletion of a character; a crash of PostgreSQL.
   Open steps: [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).

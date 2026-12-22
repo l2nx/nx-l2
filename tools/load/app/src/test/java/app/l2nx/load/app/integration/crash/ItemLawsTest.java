@@ -18,13 +18,16 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ItemLawsTest {
     private static final int SWORD = 2;
     private static final int ARROW = 17;
+    private static final int ADENA = 57;
     private static final int UNSEEDED = 1835;
 
-    private final ItemLaws laws = new ItemLaws(Set.of(ARROW));
+    private final ItemLaws laws = new ItemLaws(Set.of(ARROW, ADENA), ADENA);
     private int commits;
 
     @BeforeEach
@@ -35,7 +38,8 @@ class ItemLawsTest {
                 child("item_augmentations", Kind.INSERT, "sword", "augmentation_id", "77"),
                 child("item_elementals", Kind.INSERT, "sword", "element", "0", "element_value", "150"),
                 item(Kind.INSERT, "arrows of A", "INVENTORY", ARROW, 100, 0),
-                item(Kind.INSERT, "arrows of B", "INVENTORY", ARROW, 50, 0));
+                item(Kind.INSERT, "arrows of B", "INVENTORY", ARROW, 50, 0),
+                item(Kind.INSERT, "adena", "INVENTORY", ADENA, 10_000, 0));
     }
 
     @Nested
@@ -79,6 +83,58 @@ class ItemLawsTest {
     }
 
     @Nested
+    class Fee {
+        @Test
+        void violation_shouldBeEmpty_whenAWarehouseTakesItsFeeForEachLine() {
+            commit(
+                    item(Kind.UPDATE, "sword", "WAREHOUSE", SWORD, 1, 3),
+                    item(Kind.UPDATE, "arrows of A", "CLANWH", ARROW, 100, 0),
+                    adena(9_940));
+            commit(adena(9_910));
+
+            assertThat(laws.violation()).isEmpty();
+            assertThat(laws.feesWithoutALine()).isEqualTo(30);
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {10_000, 9_975, 10_030})
+        void violation_shouldBeFound_whenAWarehouseTakesAnotherFee(int left) {
+            commit(item(Kind.UPDATE, "sword", "WAREHOUSE", SWORD, 1, 3), adena(left));
+
+            assertThat(laws.violation()).isPresent();
+        }
+
+        @Test
+        void violation_shouldBeEmpty_whenAFreightTakesItsFee() {
+            commit(freight(9_000));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenAFreightCommitsWithoutItsFee() {
+            commit(freight(10_000));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("freight took 0 adena, not 1000"));
+        }
+
+        private RowChange[] freight(long adenaLeft) {
+            return new RowChange[] {
+                item(Kind.UPDATE, "arrows of A", "FREIGHT", ARROW, 100, 0),
+                adena(adenaLeft),
+                change("value_transactions", Kind.INSERT, "type", "FREIGHT_SEND"),
+                change("value_ledger", Kind.INSERT, "holder_type", "INVENTORY"),
+                change("value_ledger", Kind.INSERT, "holder_type", "FREIGHT")
+            };
+        }
+
+        private RowChange adena(long count) {
+            return item(Kind.UPDATE, "adena", "INVENTORY", ADENA, count, 0);
+        }
+    }
+
+    @Nested
     class WholeItem {
         @Test
         void violation_shouldBeFound_whenLost() {
@@ -91,7 +147,7 @@ class ItemLawsTest {
         @Test
         void violation_shouldBeFound_whenDoubled() {
             commit(
-                    item(Kind.INSERT, "copy", "WAREHOUSE", SWORD, 1, 3),
+                    item(Kind.INSERT, "copy", "INVENTORY", SWORD, 1, 3),
                     child("item_augmentations", Kind.INSERT, "copy", "augmentation_id", "77"),
                     child("item_elementals", Kind.INSERT, "copy", "element", "0", "element_value", "150"));
 

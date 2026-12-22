@@ -12,6 +12,7 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -23,12 +24,18 @@ import java.util.stream.Stream;
  */
 final class SeededItems {
     static final int PET_COLLAR = 2375;
+    /** Fresh milk, one of the few stackable items a freight merchant takes. */
+    static final int FREIGHT = 14739;
+
+    static final int ADENA = 57;
     static final int PET_OWNERS = 4;
 
     private static final int WHOLE_ITEMS_PER_CHARACTER = 12;
     private static final int STACK_PER_CHARACTER = 5_000;
+    /** Enough for the fees of a run. */
+    private static final int ADENA_PER_CHARACTER = 1_000_000;
     /** Adena, arrows, stems and varnish: no character uses them up by itself. */
-    private static final Set<Integer> STACKS = Set.of(57, 17, 1864, 1865);
+    private static final Set<Integer> STACKS = Set.of(ADENA, 17, 1864, 1865);
 
     private static final int ENCHANT_LEVELS = 4;
     private static final int ATTRIBUTE_STEP = 5;
@@ -67,12 +74,15 @@ final class SeededItems {
         return Set.copyOf(whole);
     }
 
+    /** What bots hand to each other; {@link #FREIGHT} only goes to the freight merchant. */
     Set<Integer> stackableTemplates() {
         return STACKS;
     }
 
     ItemLaws laws() {
-        return new ItemLaws(STACKS);
+        final Set<Integer> stackable = new HashSet<>(STACKS);
+        stackable.add(FREIGHT);
+        return new ItemLaws(stackable, ADENA);
     }
 
     void store(Connection connection, List<String> characters) throws SQLException {
@@ -87,8 +97,15 @@ final class SeededItems {
                 insert(connection, character, whole.get(number), 1, number % ENCHANT_LEVELS, slot++);
             }
             for (int stack : STACKS) {
-                insert(connection, character, stack, STACK_PER_CHARACTER, 0, slot++);
+                insert(
+                        connection,
+                        character,
+                        stack,
+                        stack == ADENA ? ADENA_PER_CHARACTER : STACK_PER_CHARACTER,
+                        0,
+                        slot++);
             }
+            insert(connection, character, FREIGHT, STACK_PER_CHARACTER, 0, slot++);
             if (index < PET_OWNERS) {
                 insert(connection, character, PET_COLLAR, 1, 1, slot);
             }

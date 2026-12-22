@@ -21,8 +21,14 @@ import java.util.stream.Collectors;
  * Items only change hands: after every commit each seeded item that does not stack is there once, unchanged, and each
  * stackable template keeps its seeded sum; templates not seeded are not counted. No held item has a place on the
  * ground, and on a saved ground every dropped item has one.
+ *
+ * <p>Adena only falls, by the fee of what the commit adds: exactly for a freight, at least for warehouses. A line put into
+ * a warehouse and taken out again between two saves leaves its fee and no trace of the item.
  */
 final class ItemLaws {
+    static final int WAREHOUSE_FEE = 30;
+    static final int FREIGHT_FEE = 1_000;
+
     private static final String ITEMS = "game.items";
     private static final String AUGMENTATIONS = "game.item_augmentations";
     private static final String ELEMENTS = "game.item_elementals";
@@ -35,9 +41,14 @@ final class ItemLaws {
             PETS, List.of("item_id"),
             GROUND, List.of("item_id"));
 
+    private static final String TRANSACTIONS = "game.value_transactions";
+    private static final String LEDGER = "game.value_ledger";
+    private static final Set<String> WAREHOUSES = Set.of("WAREHOUSE", "CLANWH");
+
     private static final List<String> ELEMENT_CODES = List.of("0", "1", "2", "3", "4", "5");
 
     private final Set<Integer> stackableTemplates;
+    private final int adena;
     private final Map<String, Map<List<String>, Map<String, String>>> tables =
             PRIMARY_KEYS.keySet().stream().collect(Collectors.toMap(Function.identity(), _ -> new HashMap<>()));
     private Set<Integer> wholeTemplates;
@@ -45,18 +56,25 @@ final class ItemLaws {
     private Map<Integer, Long> totals;
     private int checked;
     private int removedByStarts;
+    private long feesWithoutALine;
     private boolean starting;
     private boolean groundSaved;
     private String violation;
 
-    ItemLaws(Set<Integer> stackableTemplates) {
+    /** @param stackableTemplates with {@code adena} */
+    ItemLaws(Set<Integer> stackableTemplates, int adena) {
         this.stackableTemplates = Set.copyOf(stackableTemplates);
+        this.adena = adena;
     }
 
     void accept(Commit commit) {
         final List<StoredItem> removedByStart = starting ? removedFromGround(commit) : List.of();
         boolean itemsChanged = false;
+        int warehouseLines = 0;
         for (RowChange change : commit.changes()) {
+            if (isWarehouseLine(change)) {
+                warehouseLines++;
+            }
             itemsChanged |= apply(change);
         }
         if (commit.marks().contains(StreamMark.SEEDED)) {
@@ -80,6 +98,7 @@ final class ItemLaws {
         removedByStarts += removedByStart.size();
         final List<String> broken = new ArrayList<>();
         if (itemsChanged) {
+            broken.addAll(brokenFee(commit, warehouseLines));
             broken.addAll(brokenTotals());
             broken.addAll(heldAndOnTheGround());
         }
@@ -106,6 +125,11 @@ final class ItemLaws {
     /** Items the server starts took off the ground, which breaks no law. */
     int removedByStarts() {
         return removedByStarts;
+    }
+
+    /** What warehouses took for lines no commit shows: put in and taken out again between two saves. */
+    long feesWithoutALine() {
+        return feesWithoutALine;
     }
 
     /** The first broken law with the commit that broke it. */
@@ -176,6 +200,41 @@ final class ItemLaws {
         } else {
             whole.computeIfPresent(item, (_, count) -> count > 1 ? count - 1 : null);
         }
+    }
+
+    /** A row that is new in a warehouse or grew there; read before the change is applied. */
+    private boolean isWarehouseLine(RowChange change) {
+        final Map<String, String> after = change.columns();
+        if (!change.table().equals(ITEMS)
+                || change.kind() == RowChange.Kind.DELETE
+                || !WAREHOUSES.contains(after.get("location"))) {
+            return false;
+        }
+        final Map<String, String> before = tables.get(ITEMS).get(key(change));
+        return before == null
+                || !before.get("location").equals(after.get("location"))
+                || Long.parseLong(before.get("count")) < Long.parseLong(after.get("count"));
+    }
+
+    private List<String> brokenFee(Commit commit, int warehouseLines) {
+        final long before = totals.getOrDefault(adena, 0L);
+        final long now = totals(items()).getOrDefault(adena, 0L);
+        final long fee = before - now;
+        totals.put(adena, now);
+        if (commit.changes().stream().anyMatch(change -> change.table().equals(TRANSACTIONS))) {
+            final long lines = commit.changes().stream()
+                    .filter(change -> change.table().equals(LEDGER)
+                            && change.columns().get("holder_type").equals("FREIGHT"))
+                    .count();
+            return fee == lines * FREIGHT_FEE
+                    ? List.of()
+                    : List.of("freight took %d adena, not %d".formatted(fee, lines * FREIGHT_FEE));
+        }
+        final long shown = (long) warehouseLines * WAREHOUSE_FEE;
+        feesWithoutALine += fee - shown;
+        return fee % WAREHOUSE_FEE == 0 && fee >= shown
+                ? List.of()
+                : List.of("%d warehouse lines took %d adena".formatted(warehouseLines, fee));
     }
 
     private List<String> brokenTotals() {

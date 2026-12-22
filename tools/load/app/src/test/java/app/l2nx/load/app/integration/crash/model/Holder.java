@@ -7,12 +7,14 @@ package app.l2nx.load.app.integration.crash.model;
 import lombok.Builder;
 
 @Builder(toBuilder = true)
-public record Holder(Place place, String character) {
+public record Holder(Place place, String owner) {
     public static final Holder GROUND = new Holder(Place.GROUND, null);
 
     public enum Place {
         BAG,
         PET,
+        WAREHOUSE,
+        CLAN_WAREHOUSE,
         GROUND
     }
 }

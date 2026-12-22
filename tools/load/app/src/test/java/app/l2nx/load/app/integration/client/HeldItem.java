@@ -11,7 +11,7 @@ import lombok.Builder;
 public record HeldItem(int objectId, int templateId, long count) {
     private static final int BLOCK_BYTES = 68;
 
-    static HeldItem read(ByteBuf in) {
+    public static HeldItem read(ByteBuf in) {
         final ByteBuf block = in.readSlice(BLOCK_BYTES);
         final HeldItemBuilder item = builder().objectId(block.readIntLE()).templateId(block.readIntLE());
         block.skipBytes(Integer.BYTES); // place in the bag

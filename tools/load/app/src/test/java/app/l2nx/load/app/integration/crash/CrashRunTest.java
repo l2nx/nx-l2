@@ -9,6 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.load.app.integration.client.GameClient;
 import app.l2nx.load.app.integration.client.GroundItem;
+import app.l2nx.load.app.integration.client.HeldItem;
+import app.l2nx.load.app.integration.crash.TownClient.Window;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import app.l2nx.load.app.integration.crash.model.Round;
@@ -25,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -38,6 +41,7 @@ import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -58,6 +62,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Tag("crash")
 class CrashRunTest {
     private static final int BOTS = 12;
+    private static final int CLANS = 2;
+    private static final int ALL_CLAN_PRIVILEGES = (1 << 24) - 2;
     /** A saved ground comes last: a round that does not save it would leave those items in the database, not the game. */
     private static final List<Round> ROUNDS = List.of(
             Round.builder().name("ground-not-saved").build(),
@@ -67,16 +73,22 @@ class CrashRunTest {
     private static final Round LAST =
             Round.builder().name("last").groundSaved(true).build();
 
-    private static final Duration PLAY = Duration.ofSeconds(40);
+    private static final Duration PLAY = Duration.ofSeconds(60);
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
     /** Until the server has sent a character all of its items. */
     private static final Duration SETTLE = Duration.ofSeconds(3);
+
+    private static final Duration DIALOG_PAUSE = Duration.ofMillis(500);
+    private static final Duration DIALOG_TIMEOUT = Duration.ofSeconds(10);
 
     private static final Duration SAVE_WINDOW = Duration.ofSeconds(2);
     /** A move is saved at once or with the next window, and the client is told before that. */
     private static final Duration LOSS_ALLOWANCE = SAVE_WINDOW.plusSeconds(5);
     /** A save whose answer was lost ends late, is tried again and is followed by what waited for it. */
     private static final Duration LATE_SAVES = Duration.ofSeconds(15);
+
+    /** A line put into a warehouse and taken out between two saves is rare: two visits take longer than the save window. */
+    private static final long MAX_FEES_WITHOUT_A_LINE = 5L * ItemLaws.WAREHOUSE_FEE;
 
     private static final Pattern ERROR_LINE = Pattern.compile("^\\S+ +ERROR .*");
     private static final Pattern FAILED_SAVE = Pattern.compile(".*Save of .* failed and was rolled back.*");
@@ -102,11 +114,21 @@ class CrashRunTest {
         items = SeededItems.read(Path.of(System.getProperty("l2nx.load.test.game-distribution")), BOTS);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
-        servers.configureGame("General.ini", Map.of("AutoDestroyDroppedItemAfter", "0"));
+        // Two members may ask for the last piece of one item in the clan warehouse, which is no crime here.
+        servers.configureGame("General.ini", Map.of("AutoDestroyDroppedItemAfter", "0", "DefaultPunish", "NONE"));
         servers.configureGame(
                 "FloodProtector.ini",
-                Map.of("FloodProtectorTransactionInterval", "0", "FloodProtectorDropItemInterval", "0"));
-        servers.configureGame("Player.ini", Map.of("AltWeightLimit", "10", "PlayerSpawnProtection", "0"));
+                Map.of(
+                        "FloodProtectorTransactionInterval", "0",
+                        "FloodProtectorDropItemInterval", "0",
+                        "FloodProtectorServerBypassInterval", "0",
+                        "FloodProtectorPlayerActionInterval", "0"));
+        servers.configureGame(
+                "Player.ini",
+                Map.of(
+                        "AltWeightLimit", "10",
+                        "PlayerSpawnProtection", "0",
+                        "AltMembersCanWithdrawFromClanWH", "True"));
     }
 
     @AfterEach
@@ -140,8 +162,18 @@ class CrashRunTest {
             playAndKill(connection, loop, round);
         }
         startGame(connection, LAST);
-        enter(connection, loop);
-        assertItemLaws(connection);
+        final List<CrashBot> bots = enter(connection, loop);
+        assertShelvesShown(connection, bots, Window.WITHDRAW, "WAREHOUSE", CrashBot::account);
+        assertShelvesShown(
+                connection, bots, Window.CLAN_WITHDRAW, "CLANWH", bot -> clanOf(names.indexOf(bot.account())));
+        for (CrashBot bot : bots) {
+            leave(bot);
+        }
+        assertFreightShown(connection, loop);
+        final ItemLaws laws = assertItemLaws(connection);
+        assertThat(laws.feesWithoutALine())
+                .as("warehouse fees nothing was put in for")
+                .isLessThanOrEqualTo(MAX_FEES_WITHOUT_A_LINE);
         assertNoErrors(LAST.name());
     }
 
@@ -152,25 +184,73 @@ class CrashRunTest {
         servers.startGame("seed", "load,load-seed");
         final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
         for (String name : names) {
-            final GameClient client = new GameClient(
-                    loop,
-                    name,
-                    name,
-                    CreateCharacter.builder().name(name).race(0).classId(0).build());
-            client.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
-            client.leave();
-            client.stopped().get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+            for (String character : List.of(name, receiverOf(name))) {
+                final GameClient client = new GameClient(
+                        loop,
+                        name,
+                        name,
+                        CreateCharacter.builder()
+                                .name(character)
+                                .race(0)
+                                .classId(0)
+                                .build(),
+                        0);
+                client.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+                leave(client);
+            }
         }
         killGame(connection);
 
         commits.open(connection);
         connection.setAutoCommit(false);
         items.store(connection, names);
-        // A town square: nothing there attacks, and everybody is within reach of everybody.
-        execute(connection, "UPDATE game.characters SET x = 83400, y = 147943, z = -3404, access_level = 0");
+        // In a village: nothing there attacks, and everybody is within reach of everybody.
+        execute(connection, "UPDATE game.characters SET access_level = 0, " + TownClient.PLACE);
+        storeClans(connection);
         CommitStream.mark(connection, StreamMark.SEEDED);
         connection.commit();
         connection.setAutoCommit(true);
+    }
+
+    private void storeClans(Connection connection) throws SQLException {
+        for (int clan = 0; clan < CLANS; clan++) {
+            final List<String> members = new ArrayList<>();
+            for (int index = clan; index < BOTS; index += CLANS) {
+                members.add(names.get(index));
+            }
+            try (PreparedStatement statement = connection.prepareStatement("""
+                WITH clan AS (
+                    INSERT INTO game.clans (id, name, clan_level, leader_character_id)
+                    SELECT uuidv7(), ?, 1, id FROM game.characters WHERE name = ?
+                    RETURNING id),
+                ranks AS (
+                    INSERT INTO game.clan_rank_privileges (clan_id, power_grade, privilege_mask)
+                    SELECT id, grade, ? FROM clan, generate_series(1, 9) AS grade)
+                UPDATE game.characters SET clan_id = clan.id, clan_privileges = ?, power_grade = 5
+                FROM clan WHERE name = ANY (?)
+                """)) {
+                statement.setString(1, clanOf(clan));
+                statement.setString(2, members.getFirst());
+                statement.setInt(3, ALL_CLAN_PRIVILEGES);
+                statement.setInt(4, ALL_CLAN_PRIVILEGES);
+                statement.setArray(5, connection.createArrayOf("text", members.toArray()));
+                assertThat(statement.executeUpdate()).isEqualTo(members.size());
+            }
+        }
+    }
+
+    private static String clanOf(int index) {
+        return "crashclan" + index % CLANS;
+    }
+
+    /** The second character of the account, which freight goes to. */
+    private static String receiverOf(String name) {
+        return name + "b";
+    }
+
+    private static void leave(GameClient client) throws Exception {
+        client.leave();
+        client.stopped().get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
     }
 
     private void startGame(Connection connection, Round round) throws Exception {
@@ -193,6 +273,7 @@ class CrashRunTest {
     private void playAndKill(Connection connection, EventLoop loop, Round round) throws Exception {
         final List<CrashBot> bots = enter(connection, loop);
         final Journal journal = new Journal(InstantSource.system(), holders(connection));
+        final Map<String, Long> freightBefore = storedFreight(connection);
         loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal, round.lateCommits())))
                 .sync();
         if (round.lateCommits()) {
@@ -220,6 +301,10 @@ class CrashRunTest {
                 })
                 .get();
         final Map<String, Long> moves = loop.submit(journal::moves).get();
+        final Map<String, Long> freightTold = loop.submit(() -> bots.stream()
+                        .collect(Collectors.toMap(bot -> receiverOf(bot.account()), CrashBot::freightTold)))
+                .get();
+        assertFreightStored(connection, freightBefore, freightTold);
         log.info("Round {}: {}", round.name(), moves);
         Files.write(
                 evidence.resolve("journal-" + round.name() + ".txt"),
@@ -238,14 +323,19 @@ class CrashRunTest {
                             "GROUND to BAG",
                             "BAG to PET",
                             "PET to BAG",
-                            "GROUND to PET");
+                            "GROUND to PET",
+                            "BAG to WAREHOUSE",
+                            "WAREHOUSE to BAG",
+                            "BAG to CLAN_WAREHOUSE",
+                            "CLAN_WAREHOUSE to BAG");
+            assertThat(freightTold.values()).as("freight sent").anyMatch(count -> count > 0);
         }
     }
 
     private List<CrashBot> enter(Connection connection, EventLoop loop) throws Exception {
         final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
         final List<CrashBot> bots = names.stream()
-                .map(name -> new CrashBot(loop, name, random.split(), items))
+                .map(name -> new CrashBot(loop, name, clanOf(names.indexOf(name)), random.split(), items))
                 .toList();
         for (CrashBot bot : bots) {
             bot.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
@@ -264,12 +354,70 @@ class CrashRunTest {
     }
 
     private static void assertBagsStored(Connection connection, List<CrashBot> bots) throws SQLException {
-        final Map<String, Map<Integer, Long>> stored = storedCounts(connection);
+        final Map<String, Map<Integer, Long>> stored = storedCounts(connection, "INVENTORY", "PAPERDOLL");
         for (CrashBot bot : bots) {
-            final Map<Integer, Long> shown = new TreeMap<>();
-            bot.bag().values().forEach(item -> shown.merge(item.templateId(), item.count(), Long::sum));
-            assertThat(shown).as("the bag of %s", bot.account()).isEqualTo(stored.get(bot.account()));
+            assertThat(counts(bot.bag())).as("the bag of %s", bot.account()).isEqualTo(stored.get(bot.account()));
         }
+    }
+
+    /** What a client was told is sent is gone in no crash; there may be more, which it was not told any more. */
+    private static void assertFreightStored(Connection connection, Map<String, Long> before, Map<String, Long> told)
+            throws SQLException {
+        final Map<String, Long> stored = storedFreight(connection);
+        log.info("Freight before {}, told {}, stored {}", before, told, stored);
+        told.forEach((receiver, count) -> assertThat(stored.getOrDefault(receiver, 0L))
+                .as("the freight of %s", receiver)
+                .isGreaterThanOrEqualTo(before.getOrDefault(receiver, 0L) + count));
+    }
+
+    private static Map<String, Long> storedFreight(Connection connection) throws SQLException {
+        return storedCounts(connection, "FREIGHT").entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey, owned -> owned.getValue().get(SeededItems.FREIGHT)));
+    }
+
+    private void assertFreightShown(Connection connection, EventLoop loop) throws Exception {
+        final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
+        final List<TownClient> receivers = new ArrayList<>();
+        for (String name : names) {
+            final TownClient receiver = new TownClient(loop, name, null, 1);
+            receiver.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+            receivers.add(receiver);
+        }
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+        assertShelvesShown(
+                connection, receivers, Window.FREIGHT_WITHDRAW, "FREIGHT", receiver -> receiverOf(receiver.account()));
+    }
+
+    private static <T extends TownClient> void assertShelvesShown(
+            Connection connection, List<T> clients, Window window, String location, Function<T, String> owner)
+            throws Exception {
+        final List<List<Runnable>> visits =
+                clients.stream().map(client -> client.open(window)).toList();
+        for (int step = 0; step < visits.getFirst().size(); step++) {
+            for (List<Runnable> visit : visits) {
+                visit.get(step).run();
+            }
+            TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
+        }
+        final Map<String, Map<Integer, Long>> stored = storedCounts(connection, location);
+        assertThat(stored).as(location).isNotEmpty();
+        for (T client : clients) {
+            final Map<Integer, Long> expected = stored.getOrDefault(owner.apply(client), Map.of());
+            final Instant deadline = Instant.now().plus(DIALOG_TIMEOUT);
+            while (!counts(client.shelf()).equals(expected) && Instant.now().isBefore(deadline)) {
+                TimeUnit.MILLISECONDS.sleep(50);
+            }
+            assertThat(counts(client.shelf()))
+                    .as("the %s of %s", location, client.account())
+                    .isEqualTo(expected);
+        }
+    }
+
+    private static Map<Integer, Long> counts(Map<Integer, HeldItem> items) {
+        final Map<Integer, Long> counts = new TreeMap<>();
+        items.values().forEach(item -> counts.merge(item.templateId(), item.count(), Long::sum));
+        return counts;
     }
 
     private void killGame(Connection connection) throws Exception {
@@ -282,20 +430,23 @@ class CrashRunTest {
         }
     }
 
-    private void assertItemLaws(Connection connection) throws SQLException, IOException {
+    private ItemLaws assertItemLaws(Connection connection) throws SQLException, IOException {
         commits.drain(connection);
         final ItemLaws laws = items.laws();
         commits.forEach(laws::accept);
         log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
         assertThat(laws.violation()).as("the item laws").isEmpty();
+        return laws;
     }
 
     private Map<Integer, Holder> holders(Connection connection) throws SQLException {
         final Map<Integer, Holder> holders = new HashMap<>();
         try (Statement statement = connection.createStatement();
                 ResultSet row = statement.executeQuery("""
-                    SELECT i.item_template_id, i.location, c.name
-                    FROM game.items i LEFT JOIN game.characters c ON c.id = i.owner_id
+                    SELECT i.item_template_id, i.location, coalesce(c.name, clan.name)
+                    FROM game.items i
+                    LEFT JOIN game.characters c ON c.id = i.owner_id
+                    LEFT JOIN game.clans clan ON clan.id = i.owner_id
                     """)) {
             while (row.next()) {
                 final int templateId = row.getInt(1);
@@ -307,26 +458,35 @@ class CrashRunTest {
         return holders;
     }
 
-    private static Holder holder(String location, String character) {
+    private static Holder holder(String location, String owner) {
         return switch (location) {
             case "VOID" -> Holder.GROUND;
-            case "PET", "PET_EQUIP" -> new Holder(Place.PET, character);
-            case "INVENTORY", "PAPERDOLL" -> new Holder(Place.BAG, character);
+            case "PET", "PET_EQUIP" -> new Holder(Place.PET, owner);
+            case "INVENTORY", "PAPERDOLL" -> new Holder(Place.BAG, owner);
+            case "WAREHOUSE" -> new Holder(Place.WAREHOUSE, owner);
+            case "CLANWH" -> new Holder(Place.CLAN_WAREHOUSE, owner);
             default -> throw new IllegalStateException("No bot puts an item into " + location);
         };
     }
 
-    private static Map<String, Map<Integer, Long>> storedCounts(Connection connection) throws SQLException {
+    /** By owner, a character or a clan, then by template. */
+    private static Map<String, Map<Integer, Long>> storedCounts(Connection connection, String... locations)
+            throws SQLException {
         final Map<String, Map<Integer, Long>> counts = new HashMap<>();
-        try (Statement statement = connection.createStatement();
-                ResultSet row = statement.executeQuery("""
-                    SELECT c.name, i.item_template_id, sum(i.count)
-                    FROM game.items i JOIN game.characters c ON c.id = i.owner_id
-                    WHERE i.location IN ('INVENTORY', 'PAPERDOLL')
-                    GROUP BY c.name, i.item_template_id
-                    """)) {
-            while (row.next()) {
-                counts.computeIfAbsent(row.getString(1), _ -> new TreeMap<>()).put(row.getInt(2), row.getLong(3));
+        try (PreparedStatement statement = connection.prepareStatement("""
+            SELECT coalesce(c.name, clan.name), i.item_template_id, sum(i.count)
+            FROM game.items i
+            LEFT JOIN game.characters c ON c.id = i.owner_id
+            LEFT JOIN game.clans clan ON clan.id = i.owner_id
+            WHERE i.location = ANY (?)
+            GROUP BY 1, 2
+            """)) {
+            statement.setArray(1, connection.createArrayOf("text", locations));
+            try (ResultSet row = statement.executeQuery()) {
+                while (row.next()) {
+                    counts.computeIfAbsent(row.getString(1), _ -> new TreeMap<>())
+                            .put(row.getInt(2), row.getLong(3));
+                }
             }
         }
         return counts;

@@ -4,14 +4,15 @@
  */
 package app.l2nx.load.app.integration.crash;
 
-import app.l2nx.load.app.integration.client.GameClient;
 import app.l2nx.load.app.integration.client.GroundItem;
 import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /** All bots of a run share one event loop: {@link Journal} is not thread-safe. */
-final class CrashBot extends GameClient {
+final class CrashBot extends TownClient {
     private static final int USE_ITEM = 0x19;
     private static final int TRADE_REQUEST = 0x1A;
     private static final int ADD_TRADE_ITEM = 0x1B;
@@ -30,12 +31,16 @@ final class CrashBot extends GameClient {
     private static final int ANSWER_TRADE_REQUEST = 0x55;
     private static final int GIVE_ITEM_TO_PET = 0x95;
     private static final int PET_GET_ITEM = 0x98;
+    private static final int DEPOSIT = 0x3B;
+    private static final int WITHDRAW = 0x3C;
+    private static final int SEND_FREIGHT = 0xA8;
 
     private static final int DROP_ITEM = 0x16;
     private static final int TRADE_REQUESTED = 0x70;
     private static final int TRADE_STARTED = 0x14;
     private static final int TRADE_OTHER_ADDED = 0x1B;
     private static final int TRADE_ENDED = 0x1C;
+    private static final int FREIGHT_RECEIVERS = 0xC8;
     private static final int PET_INFO = 0xB2;
     private static final int PET_ITEM_LIST = 0xB3;
     private static final int PET_INVENTORY_UPDATE = 0xB4;
@@ -43,6 +48,8 @@ final class CrashBot extends GameClient {
     private static final int MIN_PAUSE_MS = 100;
     private static final int MAX_PAUSE_MS = 300;
     private static final int MAX_PET_ITEMS = 10;
+    /** The bot does nothing until its deposit is answered: an item that leaves the bag meanwhile is in the warehouse. */
+    private static final int DEPOSIT_TURNS = 50;
     /** Longer than the save window: the drop is then the only thing its save writes. */
     private static final int STILL_TURNS = 15;
     /** Longer than a lost save takes to be retried: acting sooner would give the retry something to write. */
@@ -54,6 +61,8 @@ final class CrashBot extends GameClient {
     private final Set<Integer> stackableTemplates;
     private final Holder self;
     private final Holder pet;
+    private final Holder warehouse;
+    private final Holder clanWarehouse;
     private final Map<Integer, HeldItem> petBag = new ConcurrentHashMap<>();
     private List<CrashBot> others = List.of();
     private Journal journal;
@@ -63,15 +72,24 @@ final class CrashBot extends GameClient {
     private boolean petSummoned;
     private int tradeRequester;
     private Trade trade;
+    // What is left of a visit to the warehouse keeper or the freight merchant.
+    private final Deque<Runnable> errand = new ArrayDeque<>();
+    private Deposit deposit;
+    private int depositTurns;
+    private int freightReceiver;
+    private long freightAsked;
+    private long freightTold;
 
-    CrashBot(EventLoop loop, String name, SplittableRandom random, SeededItems seed) {
-        super(loop, name, name, null);
+    CrashBot(EventLoop loop, String name, String clan, SplittableRandom random, SeededItems seed) {
+        super(loop, name, null, 0);
         this.loop = loop;
         this.random = random;
         wholeTemplates = seed.wholeTemplates();
         stackableTemplates = seed.stackableTemplates();
         self = new Holder(Place.BAG, name);
         pet = new Holder(Place.PET, name);
+        warehouse = new Holder(Place.WAREHOUSE, name);
+        clanWarehouse = new Holder(Place.CLAN_WAREHOUSE, clan);
     }
 
     /** Called on the event loop, once all bots are in the world. */
@@ -96,18 +114,30 @@ final class CrashBot extends GameClient {
         if (!playing || stopped().isDone()) {
             return;
         }
-        if (takeBack != null) {
+        if (deposit != null) {
+            depositTurns++;
+            if (depositTurns > DEPOSIT_TURNS) {
+                deposit = null;
+            }
+        } else if (takeBack != null) {
             takeBack();
         } else if (trade != null) {
             trade();
         } else if (tradeRequester != 0) {
+            // Unanswered, a request makes the server refuse every click.
             tradeRequester = 0;
-            write(out -> out.writeByte(ANSWER_TRADE_REQUEST).writeIntLE(1));
+            final int answer = errand.isEmpty() ? 1 : 0;
+            write(out -> out.writeByte(ANSWER_TRADE_REQUEST).writeIntLE(answer));
+        } else if (!errand.isEmpty()) {
+            errand.poll().run();
         } else {
-            switch (random.nextInt(10)) {
+            switch (random.nextInt(takesBack ? 10 : 13)) {
                 case 0, 1, 2, 3 -> requestTrade();
                 case 4, 5 -> dropOne();
                 case 6, 7 -> pickUpOne();
+                case 10 -> visit(Window.DEPOSIT, Window.WITHDRAW, warehouse);
+                case 11 -> visit(Window.CLAN_DEPOSIT, Window.CLAN_WITHDRAW, clanWarehouse);
+                case 12 -> visitFreightMerchant();
                 default -> usePet();
             }
         }
@@ -197,6 +227,70 @@ final class CrashBot extends GameClient {
         }
     }
 
+    private void visit(Window in, Window out, Holder shelfHolder) {
+        if (random.nextBoolean()) {
+            errand.addAll(open(in));
+            errand.add(() -> {
+                if (isOpenForDeposit(in)) {
+                    deposit(shelfHolder);
+                }
+            });
+        } else {
+            errand.addAll(open(out));
+            errand.add(this::withdraw);
+        }
+    }
+
+    /** One item that does not stack, whose leaving the bag shows that all was taken, and maybe a part of a stack. */
+    private void deposit(Holder to) {
+        final HeldItem item = whole(bag());
+        if (item == null) {
+            return;
+        }
+        final HeldItem stack = random.nextBoolean() ? stack(bag()) : null;
+        requested(item.templateId(), to);
+        deposit = new Deposit(item.templateId(), to);
+        depositTurns = 0;
+        write(out -> {
+            out.writeByte(DEPOSIT).writeIntLE(stack == null ? 1 : 2);
+            out.writeIntLE(item.objectId()).writeLongLE(1);
+            if (stack != null) {
+                out.writeIntLE(stack.objectId()).writeLongLE(someOf(stack));
+            }
+        });
+    }
+
+    private void withdraw() {
+        final HeldItem item = random.nextInt(3) == 0 ? stack(shelf()) : whole(shelf());
+        if (item != null) {
+            requested(item.templateId(), self);
+            write(out -> out.writeByte(WITHDRAW)
+                    .writeIntLE(1)
+                    .writeIntLE(item.objectId())
+                    .writeLongLE(someOf(item)));
+        }
+    }
+
+    private void visitFreightMerchant() {
+        errand.addAll(open(Window.FREIGHT_SEND));
+        errand.add(() -> {
+            final HeldItem goods = oneOf(bag(), Set.of(SeededItems.FREIGHT));
+            if (goods != null && freightReceiver != 0) {
+                freightAsked = someOf(goods);
+                write(out -> out.writeByte(SEND_FREIGHT)
+                        .writeIntLE(freightReceiver)
+                        .writeIntLE(1)
+                        .writeIntLE(goods.objectId())
+                        .writeLongLE(freightAsked));
+            }
+        });
+    }
+
+    /** Called on the event loop. Pieces the client was told are sent: told after the commit, so no crash takes them back. */
+    long freightTold() {
+        return freightTold;
+    }
+
     private void usePet() {
         if (!petSummoned) {
             bag().values().stream()
@@ -269,14 +363,21 @@ final class CrashBot extends GameClient {
     protected void received(int opcode, ByteBuf body) {
         final ByteBuf own = body.slice();
         final Set<Integer> heldBefore = templates(bag());
+        final long goodsBefore = goods();
         super.received(opcode, body);
         reportNew(heldBefore, bag(), self);
+        reportDeposited(heldBefore);
+        if (freightAsked > 0 && goods() == goodsBefore - freightAsked) {
+            freightTold += freightAsked;
+            freightAsked = 0;
+        }
         switch (opcode) {
             case DROP_ITEM -> dropped(own.readIntLE(), own.readIntLE(), own.readIntLE());
             case TRADE_REQUESTED -> tradeRequester = own.readIntLE();
             case TRADE_STARTED -> tradeStarted(own.readIntLE());
             case TRADE_OTHER_ADDED -> otherAdded(own);
             case TRADE_ENDED -> trade = null;
+            case FREIGHT_RECEIVERS -> freightReceiver = own.readIntLE() > 0 ? own.readIntLE() : 0;
             case PET_INFO -> petSummoned = true;
             case PET_ITEM_LIST -> petBagChanged(() -> replace(petBag, own));
             case PET_INVENTORY_UPDATE -> petBagChanged(() -> update(petBag, own));
@@ -318,6 +419,23 @@ final class CrashBot extends GameClient {
         reportNew(before, petBag, pet);
     }
 
+    private void reportDeposited(Set<Integer> before) {
+        if (deposit != null
+                && before.contains(deposit.templateId())
+                && !templates(bag()).contains(deposit.templateId())) {
+            journal.seen(deposit.templateId(), deposit.to());
+            deposit = null;
+        }
+    }
+
+    /** Nothing but freight takes these from a bag. */
+    private long goods() {
+        return bag().values().stream()
+                .filter(item -> item.templateId() == SeededItems.FREIGHT)
+                .mapToLong(HeldItem::count)
+                .sum();
+    }
+
     private void reportNew(Set<Integer> before, Map<Integer, HeldItem> items, Holder holder) {
         if (journal == null) {
             return;
@@ -336,6 +454,8 @@ final class CrashBot extends GameClient {
         }
         return templates;
     }
+
+    private record Deposit(int templateId, Holder to) {}
 
     private static final class TakeBack {
         private int itemObjectId;
