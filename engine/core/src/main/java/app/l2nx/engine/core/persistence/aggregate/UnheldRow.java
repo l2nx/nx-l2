@@ -4,7 +4,10 @@
  */
 package app.l2nx.engine.core.persistence.aggregate;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * A row no registered aggregate holds, such as an item of a container without a loaded holder. Equal rows are written
@@ -20,6 +23,20 @@ public interface UnheldRow {
      * @return {@code null} when the row has nothing to write here, as when a loaded character holds it again
      */
     Write freeze(boolean reconcile);
+
+    /**
+     * A write whose row may lack what the database refuses of it.
+     *
+     * @param with writes a row of this kind
+     * @param bases rows that give what the database does not take, best first; none when a lesser row makes no sense
+     * @param givenUp what the loop applies when nothing of the row was written
+     */
+    record Refusable<R>(R row, Function<R, Runnable> with, Supplier<List<R>> bases, Runnable givenUp) implements Write {
+        @Override
+        public Runnable write() {
+            return with.apply(row);
+        }
+    }
 
     /** Runs on the task executor inside the linked save's transaction. */
     @FunctionalInterface

@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -62,6 +63,16 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
     public ItemEntity storedRow(UUID destroyed) {
         final Item item = holding.destroyedItem(destroyed);
         return item.getVersion() == 0 ? null : item.toEntity(destroyed, null);
+    }
+
+    @Override
+    public boolean isGone(ItemEntity memory) {
+        return memory.count() <= 0;
+    }
+
+    @Override
+    public List<ItemEntity> bases(ItemEntity memory, ItemEntity stored) {
+        return memory.bases(stored);
     }
 
     @Override

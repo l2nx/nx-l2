@@ -7,6 +7,7 @@ package app.l2nx.highfive.repository.item.model;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
@@ -49,6 +50,33 @@ public record ItemEntity(
     public ItemEntity {
         elementals = elementals == null ? Set.of() : Set.copyOf(elementals);
         variables = variables == null ? Set.of() : Set.copyOf(variables);
+    }
+
+    /**
+     * What this item is without its bad attributes: with those of the stored one, where it is now or, when that is no
+     * place, in the warehouse of its owner, where the player finds it.
+     */
+    public List<ItemEntity> bases(ItemEntity stored) {
+        final ItemEntity attributes = stored == null
+                ? ItemEntity.builder().id(id).itemTemplateId(itemTemplateId).build()
+                : stored;
+        final ItemEntity here = attributes.toBuilder()
+                .ownerId(ownerId)
+                .mailId(mailId)
+                .count(count)
+                .location(location)
+                .locationSlot(locationSlot)
+                .ground(ground)
+                .version(version)
+                .build();
+        return List.of(
+                here,
+                here.toBuilder()
+                        .mailId(null)
+                        .location(ItemLocation.WAREHOUSE)
+                        .locationSlot(null)
+                        .ground(null)
+                        .build());
     }
 
     /** Without children: the caller adds what the item holds. */

@@ -84,6 +84,20 @@ public final class AggregatePart<K, R> {
         return table;
     }
 
+    PartWriter<R> writer() {
+        return writer;
+    }
+
+    /** {@code null} when the rows never leave the aggregate. */
+    MovableRows<K, R> movable() {
+        return movable;
+    }
+
+    /** Inside a save's transaction: the rows the database holds of these keys, maybe with others. */
+    Map<K, R> stored(Set<K> keys) {
+        return reader.read(keys);
+    }
+
     /** The last committed row, {@code null} if none. Returning this instance as current skips the diff's comparison. */
     public R savedRow(K key) {
         return saved.get(key);

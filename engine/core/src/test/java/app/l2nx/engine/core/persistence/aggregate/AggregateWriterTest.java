@@ -17,6 +17,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -125,6 +126,10 @@ class AggregateWriterTest {
             CREATE TABLE child (id uuid PRIMARY KEY, parent_id uuid NOT NULL REFERENCES parent ON DELETE RESTRICT,
                 CONSTRAINT child_is_not_its_parent CHECK (id <> parent_id));
             CREATE TABLE late (id uuid PRIMARY KEY, value int NOT NULL);
+            CREATE TABLE seat (id uuid PRIMARY KEY, number int NOT NULL,
+                CONSTRAINT seat_number_key UNIQUE (number) DEFERRABLE INITIALLY DEFERRED);
+            CREATE TABLE throne (id uuid PRIMARY KEY, number int NOT NULL,
+                CONSTRAINT throne_number_key UNIQUE (number) DEFERRABLE INITIALLY DEFERRED);
             CREATE FUNCTION wait_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 PERFORM pg_advisory_xact_lock(hashtextextended(NEW.id::text, 0));
@@ -464,78 +469,164 @@ class AggregateWriterTest {
 
     @Nested
     class Refused {
-        private final List<RowChanges<?, ?>> bad = List.of(
-                RowChanges.of(Map.of(), Map.of(parentId, new ParentRow(parentId))),
-                RowChanges.of(Map.of(), Map.of(parentId, new ChildRow(parentId, parentId))));
+        // Its own parent, which a constraint forbids.
+        private final ChildRow bad = new ChildRow(childId, childId);
 
-        private void repeat(ChildRow child) throws Exception {
-            final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
+        private record Repeated(SaveOutcome outcome, List<RowChanges<?, ?>> changes) {}
+
+        private record Seat(UUID id, int number) {}
+
+        private Repeated repeat(TestAggregate aggregate, List<Map<UUID, ?>> rows) throws Exception {
+            final CompletableFuture<Repeated> outcome = new CompletableFuture<>();
             writer.reconcile(
-                    aggregate(new ChildWriter()),
-                    List.of(
-                            new AggregatePart.Frozen<>(Map.of(parentId, new ParentRow(parentId)), Set.of()),
-                            new AggregatePart.Frozen<>(Map.of(child.id(), child), Set.of())),
+                    aggregate,
+                    rows.stream()
+                            .<AggregatePart.Frozen<?, ?>>map(part -> new AggregatePart.Frozen<>(part, Set.of()))
+                            .toList(),
                     CommitMode.PERIODIC,
                     Runnable::run,
-                    (actual, changes) -> outcome.complete(actual));
-            outcome.get(10, TimeUnit.SECONDS);
+                    (actual, changes) -> outcome.complete(new Repeated(actual, changes)));
+            return outcome.get(10, TimeUnit.SECONDS);
+        }
+
+        private List<Map<UUID, ?>> family(ChildRow... children) {
+            final Map<UUID, ChildRow> rows = new HashMap<>();
+            for (ChildRow child : children) {
+                rows.put(child.id(), child);
+            }
+            return List.of(Map.of(parentId, new ParentRow(parentId)), rows);
+        }
+
+        private double refused() {
+            return registry.find(AggregateWriter.REFUSED).counters().stream()
+                    .mapToDouble(Counter::count)
+                    .sum();
         }
 
         @Test
-        void refused_shouldNameTheConstraint_onlyWhenARepeatedSaveBreaksIt() throws Exception {
-            assertThat(write(aggregate(new ChildWriter()), bad)).isInstanceOf(SaveOutcome.Failed.class);
-            assertThat(registry.find(AggregateWriter.REFUSED).counter())
-                    .as("the first save may have failed for a commit whose answer was lost")
-                    .isNull();
+        void refused_shouldFailTheFirstSave_whichMayFollowACommitWithALostAnswer() throws Exception {
+            final SaveOutcome actual = write(
+                    aggregate(new ChildWriter()),
+                    List.of(
+                            RowChanges.of(Map.of(), Map.of(parentId, new ParentRow(parentId))),
+                            RowChanges.of(Map.of(), Map.of(childId, bad))));
 
-            repeat(new ChildRow(parentId, parentId));
+            assertThat(actual).isInstanceOf(SaveOutcome.Failed.class);
+            assertThat(refused()).isZero();
+        }
 
+        @Test
+        void refused_shouldCostOnlyItself_whenTheSaveIsRepeated() throws Exception {
+            final ChildRow good = new ChildRow(EntityIds.next(), parentId);
+
+            final Repeated actual = repeat(aggregate(new ChildWriter()), family(bad, good));
+
+            assertThat(actual.outcome()).isInstanceOf(SaveOutcome.Committed.class);
+            assertThat(rows("parent", parentId)).isOne();
+            assertThat(rows("child", good.id())).isOne();
+            assertThat(rows("child", childId)).isZero();
+            assertThat(actual.changes().getLast().inserts())
+                    .as("memory takes the refused row for a saved one")
+                    .isEqualTo(Map.of(childId, bad, good.id(), good));
             assertThat(registry.get(AggregateWriter.REFUSED)
                             .tags("table", "child", "constraint", "child_is_not_its_parent")
                             .counter()
                             .count())
                     .isOne();
+            assertThat(actual.changes().getFirst().refused()).isTrue();
         }
 
-        @ParameterizedTest(name = "repeated {0}")
-        @CsvSource({"false, 0", "true, 1"})
-        void refused_shouldCountARowNobodyHolds_whenItsGroupFailedBefore(boolean repeated, int expected)
-                throws Exception {
+        /** Its constraint speaks at the commit, when the database names no row; other rows may still swap their values. */
+        @Test
+        void refused_shouldCostOneRowOfADeferredConstraint() throws Exception {
+            final UUID first = EntityIds.next();
+            final UUID second = EntityIds.next();
+            final Map<UUID, Seat> thrones = Map.of(first, new Seat(first, 1), second, new Seat(second, 2));
+            final Map<UUID, Seat> swapped = Map.of(first, new Seat(first, 2), second, new Seat(second, 1));
+            new SeatWriter("throne").insert(List.copyOf(thrones.values()));
+            final TestAggregate aggregate = new TestAggregate(
+                    EntityIds.next(),
+                    List.of(
+                            new AggregatePart<>(
+                                    "seat", Map.of(), Map::<UUID, Seat>of, new SeatWriter("seat"), _ -> Map.of()),
+                            new AggregatePart<>(
+                                    "throne", thrones, () -> swapped, new SeatWriter("throne"), _ -> thrones)));
+
+            final Repeated actual =
+                    repeat(aggregate, List.of(Map.of(first, new Seat(first, 1), second, new Seat(second, 1)), swapped));
+
+            assertThat(actual.outcome()).isInstanceOf(SaveOutcome.Committed.class);
+            assertThat(rows("seat", first) + rows("seat", second)).isOne();
+            assertThat(JDBC.queryForObject("SELECT number FROM throne WHERE id = ?", Integer.class, first))
+                    .isEqualTo(2);
+            assertThat(actual.changes()).anyMatch(RowChanges::refused);
+        }
+
+        private record SeatWriter(String table) implements PartWriter<Seat> {
+            @Override
+            public List<Seat> insert(List<Seat> rows) {
+                rows.forEach(seat ->
+                        JDBC.update("INSERT INTO " + table + " (id, number) VALUES (?, ?)", seat.id(), seat.number()));
+                return rows;
+            }
+
+            @Override
+            public List<Seat> update(List<Seat> rows) {
+                rows.forEach(seat ->
+                        JDBC.update("UPDATE " + table + " SET number = ? WHERE id = ?", seat.number(), seat.id()));
+                return rows;
+            }
+
+            @Override
+            public void delete(Collection<Seat> rows) {}
+        }
+
+        @ParameterizedTest(name = "a row in the database: {0}")
+        @ValueSource(booleans = {true, false})
+        void refused_shouldCostARowNobodyHoldsOnlyItsBadValue(boolean stored) throws Exception {
+            final List<String> applied = new ArrayList<>();
             final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
+            JDBC.update("INSERT INTO parent (id) VALUES (?)", parentId);
+            if (stored) {
+                JDBC.update("INSERT INTO child (id, parent_id) VALUES (?, ?)", childId, parentId);
+            }
 
             writer.writeLinked(
                     List.of(),
-                    Map.of(childId, () -> {
-                        JDBC.update("INSERT INTO parent (id) VALUES (?)", parentId);
-                        JDBC.update("INSERT INTO child (id, parent_id) VALUES (?, ?)", parentId, parentId);
-                        return () -> {};
-                    }),
-                    repeated,
+                    Map.of(
+                            childId,
+                            new UnheldRow.Refusable<>(
+                                    bad,
+                                    row -> {
+                                        JDBC.update(
+                                                "INSERT INTO child (id, parent_id) VALUES (?, ?)"
+                                                        + " ON CONFLICT (id) DO UPDATE SET parent_id = excluded.parent_id",
+                                                row.id(),
+                                                row.parentId());
+                                        return () -> applied.add("written");
+                                    },
+                                    () -> stored ? List.of(new ChildRow(childId, parentId)) : List.of(),
+                                    () -> applied.add("given up"))),
+                    true,
                     Runnable::run,
-                    written -> outcome.complete(written.outcome()));
+                    written -> {
+                        written.unheld().forEach(Runnable::run);
+                        outcome.complete(written.outcome());
+                    });
 
-            assertThat(outcome.get(10, TimeUnit.SECONDS)).isInstanceOf(SaveOutcome.Failed.class);
-            assertThat(registry.find(AggregateWriter.REFUSED).counters().stream()
-                            .mapToDouble(Counter::count)
-                            .sum())
-                    .isEqualTo(expected);
+            assertThat(outcome.get(10, TimeUnit.SECONDS)).isInstanceOf(SaveOutcome.Committed.class);
+            assertThat(rows("child", childId)).isEqualTo(stored ? 1 : 0);
+            assertThat(applied).containsExactly(stored ? "written" : "given up");
         }
 
         @Test
         void refused_shouldNotCount_whenARepeatedSaveFailsForAnotherReason() throws Exception {
-            final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
-
-            writer.reconcile(
+            final Repeated actual = repeat(
                     aggregate(childWriter(rows -> JDBC.execute("SELECT pg_terminate_backend(pg_backend_pid())"))),
-                    List.of(
-                            new AggregatePart.Frozen<>(Map.of(parentId, new ParentRow(parentId)), Set.of()),
-                            new AggregatePart.Frozen<>(Map.of(childId, new ChildRow(childId, parentId)), Set.of())),
-                    CommitMode.PERIODIC,
-                    Runnable::run,
-                    (actual, changes) -> outcome.complete(actual));
+                    family(new ChildRow(childId, parentId)));
 
-            assertThat(outcome.get(10, TimeUnit.SECONDS)).isInstanceOf(SaveOutcome.Failed.class);
-            assertThat(registry.find(AggregateWriter.REFUSED).counter()).isNull();
+            assertThat(actual.outcome()).isInstanceOf(SaveOutcome.Failed.class);
+            assertThat(refused()).isZero();
         }
     }
 

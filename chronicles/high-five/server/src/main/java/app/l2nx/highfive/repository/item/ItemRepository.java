@@ -157,6 +157,10 @@ public class ItemRepository implements PartWriter<ItemEntity> {
         return rows;
     }
 
+    public Optional<ItemEntity> find(UUID itemId) {
+        return find(BY_IDS, Map.of("ids", List.of(itemId))).stream().findFirst();
+    }
+
     public Optional<Long> findVersion(UUID itemId) {
         return jdbcClient.sql(SELECT_VERSION).param(itemId).query(Long.class).optional();
     }

@@ -7,6 +7,7 @@ package app.l2nx.engine.core.persistence.aggregate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.RETURNS_MOCKS;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -69,7 +70,7 @@ class WriteBehindTest {
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final AggregateWriter writer =
-            new AggregateWriter(jdbc, mock(PlatformTransactionManager.class), executor::add, registry);
+            new AggregateWriter(jdbc, mock(PlatformTransactionManager.class, RETURNS_MOCKS), executor::add, registry);
     private final InFlightAggregates inFlight = new InFlightAggregates();
     private final WriteBehind writeBehind = new WriteBehind(writer, inFlight, loop, INTERVAL, registry);
     private final List<UUID> written = new ArrayList<>();
@@ -636,6 +637,16 @@ class WriteBehindTest {
                                 }
 
                                 @Override
+                                public boolean isGone(Item memory) {
+                                    throw new AssertionError("Only a refused row asks for less");
+                                }
+
+                                @Override
+                                public List<Item> bases(Item memory, Item stored) {
+                                    return List.of(memory);
+                                }
+
+                                @Override
                                 public Item rebase(Item memory, Item stored) {
                                     return memory;
                                 }
@@ -741,6 +752,22 @@ class WriteBehindTest {
             assertThat(transactions).containsExactly(List.of(), List.of(FIRST, SECOND, UNHELD));
             assertThat(reconciled).containsExactly(false, true);
             assertThat(hooks).containsExactly("version taken");
+        }
+
+        /** The lost answer may be about the unheld row too: it was the member's before the move. */
+        @Test
+        void link_shouldReconcileTheUnheldRow_whenAMemberFailedAloneBefore() {
+            registerChanged(FIRST);
+            failing = true;
+            writeBehind.save(FIRST, CommitMode.SYNCHRONOUS, outcomes::add);
+            runWrites();
+            failing = false;
+
+            writeBehind.link(List.of(FIRST), List.of(unheld));
+            runPass();
+            runWrites();
+
+            assertThat(reconciled).containsExactly(true);
         }
 
         @Test
@@ -977,8 +1004,10 @@ class WriteBehindTest {
         }
 
         @Test
-        void link_shouldCountARefusedRow_onlyFromItsSecondSaveOn() {
-            writeBehind.link(List.of(), List.of(new UnheldRow() {
+        void link_shouldSaveTheTradersAndLetThemGo_whenTheDatabaseRefusesARowForEver() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            writeBehind.link(List.of(FIRST, SECOND), List.of(new UnheldRow() {
                 @Override
                 public UUID id() {
                     return UNHELD;
@@ -993,17 +1022,58 @@ class WriteBehindTest {
             }));
             runPass();
             runWrites();
-            assertThat(registry.find(AggregateWriter.REFUSED).counter()).isNull();
+            assertThat(writeBehind.isLinked(FIRST)).isTrue();
 
-            tickAt(60_000);
-            runWrites();
+            tickAt(1_000);
 
-            assertThat(registry.get(AggregateWriter.REFUSED)
-                            .tags("table", "items", "constraint", "items_count_check")
-                            .counter()
-                            .count())
-                    .isOne();
+            assertThat(writeBehind.isLinked(FIRST)).isFalse();
+            assertThat(inFlight.aggregates()).isEmpty();
+            assertThat(writeBehind.hasUnsavedChanges(FIRST)).isFalse();
+            assertThat(writeBehind.hasUnsavedChanges(SECOND)).isFalse();
         }
+
+        @Test
+        void window_shouldTryARefusedValueAgain_thoughMemoryStayed() {
+            final boolean[] refusing = {true};
+            final List<Level> taken = new ArrayList<>();
+            final PartWriter<Level> levels = new PartWriter<>() {
+                @Override
+                public List<Level> insert(List<Level> rows) {
+                    return update(rows);
+                }
+
+                @Override
+                public List<Level> update(List<Level> rows) {
+                    if (refusing[0] && rows.contains(new Level(2))) {
+                        throw new DataIntegrityViolationException("refused", new PSQLException(REFUSAL));
+                    }
+                    taken.addAll(rows);
+                    return rows;
+                }
+
+                @Override
+                public void delete(Collection<Level> rows) {}
+            };
+            writeBehind.register(new TestAggregate(
+                    FIRST,
+                    List.of(new AggregatePart<>(
+                            "levels",
+                            Map.of("level", new Level(1)),
+                            () -> Map.of("level", new Level(2)),
+                            levels,
+                            _ -> Map.of("level", new Level(1))))));
+            tickAt(2_000);
+            tickAt(32_000);
+            assertThat(writeBehind.hasUnsavedChanges(FIRST)).isFalse();
+            assertThat(taken).doesNotContain(new Level(2));
+
+            refusing[0] = false;
+            tickAt(62_000);
+
+            assertThat(taken).contains(new Level(2));
+        }
+
+        private record Level(int value) {}
 
         @Test
         void saveAll_shouldWaitForAGroupOfUnheldRowsOnly_untilItCommitted() {

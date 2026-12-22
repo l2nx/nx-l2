@@ -246,8 +246,7 @@ entries included. Out of scope: a changed database, a GM.
   not in the packets, which change with the client protocol.
 - **From the framework:** PostgreSQL refuses a negative treasury, a tax outside 0 to 100, a wrong reward kind and a
   repeated crop (`CHECK` and primary keys of the castle tables), but only at the save, after the goods are handed out,
-  and the refused save then holds back the whole aggregate and, through linked moves, the characters that traded with
-  it. The rule therefore sits in the operation; the constraints stay as the last line.
+  and what it refuses is lost with the next restart (§4.4). The rule therefore sits in the operation; the constraints stay as the last line.
 
 ### 3.4 Clan hall sales, festival bonus and single moves
 
@@ -469,7 +468,21 @@ flowchart TB
   `outcome`), `l2nx.persistence.rows` (counter, tag `op` = `upsert` | `delete`), `l2nx.persistence.diff` (timer of the
   diff on the loop) and `l2nx.persistence.unsaved.age` (gauge: age of the oldest change not yet committed, the
   signal that saves fail). `l2nx.persistence.refused` (counter, tags `table` and `constraint`) counts repeated saves the
-  database refused for a value in them (SQLState class 22 or 23): no retry helps, the check before memory is missing.
+  database refused for a value in them: a check before memory is missing.
+- **A refused value costs only itself** (`RefusedRows`). A save that fails is repeated against the rows of the database; refused
+  again for a value (SQLState class 22 or 23), it is written row by row with a savepoint for each.
+  - Of a refused row all is written but the bad column, which stays as stored; with more of them each column the database takes
+    (`LesserRow`). Columns one constraint ties together then stay as stored. A new row has nothing to fall back to and is left
+    out.
+  - An item keeps its holder, place and count of memory together and falls back only in its attributes; from a place the
+    database refuses it goes to the warehouse of its owner, new or not. An item with a count no item may have loses its row. So
+    **the database never holds more of an item than memory**, nor of the points or the treasury it was paid with.
+  - A refusal is not final: the next save of the aggregate compares with the database and tries again, for a foreign or a unique
+    key may only wait for the save of another aggregate. It holds back neither a logout nor the stop of the server. A row nobody
+    holds (clan warehouse, ground) has no next save of its own: its bad value is tried again when the item changes.
+  - A constraint deferred to the commit names no row there, so the save is tried once more with that constraint checked at
+    each row.
+  - Each such save logs an ERROR with the values: the last one before the character leaves is what it lost.
 - **No JDBC on a partition thread.** A synchronous query on a loop thread is a defect. The ArchUnit rule
   `NO_JDBC_ON_LOOP_THREADS` (`LoopSideJdbcRules`, `chronicles/high-five/boot`) lets game code call the database only
   inside a lambda, which an off-loop runner takes (`BackgroundQueries`, a part writer or reader, a value transaction,
