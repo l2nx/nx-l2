@@ -300,14 +300,6 @@ public class PlayerInventory extends Inventory {
     }
 
     @Override
-    public Item dropItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.assertOwner();
-        final Item droppedItem = super.dropItem(process, item, actor, reference);
-        forgetGoneAdena();
-        return droppedItem;
-    }
-
-    @Override
     public Item dropItem(ItemProcessType process, int objectId, long count, Player actor, Object reference) {
         WorldPartition.assertOwner();
         final Item item = super.dropItem(process, objectId, count, actor, reference);

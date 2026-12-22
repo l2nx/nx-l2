@@ -255,7 +255,7 @@ class InventoryTest {
             final int actual = WorldLoopExtension.callInPass(() -> {
                 final Item item = item(sword);
                 doll.put(item);
-                dropped[0] = doll.dropItem(ItemProcessType.NONE, item, null, null);
+                dropped[0] = doll.dropItem(ItemProcessType.NONE, item.getObjectId(), 1, null, null);
                 return doll.getSize();
             });
 
@@ -266,13 +266,12 @@ class InventoryTest {
         @Test
         void dropItem_shouldKeepTheItem_whenItIsPending() {
             final Doll doll = new Doll();
-            final Item[] dropped = new Item[2];
+            final Item[] dropped = new Item[1];
             final int actual = WorldLoopExtension.callInPass(() -> {
                 final Item item = item(sword);
                 doll.put(item);
                 ItemContainerTest.whilePending(item, () -> {
-                    dropped[0] = doll.dropItem(ItemProcessType.NONE, item, null, null);
-                    dropped[1] = doll.dropItem(ItemProcessType.NONE, item.getObjectId(), 1, null, null);
+                    dropped[0] = doll.dropItem(ItemProcessType.NONE, item.getObjectId(), 1, null, null);
                     return null;
                 });
                 return doll.getSize();
@@ -285,8 +284,8 @@ class InventoryTest {
         @Test
         void dropItem_shouldReturnNull_whenTheInventoryDoesNotHoldTheItem() {
             final Doll doll = new Doll();
-            final Item actual =
-                    WorldLoopExtension.callInPass(() -> doll.dropItem(ItemProcessType.NONE, item(sword), null, null));
+            final Item actual = WorldLoopExtension.callInPass(
+                    () -> doll.dropItem(ItemProcessType.NONE, item(sword).getObjectId(), 1, null, null));
 
             assertThat(actual).isNull();
         }

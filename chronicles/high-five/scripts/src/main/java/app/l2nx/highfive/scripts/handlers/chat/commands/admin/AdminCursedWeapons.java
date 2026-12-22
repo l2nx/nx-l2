@@ -174,6 +174,10 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
                 } else {
                     final WorldObject target = activeChar.getTarget();
                     final Player holder = (target != null) && target.isPlayer() ? target.asPlayer() : activeChar;
+                    if (holder.isMounted() && !holder.dismount()) {
+                        activeChar.sendSysMessage("The player cannot get off the mount here.");
+                        return false;
+                    }
                     CursedWeaponsManager.getInstance()
                             .activate(holder, Items.grant(ItemProcessType.QUEST, holder, id, 1, holder));
 
