@@ -147,6 +147,40 @@ class GoldenPacketsTest {
                         SExEnterWorld::read),
                 golden("SDeleteObject", new SDeleteObject(0x10000002), SDeleteObject::read),
                 golden(
+                        "SRelationChanged",
+                        SRelationChanged.builder()
+                                .objectId(0x10000002)
+                                .relation(0x10040)
+                                .pvpFlag(1)
+                                .build(),
+                        SRelationChanged::read),
+                unconfirmed(
+                        "SSpawnItem",
+                        SSpawnItem.builder()
+                                .objectId(0x10000004)
+                                .itemId(57)
+                                .x(1)
+                                .y(-2)
+                                .z(3)
+                                .stackable(true)
+                                .count(5_000_000_000L)
+                                .build(),
+                        SSpawnItem::read),
+                unconfirmed(
+                        "SDropItem",
+                        SDropItem.builder()
+                                .dropperId(0x10000002)
+                                .objectId(0x10000004)
+                                .itemId(2375)
+                                .x(1)
+                                .y(-2)
+                                .z(3)
+                                .count(1)
+                                .enchant(7)
+                                .augmented(true)
+                                .build(),
+                        SDropItem::read),
+                golden(
                         "SMoveToPawn",
                         SMoveToPawn.builder()
                                 .objectId(0x10000002)
