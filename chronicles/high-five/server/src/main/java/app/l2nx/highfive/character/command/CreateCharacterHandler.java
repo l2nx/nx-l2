@@ -64,6 +64,7 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import java.util.Collection;
 import java.util.Map;
 import lombok.AccessLevel;
@@ -199,6 +200,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         try {
             PlayerLifecycles.current().loaded(newChar, SavedRows.NONE);
             LearnedSkills.load(newChar, Map.of());
+            Shortcuts.load(newChar, Map.of());
             row = newChar.insertRow();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Character {} could not be created", name, e);

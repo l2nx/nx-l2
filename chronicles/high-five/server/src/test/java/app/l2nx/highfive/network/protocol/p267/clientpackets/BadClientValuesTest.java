@@ -24,6 +24,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,12 +59,11 @@ class BadClientValuesTest {
 
     @Test
     void shortcut_shouldStoreALevel_onlyOfASkillThatHasOne() {
-        final Shortcuts shortcuts = new Shortcuts(player);
-
         final List<CharacterShortcut> actual = WorldLoopExtension.callInPass(() -> {
-            shortcuts.registerShortcut(new Shortcut(1, 0, ShortcutType.SKILL, 3, -5, 1));
-            shortcuts.registerShortcut(new Shortcut(2, 0, ShortcutType.ACTION, 7, 5, 1));
-            return shortcuts.rows(CHARACTER_ID, 0);
+            Shortcuts.load(player, Map.of());
+            Shortcuts.put(player, new Shortcut(1, ShortcutType.SKILL, 3, -5, false));
+            Shortcuts.put(player, new Shortcut(2, ShortcutType.ACTION, 7, 5, false));
+            return Shortcuts.rows(player);
         });
 
         assertThat(actual).hasSize(2).allMatch(row -> row.skillLevel() == null);

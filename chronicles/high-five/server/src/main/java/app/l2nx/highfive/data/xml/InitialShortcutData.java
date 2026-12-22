@@ -30,6 +30,8 @@ import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import java.io.File;
 import java.util.ArrayList;
@@ -117,8 +119,12 @@ public class InitialShortcutData implements IXmlReader {
                                                     parseEnum(slotAttributes, ShortcutType.class, "shortcutType");
                                             final int shortcutId = parseInteger(slotAttributes, "shortcutId");
                                             final int shortcutLevel = parseInteger(slotAttributes, "shortcutLevel", 0);
-                                            shortcutList.add(new Shortcut(
-                                                    slotId, pageId, shortcutType, shortcutId, shortcutLevel, 0));
+                                            shortcutList.add(Shortcut.builder()
+                                                    .position((pageId * ShownShortcut.SLOTS_ON_PAGE) + slotId)
+                                                    .type(shortcutType)
+                                                    .id(shortcutId)
+                                                    .level(shortcutLevel)
+                                                    .build());
                                         }
                                     }
                                 }
@@ -232,91 +238,40 @@ public class InitialShortcutData implements IXmlReader {
             return;
         }
 
-        // Register global shortcuts.
-        for (Shortcut shortcut : initialGlobalShortcutList) {
-            int shortcutId = shortcut.getId();
-            switch (shortcut.getType()) {
-                case ITEM: {
-                    final Item item = player.getInventory().getItemByItemId(shortcutId);
-                    if (item == null) {
-                        continue;
-                    }
+        initialGlobalShortcutList.forEach(shortcut -> register(player, shortcut));
+        initialShortcutData
+                .getOrDefault(player.getPlayerClass(), List.of())
+                .forEach(shortcut -> register(player, shortcut));
+    }
 
-                    shortcutId = item.getObjectId();
-                    break;
+    private void register(Player player, Shortcut preset) {
+        Shortcut shortcut = preset;
+        switch (preset.type()) {
+            case ITEM -> {
+                final Item item = player.getInventory().getItemByItemId(preset.id());
+                if (item == null) {
+                    return;
                 }
-                case SKILL: {
-                    if (player.getKnownSkill(shortcutId) == null) {
-                        continue;
-                    }
-                    break;
-                }
-                case MACRO: {
-                    final Macro macro = macroPresets.get(shortcutId);
-                    if (macro == null) {
-                        continue;
-                    }
 
-                    Macros.put(player, macro);
-                    break;
+                shortcut = preset.toBuilder().id(item.getObjectId()).build();
+            }
+            case SKILL -> {
+                if (player.getKnownSkill(preset.id()) == null) {
+                    return;
                 }
             }
-
-            // Register shortcut.
-            final Shortcut newShortcut = new Shortcut(
-                    shortcut.getSlot(),
-                    shortcut.getPage(),
-                    shortcut.getType(),
-                    shortcutId,
-                    shortcut.getLevel(),
-                    shortcut.getCharacterType());
-            player.getPort().emit(ShortcutShown.of(newShortcut));
-            player.registerShortcut(newShortcut);
-        }
-
-        // Register class specific shortcuts.
-        if (initialShortcutData.containsKey(player.getPlayerClass())) {
-            for (Shortcut shortcut : initialShortcutData.get(player.getPlayerClass())) {
-                int shortcutId = shortcut.getId();
-                switch (shortcut.getType()) {
-                    case ITEM: {
-                        final Item item = player.getInventory().getItemByItemId(shortcutId);
-                        if (item == null) {
-                            continue;
-                        }
-
-                        shortcutId = item.getObjectId();
-                        break;
-                    }
-                    case SKILL: {
-                        if (player.getKnownSkill(shortcut.getId()) == null) {
-                            continue;
-                        }
-                        break;
-                    }
-                    case MACRO: {
-                        final Macro macro = macroPresets.get(shortcutId);
-                        if (macro == null) {
-                            continue;
-                        }
-
-                        Macros.put(player, macro);
-                        break;
-                    }
+            case MACRO -> {
+                final Macro macro = macroPresets.get(preset.id());
+                if (macro == null) {
+                    return;
                 }
 
-                // Register shortcut.
-                final Shortcut newShortcut = new Shortcut(
-                        shortcut.getSlot(),
-                        shortcut.getPage(),
-                        shortcut.getType(),
-                        shortcutId,
-                        shortcut.getLevel(),
-                        shortcut.getCharacterType());
-                player.getPort().emit(ShortcutShown.of(newShortcut));
-                player.registerShortcut(newShortcut);
+                Macros.put(player, macro);
             }
         }
+
+        Shortcuts.put(player, shortcut);
+        player.getPort().emit(ShortcutShown.of(player, shortcut));
     }
 
     public static InitialShortcutData getInstance() {

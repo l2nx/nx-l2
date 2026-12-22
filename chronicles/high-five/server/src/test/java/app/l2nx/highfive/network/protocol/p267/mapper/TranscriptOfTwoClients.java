@@ -172,7 +172,6 @@ abstract class TranscriptOfTwoClients {
             doReturn(80).when(player).getInventoryLimit();
             doReturn(1_000).when(player).getMaxLoad();
             doNothing().when(player).refreshOverloaded();
-            doNothing().when(player).removeItemFromShortcut(anyInt());
             doReturn(game).when(player).getClient();
             doReturn(new Recorder(this)).when(player).getPort();
             doAnswer(call -> {

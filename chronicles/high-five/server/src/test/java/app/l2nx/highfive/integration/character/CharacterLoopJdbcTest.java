@@ -142,6 +142,7 @@ import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.repository.CharacterMacroRepository;
 import app.l2nx.highfive.shortcut.repository.MacroTable;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
@@ -767,7 +768,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
     }
 
     private void registerShortcut(Player player) {
-        WorldLoopExtension.runInPass(() -> player.registerShortcut(new Shortcut(3, 0, ShortcutType.ACTION, 2, -1, 1)));
+        WorldLoopExtension.runInPass(() -> Shortcuts.put(player, new Shortcut(3, ShortcutType.ACTION, 2, -1, false)));
     }
 
     private void registerMacro(Player player) {

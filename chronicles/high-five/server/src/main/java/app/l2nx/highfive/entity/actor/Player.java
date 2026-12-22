@@ -315,7 +315,6 @@ import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
-import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
@@ -333,7 +332,6 @@ import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
-import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
@@ -550,8 +548,6 @@ public class Player extends Playable {
     private boolean good = false;
 
     private boolean evil = false;
-
-    private final Shortcuts shortcuts = new Shortcuts(this);
 
     private Summon summon = null;
     private Decoy decoy = null;
@@ -1358,11 +1354,6 @@ public class Player extends Playable {
         return inventoryDisabled;
     }
 
-    public Set<Integer> getAutoSoulShot() {
-        WorldPartition.assertOwner();
-        return IntSets.unmodifiable(new IntLinkedOpenHashSet(autoSoulShot));
-    }
-
     public boolean hasAutoSoulShot(int itemId) {
         WorldPartition.assertOwner();
         return autoSoulShot.contains(itemId);
@@ -1787,31 +1778,6 @@ public class Player extends Playable {
     public QuestState getQuestState(String quest) {
         WorldPartition.assertOwner();
         return QuestLog.stateOf(this, quest);
-    }
-
-    public Collection<Shortcut> getAllShortcuts() {
-        WorldPartition.assertOwner();
-        return shortcuts.getAllShortcuts();
-    }
-
-    public Shortcut getShortcut(int slot, int page) {
-        WorldPartition.assertOwner();
-        return shortcuts.getShortcut(slot, page);
-    }
-
-    public void registerShortcut(Shortcut shortcut) {
-        WorldPartition.assertOwner();
-        shortcuts.registerShortcut(shortcut);
-    }
-
-    public void updateShortcuts(int skillId, int skillLevel) {
-        WorldPartition.assertOwner();
-        shortcuts.updateShortcuts(skillId, skillLevel);
-    }
-
-    public void deleteShortcut(int slot, int page) {
-        WorldPartition.assertOwner();
-        shortcuts.deleteShortcut(slot, page);
     }
 
     public boolean isRegisteredOnThisSiegeField(int value) {
@@ -2371,7 +2337,7 @@ public class Player extends Playable {
             skillsForStore.add(skill);
 
             if (PlayerConfig.AUTO_LEARN_SKILLS) {
-                updateShortcuts(skill.getId(), skill.getLevel());
+                Shortcuts.changeSkillLevel(this, skill.getId(), skill.getLevel());
             }
         }
 
@@ -2449,11 +2415,6 @@ public class Player extends Playable {
         }
 
         return 0;
-    }
-
-    public void removeItemFromShortcut(int objectId) {
-        WorldPartition.assertOwner();
-        shortcuts.deleteShortcutByObjectId(objectId);
     }
 
     public void setSitting(boolean value) {
@@ -4994,13 +4955,7 @@ public class Player extends Playable {
                 .forEach((index, saves) -> classSkillSaves.put(
                         index, frozen(saves, stored.character().effectsSavedAtGameMs())));
 
-        stored.shortcuts().forEach((index, rows) -> {
-            if (index == classIndex) {
-                shortcuts.restore(rows);
-            } else {
-                shortcuts.keepClass(index, rows);
-            }
-        });
+        Shortcuts.load(this, stored.shortcuts());
     }
 
     /** @return the stored state of the servitor of the summon skill, {@code null} when none is stored */
@@ -5437,11 +5392,6 @@ public class Player extends Playable {
         return IdManager.getInstance().findId(itemHandle);
     }
 
-    public List<CharacterShortcut> shortcutRows() {
-        WorldPartition.assertOwner();
-        return shortcuts.rows(characterId, classIndex);
-    }
-
     /** @return the store the character keeps open offline, empty while it runs none */
     public Optional<OfflineTrade> offlineTradeRow() {
         WorldPartition.assertOwner();
@@ -5630,15 +5580,8 @@ public class Player extends Playable {
             return oldSkill;
         }
 
-        if (skill != null) {
-            for (Shortcut sc : shortcuts.getAllShortcuts()) {
-                if ((sc != null)
-                        && (sc.getId() == skill.getId())
-                        && (sc.getType() == ShortcutType.SKILL)
-                        && ((skill.getId() < 3080) || (skill.getId() > 3259))) {
-                    deleteShortcut(sc.getSlot(), sc.getPage());
-                }
-            }
+        if ((skill != null) && ((skill.getId() < 3080) || (skill.getId() > 3259))) {
+            Shortcuts.forgetInActiveClass(this, ShortcutType.SKILL, skill.getId());
         }
 
         return oldSkill;
@@ -6446,7 +6389,20 @@ public class Player extends Playable {
 
     public boolean removeAutoSoulShot(int itemId) {
         WorldPartition.assertOwner();
-        return autoSoulShot.remove(itemId);
+        if (!autoSoulShot.remove(itemId)) {
+            return false;
+        }
+
+        sendPacket(new ExAutoSoulShot(itemId, 0));
+        return true;
+    }
+
+    /** After a new list of shortcuts, with which the client gives them up. */
+    public void showAutoSoulShots() {
+        WorldPartition.assertOwner();
+        for (int itemId : autoSoulShot) {
+            sendPacket(new ExAutoSoulShot(itemId, 1));
+        }
     }
 
     @Override
@@ -6500,10 +6456,7 @@ public class Player extends Playable {
 
     public boolean disableAutoShot(int itemId) {
         WorldPartition.assertOwner();
-        if (autoSoulShot.contains(itemId)) {
-            removeAutoSoulShot(itemId);
-            sendPacket(new ExAutoSoulShot(itemId, 0));
-
+        if (removeAutoSoulShot(itemId)) {
             final MessageShownBuilder sm =
                     MessageShown.builder(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED);
             sm.item(itemId);
@@ -6938,12 +6891,8 @@ public class Player extends Playable {
     private void forgetClassRows(int index) {
         LearnedSkills.forgetClass(this, index);
         classSkillSaves.remove(index);
-        shortcuts.forgetClass(index);
+        Shortcuts.forgetClass(this, index);
         PlayerLifecycles.current().classRemoved(this, index);
-        // The active class is the one replaced: the switch to it that follows takes nothing of the old class.
-        if (index == classIndex) {
-            shortcuts.restore(List.of());
-        }
     }
 
     public boolean isSubClassActive() {
@@ -7099,7 +7048,6 @@ public class Player extends Playable {
 
             setExpBeforeDeath(0);
 
-            shortcuts.switchClass(leftClassIndex, classIndex);
             getPort().emit(ShortcutsShown.of(this));
             broadcastPacket(new SocialAction(getObjectId(), SocialAction.LEVEL_UP));
             sendPacket(new SkillCoolTime(this));

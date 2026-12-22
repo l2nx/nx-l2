@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -46,9 +47,15 @@ import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.UnpooledByteBufAllocator;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.lang.reflect.Field;
@@ -76,6 +83,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 // A real Player needs the static data and the database; a mock running the real methods has its constructor and field
@@ -113,7 +121,6 @@ class PlayerTest {
                     Named.of("addFriend", p -> p.addFriend(1)),
                     Named.of("getSubClasses", Player::getSubClasses),
                     Named.of("getSubClass", p -> p.getSubClass(1)),
-                    Named.of("getAutoSoulShot", Player::getAutoSoulShot),
                     Named.of("hasAutoSoulShot", p -> p.hasAutoSoulShot(1835)),
                     Named.of("getCubicIds", Player::getCubicIds),
                     Named.of("getCharges", Player::getCharges));
@@ -205,19 +212,49 @@ class PlayerTest {
 
     @Nested
     class AutoSoulShots {
+        /** The client keeps a shot in use until it is told. */
         @Test
-        void getAutoSoulShot_shouldBeAReadOnlySnapshot() {
+        void removeAutoSoulShot_shouldTellTheClient_onlyOfAShotInUse() {
             install("autoSoulShot", new IntLinkedOpenHashSet());
+            doNothing().when(player).sendPacket(any(ServerPacket.class));
 
-            final Set<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 player.addAutoSoulShot(1835);
-                final Set<Integer> snapshot = player.getAutoSoulShot();
-                player.removeAutoSoulShot(1835);
-                return snapshot;
+                return List.of(player.removeAutoSoulShot(1835), player.removeAutoSoulShot(1835));
             });
 
-            assertThat(actual).containsExactly(1835);
-            assertThatThrownBy(() -> actual.add(2509)).isInstanceOf(UnsupportedOperationException.class);
+            assertThat(actual).containsExactly(true, false);
+            assertThat(shotPackets()).containsExactly(bytes(new ExAutoSoulShot(1835, 0)));
+        }
+
+        @Test
+        void showAutoSoulShots_shouldTellTheClientOfEachShotInUse() {
+            install("autoSoulShot", new IntLinkedOpenHashSet());
+            doNothing().when(player).sendPacket(any(ServerPacket.class));
+
+            WorldLoopExtension.runInPass(() -> {
+                player.addAutoSoulShot(1835);
+                player.addAutoSoulShot(2509);
+                player.showAutoSoulShots();
+            });
+
+            assertThat(shotPackets())
+                    .containsExactly(bytes(new ExAutoSoulShot(1835, 1)), bytes(new ExAutoSoulShot(2509, 1)));
+        }
+
+        private List<String> shotPackets() {
+            final ArgumentCaptor<ServerPacket> sent = ArgumentCaptor.forClass(ServerPacket.class);
+            verify(player, atLeast(0)).sendPacket(sent.capture());
+            return sent.getAllValues().stream().map(this::bytes).toList();
+        }
+
+        private String bytes(ServerPacket packet) {
+            final ByteBuf frame = packet.serialize(mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT);
+            try {
+                return ByteBufUtil.hexDump(frame);
+            } finally {
+                frame.release();
+            }
         }
 
         @Test
@@ -292,13 +329,13 @@ class PlayerTest {
             install("autoSoulShot", new IntLinkedOpenHashSet());
             install("inventory", mock(PlayerInventory.class));
 
-            final Set<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
                 player.addAutoSoulShot(1835);
                 player.chargeAutoShots(ActionType.SOULSHOT, ActionType.SPIRITSHOT);
-                return player.getAutoSoulShot();
+                return player.hasAutoSoulShot(1835);
             });
 
-            assertThat(actual).isEmpty();
+            assertThat(actual).isFalse();
         }
 
         @Test
@@ -311,18 +348,18 @@ class PlayerTest {
             final RecordingShotHandler handler = new RecordingShotHandler();
             WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
 
-            final Set<Integer> actual;
+            final boolean actual;
             try {
                 actual = WorldLoopExtension.callInPass(() -> {
                     player.addAutoSoulShot(1835);
                     player.chargeAutoShots(ActionType.SOULSHOT, null);
-                    return player.getAutoSoulShot();
+                    return player.hasAutoSoulShot(1835);
                 });
             } finally {
                 WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().removeHandler(handler));
             }
 
-            assertThat(actual).containsExactly(1835);
+            assertThat(actual).isTrue();
             assertThat(handler.used).isEmpty();
         }
 
@@ -380,14 +417,14 @@ class PlayerTest {
         void disableAutoShots_shouldKeepTheShots_whenTheFilterRejectsThem() {
             install("autoSoulShot", new IntLinkedOpenHashSet());
 
-            final Set<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 player.addAutoSoulShot(2509);
                 player.addAutoSoulShot(1835);
                 player.disableAutoShots(itemId -> false);
-                return player.getAutoSoulShot();
+                return List.of(player.hasAutoSoulShot(2509), player.hasAutoSoulShot(1835));
             });
 
-            assertThat(actual).containsExactly(2509, 1835);
+            assertThat(actual).containsExactly(true, true);
         }
     }
 

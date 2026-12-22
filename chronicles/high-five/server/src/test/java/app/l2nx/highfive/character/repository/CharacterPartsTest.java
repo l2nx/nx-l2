@@ -67,6 +67,7 @@ import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -140,7 +141,10 @@ class CharacterPartsTest {
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
         when(player.characterRow()).thenReturn(memoryOf(CHARACTER));
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> null, _ -> {}));
-        WorldLoopExtension.runInPass(() -> LearnedSkills.load(player, Map.of()));
+        WorldLoopExtension.runInPass(() -> {
+            LearnedSkills.load(player, Map.of());
+            Shortcuts.load(player, Map.of());
+        });
     }
 
     @SuppressWarnings("unchecked")
@@ -529,8 +533,7 @@ class CharacterPartsTest {
                             "character_shortcuts",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
                                     stored -> stored.shortcuts(Map.of(1, List.of(shortcutGone))),
-                            (Consumer<Player>)
-                                    player -> when(player.shortcutRows()).thenReturn(List.of(shortcutAdded)),
+                            (Consumer<Player>) player -> Shortcuts.load(player, Map.of(0, List.of(shortcutAdded))),
                             shortcutGone,
                             shortcutAdded),
                     Arguments.of(

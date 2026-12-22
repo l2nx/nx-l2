@@ -53,6 +53,8 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.util.ArrayUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -582,7 +584,7 @@ public class PlayerInventory extends Inventory {
             mark();
         }
 
-        owner.removeItemFromShortcut(item.getObjectId());
+        Shortcuts.forget(owner, ShortcutType.ITEM, item.getObjectId());
 
         EnchantWindows.takeOut(owner, item.getObjectId());
 

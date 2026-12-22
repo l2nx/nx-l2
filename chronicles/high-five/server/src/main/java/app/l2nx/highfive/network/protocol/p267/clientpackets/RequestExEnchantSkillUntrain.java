@@ -36,6 +36,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -170,6 +171,6 @@ public class RequestExEnchantSkillUntrain extends ClientPacket {
         final int afterUntrainSkillLevel = player.getSkillLevel(skillId);
         player.sendPacket(new ExEnchantSkillInfo(skillId, afterUntrainSkillLevel));
         player.sendPacket(new ExEnchantSkillInfoDetail(2, skillId, afterUntrainSkillLevel - 1, player));
-        player.updateShortcuts(skillId, afterUntrainSkillLevel);
+        Shortcuts.changeSkillLevel(player, skillId, afterUntrainSkillLevel);
     }
 }
