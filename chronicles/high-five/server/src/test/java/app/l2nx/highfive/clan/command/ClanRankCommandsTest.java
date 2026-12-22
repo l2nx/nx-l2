@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.highfive.clan.view.ClanMemberChanged;
 import app.l2nx.highfive.clan.view.ClanMemberShown;
 import app.l2nx.highfive.clan.view.MemberRankShown;
 import app.l2nx.highfive.clan.view.RankPrivilegesShown;
@@ -230,6 +231,19 @@ class ClanRankCommandsTest {
         verify(carolsMembership, times(changes ? 1 : 0)).setPledgeType(from);
     }
 
+    @Test
+    void exchange_shouldLeaveTheLeaderOfASubunitInTheMainUnit() {
+        annMay(ClanAccess.MODIFY_RANKS);
+        final int bobsHandle = bobsMembership.getObjectId();
+        when(clan.getLeaderSubPledge(bobsHandle)).thenReturn(200);
+        when(carolsMembership.getPledgeType()).thenReturn(100);
+
+        ann(new ExchangeMembersHandler(), new ExchangeMembers("Bob", 100, "Carol"));
+
+        verify(bobsMembership, never()).setPledgeType(anyInt());
+        verify(carolsMembership, never()).setPledgeType(anyInt());
+    }
+
     @ParameterizedTest(name = "right {0}, Bob in {1}, Carol in {2}: linked {3}")
     @CsvSource({
         "true, -1, 0, true",
@@ -250,6 +264,7 @@ class ClanRankCommandsTest {
         ann(new ChangeSponsorHandler(), new ChangeSponsor(true, "Bob", "Carol"));
 
         verify(apprentice, times(linked ? 1 : 0)).setApprenticeAndSponsor(0, sponsorHandle);
+        verify(clan, times(linked ? 1 : 0)).broadcastToOnlineMembers(any(ClanMemberChanged.class));
         verify(sponsor, times(linked ? 1 : 0)).setApprenticeAndSponsor(apprenticeHandle, 0);
         final MessageShown message = MessageShown.builder(
                         MessageKey.S2_HAS_BEEN_DESIGNATED_AS_THE_APPRENTICE_OF_CLAN_MEMBER_S1)

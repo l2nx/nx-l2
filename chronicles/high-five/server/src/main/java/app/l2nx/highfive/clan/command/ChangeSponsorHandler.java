@@ -6,6 +6,7 @@ package app.l2nx.highfive.clan.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
@@ -61,6 +62,8 @@ class ChangeSponsorHandler implements ContextCommandHandler<Player, ChangeSponso
             apprentice.setApprenticeAndSponsor(0, 0);
             sponsor.setApprenticeAndSponsor(0, 0);
         }
+        // The window of the clan marks who has a sponsor.
+        ClanWindows.tellMemberChanged(apprentice);
         final MessageShown message = MessageShown.builder(
                         command.linked()
                                 ? MessageKey.S2_HAS_BEEN_DESIGNATED_AS_THE_APPRENTICE_OF_CLAN_MEMBER_S1
