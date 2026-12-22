@@ -37,8 +37,10 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -649,32 +651,36 @@ class CrashRunTest {
         // seen.
         final CrashBot partner = byLockKey(connection, all).getFirst();
         final CrashBot leaving = all.stream()
-                .filter(bot ->
-                        bot != partner && names.indexOf(bot.account()) >= SeededItems.PET_OWNERS && anItem(bot) != 0)
+                .filter(bot -> bot != partner
+                        && names.indexOf(bot.account()) >= SeededItems.PET_OWNERS
+                        && !wholeItems(bot).isEmpty())
                 .findFirst()
                 .orElseThrow();
         final List<CrashBot> others =
                 all.stream().filter(bot -> bot != partner && bot != leaving).toList();
+        // Of what they have now, for the late save holds the rows of what it hands over: who passes that on waits for
+        // it.
+        final Map<CrashBot, Deque<Integer>> ownItems = new HashMap<>();
+        all.forEach(bot -> ownItems.put(bot, new ArrayDeque<>(wholeItems(bot))));
         final CrashBot firstMember = others.get(0);
         final CrashBot secondMember = others.get(1);
 
         final UUID characterId = characterId(connection, leaving.account());
         final long failedBefore = failedSaves(round.name(), characterId);
         LateCommits.delayExchangeOf(connection, leaving.account());
-        loop.submit(() -> leaving.offerNext(anItem(leaving))).sync();
-        requestTrade(loop, leaving, partner);
+        requestTrade(loop, leaving, partner, ownItems);
         final long notYetLate =
                 awaitLate("a late exchange of " + leaving.account(), () -> LateCommits.isExchangeLate(connection));
         loop.submit(leaving::leaveNow).sync();
-        exchange(loop, partner, firstMember);
-        exchange(loop, firstMember, secondMember);
+        exchange(loop, partner, firstMember, ownItems);
+        exchange(loop, firstMember, secondMember, ownItems);
         assertThat(LateCommits.isSaveWaiting(connection))
                 .as("the save was tried again before its group had grown")
                 .isFalse();
         await("the save of the group is tried again", () -> LateCommits.isSaveWaiting(connection));
         final long waitingSince = System.nanoTime();
-        requestTrade(loop, firstMember, others.get(2));
-        requestTrade(loop, secondMember, others.get(3));
+        requestTrade(loop, firstMember, others.get(2), ownItems);
+        requestTrade(loop, secondMember, others.get(3), ownItems);
         for (CrashBot member : List.of(firstMember, secondMember, others.get(2), others.get(3))) {
             await(
                     member.account() + " has exchanged",
@@ -697,6 +703,22 @@ class CrashRunTest {
         loop.submit(() -> all.forEach(CrashBot::wakeUp)).sync();
     }
 
+    /** Each offers an item of its own that it has not offered yet, as long as it has one. */
+    private static void requestTrade(
+            EventLoop loop, CrashBot asking, CrashBot asked, Map<CrashBot, Deque<Integer>> ownItems) throws Exception {
+        for (CrashBot bot : List.of(asking, asked)) {
+            final Integer item = ownItems.get(bot).poll();
+            loop.submit(() -> bot.offerOnly(item == null ? 0 : item)).sync();
+        }
+        requestTrade(loop, asking, asked);
+    }
+
+    private static void exchange(
+            EventLoop loop, CrashBot asking, CrashBot asked, Map<CrashBot, Deque<Integer>> ownItems) throws Exception {
+        requestTrade(loop, asking, asked, ownItems);
+        awaitExchange(loop, asking, asked);
+    }
+
     private static void requestTrade(EventLoop loop, CrashBot asking, CrashBot asked) throws Exception {
         loop.submit(() -> {
                     asking.awaitExchange();
@@ -709,6 +731,10 @@ class CrashRunTest {
     /** Bots at rest go through with every trade; one that has not begun after a while is asked for again. */
     private static void exchange(EventLoop loop, CrashBot asking, CrashBot asked) throws Exception {
         requestTrade(loop, asking, asked);
+        awaitExchange(loop, asking, asked);
+    }
+
+    private static void awaitExchange(EventLoop loop, CrashBot asking, CrashBot asked) throws Exception {
         final AtomicLong askedAt = new AtomicLong(System.nanoTime());
         await(
                 asking.account() + " and " + asked.account() + " have exchanged",
@@ -1312,13 +1338,12 @@ class CrashRunTest {
         });
     }
 
-    /** @return the template of an item that does not stack, 0 when the bot has none */
-    private int anItem(CrashBot bot) {
+    /** Templates of its items that do not stack. */
+    private List<Integer> wholeItems(CrashBot bot) {
         return bot.bag().values().stream()
-                .mapToInt(HeldItem::templateId)
+                .map(HeldItem::templateId)
                 .filter(items.wholeTemplates()::contains)
-                .findFirst()
-                .orElse(0);
+                .toList();
     }
 
     private static boolean has(CrashBot bot, int templateId) {
@@ -1384,7 +1409,7 @@ class CrashRunTest {
                 connection, receivers, Window.FREIGHT_WITHDRAW, "FREIGHT", receiver -> receiverOf(receiver.account()));
     }
 
-    private static <T extends TownClient> void assertShelvesShown(
+    private <T extends TownClient> void assertShelvesShown(
             Connection connection, List<T> clients, Window window, String location, Function<T, String> owner)
             throws Exception {
         final List<List<Runnable>> visits =
@@ -1396,7 +1421,9 @@ class CrashRunTest {
             TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
         }
         final Map<String, Map<Integer, Long>> stored = storedCounts(connection, location);
-        assertThat(stored).as(location).isNotEmpty();
+        if (onlyRound == null) {
+            assertThat(stored).as(location).isNotEmpty();
+        }
         for (T client : clients) {
             final Map<Integer, Long> expected = stored.getOrDefault(owner.apply(client), Map.of());
             final Instant deadline = Instant.now().plus(DIALOG_TIMEOUT);

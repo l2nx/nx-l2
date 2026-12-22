@@ -147,6 +147,8 @@ final class CrashBot extends StoreClient {
     /** Template of what the next trade has to offer first, 0 for nothing. */
     private int nextOffer;
 
+    private boolean offersOnlyThat;
+
     /** Whose request to trade a bot at rest accepts, by object id. */
     private int awaitedPartner;
 
@@ -290,8 +292,15 @@ final class CrashBot extends StoreClient {
         leavesOnceItGot = true;
     }
 
+    /** Called on the event loop. In the next trade nothing but this item, 0 for none, and a part of a stack. */
+    void offerOnly(int templateId) {
+        nextOffer = templateId;
+        offersOnlyThat = true;
+    }
+
     /** Called on the event loop. */
     void offerNext(int templateId) {
+        offersOnlyThat = false;
         nextOffer = templateId;
     }
 
@@ -623,7 +632,7 @@ final class CrashBot extends StoreClient {
             trade.offered.add(wanted.templateId());
             addToTrade(wanted, 1);
         }
-        for (int left = random.nextInt(1, 4); left > 0; left--) {
+        for (int left = offersOnlyThat ? 0 : random.nextInt(1, 4); left > 0; left--) {
             final HeldItem item = whole(bag());
             if (item != null) {
                 trade.offered.add(item.templateId());
