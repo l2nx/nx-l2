@@ -19,10 +19,8 @@
  */
 package app.l2nx.highfive.mechanics.skill.holders;
 
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import lombok.Getter;
-import lombok.Setter;
 
 /**
  * @author UnAfraid
@@ -33,11 +31,6 @@ public class SkillUseHolder extends SkillHolder {
 
     @Getter
     private final boolean shiftPressed;
-
-    /** Of a skill cast on the ground, else {@code null}. */
-    @Getter
-    @Setter
-    private Location point;
 
     public SkillUseHolder(Skill skill, boolean ctrlPressed, boolean shiftPressed) {
         super(skill);

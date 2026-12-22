@@ -33,6 +33,7 @@ class ViewerWalkArchitectureTest {
             "app.l2nx.highfive.entity.actor.Summon",
             "app.l2nx.highfive.mechanics.siege.Siege",
             "app.l2nx.highfive.network.protocol.p267.P267StatePackets",
+            "app.l2nx.highfive.network.protocol.p267.clientpackets.RequestExMagicSkillUseGround",
             "app.l2nx.highfive.replication.Replication",
             "app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminTargetSay");
 
