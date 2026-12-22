@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.aggregate.RowChanges;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.item.HolderType;
 import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
@@ -26,6 +27,7 @@ import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
+import app.l2nx.highfive.character.repository.ItemsPart;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -54,6 +56,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.util.StatSet;
 import ch.qos.logback.classic.Level;
@@ -141,7 +144,7 @@ class WorldMailItemsTest {
         when(player.getFreight()).thenReturn(freight);
         when(player.getInventoryLimit()).thenReturn(10);
         when(player.getMaxLoad()).thenReturn(100);
-        install("inventory", inventory);
+        install(player, "inventory", inventory);
         when(player.checkItemManipulation(anyInt(), anyLong(), anyString())).thenCallRealMethod();
         world = mockStatic(World.class);
         world.when(() -> World.getPlayer(handle)).thenReturn(player);
@@ -773,6 +776,121 @@ class WorldMailItemsTest {
         assertThat(mailItems.adenaLimit()).isEqualTo(1_000_000);
     }
 
+    /** The database committed the send, but its answer was lost: the sender still holds what the receiver takes. */
+    @Nested
+    class OutcomeKnownAfterTheReceipt {
+        private final UUID receiverId = EntityIds.next();
+        private final int receiverHandle = registry.handleOf(receiverId);
+        private final Player receiver = mock(Player.class);
+        private final ItemHolding receiverHolding = new ItemHolding(() -> receiverId);
+        private final PlayerInventory receiverInventory = new PlayerInventory(receiver);
+
+        @BeforeEach
+        void setUp() {
+            when(receiver.getObjectId()).thenReturn(receiverHandle);
+            when(receiver.getItemHolding()).thenReturn(receiverHolding);
+            when(receiver.getInventory()).thenReturn(receiverInventory);
+            final PlayerWarehouse receiverWarehouse = new PlayerWarehouse(receiver);
+            when(receiver.getWarehouse()).thenReturn(receiverWarehouse);
+            final PlayerFreight receiverFreight = new PlayerFreight(receiver);
+            when(receiver.getFreight()).thenReturn(receiverFreight);
+            install(receiver, "inventory", receiverInventory);
+            world.when(() -> World.getPlayer(receiverHandle)).thenReturn(receiver);
+        }
+
+        @Test
+        void applyOutgoing_shouldLeaveTheReceiverItsRow() {
+            final UUID[] swordId = new UUID[1];
+            final RowChanges<UUID, ItemEntity> actual = WorldLoopExtension.callInPass(() -> {
+                final Sent sent = send();
+                swordId[0] = sent.row().itemId();
+                final Item received = receive(sent.row());
+                mailItems.applyOutgoing(sent.reservation(), List.of(sent.row()));
+                return nextSave(sent.row(), List.of(received));
+            });
+
+            assertThat(actual.inserts()).as("rows besides %s", swordId[0]).isEmpty();
+            assertThat(actual.deletes()).isEmpty();
+            assertThat(WorldLoopExtension.callInPass(() -> inventory.getInventoryItemCount(SWORD_ID, -1)))
+                    .isZero();
+        }
+
+        @Test
+        void applyOutgoing_shouldLeaveTheRowDeleted_whenTheReceiverDestroyedTheItemMeanwhile() {
+            final UUID[] swordId = new UUID[1];
+            final RowChanges<UUID, ItemEntity> actual = WorldLoopExtension.callInPass(() -> {
+                final Sent sent = send();
+                swordId[0] = sent.row().itemId();
+                receiverInventory.destroyItem(ItemProcessType.DESTROY, receive(sent.row()), receiver, null);
+                mailItems.applyOutgoing(sent.reservation(), List.of(sent.row()));
+                return nextSave(sent.row(), List.of());
+            });
+
+            assertThat(actual.inserts()).isEmpty();
+            assertThat(actual.deletes()).containsOnlyKeys(swordId[0]);
+            assertThat(WorldLoopExtension.callInPass(() -> inventory.getInventoryItemCount(SWORD_ID, -1)))
+                    .isZero();
+        }
+
+        @Test
+        void applyOutgoing_shouldLeaveOneRow_whenTheSenderIsSavedMeanwhile() {
+            final List<RowChanges<UUID, ItemEntity>> actual = WorldLoopExtension.callInPass(() -> {
+                final Sent sent = send();
+                final Item received = receive(sent.row());
+                final ItemEntity before = sent.row().toBuilder()
+                        .ownerId(characterId)
+                        .version(2)
+                        .build()
+                        .entity();
+                final RowChanges<UUID, ItemEntity> ofTheSender =
+                        nextSave(characterId, player.getItemHolding(), before, List.of(sent.sword()));
+                mailItems.applyOutgoing(sent.reservation(), List.of(sent.row()));
+                return List.of(ofTheSender, nextSave(sent.row(), List.of(received)));
+            });
+
+            assertThat(actual).allSatisfy(changes -> {
+                assertThat(changes.inserts()).isEmpty();
+                assertThat(changes.deletes()).isEmpty();
+            });
+        }
+
+        private Sent send() {
+            final Item sword = stored(SWORD_ID, 1);
+            final CommittedItem row = committed(sword, SWORD_ID, 1, ItemLocation.INVENTORY).toBuilder()
+                    .ownerId(receiverId)
+                    .arrived(1L)
+                    .version(3)
+                    .build();
+            return new Sent(sword, reserved(List.of(new ItemCount(sword.getObjectId(), 1)), 0), row);
+        }
+
+        private Item receive(CommittedItem row) {
+            mailItems.applyIncoming(
+                    IncomingTargets.builder()
+                            .characterHandle(receiverHandle)
+                            .characterId(receiverId)
+                            .stacks(List.of())
+                            .newStackTemplates(List.of())
+                            .build(),
+                    List.of(row));
+            return receiverInventory.getItemIncludingPending(
+                    registry.findHandle(row.itemId()).orElseThrow());
+        }
+
+        private RowChanges<UUID, ItemEntity> nextSave(CommittedItem stored, List<Item> owned) {
+            return nextSave(receiverId, receiverHolding, stored.entity(), owned);
+        }
+
+        private RowChanges<UUID, ItemEntity> nextSave(
+                UUID ownerId, ItemHolding holding, ItemEntity stored, List<Item> owned) {
+            return new ItemsPart(ownerId, () -> owned, holding, registry)
+                    .part(List.of(stored), mock(), _ -> Map.of())
+                    .changes();
+        }
+
+        private record Sent(Item sword, Reservation reservation, CommittedItem row) {}
+    }
+
     record Refusal(List<AttachmentSnapshot> items, long adena, MailRefusal expected) {}
 
     private Reservation reserved(List<ItemCount> items, long fee) {
@@ -858,7 +976,7 @@ class WorldMailItemsTest {
         return new EtcItem(new StatSet(all));
     }
 
-    private void install(String name, Object value) {
+    private static void install(Player player, String name, Object value) {
         try {
             final Field field = Player.class.getDeclaredField(name);
             field.setAccessible(true);
