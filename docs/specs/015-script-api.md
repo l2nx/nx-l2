@@ -1,6 +1,6 @@
 # 015 — Script API
 
-Status: 2026-12-22, design. How game scripts (quests, bosses, instanced zones, events, NPC behaviour) are written
+Status: 2026-12-22, design accepted, not built. How game scripts (quests, bosses, instanced zones, events, NPC behaviour) are written
 against the chronicle server: what a script is, how it registers, how it waits, where it keeps state. Part of the module
 `quest`; the hook mechanism itself stays in the simulation core. What a client may click: [012](012-client-input.md) and
 014 (dialog actions).
@@ -73,7 +73,13 @@ Three scopes narrow a registration. They replace the base classes `Quest`, `Inst
   player in the world, a reflection. When one of them ends (decay, leaving the world, destruction), the timers of the
   scope are cancelled. `scope.cancelAll()` ends a phase of a fight. `timers.world()` is for the few that belong to
   nobody. An NPC life ends at its decay even when the object respawns.
-- **D6. State is typed and has an owner.** Four places, and no fifth:
+- **D6. What must survive a restart is a deadline, not a timer.** `on.deadline("respawn", this::respawn)` names the
+  code, `deadlines.set(this, "respawn", instant)` stores the date in the table `script_deadlines` (script, name, due
+  at). After a restart the date is read and the code runs when it comes, or at once when it has passed. The code is
+  registered by name because a lambda cannot be stored. `TimerScope.after` refuses more than 24 hours and names
+  `deadline` in its message. The respawn of an epic boss stays with the module that keeps the boss's status; a
+  reflection does not survive a restart, so its end is a timer.
+- **D7. State is typed and has an owner.** Four places, and no fifth:
   - the character: `QuestProgress` with the state, the step and named `int` counters (`QuestCounter KILLS =
     QuestCounter.named("kills")`). The 20 places that keep a string (chosen numbers, a list) turn it into counters;
   - an NPC life or a player in the world: `ScriptState<Duel> duels = ScriptState.of(Duel::new)`, read with
@@ -83,20 +89,28 @@ Three scopes narrow a registration. They replace the base classes `Quest`, `Inst
   - the script itself: ordinary fields, for what exists once in the world, such as the fight of an epic boss. A static
     field of a script is a constant. An ArchUnit rule refuses a static field that is not `final`; the static collections
     that are filled at run time go with their script.
-- **D7. No `ScriptContext`.** Not one object with all helpers: the services come through the constructor (`Items`,
+- **D8. No `ScriptContext`.** Not one object with all helpers: the services come through the constructor (`Items`,
   `Timers`, `Spawns`, `Quests`, `Parties`, ...). One context would again hold a hundred methods of twenty modules, and
   it would sit in the module `quest`, which would then depend on all of them for the scripts' sake. A constructor says
   what a script touches, and a test passes just that. Cost: one line per service.
-- **D8. Taking something says whether it worked.** `items.take(player, id, count)` takes all or nothing and returns a
+- **D9. An entity is read, a service changes it.** `npc.getLevel()` stays; `npc.say(...)`, `npc.deleteMe()`,
+  `player.teleToLocation(...)` do not appear in a new script: `speech.say(npc, ...)`, `spawns.despawn(npc)`,
+  `movement.teleport(player, ...)`, `casting.cast(...)`, `ai.attack(npc, target)`. Actions leave the entities for the
+  systems of their modules, and a script is rewritten once, so it calls the service from the first day, even while the
+  service still calls the old method inside. An ArchUnit rule over the classes that implement `Script` allows on a world
+  object only methods that read (`get`, `is`, `has`, `can`, distances) and refuses the getters that hand out a
+  changeable part (`getAI`, `getInventory`, `getVariables`, `getEffectList`).
+- **D10. Taking something says whether it worked.** `items.take(player, id, count)` takes all or nothing and returns a
   `boolean`; `items.exchange(player, cost, goods)` does both sides or neither. "All of them" is its own method,
   `takeAll`, not the count -1.
-- **D9. Scripts show, they do not send packets.** Output goes to an audience (`zone`, `reflection`, `party`, one player)
+- **D11. Scripts show, they do not send packets.** Output goes to an audience (`zone`, `reflection`, `party`, one player)
   as view events: `audience.sound(...)`, `camera(...)`, `screenMessage(...)`. One event for many receivers is encoded
   once per protocol, which closes [#361](https://github.com/l2nx/nx-l2/issues/361). A view event is added with the first
   converted script that needs it. A frozen ArchUnit rule forbids scripts to depend on `network`.
-- **D10. A hook may veto or filter, a fact is a domain event.** Hooks that ask return a value
+- **D12. A hook may veto or filter, a fact is a domain event.** Hooks that ask return a value
   (`on.canSee(npc, (npc, player) -> ...)`); the first refusal wins. There is no `abort` any more
-  ([#358](https://github.com/l2nx/nx-l2/issues/358)). The registration methods are the ones in use, no more:
+  ([#358](https://github.com/l2nx/nx-l2/issues/358)). Several handlers of one event run in a fixed order: quests by
+  their number, then the other scripts by name. The registration methods are the ones in use, no more:
 
   | Kind | Hooks (registrations today) |
   | --- | --- |
@@ -106,10 +120,11 @@ Three scopes narrow a registration. They replace the base classes `Quest`, `Inst
   | zone | enter (20), leave (9) |
   | rare | olympiad match (3), summon spawn (2), siege, profession, trap, summon talk, skill learned (1 or 2 each) |
 
-- **D11. The start fails on a broken script, with one list of all errors:** an NPC, item, zone or page that does not
-  exist, two handlers for the same link or for the same NPC and step, two scripts with one name. `ScriptRegistration`
-  can list its links, which makes the page test of 014 D5 exact in both directions.
-- **D12. An exception in a handler ends that handler only.** It is logged with the script and the hook and counted in a
+- **D13. The start fails on a broken script, with one list of all errors:** an NPC, item, zone or page that does not
+  exist, two handlers for the same link or for the same NPC and step, two scripts with one name. Of a conflict it names
+  both classes, so an operator who added a script sees which one it collides with. `ScriptRegistration` can list its
+  links, which makes the page test of 014 D5 exact in both directions.
+- **D14. An exception in a handler ends that handler only.** It is logged with the script and the hook and counted in a
   meter with the script as its tag; the other handlers of the same event run.
 
 ## 4. Before and after
@@ -244,11 +259,11 @@ private void struck(Attack hit, Duel duel) {
 
     bout.challenger = hit.summon();
     final TimerScope timers = this.timers.with(hit.npc());
-    timers.after(Duration.ofMinutes(2), () -> hit.npc().deleteMe());
+    timers.after(Duration.ofMinutes(2), () -> spawns.despawn(hit.npc()));
     timers.every(Duration.ofSeconds(5), () -> leaveWhenAlone(hit.npc(), bout));
     if (quests.of(hit.player(), this).isStarted()
             && items.exchange(hit.player(), all(duel.crystals().starting()), one(duel.crystals().inProgress()))) {
-        hit.npc().say(ChatType.NPC_GENERAL, duel.greeting());
+        speech.say(hit.npc(), duel.greeting());
         ai.attack(hit.npc(), bout.challenger);
     }
 }
@@ -301,7 +316,7 @@ private Fight fight;
 private void begin() {
     fight = new Fight(timers.with(boss));
     bosses.setStatus(ANTHARAS, BossStatus.IN_FIGHT);
-    boss.teleToLocation(ARENA);
+    movement.teleport(boss, ARENA);
     nest().sound("BS02_A");
     openingScene();
 }
@@ -456,18 +471,34 @@ become a table.
 Old and new scripts run side by side: both register into the same lists, and a script name belongs to one of them. A
 file is converted once and completely.
 
-1. **The API with the five scripts of §4,** the start checks, the ArchUnit rules (frozen) and the test support. The five
-   prove the API; what they show to be clumsy is changed before anything else is converted.
+1. **The API with the five scripts of §4,** the start checks, the ArchUnit rules (frozen), the recording run and the
+   test support. The five prove the API; what they show to be clumsy is changed before anything else is converted.
 2. **Bosses, instanced zones and the other scripts with timers** (158 files): static state and timers are where the bugs
    are ([#314](https://github.com/l2nx/nx-l2/issues/314), [#316](https://github.com/l2nx/nx-l2/issues/316)).
 3. **Quests** in batches by number, the known wrong ones first ([#346](https://github.com/l2nx/nx-l2/issues/346)).
 4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
    `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
 
-**How a conversion is checked.** A script no longer needs the world, so its test creates it with test services and plays
-it. Before a file is converted, its answers are recorded: for each step and each link, talk and kill the page, the items
-and the next step. The new version must give the same record. Each difference is a line in the commit: a bug that was
-fixed, or a mistake.
+**How a conversion is checked.** Before a script is converted, its answers are recorded, and the new version must give the
+same record. Each difference is a line in the commit: a bug that was fixed, or a mistake.
+
+- **The recording is one run, not handwork.** A test starts the server on the real datapack with a manual clock and a
+  fixed seed and plays every quest: each state, each step and each `memoState` value its code names, once without the
+  quest items and once with all of them; in each of these every link, talk and kill the script registers. It writes down
+  the page, the change of items, experience and progress, and the NPCs that appeared. The first delivery builds it and
+  states how much of the quests it reaches.
+- **What a record cannot hold is checked otherwise,** and the commit of the script says how:
+
+  | Part of a script | Checked by |
+  | --- | --- |
+  | quest: links, talks, kills | the record |
+  | quest conditions the two item sets do not reach (partial counts, class, time of day) | tests of the script |
+  | timers and scenes | tests with the manual clock: what runs when, and nothing after the owner is gone |
+  | epic bosses | tests of the phases (entry, begin, idle, kill, restart in each status) and a fight in the client |
+  | instanced zones | tests of entry, stages and end; a run in the client for those with a boss |
+  | events | tests of their links inside and outside the period |
+
+A script no longer needs the world, so its own tests create it with test services.
 
 ## 9. Effect on other work
 
