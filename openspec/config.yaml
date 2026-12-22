@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  Write all artifacts in English: the repository is open source.
+  A number marked [M] is measured, [C] calculated from measurements, [G] a guess.
