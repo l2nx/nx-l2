@@ -19,6 +19,7 @@ import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.RelationShown;
+import app.l2nx.highfive.replication.view.RelationsShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
 import app.l2nx.highfive.world.combat.Relation;
 import app.l2nx.highfive.world.combat.Relations;
@@ -152,6 +153,18 @@ class ReplicationMappersTest {
     void groundItemTaken_shouldNameWhoTakesIt() {
         assertThat(frames(new GroundItemTaken(5, 7, new Place(1, -2, 3))))
                 .containsExactly("17" + "07000000" + "05000000" + "01000000" + "feffffff" + "03000000");
+    }
+
+    @Test
+    void relations_shouldBeOnePacketWithAllOfThem() {
+        final RelationShown stranger =
+                RelationShown.builder().handle(5).relations(new Relations(0)).build();
+        final RelationShown enemy =
+                stranger.toBuilder().handle(6).attackable(true).build();
+
+        assertThat(frames(new RelationsShown(List.of(stranger, enemy))))
+                .containsExactly("ce" + "02000000" + "05000000" + "00000000".repeat(4) + "06000000" + "00000000"
+                        + "01000000" + "00000000".repeat(2));
     }
 
     @Test

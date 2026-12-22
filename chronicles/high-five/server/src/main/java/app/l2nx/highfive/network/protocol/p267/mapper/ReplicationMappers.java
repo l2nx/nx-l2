@@ -30,6 +30,7 @@ import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.NpcShown;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.replication.view.RelationShown;
+import app.l2nx.highfive.replication.view.RelationsShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
 import app.l2nx.protocol.game.p267.serverpackets.SDeleteObject;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
@@ -54,7 +55,8 @@ final class ReplicationMappers implements P267Table {
                 shared(
                         PlayerShown.class,
                         event -> List.of(new CharInfo(event), new ExBrExtraUserInfo(event.handle(), event.looks()))),
-                shared(RelationShown.class, RelationChanged::new),
+                shared(RelationShown.class, event -> new RelationChanged(List.of(event))),
+                shared(RelationsShown.class, event -> new RelationChanged(event.relations())),
                 shared(
                         HealthShown.class,
                         event -> new SStatusUpdate(

@@ -526,16 +526,21 @@ public class ZoneManager implements IXmlReader {
      */
     public <T extends ZoneType> T getZoneByResidenceId(int residenceId, Class<T> zoneType) {
         WorldPartition.assertOwner();
-        final List<T> zones = getZonesByResidenceId(residenceId, zoneType);
+        // Asked for every pair of players in a siege: no copy of the list.
+        final List<T> zones = zonesOfResidence(residenceId, zoneType);
         return zones.isEmpty() ? null : zones.getFirst();
     }
 
     /** Every zone of a residence matched on the exact class, in load order; empty when it has none. */
-    @SuppressWarnings("unchecked")
     public <T extends ZoneType> List<T> getZonesByResidenceId(int residenceId, Class<T> zoneType) {
         WorldPartition.assertOwner();
+        return List.copyOf(zonesOfResidence(residenceId, zoneType));
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T extends ZoneType> List<T> zonesOfResidence(int residenceId, Class<T> zoneType) {
         final Int2ObjectMap<List<ZoneType>> zones = residenceZones.get(zoneType);
-        return zones == null ? List.of() : (List<T>) List.copyOf(zones.getOrDefault(residenceId, List.of()));
+        return zones == null ? List.of() : (List<T>) zones.getOrDefault(residenceId, List.of());
     }
 
     /**

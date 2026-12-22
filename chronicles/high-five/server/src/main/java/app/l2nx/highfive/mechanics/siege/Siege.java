@@ -564,6 +564,7 @@ public class Siege implements Siegable {
 
     public void updatePlayerSiegeStateFlags(boolean clear) {
         WorldPartition.assertOwner();
+        final List<Player> changed = new ArrayList<>();
         Clan clan;
         try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers())) {
             for (SiegeClan siegeclan : registered) {
@@ -590,7 +591,7 @@ public class Siege implements Siegable {
                     }
 
                     member.updateUserInfo();
-                    RelationUpdates.tellViewers(member);
+                    changed.add(member);
                 }
             }
         }
@@ -624,10 +625,11 @@ public class Siege implements Siegable {
                     }
 
                     member.updateUserInfo();
-                    RelationUpdates.tellViewers(member);
+                    changed.add(member);
                 }
             }
         }
+        RelationUpdates.changed(changed);
     }
 
     /**

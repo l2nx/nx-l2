@@ -59,6 +59,9 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         if (changes.contains(StateChange.INVENTORY)) {
             creature.controller().getInventory().tellClient();
         }
+        if (changes.contains(StateChange.RELATIONS)) {
+            RelationUpdates.tellChanged(creature.controller());
+        }
         if (changes.contains(StateChange.APPEARANCE)) {
             sendAppearance(creature);
         } else if (changes.contains(StateChange.SPEED)) {
@@ -92,7 +95,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         final boolean newShape = crowd != null && crowd.changeShape(player);
         final CrowdEvent.Kind kind = newShape ? CrowdEvent.Kind.SHAPE : CrowdEvent.Kind.APPEARANCE;
         Audience.emit(PlayerShown.of(player), send -> Replication.toViewers(player, kind, send));
-        player.forEachViewer(viewer -> RelationUpdates.tellIfChanged(player, viewer));
+        RelationUpdates.tellViewersIfChanged(player);
     }
 
     private static void sendSpeed(Creature creature) {

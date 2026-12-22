@@ -1,0 +1,170 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.replication;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.action.Targets;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.view.RelationShown;
+import app.l2nx.highfive.replication.view.RelationsShown;
+import app.l2nx.highfive.world.combat.Hostility;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class RelationUpdatesTest {
+    private final RecordingPort port = new RecordingPort();
+    private final Player viewer = player(1, port);
+    private MockedStatic<Hostility> hostility;
+    private int toldBefore;
+
+    @BeforeEach
+    void peace() {
+        hostility = mockStatic(Hostility.class);
+    }
+
+    @AfterEach
+    void tearDown() {
+        hostility.close();
+    }
+
+    private static Player player(int handle, RecordingPort port) {
+        final Player player = WorldTestObjects.player(handle);
+        when(player.isSpawned()).thenReturn(true);
+        when(player.isVisibleFor(any())).thenReturn(true);
+        when(player.getPort()).thenReturn(port);
+        doCallRealMethod().when(player).tell(any(ViewEvent.class));
+        final ChangedState waiting = new ChangedState();
+        when(player.changedState(Receivers.RELATIONS)).thenReturn(waiting);
+        return player;
+    }
+
+    private List<Player> inView(int count) {
+        final List<Player> others = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            final Player other = player(100 + i, new RecordingPort());
+            WorldTestObjects.show(viewer, other);
+            others.add(other);
+        }
+        return others;
+    }
+
+    private List<Integer> handlesTold() {
+        return port.events().stream()
+                .filter(RelationsShown.class::isInstance)
+                .flatMap(event -> ((RelationsShown) event).relations().stream())
+                .map(RelationShown::handle)
+                .toList();
+    }
+
+    @Test
+    void tellChanged_shouldTellOnlyWhatHasChanged() {
+        WorldLoopExtension.runInPass(() -> {
+            final List<Player> others = inView(3);
+            others.forEach(other -> RelationUpdates.tellIfChanged(other, viewer));
+            toldBefore = port.events().size();
+            hostility
+                    .when(() -> Hostility.attacksOnClick(viewer, others.get(1)))
+                    .thenReturn(true);
+
+            RelationUpdates.tellChanged(viewer);
+            RelationUpdates.tellChanged(viewer);
+        });
+
+        assertThat(handlesTold()).containsExactly(101);
+    }
+
+    @Test
+    void tellChanged_shouldSplitWhatIsTooMuchForOnePacket() {
+        WorldLoopExtension.runInPass(() -> {
+            inView(RelationUpdates.MOST_IN_A_PACKET + 1);
+
+            RelationUpdates.tellChanged(viewer);
+        });
+
+        assertThat(port.events()).hasSize(2);
+        assertThat(handlesTold()).hasSize(RelationUpdates.MOST_IN_A_PACKET + 1).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void changed_shouldAskForTheMembers_andForThoseWhoSeeOneOfThem() {
+        final Player bystander = player(2, new RecordingPort());
+        final Player faraway = player(3, new RecordingPort());
+        WorldLoopExtension.runInPass(() -> {
+            final Player member = inView(1).getFirst();
+            change(member, List.of(viewer, bystander));
+
+            assertThat(List.of(viewer, bystander, faraway, member))
+                    .extracting(
+                            player -> player.changedState(Receivers.RELATIONS).isEmpty())
+                    .containsExactly(false, false, true, false);
+        });
+    }
+
+    @Test
+    void changed_shouldTellEverybodyOfItsTargetFirst() {
+        WorldLoopExtension.runInPass(() -> {
+            final List<Player> others = inView(2);
+            others.forEach(other -> RelationUpdates.tellIfChanged(other, viewer));
+            toldBefore = port.events().size();
+            when(viewer.getTarget()).thenReturn(others.get(1));
+            change(others.getFirst(), List.of(viewer));
+            // The siege goes on changing things in the pass that has marked them.
+            hostility.when(() -> Hostility.attacksOnClick(any(), any())).thenReturn(true);
+        });
+        WorldLoopExtension.passAfter(Duration.ZERO);
+
+        assertThat(port.events().get(toldBefore))
+                .isInstanceOfSatisfying(
+                        RelationShown.class,
+                        relation -> assertThat(relation.handle()).isEqualTo(101));
+    }
+
+    private static void change(Player member, List<Player> viewers) {
+        try (MockedStatic<World> world = mockStatic(World.class)) {
+            world.when(() -> World.viewersOf(any())).thenReturn(viewers);
+
+            RelationUpdates.changed(List.of(member));
+        }
+    }
+
+    @Test
+    void show_shouldTellTheRelationOfTheSelectedPlayerFirst_whenItsTurnHasNotComeYet() {
+        WorldLoopExtension.runInPass(() -> {
+            final Player enemy = inView(1).getFirst();
+            RelationUpdates.tellIfChanged(enemy, viewer);
+            toldBefore = port.events().size();
+            hostility.when(() -> Hostility.attacksOnClick(viewer, enemy)).thenReturn(true);
+
+            Targets.show(viewer, enemy);
+        });
+
+        assertThat(port.events().get(toldBefore))
+                .isInstanceOfSatisfying(
+                        RelationShown.class,
+                        relation -> assertThat(relation.attackable()).isTrue());
+    }
+}

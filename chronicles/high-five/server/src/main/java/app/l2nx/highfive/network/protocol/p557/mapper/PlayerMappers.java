@@ -14,6 +14,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.replication.view.RelationShown;
+import app.l2nx.highfive.replication.view.RelationsShown;
 import app.l2nx.highfive.world.combat.Relation;
 import app.l2nx.highfive.world.combat.Relations;
 import app.l2nx.highfive.world.view.ClanView;
@@ -79,7 +80,12 @@ final class PlayerMappers implements P557Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(PlayerShown.class, PlayerMappers::player).sizeHint(PLAYER_FRAME),
-                perViewer(RelationShown.class, (event, _) -> relation(event)));
+                perViewer(RelationShown.class, (event, _) -> relation(event)),
+                perViewer(
+                        RelationsShown.class,
+                        (event, _) -> event.relations().stream()
+                                .map(PlayerMappers::relation)
+                                .toList()));
     }
 
     private static Object player(PlayerShown event) {

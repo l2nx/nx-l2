@@ -64,6 +64,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
@@ -1054,6 +1055,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     protected void updatePlayerTWStateFlags(boolean clear) {
+        final List<Player> changed = new ArrayList<>();
         final Quest twQuest = ScriptManager.getInstance().getScript(qn);
         if (twQuest != null) {
             twQuest.setOnEnterWorld(twInProgress);
@@ -1080,7 +1082,8 @@ public class TerritoryWarManager implements Siegable {
                         player.setSiegeSide(80 + castleId);
                     }
 
-                    player.broadcastUserInfo();
+                    player.updateUserInfo();
+                    changed.add(player);
                 }
             }
         }
@@ -1105,7 +1108,8 @@ public class TerritoryWarManager implements Siegable {
                     player.setSiegeSide(80 + castleId);
                 }
 
-                player.broadcastUserInfo();
+                player.updateUserInfo();
+                changed.add(player);
             }
         }
 
@@ -1134,9 +1138,14 @@ public class TerritoryWarManager implements Siegable {
                         player.setSiegeSide(80 + terr.getCastleId());
                     }
 
-                    player.broadcastUserInfo();
+                    player.updateUserInfo();
+                    changed.add(player);
                 }
             }
+        }
+        // Before the war only the side of each is noted, which nobody else sees.
+        if (clear || twInProgress) {
+            RelationUpdates.changed(changed);
         }
     }
 

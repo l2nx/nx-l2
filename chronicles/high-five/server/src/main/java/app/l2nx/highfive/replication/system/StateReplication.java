@@ -29,6 +29,12 @@ import lombok.extern.slf4j.Slf4j;
 public final class StateReplication {
     private static final long NO_WAKE_UP = Long.MAX_VALUE;
 
+    /**
+     * Players told in one interval what the others are to them. In a siege of 2,500 each takes about half a millisecond of the loop and 50 KB: 20 of
+     * them every 50 ms are a fifth of the loop and 20 MB/s, and the last one waits 6 s.
+     */
+    private static final int RELATIONS_PER_INTERVAL = 20;
+
     // In the order they are served.
     private final List<Lane> lanes;
     private final long budgetNanos;
@@ -41,6 +47,8 @@ public final class StateReplication {
     private static final class Lane {
         private final Receivers receivers;
         private final Duration interval;
+        private final int mostPerInterval;
+        private long restsUntil = Long.MIN_VALUE;
         private final ReferenceLinkedOpenHashSet<Creature> waiting = new ReferenceLinkedOpenHashSet<>();
     }
 
@@ -48,7 +56,10 @@ public final class StateReplication {
     public StateReplication(
             ReplicationProperties properties, ReplicationMetrics metrics, LongSupplier nanoClock, StateSender sender) {
         lanes = Arrays.stream(Receivers.values())
-                .map(receivers -> new Lane(receivers, properties.interval(receivers)))
+                .map(receivers -> new Lane(
+                        receivers,
+                        properties.interval(receivers),
+                        receivers == Receivers.RELATIONS ? RELATIONS_PER_INTERVAL : Integer.MAX_VALUE))
                 .toList();
         budgetNanos = properties.passBudget().toNanos();
         this.metrics = metrics;
@@ -97,7 +108,11 @@ public final class StateReplication {
         final long start = nanoClock.getAsLong();
         long next = NO_WAKE_UP;
         for (int i = 0; i < lanes.size(); i++) {
-            next = Math.min(next, serve(lanes.get(i), now, start));
+            final Lane lane = lanes.get(i);
+            // The answers have a budget of their own, once in an interval: in the fight they are for, the others leave
+            // nothing.
+            final boolean ownBudget = lane.receivers == Receivers.RELATIONS;
+            next = Math.min(next, serve(lane, now, ownBudget ? nanoClock.getAsLong() : start));
         }
         // Whatever a send marked, in either queue.
         for (int i = 0; i < lanes.size(); i++) {
@@ -118,9 +133,13 @@ public final class StateReplication {
         if (lane.waiting.isEmpty()) {
             return NO_WAKE_UP;
         }
+        if (now < lane.restsUntil) {
+            return lane.restsUntil;
+        }
 
         long next = NO_WAKE_UP;
         long longestWait = -1;
+        int sent = 0;
         // A send may mark this creature or another one again.
         try (ScratchBuffers.Snapshot<Creature> walk = ScratchBuffers.snapshot(lane.waiting)) {
             for (int i = 0; i < walk.size(); i++) {
@@ -136,12 +155,23 @@ public final class StateReplication {
                     next = now + 1;
                     break;
                 }
+                if (sent == lane.mostPerInterval) {
+                    next = now + 1;
+                    break;
+                }
+                sent++;
                 // A mark of the startup work is later than the time of its pass.
                 longestWait = Math.max(longestWait, Math.max(0, now - state.waitingSince()));
                 // Marked again during the send, it goes behind the others.
                 lane.waiting.remove(creature);
                 send(creature, state.takeAll(now));
             }
+        }
+        if (lane.receivers == Receivers.RELATIONS && sent > 0) {
+            // Passes follow each other within a millisecond while a crowd fights: the limit is one of time, not of a
+            // pass.
+            lane.restsUntil = now + lane.interval.toMillis();
+            next = lane.waiting.isEmpty() ? NO_WAKE_UP : lane.restsUntil;
         }
         metrics.waiting(lane.receivers, lane.waiting.size());
         if (longestWait >= 0) {

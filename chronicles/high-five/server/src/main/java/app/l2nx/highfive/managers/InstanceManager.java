@@ -219,6 +219,12 @@ public class InstanceManager implements IXmlReader {
         return lives.computeIfAbsent(instanceId, _ -> Lives.begin());
     }
 
+    public static boolean isPvP(int instanceId) {
+        WorldPartition.assertOwner();
+        final Instance found = getInstance().getInstance(instanceId);
+        return found != null && found.isPvP();
+    }
+
     public Instance getInstance(int instanceid) {
         WorldPartition.assertOwner();
         return instances.get(instanceid);
