@@ -389,6 +389,8 @@ public class Party extends AbstractPlayerGroup {
             }
 
             members.remove(player);
+            // As when somebody joins: the votes were given by another party.
+            finishLootRequest(false);
             recalculatePartyLevel();
 
             if (player.isFestivalParticipant()) {
