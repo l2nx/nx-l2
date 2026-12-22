@@ -393,13 +393,10 @@ public class FortSiegeManager implements PickUpRule {
         registrations(fortId).remove(clanId);
     }
 
-    /** @param clanId the fort owner, whose registrations at every fort go too; 0 for none */
-    public void deleteSiegeClans(int fortId, int clanId) {
+    public void deleteSiegeClans(int fortId) {
         WorldPartition.assertOwner();
         registrations(fortId).clear();
-        if (clanId > 0) {
-            siegeClans.values().forEach(clans -> clans.remove(clanId));
-        }
+        WorldPartition.writeBehind().join(AggregateIds.named(FortSiegeAggregate.TYPE, fortId));
     }
 
     // TODO: callers receive the bean through their constructor (#41).

@@ -167,8 +167,12 @@ public class FortSiege implements Siegable {
         fort.getZone().updateZoneStatusForCharactersInside();
         fort.getZone().setSiegeInstance(null);
 
-        clearSiegeDate();
-        clearSiegeClan();
+        // One move: a date without the end of the old registrations would begin their siege again.
+        WorldPartition.writeBehind().move(() -> {
+            clearSiegeClan();
+            setSiegeDateTime(true);
+            WorldPartition.writeBehind().join(fort.getPersistentId());
+        });
         removeCommanders(); // Remove commander from this fort.
         fort.spawnNpcCommanders(); // Spawn NPC commanders
         getSiegeGuardManager().unspawnSiegeGuard(); // Remove all spawned siege guard from this fort.
@@ -178,7 +182,6 @@ public class FortSiege implements Siegable {
                         new ScheduleSuspiciousMerchantSpawn(),
                         FortSiegeManager.getInstance().getSuspiciousMerchantRespawnDelay() * 60 * 1000,
                         TimeUnit.MILLISECONDS); // Prepare 3hr task for suspicious merchant respawn.
-        setSiegeDateTime(true);
         if (siegeEnd != null) {
             siegeEnd.cancel(true);
             siegeEnd = null;
@@ -379,21 +382,35 @@ public class FortSiege implements Siegable {
     /** Clear all registered siege clans of the fort */
     public void clearSiegeClan() {
         WorldPartition.assertOwner();
-        FortSiegeManager.getInstance()
-                .deleteSiegeClans(
-                        fort.getResidenceId(),
-                        fort.getOwnerClan() != null ? fort.getOwnerClan().getId() : 0);
+        FortSiegeManager.getInstance().deleteSiegeClans(fort.getResidenceId());
         attackerClans.clear();
+        if (fort.getOwnerClan() != null) {
+            withdrawElsewhere(fort.getOwnerClan().getId());
+        }
 
         // if siege is in progress, end siege
         if (inProgress) {
             endSiege();
         }
 
-        // if siege isn't in progress (1hr waiting time till siege starts), cancel waiting time
+        callOff();
+    }
+
+    /** The merchant, gone ten minutes before the siege, takes registrations again. */
+    private void callOff() {
         if (siegeStartTask != null) {
             siegeStartTask.cancel(true);
             siegeStartTask = null;
+            fort.spawnSuspiciousMerchant();
+        }
+    }
+
+    /** The owner of a fort attacks no other one, unless that siege is on. */
+    private static void withdrawElsewhere(int ownerId) {
+        for (FortSiege other : FortSiegeManager.getInstance().getSieges()) {
+            if (!other.inProgress && (other.getAttackerClan(ownerId) != null)) {
+                other.removeSiegeClan(ownerId);
+            }
         }
     }
 
@@ -660,10 +677,7 @@ public class FortSiege implements Siegable {
                 clearSiegeDate();
             }
 
-            if (siegeStartTask != null) {
-                siegeStartTask.cancel(true);
-                siegeStartTask = null;
-            }
+            callOff();
         }
     }
 
@@ -676,31 +690,45 @@ public class FortSiege implements Siegable {
             return;
         }
 
-        final long delay = getFort().getSiegeDate().getTimeInMillis() - ClockBridge.wallMillis();
-        if (delay < 0) {
-            // siege time in past
-            clearSiegeDate();
-            clearSiegeClan(); // remove all clans
-
-            // spawn suspicious merchant immediately
-            WorldPartition.loop().execute(new ScheduleSuspiciousMerchantSpawn());
-        } else {
-            loadSiegeClan();
-            if (attackerClans.isEmpty()) {
-                // no attackers - waiting for suspicious merchant spawn
-                WorldPartition.loop().schedule(new ScheduleSuspiciousMerchantSpawn(), delay, TimeUnit.MILLISECONDS);
-            } else {
-                if (delay > MERCHANT_LEAVES_BEFORE_MS) {
-                    WorldPartition.loop().execute(new ScheduleSuspiciousMerchantSpawn());
-                }
-                resumeCountdown(delay);
-
-                log.info(
-                        "Siege of {} fort: {}",
-                        fort.getName(),
-                        fort.getSiegeDate().getTime());
-            }
+        loadSiegeClan();
+        final long now = ClockBridge.wallMillis();
+        long date = fort.getSiegeDate().getTimeInMillis();
+        if (date == 0) {
+            // The siege had begun: its clans are not saved together with every step of its end.
+            FortSiegeManager.getInstance().deleteSiegeClans(fort.getResidenceId());
+            attackerClans.clear();
+        } else if ((date < now) && !attackerClans.isEmpty()) {
+            // The server was down at the hour of the siege: the clans that have paid get a new one.
+            date = nextHour(now);
+            fort.setSiegeDate(date);
         }
+
+        final long delay = date - now;
+        if (attackerClans.isEmpty()) {
+            if (delay < 0) {
+                clearSiegeDate();
+            }
+            // no attackers - waiting for suspicious merchant spawn
+            WorldPartition.loop()
+                    .schedule(new ScheduleSuspiciousMerchantSpawn(), Math.max(delay, 0), TimeUnit.MILLISECONDS);
+            return;
+        }
+
+        if (delay > MERCHANT_LEAVES_BEFORE_MS) {
+            WorldPartition.loop().execute(new ScheduleSuspiciousMerchantSpawn());
+        }
+        resumeCountdown(delay);
+        log.info("Siege of {} fort: {}", fort.getName(), fort.getSiegeDate().getTime());
+    }
+
+    /** An hour from now, or the end of the territory war the siege would run into: both use the zone of the fort. */
+    private static long nextHour(long now) {
+        final long begin = now + (COUNTDOWN[0] * 1_000L);
+        final long end = begin + (FortSiegeManager.getInstance().getSiegeLength() * 60_000L);
+        final TerritoryWarManager war = TerritoryWarManager.getInstance();
+        final long warBegin = war.getTWStartTimeInMillis();
+        final long warEnd = warBegin + war.getWarLength();
+        return (begin < warEnd) && (warBegin < end) ? warEnd : begin;
     }
 
     /**
