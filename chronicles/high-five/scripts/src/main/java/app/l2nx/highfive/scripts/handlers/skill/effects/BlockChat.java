@@ -52,7 +52,7 @@ public class BlockChat extends AbstractEffect {
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
         PunishmentManager.getInstance()
-                .stopPunishment(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.CHAT_BAN);
+                .stopInMemory(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.CHAT_BAN);
     }
 
     @Override

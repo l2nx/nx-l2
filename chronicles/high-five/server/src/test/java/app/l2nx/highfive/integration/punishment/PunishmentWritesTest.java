@@ -337,6 +337,32 @@ class PunishmentWritesTest extends RepositoryTest {
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
         }
 
+        @ParameterizedTest(name = "the first row is stored before the second ban: {0}")
+        @ValueSource(booleans = {true, false})
+        void startPunishment_shouldEndTheRowAndLiftTheDate_whenABanForEverTakesOverATimedOne(boolean firstStored) {
+            final UUID accountId = EntityIds.next();
+            final long firstEnd = WorldLoopExtension.callInPass(() -> ClockBridge.wallMillis() + HOUR_MILLIS);
+            WorldLoopExtension.runInPass(() -> punishments.startPunishment(accountBan(accountId, firstEnd)));
+            if (firstStored) {
+                WorldLoopExtension.settle(executor);
+            }
+
+            WorldLoopExtension.runInPass(() -> punishments.startPunishment(accountBan(accountId, 0)));
+            WorldLoopExtension.settle(executor);
+            WorldLoopExtension.runInPass(
+                    () -> punishments.stopPunishment(accountId, PunishmentAffect.ACCOUNT, PunishmentType.BAN));
+            WorldLoopExtension.settle(executor);
+
+            assertThat(loginCommands(accountId))
+                    .extracting(AccountBan::withoutIdentity)
+                    .contains(
+                            command(accountId, LoginCommand.Kind.BANNED_UNTIL, null, null),
+                            command(accountId, LoginCommand.Kind.ACCESS_LEVEL, 0, null));
+            assertThat(expirations(accountId))
+                    .hasSize(2)
+                    .allSatisfy(end -> assertThat(end.orElseThrow()).isBefore(Instant.ofEpochMilli(firstEnd)));
+        }
+
         private static PunishmentTask accountBan(UUID accountId, long expiration) {
             return new PunishmentTask(
                     accountId, PunishmentAffect.ACCOUNT, PunishmentType.BAN, expiration, "botting", PUNISHED_BY);

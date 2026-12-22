@@ -32,8 +32,11 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.StringTokenizer;
-import org.apache.commons.lang3.StringUtils;
+import java.util.concurrent.TimeUnit;
+import org.apache.commons.lang3.math.NumberUtils;
 
 public class ChatAdmin implements IVoicedCommandHandler {
     private static final String[] VOICED_COMMANDS = {"banchat", "chatban", "unbanchat", "chatunban"};
@@ -57,10 +60,14 @@ public class ChatAdmin implements IVoicedCommandHandler {
                     final String name = st.nextToken();
                     long expirationTime = 0;
                     if (st.hasMoreTokens()) {
-                        final String token = st.nextToken();
-                        if (StringUtils.isNumeric(token)) {
-                            expirationTime = Integer.parseInt(token);
+                        final int minutes = NumberUtils.toInt(st.nextToken(), 0);
+                        if (minutes <= 0) {
+                            // Not a ban for ever because of a typing error.
+                            activeChar.sendSysMessage("Usage: .banchat name [minutes]");
+                            return true;
                         }
+
+                        expirationTime = ClockBridge.wallMillis() + TimeUnit.MINUTES.toMillis(minutes);
                     }
 
                     final int objId = CharInfoTable.getInstance().getIdByName(name);
@@ -68,11 +75,6 @@ public class ChatAdmin implements IVoicedCommandHandler {
                         final Player player = World.getPlayer(objId);
                         if ((player == null) || !player.isOnline()) {
                             activeChar.sendSysMessage("Player not online!");
-                            return false;
-                        }
-
-                        if (player.isChatBanned()) {
-                            activeChar.sendSysMessage("Player is already punished!");
                             return false;
                         }
 
@@ -91,17 +93,25 @@ public class ChatAdmin implements IVoicedCommandHandler {
                             return false;
                         }
 
-                        PunishmentManager.getInstance()
-                                .startPunishment(new PunishmentTask(
-                                        objId,
-                                        PunishmentAffect.CHARACTER,
-                                        PunishmentType.CHAT_BAN,
-                                        ClockBridge.wallMillis() + (expirationTime * 1000 * 60),
-                                        "Chat banned by moderator",
-                                        activeChar.getName()));
+                        final PunishmentTask ban = new PunishmentTask(
+                                objId,
+                                PunishmentAffect.CHARACTER,
+                                PunishmentType.CHAT_BAN,
+                                expirationTime,
+                                "Chat banned by moderator",
+                                activeChar.getName());
+                        if (!PunishmentManager.getInstance().startPunishment(ban)) {
+                            activeChar.sendSysMessage("Player is already chat banned for as long or longer!");
+                            return false;
+                        }
+
                         if (expirationTime > 0) {
-                            activeChar.sendSysMessage(
-                                    "Player " + player.getName() + " chat banned for " + expirationTime + " minutes.");
+                            activeChar.sendSysMessage("Player " + player.getName() + " chat banned until "
+                                    + Instant.ofEpochMilli(expirationTime)
+                                            .atZone(ClockBridge.wallClock().getZone())
+                                            .truncatedTo(ChronoUnit.MINUTES)
+                                            .toLocalDateTime()
+                                    + ".");
                         } else {
                             activeChar.sendSysMessage("Player " + player.getName() + " chat banned forever.");
                         }

@@ -42,6 +42,7 @@ import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.world.PunishmentRepository;
@@ -114,15 +115,18 @@ public class PunishmentManager {
                     expired++;
                 } else {
                     initiated++;
-                    tasks.get(punishment.affect())
-                            .addPunishment(PunishmentTask.loaded(
-                                    punishment.id(),
-                                    keyOf(punishment),
-                                    punishment.affect(),
-                                    punishment.type(),
-                                    expirationTime,
-                                    punishment.reason(),
-                                    punishment.punishedBy()));
+                    final PunishmentTask loaded = PunishmentTask.loaded(
+                            punishment.id(),
+                            keyOf(punishment),
+                            punishment.affect(),
+                            punishment.type(),
+                            expirationTime,
+                            punishment.reason(),
+                            punishment.punishedBy());
+                    final PunishmentTask inForce = getPunishment(loaded.getKey(), loaded.getAffect(), loaded.getType());
+                    if ((inForce == null) || loaded.outlasts(inForce)) {
+                        begin(loaded);
+                    }
                 }
             }
         } catch (DataAccessException e) {
@@ -222,40 +226,80 @@ public class PunishmentManager {
         queries.run(() -> characterRepository.findAccountId(objectId), WorldPartition::offer, found);
     }
 
-    public void startPunishment(PunishmentTask task) {
-        final PunishmentAffect affect = task.getAffect();
-        if ((task.getType() == PunishmentType.BAN) && (affect == PunishmentAffect.CHARACTER)) {
-            changeCharAccessLevel((Integer) task.getKey(), -1);
+    /** @return {@code false} when one of its type is in force that ends no sooner: then nothing changes */
+    public boolean startPunishment(PunishmentTask task) {
+        final PunishmentTask inForce = getPunishment(task.getKey(), task.getAffect(), task.getType());
+        if (task.isExpired() || ((inForce != null) && !task.outlasts(inForce))) {
+            return false;
         }
 
-        tasks.get(affect).addPunishment(task);
+        if (inForce != null) {
+            // The login server keeps the date and the ban for ever apart: lifting the new one would leave the date.
+            final boolean dateLeft =
+                    isAccountBan(inForce) && (inForce.getExpirationTime() > 0) && (task.getExpirationTime() == 0);
+            inForce.replaced(dateLeft ? liftCommand(inForce) : null);
+        }
+
+        begin(task);
+        if (isCharacterBan(task)) {
+            changeCharAccessLevel((Integer) task.getKey(), -1);
+        }
+        return true;
+    }
+
+    private void begin(PunishmentTask task) {
+        tasks.get(task.getAffect()).addPunishment(task);
+        task.start();
+    }
+
+    /** The end of what {@link PunishmentTask#inMemory} started; a punishment an admin gave stays. */
+    public void stopInMemory(Object key, PunishmentAffect affect, PunishmentType type) {
+        final PunishmentTask task = getPunishment(key, affect, type);
+        if ((task != null) && !task.isPersistent()) {
+            end(task, null);
+        }
     }
 
     /** An explicit stop, an admin's unban among them: the login server lifts an account ban too. */
     public void stopPunishment(Object key, PunishmentAffect affect, PunishmentType type) {
-        end(key, affect, type, true);
-    }
-
-    /** The punishment ran out: the login server ends a timed account ban by its own time, so it is not told. */
-    public void expirePunishment(Object key, PunishmentAffect affect, PunishmentType type) {
-        end(key, affect, type, false);
-    }
-
-    private void end(Object key, PunishmentAffect affect, PunishmentType type, boolean stopped) {
         final PunishmentTask task = getPunishment(key, affect, type);
-        if (task == null) {
-            return;
+        if (task != null) {
+            end(task, isAccountBan(task) ? liftCommand(task) : null);
         }
+    }
 
-        if ((type == PunishmentType.BAN) && (affect == PunishmentAffect.CHARACTER)) {
+    /**
+     * The punishment ran out: the login server ends a timed account ban by its own time, so it is not told. One that
+     * was replaced by another of its type ends nothing.
+     */
+    public void expirePunishment(PunishmentTask task) {
+        if (getPunishment(task.getKey(), task.getAffect(), task.getType()) == task) {
+            end(task, null);
+        }
+    }
+
+    private void end(PunishmentTask task, LoginCommand lift) {
+        tasks.get(task.getAffect()).remove(task);
+        task.stop(lift);
+        if (isCharacterBan(task)) {
             changeCharAccessLevel((Integer) task.getKey(), 0);
         }
+    }
 
-        tasks.get(affect).stopPunishment(task, stopped && isAccountBan(task) ? liftCommand(task) : null);
+    private static boolean isCharacterBan(PunishmentTask task) {
+        return (task.getAffect() == PunishmentAffect.CHARACTER) && (task.getType() == PunishmentType.BAN);
     }
 
     private void changeCharAccessLevel(int objectId, int lvl) {
         characterAccess.setAccessLevel(objectId, lvl, player -> player.setAccessLevel(lvl));
+    }
+
+    /** Whether the character may not enter: a ban of its own, of its account, its address or its hardware. */
+    public boolean isBanned(GameClient client, int characterHandle) {
+        return hasPunishment(characterHandle, PunishmentAffect.CHARACTER, PunishmentType.BAN)
+                || hasPunishment(client.getAccountId(), PunishmentAffect.ACCOUNT, PunishmentType.BAN)
+                || hasPunishment(client.getIp(), PunishmentAffect.IP, PunishmentType.BAN)
+                || client.isPunishedByHardware(PunishmentType.BAN);
     }
 
     public boolean hasPunishment(Object key, PunishmentAffect affect, PunishmentType type) {

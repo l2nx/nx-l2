@@ -82,7 +82,6 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ServerRestartManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -616,42 +615,28 @@ public final class PlayerWorldEntry {
                                 final String trace = sb.toString();
 
                                 // Whether a hardware info packet was received during this session, before any fallback.
-                                final ClientHardwareInfoHolder freshHwInfo = client.getHardwareInfo();
+                                final ClientHardwareInfoHolder freshHwInfo =
+                                        client.isHardwareReported() ? client.getHardwareInfo() : null;
 
                                 ClientHardwareInfoHolder hwInfo = freshHwInfo;
                                 if (hwInfo != null) {
                                     hwInfo.store(player);
                                     TRACE_HWINFO.put(trace, hwInfo);
                                 } else {
-                                    hwInfo = TRACE_HWINFO.get(trace);
+                                    // The account's own hardware first: that of the route may be a neighbour's.
+                                    hwInfo = storedHardware(player);
                                     if (hwInfo != null) {
-                                        hwInfo.store(player);
-                                        client.setHardwareInfo(hwInfo);
+                                        client.rememberHardware(hwInfo);
+                                        TRACE_HWINFO.put(trace, hwInfo);
                                     } else {
-                                        final String storedInfo =
-                                                player.getAccountVariables().getString(AccountVariables.HWID, null);
-                                        if (storedInfo != null) {
-                                            try {
-                                                hwInfo = new ClientHardwareInfoHolder(storedInfo);
-                                                TRACE_HWINFO.put(trace, hwInfo);
-                                                client.setHardwareInfo(hwInfo);
-                                            } catch (Exception e) {
-                                                // Malformed or legacy stored hardware info; treat as missing.
-                                                log.warn(
-                                                        "Could not parse stored hardware info for account {}: {}",
-                                                        player.getAccountName(),
-                                                        e.getMessage());
-                                            }
+                                        hwInfo = TRACE_HWINFO.get(trace);
+                                        if (hwInfo != null) {
+                                            client.assumeHardwareInfo(hwInfo);
                                         }
                                     }
                                 }
 
-                                if ((hwInfo != null)
-                                        && PunishmentManager.getInstance()
-                                                .hasPunishment(
-                                                        hwInfo.getMacAddress(),
-                                                        PunishmentAffect.HWID,
-                                                        PunishmentType.BAN)) {
+                                if (client.isPunishedByHardware(PunishmentType.BAN)) {
                                     Disconnection.of(client).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
                                     return;
                                 }
@@ -776,6 +761,22 @@ public final class PlayerWorldEntry {
                 msg.addString(player.getName());
                 apprentice.sendPacket(msg);
             }
+        }
+    }
+
+    /** @return {@code null} when the account has none or its text is of an older form */
+    private static ClientHardwareInfoHolder storedHardware(Player player) {
+        final String stored = player.getAccountVariables().getString(AccountVariables.HWID, null);
+        if (stored == null) {
+            return null;
+        }
+
+        try {
+            return new ClientHardwareInfoHolder(stored);
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Could not parse stored hardware info for account {}: {}", player.getAccountName(), e.getMessage());
+            return null;
         }
     }
 }
