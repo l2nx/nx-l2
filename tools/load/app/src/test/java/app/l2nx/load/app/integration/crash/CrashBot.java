@@ -105,6 +105,9 @@ final class CrashBot extends StoreClient {
     private static final long LARGE_STOCK = 1_000;
 
     private static final int MIN_STORE_TURNS = 30;
+    /** Twice what it takes to sit down and to stand up again, 2.5 s each. */
+    private static final long SEATED_WITHOUT_STORE_NANOS = TimeUnit.SECONDS.toNanos(10);
+
     private static final int MAX_STORE_TURNS = 80;
     /** Until the server has opened the store. */
     private static final int OPENING_TURNS = 10;
@@ -149,6 +152,8 @@ final class CrashBot extends StoreClient {
     private final Deque<Runnable> errand = new ArrayDeque<>();
     /** Until the store closes, 0 without one. */
     private int storeTurns;
+
+    private long seatedWithoutStoreSince;
 
     private boolean resting;
     /** Ids of what the server has said since {@link #awaitExchange}: a trade it refuses or ends has its reason here. */
@@ -364,6 +369,30 @@ final class CrashBot extends StoreClient {
         });
     }
 
+    /**
+     * Called on the event loop of a bot that rests. The store stays open until {@link #endStore}, or until it has sold out.
+     *
+     * @return the template of what it sells
+     */
+    int sellOnePiece() {
+        final HeldItem stack = largestStackOfGoods().orElseThrow();
+        openToSell(List.of(line(stack).toBuilder().count(1).build()), false);
+        storeTurns = Integer.MAX_VALUE;
+        return stack.templateId();
+    }
+
+    /** Called on the event loop. */
+    void endStore() {
+        closeStore();
+        forgetStore();
+    }
+
+    /** Called on the event loop once the store has sold out. It tells the server nothing: that has closed the store itself. */
+    void forgetStore() {
+        storeTurns = 0;
+        seatedWithoutStoreSince = 0;
+    }
+
     /** Called on the event loop. The bot leaves in the moment goods and adena of its next purchase have changed hands. */
     void leaveAfterPurchase() {
         leavesAfterPurchase = true;
@@ -507,7 +536,7 @@ final class CrashBot extends StoreClient {
         } else if (storeTurns > 0) {
             keepStore();
         } else if (isSeated()) {
-            standUp();
+            awaitStanding();
         } else if (leavesNow) {
             if (!isFreightUnderway()) {
                 goOut();
@@ -882,7 +911,17 @@ final class CrashBot extends StoreClient {
                         .collect(Collectors.toSet());
     }
 
+    /** The server makes who has no store any more stand up. The bot does not ask for it, or it would hide a missing one. */
+    private void awaitStanding() {
+        if (seatedWithoutStoreSince == 0) {
+            seatedWithoutStoreSince = System.nanoTime();
+        } else if (System.nanoTime() - seatedWithoutStoreSince > SEATED_WITHOUT_STORE_NANOS) {
+            throw new IllegalStateException("still seated although its store is closed");
+        }
+    }
+
     private void keepStore() {
+        seatedWithoutStoreSince = 0;
         storeTurns--;
         if (storeTurns > 0) {
             return;

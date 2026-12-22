@@ -464,6 +464,9 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **Who leaves in the moment an item has moved** is back at once and must have exactly the bag its client saw last, in each round without late answers: after it gave
   an item and after it got one, on whatever way; both partners of an exchange; after it bought part of a stack in a store and after it put part of one into the warehouse of its clan; and a character that a second client takes over right after an exchange. A mail is sent to one who is leaving and
   to one whose character is being loaded, and its item can be taken. Who sent freight goes over to the other character of the account and finds it there.
+- **Who has no store any more stands up,** in the rounds without late commits: a store closed one second after it opened, while its owner still
+  sits down, and one that has sold out when its owner sits. The owner then takes a weapon into the hand with the first click. A bot never asks to stand up, in no round: one that sits for ten
+  seconds without a store fails the run.
 - **A value the database refuses** goes from hand to hand twice, in the last round: a game master enchants a weapon to a level that a constraint of the test database
   forbids, and it is traded. The row keeps the old level and has its new owner; the two traders and a third one have in the database what they have in the bag, adena too, and
   the owner of the weapon can leave and come back, then with the old level. The second time the constraint is dropped, and the next save must write the level.
