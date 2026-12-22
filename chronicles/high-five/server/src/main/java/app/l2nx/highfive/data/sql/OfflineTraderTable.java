@@ -295,7 +295,7 @@ public class OfflineTraderTable {
 
             // A dead pet stays summoned; refresh its npcinfo so it shows no owner name.
             if (pet != null) {
-                pet.broadcastNpcInfo(0);
+                pet.broadcastInfo();
             }
         }
 

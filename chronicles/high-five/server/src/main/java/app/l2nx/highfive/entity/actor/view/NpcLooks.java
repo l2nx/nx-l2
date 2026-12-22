@@ -123,6 +123,11 @@ public record NpcLooks(Npc npc) implements NpcLooksView {
     }
 
     @Override
+    public Integer chest() {
+        return null;
+    }
+
+    @Override
     public int enchantEffect() {
         return npc.getEnchantEffect();
     }

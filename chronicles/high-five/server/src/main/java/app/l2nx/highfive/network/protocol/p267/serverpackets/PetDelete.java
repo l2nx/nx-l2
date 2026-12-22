@@ -23,21 +23,18 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.view.OwnSummonLeft;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PetDelete extends ServerPacket {
-    private final int petType;
-    private final int petObjId;
-
-    public PetDelete(int petType, int petObjId) {
-        this.petType = petType; // Summon Type
-        this.petObjId = petObjId; // objectId
-    }
+    private final OwnSummonLeft summon;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PET_DELETE.writeId(this, buffer);
-        buffer.writeInt(petType);
-        buffer.writeInt(petObjId);
+        buffer.writeInt(PetInfo.kind(summon.pet()));
+        buffer.writeInt(summon.handle());
     }
 }

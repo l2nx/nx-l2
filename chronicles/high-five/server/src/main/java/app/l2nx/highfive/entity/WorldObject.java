@@ -66,6 +66,7 @@ import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.function.Consumer;
@@ -354,6 +355,12 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public abstract void sendInfo(Player player);
+
+    /** {@link #sendInfo} for many: who looks the same to all of them writes its frames once. */
+    public void showTo(Collection<Player> viewers) {
+        WorldPartition.assertOwner();
+        viewers.forEach(this::sendInfo);
+    }
 
     /**
      * Undoes {@link #sendInfo}: an object that spawns more than itself on the client takes the rest back too.
@@ -823,13 +830,9 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     public void broadcastInfo() {
         WorldPartition.assertOwner();
-        if (this instanceof Player player) {
-            final List<Player> all = new ArrayList<>();
-            forEachViewer(all::add);
-            player.showTo(all);
-        } else {
-            forEachViewer(this::sendInfo);
-        }
+        final List<Player> viewers = new ArrayList<>();
+        forEachViewer(viewers::add);
+        showTo(viewers);
         final Crowd crowd = crowd();
         if (crowd != null) {
             crowd.appearanceSentToAll();

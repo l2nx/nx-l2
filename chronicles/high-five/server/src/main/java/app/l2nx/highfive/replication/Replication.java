@@ -13,10 +13,14 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.system.StateReplication;
+import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /** Bridge of legacy code to the replication phase of the running world. World loop only. */
 public final class Replication {
@@ -95,6 +99,21 @@ public final class Replication {
             crowd.appearanceSentToWhole();
         }
         crowd.forEachWholePort(send);
+    }
+
+    /** Two frames for all of them: a click attacks the creature, or it does not. */
+    public static void tellByClick(
+            Creature shown, Iterable<Player> viewers, Function<Boolean, ? extends ViewEvent> event) {
+        WorldPartition.assertOwner();
+        final List<Player> attackers = new ArrayList<>();
+        final List<Player> others = new ArrayList<>();
+        viewers.forEach(viewer -> (Hostility.attacksOnClick(viewer, shown) ? attackers : others).add(viewer));
+        if (!attackers.isEmpty()) {
+            tell(attackers, event.apply(true));
+        }
+        if (!others.isEmpty()) {
+            tell(others, event.apply(false));
+        }
     }
 
     /** The rule of {@link #toViewers} for one viewer, where not all of them are asked. */

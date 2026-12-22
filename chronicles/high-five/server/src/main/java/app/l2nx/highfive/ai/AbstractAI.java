@@ -41,6 +41,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
+import java.util.Collection;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -314,18 +315,15 @@ public abstract class AbstractAI {
         stopFollow();
     }
 
-    public void describeStateToPlayer(Player player) {
-        if (actor.isVisibleFor(player) && actor.isMoving()) {
-            player.getPort().emit(movementUnderWay());
-        }
-    }
-
-    /** Only for one that moves. */
-    public MovementStarted movementUnderWay() {
+    public void describeStateTo(Collection<Player> viewers) {
         WorldPartition.assertOwner();
-        return (clientMovingToPawnOffset != 0) && isFollowing()
-                ? MovementStarted.toward(actor, followTarget, clientMovingToPawnOffset)
-                : MovementStarted.of(actor);
+        if (actor.isMoving()) {
+            Replication.tell(
+                    viewers,
+                    (clientMovingToPawnOffset != 0) && isFollowing()
+                            ? MovementStarted.toward(actor, followTarget, clientMovingToPawnOffset)
+                            : MovementStarted.of(actor));
+        }
     }
 
     public boolean isFollowing() {

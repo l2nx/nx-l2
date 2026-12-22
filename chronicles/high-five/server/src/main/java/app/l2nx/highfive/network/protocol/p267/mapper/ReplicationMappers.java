@@ -15,6 +15,9 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExColosseumFenceInf
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PetDelete;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpawnItem;
@@ -28,10 +31,13 @@ import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.NpcShown;
+import app.l2nx.highfive.replication.view.OwnSummonLeft;
+import app.l2nx.highfive.replication.view.OwnSummonShown;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.replication.view.RelationShown;
 import app.l2nx.highfive.replication.view.RelationsShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
+import app.l2nx.highfive.replication.view.SummonShown;
 import app.l2nx.protocol.game.p267.serverpackets.SDeleteObject;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate.Attribute;
@@ -52,6 +58,9 @@ final class ReplicationMappers implements P267Table {
                 shared(
                         NpcShown.class,
                         event -> event.looks().immobile() ? new ServerObjectInfo(event) : new NpcInfo(event)),
+                shared(SummonShown.class, NpcInfo::new),
+                shared(OwnSummonShown.class, event -> List.of(new PetInfo(event), new PetStatusUpdate(event))),
+                shared(OwnSummonLeft.class, PetDelete::new),
                 shared(
                         PlayerShown.class,
                         event -> List.of(new CharInfo(event), new ExBrExtraUserInfo(event.handle(), event.looks()))),

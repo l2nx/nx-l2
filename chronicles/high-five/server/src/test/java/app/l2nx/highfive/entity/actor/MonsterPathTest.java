@@ -759,15 +759,15 @@ class MonsterPathTest {
     }
 
     @Test
-    void describeStateToPlayer_shouldSendTheMovement_whenTheCreatureIsOnItsWay() {
+    void describeStateTo_shouldSendTheMovement_whenTheCreatureIsOnItsWay() {
         WorldLoopExtension.runInPass(() -> {
             final TestAttackable monster = monster();
-            monster.getAI().describeStateToPlayer(viewer);
+            monster.getAI().describeStateTo(List.of(viewer));
             assertThat(sent).isEmpty();
 
             monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
             sent.clear();
-            monster.getAI().describeStateToPlayer(viewer);
+            monster.getAI().describeStateTo(List.of(viewer));
         });
 
         assertThat(destinations()).containsExactly(TARGET);

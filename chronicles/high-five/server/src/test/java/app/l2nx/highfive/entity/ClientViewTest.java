@@ -148,7 +148,7 @@ class ClientViewTest {
         @Test
         void addVisibleObject_shouldShowTheObjectBeforeItsMovement() {
             final CreatureAI ai = mock(CreatureAI.class);
-            doAnswer(_ -> sent.add("movement")).when(ai).describeStateToPlayer(any());
+            doAnswer(_ -> sent.add("movement")).when(ai).describeStateTo(any());
             final Creature moving = mock(Creature.class);
             when(moving.getAI()).thenReturn(ai);
             inWorld(() -> {
@@ -457,6 +457,7 @@ class ClientViewTest {
             when(newcomer.isVisibleFor(any())).thenReturn(true);
             when(newcomer.getStats()).thenReturn(new Stats());
             doCallRealMethod().when(newcomer).showTo(any());
+            doCallRealMethod().when(newcomer).sendInfo(any());
             World.addVisibleObject(newcomer, near);
         }
 
