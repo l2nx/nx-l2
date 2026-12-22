@@ -114,11 +114,13 @@ knows, plus the routing of events to the clients that know the object.
   HP. A spawn carries the state of its moment, and a mark still pending repeats it at most once.
 - **The movement of a player** goes to its own client with every order, at once. The viewers get the last event when the
   interval is over: a client may order about 40 times a second, and each order would go to thousands. An honest player
-  orders less often and loses nothing. The event itself waits, not a flag: where the way of a player ends the viewers must
-  get the way to that place, as a stop would put a copy that is still short of it there with a jerk. A corrected place
-  goes after a way that waits, or not at all while the player walks: the way starts from the place of its moment. Anything else the viewers get of the player sends a waiting movement first, since a
-  stop behind a hit or a cast would end the animation. Monsters, summons and vehicles get their orders from the server
-  and send at once.
+  orders less often and loses nothing. The event itself waits, not a flag, so that a way toward somebody stays one. A
+  corrected place goes after a way that waits, or not at all while the player walks: the way starts from the place of its
+  moment. Anything else the viewers get of the player sends a waiting movement first, since a stop behind a hit or a cast
+  would end the animation. Monsters, summons and vehicles get their orders from the server and send at once.
+- **An arrival is not sent.** Every client has the goal since the creature set out and walks its copy there. Until
+  2026-12-22 the way was sent again from the goal to the goal: 10,457 ways for 6,001 orders of 200 walking bots. A walk
+  toward somebody still ends with a stop, and a vehicle still repeats its way.
 - **A movement does not send a waiting appearance first.** The client moves an object at the speed it was last shown, so
   a haste that comes with the first step shows for up to an interval too slow, about 3 units of way at 100 ms. Rejected: sending
   it ahead, as `Die` does with the HP. An appearance costs about 3 ms of the loop for 2,000 viewers, and 500

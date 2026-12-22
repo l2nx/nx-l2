@@ -3143,7 +3143,10 @@ public abstract class Creature extends WorldObject {
         }
 
         if (arrived && !isOnGeodataPath()) {
-            broadcastMoveToLocation(true);
+            // Every client has the goal since the creature set out, and walks its copy there.
+            if (isVehicle()) {
+                broadcastMoveToLocation(true);
+            }
         } else if (isAttackable() && (target != null)) {
             broadcastMoveToLocation();
         }

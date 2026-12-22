@@ -142,22 +142,24 @@ class MovementBroadcastTest {
         assertThat(movements(viewer)).containsExactly(500, "MovementStopped");
     }
 
-    /** A stop would put a copy that is still short of the goal there with a jerk. */
+    /** Every client has the goal since the player set out: a stop would put a copy that is still short of it there. */
     @Test
-    void arrival_shouldBeAWayToTheGoal_notAStop() {
+    void arrival_shouldTellNobodyAnything() {
         ReflectionTestUtils.setField(player, "spawned", true);
         doNothing().when(player).revalidateZone(anyBoolean());
-        order(500);
         order(110);
+        WorldLoopExtension.passAfter(INTERVAL);
 
-        WorldLoopExtension.passAfter(Duration.ofMillis(75));
-        WorldLoopExtension.runInPass(() -> {
-            assertThat(player.updatePosition()).isTrue();
-            assertThat(player.moveToNextRoutePoint()).isFalse();
+        final boolean arrived = WorldLoopExtension.callInPass(() -> {
+            final boolean there = player.updatePosition();
+            player.moveToNextRoutePoint();
+            return there;
         });
         WorldLoopExtension.passAfter(INTERVAL);
 
-        assertThat(movements(viewer)).containsExactly(500, 110);
+        assertThat(arrived).isTrue();
+        assertThat(movements(own)).containsExactly(110);
+        assertThat(movements(viewer)).containsExactly(110);
     }
 
     @Test
