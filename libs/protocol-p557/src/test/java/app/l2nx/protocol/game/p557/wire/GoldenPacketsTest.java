@@ -124,6 +124,14 @@ class GoldenPacketsTest {
                         CSay2::decode),
                 unconfirmed("CSnoopQuit", new CSnoopQuit(0x10000001), CSnoopQuit::decode),
                 unconfirmed("CLinkHtml", new CLinkHtml("a/b.htm"), CLinkHtml::decode),
+                unconfirmed(
+                        "CTutorialLinkHtml",
+                        CTutorialLinkHtml.builder().window(1).link("close").build(),
+                        CTutorialLinkHtml::decode),
+                unconfirmed(
+                        "CTutorialPassCmdToServer",
+                        new CTutorialPassCmdToServer("Quest ClassMaster 1"),
+                        CTutorialPassCmdToServer::decode),
                 golden("SMyTargetSelected", new SMyTargetSelected(0x10000001, -9), SMyTargetSelected::read),
                 golden(
                         "STargetSelected",

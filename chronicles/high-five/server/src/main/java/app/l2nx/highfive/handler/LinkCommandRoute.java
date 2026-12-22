@@ -47,7 +47,9 @@ import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
+import app.l2nx.highfive.mechanics.script.QuestState;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -57,6 +59,7 @@ import org.springframework.stereotype.Component;
 @Component
 class LinkCommandRoute implements UntypedLinks {
     private static final int LOGGED_COMMAND_LENGTH = 100;
+    private static final String PAGE_LINK = "link ";
 
     @Override
     public boolean followBuiltByClient(Player player, String link) {
@@ -181,6 +184,25 @@ class LinkCommandRoute implements UntypedLinks {
             }
         } catch (Exception e) {
             log.warn("The link [{}] of {} failed", printable(command), player, e);
+        }
+    }
+
+    @Override
+    public void followTutorial(Player player, String link) {
+        final boolean toPage = link.startsWith(PAGE_LINK);
+        final String command = toPage ? link.substring(PAGE_LINK.length()) : link;
+        final IBypassHandler handler = BypassHandler.getInstance().getHandler(command);
+        if (handler != null) {
+            handler.onCommand(command, player, null);
+        } else {
+            final QuestState tutorial = player.getQuestState("Q00255_Tutorial");
+            if (tutorial != null) {
+                tutorial.getQuest().notifyEvent((toPage ? "TL:" : "TC:") + command, null, player);
+            }
+        }
+
+        if (!toPage && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_BYPASS, player)) {
+            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerBypass(player, command), player);
         }
     }
 
