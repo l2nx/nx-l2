@@ -25,72 +25,63 @@ package app.l2nx.highfive.data;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.stream.Stream;
 
 /**
  * @author UnAfraid, Mobius
  */
 @SingleWriter
 public class GmListTable {
-
-    private final Map<Player, Boolean> gms = new LinkedHashMap<>();
+    /** With whether the entry is hidden from players. Who is no game master any more counts for nothing here. */
+    private final Map<Player, Boolean> entries = new LinkedHashMap<>();
 
     public List<Player> getAllGms(boolean includeHidden) {
         WorldPartition.assertOwner();
-        final List<Player> result = new ArrayList<>();
-        for (Entry<Player, Boolean> entry : gms.entrySet()) {
-            if (includeHidden || !entry.getValue()) {
-                result.add(entry.getKey());
-            }
-        }
-
-        return result;
+        return visible(includeHidden).toList();
     }
 
     public List<String> getAllGmNames(boolean includeHidden) {
         WorldPartition.assertOwner();
-        final List<String> result = new ArrayList<>();
-        for (Entry<Player, Boolean> entry : gms.entrySet()) {
-            if (!entry.getValue()) {
-                result.add(entry.getKey().getName());
-            } else if (includeHidden) {
-                result.add(entry.getKey().getName() + " (invis)");
-            }
-        }
-
-        return result;
+        return visible(includeHidden)
+                .map(gm -> entries.get(gm) ? gm.getName() + " (invis)" : gm.getName())
+                .toList();
     }
 
     public void addGm(Player player, boolean hidden) {
         WorldPartition.assertOwner();
-        gms.put(player, hidden);
+        entries.put(player, hidden);
+    }
+
+    /** Hidden until the game master enters the public list by a command; an entry it has stays as it is. */
+    public void addNewGm(Player player) {
+        WorldPartition.assertOwner();
+        entries.putIfAbsent(player, true);
     }
 
     public void deleteGm(Player player) {
         WorldPartition.assertOwner();
-        gms.remove(player);
+        entries.remove(player);
     }
 
     public boolean isGmOnline(boolean includeHidden) {
         WorldPartition.assertOwner();
-        for (Boolean hidden : gms.values()) {
-            if (includeHidden || !hidden) {
-                return true;
-            }
-        }
-
-        return false;
+        return visible(includeHidden).findAny().isPresent();
     }
 
     public void broadcastMessageToGMs(String message) {
         WorldPartition.assertOwner();
-        for (Player player : getAllGms(true)) {
-            player.sendMessage(message);
-        }
+        getAllGms(true).forEach(gm -> gm.sendMessage(message));
+    }
+
+    private Stream<Player> visible(boolean includeHidden) {
+        return entries.entrySet().stream()
+                .filter(entry -> includeHidden || !entry.getValue())
+                .map(Entry::getKey)
+                .filter(Player::isGM);
     }
 
     public static GmListTable getInstance() {
