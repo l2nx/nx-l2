@@ -32,7 +32,12 @@ import org.junit.jupiter.api.Test;
 class MovementMappersTest {
     private static final int HANDLE = 0x10000001;
 
-    private record Place(int x, int y, int z, int heading) implements PlaceView {}
+    private record Place(int x, int y, int z, int heading) implements PlaceView {
+        @Override
+        public Integer vehicle() {
+            return null;
+        }
+    }
 
     private static Object packet(ViewEvent event) {
         return Rows.packet(new MovementMappers().rows(), event);

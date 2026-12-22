@@ -1,0 +1,105 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity.actor.view;
+
+import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
+
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.creature.Team;
+import app.l2nx.highfive.entity.actor.enums.player.MountType;
+import app.l2nx.highfive.world.view.LooksView;
+import org.apache.commons.lang3.StringUtils;
+
+public record PlayerLooks(Player player) implements LooksView {
+    @Override
+    public String name() {
+        return player.getAppearance().getVisibleName();
+    }
+
+    @Override
+    public String title() {
+        return StringUtils.trimToNull(player.getAppearance().getVisibleTitle());
+    }
+
+    @Override
+    public int nameColor() {
+        return player.getAppearance().getNameColor();
+    }
+
+    @Override
+    public int titleColor() {
+        return player.getAppearance().getTitleColor();
+    }
+
+    @Override
+    public int hairStyle() {
+        return player.getAppearance().getHairStyle();
+    }
+
+    @Override
+    public int hairColor() {
+        return player.getAppearance().getHairColor();
+    }
+
+    @Override
+    public int face() {
+        return player.getAppearance().getFace();
+    }
+
+    @Override
+    public double collisionRadius() {
+        return player.getCollisionRadius();
+    }
+
+    @Override
+    public double collisionHeight() {
+        return player.getCollisionHeight();
+    }
+
+    @Override
+    public Integer transformationId() {
+        return nullIfZero(player.getTransformationDisplayId());
+    }
+
+    @Override
+    public MountType mountType() {
+        return player.getMountType();
+    }
+
+    @Override
+    public Integer mountNpcId() {
+        return nullIfZero(player.getMountNpcId());
+    }
+
+    @Override
+    public Integer agathionId() {
+        return nullIfZero(player.getAgathionId());
+    }
+
+    @Override
+    public int[] cubicIds() {
+        return player.getCubicIds();
+    }
+
+    @Override
+    public int visualEffects() {
+        return player.getAbnormalVisualEffects();
+    }
+
+    @Override
+    public int specialVisualEffects() {
+        return player.getAbnormalVisualEffectSpecial();
+    }
+
+    @Override
+    public int eventVisualEffects() {
+        return player.getAbnormalVisualEffectEvent();
+    }
+
+    @Override
+    public Team team() {
+        return player.getTeam();
+    }
+}
