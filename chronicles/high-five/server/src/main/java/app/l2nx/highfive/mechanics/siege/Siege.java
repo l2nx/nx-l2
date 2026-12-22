@@ -64,7 +64,6 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -990,6 +989,10 @@ public class Siege implements Siegable {
                 WorldPartition.loop().schedule(new ScheduleStartSiegeTask(getCastle()), 1000, TimeUnit.MILLISECONDS);
     }
 
+    private boolean isOfTheOwner(Player player) {
+        return (player.getClanId() > 0) && (player.getClanId() == getCastle().getOwnerId());
+    }
+
     /**
      * Teleport players
      * @param teleportWho
@@ -1004,17 +1007,9 @@ public class Siege implements Siegable {
                 break;
             }
             case NotOwner: {
-                players = getPlayersInZone();
-                final Iterator<Player> it = players.iterator();
-                while (it.hasNext()) {
-                    final Player player = it.next();
-                    if ((player == null)
-                            || player.inObserverMode()
-                            || ((player.getClanId() > 0)
-                                    && (player.getClanId() == getCastle().getOwnerId()))) {
-                        it.remove();
-                    }
-                }
+                players = getPlayersInZone().stream()
+                        .filter(player -> !player.inObserverMode() && !isOfTheOwner(player))
+                        .toList();
                 break;
             }
             case Attacker: {

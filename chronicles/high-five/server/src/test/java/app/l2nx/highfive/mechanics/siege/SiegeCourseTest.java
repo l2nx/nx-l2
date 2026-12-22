@@ -1,0 +1,165 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.mechanics.siege;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.SiegeScheduleData;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.managers.MercTicketManager;
+import app.l2nx.highfive.managers.SiegeManager;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/** A castle siege with the owner of the castle, an observer and a stranger inside its zone from the start to the end. */
+@ExtendWith({WorldLoopExtension.class, ClockBridgeExtension.class})
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock(WorldLoopExtension.LOCK)
+class SiegeCourseTest {
+    private static final int CASTLE_ID = 3;
+    private static final int OWNER = 268_435_456;
+    private static final int ATTACKER = 268_435_457;
+
+    private final Castle castle = mock(Castle.class);
+    private final SiegeZone zone = mock(SiegeZone.class);
+    private final SiegeManager sieges = mock(SiegeManager.class);
+    private final MercTicketManager mercenaries = mock(MercTicketManager.class);
+    private final Spawn guardSpawn = mock(Spawn.class);
+    private final Npc guard = mock(Npc.class);
+    private final Player owner = mock(Player.class);
+    private final Player observer = mock(Player.class);
+    private final Player stranger = mock(Player.class);
+    private final List<MockedStatic<?>> bridges = new ArrayList<>();
+
+    private Siege siege;
+
+    @BeforeEach
+    void loadSiege() {
+        bind(SiegeScheduleData.class, SiegeScheduleData::getInstance, mock(SiegeScheduleData.class));
+        bind(SiegeManager.class, SiegeManager::getInstance, sieges);
+        bind(MercTicketManager.class, MercTicketManager::getInstance, mercenaries);
+        bind(EventDispatcher.class, EventDispatcher::getInstance, mock(EventDispatcher.class));
+        final ClanTable clans = mock(ClanTable.class);
+        bind(ClanTable.class, ClanTable::getInstance, clans);
+        bridges.add(mockStatic(World.class));
+        when(clans.getClan(anyInt())).thenAnswer(call -> {
+            final Clan clan = mock(Clan.class);
+            when(clan.getId()).thenReturn(call.getArgument(0));
+            when(clan.getName()).thenReturn("clan");
+            when(clan.getOnlineMembers(anyInt())).thenReturn(List.of());
+            return clan;
+        });
+        when(castle.getResidenceId()).thenReturn(CASTLE_ID);
+        when(castle.getName()).thenReturn("castle");
+        when(castle.getOwnerId()).thenReturn(OWNER);
+        when(castle.getZone()).thenReturn(zone);
+        when(castle.getSiegeDate()).thenReturn(Calendar.getInstance());
+        when(sieges.getSiegeClans(CASTLE_ID)).thenReturn(Map.of(ATTACKER, SiegeClanType.ATTACKER));
+        when(owner.getClanId()).thenReturn(OWNER);
+        when(observer.inObserverMode()).thenReturn(true);
+        when(zone.getPlayersInside())
+                .thenReturn(ObjectLists.unmodifiable(ObjectArrayList.of(owner, observer, stranger)));
+        when(guardSpawn.getLastSpawn()).thenReturn(guard);
+        when(mercenaries.getMaxAllowedMerc(CASTLE_ID)).thenReturn(1);
+        siege = WorldLoopExtension.callInPass(() -> {
+            final Siege loaded = new Siege(castle);
+            loaded.startAutoTask();
+            ReflectionTestUtils.setField(loaded.getSiegeGuardManager(), "siegeGuardSpawn", List.of(guardSpawn));
+            return loaded;
+        });
+    }
+
+    @AfterEach
+    void releaseBridges() {
+        bridges.forEach(MockedStatic::close);
+    }
+
+    private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
+        final MockedStatic<T> bridge = mockStatic(type);
+        bridge.when(getInstance).thenReturn(instance);
+        bridges.add(bridge);
+    }
+
+    @Test
+    void startSiege_shouldBegin_whenTheOwnerIsInTheZone() {
+        WorldLoopExtension.runInPass(siege::startSiege);
+
+        assertThat(siege.inProgress).isTrue();
+        verify(zone).setActive(true);
+        verify(guardSpawn).init();
+        verifyOnlyTheStrangerWasSentAway(1);
+    }
+
+    @Test
+    void endSiege_shouldLeaveNothingOfTheSiege_whenTheOwnerIsInTheZone() {
+        WorldLoopExtension.runInPass(siege::startSiege);
+
+        WorldLoopExtension.runInPass(siege::endSiege);
+
+        assertThat(siege.inProgress).isFalse();
+        assertThat(WorldLoopExtension.callInPass(() -> List.of(
+                        siege.getAttackerClans().size(),
+                        siege.getDefenderClans().size())))
+                .containsExactly(0, 0);
+        verify(sieges).deleteSiegeClans(CASTLE_ID, OWNER);
+        verify(guardSpawn, times(2)).stopRespawn();
+        verify(guard).deleteMe();
+        verify(mercenaries).deleteMercenaries(CASTLE_ID);
+        verify(zone).setActive(false);
+        verify(zone).setSiegeInstance(null);
+        verifyOnlyTheStrangerWasSentAway(2);
+    }
+
+    @Test
+    void startSiege_shouldBeginAgain_afterASiegeHasEnded() {
+        WorldLoopExtension.runInPass(() -> {
+            siege.startSiege();
+            siege.endSiege();
+            siege.startAutoTask();
+            siege.startSiege();
+        });
+
+        assertThat(siege.inProgress).isTrue();
+        verify(zone, times(2)).setActive(true);
+    }
+
+    private void verifyOnlyTheStrangerWasSentAway(int times) {
+        verify(stranger, times(times)).teleToLocation(TeleportWhereType.TOWN);
+        verify(owner, never()).teleToLocation(any(TeleportWhereType.class));
+        verify(observer, never()).teleToLocation(any(TeleportWhereType.class));
+    }
+}
