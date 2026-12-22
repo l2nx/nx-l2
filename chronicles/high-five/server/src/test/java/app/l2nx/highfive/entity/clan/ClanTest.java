@@ -181,6 +181,9 @@ class ClanTest {
         when(player.isOnline()).thenReturn(true);
         when(player.getClan()).thenReturn(clan);
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
+        when(player.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
+        when(player.getRace()).thenReturn(Race.HUMAN);
+        when(player.getAppearance()).thenReturn(mock(PlayerAppearance.class));
         WorldLoopExtension.runInPass(() -> clan.getClanMember(objectId).setPlayer(player));
         return player;
     }
@@ -578,7 +581,7 @@ class ClanTest {
         }
 
         @Test
-        void setRankPrivs_shouldUpdateOnlyOnlineMembersOfRank() {
+        void setRankPrivs_shouldGiveTheRightsToTheRank_andUpdateEverybodyOnce() {
             final Clan restored = restoredClan(30, 30, 10, 20);
             final Player ofRank = online(restored, 10);
             final Player otherRank = online(restored, 20);
@@ -591,7 +594,7 @@ class ClanTest {
 
             assertThat(actual).isEqualTo(PRIVILEGES);
             verify(ofRank).updateUserInfo();
-            verify(otherRank, never()).updateUserInfo();
+            verify(otherRank).updateUserInfo();
         }
     }
 

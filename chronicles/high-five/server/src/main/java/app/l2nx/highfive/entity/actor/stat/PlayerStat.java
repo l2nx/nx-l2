@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetLevelData;
@@ -33,7 +34,6 @@ import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.actor.transform.TransformTemplate;
-import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -47,7 +47,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -245,10 +244,7 @@ public class PlayerStat extends PlayableStat {
 
         player.rewardSkills();
 
-        final Clan clan = player.getClan();
-        if (clan != null) {
-            clan.broadcastToOnlineMembers(new PledgeShowMemberListUpdate(player));
-        }
+        ClanWindows.tellMemberChanged(player);
 
         if (player.isInParty()) {
             player.getParty().recalculatePartyLevel();

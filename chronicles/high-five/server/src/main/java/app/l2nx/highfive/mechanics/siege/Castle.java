@@ -31,6 +31,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -73,7 +74,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MusicPlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.CastleDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.CastleFunctionRow;
@@ -480,7 +480,7 @@ public class Castle extends AbstractResidence {
             }
 
             clan.setCastleId(0);
-            clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
+            ClanWindows.tellChanged(clan);
         }
 
         applyOwner(null);
@@ -665,7 +665,7 @@ public class Castle extends AbstractResidence {
 
         if (clan != null) {
             clan.setCastleId(getResidenceId());
-            clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
+            ClanWindows.tellChanged(clan);
             clan.broadcastToOnlineMembers(new MusicPlayed("Siege_Victory"));
         }
     }

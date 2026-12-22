@@ -1,0 +1,116 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p557.mapper;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.clan.view.ClanChanged;
+import app.l2nx.highfive.clan.view.ClanClosed;
+import app.l2nx.highfive.clan.view.ClanDetails;
+import app.l2nx.highfive.clan.view.ClanInvited;
+import app.l2nx.highfive.clan.view.ClanJoined;
+import app.l2nx.highfive.clan.view.ClanMemberChanged;
+import app.l2nx.highfive.clan.view.ClanMemberJoined;
+import app.l2nx.highfive.clan.view.ClanMemberLeft;
+import app.l2nx.highfive.clan.view.ClanMemberView;
+import app.l2nx.highfive.clan.view.ClanShown;
+import app.l2nx.highfive.clan.view.ClanSubunitView;
+import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.network.protocol.Rows;
+import app.l2nx.protocol.game.p557.wire.WirePacket;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+class ClanMappersTest {
+    private static final ClanDetails CLAN = ClanDetails.builder()
+            .handle(1)
+            .name("W")
+            .leaderName("A")
+            .crestId(2)
+            .level(5)
+            .castleId(3)
+            .clanHallId(4)
+            .fortId(6)
+            .rank(7)
+            .reputation(8)
+            .allianceId(9)
+            .allianceName("U")
+            .allianceCrestId(10)
+            .atWar(true)
+            .build();
+    private static final ClanMemberView HERE = ClanMemberView.builder()
+            .handle(0x11)
+            .name("A")
+            .level(85)
+            .classId(88)
+            .female(true)
+            .raceOrdinal(1)
+            .online(true)
+            .build();
+    private static final ClanMemberView AWAY = ClanMemberView.builder()
+            .handle(0x12)
+            .name("B")
+            .level(20)
+            .classId(10)
+            .subunit(-1)
+            .sponsored(true)
+            .build();
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
+    void event_shouldBeWritten(ViewEvent event, List<String> expected) {
+        final Object packet = Rows.packet(new ClanMappers().rows(), event);
+        final List<?> packets = packet instanceof List<?> several ? several : List.of(packet);
+
+        assertThat(packets.stream().map(ClanMappersTest::hexOf).toList())
+                .isEqualTo(expected.stream()
+                        .map(hex -> hex.replace("SERVER", ByteBufUtil.hexDump(littleEndian(ServerConfig.SERVER_ID))))
+                        .toList());
+    }
+
+    static Stream<Arguments> event_shouldBeWritten() {
+        return Stream.of(
+                arguments(
+                        new ClanShown(CLAN, List.of(new ClanSubunitView(-1, "G", null)), List.of(HERE, AWAY)),
+                        List.of(
+                                "5a0100000001000000SERVER0000000057000000410000000200000005000000030000000000000004000000060000000700000008000000000000000000000009000000550000000a0000000100000000000000010000004100000055000000580000000100000001000000110000000000000000",
+                                "5c42000000140000000a000000000000000000000000000000ffffffff00")),
+                arguments(new ClanJoined(1), List.of("2d01000000")),
+                arguments(
+                        new ClanChanged(CLAN),
+                        List.of(
+                                "8e01000000SERVER0200000005000000030000000000000004000000060000000700000008000000000000000000000009000000550000000a000000010000000000000000000000")),
+                arguments(
+                        new ClanMemberJoined(HERE),
+                        List.of("5c4100000055000000580000000100000001000000110000000000000000")),
+                arguments(
+                        new ClanMemberChanged(AWAY),
+                        List.of("5b42000000140000000a000000000000000000000000000000ffffffff0100000000")),
+                arguments(new ClanMemberLeft("A"), List.of("5d41000000")),
+                arguments(new ClanClosed(), List.of("88")),
+                arguments(new ClanInvited(0x11, "A", "W", 0, null), List.of("2c11000000410000005700000000000000")),
+                arguments(
+                        new ClanInvited(0x11, "A", "W", 100, "G"),
+                        List.of("2c1100000041000000570000006400000047000000")));
+    }
+
+    private static ByteBuf littleEndian(int value) {
+        return Unpooled.buffer().writeIntLE(value);
+    }
+
+    private static String hexOf(Object packet) {
+        final ByteBuf out = Unpooled.buffer();
+        ((WirePacket) packet).write(out);
+        return ByteBufUtil.hexDump(out);
+    }
+}
