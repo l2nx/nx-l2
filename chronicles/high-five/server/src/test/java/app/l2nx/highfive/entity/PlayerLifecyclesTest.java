@@ -54,6 +54,16 @@ class PlayerLifecyclesTest {
 
             verify(next).entered(player);
         }
+
+        @Test
+        void entered_shouldRunOnce_whenTheEntryIsRepeated() {
+            WorldLoopExtension.runInPass(() -> {
+                lifecycles.entered(player);
+                lifecycles.entered(player);
+            });
+
+            verify(next).entered(player);
+        }
     }
 
     @Nested
