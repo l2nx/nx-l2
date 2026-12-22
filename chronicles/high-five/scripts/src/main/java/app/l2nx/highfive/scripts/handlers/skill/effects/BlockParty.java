@@ -46,7 +46,7 @@ public class BlockParty extends AbstractEffect {
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
         PunishmentManager.getInstance()
-                .stopPunishment(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN);
+                .stopInMemory(effected.getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN);
     }
 
     @Override

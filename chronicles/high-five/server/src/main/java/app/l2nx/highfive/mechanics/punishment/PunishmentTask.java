@@ -25,19 +25,28 @@ package app.l2nx.highfive.mechanics.punishment;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IPunishmentHandler;
 import app.l2nx.highfive.handler.PunishmentHandler;
 import app.l2nx.highfive.login.LoginCommand;
+import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.network.channel.guard.SourceAddress;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author UnAfraid
  */
+@Slf4j
 public class PunishmentTask implements Runnable {
 
     // Given before the first insert attempt, so an attempt after a commit whose answer was lost inserts nothing.
@@ -61,7 +70,8 @@ public class PunishmentTask implements Runnable {
     @Getter
     private final String punishedBy;
 
-    // False for a punishment kept in memory only, which never touches the database.
+    /** False for a punishment kept in memory only, which never touches the database. */
+    @Getter
     private final boolean persistent;
 
     @Getter
@@ -121,11 +131,11 @@ public class PunishmentTask implements Runnable {
         this.key = PunishmentManager.normalizeKey(key, affect);
         this.affect = affect;
         this.type = type;
-        this.expirationTime = expirationTime;
+        // Admin commands say -1 for ever.
+        this.expirationTime = Math.max(expirationTime, 0);
         this.reason = reason;
         this.punishedBy = punishedBy;
         stored = isStored;
-        startPunishment();
     }
 
     /**
@@ -142,73 +152,101 @@ public class PunishmentTask implements Runnable {
         return (expirationTime > 0) && (ClockBridge.wallMillis() > expirationTime);
     }
 
-    /**
-     * Activates the punishment task.
-     */
-    private void startPunishment() {
-        if (isExpired()) {
-            return;
+    /** The punishment is already in memory, so whatever fails here, it stays in force. */
+    public void start() {
+        if (persistent && !stored) {
+            PunishmentManager.getInstance().store(this);
         }
 
-        onStart();
-        if (expirationTime > 0) // Has expiration?
-        {
+        if (expirationTime > 0) {
             task = WorldPartition.loop()
                     .schedule(this, expirationTime - ClockBridge.wallMillis(), TimeUnit.MILLISECONDS);
         }
+
+        tellHandler("start", handler -> handler.onStart(this));
+    }
+
+    /** A lasting one outlasts any kept in memory, which ends with its effect; never the other way round. */
+    public boolean outlasts(PunishmentTask other) {
+        if (persistent != other.persistent) {
+            return persistent;
+        }
+        return (other.expirationTime > 0) && ((expirationTime == 0) || (expirationTime > other.expirationTime));
+    }
+
+    /** Another one takes over: the row ends, the players notice nothing. */
+    public void replaced(LoginCommand lift) {
+        endRow(lift);
     }
 
     /**
      * @param lift the command that lifts an account ban at the login server, {@code null} for none
      */
-    public void stopPunishment(LoginCommand lift) {
-        abortTask();
-        this.lift = lift;
-        onEnd();
+    public void stop(LoginCommand lift) {
+        endRow(lift);
+        tellHandler("end", handler -> handler.onEnd(this));
     }
 
-    /**
-     * Aborts the scheduled task.
-     */
-    private void abortTask() {
-        if (task == null) {
-            return;
-        }
-
-        if (!task.isCancelled() && !task.isDone()) {
+    private void endRow(LoginCommand lift) {
+        if (task != null) {
             task.cancel(false);
+            task = null;
         }
 
-        task = null;
-    }
-
-    /**
-     * Store and activate punishment upon start.
-     */
-    private void onStart() {
-        if (persistent && !stored) {
-            PunishmentManager.getInstance().store(this);
-        }
-
-        final IPunishmentHandler handler = PunishmentHandler.getInstance().getHandler(type);
-        if (handler != null) {
-            handler.onStart(this);
-        }
-    }
-
-    /**
-     * Remove and deactivate punishment when it ends.
-     */
-    private void onEnd() {
+        this.lift = lift;
         endedAt = ClockBridge.wallMillis();
         if (stored) {
             PunishmentManager.getInstance().updateExpiration(this, endedAt, lift);
         }
+    }
 
+    private void tellHandler(String step, Consumer<IPunishmentHandler> call) {
         final IPunishmentHandler handler = PunishmentHandler.getInstance().getHandler(type);
-        if (handler != null) {
-            handler.onEnd(this);
+        if (handler == null) {
+            return;
         }
+
+        try {
+            call.accept(handler);
+        } catch (RuntimeException e) {
+            log.warn("The players did not notice the {} of {} for {} {}", step, type, affect, key, e);
+        }
+    }
+
+    /** Every player online the punishment covers; one that fails does not spare the others. */
+    public void forEachOnlinePlayer(Consumer<Player> action) {
+        for (Player player : onlinePlayers()) {
+            try {
+                action.accept(player);
+            } catch (RuntimeException e) {
+                log.warn("{} of {} {} did not reach {}", type, affect, key, player, e);
+            }
+        }
+    }
+
+    /** The players online the punishment covers now; a list of its own, since a ban takes them out of the world. */
+    List<Player> onlinePlayers() {
+        return switch (affect) {
+            case CHARACTER -> listOf(World.getPlayer((Integer) key));
+            case ACCOUNT -> {
+                final GameClient client = LoginService.getInstance().findClient((UUID) key);
+                yield listOf(client == null ? null : client.getPlayer());
+            }
+            case IP ->
+                World.getPlayers().stream()
+                        .filter(player ->
+                                SourceAddress.key(player.getIPAddress()).equals(key))
+                        .toList();
+            case HWID ->
+                World.getPlayers().stream()
+                        .filter(player -> (player.getClient() != null)
+                                && key.equals(player.getClient().getMacAddress()))
+                        .toList();
+        };
+    }
+
+    private static List<Player> listOf(Player player) {
+        return player == null ? List.of() : List.of(player);
     }
 
     /**
@@ -223,6 +261,6 @@ public class PunishmentTask implements Runnable {
 
     @Override
     public void run() {
-        PunishmentManager.getInstance().expirePunishment(key, affect, type);
+        PunishmentManager.getInstance().expirePunishment(this);
     }
 }

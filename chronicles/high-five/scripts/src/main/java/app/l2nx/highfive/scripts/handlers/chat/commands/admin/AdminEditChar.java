@@ -891,8 +891,8 @@ public class AdminEditChar implements IAdminCommandHandler {
                 String.valueOf(player.getClient() != null ? player.getClient().getProtocolVersion() : "NULL"));
         adminReply.replace(
                 "%hwid%",
-                (player.getClient() != null) && (player.getClient().getHardwareInfo() != null)
-                        ? player.getClient().getHardwareInfo().getMacAddress()
+                (player.getClient() != null) && (player.getClient().getMacAddress() != null)
+                        ? player.getClient().getMacAddress()
                         : "Unknown");
         adminReply.replace("%ai%", player.getAI().getIntention().name());
         adminReply.replace(

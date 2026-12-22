@@ -46,8 +46,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
-import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.Disconnection;
@@ -162,12 +160,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             }
         }
 
-        if (PunishmentManager.getInstance()
-                        .hasPunishment(info.objectId(), PunishmentAffect.CHARACTER, PunishmentType.BAN)
-                || PunishmentManager.getInstance()
-                        .hasPunishment(client.getAccountId(), PunishmentAffect.ACCOUNT, PunishmentType.BAN)
-                || PunishmentManager.getInstance()
-                        .hasPunishment(client.getIp(), PunishmentAffect.IP, PunishmentType.BAN)) {
+        if (PunishmentManager.getInstance().isBanned(client, info.objectId())) {
             client.port().emitAndClose(ServerClosed.INSTANCE);
             return false;
         }

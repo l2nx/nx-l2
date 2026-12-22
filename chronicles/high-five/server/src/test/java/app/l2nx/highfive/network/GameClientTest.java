@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -74,20 +75,44 @@ class GameClientTest {
     }
 
     @Nested
-    class HasMacAddress {
-        @Test
-        void hasMacAddress_shouldRefuse_whenTheClientReportedNoHardware() {
-            assertThat(client.hasMacAddress("00-1A-2B-3C-4D-5E")).isFalse();
+    class GetMacAddress {
+        private final ClientHardwareInfoHolder hardware = mock(ClientHardwareInfoHolder.class);
+
+        @BeforeEach
+        void nameTheHardware() {
+            when(hardware.getMacAddress()).thenReturn("00-1A-2B-3C-4D-5E");
         }
 
         @Test
-        void hasMacAddress_shouldCompareWithTheReportedOne() {
-            final ClientHardwareInfoHolder reported = mock(ClientHardwareInfoHolder.class);
-            when(reported.getMacAddress()).thenReturn("00-1A-2B-3C-4D-5E");
-            client.setHardwareInfo(reported);
+        void getMacAddress_shouldBeTheReportedOne() {
+            assertThat(client.getMacAddress()).isNull();
 
-            assertThat(client.hasMacAddress("00-1A-2B-3C-4D-5E")).isTrue();
-            assertThat(client.hasMacAddress("00-1A-2B-3C-4D-5F")).isFalse();
+            client.reportHardware(hardware);
+
+            assertThat(client.getMacAddress()).isEqualTo("00-1A-2B-3C-4D-5E");
+        }
+
+        @Test
+        void reportHardware_shouldKeepTheFirstReport_butReplaceWhatTheAccountRemembers() {
+            final ClientHardwareInfoHolder remembered = mock(ClientHardwareInfoHolder.class);
+            when(remembered.getMacAddress()).thenReturn("REMEMBERED");
+            final ClientHardwareInfoHolder second = mock(ClientHardwareInfoHolder.class);
+            when(second.getMacAddress()).thenReturn("SECOND");
+
+            client.rememberHardware(remembered);
+            assertThat(client.isHardwareReported()).isFalse();
+            client.reportHardware(hardware);
+            client.reportHardware(second);
+
+            assertThat(client.getMacAddress()).isEqualTo("00-1A-2B-3C-4D-5E");
+        }
+
+        @Test
+        void getMacAddress_shouldBeNull_whenTheHardwareIsOnlyThatOfTheRoute() {
+            client.assumeHardwareInfo(hardware);
+
+            assertThat(client.getHardwareInfo()).isSameAs(hardware);
+            assertThat(client.getMacAddress()).isNull();
         }
     }
 
