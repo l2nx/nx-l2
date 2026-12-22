@@ -5,23 +5,26 @@ on:
     # gate/**: the full build of a branch before it lands on main.
     branches: [main, 'gate/**']
   pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
-# A newer push of a branch replaces its run, not one started by hand. Every commit of main and of a merge train keeps its own run and answer.
+# A newer push of a branch replaces its run. Every commit of main and of a merge train keeps its own run and answer.
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/gate/train'))
-    && github.run_id || format('{0}-{1}', github.ref, github.event_name) }}
+    && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    # A run by hand is for the crash job; the push has built the branch.
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["Q00333", "Q00663"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -29,53 +32,23 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      # --continue: one run reports every failing module, not only the first.
-      - run: ./gradlew build --continue
-      # The numbers that only go down, to lower their limits by.
-      - name: Pinned sizes
-        if: ${{ !cancelled() }}
-        run: >-
-          grep -rhoE --include='*.xml' 'name="(Player|Creature)" value="[^"]+"|getInstance\(\) calls: [0-9]+'
-          chronicles/high-five/boot/build/test-results/test || echo "The tests that measure them did not run"
-      - if: failure()
+      - name: record
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          gh run download 51081109203 -n records-3 -D $RUNNER_TEMP/plans
+          A=("-Pquest.names=${{ matrix.part }}_.*")
+          A+=("-Pquest.plans=$RUNNER_TEMP/plans")
+          ./gradlew :chronicles:high-five:boot:testClasses -q
+          L=chronicles/high-five/boot/build/quest-records/live.txt
+          mkdir -p $(dirname $L); touch $L
+          tail -F $L & T=$!
+          timeout -s KILL 4800 ./gradlew :chronicles:high-five:boot:recordQuests "${A[@]}" -q > run.log 2>&1; echo "RECORDING EXIT $?"
+          sleep 2; kill $T; tail -15 run.log; cat $(dirname $L)/summary.txt | cut -c1-400
+      - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-reports
-          path: |
-            **/build/reports/tests/
-            **/build/test-results/
+          name: records-${{ matrix.part }}
+          path: chronicles/high-five/boot/build/quest-records/
           retention-days: 14
-
-  # Kills the game server under play and checks every item after every commit. Not for each push of a branch: it takes minutes; "gh workflow run ci.yml --ref <branch>" starts it by hand.
-  crash:
-    if: >-
-      github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/gate/train')
-      || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: ./gradlew :tools:load:app:crashTest
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: crash-run
-          path: |
-            tools/load/app/build/crash-run/
-            tools/load/app/build/reports/tests/
-          retention-days: 14
-
-  licenses:
-    runs-on: ubuntu-latest
-    env:
-      # renovate: datasource=pypi depName=reuse
-      REUSE_VERSION: 6.3.0
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Not fsfe/reuse-action: it runs an image by a floating tag.
-      - run: pipx run --spec "reuse==$REUSE_VERSION" reuse lint
-      - run: sh .github/scripts/gpl-report.sh

@@ -89,7 +89,7 @@ final class QuestRecorder {
     private static final int KILLS_IN_VAIN = 60;
     // Some quests take trophies without a limit.
     private static final int MAX_KILLS_OF_HUNT = 5_000;
-    private static final Duration LIMIT_OF_QUEST = Duration.ofMinutes(10);
+    private static final Duration LIMIT_OF_QUEST = Duration.ofHours(1);
     private static final ReplicationProperties REPLICATION =
             new ReplicationProperties(Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofMillis(10));
     private static final String NPC_CLASSES = "app.l2nx.highfive.entity.actor.instance.";

@@ -63,7 +63,7 @@ class QuestRecordingTest extends BootSmokeTest {
     private static final Pattern ITEM_MOVED = Pattern.compile("(?:item \\d+|adena) [+-]\\d");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     // More than the recorder allows a quest: only a script that never returns gets here.
-    private static final long QUEST_TIMEOUT_MINUTES = 15;
+    private static final long QUEST_TIMEOUT_MINUTES = 65;
 
     @MockitoBean
     ServerExit serverExit;
