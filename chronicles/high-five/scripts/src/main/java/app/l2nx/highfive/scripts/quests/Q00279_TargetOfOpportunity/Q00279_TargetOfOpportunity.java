@@ -82,12 +82,12 @@ public class Q00279_TargetOfOpportunity extends Quest {
         }
 
         final QuestState qs = getQuestState(pl, false);
-        if ((getRandom(1000) < 311) && !hasQuestItems(player, SEAL_COMPONENTS[idx])) {
-            giveItems(player, SEAL_COMPONENTS[idx], 1);
-            if (haveAllExceptThis(player, idx)) {
+        if ((getRandom(1000) < 311) && !hasQuestItems(pl, SEAL_COMPONENTS[idx])) {
+            giveItems(pl, SEAL_COMPONENTS[idx], 1);
+            if (haveAllExceptThis(pl, idx)) {
                 qs.setCond(2, true);
             } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                playSound(pl, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
         return;

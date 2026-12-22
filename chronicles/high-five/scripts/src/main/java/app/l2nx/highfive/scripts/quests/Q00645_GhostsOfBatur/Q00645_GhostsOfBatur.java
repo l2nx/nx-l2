@@ -95,11 +95,11 @@ public class Q00645_GhostsOfBatur extends Quest {
                 && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)
                 && (getRandom(1000) < CHANCES[npc.getId() - CONTAMINATED_MOREK_WARRIOR])) {
             final QuestState qs = getQuestState(player, false);
-            giveItems(killer, CURSED_BURIAL_ITEMS, 1);
-            if (qs.isCond(1) && (getQuestItemsCount(killer, CURSED_BURIAL_ITEMS) >= 500)) {
+            giveItems(player, CURSED_BURIAL_ITEMS, 1);
+            if (qs.isCond(1) && (getQuestItemsCount(player, CURSED_BURIAL_ITEMS) >= 500)) {
                 qs.setCond(2, true);
             } else {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
     }

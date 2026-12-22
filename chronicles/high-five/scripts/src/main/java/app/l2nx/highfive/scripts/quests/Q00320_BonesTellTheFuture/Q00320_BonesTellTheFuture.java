@@ -70,7 +70,8 @@ public class Q00320_BonesTellTheFuture extends Quest {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
-        if ((qs != null) && giveItemRandomly(killer, npc, BONE_FRAGMENT, 1, REQUIRED_BONE_COUNT, DROP_CHANCE, true)) {
+        if ((qs != null)
+                && giveItemRandomly(qs.getPlayer(), npc, BONE_FRAGMENT, 1, REQUIRED_BONE_COUNT, DROP_CHANCE, true)) {
             qs.setCond(2);
         }
     }

@@ -103,11 +103,11 @@ public class Q00036_MakeASewingKit extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final Player member = getRandomPartyMember(player, 1);
         if ((member != null) && getRandomBoolean()) {
-            giveItems(player, ENCHANTED_IRON, 1);
-            if (getQuestItemsCount(player, ENCHANTED_IRON) >= IRON_COUNT) {
+            giveItems(member, ENCHANTED_IRON, 1);
+            if (getQuestItemsCount(member, ENCHANTED_IRON) >= IRON_COUNT) {
                 getQuestState(member, false).setCond(2, true);
             } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
     }

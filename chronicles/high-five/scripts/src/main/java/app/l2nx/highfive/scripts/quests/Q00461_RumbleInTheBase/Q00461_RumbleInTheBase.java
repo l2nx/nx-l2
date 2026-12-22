@@ -105,11 +105,11 @@ public class Q00461_RumbleInTheBase extends Quest {
             }
 
             qs = getQuestState(member, false);
-            if (getQuestItemsCount(player, SHOES_STRING_OF_SEL_MAHUM) < 10) {
-                giveItems(player, SHOES_STRING_OF_SEL_MAHUM, 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                if ((getQuestItemsCount(player, SHINY_SALMON) >= 5)
-                        && (getQuestItemsCount(player, SHOES_STRING_OF_SEL_MAHUM) >= 10)) {
+            if (getQuestItemsCount(member, SHOES_STRING_OF_SEL_MAHUM) < 10) {
+                giveItems(member, SHOES_STRING_OF_SEL_MAHUM, 1);
+                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                if ((getQuestItemsCount(member, SHINY_SALMON) >= 5)
+                        && (getQuestItemsCount(member, SHOES_STRING_OF_SEL_MAHUM) >= 10)) {
                     qs.setCond(2, true);
                 }
             }

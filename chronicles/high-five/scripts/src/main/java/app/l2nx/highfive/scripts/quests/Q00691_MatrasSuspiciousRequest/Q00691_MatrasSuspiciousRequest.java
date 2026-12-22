@@ -133,8 +133,8 @@ public class Q00691_MatrasSuspiciousRequest extends Quest {
         final int numItems = Math.max((chance / 1000), 1);
         chance = chance % 1000;
         if (getRandom(1000) <= chance) {
-            giveItems(player, RED_GEM, numItems);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+            giveItems(pl, RED_GEM, numItems);
+            playSound(pl, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }
 

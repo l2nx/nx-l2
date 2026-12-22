@@ -327,7 +327,7 @@ public class Q00416_PathOfTheOrcShaman extends Quest {
                             || ((itemCount == 6) && (random < 2)) //
                             || ((itemCount == 7) && (random < 2)) //
                             || (itemCount >= 8)) {
-                        takeItems(player, DURKA_PARASITE, -1);
+                        takeItems(qs.getPlayer(), DURKA_PARASITE, -1);
                         addSpawn(DURKA_SPIRIT, npc.getX(), npc.getY(), npc.getZ(), 0, true, 0, false);
                         playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
                     } else {

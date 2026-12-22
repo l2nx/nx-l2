@@ -256,7 +256,7 @@ public class Q00619_RelicsOfTheOldEmpire extends Quest {
             final int npcId = npc.getId();
             if (ArrayUtil.contains(ARCHON_OF_HALISHA, npcId)) {
                 final int itemCount = ((getRandom(100) < 79) ? 4 : 3);
-                giveItemRandomly(player, npc, BROKEN_RELIC_PART, itemCount, 0, 1, true);
+                giveItemRandomly(qs.getPlayer(), npc, BROKEN_RELIC_PART, itemCount, 0, 1, true);
             } else {
                 final DropInfo info = MOBS.get(npcId);
                 final int itemCount;
@@ -266,9 +266,9 @@ public class Q00619_RelicsOfTheOldEmpire extends Quest {
                     itemCount = 1;
                 }
 
-                giveItemRandomly(player, npc, BROKEN_RELIC_PART, itemCount, 0, info.getDropChance(), true);
+                giveItemRandomly(qs.getPlayer(), npc, BROKEN_RELIC_PART, itemCount, 0, info.getDropChance(), true);
                 if (info.getDropEntrancePass()) {
-                    giveItemRandomly(player, npc, ENTRANCE_PASS_TO_THE_SEPULCHER, 1, 0, 1.0 / 30, false);
+                    giveItemRandomly(qs.getPlayer(), npc, ENTRANCE_PASS_TO_THE_SEPULCHER, 1, 0, 1.0 / 30, false);
                 }
             }
         }

@@ -118,7 +118,7 @@ public class Q00644_GraveRobberAnnihilation extends Quest {
         final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
         if ((qs != null)
                 && giveItemRandomly(
-                        killer,
+                        qs.getPlayer(),
                         npc,
                         ORC_GOODS,
                         1,

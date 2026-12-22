@@ -79,11 +79,11 @@ public class Q00262_TradeWithTheIvoryTower extends Quest {
 
         final QuestState qs = getQuestState(partyMember, false);
         if (getRandom(10) < MOBS_SAC.get(npc.getId())) {
-            rewardItems(player, SPORE_SAC, 1);
-            if (getQuestItemsCount(player, SPORE_SAC) >= REQUIRED_ITEM_COUNT) {
+            rewardItems(partyMember, SPORE_SAC, 1);
+            if (getQuestItemsCount(partyMember, SPORE_SAC) >= REQUIRED_ITEM_COUNT) {
                 qs.setCond(2, true);
             } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
     }

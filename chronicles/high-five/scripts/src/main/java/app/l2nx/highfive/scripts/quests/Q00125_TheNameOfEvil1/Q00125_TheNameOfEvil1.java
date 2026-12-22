@@ -278,19 +278,19 @@ public class Q00125_TheNameOfEvil1 extends Quest {
         final int npcId = npc.getId();
         final Integer ornithomimusChance = ORNITHOMIMUS.get(npcId);
         if (ornithomimusChance != null) {
-            if ((getQuestItemsCount(player, ORNITHOMIMUS_CLAW) < 2) && (getRandom(1000) < ornithomimusChance)) {
-                giveItems(player, ORNITHOMIMUS_CLAW, 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+            if ((getQuestItemsCount(partyMember, ORNITHOMIMUS_CLAW) < 2) && (getRandom(1000) < ornithomimusChance)) {
+                giveItems(partyMember, ORNITHOMIMUS_CLAW, 1);
+                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         } else if (DEINONYCHUS.containsKey(npcId)
-                && (getQuestItemsCount(player, DEINONYCHUS_BONE) < 2)
+                && (getQuestItemsCount(partyMember, DEINONYCHUS_BONE) < 2)
                 && (getRandom(1000) < DEINONYCHUS.get(npcId))) {
-            giveItems(player, DEINONYCHUS_BONE, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+            giveItems(partyMember, DEINONYCHUS_BONE, 1);
+            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
 
-        if ((getQuestItemsCount(player, ORNITHOMIMUS_CLAW) == 2)
-                && (getQuestItemsCount(player, DEINONYCHUS_BONE) == 2)) {
+        if ((getQuestItemsCount(partyMember, ORNITHOMIMUS_CLAW) == 2)
+                && (getQuestItemsCount(partyMember, DEINONYCHUS_BONE) == 2)) {
             qs.setCond(4, true);
         }
     }

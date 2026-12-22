@@ -82,9 +82,9 @@ public class Q10291_FireDragonDestroyer extends Quest {
         final Function<Player, Boolean> rewardCheck = p -> {
             if (LocationUtil.checkIfInRange(8000, npc, p, false)) {
                 final QuestState qs = getQuestState(p, false);
-                if ((qs != null) && qs.isCond(1) && hasQuestItems(player, POOR_NECKLACE)) {
-                    takeItems(player, POOR_NECKLACE, -1);
-                    giveItems(player, VALOR_NECKLACE, 1);
+                if ((qs != null) && qs.isCond(1) && hasQuestItems(p, POOR_NECKLACE)) {
+                    takeItems(p, POOR_NECKLACE, -1);
+                    giveItems(p, VALOR_NECKLACE, 1);
                     qs.setCond(2, true);
                 }
             }

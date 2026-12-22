@@ -142,14 +142,14 @@ public class Q00134_TempleMissionary extends Quest {
 
         final QuestState qs = getQuestState(member, false);
         if (npc.getId() == CRUMA_MARSHLANDS_TRAITOR) {
-            giveItems(player, GIANTS_TECHNOLOGY_REPORT, 1);
-            if (getQuestItemsCount(player, GIANTS_TECHNOLOGY_REPORT) >= REPORT_COUNT) {
+            giveItems(member, GIANTS_TECHNOLOGY_REPORT, 1);
+            if (getQuestItemsCount(member, GIANTS_TECHNOLOGY_REPORT) >= REPORT_COUNT) {
                 qs.setCond(4, true);
             } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
-        } else if (hasQuestItems(player, GIANTS_EXPERIMENTAL_TOOL)) {
-            takeItems(player, GIANTS_EXPERIMENTAL_TOOL, 1);
+        } else if (hasQuestItems(member, GIANTS_EXPERIMENTAL_TOOL)) {
+            takeItems(member, GIANTS_EXPERIMENTAL_TOOL, 1);
             if (getRandom(100) != 0) {
                 addSpawn(
                         CRUMA_MARSHLANDS_TRAITOR,
@@ -161,8 +161,8 @@ public class Q00134_TempleMissionary extends Quest {
                         60000);
             }
         } else if (getRandom(100) < MOBS.get(npc.getId())) {
-            giveItems(player, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+            giveItems(member, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT, 1);
+            playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
     }
 

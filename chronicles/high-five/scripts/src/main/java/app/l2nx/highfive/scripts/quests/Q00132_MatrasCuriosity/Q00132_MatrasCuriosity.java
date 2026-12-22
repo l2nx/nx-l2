@@ -92,12 +92,12 @@ public class Q00132_MatrasCuriosity extends Quest {
                 pl = getRandomPartyMember(player, "rewarded_prince", "1");
                 if (pl != null) {
                     final QuestState qs = getQuestState(pl, false);
-                    giveItems(player, BLUEPRINT_PRINCE, 1);
+                    giveItems(pl, BLUEPRINT_PRINCE, 1);
                     qs.set("rewarded_prince", "2");
-                    if (hasQuestItems(player, BLUEPRINT_RANKU)) {
+                    if (hasQuestItems(pl, BLUEPRINT_RANKU)) {
                         qs.setCond(2, true);
                     } else {
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        playSound(pl, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     }
                 }
                 break;
@@ -106,12 +106,12 @@ public class Q00132_MatrasCuriosity extends Quest {
                 pl = getRandomPartyMember(player, "rewarded_ranku", "1");
                 if (pl != null) {
                     final QuestState qs = getQuestState(pl, false);
-                    giveItems(player, BLUEPRINT_RANKU, 1);
+                    giveItems(pl, BLUEPRINT_RANKU, 1);
                     qs.set("rewarded_ranku", "2");
-                    if (hasQuestItems(player, BLUEPRINT_PRINCE)) {
+                    if (hasQuestItems(pl, BLUEPRINT_PRINCE)) {
                         qs.setCond(2, true);
                     } else {
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                        playSound(pl, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     }
                 }
                 break;

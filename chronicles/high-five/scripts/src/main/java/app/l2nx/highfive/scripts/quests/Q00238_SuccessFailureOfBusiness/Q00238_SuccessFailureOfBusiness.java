@@ -97,28 +97,29 @@ public class Q00238_SuccessFailureOfBusiness extends Quest {
             final Player partyMember = getRandomPartyMember(killer, 1);
             if (partyMember != null) {
                 final QuestState qs = getQuestState(partyMember, false);
-                if (getQuestItemsCount(killer, BROKEN_PIECE_OF_MAGIC_FORCE) < BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
-                    giveItems(killer, BROKEN_PIECE_OF_MAGIC_FORCE, 1);
+                if (getQuestItemsCount(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE) < BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
+                    giveItems(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE, 1);
                 }
 
-                if (getQuestItemsCount(killer, BROKEN_PIECE_OF_MAGIC_FORCE) == BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
+                if (getQuestItemsCount(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE)
+                        == BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
                     qs.setCond(2, true);
                 } else {
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                    playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
             }
         } else {
             final Player partyMember = getRandomPartyMember(killer, 3);
             if ((partyMember != null) && (getRandom(100) < CHANCE_FOR_FRAGMENT)) {
                 final QuestState qs = getQuestState(partyMember, false);
-                if (getQuestItemsCount(killer, GUARDIAN_SPIRIT_FRAGMENT) < GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
-                    giveItems(killer, GUARDIAN_SPIRIT_FRAGMENT, 1);
+                if (getQuestItemsCount(partyMember, GUARDIAN_SPIRIT_FRAGMENT) < GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
+                    giveItems(partyMember, GUARDIAN_SPIRIT_FRAGMENT, 1);
                 }
 
-                if (getQuestItemsCount(killer, GUARDIAN_SPIRIT_FRAGMENT) == GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
+                if (getQuestItemsCount(partyMember, GUARDIAN_SPIRIT_FRAGMENT) == GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
                     qs.setCond(4, true);
                 } else {
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                    playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
             }
         }

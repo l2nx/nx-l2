@@ -85,14 +85,14 @@ public class Q00051_OFullesSpecialBait extends Quest {
         }
 
         final QuestState qs = getQuestState(partyMember, false);
-        if (getQuestItemsCount(player, LOST_BAIT) < 100) {
+        if (getQuestItemsCount(partyMember, LOST_BAIT) < 100) {
             if (getRandom(100) < 33) {
-                rewardItems(player, LOST_BAIT, 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                rewardItems(partyMember, LOST_BAIT, 1);
+                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
 
-        if (getQuestItemsCount(player, LOST_BAIT) >= 100) {
+        if (getQuestItemsCount(partyMember, LOST_BAIT) >= 100) {
             qs.setCond(2, true);
         }
     }

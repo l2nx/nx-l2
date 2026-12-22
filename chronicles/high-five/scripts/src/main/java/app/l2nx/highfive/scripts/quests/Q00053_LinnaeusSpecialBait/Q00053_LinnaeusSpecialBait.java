@@ -87,14 +87,14 @@ public class Q00053_LinnaeusSpecialBait extends Quest {
         }
 
         final QuestState qs = getQuestState(partyMember, false);
-        if (getQuestItemsCount(player, CRIMSON_DRAKE_HEART) < 100) {
+        if (getQuestItemsCount(partyMember, CRIMSON_DRAKE_HEART) < 100) {
             if (getRandom(100) < 33) {
-                rewardItems(player, CRIMSON_DRAKE_HEART, 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+                rewardItems(partyMember, CRIMSON_DRAKE_HEART, 1);
+                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
         }
 
-        if (getQuestItemsCount(player, CRIMSON_DRAKE_HEART) >= 100) {
+        if (getQuestItemsCount(partyMember, CRIMSON_DRAKE_HEART) >= 100) {
             qs.setCond(2, true);
         }
     }

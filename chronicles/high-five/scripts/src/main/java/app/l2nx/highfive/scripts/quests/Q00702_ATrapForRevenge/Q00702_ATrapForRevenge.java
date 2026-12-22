@@ -202,47 +202,47 @@ public class Q00702_ATrapForRevenge extends Quest {
         switch (npc.getId()) {
             case 22612: {
                 if (chance < 413) {
-                    giveItems(player, DRAKES_FLESH, 2);
+                    giveItems(partyMember, DRAKES_FLESH, 2);
                 } else {
-                    giveItems(player, DRAKES_FLESH, 1);
+                    giveItems(partyMember, DRAKES_FLESH, 1);
                 }
                 break;
             }
             case 22613: {
                 if (chance < 440) {
-                    giveItems(player, DRAKES_FLESH, 2);
+                    giveItems(partyMember, DRAKES_FLESH, 2);
                 } else {
-                    giveItems(player, DRAKES_FLESH, 1);
+                    giveItems(partyMember, DRAKES_FLESH, 1);
                 }
                 break;
             }
             case 25632: {
                 if (chance < 996) {
-                    giveItems(player, DRAKES_FLESH, 1);
+                    giveItems(partyMember, DRAKES_FLESH, 1);
                 }
                 break;
             }
             case 22610: {
                 if (chance < 485) {
-                    giveItems(player, DRAKES_FLESH, 2);
+                    giveItems(partyMember, DRAKES_FLESH, 2);
                 } else {
-                    giveItems(player, DRAKES_FLESH, 1);
+                    giveItems(partyMember, DRAKES_FLESH, 1);
                 }
                 break;
             }
             case 22611: {
                 if (chance < 451) {
-                    giveItems(player, DRAKES_FLESH, 2);
+                    giveItems(partyMember, DRAKES_FLESH, 2);
                 } else {
-                    giveItems(player, DRAKES_FLESH, 1);
+                    giveItems(partyMember, DRAKES_FLESH, 1);
                 }
                 break;
             }
             case 25631: {
                 if (chance < 485) {
-                    giveItems(player, DRAKES_FLESH, 2);
+                    giveItems(partyMember, DRAKES_FLESH, 2);
                 } else {
-                    giveItems(player, DRAKES_FLESH, 1);
+                    giveItems(partyMember, DRAKES_FLESH, 1);
                 }
                 break;
             }
@@ -260,12 +260,12 @@ public class Q00702_ATrapForRevenge extends Quest {
                     count = getRandom(5) + 14;
                 }
 
-                giveItems(player, VARIANT_DRAKE_WING_HORNS, count);
+                giveItems(partyMember, VARIANT_DRAKE_WING_HORNS, count);
                 break;
             }
         }
 
-        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
     }
 
     @Override

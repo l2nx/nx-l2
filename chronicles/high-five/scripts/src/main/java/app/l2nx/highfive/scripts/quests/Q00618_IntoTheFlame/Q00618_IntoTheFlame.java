@@ -119,7 +119,7 @@ public class Q00618_IntoTheFlame extends Quest {
         final Player member = getRandomPartyMember(player, 2);
         if (member != null) {
             final QuestState qs = getQuestState(member, false);
-            if ((getQuestItemsCount(player, VACUALITE_ORE) < REQUIRED_COUNT)
+            if ((getQuestItemsCount(member, VACUALITE_ORE) < REQUIRED_COUNT)
                     && (getRandom(1000) < MONSTERS.get(npc.getId()))) {
                 giveItems(member, VACUALITE_ORE, 1);
                 if (getQuestItemsCount(member, VACUALITE_ORE) >= REQUIRED_COUNT) {
