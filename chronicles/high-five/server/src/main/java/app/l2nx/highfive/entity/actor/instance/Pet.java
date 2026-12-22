@@ -83,6 +83,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -96,6 +97,8 @@ public class Pet extends Summon {
     final PetInventory inventory;
 
     private final int controlObjectId;
+    // The body may outlast the control item, whose handle then goes to another item.
+    private final UUID controlItemId;
 
     private boolean respawned;
 
@@ -119,6 +122,7 @@ public class Pet extends Summon {
         setInstanceType(InstanceType.Pet);
 
         controlObjectId = control.getObjectId();
+        controlItemId = control.getPersistentId();
         getStat().setLevel((byte) Math.max(level, PetDataTable.getInstance().getPetMinLevel(template.getId())));
         inventory = new PetInventory(this);
         inventory.restore();
@@ -573,7 +577,7 @@ public class Pet extends Summon {
         super.deleteMe(owner);
         if (ownerLeft) {
             World.removePet(owner.getObjectId());
-            ItemManager.getInstance().destroyControlItemOf(owner.getObjectId(), getControlObjectId());
+            ItemManager.getInstance().destroyControlItemOf(owner.getObjectId(), controlItemId);
         } else {
             destroyControlItem(owner, false);
         }

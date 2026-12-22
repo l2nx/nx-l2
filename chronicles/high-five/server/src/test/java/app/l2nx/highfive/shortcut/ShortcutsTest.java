@@ -134,6 +134,18 @@ class ShortcutsTest {
     @Nested
     class Load {
         @Test
+        void rows_shouldNameTheItem_whenAnotherObjectOfItsRowReleasedTheHandle() {
+            final UUID itemId = EntityIds.next();
+            final int handle = itemInTheBag(itemId);
+
+            with(Map.of(0, List.of(itemRow(0, 1, itemId))), () -> {
+                registry.release(handle);
+
+                assertThat(Shortcuts.rows(player)).containsExactly(itemRow(0, 1, itemId));
+            });
+        }
+
+        @Test
         void load_shouldDropTheShortcutOfAnItemThatIsNotInTheBag_inEveryClass() {
             final UUID heldId = EntityIds.next();
             final UUID goneId = EntityIds.next();
