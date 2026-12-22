@@ -37,8 +37,10 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
@@ -67,18 +69,27 @@ class CrashRunTest {
     private static final int ALL_CLAN_PRIVILEGES = (1 << 24) - 2;
     /** A saved ground comes last: a round that does not save it would leave those items in the database, not the game. */
     private static final List<Round> ROUNDS = List.of(
-            Round.builder().name("ground-not-saved").build(),
-            Round.builder().name("late-commits").lateCommits(true).build(),
+            Round.builder().name("ground-not-saved").goodsOnlySold(true).build(),
+            Round.builder()
+                    .name("late-commits")
+                    .lateCommits(true)
+                    .goodsOnlySold(true)
+                    .build(),
             Round.builder().name("ground-saved").groundSaved(true).build());
 
     private static final Round LAST =
             Round.builder().name("last").groundSaved(true).build();
 
-    private static final Duration PLAY = Duration.ofSeconds(60);
+    /** A third before the owners of the restored traders come back, a third before one of the new ones does, and a third. */
+    private static final Duration PLAY = Duration.ofSeconds(90);
+    /** Who logs out with a store in each round; one comes back before the kill. */
+    private static final int TRADERS = 3;
+
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
     /** Until the server has sent a character all of its items. */
     private static final Duration SETTLE = Duration.ofSeconds(3);
 
+    private static final Duration LATE_SALE_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration DIALOG_PAUSE = Duration.ofMillis(500);
     private static final Duration DIALOG_TIMEOUT = Duration.ofSeconds(10);
 
@@ -92,7 +103,9 @@ class CrashRunTest {
     private static final long MAX_FEES_WITHOUT_A_LINE = 5L * ItemLaws.WAREHOUSE_FEE;
 
     private static final Pattern ERROR_LINE = Pattern.compile("^\\S+ +ERROR .*");
-    private static final Pattern FAILED_SAVE = Pattern.compile(".*Save of .* failed and was rolled back.*");
+    private static final Pattern RESTORED = Pattern.compile("Loaded (\\d+) offline traders");
+    private static final Pattern FAILED_SAVE =
+            Pattern.compile(".*(Save of .* failed and was rolled back|Could not save .* on logout; it stays loaded).*");
     private static final String LOST_ANSWER = " has an unknown outcome";
     /** A mail waits for the mailbox of a late one until the server gives up; it is sure not to have committed. */
     private static final Pattern FAILED_MAIL =
@@ -114,6 +127,11 @@ class CrashRunTest {
     private SeededItems items;
     private LocalServers servers;
     private CommitStream commits;
+    /** Whose character the server has to put back into the world at its next start. */
+    private Set<String> traders = Set.of();
+
+    private int restoredTraders;
+    private int soldAfterARestore;
 
     @BeforeEach
     void prepare() throws Exception {
@@ -132,6 +150,10 @@ class CrashRunTest {
                         "FloodProtectorDropItemInterval", "0",
                         "FloodProtectorServerBypassInterval", "0",
                         "FloodProtectorPlayerActionInterval", "0"));
+        // All bots stand in one spot.
+        servers.configureGame(
+                "Custom/PrivateStoreRange.ini", Map.of("ShopMinRangeFromPlayer", "0", "ShopMinRangeFromNpc", "0"));
+        servers.configureGame("Custom/OfflineTrade.ini", Map.of("RestoreOffliners", "True"));
         servers.configureGame(
                 "Player.ini",
                 Map.of(
@@ -171,7 +193,7 @@ class CrashRunTest {
             playAndKill(connection, loop, round);
         }
         startGame(connection, LAST);
-        final List<CrashBot> bots = enter(connection, loop);
+        final List<CrashBot> bots = enter(connection, loop, names);
         assertShelvesShown(connection, bots, Window.WITHDRAW, "WAREHOUSE", CrashBot::account);
         assertShelvesShown(
                 connection, bots, Window.CLAN_WITHDRAW, "CLANWH", bot -> clanOf(names.indexOf(bot.account())));
@@ -180,6 +202,12 @@ class CrashRunTest {
             leave(bot);
         }
         assertFreightShown(connection, loop);
+        assertThat(restoredTraders)
+                .as("traders the server put back after a kill")
+                .isPositive();
+        assertThat(soldAfterARestore)
+                .as("traders the server put back and others bought from")
+                .isPositive();
         final ItemLaws laws = assertItemLaws(connection);
         assertThat(laws.feesWithoutALine())
                 .as("warehouse fees nothing was put in for")
@@ -269,6 +297,9 @@ class CrashRunTest {
         if (round.groundSaved()) {
             CommitStream.mark(connection, StreamMark.GROUND_SAVED);
         }
+        if (round.goodsOnlySold()) {
+            CommitStream.mark(connection, StreamMark.GOODS_ONLY_SOLD);
+        }
         final List<String> options = new ArrayList<>();
         options.add("--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
         options.add("--l2nx.mail.send-interval=0s");
@@ -277,21 +308,45 @@ class CrashRunTest {
                     + LateCommits.PATIENCE.toSeconds());
         }
         servers.startGame(round.name(), "load", options.toArray(String[]::new));
+        restoredTraders += restoredTraders(round.name());
         CommitStream.mark(connection, StreamMark.STARTED);
         assertItemLaws(connection);
     }
 
     private void playAndKill(Connection connection, EventLoop loop, Round round) throws Exception {
-        final List<CrashBot> bots = enter(connection, loop);
+        final Set<String> restored = traders;
+        final List<CrashBot> bots = new ArrayList<>(enter(
+                connection,
+                loop,
+                names.stream().filter(name -> !restored.contains(name)).toList()));
         final Journal journal = new Journal(InstantSource.system(), holders(connection));
         final Map<String, Long> freightBefore = storedFreight(connection);
-        loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal, round.lateCommits())))
-                .sync();
+        loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal, round))).sync();
         if (round.lateCommits()) {
             LateCommits.start(connection);
         }
-        TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() + random.nextLong(SAVE_WINDOW.toMillis()));
-        assertThat(bots)
+        final Map<String, Map<Integer, Long>> asRestored = storedGoods(connection);
+        final Set<String> awaited = new HashSet<>(restored);
+        if (round.lateCommits()) {
+            final String owner = keptTrader(connection);
+            comeBackDuringALateSale(connection, loop, bots, owner, journal, round);
+            awaited.remove(owner);
+        }
+        TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 3);
+        final Map<String, Map<Integer, Long>> asLeft = storedGoods(connection);
+        soldAfterARestore += (int) restored.stream()
+                .filter(name -> !asRestored.get(name).equals(asLeft.get(name)))
+                .count();
+        leaveAsTraders(loop, bots);
+        for (String owner : awaited) {
+            comeBack(loop, bots, owner, journal, round);
+        }
+        TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 3);
+        final String returning = traders.stream().sorted().findFirst().orElseThrow();
+        comeBack(loop, bots, returning, journal, round);
+        traders = traders.stream().filter(name -> !name.equals(returning)).collect(Collectors.toSet());
+        TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 3 + random.nextLong(SAVE_WINDOW.toMillis()));
+        assertThat(playing(loop, bots))
                 .as("a bot the server threw out")
                 .noneMatch(bot -> bot.stopped().isDone());
         if (round.lateCommits()) {
@@ -299,7 +354,7 @@ class CrashRunTest {
             LateCommits.stop(connection);
             loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
             TimeUnit.MILLISECONDS.sleep(LATE_SAVES.toMillis());
-            assertBagsStored(connection, bots);
+            assertBagsStored(connection, playing(loop, bots));
             assertThat(loop.submit(() ->
                                     bots.stream().filter(CrashBot::waitsForMail).count())
                             .get())
@@ -318,7 +373,8 @@ class CrashRunTest {
                 .get();
         final Map<String, Long> moves = loop.submit(journal::moves).get();
         final Map<String, Long> freightTold = loop.submit(() -> bots.stream()
-                        .collect(Collectors.toMap(bot -> receiverOf(bot.account()), CrashBot::freightTold)))
+                        .collect(Collectors.groupingBy(
+                                bot -> receiverOf(bot.account()), Collectors.summingLong(CrashBot::freightTold))))
                 .get();
         assertFreightStored(connection, freightBefore, freightTold);
         assertThat(loop.submit(() -> bots.stream()
@@ -327,7 +383,13 @@ class CrashRunTest {
                         .get())
                 .as("mails neither sent nor refused")
                 .isZero();
-        log.info("Round {}: {}", round.name(), moves);
+        log.info(
+                "Round {}: {}, {} lines sold in stores, traders {}",
+                round.name(),
+                moves,
+                loop.submit(() -> bots.stream().mapToInt(CrashBot::purchases).sum())
+                        .get(),
+                traders);
         Files.write(
                 evidence.resolve("journal-" + round.name() + ".txt"),
                 loop.submit(journal::lines).get());
@@ -352,17 +414,85 @@ class CrashRunTest {
                             "CLAN_WAREHOUSE to BAG",
                             "BAG to MAIL",
                             "MAIL to BAG");
+            assertThat(loop.submit(() ->
+                                    bots.stream().mapToInt(CrashBot::purchases).sum())
+                            .get())
+                    .as("lines sold in private stores")
+                    .isPositive();
             assertThat(freightTold.values()).as("freight sent").anyMatch(count -> count > 0);
         }
     }
 
-    private List<CrashBot> enter(Connection connection, EventLoop loop) throws Exception {
-        final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
-        final List<CrashBot> bots = names.stream()
-                .map(name -> new CrashBot(loop, name, clanOf(names.indexOf(name)), random.split(), items))
-                .toList();
-        for (CrashBot bot : bots) {
-            bot.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+    /** Some bots open a store and log out with it, and their characters go on selling. */
+    private void leaveAsTraders(EventLoop loop, List<CrashBot> bots) throws Exception {
+        // The owners of the pets stay, or nobody might use one.
+        final List<CrashBot> leaving = new ArrayList<>(bots.stream()
+                .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS)
+                .toList());
+        while (leaving.size() > TRADERS) {
+            leaving.remove(random.nextInt(leaving.size()));
+        }
+        traders = leaving.stream().map(CrashBot::account).collect(Collectors.toSet());
+        // The first by name comes back in this round, the second is there for the next one.
+        final String kept = traders.stream().sorted().skip(1).findFirst().orElseThrow();
+        loop.submit(() -> leaving.forEach(bot -> bot.leaveAsTrader(bot.account().equals(kept))))
+                .sync();
+    }
+
+    /** The owner of a trader takes the character back, whatever the server is doing with it at the moment. */
+    private void comeBack(EventLoop loop, List<CrashBot> bots, String owner, Journal journal, Round round)
+            throws Exception {
+        final CrashBot bot = join(loop, owner);
+        bots.add(bot);
+        final List<CrashBot> present = playing(loop, bots);
+        loop.submit(() -> {
+                    present.forEach(other -> other.meet(present));
+                    bot.play(present, journal, round);
+                })
+                .sync();
+    }
+
+    /** Its last sale is neither answered nor visible to a load, and the load has to wait for it. */
+    private void comeBackDuringALateSale(
+            Connection connection, EventLoop loop, List<CrashBot> bots, String owner, Journal journal, Round round)
+            throws Exception {
+        LateCommits.delaySaleOf(connection, owner);
+        final Instant deadline = Instant.now().plus(LATE_SALE_TIMEOUT);
+        while (!LateCommits.isSaleLate(connection)) {
+            assertThat(Instant.now()).as("nobody buys from %s", owner).isBefore(deadline);
+            TimeUnit.MILLISECONDS.sleep(20);
+        }
+        comeBack(loop, bots, owner, journal, round);
+    }
+
+    /** A trader the server has put back, unless others had bought it empty before the kill. */
+    private static String keptTrader(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT min(name) FROM game.characters JOIN game.character_offline_trades ON character_id = id
+                    """)) {
+            row.next();
+            assertThat(row.getString(1)).as("a trader the server has put back").isNotNull();
+            return row.getString(1);
+        }
+    }
+
+    private static List<CrashBot> playing(EventLoop loop, List<CrashBot> bots) throws Exception {
+        return loop.submit(() ->
+                        bots.stream().filter(bot -> !bot.hasLeftAsTrader()).toList())
+                .get();
+    }
+
+    private CrashBot join(EventLoop loop, String name) throws Exception {
+        final CrashBot bot = new CrashBot(loop, name, clanOf(names.indexOf(name)), random.split(), items);
+        bot.enter(protocol(servers.loginPort(), servers.serverId())).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        return bot;
+    }
+
+    private List<CrashBot> enter(Connection connection, EventLoop loop, List<String> names) throws Exception {
+        final List<CrashBot> bots = new ArrayList<>();
+        for (String name : names) {
+            bots.add(join(loop, name));
         }
         TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
 
@@ -540,6 +670,21 @@ class CrashRunTest {
             }
         }
         return counts;
+    }
+
+    /** Without adena, which a paid mail changes too. */
+    private static Map<String, Map<Integer, Long>> storedGoods(Connection connection) throws SQLException {
+        final Map<String, Map<Integer, Long>> goods = storedCounts(connection, "INVENTORY");
+        goods.values().forEach(counts -> counts.remove(SeededItems.ADENA));
+        return goods;
+    }
+
+    private int restoredTraders(String phase) throws IOException {
+        final String log = Files.readString(evidence.resolve("game-" + phase + ".log"), StandardCharsets.ISO_8859_1);
+        return RESTORED.matcher(log)
+                .results()
+                .mapToInt(loaded -> Integer.parseInt(loaded.group(1)))
+                .sum();
     }
 
     private static List<Integer> storedOnTheGround(Connection connection) throws SQLException {

@@ -28,7 +28,7 @@ class ItemLawsTest {
     private static final int ADENA = 57;
     private static final int UNSEEDED = 1835;
 
-    private final ItemLaws laws = new ItemLaws(Set.of(ARROW, ADENA), ADENA);
+    private final ItemLaws laws = new ItemLaws(Set.of(ARROW, ADENA), ADENA, Map.of(ARROW, 7L));
     private int commits;
 
     @BeforeEach
@@ -310,6 +310,45 @@ class ItemLawsTest {
             commit(StreamMark.GROUND_SAVED);
             commit(delete("items", "sword"));
             commit(StreamMark.STARTED);
+        }
+    }
+
+    @Nested
+    class Payments {
+        @BeforeEach
+        void hand() {
+            commit(owned("arrows of A", ARROW, 100, "A"), owned("arrows of B", ARROW, 50, "B"));
+            commit(owned("adena", ADENA, 10_000, "B"));
+            commit(StreamMark.STARTING);
+            commit(StreamMark.GOODS_ONLY_SOLD);
+            commit(StreamMark.STARTED);
+        }
+
+        @Test
+        void violation_shouldBeEmpty_whenTenArrowsArePaidInTheirCommit() {
+            commit(
+                    owned("arrows of A", ARROW, 90, "A"),
+                    owned("arrows of B", ARROW, 60, "B"),
+                    owned("adena", ADENA, 9_930, "B"),
+                    owned("adena of A", ADENA, 70, "A"));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenTheGoodsCommitWithoutTheirPrice() {
+            commit(owned("arrows of A", ARROW, 90, "A"), owned("arrows of B", ARROW, 60, "B"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual)
+                            .contains("goods and adena of A are worth -70", "goods and adena of B are worth +70"));
+        }
+
+        private static RowChange owned(String id, int template, long count, String owner) {
+            final RowChange item = item(Kind.UPDATE, id, "INVENTORY", template, count, 0);
+            final Map<String, String> columns = new HashMap<>(item.columns());
+            columns.put("owner_id", owner);
+            return item.toBuilder().columns(columns).build();
         }
     }
 

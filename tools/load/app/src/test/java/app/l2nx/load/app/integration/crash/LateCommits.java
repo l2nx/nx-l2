@@ -5,6 +5,8 @@
 package app.l2nx.load.app.integration.crash;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
@@ -37,12 +39,28 @@ final class LateCommits {
                     due regclass := TG_ARGV[0];
                 BEGIN
                     IF moment >= coalesce(pg_sequence_last_value(due), 1) THEN
-                        PERFORM setval(due, moment + %d);
-                        PERFORM pg_sleep(%d);
+                        PERFORM setval(due, moment + %1$d);
+                        PERFORM pg_sleep(%2$d);
                     END IF;
                     RETURN NULL;
                 END
                 $$;
+                CREATE TABLE crash_test.returning_trader (character_id uuid);
+                CREATE SEQUENCE crash_test.late_sales MINVALUE 0;
+                SELECT setval('crash_test.late_sales', 0);
+                CREATE FUNCTION crash_test.wait_at_sale() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF (SELECT last_value FROM crash_test.late_sales) = 0
+                            AND EXISTS (SELECT FROM crash_test.returning_trader WHERE character_id = OLD.owner_id) THEN
+                        PERFORM setval('crash_test.late_sales', 1);
+                        PERFORM pg_sleep(%2$d);
+                    END IF;
+                    RETURN NULL;
+                END
+                $$;
+                CREATE CONSTRAINT TRIGGER late_sale AFTER UPDATE ON game.items
+                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (OLD.location = 'INVENTORY')
+                    EXECUTE FUNCTION crash_test.wait_at_sale();
                 CREATE CONSTRAINT TRIGGER late_commit AFTER INSERT ON game.items
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.location = 'VOID')
                     EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_drop');
@@ -56,6 +74,24 @@ final class LateCommits {
 
     static void start(Connection connection) throws SQLException {
         nextAt(connection, 1);
+    }
+
+    /** The next commit that takes something from this character is late, once. */
+    static void delaySaleOf(Connection connection, String character) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+            INSERT INTO crash_test.returning_trader SELECT id FROM game.characters WHERE name = ?
+            """)) {
+            statement.setString(1, character);
+            statement.executeUpdate();
+        }
+    }
+
+    static boolean isSaleLate(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("SELECT last_value FROM crash_test.late_sales")) {
+            row.next();
+            return row.getLong(1) == 1;
+        }
     }
 
     static void stop(Connection connection) throws SQLException {

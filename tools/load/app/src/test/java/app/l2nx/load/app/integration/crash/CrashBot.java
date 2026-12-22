@@ -9,6 +9,9 @@ import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import app.l2nx.load.app.integration.crash.model.Letter;
+import app.l2nx.load.app.integration.crash.model.Round;
+import app.l2nx.load.app.integration.crash.model.StoreLine;
+import app.l2nx.load.app.integration.crash.model.StoreList;
 import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
@@ -16,6 +19,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,9 +27,10 @@ import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /** All bots of a run share one event loop: {@link Journal} is not thread-safe. */
-final class CrashBot extends MailClient {
+final class CrashBot extends StoreClient {
     private static final int USE_ITEM = 0x19;
     private static final int TRADE_REQUEST = 0x1A;
     private static final int ADD_TRADE_ITEM = 0x1B;
@@ -57,6 +62,18 @@ final class CrashBot extends MailClient {
     private static final int LATE_ANSWER_TURNS = 200;
 
     private static final int MAX_PAYMENT = 1_000;
+
+    private static final int MAX_PRICE = 1_000;
+    private static final int MAX_PRICE_OF_PIECE = 10;
+    /** Pieces in one line of a store: at the price of goods a buyer can pay for many. */
+    private static final long MAX_OF_STACK = 20;
+    /** More than the others buy in a round. */
+    private static final long LARGE_STOCK = 1_000;
+
+    private static final int MIN_STORE_TURNS = 30;
+    private static final int MAX_STORE_TURNS = 80;
+    /** Until the server has opened the store. */
+    private static final int OPENING_TURNS = 10;
     /** Longer than the save window: the drop is then the only thing its save writes. */
     private static final int STILL_TURNS = 15;
     /** Longer than a lost save takes to be retried: acting sooner would give the retry something to write. */
@@ -65,7 +82,10 @@ final class CrashBot extends MailClient {
     private final EventLoop loop;
     private final SplittableRandom random;
     private final Set<Integer> wholeTemplates;
-    private final Set<Integer> stackableTemplates;
+    private final Set<Integer> allStackableTemplates;
+    /** What the bot hands over in every way there is. */
+    private Set<Integer> stackableTemplates;
+
     private final Holder self;
     private final Holder pet;
     private final Holder warehouse;
@@ -74,6 +94,7 @@ final class CrashBot extends MailClient {
     private List<CrashBot> others = List.of();
     private Journal journal;
     private boolean takesBack;
+    private boolean goodsOnlySold;
     private TakeBack takeBack;
     private boolean playing;
     private boolean petSummoned;
@@ -81,6 +102,12 @@ final class CrashBot extends MailClient {
     private Trade trade;
     // What is left of a visit to the warehouse keeper or the freight merchant.
     private final Deque<Runnable> errand = new ArrayDeque<>();
+    /** Until the store closes, 0 without one. */
+    private int storeTurns;
+
+    private boolean leavesAsTrader;
+    private boolean wellStocked;
+    private boolean leftAsTrader;
     private Deposit deposit;
     /** The template of the item in the mail being sent, 0 when none is. */
     private int mailed;
@@ -96,7 +123,8 @@ final class CrashBot extends MailClient {
         this.loop = loop;
         this.random = random;
         wholeTemplates = seed.wholeTemplates();
-        stackableTemplates = seed.stackableTemplates();
+        allStackableTemplates = seed.stackableTemplates();
+        stackableTemplates = allStackableTemplates;
         self = new Holder(Place.BAG, name);
         pet = new Holder(Place.PET, name);
         warehouse = new Holder(Place.WAREHOUSE, name);
@@ -104,12 +132,39 @@ final class CrashBot extends MailClient {
     }
 
     /** Called on the event loop, once all bots are in the world. */
-    void play(List<CrashBot> bots, Journal journal, boolean takesBack) {
-        this.takesBack = takesBack;
-        others = bots.stream().filter(bot -> bot != this).toList();
+    void play(List<CrashBot> bots, Journal journal, Round round) {
+        takesBack = round.lateCommits();
+        goodsOnlySold = round.goodsOnlySold();
+        if (goodsOnlySold) {
+            stackableTemplates = allStackableTemplates.stream()
+                    .filter(templateId ->
+                            templateId != SeededItems.ADENA && !SeededItems.PRICES.containsKey(templateId))
+                    .collect(Collectors.toSet());
+        }
+        meet(bots);
         this.journal = journal;
         playing = true;
         turnLater();
+    }
+
+    /** Called on the event loop when somebody has come in. */
+    void meet(List<CrashBot> bots) {
+        others = bots.stream().filter(bot -> bot != this).toList();
+    }
+
+    /**
+     * Called on the event loop. The bot opens a store and logs out: its character goes on selling.
+     *
+     * @param wellStocked more than the others buy, or it may sell out and leave the world
+     */
+    void leaveAsTrader(boolean wellStocked) {
+        leavesAsTrader = true;
+        this.wellStocked = wellStocked;
+    }
+
+    /** Called on the event loop. */
+    boolean hasLeftAsTrader() {
+        return leftAsTrader;
     }
 
     /** Called on the event loop. */
@@ -139,19 +194,26 @@ final class CrashBot extends MailClient {
         } else if (tradeRequester != 0) {
             // Unanswered, a request makes the server refuse every click.
             tradeRequester = 0;
-            final int answer = errand.isEmpty() ? 1 : 0;
+            final int answer = errand.isEmpty() && storeTurns == 0 ? 1 : 0;
             write(out -> out.writeByte(ANSWER_TRADE_REQUEST).writeIntLE(answer));
+        } else if (storeTurns > 0) {
+            keepStore();
         } else if (!errand.isEmpty()) {
             errand.poll().run();
+        } else if (leavesAsTrader) {
+            openToSell();
+            storeTurns = OPENING_TURNS;
         } else {
-            switch (random.nextInt(takesBack ? 12 : 15)) {
+            switch (random.nextInt(takesBack ? 14 : 18)) {
                 case 0, 1, 2, 3 -> requestTrade();
                 case 4, 5 -> dropOne();
                 case 6, 7 -> pickUpOne();
                 case 10, 11 -> useMail();
-                case 12 -> visit(Window.DEPOSIT, Window.WITHDRAW, warehouse);
-                case 13 -> visit(Window.CLAN_DEPOSIT, Window.CLAN_WITHDRAW, clanWarehouse);
-                case 14 -> visitFreightMerchant();
+                case 12, 13 -> visitStore();
+                case 14 -> openStore();
+                case 15 -> visit(Window.DEPOSIT, Window.WITHDRAW, warehouse);
+                case 16 -> visit(Window.CLAN_DEPOSIT, Window.CLAN_WITHDRAW, clanWarehouse);
+                case 17 -> visitFreightMerchant();
                 default -> usePet();
             }
         }
@@ -282,6 +344,127 @@ final class CrashBot extends MailClient {
                     .writeIntLE(1)
                     .writeIntLE(item.objectId())
                     .writeLongLE(someOf(item)));
+        }
+    }
+
+    private void openStore() {
+        if (random.nextInt(3) == 0) {
+            openToBuy();
+        } else {
+            openToSell();
+        }
+        storeTurns = random.nextInt(MIN_STORE_TURNS, MAX_STORE_TURNS);
+    }
+
+    private void openToSell() {
+        final Map<Integer, StoreLine> lines = new LinkedHashMap<>();
+        for (int left = random.nextInt(1, 3); left > 0; left--) {
+            final HeldItem item = goodsOnlySold ? oneOf(bag(), goodsOfStores()) : whole(bag());
+            if (item != null) {
+                lines.put(item.objectId(), line(item));
+            }
+        }
+        final HeldItem stack = oneOf(bag(), goodsOfStores());
+        if (stack != null) {
+            final StoreLine line = line(stack);
+            lines.put(
+                    stack.objectId(),
+                    leavesAsTrader && wellStocked
+                            ? line.toBuilder()
+                                    .count(Math.min(stack.count(), LARGE_STOCK))
+                                    .build()
+                            : line);
+        }
+        openToSell(List.copyOf(lines.values()), !leavesAsTrader && random.nextInt(4) == 0);
+    }
+
+    /** What somebody else has, or it would wait in vain. */
+    private void openToBuy() {
+        final Map<Integer, HeldItem> theirs =
+                others.get(random.nextInt(others.size())).bag();
+        final HeldItem item = !goodsOnlySold && random.nextBoolean() ? whole(theirs) : oneOf(theirs, goodsOfStores());
+        if (item != null) {
+            openToBuy(List.of(line(item)));
+        }
+    }
+
+    private StoreLine line(HeldItem item) {
+        final boolean single = wholeTemplates.contains(item.templateId());
+        final long price = goodsOnlySold
+                ? SeededItems.PRICES.get(item.templateId())
+                : random.nextInt(1, single ? MAX_PRICE : MAX_PRICE_OF_PIECE);
+        return StoreLine.builder()
+                .objectId(item.objectId())
+                .templateId(item.templateId())
+                .count(single ? 1 : random.nextLong(1, Math.min(item.count(), MAX_OF_STACK) + 1))
+                .price(price)
+                .build();
+    }
+
+    private Set<Integer> goodsOfStores() {
+        return goodsOnlySold
+                ? SeededItems.PRICES.keySet()
+                : allStackableTemplates.stream()
+                        .filter(templateId -> templateId != SeededItems.ADENA)
+                        .collect(Collectors.toSet());
+    }
+
+    private void keepStore() {
+        storeTurns--;
+        if (storeTurns > 0) {
+            return;
+        }
+        if (leavesAsTrader) {
+            leftAsTrader = true;
+            logOutWithStore();
+        } else {
+            closeStore();
+        }
+    }
+
+    private void visitStore() {
+        final List<Integer> stores = stores();
+        if (!stores.isEmpty()) {
+            final int owner = stores.get(random.nextInt(stores.size()));
+            errand.addAll(look(owner));
+            errand.add(() -> {});
+            errand.add(() -> deal(owner));
+        }
+    }
+
+    private void deal(int owner) {
+        final StoreList store = shownStore();
+        if (store == null || store.ownerObjectId() != owner || store.lines().isEmpty()) {
+            forgetStore(owner);
+            return;
+        }
+        final StoreLine line = store.lines().get(random.nextInt(store.lines().size()));
+        if (!store.selling()) {
+            sellTo(owner, line);
+            return;
+        }
+        final List<StoreLine> wanted = store.packaged()
+                ? store.lines()
+                : List.of(line.toBuilder()
+                        .count(random.nextLong(Math.min(line.count(), MAX_OF_STACK)) + 1)
+                        .build());
+        wanted.forEach(bought -> requested(bought.templateId(), self));
+        buy(owner, wanted);
+    }
+
+    private void sellTo(int owner, StoreLine line) {
+        final HeldItem mine = oneOf(bag(), Set.of(line.templateId()));
+        if (mine != null && line.count() > 0) {
+            others.stream()
+                    .filter(other -> other.objectId() == owner)
+                    .findFirst()
+                    .ifPresent(buyer -> requested(line.templateId(), buyer.self));
+            sell(
+                    owner,
+                    line.toBuilder()
+                            .objectId(mine.objectId())
+                            .count(Math.min(mine.count(), line.count()))
+                            .build());
         }
     }
 

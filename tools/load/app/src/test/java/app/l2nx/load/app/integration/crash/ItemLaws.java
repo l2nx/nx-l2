@@ -24,6 +24,8 @@ import java.util.stream.Collectors;
  *
  * <p>Adena only falls, by the fee of what the commit adds: exactly for a freight or a mail, at least for warehouses. A line put into
  * a warehouse and taken out again between two saves leaves its fee and no trace of the item.
+ *
+ * <p>While goods are only sold, each commit pays for what it hands over: a price that commits apart from its goods breaks it.
  */
 final class ItemLaws {
     static final int WAREHOUSE_FEE = 30;
@@ -53,6 +55,7 @@ final class ItemLaws {
 
     private final Set<Integer> stackableTemplates;
     private final int adena;
+    private final Map<Integer, Long> prices;
     private final Map<String, Map<List<String>, Map<String, String>>> tables =
             PRIMARY_KEYS.keySet().stream().collect(Collectors.toMap(Function.identity(), _ -> new HashMap<>()));
     private Set<Integer> wholeTemplates;
@@ -63,21 +66,31 @@ final class ItemLaws {
     private long feesWithoutALine;
     private boolean starting;
     private boolean groundSaved;
+    private boolean goodsOnlySold;
     private String violation;
 
-    /** @param stackableTemplates with {@code adena} */
-    ItemLaws(Set<Integer> stackableTemplates, int adena) {
+    /**
+     * @param stackableTemplates with {@code adena}
+     * @param prices of a piece, by template, while goods are only sold
+     */
+    ItemLaws(Set<Integer> stackableTemplates, int adena, Map<Integer, Long> prices) {
         this.stackableTemplates = Set.copyOf(stackableTemplates);
         this.adena = adena;
+        this.prices = Map.copyOf(prices);
     }
 
     void accept(Commit commit) {
         final List<StoredItem> removedByStart = starting ? removedFromGround(commit) : List.of();
         boolean itemsChanged = false;
         int warehouseLines = 0;
+        final Map<String, Long> worth = new HashMap<>();
         for (RowChange change : commit.changes()) {
             if (isWarehouseLine(change)) {
                 warehouseLines++;
+            }
+            if (change.table().equals(ITEMS)) {
+                addWorth(worth, tables.get(ITEMS).get(key(change)), -1);
+                addWorth(worth, change.kind() == RowChange.Kind.DELETE ? null : change.columns(), 1);
             }
             itemsChanged |= apply(change);
         }
@@ -90,6 +103,10 @@ final class ItemLaws {
         if (commit.marks().contains(StreamMark.STARTING)) {
             starting = true;
             groundSaved = false;
+            goodsOnlySold = false;
+        }
+        if (commit.marks().contains(StreamMark.GOODS_ONLY_SOLD)) {
+            goodsOnlySold = true;
         }
         if (commit.marks().contains(StreamMark.GROUND_SAVED)) {
             groundSaved = true;
@@ -106,6 +123,9 @@ final class ItemLaws {
             broken.addAll(brokenTotals());
             broken.addAll(heldAndOnTheGround());
             broken.addAll(mailsWithoutTheirItems());
+            if (goodsOnlySold && !isValueTransaction(commit)) {
+                broken.addAll(soldWithoutPayment(worth));
+            }
         }
         if (commit.marks().contains(StreamMark.STARTED)) {
             starting = false;
@@ -245,6 +265,28 @@ final class ItemLaws {
         return fee % WAREHOUSE_FEE == 0 && fee >= shown
                 ? List.of()
                 : List.of("%d warehouse lines took %d adena".formatted(warehouseLines, fee));
+    }
+
+    private static boolean isValueTransaction(Commit commit) {
+        return commit.changes().stream().anyMatch(change -> change.table().equals(TRANSACTIONS));
+    }
+
+    /** Adena and goods at their price, of the owner of the row. */
+    private void addWorth(Map<String, Long> worth, Map<String, String> row, int sign) {
+        if (row == null || row.get("owner_id") == null) {
+            return;
+        }
+        final int template = Integer.parseInt(row.get("item_template_id"));
+        final long price = template == adena ? 1 : prices.getOrDefault(template, 0L);
+        worth.merge(row.get("owner_id"), sign * price * Long.parseLong(row.get("count")), Long::sum);
+    }
+
+    /** A sale changes what somebody has, not what it is worth; only the fee of a warehouse makes it less. */
+    private static List<String> soldWithoutPayment(Map<String, Long> worth) {
+        return worth.entrySet().stream()
+                .filter(owner -> owner.getValue() > 0 || owner.getValue() % WAREHOUSE_FEE != 0)
+                .map(owner -> "goods and adena of %s are worth %+d".formatted(owner.getKey(), owner.getValue()))
+                .toList();
     }
 
     private static long lines(Commit commit, String holderType) {
