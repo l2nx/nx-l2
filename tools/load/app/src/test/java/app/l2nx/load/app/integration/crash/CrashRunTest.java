@@ -134,7 +134,7 @@ class CrashRunTest {
     private static final Duration PET_PAUSE = Duration.ofSeconds(2);
 
     /** Longer than a trade takes. */
-    private static final Duration TRADE_PAUSE = Duration.ofSeconds(4);
+    private static final Duration TRADE_PAUSE = Duration.ofSeconds(2);
 
     private static final Duration DIALOG_PAUSE = Duration.ofMillis(500);
     private static final Duration DIALOG_TIMEOUT = Duration.ofSeconds(10);
@@ -163,8 +163,7 @@ class CrashRunTest {
             Pattern.compile(".*Application exception overridden by rollback exception.*");
 
     /** Waits for the row of a character whose last save commits late, like the save tried again. */
-    private static final Pattern LOST_ONLINE_MARK =
-            Pattern.compile(".*Online status \\w+ of character \\S+ not written.*");
+    private static final String LOST_ONLINE_MARK = ".*Online status OFFLINE of character %s not written.*";
 
     /** Spring's own line about the same save. */
     private static final Pattern LOST_COMMIT = Pattern.compile(".*Commit exception overridden by rollback exception.*");
@@ -184,6 +183,9 @@ class CrashRunTest {
     private CommitStream commits;
     /** Whose character the server has to put back into the world at its next start. */
     private Set<String> traders = Set.of();
+    /** Who left while its save failed, the only one whose online mark may be lost. */
+    private UUID leftWhileSavesFailed;
+
     /** The one of them with more goods than the others buy. */
     private String keptTrader;
 
@@ -635,8 +637,8 @@ class CrashRunTest {
     }
 
     /**
-     * The save of an exchange fails three times in a row, before other commits are late and with all bots at rest, so
-     * nothing here is chance. One of the two leaves and is back at once. The group of the failing save grows by two bots, and
+     * The save of an exchange fails three times in a row, before other commits are late and with all bots at rest. What has
+     * to happen in time is checked, so a run in which it did not is red. One of the two leaves and is back at once. The group of the failing save grows by two bots, and
      * while it fails the second time each of them exchanges with somebody else: all of that has to commit together.
      */
     private void comeBackWhileSavesFail(
@@ -666,6 +668,7 @@ class CrashRunTest {
         final CrashBot secondMember = others.get(1);
 
         final UUID characterId = characterId(connection, leaving.account());
+        leftWhileSavesFailed = characterId;
         final long failedBefore = failedSaves(round.name(), characterId);
         LateCommits.delayExchangeOf(connection, leaving.account());
         requestTrade(loop, leaving, partner, ownItems);
@@ -735,19 +738,30 @@ class CrashRunTest {
     }
 
     private static void awaitExchange(EventLoop loop, CrashBot asking, CrashBot asked) throws Exception {
+        awaitExchange(
+                loop,
+                asking,
+                asked,
+                () -> loop.submit(() -> asking.hasExchanged() && asked.hasExchanged())
+                        .get());
+    }
+
+    private static void awaitExchange(EventLoop loop, CrashBot asking, CrashBot asked, Callable<Boolean> done)
+            throws Exception {
         final AtomicLong askedAt = new AtomicLong(System.nanoTime());
         await(
                 asking.account() + " and " + asked.account() + " have exchanged",
                 () -> {
+                    if (done.call()) {
+                        return "";
+                    }
                     if (System.nanoTime() - askedAt.get() > TRADE_PAUSE.toNanos()
-                            && loop.submit(() -> asking.isIdle()
-                                            && asked.isIdle()
-                                            && !(asking.hasExchanged() && asked.hasExchanged()))
+                            && loop.submit(() -> asking.canTrade() && asked.canTrade())
                                     .get()) {
                         requestTrade(loop, asking, asked);
                         askedAt.set(System.nanoTime());
                     }
-                    return loop.submit(() -> asking.missingExchange() + asked.missingExchange())
+                    return loop.submit(() -> asking.missingExchange() + " and " + asked.missingExchange())
                             .get();
                 },
                 String::isEmpty);
@@ -1144,6 +1158,7 @@ class CrashRunTest {
             refused++;
             log.info("{} was busy, {} in a row", who, refused);
             assertThat(refused).as("refusals in a row for %s", who).isLessThan(MAX_REFUSALS);
+            TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
         }
     }
 
@@ -1220,10 +1235,15 @@ class CrashRunTest {
     private static void assertSameBag(Connection connection, CrashBot before, CrashBot after) throws Exception {
         TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
         final Map<Integer, Long> expected = counts(before.bag());
-        final Map<Integer, Long> actual = counts(after.bag());
+        Map<Integer, Long> actual;
+        List<Long> payments;
+        do {
+            actual = counts(after.bag());
+            payments = sumsOfLastPayments(connection, after.account());
+        } while (!actual.equals(counts(after.bag())));
         final long more = actual.getOrDefault(SeededItems.ADENA, 0L) - expected.getOrDefault(SeededItems.ADENA, 0L);
         if (more > 0) {
-            assertThat(sumsOfLastPayments(connection, after.account()))
+            assertThat(payments)
                     .as("adena %s got for its mails while it was away", after.account())
                     .contains(more);
             expected.merge(SeededItems.ADENA, more, Long::sum);
@@ -1250,29 +1270,9 @@ class CrashRunTest {
         return sums;
     }
 
-    /** Asks again, for one of the two may think better of it. */
     private static void exchange(EventLoop loop, List<CrashBot> partners, Callable<Boolean> done) throws Exception {
-        final CrashBot asking = partners.getFirst();
-        final CrashBot asked = partners.getLast();
-        await(
-                asking.account() + " and " + asked.account() + " exchange",
-                () -> {
-                    if (done.call()) {
-                        return "";
-                    }
-                    loop.submit(() -> {
-                                if (asking.isIdle() && asked.isIdle() && !asking.hasLeft() && !asked.hasLeft()) {
-                                    asking.requestTradeWith(asked);
-                                }
-                            })
-                            .sync();
-                    TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
-                    return done.call()
-                            ? ""
-                            : loop.submit(() -> asking.missingExchange() + " and " + asked.missingExchange())
-                                    .get();
-                },
-                String::isEmpty);
+        requestTrade(loop, partners.getFirst(), partners.getLast());
+        awaitExchange(loop, partners.getFirst(), partners.getLast(), done);
     }
 
     private List<CrashBot> atRest(EventLoop loop, List<CrashBot> bots) throws Exception {
@@ -1555,7 +1555,11 @@ class CrashRunTest {
         assertThat(errors.get(true)).as("late commits in %s", phase).isNotEmpty();
         assertThat(errors.get(false))
                 .as("errors of the game server in %s", phase)
-                .allMatch(line -> Stream.of(FAILED_SAVE, FAILED_MAIL, LOST_CONNECTION, LOST_ONLINE_MARK)
+                .allMatch(line -> Stream.of(
+                                FAILED_SAVE,
+                                FAILED_MAIL,
+                                LOST_CONNECTION,
+                                Pattern.compile(LOST_ONLINE_MARK.formatted(leftWhileSavesFailed)))
                         .anyMatch(expected -> expected.matcher(line).matches()));
         assertThat(failedWithTheirConnectionIntact(errors.get(false)))
                 .as("mails that failed with their connection intact in %s", phase)

@@ -73,8 +73,9 @@ final class CrashBot extends StoreClient {
     private static final int PET_DELETE = 0xB7;
 
     /** A partner's first turn has come by then: once one of the two has confirmed, the other cannot offer any more. */
-    private static final int TURNS_TO_OFFER = 3;
+    private static final int TURNS_TO_OFFER = 5;
 
+    private static final int MIN_REST_PAUSE_MS = 60;
     private static final int MIN_PAUSE_MS = 100;
     private static final int MAX_PAUSE_MS = 300;
     private static final int MAX_PET_ITEMS = 10;
@@ -239,11 +240,20 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop. It ends what it is doing and starts nothing new, but goes through with a trade. */
     void rest() {
+        endInstructions();
         resting = true;
+    }
+
+    /** With whom to trade and what to offer holds until that trade is through. */
+    private void endInstructions() {
+        awaitedPartner = 0;
+        nextOffer = 0;
+        offersOnlyThat = false;
     }
 
     /** Called on the event loop. */
     void wakeUp() {
+        endInstructions();
         resting = false;
     }
 
@@ -339,7 +349,8 @@ final class CrashBot extends StoreClient {
                 return;
             }
             final long pieces = someOf(stack);
-            leavesWith = held(Set.of(stack.templateId(), SeededItems.ADENA));
+            // One template when the stack is adena itself.
+            leavesWith = held(new HashSet<>(List.of(stack.templateId(), SeededItems.ADENA)));
             leavesWith.merge(stack.templateId(), -pieces, Long::sum);
             leavesWith.merge(SeededItems.ADENA, (long) -ItemLaws.WAREHOUSE_FEE, Long::sum);
             write(out -> out.writeByte(DEPOSIT)
@@ -411,7 +422,9 @@ final class CrashBot extends StoreClient {
     }
 
     private void turnLater() {
-        loop.schedule(this::turn, random.nextInt(MIN_PAUSE_MS, MAX_PAUSE_MS), TimeUnit.MILLISECONDS);
+        final int pause =
+                resting ? random.nextInt(MIN_REST_PAUSE_MS, MIN_PAUSE_MS) : random.nextInt(MIN_PAUSE_MS, MAX_PAUSE_MS);
+        loop.schedule(this::turn, pause, TimeUnit.MILLISECONDS);
     }
 
     private void turn() {
@@ -627,7 +640,6 @@ final class CrashBot extends StoreClient {
 
     private void offer() {
         final HeldItem wanted = nextOffer == 0 ? null : oneOf(bag(), Set.of(nextOffer));
-        nextOffer = 0;
         if (wanted != null) {
             trade.offered.add(wanted.templateId());
             addToTrade(wanted, 1);
@@ -972,6 +984,11 @@ final class CrashBot extends StoreClient {
         return refusedAsBusy;
     }
 
+    /** Called on the event loop. */
+    boolean canTrade() {
+        return isIdle() && !left && !hasExchanged();
+    }
+
     /** Called on the event loop. Empty after an exchange, else what is missing and what the server said. */
     String missingExchange() {
         return hasExchanged()
@@ -1240,7 +1257,10 @@ final class CrashBot extends StoreClient {
             case SYSTEM_MESSAGE -> {
                 final int message = own.readIntLE();
                 messages.add(message);
-                exchangeSuccessful |= message == TRADE_SUCCESSFUL;
+                if (message == TRADE_SUCCESSFUL) {
+                    exchangeSuccessful = true;
+                    endInstructions();
+                }
                 mailReceived |= message == MAIL_RECEIVED;
                 exchangedOrReceived();
             }
