@@ -43,6 +43,8 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -67,8 +69,8 @@ public class Shutdown {
     private volatile boolean countdownFinished;
     private volatile int shutdownMode = SIGTERM;
 
-    // World loop only. Every start and abort bumps the generation, so the steps of an earlier countdown are dropped.
-    private int generation;
+    // World loop only: the steps of the running countdown, those that have fired included.
+    private final List<TimerEntry> steps = new ArrayList<>();
     private boolean counting;
     // Set once the exit is requested: it runs on its own thread, so the countdown can no longer be stopped or replaced.
     private boolean finishing;
@@ -132,7 +134,7 @@ public class Shutdown {
         }
 
         final Loop world = WorldPartition.loop();
-        supersedeCountdown(world);
+        cancelSteps(world);
         counting = true;
         final long startedAt = world.gameNow();
 
@@ -152,22 +154,17 @@ public class Shutdown {
         arm(world, startedAt, seconds, FINISH);
     }
 
-    // An aborted countdown of an hour would otherwise hold its steps in the queue until each deadline passed.
-    private void supersedeCountdown(Loop world) {
-        generation++;
-        world.timers(TimeBase.GAME).cancelStale(world, countdown);
+    private void cancelSteps(Loop world) {
+        steps.forEach(world.timers(TimeBase.GAME)::cancel);
+        steps.clear();
     }
 
     // Game time: the steps are delays from the start, which a wall-clock step must not shift or collapse.
     private void arm(Loop world, long startedAt, int afterSeconds, int step) {
-        world.timers(TimeBase.GAME)
+        steps.add(world.timers(TimeBase.GAME)
                 .schedule(
                         startedAt + TimeUnit.SECONDS.toMillis(afterSeconds),
-                        TimerSpec.builder()
-                                .handler(countdown)
-                                .key(step)
-                                .generation(generation)
-                                .build());
+                        TimerSpec.builder().handler(countdown).key(step).build()));
     }
 
     private void closeLogin() {
@@ -202,7 +199,7 @@ public class Shutdown {
             return;
         }
 
-        supersedeCountdown(WorldPartition.loop());
+        cancelSteps(WorldPartition.loop());
         counting = false;
         shutdownMode = ABORT;
 
@@ -277,11 +274,6 @@ public class Shutdown {
     }
 
     private final class Countdown implements TimerHandler {
-        @Override
-        public boolean isCurrent(Loop loop, TimerEntry entry) {
-            return entry.getSpec().generation() == generation;
-        }
-
         @Override
         public void onTimer(Loop loop, TimerEntry entry) {
             switch (entry.getSpec().key()) {

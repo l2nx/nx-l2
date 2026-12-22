@@ -22,13 +22,9 @@ import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.Warmup;
 
 /**
- * Cost of one timer of the {@link TimerQueue} while {@code live} other timers are pending: scheduled and fired one by
- * one, scheduled and fired in a batch of one pass, and the same batch with every second timer cancelled before it
- * falls due.
- *
- * <p>Background timers: {@code live} respawn-like timers re-armed 1 s to 10 min after each firing, started in steady
- * state, so {@code live / 300 s} fall due per second from the start. Virtual time: 1 ms per single operation, one pass
- * of {@link #PASS_MILLIS} per batch.
+ * Cost of one {@link TimerQueue} timer with {@code live} respawn-like timers pending in steady state, about
+ * {@code live / 300} of them due per second. Virtual time moves 1 ms per {@link #scheduleAndFire}, one pass of
+ * {@link #PASS_MILLIS} ms per batch, and stands still in the cancel-only benchmarks.
  */
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
@@ -76,6 +72,20 @@ public class TimerComparisonBenchmark {
         return state.queue.runDue(null, state.now, state.now, Long.MIN_VALUE, _ -> false);
     }
 
+    @Benchmark
+    public TimerEntry cancelAndScheduleAnew(Timers state) {
+        final int one = state.random.nextInt(state.live);
+        state.queue.cancel(state.waiting[one]);
+        state.waiting[one] = state.queue.schedule(BACKGROUND.first(state.random), Timers.SPEC);
+        return state.waiting[one];
+    }
+
+    /** A regeneration of 3 s that starts and stops: near the top of the heap, so the entry that takes its place sinks far. */
+    @Benchmark
+    public boolean scheduleSoonAndCancel(Timers state) {
+        return state.queue.cancel(state.queue.schedule(state.random.nextInt(3_000), Timers.SPEC));
+    }
+
     @State(Scope.Thread)
     public static class Timers {
         static final TimerSpec SPEC =
@@ -87,7 +97,8 @@ public class TimerComparisonBenchmark {
         TimerQueue queue;
         long now;
         final TimerEntry[] entries = new TimerEntry[BATCH];
-        private final SplittableRandom random = new SplittableRandom(1);
+        TimerEntry[] waiting;
+        final SplittableRandom random = new SplittableRandom(1);
         private final TimerSpec background = TimerSpec.builder()
                 .handler(
                         (loop, entry) -> queue.schedule(entry.getDeadline() + BACKGROUND.next(random), this.background))
@@ -100,8 +111,9 @@ public class TimerComparisonBenchmark {
                 throw new IllegalStateException(failure);
             });
             now = 0;
+            waiting = new TimerEntry[live];
             for (int i = 0; i < live; i++) {
-                queue.schedule(BACKGROUND.first(random), background);
+                waiting[i] = queue.schedule(BACKGROUND.first(random), background);
             }
         }
     }

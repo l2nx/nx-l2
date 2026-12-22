@@ -33,6 +33,8 @@ class TimerQueueStatefulTest {
                     .withAction(new Schedule())
                     .withAction(new ScheduleFromHandler())
                     .withAction(new ScheduleAtFixedRate())
+                    .withAction(new ScheduleTogether())
+                    .withAction(new CancelFromHandler())
                     .withAction(new Cancel())
                     .withAction(new Advance())
                     .withAction(new WallSetback())
@@ -49,7 +51,7 @@ class TimerQueueStatefulTest {
                             Arbitraries.longs().between(-30, 300))
                     .as((base, delay) -> Transformer.mutate(
                             "schedule(" + base + ", " + delay + ")",
-                            harness -> harness.schedule(base, delay, 0, null)));
+                            harness -> harness.schedule(base, delay, 0, null, null)));
         }
     }
 
@@ -62,7 +64,7 @@ class TimerQueueStatefulTest {
                             Arbitraries.longs().between(-30, 30))
                     .as((base, delay, childDelay) -> Transformer.mutate(
                             "scheduleFromHandler(" + base + ", " + delay + ", child " + childDelay + ")",
-                            harness -> harness.schedule(base, delay, 0, childDelay)));
+                            harness -> harness.schedule(base, delay, 0, childDelay, null)));
         }
     }
 
@@ -75,7 +77,40 @@ class TimerQueueStatefulTest {
                             Arbitraries.longs().between(1, 120))
                     .as((base, delay, period) -> Transformer.mutate(
                             "scheduleAtFixedRate(" + base + ", " + delay + ", " + period + ")",
-                            harness -> harness.schedule(base, delay, period, null)));
+                            harness -> harness.schedule(base, delay, period, null, null)));
+        }
+    }
+
+    /** Many timers of one deadline: they fire in the order they came, over several passes. */
+    private static final class ScheduleTogether implements Action.Independent<TimerQueueHarness> {
+        @Override
+        public Arbitrary<Transformer<TimerQueueHarness>> transformer() {
+            return Combinators.combine(
+                            Arbitraries.of(TimeBase.values()),
+                            Arbitraries.longs().between(-30, 300),
+                            Arbitraries.integers().between(2, 20))
+                    .as((base, delay, count) -> Transformer.mutate(
+                            "scheduleTogether(" + base + ", " + delay + ", " + count + " timers)", harness -> {
+                                for (int i = 0; i < count; i++) {
+                                    harness.schedule(base, delay, 0, null, null);
+                                }
+                            }));
+        }
+    }
+
+    private static final class CancelFromHandler implements Action.Independent<TimerQueueHarness> {
+        @Override
+        public Arbitrary<Transformer<TimerQueueHarness>> transformer() {
+            return Combinators.combine(
+                            Arbitraries.of(TimeBase.values()),
+                            Arbitraries.longs().between(-30, 300),
+                            Arbitraries.of(0L, 40L),
+                            Arbitraries.of(5L).injectNull(0.5),
+                            Arbitraries.integers().between(0, 10_000))
+                    .as((base, delay, period, childDelay, victim) -> Transformer.mutate(
+                            "cancelFromHandler(" + base + ", " + delay + ", " + period + ", child " + childDelay
+                                    + ", victim " + victim + ")",
+                            harness -> harness.schedule(base, delay, period, childDelay, victim)));
         }
     }
 

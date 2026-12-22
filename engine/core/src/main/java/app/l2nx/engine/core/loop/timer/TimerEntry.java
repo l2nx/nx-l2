@@ -4,12 +4,13 @@
  */
 package app.l2nx.engine.core.loop.timer;
 
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.ToString;
 
 @ToString(onlyExplicitlyIncluded = true)
 public final class TimerEntry implements Comparable<TimerEntry> {
+    static final int NOT_PENDING = -1;
+
     final TimerQueue queue;
 
     @Getter
@@ -23,17 +24,20 @@ public final class TimerEntry implements Comparable<TimerEntry> {
     @ToString.Include
     long deadline;
 
-    // Pending: in the heap or scheduled during the running pass; false once it fired, was dropped stale or purged.
-    boolean queued;
+    int index = NOT_PENDING;
 
-    @Getter(AccessLevel.PACKAGE)
-    boolean cancelled;
+    /** Its handler cancelled it while it fired, so a fixed-rate entry is not armed again. */
+    boolean stopped;
 
     TimerEntry(TimerQueue queue, TimerSpec spec, long sequence, long deadline) {
         this.queue = queue;
         this.spec = spec;
         this.sequence = sequence;
         this.deadline = deadline;
+    }
+
+    boolean isPending() {
+        return index != NOT_PENDING;
     }
 
     boolean isPeriodic() {
