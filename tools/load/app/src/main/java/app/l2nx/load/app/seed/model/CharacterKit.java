@@ -4,7 +4,6 @@
  */
 package app.l2nx.load.app.seed.model;
 
-import java.util.Map;
 import lombok.Builder;
 
 /**
@@ -39,20 +38,7 @@ public record CharacterKit(
     public static final int MANA_POTION = 728;
 
     /** Aura Flash uses up four at a time. */
-    private static final int SPIRIT_ORE = 3031;
-
-    /** What every load bot carries, by item template. */
-    public static final Map<Integer, Integer> SUPPLIES = Map.of(
-            FEATHER_OF_BLESSING,
-            FEATHERS,
-            LEATHER_BOOTS,
-            1,
-            HASTE_POTION,
-            1_000,
-            MANA_POTION,
-            10_000,
-            SPIRIT_ORE,
-            10_000);
+    public static final int SPIRIT_ORE = 3031;
 
     private static final int HUMAN = 0;
 
