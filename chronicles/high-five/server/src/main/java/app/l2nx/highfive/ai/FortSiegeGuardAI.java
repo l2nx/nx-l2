@@ -505,12 +505,16 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
             return;
         }
 
-        // Check if the actor isn't muted and if it is far from target.
-        if (!actor.isMuted() && (distance > range)) {
+        // It remembers an enemy behind a wall and walks up to it, as a monster does. Whether retail guards do is not
+        // known.
+        final boolean seen = Geo.canSee(actor, attackTarget);
+        final boolean withinReach = seen && (distance <= range);
+        if (!actor.isMuted() && !withinReach) {
             // check for long ranged skills and heal/buff skills
             for (Skill sk : skills) {
                 final int castRange = sk.getCastRange();
-                if ((distance <= castRange)
+                if (seen
+                        && (distance <= castRange)
                         && (castRange > 70)
                         && !actor.isSkillDisabled(sk)
                         && (actor.getCurrentMp() >= actor.getStat().getMpConsume(sk))
@@ -573,11 +577,11 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
                         return;
                     }
 
-                    moveToPawn(attackTarget, attackTarget.isMoving() ? range - 70 : range);
+                    moveToPawn(attackTarget, SiegeGuardAI.distanceToKeep(attackTarget, range, seen));
                 }
             }
         } else {
-            if (actor.isMuted() && (distance > range)) {
+            if (actor.isMuted() && !withinReach) {
                 // Temporary hack for preventing guards jumping off towers,
                 // before replacing this with effective geodata checks and AI modification
                 final double dz = actor.getZ() - attackTarget.getZ();
@@ -591,12 +595,12 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
                         return;
                     }
 
-                    moveToPawn(attackTarget, attackTarget.isMoving() ? range - 70 : range);
+                    moveToPawn(attackTarget, SiegeGuardAI.distanceToKeep(attackTarget, range, seen));
                 }
                 return;
             }
 
-            if (distance <= range) {
+            if (withinReach) {
                 final Creature hated =
                         actor.isConfused() ? attackTarget : actor.asAttackable().getMostHated();
                 if (hated == null) {

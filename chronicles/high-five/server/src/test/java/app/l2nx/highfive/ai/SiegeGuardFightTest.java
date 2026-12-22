@@ -70,14 +70,20 @@ class SiegeGuardFightTest {
                         "no skill of short range in the others",
                         s -> s.enemyAt(50).knows(s.skill("smash", 60)).draws(6),
                         ATTACK),
+                both(
+                        "an enemy out of sight, as near as it is",
+                        s -> s.enemyAt(50).blind(),
+                        "walk to enemy up to 0"),
+                both(
+                        "an enemy out of sight and far",
+                        s -> s.enemyAt(700).blind().knows(s.skill("bolt", 900)),
+                        "walk to enemy up to 0"),
+                both(
+                        "an enemy out of sight and too far from its spawn",
+                        s -> s.enemyAt(1_801).blind(),
+                        "go idle"),
 
                 // Where they differ.
-                differ(
-                        "an enemy out of sight within reach",
-                        s -> s.enemyAt(50).blind(),
-                        "forget enemy, go idle",
-                        ATTACK),
-                differ("an enemy out of sight and far", s -> s.enemyAt(700).blind(), "forget enemy, go idle", WALK),
                 differ("a healer within reach", s -> s.is(AIType.HEALER).enemyAt(50), NOTHING, ATTACK),
                 differ("a healer out of reach", s -> s.is(AIType.HEALER).enemyAt(700), NOTHING, WALK));
     }
