@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -58,6 +59,7 @@ class BoatPacketsTest {
     @BeforeEach
     void playerStandsNextToAWaitingBoat() {
         when(client.getPlayer()).thenReturn(player);
+        doAnswer(_ -> when(player.getBoat()).thenReturn(boat)).when(player).setVehicle(boat);
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.getPassengers()).thenReturn(List.of());
         doCallRealMethod().when(boat).admits(any());
