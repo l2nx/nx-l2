@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.residences.ClanHall;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -267,9 +268,9 @@ public class RequestRestartPoint extends ClientPacket {
                 }
 
                 if (player.isGM()
-                        || player.destroyItemByItemId(ItemProcessType.FEE, 10649, 1, player, false)
-                        || player.destroyItemByItemId(ItemProcessType.FEE, 13300, 1, player, false)
-                        || player.destroyItemByItemId(ItemProcessType.FEE, 13128, 1, player, false)) {
+                        || ItemTransfers.take(ItemProcessType.FEE, player, 10649, 1, player)
+                        || ItemTransfers.take(ItemProcessType.FEE, player, 13300, 1, player)
+                        || ItemTransfers.take(ItemProcessType.FEE, player, 13128, 1, player)) {
                     player.doRevive(100.00);
                 } else
                 // Festival Participant

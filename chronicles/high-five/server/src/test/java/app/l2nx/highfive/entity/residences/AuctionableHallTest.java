@@ -10,7 +10,6 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -18,6 +17,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
@@ -32,9 +32,9 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -52,7 +52,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -79,6 +78,7 @@ class AuctionableHallTest {
     private static final int UNLOADED_CLAN = 268_435_456;
     private static final long PAID_UNTIL = ClockBridgeExtension.WALL_START.toEpochMilli() + 86_400_000L;
 
+    private final HeldItems items = new HeldItems();
     private MockedStatic<ClanTable> clanTable;
 
     @BeforeEach
@@ -96,6 +96,7 @@ class AuctionableHallTest {
     @AfterEach
     void releaseClanTable() {
         clanTable.close();
+        items.close();
     }
 
     private static StatSet hallOwnedBy(int ownerId) {
@@ -212,20 +213,13 @@ class AuctionableHallTest {
     class ChargeFee {
         @Test
         void chargeFee_shouldCommitThePaidHallWithTheLease_inOneLinkedSave() {
-            final int clanId = 268_435_459;
+            // The rows of the warehouse commit in the same move, and they name their owner.
+            final int clanId = items.registry().handleOf(EntityIds.next());
             final Clan clan = mock(Clan.class);
-            final ItemContainer warehouse = mock(ItemContainer.class);
+            final ItemContainer warehouse = items.warehouse(clan);
             when(clan.getId()).thenReturn(clanId);
-            when(clan.getWarehouse()).thenReturn(warehouse);
-            when(warehouse.getAdena()).thenReturn(200_000L);
+            WorldLoopExtension.runInPass(() -> items.hold(warehouse, items.adena(), 200_000));
             when(ClanTable.getInstance().getClan(clanId)).thenReturn(clan);
-            // The clan warehouse's side of the move: its rows commit with the hall.
-            when(warehouse.destroyItemByItemId(
-                            eq(ItemProcessType.FEE), eq(Inventory.ADENA_ID), eq(100_000L), any(), any()))
-                    .thenAnswer(_ -> {
-                        WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
-                        return mock(Item.class);
-                    });
             final List<ClanHallState> actual = new ArrayList<>();
             final StatSet due = hallOwnedBy(clanId);
             due.set("paidUntil", ClockBridgeExtension.WALL_START.toEpochMilli());
@@ -254,9 +248,7 @@ class AuctionableHallTest {
         void chargeFee_shouldLeaveTheHallUnpaid_whenTheWarehouseDoesNotPay() {
             final int clanId = 268_435_460;
             final Clan clan = mock(Clan.class);
-            final ItemContainer warehouse = mock(ItemContainer.class);
-            when(clan.getWarehouse()).thenReturn(warehouse);
-            when(warehouse.getAdena()).thenReturn(200_000L);
+            items.warehouse(clan);
             when(ClanTable.getInstance().getClan(clanId)).thenReturn(clan);
             final long dueAt = ClockBridgeExtension.WALL_START.toEpochMilli();
             final StatSet due = hallOwnedBy(clanId);
@@ -273,8 +265,7 @@ class AuctionableHallTest {
             final int ownerId = 268_435_461;
             final int bidderId = 268_435_462;
             final Clan owner = mock(Clan.class);
-            final ItemContainer ownerWarehouse = mock(ItemContainer.class);
-            when(owner.getWarehouse()).thenReturn(ownerWarehouse);
+            final ItemContainer ownerWarehouse = items.warehouse(owner);
             when(ClanTable.getInstance().getClan(ownerId)).thenReturn(owner);
             final Clan bidder = mock(Clan.class);
             final ItemContainer bidderWarehouse = mock(ItemContainer.class);

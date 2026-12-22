@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ExtractableProduct;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -71,7 +72,7 @@ public class ExtractableItems implements IItemHandler {
         }
 
         // destroy item
-        if (!player.destroyItem(ItemProcessType.FEE, item.getObjectId(), 1, player, true)) {
+        if (!Items.charge(ItemProcessType.FEE, player, item, 1, player)) {
             return false;
         }
 

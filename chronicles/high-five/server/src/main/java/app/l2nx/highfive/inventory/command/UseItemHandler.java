@@ -29,6 +29,7 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.inventory.EquipChecks;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -223,7 +224,7 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
 
     private static void destroyOverEnchanted(Player player, Item item) {
         log.info("Over-enchanted (+{}) {} has been removed from {}", item.getEnchantLevel(), item, player);
-        player.getInventory().destroyItem(ItemProcessType.DESTROY, item, player, null);
+        ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), null);
         player.sendMessage("[Server]: You have over-enchanted items!");
         player.tell(ScreenLineShown.of("You have over-enchanted items!", Duration.ofSeconds(6)));
         if (PlayerConfig.OVER_ENCHANT_PUNISHMENT != IllegalActionPunishmentType.NONE) {

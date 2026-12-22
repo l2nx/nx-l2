@@ -325,7 +325,6 @@ class ShortcutsTest {
 
         @AfterEach
         void close() {
-            WorldLoopExtension.runInPass(items::forgetTheItems);
             items.close();
         }
 

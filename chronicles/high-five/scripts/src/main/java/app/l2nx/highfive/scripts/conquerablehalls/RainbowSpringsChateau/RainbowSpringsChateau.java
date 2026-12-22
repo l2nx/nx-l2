@@ -45,8 +45,10 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
@@ -129,11 +131,11 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         private final String name;
 
         @Getter
-        private final int[][] items;
+        private final List<ItemHolder> items;
 
-        public Word(String name, int[]... items) {
+        public Word(String name, ItemHolder... items) {
             this.name = name;
-            this.items = items;
+            this.items = List.of(items);
         }
     }
 
@@ -177,69 +179,75 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     protected static final Word[] WORLD_LIST = {
         new Word(
                 "BABYDUCK",
-                new int[] {ITEM_B, 2},
-                new int[] {ITEM_A, 1},
-                new int[] {ITEM_Y, 1},
-                new int[] {ITEM_D, 1},
-                new int[] {ITEM_U, 1},
-                new int[] {ITEM_C, 1},
-                new int[] {ITEM_K, 1}),
+                new ItemHolder(ITEM_B, 2),
+                new ItemHolder(ITEM_A, 1),
+                new ItemHolder(ITEM_Y, 1),
+                new ItemHolder(ITEM_D, 1),
+                new ItemHolder(ITEM_U, 1),
+                new ItemHolder(ITEM_C, 1),
+                new ItemHolder(ITEM_K, 1)),
         new Word(
                 "ALBATROS",
-                new int[] {ITEM_A, 2},
-                new int[] {ITEM_L, 1},
-                new int[] {ITEM_B, 1},
-                new int[] {ITEM_T, 1},
-                new int[] {ITEM_R, 1},
-                new int[] {ITEM_O, 1},
-                new int[] {ITEM_S, 1}),
+                new ItemHolder(ITEM_A, 2),
+                new ItemHolder(ITEM_L, 1),
+                new ItemHolder(ITEM_B, 1),
+                new ItemHolder(ITEM_T, 1),
+                new ItemHolder(ITEM_R, 1),
+                new ItemHolder(ITEM_O, 1),
+                new ItemHolder(ITEM_S, 1)),
         new Word(
                 "PELICAN",
-                new int[] {ITEM_P, 1},
-                new int[] {ITEM_E, 1},
-                new int[] {ITEM_L, 1},
-                new int[] {ITEM_I, 1},
-                new int[] {ITEM_C, 1},
-                new int[] {ITEM_A, 1},
-                new int[] {ITEM_N, 1}),
+                new ItemHolder(ITEM_P, 1),
+                new ItemHolder(ITEM_E, 1),
+                new ItemHolder(ITEM_L, 1),
+                new ItemHolder(ITEM_I, 1),
+                new ItemHolder(ITEM_C, 1),
+                new ItemHolder(ITEM_A, 1),
+                new ItemHolder(ITEM_N, 1)),
         new Word(
                 "KINGFISHER",
-                new int[] {ITEM_K, 1},
-                new int[] {ITEM_I, 1},
-                new int[] {ITEM_N, 1},
-                new int[] {ITEM_G, 1},
-                new int[] {ITEM_F, 1},
-                new int[] {ITEM_I, 1},
-                new int[] {ITEM_S, 1},
-                new int[] {ITEM_H, 1},
-                new int[] {ITEM_E, 1},
-                new int[] {ITEM_R, 1}),
+                new ItemHolder(ITEM_K, 1),
+                new ItemHolder(ITEM_I, 1),
+                new ItemHolder(ITEM_N, 1),
+                new ItemHolder(ITEM_G, 1),
+                new ItemHolder(ITEM_F, 1),
+                new ItemHolder(ITEM_I, 1),
+                new ItemHolder(ITEM_S, 1),
+                new ItemHolder(ITEM_H, 1),
+                new ItemHolder(ITEM_E, 1),
+                new ItemHolder(ITEM_R, 1)),
         new Word(
                 "CYGNUS",
-                new int[] {ITEM_C, 1},
-                new int[] {ITEM_Y, 1},
-                new int[] {ITEM_G, 1},
-                new int[] {ITEM_N, 1},
-                new int[] {ITEM_U, 1},
-                new int[] {ITEM_S, 1}),
-        new Word("TRITON", new int[] {ITEM_T, 2}, new int[] {ITEM_R, 1}, new int[] {ITEM_I, 1}, new int[] {ITEM_N, 1}),
+                new ItemHolder(ITEM_C, 1),
+                new ItemHolder(ITEM_Y, 1),
+                new ItemHolder(ITEM_G, 1),
+                new ItemHolder(ITEM_N, 1),
+                new ItemHolder(ITEM_U, 1),
+                new ItemHolder(ITEM_S, 1)),
+        new Word(
+                "TRITON",
+                new ItemHolder(ITEM_T, 2),
+                new ItemHolder(ITEM_R, 1),
+                new ItemHolder(ITEM_I, 1),
+                new ItemHolder(ITEM_O, 1),
+                new ItemHolder(ITEM_N, 1)),
         new Word(
                 "RAINBOW",
-                new int[] {ITEM_R, 1},
-                new int[] {ITEM_A, 1},
-                new int[] {ITEM_I, 1},
-                new int[] {ITEM_N, 1},
-                new int[] {ITEM_B, 1},
-                new int[] {ITEM_O, 1},
-                new int[] {ITEM_W, 1}),
+                new ItemHolder(ITEM_R, 1),
+                new ItemHolder(ITEM_A, 1),
+                new ItemHolder(ITEM_I, 1),
+                new ItemHolder(ITEM_N, 1),
+                new ItemHolder(ITEM_B, 1),
+                new ItemHolder(ITEM_O, 1),
+                new ItemHolder(ITEM_W, 1)),
         new Word(
                 "SPRING",
-                new int[] {ITEM_S, 1},
-                new int[] {ITEM_P, 1},
-                new int[] {ITEM_R, 1},
-                new int[] {ITEM_I, 1},
-                new int[] {ITEM_N, 1},
-                new int[] {ITEM_G, 1})
+                new ItemHolder(ITEM_S, 1),
+                new ItemHolder(ITEM_P, 1),
+                new ItemHolder(ITEM_R, 1),
+                new ItemHolder(ITEM_I, 1),
+                new ItemHolder(ITEM_N, 1),
+                new ItemHolder(ITEM_G, 1))
     };
     // @formatter:on
 
@@ -298,7 +306,8 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                                 final long count = warDecrees.getCount();
                                 // One move: the registration, held by the hall, commits with the destroyed decrees.
                                 WorldPartition.writeBehind().move(() -> {
-                                    if (player.destroyItem(ItemProcessType.DESTROY, warDecrees, npc, true)) {
+                                    if (Items.charge(
+                                            ItemProcessType.DESTROY, player, warDecrees, warDecrees.getCount(), npc)) {
                                         registerClan(clan, count, true);
                                         WorldPartition.writeBehind().join(hall.getPersistentId());
                                     }
@@ -404,100 +413,12 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                 return null;
             }
 
-            final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-            boolean has = true;
-            if (generated == -1) {
-                has = false;
-            } else {
-                final Word word = WORLD_LIST[generated];
-                switch (generated) {
-                    case 0: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_B, -1) >= 2)
-                                && (player.getInventory().getInventoryItemCount(ITEM_A, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_Y, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_D, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_U, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_C, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_K, -1) >= 1);
-                        break;
-                    }
-                    case 1: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_A, -1) >= 2)
-                                && (player.getInventory().getInventoryItemCount(ITEM_L, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_B, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_T, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_R, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_O, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_S, -1) >= 1);
-                        break;
-                    }
-                    case 2: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_P, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_E, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_L, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_I, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_C, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_A, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1);
-                        break;
-                    }
-                    case 3: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_K, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_I, -1) >= 2)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_G, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_F, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_S, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_H, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_E, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_R, -1) >= 1);
-                        break;
-                    }
-                    case 4: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_C, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_Y, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_G, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_U, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_S, -1) >= 1);
-                        break;
-                    }
-                    case 5: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_T, -1) >= 2)
-                                && (player.getInventory().getInventoryItemCount(ITEM_R, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_I, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_O, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1);
-                        break;
-                    }
-                    case 6: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_R, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_A, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_I, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_B, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_O, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_W, -1) >= 1);
-                        break;
-                    }
-                    case 7: {
-                        has = (player.getInventory().getInventoryItemCount(ITEM_S, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_P, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_R, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_I, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_N, -1) >= 1)
-                                && (player.getInventory().getInventoryItemCount(ITEM_G, -1) >= 1);
-                        break;
-                    }
-                }
-
+            if (generated != -1) {
+                final List<ItemHolder> word = WORLD_LIST[generated].getItems();
+                final boolean has = Items.chargeAll(ItemProcessType.DESTROY, player, word, player);
                 if (has) {
-                    for (int[] itemInfo : word.getItems()) {
-                        player.destroyItemByItemId(ItemProcessType.DESTROY, itemInfo[0], itemInfo[1], player, true);
-                    }
-
                     final int rnd = ClockBridge.random().nextInt(100);
-                    if ((generated >= 0) && (generated <= 5)) {
+                    if (generated <= 5) {
                         if (rnd < 70) {
                             giveItems(player, RAINBOW_NECTAR, 1);
                         } else if (rnd < 80) {
@@ -520,12 +441,9 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                     }
                 }
 
-                if (!has) {
-                    html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-02.htm");
-                } else {
-                    html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-04.htm");
-                }
-
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
+                final String page = has ? "35596-04.htm" : "35596-02.htm";
+                html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/" + page);
                 player.showHtml(html);
             }
 

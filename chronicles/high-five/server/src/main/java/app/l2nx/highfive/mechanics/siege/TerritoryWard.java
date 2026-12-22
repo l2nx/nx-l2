@@ -26,9 +26,9 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -127,12 +127,12 @@ public class TerritoryWard {
         WorldPartition.assertOwner();
         if (player.isMounted()) {
             player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
-            player.destroyItem(ItemProcessType.DESTROY, item, null, true);
+            Items.charge(ItemProcessType.DESTROY, player, item, item.getCount(), null);
             spawnMe();
             return false;
         } else if (TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) == 0) {
             player.sendMessage("Non participants can't pickup Territory Wards!");
-            player.destroyItem(ItemProcessType.DESTROY, item, null, true);
+            Items.charge(ItemProcessType.DESTROY, player, item, item.getCount(), null);
             spawnMe();
             return false;
         }
@@ -167,9 +167,7 @@ public class TerritoryWard {
         WorldPartition.assertOwner();
         // Reset player stats
         player.setCombatFlagEquipped(false);
-        final BodyPart bodyPart = BodyPart.fromItem(item);
-        player.getInventory().unEquipItemInBodySlot(bodyPart);
-        player.destroyItem(ItemProcessType.DESTROY, item, null, true);
+        Items.charge(ItemProcessType.DESTROY, player, item, item.getCount(), null);
         item = null;
         player.broadcastUserInfo();
         location = new Location(player.getX(), player.getY(), player.getZ(), player.getHeading());

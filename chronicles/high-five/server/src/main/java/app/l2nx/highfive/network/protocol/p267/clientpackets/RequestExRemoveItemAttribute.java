@@ -28,6 +28,8 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -74,7 +76,7 @@ public class RequestExRemoveItemAttribute extends ClientPacket {
             return;
         }
 
-        if (player.reduceAdena(ItemProcessType.FEE, getPrice(targetItem), player, true)) {
+        if (Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, getPrice(targetItem), player)) {
             if (targetItem.isEquipped()) {
                 targetItem.getElemental(element).removeBonus(player);
             }

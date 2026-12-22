@@ -82,7 +82,7 @@ class RecipeManagerTest {
         sword = items.template(SWORD_ID);
         items.template(PRODUCT_ID);
         items.template(RARE_ID);
-        adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+        adena = items.adena();
         crafter = items.player(10, 10, 1000);
         customer = items.player(10, 10, 1000);
         crafterInventory = crafter.getInventory();

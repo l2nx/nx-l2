@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
@@ -79,7 +80,7 @@ public class FishShots implements IItemHandler {
         }
 
         player.setChargedShot(ShotType.FISH_SOULSHOTS, true);
-        player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false);
+        ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null);
         final WorldObject oldTarget = player.getTarget();
         player.setTarget(player);
 

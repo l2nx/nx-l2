@@ -28,6 +28,7 @@ import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.partition.WorldPartition;
 import lombok.extern.slf4j.Slf4j;
 
@@ -90,16 +91,13 @@ public class FortUpdater implements Runnable {
     }
 
     private boolean payFee() {
-        // A server may set no fee; a warehouse refuses to take zero.
-        if ((FeatureConfig.FS_FEE_FOR_CASTLE > 0)
-                && (clan.getWarehouse()
-                                .destroyItemByItemId(
-                                        ItemProcessType.FEE,
-                                        Inventory.ADENA_ID,
-                                        FeatureConfig.FS_FEE_FOR_CASTLE,
-                                        null,
-                                        null)
-                        == null)) {
+        if (!ItemTransfers.take(
+                ItemProcessType.FEE,
+                clan.getWarehouse(),
+                Inventory.ADENA_ID,
+                FeatureConfig.FS_FEE_FOR_CASTLE,
+                null,
+                null)) {
             return false;
         }
 

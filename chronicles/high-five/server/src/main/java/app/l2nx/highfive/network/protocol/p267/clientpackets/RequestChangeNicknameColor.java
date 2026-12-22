@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Items;
 
 /**
  * @author KenM, Gnacik
@@ -70,7 +71,7 @@ public class RequestChangeNicknameColor extends ClientPacket {
             return;
         }
 
-        if (player.destroyItem(ItemProcessType.NONE, item, 1, null, true)) {
+        if (Items.charge(ItemProcessType.NONE, player, item, 1, null)) {
             player.setTitle(title);
             player.getAppearance().setTitleColor(COLORS[colorNum]);
             player.broadcastUserInfo();

@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -113,8 +114,7 @@ public class MercTicket implements IItemHandler {
         }
 
         MercTicketManager.getInstance().addTicket(item.getId(), player);
-        player.destroyItem(
-                ItemProcessType.NONE, item.getObjectId(), 1, null, false); // Remove item from char's inventory.
+        ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null); // Remove item from char's inventory.
         final MessageShownBuilder sm =
                 MessageShown.builder(MessageKey.PLACE_S1_IN_THE_CURRENT_LOCATION_AND_DIRECTION_DO_YOU_WISH_TO_CONTINUE);
         sm.item(item.getId());

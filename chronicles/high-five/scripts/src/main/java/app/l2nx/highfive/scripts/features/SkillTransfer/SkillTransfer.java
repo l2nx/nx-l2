@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
@@ -86,7 +87,7 @@ public class SkillTransfer extends Script {
         final Player player = event.player();
         final PlayerInventory inv = player.getInventory();
         for (Item itemI : inv.getAllItemsByItemId(pomanderId)) {
-            inv.destroyItem(ItemProcessType.DESTROY, itemI, player, null);
+            ItemTransfers.take(ItemProcessType.DESTROY, player, itemI, itemI.getCount(), null);
         }
 
         // remove holy pomander variable

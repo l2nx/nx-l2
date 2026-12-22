@@ -7,9 +7,7 @@ package app.l2nx.highfive.mechanics.siege;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -212,12 +210,6 @@ class CastleTest {
     @Nested
     class Functions {
         private final Player player = mock(Player.class);
-
-        @BeforeEach
-        void payWithAdena() {
-            when(player.destroyItemByItemId(any(), anyInt(), anyLong(), any(), anyBoolean()))
-                    .thenReturn(true);
-        }
 
         @Test
         void removeOwner_shouldRemoveEveryFunctionAndItsFee(Loop world) {

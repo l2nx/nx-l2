@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -157,8 +158,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
             return;
         }
 
-        if (!player.destroyItem(ItemProcessType.FEE, stone, 1, player, true)) {
-            player.tell(MessageKey.INCORRECT_ITEM_COUNT);
+        if (!Items.charge(ItemProcessType.FEE, player, stone, 1, player)) {
             PunishmentManager.handleIllegalPlayerAction(
                     player,
                     player + " tried to attribute enchant with a stone he doesn't have",

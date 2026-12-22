@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -83,7 +84,7 @@ public class Recipes implements IItemHandler {
 
         RecipeBooks.learn(player, rp);
 
-        player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false);
+        ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null);
         final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_HAS_BEEN_ADDED);
         sm.item(item.getId());
         player.tell(sm.build());

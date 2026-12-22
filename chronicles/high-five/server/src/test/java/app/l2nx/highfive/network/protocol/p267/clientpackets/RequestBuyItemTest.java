@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
@@ -77,7 +76,7 @@ class RequestBuyItemTest {
         items = new HeldItems();
         player = items.player(80, 80, 1000);
         inventory = player.getInventory();
-        adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
+        adena = items.adena();
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.canPerformTransaction()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
