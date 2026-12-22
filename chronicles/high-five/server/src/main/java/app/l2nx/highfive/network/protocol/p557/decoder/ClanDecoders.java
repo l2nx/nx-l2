@@ -7,17 +7,30 @@ package app.l2nx.highfive.network.protocol.p557.decoder;
 import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
+import app.l2nx.highfive.clan.command.ChangeSponsor;
+import app.l2nx.highfive.clan.command.ExchangeMembers;
 import app.l2nx.highfive.clan.command.ExpelFromClan;
 import app.l2nx.highfive.clan.command.InviteToClan;
 import app.l2nx.highfive.clan.command.LeaveClan;
+import app.l2nx.highfive.clan.command.ManageRank;
+import app.l2nx.highfive.clan.command.SetMemberRank;
 import app.l2nx.highfive.clan.command.ShowClan;
+import app.l2nx.highfive.clan.command.ShowMember;
+import app.l2nx.highfive.clan.command.ShowMemberRank;
+import app.l2nx.highfive.clan.command.ShowRanks;
 import app.l2nx.highfive.clan.command.UploadCrest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p557.wire.CAllianceCrest;
 import app.l2nx.protocol.game.p557.wire.CAnswerJoinPledge;
+import app.l2nx.protocol.game.p557.wire.CExReorganizePledgeMember;
+import app.l2nx.protocol.game.p557.wire.CExSetAcademyMaster;
+import app.l2nx.protocol.game.p557.wire.CExSetPledgePowerGrade;
+import app.l2nx.protocol.game.p557.wire.CExViewPledgeMemberInfo;
+import app.l2nx.protocol.game.p557.wire.CExViewPledgePower;
 import app.l2nx.protocol.game.p557.wire.CJoinPledge;
+import app.l2nx.protocol.game.p557.wire.CManagePledgePower;
 import app.l2nx.protocol.game.p557.wire.COustPledgeMember;
 import app.l2nx.protocol.game.p557.wire.CPledgeCrest;
 import app.l2nx.protocol.game.p557.wire.CPledgeInfo;
@@ -67,6 +80,39 @@ public final class ClanDecoders {
 
     public static Object setAllianceCrest(ByteBuf frame, GameConnection connection) {
         return upload("SetAllianceCrest", CrestType.ALLY, frame);
+    }
+
+    public static Object ranks(ByteBuf frame, GameConnection connection) {
+        return new ShowRanks();
+    }
+
+    public static Object rank(ByteBuf frame, GameConnection connection) {
+        final CManagePledgePower packet = CManagePledgePower.decode(frame);
+        return new ManageRank(packet.rank(), packet.action() == CManagePledgePower.SET, packet.privileges());
+    }
+
+    public static Object memberRank(ByteBuf frame, GameConnection connection) {
+        return new ShowMemberRank(CExViewPledgePower.decode(frame).name());
+    }
+
+    public static Object member(ByteBuf frame, GameConnection connection) {
+        return new ShowMember(CExViewPledgeMemberInfo.decode(frame).name());
+    }
+
+    public static Object setMemberRank(ByteBuf frame, GameConnection connection) {
+        final CExSetPledgePowerGrade packet = CExSetPledgePowerGrade.decode(frame);
+        return new SetMemberRank(packet.name(), packet.rank());
+    }
+
+    public static Object exchange(ByteBuf frame, GameConnection connection) {
+        final CExReorganizePledgeMember packet = CExReorganizePledgeMember.decode(frame);
+        return new ExchangeMembers(
+                packet.name(), packet.pledgeType(), packet.selected() == 0 ? null : packet.otherName());
+    }
+
+    public static Object sponsor(ByteBuf frame, GameConnection connection) {
+        final CExSetAcademyMaster packet = CExSetAcademyMaster.decode(frame);
+        return new ChangeSponsor(packet.set() != 0, packet.memberName(), packet.otherName());
     }
 
     private static UploadCrest upload(String packet, CrestType type, ByteBuf frame) {

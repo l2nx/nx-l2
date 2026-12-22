@@ -14,16 +14,25 @@ import app.l2nx.highfive.clan.view.ClanJoined;
 import app.l2nx.highfive.clan.view.ClanMemberChanged;
 import app.l2nx.highfive.clan.view.ClanMemberJoined;
 import app.l2nx.highfive.clan.view.ClanMemberLeft;
+import app.l2nx.highfive.clan.view.ClanMemberShown;
 import app.l2nx.highfive.clan.view.ClanMemberView;
 import app.l2nx.highfive.clan.view.ClanNamed;
 import app.l2nx.highfive.clan.view.ClanShown;
 import app.l2nx.highfive.clan.view.CrestShown;
+import app.l2nx.highfive.clan.view.MemberRankShown;
+import app.l2nx.highfive.clan.view.RankPrivilegesShown;
+import app.l2nx.highfive.clan.view.RanksShown;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.protocol.game.p557.wire.CManagePledgePower;
 import app.l2nx.protocol.game.p557.wire.PledgeState;
 import app.l2nx.protocol.game.p557.wire.SAllianceCrest;
 import app.l2nx.protocol.game.p557.wire.SAskJoinPledge;
+import app.l2nx.protocol.game.p557.wire.SExPledgePowerGradeList;
+import app.l2nx.protocol.game.p557.wire.SExViewPledgeMemberInfo;
+import app.l2nx.protocol.game.p557.wire.SExViewPledgePower;
 import app.l2nx.protocol.game.p557.wire.SJoinPledge;
+import app.l2nx.protocol.game.p557.wire.SManagePledgePower;
 import app.l2nx.protocol.game.p557.wire.SPledgeCrest;
 import app.l2nx.protocol.game.p557.wire.SPledgeInfo;
 import app.l2nx.protocol.game.p557.wire.SPledgeShowInfoUpdate;
@@ -56,7 +65,16 @@ final class ClanMappers implements P557Table {
                         ClanNamed.class,
                         event -> new SPledgeInfo(
                                 ServerConfig.SERVER_ID, event.clanHandle(), event.name(), event.allianceName())),
-                shared(CrestShown.class, ClanMappers::crest));
+                shared(CrestShown.class, ClanMappers::crest),
+                shared(RanksShown.class, event -> new SExPledgePowerGradeList(event.first(), event.last())),
+                shared(
+                        RankPrivilegesShown.class,
+                        event -> new SManagePledgePower(
+                                event.clanHandle(), CManagePledgePower.SHOW, event.privileges())),
+                shared(
+                        MemberRankShown.class,
+                        event -> new SExViewPledgePower(event.rank(), event.memberName(), event.privileges())),
+                shared(ClanMemberShown.class, ClanMappers::member));
     }
 
     private static WirePacket crest(CrestShown event) {
@@ -149,6 +167,18 @@ final class ClanMappers implements P557Table {
 
     private static int onlineId(ClanMemberView member) {
         return member.online() ? member.handle() : 0;
+    }
+
+    private static SExViewPledgeMemberInfo member(ClanMemberShown event) {
+        return SExViewPledgeMemberInfo.builder()
+                .pledgeType(event.subunit())
+                .name(event.name())
+                .title(event.title())
+                .rank(event.rank())
+                .unitName(event.unitName())
+                .linkedName(event.linkedName())
+                .titleColor(event.titleColor())
+                .build();
     }
 
     private static SAskJoinPledge invited(ClanInvited event) {

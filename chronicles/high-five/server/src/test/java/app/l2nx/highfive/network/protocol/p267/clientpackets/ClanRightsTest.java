@@ -11,9 +11,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -25,11 +22,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
-import app.l2nx.highfive.entity.clan.ClanPrivileges;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
-import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.request.RequestingPlayers;
@@ -39,7 +34,6 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,9 +45,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 /**
@@ -111,10 +103,8 @@ class ClanRightsTest {
         when(clan.getCrestLargeId()).thenReturn(1);
         when(clan.getAllyCrestId()).thenReturn(1);
         when(clan.getClanMember(anyString())).thenReturn(clanMember);
-        when(clan.getRankPrivs(anyInt())).thenReturn(ClanPrivileges.NONE);
         when(clan.checkAllyJoinCondition(any(), any())).thenCallRealMethod();
         when(clanMember.getName()).thenReturn("Bob");
-        when(clanMember.getPrivileges()).thenReturn(ClanPrivileges.NONE);
         when(clanMember.getPlayer()).thenReturn(target);
         when(enemy.getId()).thenReturn(ENEMY);
         when(enemy.getLevel()).thenReturn(11);
@@ -137,15 +127,6 @@ class ClanRightsTest {
     static Stream<Arguments> packetsOfARight() {
         return Stream.of(
                 Arguments.of(ClanAccess.ASSIGN_TITLE, named(new RequestGiveNickName()), List.of("Bob", "Title")),
-                Arguments.of(
-                        ClanAccess.MODIFY_RANKS,
-                        named(new RequestPledgeReorganizeMember()),
-                        List.of(1, "Bob", 100, "Carol")),
-                Arguments.of(ClanAccess.MODIFY_RANKS, named(new RequestPledgeSetMemberPowerGrade()), List.of("Bob", 1)),
-                Arguments.of(
-                        ClanAccess.DISMISS_MENTEE,
-                        named(new RequestPledgeSetAcademyMaster()),
-                        List.of(1, "Bob", "Carol")),
                 Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestStartPledgeWar()), List.of("Wolves")),
                 Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestStopPledgeWar()), List.of("Wolves")),
                 Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestSurrenderPledgeWar()), List.of("Wolves")));
@@ -154,62 +135,9 @@ class ClanRightsTest {
     @ParameterizedTest(name = "{0}: {1}")
     @MethodSource("packetsOfARight")
     void run_shouldChangeTheClan_onlyWithTheRight(ClanAccess right, ClientPacket packet, List<Object> fields) {
-        final ClanMember carol = mock(ClanMember.class);
-        when(carol.getPledgeType()).thenReturn(100);
-        when(clan.getClanMember("Carol")).thenReturn(carol);
         when(clan.isAtWarWith(ENEMY)).thenReturn(!(packet instanceof RequestStartPledgeWar));
 
         runWithoutAndWith(() -> when(member.hasAccess(right)).thenReturn(true), packet, fields);
-    }
-
-    /** The database takes neither, and a character or a clan it does not take is no longer saved. */
-    @ParameterizedTest(name = "grade {0}")
-    @ValueSource(ints = {Integer.MIN_VALUE, -1, 0, 10, 100})
-    void run_shouldKeepTheGrade_whenTheClanHasNoSuchOne(int grade) {
-        when(member.hasAccess(ClanAccess.MODIFY_RANKS)).thenReturn(true);
-
-        run(new RequestPledgeSetMemberPowerGrade(), List.of("Bob", grade));
-
-        assertThat(changes()).isEmpty();
-    }
-
-    /** The member manages ranks and may enter the warehouse; to declare war they have no right. */
-    @ParameterizedTest(name = "rank with {0}, member with {1}: changes {2}")
-    @CsvSource({
-        "ACCESS_WAREHOUSE, ACCESS_WAREHOUSE, true",
-        "WAR_DECLARATION, ACCESS_WAREHOUSE, false",
-        "ACCESS_WAREHOUSE, WAR_DECLARATION, false"
-    })
-    void run_shouldChangeARank_onlyWithinTheOwnRights(ClanAccess ofTheRank, ClanAccess ofBob, boolean changes) {
-        final ClanMember alice = mock(ClanMember.class);
-        when(alice.getPrivileges())
-                .thenReturn(
-                        new ClanPrivileges(ClanAccess.MODIFY_RANKS.getMask() | ClanAccess.ACCESS_WAREHOUSE.getMask()));
-        when(clan.getClanMember(anyInt())).thenReturn(alice);
-        when(member.hasAccess(ClanAccess.MODIFY_RANKS)).thenReturn(true);
-        when(clan.getRankPrivs(3)).thenReturn(new ClanPrivileges(ofTheRank.getMask()));
-        when(clanMember.getPrivileges()).thenReturn(new ClanPrivileges(ofBob.getMask()));
-
-        run(new RequestPledgeSetMemberPowerGrade(), List.of("Bob", 3));
-
-        verify(clanMember, times(changes ? 1 : 0)).setPowerGrade(3);
-        verify(member, times(changes ? 0 : 1)).tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-    }
-
-    @Test
-    void run_shouldKeepTheOwnRank_whenTheNewOneHasARightTheMemberLacks() {
-        final ClanMember alice = mock(ClanMember.class);
-        final ClanPrivileges own = new ClanPrivileges(ClanAccess.MODIFY_RANKS.getMask());
-        when(alice.getPrivileges()).thenReturn(own);
-        when(clan.getClanMember(anyInt())).thenReturn(alice);
-        when(clan.getClanMember("Alice")).thenReturn(alice);
-        when(member.hasAccess(ClanAccess.MODIFY_RANKS)).thenReturn(true);
-        when(alice.getObjectId()).thenReturn(TARGET);
-        when(clan.getRankPrivs(1)).thenReturn(ClanPrivileges.ALL);
-
-        run(new RequestPledgeSetMemberPowerGrade(), List.of("Alice", 1));
-
-        verify(alice, never()).setPowerGrade(anyInt());
     }
 
     @Test
@@ -223,26 +151,8 @@ class ClanRightsTest {
         assertThat(changes()).isEmpty();
     }
 
-    /** Carol is where Bob goes, and takes his place. */
-    @ParameterizedTest(name = "Bob from {0} to {1}, Carol in {2}: changes {3}")
-    @CsvSource({"0, 100, 100, true", "0, 100, 0, false", "0, -1, -1, false", "-1, 0, 0, false"})
-    void run_shouldReorganize_onlyByAnExchangeOutsideTheAcademy(int from, int to, int carolIn, boolean changes) {
-        final ClanMember carol = mock(ClanMember.class);
-        when(member.hasAccess(ClanAccess.MODIFY_RANKS)).thenReturn(true);
-        when(clanMember.getPledgeType()).thenReturn(from);
-        when(carol.getPledgeType()).thenReturn(carolIn);
-        when(clan.getClanMember("Carol")).thenReturn(carol);
-
-        run(new RequestPledgeReorganizeMember(), List.of(1, "Bob", to, "Carol"));
-
-        verify(clanMember, times(changes ? 1 : 0)).setPledgeType(to);
-        verify(carol, times(changes ? 1 : 0)).setPledgeType(from);
-    }
-
     static Stream<Arguments> packetsThatResendTheMemberList() {
-        return packetsOfARight()
-                .filter(row -> Set.of(ClanAccess.MODIFY_RANKS, ClanAccess.WAR_DECLARATION)
-                        .contains((ClanAccess) row.get()[0]));
+        return packetsOfARight().filter(row -> row.get()[0] == ClanAccess.WAR_DECLARATION);
     }
 
     @ParameterizedTest(name = "{0}: {1}")
@@ -262,8 +172,7 @@ class ClanRightsTest {
                 Arguments.of(named(new AllyDismiss()), List.of("Wolves")),
                 Arguments.of(named(new AllyLeave()), List.of()),
                 Arguments.of(named(new RequestDismissAlly()), List.of()),
-                Arguments.of(named(new RequestJoinAlly()), List.of(TARGET)),
-                Arguments.of(named(new RequestPledgePower()), List.of(1, 2, 7)));
+                Arguments.of(named(new RequestJoinAlly()), List.of(TARGET)));
     }
 
     @ParameterizedTest(name = "{0}")

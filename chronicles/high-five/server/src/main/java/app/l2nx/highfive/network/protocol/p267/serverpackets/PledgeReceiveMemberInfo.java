@@ -19,35 +19,23 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.clan.view.ClanMemberShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author -Wooden-
- */
+@RequiredArgsConstructor
 public class PledgeReceiveMemberInfo extends ServerPacket {
-    private final ClanMember member;
-
-    public PledgeReceiveMemberInfo(ClanMember member) {
-        this.member = member;
-    }
+    private final ClanMemberShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PLEDGE_RECEIVE_MEMBER_INFO.writeId(this, buffer);
-        buffer.writeInt(member.getPledgeType());
-        buffer.writeString(member.getName());
-        buffer.writeString(member.getTitle()); // title
-        buffer.writeInt(member.getPowerGrade()); // power
-
-        // clan or subpledge name
-        if (member.getPledgeType() != 0) {
-            buffer.writeString((member.getClan().getSubPledge(member.getPledgeType())).getName());
-        } else {
-            buffer.writeString(member.getClan().getName());
-        }
-
-        buffer.writeString(member.getApprenticeOrSponsorName()); // name of this member's apprentice/sponsor
+        buffer.writeInt(event.subunit());
+        buffer.writeString(event.name());
+        buffer.writeString(event.title());
+        buffer.writeInt(event.rank());
+        buffer.writeString(event.unitName());
+        buffer.writeString(event.linkedName());
     }
 }

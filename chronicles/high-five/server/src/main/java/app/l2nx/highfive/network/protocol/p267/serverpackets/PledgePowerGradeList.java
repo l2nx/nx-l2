@@ -22,18 +22,23 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.clan.view.RanksShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PledgePowerGradeList extends ServerPacket {
+    private final RanksShown event;
+
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PLEDGE_POWER_GRADE_LIST.writeId(this, buffer);
-        buffer.writeInt(Clan.MAX_POWER_GRADE);
-        for (int rank = Clan.MIN_POWER_GRADE; rank <= Clan.MAX_POWER_GRADE; rank++) {
+        buffer.writeInt((event.last() - event.first()) + 1);
+        for (int rank = event.first(); rank <= event.last(); rank++) {
             buffer.writeInt(rank);
-            buffer.writeInt(0); // TODO: write the party field once its meaning is known
+            // TODO: write the party field once its meaning is known
+            buffer.writeInt(0);
         }
     }
 }

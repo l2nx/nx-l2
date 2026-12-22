@@ -10,10 +10,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
+import app.l2nx.highfive.clan.command.ChangeSponsor;
+import app.l2nx.highfive.clan.command.ExchangeMembers;
 import app.l2nx.highfive.clan.command.ExpelFromClan;
 import app.l2nx.highfive.clan.command.InviteToClan;
 import app.l2nx.highfive.clan.command.LeaveClan;
+import app.l2nx.highfive.clan.command.ManageRank;
+import app.l2nx.highfive.clan.command.SetMemberRank;
 import app.l2nx.highfive.clan.command.ShowClan;
+import app.l2nx.highfive.clan.command.ShowMember;
+import app.l2nx.highfive.clan.command.ShowMemberRank;
+import app.l2nx.highfive.clan.command.ShowRanks;
 import app.l2nx.highfive.clan.command.UploadCrest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.protocol.codec.PacketDecodeException;
@@ -50,6 +57,28 @@ class ClanDecodersTest {
                 .isInstanceOf(PacketDecodeException.class);
         assertThatThrownBy(() -> ClanDecoders.setCrest(body("FFFFFFFF"), null))
                 .isInstanceOf(PacketDecodeException.class);
+    }
+
+    @Test
+    void ranks_shouldBecomeCommands() {
+        assertThat(ClanDecoders.ranks(body(""), null)).isEqualTo(new ShowRanks());
+        assertThat(ClanDecoders.rank(body("0300000001000000"), null)).isEqualTo(new ManageRank(3, false, 0));
+        assertThat(ClanDecoders.rank(body("030000000200000007000000"), null)).isEqualTo(new ManageRank(3, true, 7));
+        assertThat(ClanDecoders.memberRank(body("0000000042006f0062000000"), null))
+                .isEqualTo(new ShowMemberRank("Bob"));
+        assertThat(ClanDecoders.setMemberRank(body("42006f006200000006000000"), null))
+                .isEqualTo(new SetMemberRank("Bob", 6));
+        assertThat(ClanDecoders.member(body("0000000042006f0062000000"), null)).isEqualTo(new ShowMember("Bob"));
+        assertThat(ClanDecoders.sponsor(body("0100000042006f006200000041006c000000"), null))
+                .isEqualTo(new ChangeSponsor(true, "Bob", "Al"));
+    }
+
+    @Test
+    void exchange_shouldNameTheOtherMember_onlyWhenOneWasChosen() {
+        assertThat(ClanDecoders.exchange(body("0100000042006f00620000006400000041006c000000"), null))
+                .isEqualTo(new ExchangeMembers("Bob", 100, "Al"));
+        assertThat(ClanDecoders.exchange(body("0000000042006f00620000006400000041006c000000"), null))
+                .isEqualTo(new ExchangeMembers("Bob", 100, null));
     }
 
     private static ByteBuf body(String hex) {
