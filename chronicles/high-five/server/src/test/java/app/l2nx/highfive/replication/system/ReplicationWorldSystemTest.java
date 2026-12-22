@@ -34,6 +34,7 @@ class ReplicationWorldSystemTest {
     private static final Duration INTERVAL = Duration.ofMillis(200);
     private static final ReplicationProperties PROPERTIES = ReplicationProperties.builder()
             .interval(INTERVAL)
+            .movementInterval(INTERVAL)
             .appearanceInterval(INTERVAL)
             .passBudget(Duration.ofSeconds(1))
             .build();

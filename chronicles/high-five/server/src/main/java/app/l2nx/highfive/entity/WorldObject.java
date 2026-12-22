@@ -80,7 +80,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     // Null until the first viewer: most items never lie on the ground.
     private Viewers viewers;
-    // By lane; null until the first change.
+    // By lane; it and each entry are null until the first change.
     private ChangedState[] changedState;
 
     private HashMap<String, Object> scripts;
@@ -168,7 +168,10 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     public ChangedState changedState(ReplicationLane lane) {
         WorldPartition.assertOwner();
         if (changedState == null) {
-            changedState = new ChangedState[] {new ChangedState(), new ChangedState()};
+            changedState = new ChangedState[ReplicationLane.values().length];
+        }
+        if (changedState[lane.ordinal()] == null) {
+            changedState[lane.ordinal()] = new ChangedState();
         }
         return changedState[lane.ordinal()];
     }

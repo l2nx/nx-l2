@@ -9,7 +9,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.intThat;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -29,8 +28,9 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.session.GameContexts;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -190,24 +190,21 @@ class ReportPositionHandlerTest {
 
         @ParameterizedTest(name = "taken over: {0}")
         @ValueSource(booleans = {true, false})
-        void handle_shouldShowAKeyboardMoveToThePlayerAndItsObservers_whenItsPlaceIsTakenOver(boolean followed) {
-            final RecordingPort own = new RecordingPort();
-            final RecordingPort seen = new RecordingPort();
+        void handle_shouldShowAKeyboardMove_onlyWhenItsPlaceIsTakenOver(boolean followed) {
             when(player.isCursorKeyMovement()).thenReturn(true);
             when(places.follow(player, REAL_X + 10, 20, 30)).thenReturn(followed);
+            final RecordingPort own = new RecordingPort();
             when(player.getPort()).thenReturn(own);
-            doAnswer(call -> {
-                        call.<Consumer<ClientPort>>getArgument(0).accept(seen);
-                        return null;
-                    })
-                    .when(player)
-                    .forEachViewerPort(any());
+            final ChangedState forViewers = new ChangedState();
+            when(player.changedState(ReplicationLane.MOVEMENT)).thenReturn(forViewers);
 
-            WorldLoopExtension.runInPass(() ->
-                    handle(ReportPosition.builder().x(REAL_X + 10).y(20).z(30).build()));
+            final boolean marked = WorldLoopExtension.callInPass(() -> {
+                handle(ReportPosition.builder().x(REAL_X + 10).y(20).z(30).build());
+                return !forViewers.isEmpty();
+            });
 
             assertThat(own.events()).hasSize(followed ? 1 : 0);
-            assertThat(seen.events()).hasSize(followed ? 1 : 0);
+            assertThat(marked).isEqualTo(followed);
         }
     }
 

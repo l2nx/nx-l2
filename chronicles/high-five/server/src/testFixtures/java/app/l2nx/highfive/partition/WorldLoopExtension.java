@@ -57,6 +57,7 @@ public final class WorldLoopExtension
     public static final Instant WALL_START = Instant.parse("2026-01-05T12:00:00Z");
     public static final long SEED = 42L;
     public static final Duration REPLICATION_INTERVAL = Duration.ofMillis(50);
+    public static final Duration MOVEMENT_INTERVAL = Duration.ofMillis(100);
     public static final Duration APPEARANCE_INTERVAL = Duration.ofMillis(100);
 
     /** Long enough that no aggregate comes due by itself: under a short interval a random id makes some runs save. */
@@ -201,6 +202,7 @@ public final class WorldLoopExtension
         final StateReplication replication = new StateReplication(
                 ReplicationProperties.builder()
                         .interval(REPLICATION_INTERVAL)
+                        .movementInterval(MOVEMENT_INTERVAL)
                         .appearanceInterval(APPEARANCE_INTERVAL)
                         .passBudget(Duration.ofMillis(10))
                         .build(),

@@ -28,6 +28,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.StateSender;
 import java.util.Set;
@@ -45,6 +46,9 @@ public final class P267StatePackets implements StateSender {
         }
         if (changes.contains(StateChange.INVENTORY)) {
             creature.controller().getInventory().tellClient();
+        }
+        if (changes.contains(StateChange.MOVEMENT)) {
+            Replication.emitWaitingMovement(creature);
         }
         if (changes.contains(StateChange.APPEARANCE)) {
             sendAppearance(creature);

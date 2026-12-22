@@ -7,6 +7,8 @@ package app.l2nx.highfive.replication;
 public enum StateChange {
     /** HP, MP and CP. */
     STATUS(ReplicationLane.FEW),
+    /** The last event on where a player walks or stands, for its viewers. */
+    MOVEMENT(ReplicationLane.MOVEMENT),
     /** Attack and cast speed, for its viewers; {@link #APPEARANCE} covers it. */
     SPEED(ReplicationLane.VIEWERS),
     APPEARANCE(ReplicationLane.VIEWERS),

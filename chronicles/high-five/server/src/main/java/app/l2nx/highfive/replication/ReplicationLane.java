@@ -8,6 +8,8 @@ package app.l2nx.highfive.replication;
 public enum ReplicationLane {
     /** A handful: the player itself, its party, whoever targets the creature. */
     FEW,
+    /** Everybody whose client has the creature, in a queue of its own: a small event must not wait behind the looks. */
+    MOVEMENT,
     /** Everybody whose client has the creature: thousands in a siege. */
     VIEWERS
 }

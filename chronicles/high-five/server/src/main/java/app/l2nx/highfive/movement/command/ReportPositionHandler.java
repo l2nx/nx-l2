@@ -96,7 +96,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
                     .schedule(() -> player.setBlinkActive(false), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);
         } else if (player.isCursorKeyMovement()) {
             if (places.follow(player, x, y, z)) {
-                Replication.emit(player, PositionCorrected.of(player));
+                Replication.emitPlace(player, PositionCorrected.of(player));
             }
         } else {
             compare(player, x, y, z);

@@ -3280,6 +3280,7 @@ public class Player extends Playable {
     @Override
     public <P extends ServerPacket & CrowdEvent> void broadcastPacket(P packet) {
         WorldPartition.assertOwner();
+        Replication.sendMovement(this);
         packet.sendToPorts(send -> {
             send.accept(getPort());
             forEachViewerPort(send);

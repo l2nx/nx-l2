@@ -53,6 +53,7 @@ class StateReplicationTest {
         final StateReplication replication = new StateReplication(
                 ReplicationProperties.builder()
                         .interval(WorldLoopExtension.REPLICATION_INTERVAL)
+                        .movementInterval(WorldLoopExtension.MOVEMENT_INTERVAL)
                         .appearanceInterval(WorldLoopExtension.APPEARANCE_INTERVAL)
                         .passBudget(Duration.ofMillis(10))
                         .build(),

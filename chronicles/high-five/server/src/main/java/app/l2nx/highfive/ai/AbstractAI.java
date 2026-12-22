@@ -201,7 +201,7 @@ public abstract class AbstractAI {
                 } else {
                     final WorldRegion region = actor.getWorldRegion();
                     if ((region != null) && region.isActive()) {
-                        Replication.emit(actor, MovementStarted.toward(actor, pawn, offset));
+                        Replication.emitMovement(actor, MovementStarted.toward(actor, pawn, offset));
                     }
                 }
             } else {
@@ -239,7 +239,7 @@ public abstract class AbstractAI {
     protected void clientStoppedMoving() {
         if (clientMovingToPawnOffset > 0) {
             clientMovingToPawnOffset = 0;
-            Replication.emit(actor, MovementStopped.of(actor));
+            Replication.emitMovement(actor, MovementStopped.of(actor));
         }
     }
 

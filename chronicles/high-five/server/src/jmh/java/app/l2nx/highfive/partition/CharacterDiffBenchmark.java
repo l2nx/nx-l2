@@ -220,6 +220,7 @@ public class CharacterDiffBenchmark {
         previousReplication = Replication.swap(new StateReplication(
                 ReplicationProperties.builder()
                         .interval(Duration.ofMillis(50))
+                        .movementInterval(Duration.ofMillis(100))
                         .appearanceInterval(Duration.ofMillis(100))
                         .passBudget(Duration.ofMillis(10))
                         .build(),

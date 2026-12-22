@@ -858,7 +858,7 @@ public abstract class Creature extends WorldObject {
         move.lastBroadcastTime = gameTicks;
 
         if (isPlayable()) {
-            Replication.emit(this, MovementStarted.of(this));
+            Replication.emitMovement(this, MovementStarted.of(this));
         } else {
             final CreatureAI ai = hasAI() ? getAI() : null;
             final Intention intention = ai != null ? ai.getIntention() : null;
@@ -3057,7 +3057,7 @@ public abstract class Creature extends WorldObject {
                 // Retail: players attacking move directly.
                 if (!Geo.canMove(xPrev, yPrev, zPrev, ahead.x(), ahead.y(), zPrev, getInstanceId())) {
                     move.onGeodataPathIndex = -1;
-                    Replication.emit(this, MovementStopped.of(this));
+                    Replication.emitMovement(this, MovementStopped.of(this));
                     return true;
                 }
             } else if (Routes.meetsADoor(this, ahead)) {
@@ -3179,7 +3179,7 @@ public abstract class Creature extends WorldObject {
             revalidateZone(true);
         }
 
-        Replication.emit(this, MovementStopped.of(this));
+        Replication.emitMovement(this, MovementStopped.of(this));
     }
 
     public void setTarget(WorldObject object) {
