@@ -333,7 +333,7 @@ public final class LoadRun {
 
     /** @param stats {@code null} for a kind no load bot sent */
     private static boolean neverAcknowledged(IntentStats stats) {
-        return stats != null && stats.acknowledged() == 0 && stats.timeouts() + stats.errors() > 0;
+        return stats != null && stats.sent() > 0 && stats.acknowledged() == 0;
     }
 
     /**

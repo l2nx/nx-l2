@@ -527,8 +527,22 @@ public final class LoadBot implements LoadBotView {
                 abandon(IntentKind.ATTACK);
                 abandon(IntentKind.USE_SKILL);
             }
-            case UseSkill _, Attack _ -> abandon(IntentKind.ATTACK);
+            case UseSkill _, Attack _ -> {
+                abandon(IntentKind.ATTACK);
+                replaceWalk();
+            }
             default -> {}
+        }
+    }
+
+    /**
+     * In the middle of a hit or a cast the server refuses a walk and keeps it for later, and the next order takes its
+     * place. A walk it did begin is answered all the same, and that answer still counts, however late.
+     */
+    private void replaceWalk() {
+        final ArrayDeque<Pending> walks = pending.get(IntentKind.MOVE_TO);
+        if (walks != null) {
+            walks.forEach(walk -> walk.replaced = true);
         }
     }
 
@@ -574,6 +588,9 @@ public final class LoadBot implements LoadBotView {
 
     private void countTimeout(IntentKind kind, Pending waiting) {
         failedIntents[kind.ordinal()]++;
+        if (waiting.replaced) {
+            return;
+        }
         countInLevel(levelTimeouts, waiting.intended);
         if (waiting.counted) {
             latencies.recordTimeout(kind, intentTimeoutNanos);
@@ -910,6 +927,7 @@ public final class LoadBot implements LoadBotView {
         private final boolean arrival;
         private final Object correlation;
         private boolean expired;
+        private boolean replaced;
 
         private Pending(long intended, boolean counted, boolean arrival, Object correlation) {
             this.intended = intended;
