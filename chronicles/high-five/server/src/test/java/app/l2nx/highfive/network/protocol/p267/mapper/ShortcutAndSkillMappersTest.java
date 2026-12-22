@@ -36,6 +36,7 @@ import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse.GroundLocation;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
+import it.unimi.dsi.fastutil.ints.IntImmutableList;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -207,7 +208,7 @@ class ShortcutAndSkillMappersTest {
 
     @Test
     void launch_shouldNameEveryTarget() {
-        assertThat(hex(new MagicSkillLaunched(new CastLaunched(7, 3, 102, List.of(8, 9)))))
+        assertThat(hex(new MagicSkillLaunched(new CastLaunched(7, 3, 102, IntImmutableList.of(8, 9)))))
                 .endsWith("54" + "07000000" + "03000000" + "66000000" + "02000000" + "08000000" + "09000000");
     }
 
