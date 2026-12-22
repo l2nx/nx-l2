@@ -37,6 +37,7 @@ import lombok.Getter;
  */
 final class QuestCharacter {
     static final String NAME = "Recorder";
+    private static final String NAME_OF_MEMBER = "Member";
 
     private static final int X = 83_400;
     private static final int Y = 147_943;
@@ -54,12 +55,22 @@ final class QuestCharacter {
 
     /** @param questNames every script that may keep a quest state */
     QuestCharacter(PlayerClass playerClass, Collection<String> questNames, Instant now) {
+        this(NAME, playerClass.name(), playerClass, questNames, now);
+    }
+
+    private QuestCharacter(
+            String name, String idOf, PlayerClass playerClass, Collection<String> questNames, Instant now) {
         this.playerClass = playerClass;
         this.questNames = List.copyOf(questNames);
-        player = Player.load(stored(playerClass, now));
-        client.setAccountName(NAME);
+        player = Player.load(stored(name, idOf, playerClass, now));
+        client.setAccountName(name);
         client.setPlayer(player);
         player.setClient(client);
+    }
+
+    /** The second one of a party. */
+    static QuestCharacter member(PlayerClass playerClass, Collection<String> questNames, Instant now) {
+        return new QuestCharacter(NAME_OF_MEMBER, NAME_OF_MEMBER + " " + playerClass, playerClass, questNames, now);
     }
 
     void reset(Quest quest, QuestPoint point) {
@@ -152,12 +163,12 @@ final class QuestCharacter {
                 (itemId, count) -> player.getInventory().addItem(ItemProcessType.NONE, itemId, count, player, null));
     }
 
-    private static StoredCharacter stored(PlayerClass playerClass, Instant now) {
-        final UUID characterId = UUID.nameUUIDFromBytes(playerClass.name().getBytes(StandardCharsets.UTF_8));
+    private static StoredCharacter stored(String name, String idOf, PlayerClass playerClass, Instant now) {
+        final UUID characterId = UUID.nameUUIDFromBytes(idOf.getBytes(StandardCharsets.UTF_8));
         final CharacterEntity character = CharacterEntity.builder()
                 .id(characterId)
                 .accountId(UUID.nameUUIDFromBytes(new byte[] {2}))
-                .name(NAME)
+                .name(name)
                 .race(playerClass.getRace())
                 .sex(Sex.MALE)
                 .classId(playerClass.getId())

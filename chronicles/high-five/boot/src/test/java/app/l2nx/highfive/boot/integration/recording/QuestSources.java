@@ -22,6 +22,7 @@ import java.util.TreeSet;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.Builder;
@@ -30,6 +31,7 @@ import lombok.Builder;
  * What the source of an old quest names. A value the script only computes is not found.
  *
  * @param others the quests it asks about
+ * @param party {@code null} when it never looks at a party
  * @param items what it asks a player for, by a number or a constant; many of them are not among its quest items
  */
 @Builder(toBuilder = true)
@@ -40,7 +42,11 @@ record QuestSources(
         SortedSet<PlayerClass> classes,
         SortedSet<String> others,
         SortedSet<Integer> items,
-        SortedSet<String> events) {
+        SortedSet<String> events,
+        PartyMoves party) {
+    private static final Pattern ASKS_FOR_PARTY = Pattern.compile("\\bgetParty\\(");
+    private static final Pattern CHOOSES_MEMBER =
+            Pattern.compile("\\b(?:getRandomPartyMember(?:State)?|executeForEachPlayer)\\(");
     private static final Pattern MOVES_ITEMS =
             Pattern.compile("\\b(?:give|take|reward)(?:All)?(?:Items?|Adena)\\w*\\(");
     private static final List<Pattern> STEPS = List.of(
@@ -89,7 +95,15 @@ record QuestSources(
         found.steps.add(1);
         textsOf(quest, sources).forEach(found::add);
         found.others.remove(quest.getName());
-        return found;
+        return found.toBuilder().party(partyOf(quest, sources)).build();
+    }
+
+    private static PartyMoves partyOf(Quest quest, Path sources) {
+        final String source = textsOf(quest, sources).collect(Collectors.joining());
+        if (ASKS_FOR_PARTY.matcher(source).find()) {
+            return PartyMoves.ALL;
+        }
+        return CHOOSES_MEMBER.matcher(source).find() ? PartyMoves.KILLS : null;
     }
 
     /** A saga quest has its steps and events in its superclass. */
