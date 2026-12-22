@@ -7,6 +7,7 @@ package app.l2nx.engine.core.persistence.aggregate;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.engine.core.persistence.ScheduledRetry;
+import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.Meter.MeterProvider;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -42,6 +43,11 @@ import org.springframework.util.backoff.BackOffExecution;
 public final class WriteBehind implements AggregateHolds {
     public static final String DIFF = "l2nx.persistence.diff";
     public static final String UNSAVED_AGE = "l2nx.persistence.unsaved.age";
+    public static final String LINKED_MEMBERS = "l2nx.persistence.linked.members";
+    public static final String REPEATED_TAG = "repeated";
+    /** The buckets of the histogram end here; more members count all the same. */
+    private static final double MOST_EXPECTED_MEMBERS = 10_000;
+
     private static final long BUSY_RETRY_MILLIS = 1_000;
 
     private final AggregateWriter writer;
@@ -49,6 +55,7 @@ public final class WriteBehind implements AggregateHolds {
     private final Loop loop;
     private final long intervalMillis;
     private final MeterProvider<Timer> diffs;
+    private final MeterProvider<DistributionSummary> linkedMembers;
     private final Map<UUID, Registration> registered = new HashMap<>();
     // Value: dirty since. Insertion order keeps the oldest first.
     private final LinkedHashMap<Registration, Long> dirty = new LinkedHashMap<>();
@@ -71,6 +78,12 @@ public final class WriteBehind implements AggregateHolds {
         this.intervalMillis = interval.toMillis();
         this.diffs = Timer.builder(DIFF)
                 .description("Diff of an aggregate's rows against its saved-rows on the loop")
+                .withRegistry(registry);
+        this.linkedMembers = DistributionSummary.builder(LINKED_MEMBERS)
+                .description("Aggregates whose rows one pass takes for one linked save")
+                .publishPercentileHistogram()
+                .minimumExpectedValue(1.0)
+                .maximumExpectedValue(MOST_EXPECTED_MEMBERS)
                 .withRegistry(registry);
     }
 
@@ -522,6 +535,7 @@ public final class WriteBehind implements AggregateHolds {
                     members.add(take(registration, repeated));
                 }
             }
+            linkedMembers.withTag(REPEATED_TAG, Boolean.toString(repeated)).record(members.size());
             for (UnheldRow row : group.unheld) {
                 final UnheldRow.Write write = row.freeze(repeated);
                 if (write != null) {
