@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
@@ -173,6 +174,7 @@ class PartyRoomRightsTest {
 
     private static Player player(int objectId, String name) {
         final Player player = WorldTestObjects.player(objectId);
+        when(player.getBlockList()).thenReturn(new BlockList(player));
         when(player.getName()).thenReturn(name);
         return player;
     }

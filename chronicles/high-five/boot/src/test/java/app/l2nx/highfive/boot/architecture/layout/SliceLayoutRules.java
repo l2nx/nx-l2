@@ -55,6 +55,7 @@ public final class SliceLayoutRules {
             "fishing",
             "party",
             "recipe",
+            "request",
             "teleport",
             "trade",
             "warehouse",

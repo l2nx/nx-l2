@@ -22,10 +22,9 @@ package app.l2nx.highfive.network.holders;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.request.PlayerRequests;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -103,16 +102,7 @@ public class RequestPartner {
             return false;
         }
 
-        if (partner.getRequest().isProcessingRequest()) {
-            final MessageShownBuilder sm =
-                    MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER);
-            sm.text(partner.getName());
-            player.tell(sm.build());
-            return false;
-        }
-
-        if (isProcessingRequest()) {
-            player.tell(MessageKey.WAITING_FOR_ANOTHER_REPLY);
+        if (!PlayerRequests.mayAsk(player, partner)) {
             return false;
         }
 
