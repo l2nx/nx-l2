@@ -16,10 +16,12 @@ import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.StoreLine;
 import app.l2nx.load.app.integration.crash.model.StoreList;
 import app.l2nx.load.app.integration.crash.model.Workshop;
+import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,6 +31,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
@@ -61,24 +64,36 @@ final class CrashBot extends StoreClient {
     private static final int TRADE_OTHER_ADDED = 0x1B;
     private static final int TRADE_ENDED = 0x1C;
     private static final int SYSTEM_MESSAGE = 0x62;
+    private static final int TRADE_DENIED = 119;
     private static final int TRADE_SUCCESSFUL = 123;
     private static final int MAIL_RECEIVED = 3012;
+    static final int MAIL_ACCEPTED = -1;
     private static final int FREIGHT_RECEIVERS = 0xC8;
     private static final int PET_INFO = 0xB2;
     private static final int PET_ITEM_LIST = 0xB3;
     private static final int PET_INVENTORY_UPDATE = 0xB4;
     private static final int PET_DELETE = 0xB7;
 
+    /** A partner's first turn has come by then: once one of the two has confirmed, the other cannot offer any more. */
+    private static final int TURNS_TO_OFFER = 5;
+
+    private static final int MIN_REST_PAUSE_MS = 60;
     private static final int MIN_PAUSE_MS = 100;
     private static final int MAX_PAUSE_MS = 300;
     private static final int MAX_PET_ITEMS = 10;
     /** The bot does nothing until its deposit or mail is answered: an item that leaves the bag meanwhile went there. */
-    private static final int ANSWER_TURNS = 50;
+    private static final long ANSWER_NANOS = TimeUnit.SECONDS.toNanos(10);
     /** Longer than a mail whose answer was lost takes to be looked up. */
-    private static final int LATE_ANSWER_TURNS = 200;
+    private static final long LATE_ANSWER_NANOS = TimeUnit.SECONDS.toNanos(40);
 
     /** Until what a bot asked out of a mail has come, a lost answer included; nobody would see it come afterwards. */
     private static final long LETTER_NANOS = TimeUnit.SECONDS.toNanos(15);
+
+    /** Longer than a bot takes to its next turn, in which it answers. */
+    private static final long TRADE_REQUEST_NANOS = TimeUnit.SECONDS.toNanos(3);
+
+    /** Longer than a freight takes to commit. */
+    private static final long FREIGHT_NANOS = TimeUnit.SECONDS.toNanos(3);
 
     private static final int MAX_PAYMENT = 1_000;
 
@@ -128,17 +143,40 @@ final class CrashBot extends StoreClient {
     private final Set<Integer> expected = new HashSet<>();
 
     private boolean exchangeArrived;
+    private volatile Throwable broken;
     private boolean exchangeSuccessful;
     // What is left of a visit to the warehouse keeper or the freight merchant.
     private final Deque<Runnable> errand = new ArrayDeque<>();
     /** Until the store closes, 0 without one. */
     private int storeTurns;
 
+    private boolean resting;
+    /** Ids of what the server has said since {@link #awaitExchange}: a trade it refuses or ends has its reason here. */
+    private final List<Integer> messages = new ArrayList<>();
+
+    /** Template of what the next trade has to offer first, 0 for nothing. */
+    private int nextOffer;
+
+    private boolean offersOnlyThat;
+
+    /** Whose request to trade a bot at rest accepts, by object id. */
+    private int awaitedPartner;
+
+    private boolean refusedAsBusy;
+    private boolean leavesNow;
+    private boolean leavesAfterExchange;
+    private boolean leavesAfterPurchase;
+    /** By template; the bot leaves once its bag holds exactly this. */
+    private Map<Integer, Long> leavesWith;
+
+    private boolean leavesOnceItGave;
+    private boolean leavesOnceItGot;
+    private Runnable whenChoosingCharacter = () -> {};
     private boolean leavesAsTrader;
     private boolean wellStocked;
     private boolean tradersStore;
     private volatile Map<Integer, HeldItem> bagWithStore = Map.of();
-    private boolean leftAsTrader;
+    private boolean left;
     private Deposit deposit;
     /** The template of the item in the last mail. */
     private int mailed;
@@ -149,12 +187,20 @@ final class CrashBot extends StoreClient {
     private boolean mailReceived;
 
     private boolean mailUnanswered;
+    /** 0 until the last mail is answered. */
+    private int mailAnswer;
+
     private long letterAskedAt = System.nanoTime() - LETTER_NANOS;
 
-    private int unansweredTurns;
+    /** When it asked for the deposit or the mail that is not answered yet. */
+    private long askedAt;
+
     private int mailsWithoutAnswer;
     private int freightReceiver;
+    private boolean tradeAsked;
+    private long tradeAskedAt;
     private long freightAsked;
+    private long freightAskedAt;
     private long freightTold;
 
     /** @param crafter whether its own store is always a workshop */
@@ -178,6 +224,9 @@ final class CrashBot extends StoreClient {
             gameEnteredAt = System.nanoTime();
         }
         super.stateChanged(state);
+        if (state == LoadBotState.CHARACTER_SELECT) {
+            whenChoosingCharacter.run();
+        }
     }
 
     /**
@@ -186,6 +235,173 @@ final class CrashBot extends StoreClient {
      */
     long gameEnteredAt() {
         return gameEnteredAt;
+    }
+
+    /**
+     * Called on the event loop. It drops what it was about to do and is gone at once, for the server saves a deal in the
+     * moment it is made. It waits only for the end of a trade, a deposit, a mail it sent or freight.
+     */
+    void leaveNow() {
+        leavesNow = true;
+        errand.clear();
+        storeTurns = Math.min(storeTurns, 1);
+        if (isFree()) {
+            goOut();
+        }
+    }
+
+    private void goOut() {
+        left = true;
+        leave();
+    }
+
+    /** Called on the event loop. It ends what it is doing and starts nothing new, but goes through with a trade. */
+    void rest() {
+        endInstructions();
+        resting = true;
+    }
+
+    /** With whom to trade and what to offer holds until that trade is through. */
+    private void endInstructions() {
+        awaitedPartner = 0;
+        nextOffer = 0;
+        offersOnlyThat = false;
+    }
+
+    /** Called on the event loop. */
+    void wakeUp() {
+        endInstructions();
+        resting = false;
+    }
+
+    /** Called on the event loop. */
+    boolean isIdle() {
+        return resting && isFree();
+    }
+
+    /** The other may still agree, and then a trade opens. Not every refusal has an answer. */
+    private boolean isTradeAsked() {
+        return tradeAsked && System.nanoTime() - tradeAskedAt < TRADE_REQUEST_NANOS;
+    }
+
+    /** A refused freight has no answer. */
+    private boolean isFreightUnderway() {
+        return freightAsked > 0 && System.nanoTime() - freightAskedAt < FREIGHT_NANOS;
+    }
+
+    private boolean isFree() {
+        return trade == null
+                && tradeRequester == 0
+                && !isTradeAsked()
+                && deposit == null
+                && !mailUnanswered
+                && !isFreightUnderway()
+                && takeBack == null
+                && storeTurns == 0
+                && !isSeated()
+                && errand.isEmpty();
+    }
+
+    /** Called on the event loop. The bot leaves in the moment its client has seen the next exchange through. */
+    void leaveAfterExchange() {
+        awaitExchange();
+        leavesAfterExchange = true;
+    }
+
+    /** Called on the event loop. */
+    void awaitExchange() {
+        messages.clear();
+        expected.clear();
+        exchangeArrived = false;
+        exchangeSuccessful = false;
+    }
+
+    /** Called on the event loop. Since {@link #awaitExchange}: the server says so, and what the partner gave is in the bag. */
+    boolean hasExchanged() {
+        return exchangeSuccessful && expected.isEmpty() && trade == null;
+    }
+
+    /** Called on the event loop. The bot leaves once an item that does not stack has left its bag, on whatever way. */
+    void leaveOnceItGave() {
+        leavesOnceItGave = true;
+    }
+
+    /** Called on the event loop. The same for an item that has come. */
+    void leaveOnceItGot() {
+        leavesOnceItGot = true;
+    }
+
+    /** Called on the event loop. In the next trade nothing but this item, 0 for none, and a part of a stack. */
+    void offerOnly(int templateId) {
+        nextOffer = templateId;
+        offersOnlyThat = true;
+    }
+
+    /** Called on the event loop. */
+    void offerNext(int templateId) {
+        offersOnlyThat = false;
+        nextOffer = templateId;
+    }
+
+    /** Called on the event loop of a bot that rests. */
+    void requestTradeWith(CrashBot partner) {
+        // Too far away the server refuses a trade, and bots walk to merchants and dropped items.
+        send(new MoveTo(partner.position()));
+        partner.awaitedPartner = objectId();
+        write(out -> out.writeByte(TRADE_REQUEST).writeIntLE(partner.objectId()));
+    }
+
+    /** Called on the event loop of a bot that rests. For a while it sells some pieces of its largest stack of goods. */
+    void sellPartOfAStack() {
+        largestStackOfGoods().ifPresent(stack -> {
+            openToSell(List.of(line(stack)), false);
+            storeTurns = MIN_STORE_TURNS;
+        });
+    }
+
+    /** Called on the event loop. The bot leaves in the moment goods and adena of its next purchase have changed hands. */
+    void leaveAfterPurchase() {
+        leavesAfterPurchase = true;
+    }
+
+    /** Called on the event loop of a bot that rests. */
+    void buyFrom(CrashBot seller) {
+        visitOneOf(stores().stream().filter(owner -> owner == seller.objectId()).toList());
+    }
+
+    /** Called on the event loop of a bot that rests. It leaves once the pieces and the fee are gone from its bag. */
+    void putPartOfAStackAwayAndLeave() {
+        errand.addAll(open(Window.CLAN_DEPOSIT));
+        errand.add(() -> {
+            final HeldItem stack = stack(bag());
+            if (stack == null || !isOpenForDeposit(Window.CLAN_DEPOSIT)) {
+                return;
+            }
+            final long pieces = someOf(stack);
+            // One template when the stack is adena itself.
+            leavesWith = held(new HashSet<>(List.of(stack.templateId(), SeededItems.ADENA)));
+            leavesWith.merge(stack.templateId(), -pieces, Long::sum);
+            leavesWith.merge(SeededItems.ADENA, (long) -ItemLaws.WAREHOUSE_FEE, Long::sum);
+            write(out -> out.writeByte(DEPOSIT)
+                    .writeIntLE(1)
+                    .writeIntLE(stack.objectId())
+                    .writeLongLE(pieces));
+        });
+    }
+
+    /** Called on the event loop of a bot that rests. */
+    void sendFreight() {
+        visitFreightMerchant();
+    }
+
+    /** Called on the event loop. Another client plays the character now. */
+    void isReplaced() {
+        left = true;
+    }
+
+    /** Before {@link #enter}. Run on the event loop right after the client has asked for its character. */
+    void whenChoosingCharacter(Runnable action) {
+        whenChoosingCharacter = action;
     }
 
     /** Called on the event loop, once all bots are in the world. */
@@ -225,8 +441,8 @@ final class CrashBot extends StoreClient {
     }
 
     /** Called on the event loop. */
-    boolean hasLeftAsTrader() {
-        return leftAsTrader;
+    boolean hasLeft() {
+        return left;
     }
 
     /** Called on the event loop. */
@@ -234,17 +450,40 @@ final class CrashBot extends StoreClient {
         playing = false;
     }
 
+    /** A connection the server cuts is no error of the bot: it does so when a second client comes. */
+    @Override
+    public void failed(Throwable cause) {
+        if (!(cause instanceof IOException)) {
+            broken = cause;
+        }
+        super.failed(cause);
+    }
+
+    /** Whoever waits for a bot that is broken would wait in vain. */
+    void assertNotBroken() {
+        if (broken != null) {
+            throw new AssertionError(account() + " is broken", broken);
+        }
+    }
+
     private void turnLater() {
-        loop.schedule(this::turn, random.nextInt(MIN_PAUSE_MS, MAX_PAUSE_MS), TimeUnit.MILLISECONDS);
+        final int pause = resting && storeTurns == 0
+                ? random.nextInt(MIN_REST_PAUSE_MS, MIN_PAUSE_MS)
+                : random.nextInt(MIN_PAUSE_MS, MAX_PAUSE_MS);
+        // A scheduled task keeps its exception to itself, and the bot would only fall silent.
+        loop.schedule(this::turn, pause, TimeUnit.MILLISECONDS).addListener(turn -> {
+            if (!turn.isSuccess()) {
+                failed(new IllegalStateException("The turn of " + unfinished(), turn.cause()));
+            }
+        });
     }
 
     private void turn() {
-        if (!playing || leftAsTrader || stopped().isDone()) {
+        if (!playing || left || stopped().isDone()) {
             return;
         }
         if (deposit != null || mailUnanswered) {
-            unansweredTurns++;
-            if (unansweredTurns > (takesBack ? LATE_ANSWER_TURNS : ANSWER_TURNS)) {
+            if (System.nanoTime() - askedAt > (takesBack ? LATE_ANSWER_NANOS : ANSWER_NANOS)) {
                 mailsWithoutAnswer += mailUnanswered ? 1 : 0;
                 deposit = null;
                 mailUnanswered = false;
@@ -255,13 +494,20 @@ final class CrashBot extends StoreClient {
             trade();
         } else if (tradeRequester != 0) {
             // Unanswered, a request makes the server refuse every click.
+            final int requester = tradeRequester;
             tradeRequester = 0;
-            final int answer = errand.isEmpty() && storeTurns == 0 ? 1 : 0;
+            final boolean free = errand.isEmpty() && storeTurns == 0 && !leavesNow;
+            final int answer = free && (!resting || requester == awaitedPartner) ? 1 : 0;
             write(out -> out.writeByte(ANSWER_TRADE_REQUEST).writeIntLE(answer));
         } else if (storeTurns > 0) {
             keepStore();
         } else if (isSeated()) {
             standUp();
+        } else if (leavesNow) {
+            if (!isFreightUnderway()) {
+                goOut();
+                return;
+            }
         } else if (!errand.isEmpty()) {
             errand.poll().run();
         } else if (leavesAsTrader && System.nanoTime() - letterAskedAt >= LETTER_NANOS) {
@@ -280,6 +526,9 @@ final class CrashBot extends StoreClient {
     }
 
     private void act() {
+        if (resting) {
+            return;
+        }
         final List<Duty> left = duties.left();
         if (duties.isTradersFirst() && random.nextBoolean()) {
             visitStore();
@@ -417,20 +666,27 @@ final class CrashBot extends StoreClient {
                     case INTO_A_STORE -> Duty.SELL_TO_STORE;
                     case IN_A_WORKSHOP -> Duty.ORDER_IN_WORKSHOP;
                 });
+        if (leavesAfterPurchase) {
+            leaveNow();
+        }
     }
 
     private void requestTrade() {
         final CrashBot partner = others.get(random.nextInt(others.size()));
+        tradeAsked = true;
+        tradeAskedAt = System.nanoTime();
         write(out -> out.writeByte(TRADE_REQUEST).writeIntLE(partner.objectId()));
     }
 
     private void trade() {
         trade.turns++;
-        if (trade.turns == 1) {
-            offer();
-        } else if (random.nextInt(20) == 0) {
+        if (leavesNow) {
             write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(0));
-        } else if (!trade.confirmed) {
+        } else if (trade.turns == 1) {
+            offer();
+        } else if (!resting && random.nextInt(20) == 0) {
+            write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(0));
+        } else if (!trade.confirmed && (!resting || trade.turns > TURNS_TO_OFFER)) {
             trade.confirmed = true;
             trade.offered.forEach(templateId -> journal.requested(templateId, trade.partner.self));
             write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(1));
@@ -438,7 +694,12 @@ final class CrashBot extends StoreClient {
     }
 
     private void offer() {
-        for (int left = random.nextInt(1, 4); left > 0; left--) {
+        final HeldItem wanted = nextOffer == 0 ? null : oneOf(bag(), Set.of(nextOffer));
+        if (wanted != null) {
+            trade.offered.add(wanted.templateId());
+            addToTrade(wanted, 1);
+        }
+        for (int left = offersOnlyThat ? 0 : random.nextInt(1, 4); left > 0; left--) {
             final HeldItem item = whole(bag());
             if (item != null) {
                 trade.offered.add(item.templateId());
@@ -525,7 +786,7 @@ final class CrashBot extends StoreClient {
         final HeldItem stack = random.nextBoolean() ? stack(bag()) : null;
         requested(item.templateId(), to);
         deposit = new Deposit(item.templateId(), to);
-        unansweredTurns = 0;
+        askedAt = System.nanoTime();
         write(out -> {
             out.writeByte(DEPOSIT).writeIntLE(stack == null ? 1 : 2);
             out.writeIntLE(item.objectId()).writeLongLE(1);
@@ -565,10 +826,7 @@ final class CrashBot extends StoreClient {
                 lines.put(item.objectId(), line(item));
             }
         }
-        final HeldItem stack = bag().values().stream()
-                .filter(item -> goodsOfStores().contains(item.templateId()))
-                .max(Comparator.comparingLong(HeldItem::count))
-                .orElse(null);
+        final HeldItem stack = largestStackOfGoods().orElse(null);
         if (stack != null) {
             final StoreLine line = line(stack);
             lines.put(
@@ -605,6 +863,12 @@ final class CrashBot extends StoreClient {
                 .build();
     }
 
+    private Optional<HeldItem> largestStackOfGoods() {
+        return bag().values().stream()
+                .filter(item -> goodsOfStores().contains(item.templateId()))
+                .max(Comparator.comparingLong(HeldItem::count));
+    }
+
     private Set<Integer> goodsOfStores() {
         return goodsOnlySold
                 ? SeededItems.PRICES.keySet()
@@ -619,7 +883,7 @@ final class CrashBot extends StoreClient {
             return;
         }
         if (tradersStore) {
-            leftAsTrader = true;
+            left = true;
             logOutWithStore();
         } else if (crafter) {
             closeWorkshop();
@@ -725,10 +989,13 @@ final class CrashBot extends StoreClient {
     }
 
     private void sendMail() {
-        sendMail(random.nextBoolean(), random.nextBoolean() ? stack(bag()) : null);
+        sendMail(
+                others.get(random.nextInt(others.size())),
+                random.nextBoolean(),
+                random.nextBoolean() ? stack(bag()) : null);
     }
 
-    private void sendMail(boolean paid, HeldItem stack) {
+    private void sendMail(CrashBot receiver, boolean paid, HeldItem stack) {
         final HeldItem item = whole(bag());
         if (item == null) {
             return;
@@ -741,9 +1008,10 @@ final class CrashBot extends StoreClient {
         requested(item.templateId(), Holder.MAIL);
         mailed = item.templateId();
         mailUnanswered = true;
-        unansweredTurns = 0;
+        mailAnswer = 0;
+        askedAt = System.nanoTime();
         sendMail(CExSendPost.builder()
-                .receiverName(others.get(random.nextInt(others.size())).account())
+                .receiverName(receiver.account())
                 .cashOnDelivery(paid)
                 .subject(String.valueOf(item.templateId()))
                 .body("")
@@ -757,9 +1025,49 @@ final class CrashBot extends StoreClient {
      * payment: a payment changes the sender too, and is refused while the server does not know that the mail was sent.
      */
     void mailTo(CrashBot receiver, Journal journal) {
-        others = List.of(receiver);
         this.journal = journal;
-        sendMail(false, null);
+        sendMail(receiver, false, null);
+    }
+
+    @Override
+    protected void receiverBusy() {
+        refusedAsBusy = true;
+    }
+
+    /** Called on the event loop. Whether the server refused what {@link #takeItemsOf} asked for, as it may at any moment. */
+    boolean isRefusedAsBusy() {
+        return refusedAsBusy;
+    }
+
+    /** Called on the event loop. */
+    boolean canTrade() {
+        return isIdle() && !left && !hasExchanged();
+    }
+
+    /** Called on the event loop. Empty after an exchange, else what is missing and what the server said. */
+    String missingExchange() {
+        return hasExchanged()
+                ? ""
+                : "%s; still expects %s; messages %s; at %s".formatted(unfinished(), expected, messages, position());
+    }
+
+    /** Called on the event loop. What a bot that does not come to rest still waits for. */
+    String unfinished() {
+        return "%s: trade %s, requester %d, deposit %s, mail %s, store %d, seated %s, errand %d"
+                .formatted(
+                        account(),
+                        trade != null,
+                        tradeRequester,
+                        deposit != null,
+                        mailUnanswered,
+                        storeTurns,
+                        isSeated(),
+                        errand.size());
+    }
+
+    /** Called on the event loop. {@link #MAIL_ACCEPTED}, the message the server refused the last mail with, or 0 for none. */
+    int mailAnswer() {
+        return mailAnswer;
     }
 
     /** Called on the event loop. The template of the item in the last mail. */
@@ -769,6 +1077,7 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop of a bot that does not play, once the list it asked for has this letter. */
     void takeItemsOf(Letter letter, Journal journal) {
+        refusedAsBusy = false;
         this.journal = journal;
         requested(letter.templateId(), self);
         takeItems(letter);
@@ -780,10 +1089,12 @@ final class CrashBot extends StoreClient {
         journal.moved(mailed, self, Holder.MAIL);
         done(Duty.SEND_MAIL);
         mailUnanswered = false;
+        mailAnswer = MAIL_ACCEPTED;
     }
 
     @Override
-    protected void mailRefused() {
+    protected void mailRefused(int message) {
+        mailAnswer = message;
         mailUnanswered = false;
     }
 
@@ -833,6 +1144,7 @@ final class CrashBot extends StoreClient {
             final HeldItem goods = oneOf(bag(), Set.of(SeededItems.FREIGHT));
             if (goods != null && freightReceiver != 0) {
                 freightAsked = someOf(goods);
+                freightAskedAt = System.nanoTime();
                 write(out -> out.writeByte(SEND_FREIGHT)
                         .writeIntLE(freightReceiver)
                         .writeIntLE(1)
@@ -994,13 +1306,21 @@ final class CrashBot extends StoreClient {
         switch (opcode) {
             case DROP_ITEM -> dropped(own.readIntLE(), own.readIntLE(), own.readIntLE());
             case TRADE_REQUESTED -> tradeRequester = own.readIntLE();
-            case TRADE_STARTED -> tradeStarted(own.readIntLE());
+            case TRADE_STARTED -> {
+                tradeAsked = false;
+                tradeStarted(own.readIntLE());
+            }
             case TRADE_OTHER_ADDED -> otherAdded(own);
             case TRADE_ENDED -> trade = null;
             // The end of a trade looks the same whether it went through or not.
             case SYSTEM_MESSAGE -> {
                 final int message = own.readIntLE();
-                exchangeSuccessful |= message == TRADE_SUCCESSFUL;
+                messages.add(message);
+                if (message == TRADE_SUCCESSFUL) {
+                    exchangeSuccessful = true;
+                    endInstructions();
+                }
+                tradeAsked &= message != TRADE_DENIED;
                 mailReceived |= message == MAIL_RECEIVED;
                 exchangedOrReceived();
             }
@@ -1019,6 +1339,15 @@ final class CrashBot extends StoreClient {
             case PET_ITEM_LIST -> petBagChanged(() -> replace(petBag, own));
             case PET_INVENTORY_UPDATE -> petBagChanged(() -> update(petBag, own));
             default -> {}
+        }
+        final Set<Integer> held = templates(bag());
+        if (!left
+                && !leavesNow
+                && (leavesAfterExchange && hasExchanged()
+                        || leavesWith != null && leavesWith.equals(held(leavesWith.keySet()))
+                        || leavesOnceItGave && !held.containsAll(heldBefore)
+                        || leavesOnceItGot && !heldBefore.containsAll(held))) {
+            leaveNow();
         }
     }
 

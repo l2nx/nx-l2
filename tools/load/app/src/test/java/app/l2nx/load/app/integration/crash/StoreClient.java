@@ -97,8 +97,8 @@ class StoreClient extends MailClient {
         return seated;
     }
 
+    /** Seated until the server says otherwise: it ignores this while the character is still sitting down. */
     void standUp() {
-        seated = false;
         write(out ->
                 out.writeByte(USE_ACTION).writeIntLE(SIT_OR_STAND).writeIntLE(0).writeByte(0));
     }
@@ -262,7 +262,8 @@ class StoreClient extends MailClient {
         deal = new Deal(kind, held);
     }
 
-    private Map<Integer, Long> held(Set<Integer> templates) {
+    /** Pieces in the bag, by template. */
+    protected Map<Integer, Long> held(Set<Integer> templates) {
         final Map<Integer, Long> held = new HashMap<>();
         templates.forEach(templateId -> held.put(templateId, 0L));
         bag().values().stream()
