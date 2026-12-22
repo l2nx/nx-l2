@@ -26,10 +26,16 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.OptionData;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.login.ListingAttribute;
@@ -37,6 +43,8 @@ import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.mechanics.options.Augmentation;
+import app.l2nx.highfive.mechanics.skill.GroundPoint;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.DerivedStats;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -606,6 +614,52 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 StatCalculation.onLoop(() -> {
                     trap.unSummon();
                     return target.deleteMe();
+                });
+            }
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class GroundSkills {
+        private static final int DAY_OF_DOOM = 1_422;
+        private static final int MAGIC_SYMBOL = 8_876;
+
+        @Test
+        void groundSkill_shouldLandWhereItWasStarted_whenAnotherPointIsSentMeanwhile() {
+            // Not of a StatScenario: that one is in the world already, and entering twice logs a player out as a
+            // duplicate.
+            final Player player = StatCalculation.onLoop(() -> StatScenario.player(PlayerClass.ARCHMAGE, 80));
+            try {
+                final boolean started = StatCalculation.onLoop(() -> {
+                    player.spawnMe(1, 1, 0);
+                    player.addSkill(SkillData.getInstance().getSkill(DAY_OF_DOOM, 1));
+                    player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
+                    player.getInventory().addItem(ItemProcessType.REWARD, MAGIC_SYMBOL, 1, player, null);
+                    final Skill skill = player.getKnownSkill(DAY_OF_DOOM);
+                    GroundPoint.cast(player, skill, new Location(1, 301, 0), false, false);
+                    final boolean casting = player.isCastingNow();
+                    GroundPoint.cast(player, skill, new Location(301, 1, 0), false, false);
+                    return casting;
+                });
+                assertThat(started).as("the first cast started").isTrue();
+
+                await().atMost(Duration.ofSeconds(30)).until(() -> !StatCalculation.onLoop(player::isCastingNow));
+
+                final List<List<Integer>> actual =
+                        StatCalculation.onLoop(() -> World.getVisibleObjects(player, EffectPoint.class).stream()
+                                .map(symbol -> List.of(symbol.getX(), symbol.getY(), player.getHeading()))
+                                .toList());
+                assertThat(actual)
+                        .as("place of the symbol, heading of the caster")
+                        .containsExactly(List.of(1, 301, 16_383));
+            } finally {
+                StatCalculation.onLoop(() -> {
+                    World.getVisibleObjects(player, EffectPoint.class).forEach(EffectPoint::deleteMe);
+                    player.getStatus().stopHpMpRegeneration();
+                    player.decayMe();
+                    World.removeObject(player);
+                    return null;
                 });
             }
         }
