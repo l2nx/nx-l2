@@ -43,6 +43,10 @@ final class CrashBot extends GameClient {
     private static final int MIN_PAUSE_MS = 100;
     private static final int MAX_PAUSE_MS = 300;
     private static final int MAX_PET_ITEMS = 10;
+    /** Longer than the save window: the drop is then the only thing its save writes. */
+    private static final int STILL_TURNS = 15;
+    /** Longer than a lost save takes to be retried: acting sooner would give the retry something to write. */
+    private static final int TAKE_BACK_TURNS = STILL_TURNS + 40;
 
     private final EventLoop loop;
     private final SplittableRandom random;
@@ -53,6 +57,8 @@ final class CrashBot extends GameClient {
     private final Map<Integer, HeldItem> petBag = new ConcurrentHashMap<>();
     private List<CrashBot> others = List.of();
     private Journal journal;
+    private boolean takesBack;
+    private TakeBack takeBack;
     private boolean playing;
     private boolean petSummoned;
     private int tradeRequester;
@@ -69,7 +75,8 @@ final class CrashBot extends GameClient {
     }
 
     /** Called on the event loop, once all bots are in the world. */
-    void play(List<CrashBot> bots, Journal journal) {
+    void play(List<CrashBot> bots, Journal journal, boolean takesBack) {
+        this.takesBack = takesBack;
         others = bots.stream().filter(bot -> bot != this).toList();
         this.journal = journal;
         playing = true;
@@ -89,7 +96,9 @@ final class CrashBot extends GameClient {
         if (!playing || stopped().isDone()) {
             return;
         }
-        if (trade != null) {
+        if (takeBack != null) {
+            takeBack();
+        } else if (trade != null) {
             trade();
         } else if (tradeRequester != 0) {
             tradeRequester = 0;
@@ -145,10 +154,38 @@ final class CrashBot extends GameClient {
     }
 
     private void dropOne() {
-        final HeldItem item = random.nextBoolean() ? stack(bag()) : whole(bag());
+        final boolean ofStack = random.nextBoolean();
+        if (ofStack && takesBack) {
+            takeBack = new TakeBack();
+        } else {
+            drop(ofStack ? stack(bag()) : whole(bag()));
+        }
+    }
+
+    private void drop(HeldItem item) {
         if (item != null) {
             requested(item.templateId(), Holder.GROUND);
             drop(item.objectId(), someOf(item));
+        }
+    }
+
+    /**
+     * Restores the character to its state before the drop, so a retried save finds nothing to write while the lost one
+     * still runs.
+     */
+    private void takeBack() {
+        takeBack.turns++;
+        if (trade != null) {
+            write(out -> out.writeByte(TRADE_CONFIRM).writeIntLE(0));
+        } else if (tradeRequester != 0) {
+            tradeRequester = 0;
+            write(out -> out.writeByte(ANSWER_TRADE_REQUEST).writeIntLE(0));
+        } else if (takeBack.turns > TAKE_BACK_TURNS) {
+            takeBack = null;
+        } else if (takeBack.turns == STILL_TURNS) {
+            drop(stack(bag()));
+        } else if (ground().containsKey(takeBack.itemObjectId)) {
+            click(takeBack.itemObjectId);
         }
     }
 
@@ -219,10 +256,11 @@ final class CrashBot extends GameClient {
         return found.isEmpty() ? null : found.get(random.nextInt(found.size()));
     }
 
+    /** Parts of a stack stay for the bot that dropped them when it takes them back. */
     private GroundItem oneOnTheGround() {
         final List<GroundItem> found = ground().values().stream()
-                .filter(item ->
-                        wholeTemplates.contains(item.templateId()) || stackableTemplates.contains(item.templateId()))
+                .filter(item -> wholeTemplates.contains(item.templateId())
+                        || (!takesBack && stackableTemplates.contains(item.templateId())))
                 .toList();
         return found.isEmpty() ? null : found.get(random.nextInt(found.size()));
     }
@@ -234,8 +272,7 @@ final class CrashBot extends GameClient {
         super.received(opcode, body);
         reportNew(heldBefore, bag(), self);
         switch (opcode) {
-            case DROP_ITEM ->
-                dropped(own.readIntLE(), own.skipBytes(Integer.BYTES).readIntLE());
+            case DROP_ITEM -> dropped(own.readIntLE(), own.readIntLE(), own.readIntLE());
             case TRADE_REQUESTED -> tradeRequester = own.readIntLE();
             case TRADE_STARTED -> tradeStarted(own.readIntLE());
             case TRADE_OTHER_ADDED -> otherAdded(own);
@@ -251,9 +288,14 @@ final class CrashBot extends GameClient {
      * Only the dropper's frame counts: others get theirs on their own connections, maybe after a third bot picked the
      * item up.
      */
-    private void dropped(int characterObjectId, int templateId) {
-        if (characterObjectId == objectId() && wholeTemplates.contains(templateId)) {
+    private void dropped(int characterObjectId, int itemObjectId, int templateId) {
+        if (characterObjectId != objectId()) {
+            return;
+        }
+        if (wholeTemplates.contains(templateId)) {
             journal.seen(templateId, Holder.GROUND);
+        } else if (takeBack != null) {
+            takeBack.itemObjectId = itemObjectId;
         }
     }
 
@@ -293,6 +335,11 @@ final class CrashBot extends GameClient {
             }
         }
         return templates;
+    }
+
+    private static final class TakeBack {
+        private int itemObjectId;
+        private int turns;
     }
 
     private static final class Trade {

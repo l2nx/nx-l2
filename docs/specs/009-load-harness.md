@@ -442,21 +442,29 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   in, and the bag of every character and the ground on the wire equal the rows. A client is told of a move before its save, so the
   `Journal` of what the clients saw allows a lost move only if it is younger than the save window plus 5 s.
 - **The bots** (`CrashBot`) exchange, drop, pick up and use a pet. Every item that does not stack has a template of its own, pet collars aside, so
-  the wire, the journal and the database know it by one number. A run in which one of these ways was never taken fails.
+  the wire, the journal and the database know it by one number. A round in which one of these ways was never taken fails, the one with late answers aside.
 - **Once with the ground not saved, once saved** (`SaveDroppedItem`). On a saved ground every dropped item must have its place in the same
   commit: the next start deletes a dropped item without one. Before the place became a part of the item
   ([#381](https://github.com/l2nx/nx-l2/issues/381)) one kill cost seven items this way.
+- **One round with answers that do not come** ([#350](https://github.com/l2nx/nx-l2/issues/350)): every 12 s the commit of a dropped part of a stack takes 6 s, while the
+  server waits 3 s for an answer (`socketTimeout`). It takes the save for failed and goes on, and the database commits it later. A deferred
+  constraint trigger in the test database holds the commit (`LateCommits`). Rejected: a proxy that cuts the connection, which loses the answer
+  but cannot make the commit last, and lasting is what brings used-up items back. The bots of this round stand still, drop a part of
+  a stack and take it back: their character is as it was, so the save tried again has nothing to write and only the fix makes it wait.
+  Before this kill they stop, and once all is saved every bag must equal its rows.
 - **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. A failed run
   keeps the commits, the server logs and the journal as the artifact `crash-run`.
 - **It can fail:** without the fix of [#328](https://github.com/l2nx/nx-l2/issues/328) the laws break one commit before the dropped stack
   leaves `items`, and without the fix
-  of [#40](https://github.com/l2nx/nx-l2/issues/40), in the days of a separate ground row, items lay on the ground and in a bag after the start.
-- **Where it runs:** the job `crash` (about 6 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
+  of [#40](https://github.com/l2nx/nx-l2/issues/40), in the days of a separate ground row, items lay on the ground and in a bag after the start. Without the
+  fix of [#350](https://github.com/l2nx/nx-l2/issues/350) six seeds of six fail: what a player dropped and took back comes back by the late
+  commit, or is missing from the stored bag.
+- **Where it runs:** the job `crash` (about 7 minutes) on `main`, `gate/train*` and by hand. `check` leaves it out.
 - **The packets of the bots are numbers in the test,** an exception from §1: the wire library has no records for items, trade and pets of
   High Five, and the protocol is not developed further.
 - **A green run says nothing about a way no bot takes.** Not covered: private stores, warehouses, freight, mail, logout after a move; items with
   an augmentation, pets with saved effects; whatever uses up, creates or changes an item (shops, crafting, enchanting, fees, quests, drops of
-  monsters, manor, bids), loss on death, GM commands, purges and the deletion of a character; a crash of PostgreSQL and a lost answer to a commit.
+  monsters, manor, bids), loss on death, GM commands, purges and the deletion of a character; a crash of PostgreSQL.
   Open steps: [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).
 
 ## 10. Stages

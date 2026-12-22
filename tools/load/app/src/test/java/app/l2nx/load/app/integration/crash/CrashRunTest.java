@@ -11,6 +11,7 @@ import app.l2nx.load.app.integration.client.GameClient;
 import app.l2nx.load.app.integration.client.GroundItem;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
+import app.l2nx.load.app.integration.crash.model.Round;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
 import app.l2nx.load.app.integration.server.LocalServers;
 import app.l2nx.load.bot.intent.CreateCharacter;
@@ -38,6 +39,7 @@ import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
@@ -56,8 +58,14 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Tag("crash")
 class CrashRunTest {
     private static final int BOTS = 12;
-    /** One per kill. Off must come first: items saved on the ground before would stay in the database, not the game. */
-    private static final List<Boolean> GROUND_SAVED = List.of(false, true);
+    /** A saved ground comes last: a round that does not save it would leave those items in the database, not the game. */
+    private static final List<Round> ROUNDS = List.of(
+            Round.builder().name("ground-not-saved").build(),
+            Round.builder().name("late-commits").lateCommits(true).build(),
+            Round.builder().name("ground-saved").groundSaved(true).build());
+
+    private static final Round LAST =
+            Round.builder().name("last").groundSaved(true).build();
 
     private static final Duration PLAY = Duration.ofSeconds(40);
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
@@ -67,8 +75,13 @@ class CrashRunTest {
     private static final Duration SAVE_WINDOW = Duration.ofSeconds(2);
     /** A move is saved at once or with the next window, and the client is told before that. */
     private static final Duration LOSS_ALLOWANCE = SAVE_WINDOW.plusSeconds(5);
+    /** A save whose answer was lost ends late, is tried again and is followed by what waited for it. */
+    private static final Duration LATE_SAVES = Duration.ofSeconds(15);
 
     private static final Pattern ERROR_LINE = Pattern.compile("^\\S+ +ERROR .*");
+    private static final Pattern FAILED_SAVE = Pattern.compile(".*Save of .* failed and was rolled back.*");
+    /** Spring's own line about the same save. */
+    private static final Pattern LOST_COMMIT = Pattern.compile(".*Commit exception overridden by rollback exception.*");
 
     private final long seed = Long.getLong("l2nx.crash.seed", 1);
     private final SplittableRandom random = new SplittableRandom(seed);
@@ -105,7 +118,7 @@ class CrashRunTest {
     @Test
     @Timeout(value = 15, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem() throws Exception {
-        log.info("SeededItems {}, evidence in {}", seed, evidence.toAbsolutePath());
+        log.info("Seed {}, evidence in {}", seed, evidence.toAbsolutePath());
         try (Connection connection = database.createConnection("");
                 MultiThreadIoEventLoopGroup group =
                         new MultiThreadIoEventLoopGroup(1, protocol(1, 1).ioHandlerFactory())) {
@@ -121,16 +134,15 @@ class CrashRunTest {
     }
 
     private void killEachRound(Connection connection, EventLoop loop) throws Exception {
-        int round = 0;
-        for (boolean groundSaved : GROUND_SAVED) {
-            round++;
-            startGame(connection, "round-" + round, groundSaved);
+        LateCommits.install(connection);
+        for (Round round : ROUNDS) {
+            startGame(connection, round);
             playAndKill(connection, loop, round);
         }
-        startGame(connection, "last", true);
+        startGame(connection, LAST);
         enter(connection, loop);
         assertItemLaws(connection);
-        assertNoErrors("last");
+        assertNoErrors(LAST.name());
     }
 
     private void seed(Connection connection, EventLoop loop) throws Exception {
@@ -161,25 +173,42 @@ class CrashRunTest {
         connection.setAutoCommit(true);
     }
 
-    private void startGame(Connection connection, String phase, boolean groundSaved) throws Exception {
-        servers.configureGame("General.ini", Map.of("SaveDroppedItem", groundSaved ? "True" : "False"));
+    private void startGame(Connection connection, Round round) throws Exception {
+        servers.configureGame("General.ini", Map.of("SaveDroppedItem", round.groundSaved() ? "True" : "False"));
         CommitStream.mark(connection, StreamMark.STARTING);
-        if (groundSaved) {
+        if (round.groundSaved()) {
             CommitStream.mark(connection, StreamMark.GROUND_SAVED);
         }
-        servers.startGame(phase, "load", "--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
+        final List<String> options = new ArrayList<>();
+        options.add("--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
+        if (round.lateCommits()) {
+            options.add("--spring.datasource.hikari.data-source-properties.socketTimeout="
+                    + LateCommits.PATIENCE.toSeconds());
+        }
+        servers.startGame(round.name(), "load", options.toArray(String[]::new));
         CommitStream.mark(connection, StreamMark.STARTED);
         assertItemLaws(connection);
     }
 
-    private void playAndKill(Connection connection, EventLoop loop, int round) throws Exception {
+    private void playAndKill(Connection connection, EventLoop loop, Round round) throws Exception {
         final List<CrashBot> bots = enter(connection, loop);
         final Journal journal = new Journal(InstantSource.system(), holders(connection));
-        loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal))).sync();
+        loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal, round.lateCommits())))
+                .sync();
+        if (round.lateCommits()) {
+            LateCommits.start(connection);
+        }
         TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() + random.nextLong(SAVE_WINDOW.toMillis()));
         assertThat(bots)
                 .as("a bot the server threw out")
                 .noneMatch(bot -> bot.stopped().isDone());
+        if (round.lateCommits()) {
+            // A start would delete what a late commit brought back, and nobody would miss what it took from a bag.
+            LateCommits.stop(connection);
+            loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
+            TimeUnit.MILLISECONDS.sleep(LATE_SAVES.toMillis());
+            assertBagsStored(connection, bots);
+        }
 
         final Instant killedAt = Instant.now();
         killGame(connection);
@@ -191,16 +220,26 @@ class CrashRunTest {
                 })
                 .get();
         final Map<String, Long> moves = loop.submit(journal::moves).get();
-        log.info("Round {}: {}", round, moves);
+        log.info("Round {}: {}", round.name(), moves);
         Files.write(
-                evidence.resolve("journal-" + round + ".txt"),
+                evidence.resolve("journal-" + round.name() + ".txt"),
                 loop.submit(journal::lines).get());
         assertItemLaws(connection);
         assertThat(contradictions).as("moves that are not explained").isEmpty();
-        assertThat(moves.keySet())
-                .as("every way an item can go was taken")
-                .contains("BAG to BAG", "BAG to GROUND", "GROUND to BAG", "BAG to PET", "PET to BAG", "GROUND to PET");
-        assertNoErrors("round-" + round);
+        if (round.lateCommits()) {
+            assertOnlyLostCommits(round.name());
+        } else {
+            assertNoErrors(round.name());
+            assertThat(moves.keySet())
+                    .as("every way an item can go was taken")
+                    .contains(
+                            "BAG to BAG",
+                            "BAG to GROUND",
+                            "GROUND to BAG",
+                            "BAG to PET",
+                            "PET to BAG",
+                            "GROUND to PET");
+        }
     }
 
     private List<CrashBot> enter(Connection connection, EventLoop loop) throws Exception {
@@ -213,18 +252,24 @@ class CrashRunTest {
         }
         TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
 
-        final Map<String, Map<Integer, Long>> stored = storedCounts(connection);
+        assertBagsStored(connection, bots);
         final List<Integer> onTheGround = storedOnTheGround(connection);
         for (CrashBot bot : bots) {
-            final Map<Integer, Long> shown = new TreeMap<>();
-            bot.bag().values().forEach(item -> shown.merge(item.templateId(), item.count(), Long::sum));
-            assertThat(shown).as("the bag of %s", bot.account()).isEqualTo(stored.get(bot.account()));
             assertThat(bot.ground().values())
                     .as("the ground %s sees", bot.account())
                     .extracting(GroundItem::templateId)
                     .containsExactlyInAnyOrderElementsOf(onTheGround);
         }
         return bots;
+    }
+
+    private static void assertBagsStored(Connection connection, List<CrashBot> bots) throws SQLException {
+        final Map<String, Map<Integer, Long>> stored = storedCounts(connection);
+        for (CrashBot bot : bots) {
+            final Map<Integer, Long> shown = new TreeMap<>();
+            bot.bag().values().forEach(item -> shown.merge(item.templateId(), item.count(), Long::sum));
+            assertThat(shown).as("the bag of %s", bot.account()).isEqualTo(stored.get(bot.account()));
+        }
     }
 
     private void killGame(Connection connection) throws Exception {
@@ -287,7 +332,6 @@ class CrashRunTest {
         return counts;
     }
 
-    /** One entry per item, so several stacks of one template give it several times. */
     private static List<Integer> storedOnTheGround(Connection connection) throws SQLException {
         final List<Integer> templates = new ArrayList<>();
         try (Statement statement = connection.createStatement();
@@ -301,11 +345,28 @@ class CrashRunTest {
     }
 
     private void assertNoErrors(String phase) throws IOException {
+        assertThat(errors(phase)).as("errors of the game server in %s", phase).isEmpty();
+    }
+
+    /** A save that inserts a row the lost commit has written already did not wait for that commit. */
+    private void assertOnlyLostCommits(String phase) throws IOException {
+        final Map<Boolean, List<String>> errors = errors(phase).stream()
+                .collect(Collectors.partitioningBy(
+                        line -> LOST_COMMIT.matcher(line).matches()));
+        log.info("{} late commits", errors.get(true).size());
+        assertThat(errors.get(true)).as("late commits in %s", phase).isNotEmpty();
+        assertThat(errors.get(false))
+                .as("errors of the game server in %s", phase)
+                .allMatch(line -> FAILED_SAVE.matcher(line).matches());
+        assertThat(evidence.resolve("game-" + phase + ".log"))
+                .content(StandardCharsets.ISO_8859_1)
+                .doesNotContain("DuplicateKeyException");
+    }
+
+    private List<String> errors(String phase) throws IOException {
         try (Stream<String> lines =
                 Files.lines(evidence.resolve("game-" + phase + ".log"), StandardCharsets.ISO_8859_1)) {
-            assertThat(lines.filter(line -> ERROR_LINE.matcher(line).matches()))
-                    .as("errors of the game server in %s", phase)
-                    .isEmpty();
+            return lines.filter(line -> ERROR_LINE.matcher(line).matches()).toList();
         }
     }
 

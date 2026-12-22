@@ -18,10 +18,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Items only change hands: after every commit the items that do not stack are the seeded ones, each once and
- * unchanged, and each stackable template sums to what was seeded. Templates that were not seeded are ignored. No item
- * has a place on the ground while somebody holds it, and on a saved ground every dropped item has one: the next start
- * deletes the others.
+ * Items only change hands: after every commit each seeded item that does not stack is there once, unchanged, and each
+ * stackable template keeps its seeded sum; templates not seeded are not counted. No held item has a place on the
+ * ground, and on a saved ground every dropped item has one.
  */
 final class ItemLaws {
     private static final String ITEMS = "game.items";
