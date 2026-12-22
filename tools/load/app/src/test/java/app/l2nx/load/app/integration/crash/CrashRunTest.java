@@ -1065,11 +1065,12 @@ class CrashRunTest {
         return receiveAndPlay(loop, bots, sender, back, journal, duties, round);
     }
 
-    /** The server may refuse a mail, and then nobody has shown what was to be shown. */
+    /** The server refuses the mail of one who is being saved, and then nothing has been shown yet. */
     private static void untilAccepted(Callable<Boolean> mail) throws Exception {
         int refused = 0;
         while (!mail.call()) {
             refused++;
+            log.info("The sender was busy, {} in a row", refused);
             assertThat(refused).as("mails refused in a row").isLessThan(MAX_REFUSALS);
         }
     }
@@ -1087,7 +1088,11 @@ class CrashRunTest {
         await(
                 "an answer to the mail of " + sender.account(),
                 () -> !loop.submit(sender::waitsForMail).get());
-        final boolean accepted = loop.submit(sender::isMailAccepted).get();
+        final int answer = loop.submit(sender::mailAnswer).get();
+        assertThat(answer)
+                .as("the answer to the mail of %s", sender.account())
+                .isIn(CrashBot.MAIL_ACCEPTED, MailClient.SENDER_BUSY);
+        final boolean accepted = answer == CrashBot.MAIL_ACCEPTED;
         if (accepted) {
             receive(loop, receiver, loop.submit(sender::mailed).get(), journal);
         }

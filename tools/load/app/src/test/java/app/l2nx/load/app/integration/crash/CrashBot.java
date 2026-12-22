@@ -64,6 +64,7 @@ final class CrashBot extends StoreClient {
     private static final int SYSTEM_MESSAGE = 0x62;
     private static final int TRADE_SUCCESSFUL = 123;
     private static final int MAIL_RECEIVED = 3012;
+    static final int MAIL_ACCEPTED = -1;
     private static final int FREIGHT_RECEIVERS = 0xC8;
     private static final int PET_INFO = 0xB2;
     private static final int PET_ITEM_LIST = 0xB3;
@@ -160,7 +161,9 @@ final class CrashBot extends StoreClient {
     private boolean mailReceived;
 
     private boolean mailUnanswered;
-    private boolean mailAccepted;
+    /** 0 until the last mail is answered. */
+    private int mailAnswer;
+
     private long letterAskedAt = System.nanoTime() - LETTER_NANOS;
 
     private int unansweredTurns;
@@ -896,7 +899,7 @@ final class CrashBot extends StoreClient {
         requested(item.templateId(), Holder.MAIL);
         mailed = item.templateId();
         mailUnanswered = true;
-        mailAccepted = false;
+        mailAnswer = 0;
         unansweredTurns = 0;
         sendMail(CExSendPost.builder()
                 .receiverName(others.get(random.nextInt(others.size())).account())
@@ -918,9 +921,9 @@ final class CrashBot extends StoreClient {
         sendMail(false, null);
     }
 
-    /** Called on the event loop. Whether the last mail is sent; the server refuses one while its sender is being saved. */
-    boolean isMailAccepted() {
-        return mailAccepted;
+    /** Called on the event loop. {@link #MAIL_ACCEPTED}, the message the server refused the last mail with, or 0 for none. */
+    int mailAnswer() {
+        return mailAnswer;
     }
 
     /** Called on the event loop. The template of the item in the last mail. */
@@ -941,11 +944,12 @@ final class CrashBot extends StoreClient {
         journal.moved(mailed, self, Holder.MAIL);
         done(Duty.SEND_MAIL);
         mailUnanswered = false;
-        mailAccepted = true;
+        mailAnswer = MAIL_ACCEPTED;
     }
 
     @Override
-    protected void mailRefused() {
+    protected void mailRefused(int message) {
+        mailAnswer = message;
         mailUnanswered = false;
     }
 
