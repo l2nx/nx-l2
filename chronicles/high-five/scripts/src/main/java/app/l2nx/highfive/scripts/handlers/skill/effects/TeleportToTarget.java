@@ -27,7 +27,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
+import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -76,7 +76,7 @@ public class TeleportToTarget extends AbstractEffect {
         final int z = effected.getZ();
         final Location loc = Geo.reachable(effector, x, y, z);
         effector.getAI().setIntentionIdle();
-        effector.broadcastPacket(new FlyToLocation(effector, loc.getX(), loc.getY(), loc.getZ(), FlyType.DUMMY));
+        Flights.show(effector, loc, FlyType.DUMMY);
         effector.abortAttack();
         effector.abortCast();
         effector.setXYZ(loc);

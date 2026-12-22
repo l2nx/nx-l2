@@ -29,7 +29,7 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
+import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.util.StatSet;
 import lombok.extern.slf4j.Slf4j;
@@ -98,7 +98,7 @@ public class EnemyCharge extends AbstractEffect {
         final int y = curY + (int) ((distance - offset) * sin);
         final int z = effected.getZ();
         final Location destination = Geo.reachable(effector, x, y, z);
-        effector.broadcastPacket(new FlyToLocation(effector, destination, FlyType.CHARGE));
+        Flights.show(effector, destination, FlyType.CHARGE);
         effector.setXYZ(destination);
         effector.broadcastPacket(new ValidateLocation(effector));
     }
