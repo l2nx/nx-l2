@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.SavedRows;
@@ -76,6 +77,23 @@ class MacrosTest {
                 .description("description")
                 .acronym("AC")
                 .build();
+    }
+
+    @Nested
+    class Take {
+        /** The save builds the rows off the loop while the game goes on. */
+        @Test
+        void take_shouldGiveTheRowsOfTheMoment_whenTheMacrosChangeMeanwhile() {
+            with(List.of(row(1000, "Heal"), row(1001, "Buff")), () -> {
+                final Snapshot<CharacterMacro.Key, CharacterMacro> taken = table.take(player);
+
+                Macros.put(player, macro(1000, "Sleep"));
+                Macros.put(player, macro(0, "Root"));
+
+                assertThat(taken.rows(_ -> null).values())
+                        .containsExactlyInAnyOrder(row(1000, "Heal"), row(1001, "Buff"));
+            });
+        }
     }
 
     @Nested

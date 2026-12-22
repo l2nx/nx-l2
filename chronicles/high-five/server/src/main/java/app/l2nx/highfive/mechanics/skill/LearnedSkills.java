@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.mechanics.skill;
 
+import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
@@ -14,7 +15,10 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /** The skills a player learned in each class, as they are stored. */
 public final class LearnedSkills {
@@ -31,6 +35,19 @@ public final class LearnedSkills {
     private record Learned(Map<Integer, Map<Integer, Integer>> byClass) {
         private Map<Integer, Integer> levels(int classIndex) {
             return byClass.getOrDefault(classIndex, Map.of());
+        }
+    }
+
+    private record TakenSkills(UUID characterId, Map<Integer, Map<Integer, Integer>> byClass)
+            implements Snapshot<CharacterSkill.Key, CharacterSkill> {
+        @Override
+        public Set<CharacterSkill.Key> keys() {
+            return rows(_ -> null).keySet();
+        }
+
+        @Override
+        public Map<CharacterSkill.Key, CharacterSkill> rows(Function<CharacterSkill.Key, CharacterSkill> saved) {
+            return Snapshot.index(LearnedSkills.rows(characterId, byClass), CharacterSkill::id);
         }
     }
 
@@ -83,18 +100,24 @@ public final class LearnedSkills {
     }
 
     /** Fails for a player that was never loaded: taken for one without skills, its save would delete the rows. */
+    public static Snapshot<CharacterSkill.Key, CharacterSkill> take(Player player) {
+        return new TakenSkills(player.getCharacterId(), KEY.get(player).byClass());
+    }
+
     public static List<CharacterSkill> rows(Player player) {
+        return rows(player.getCharacterId(), KEY.get(player).byClass());
+    }
+
+    private static List<CharacterSkill> rows(UUID characterId, Map<Integer, Map<Integer, Integer>> byClass) {
         final List<CharacterSkill> rows = new ArrayList<>();
-        KEY.get(player)
-                .byClass()
-                .forEach((classIndex, levels) -> levels.forEach((skillId, level) -> rows.add(CharacterSkill.builder()
-                        .id(CharacterSkill.Key.builder()
-                                .characterId(player.getCharacterId())
-                                .classIndex(classIndex)
-                                .skillId(skillId)
-                                .build())
-                        .skillLevel(level)
-                        .build())));
+        byClass.forEach((classIndex, levels) -> levels.forEach((skillId, level) -> rows.add(CharacterSkill.builder()
+                .id(CharacterSkill.Key.builder()
+                        .characterId(characterId)
+                        .classIndex(classIndex)
+                        .skillId(skillId)
+                        .build())
+                .skillLevel(level)
+                .build())));
         return rows;
     }
 }

@@ -390,7 +390,8 @@ class WriteBehindThingsTest {
         private Holder(UUID id, Market market) {
             this.id = id;
             this.market = market;
-            part = new AggregatePart<>("things", Map.of(), this::rows, this, this::read, this, () -> null);
+            part = new AggregatePart<>(
+                    "things", Map.of(), () -> Snapshot.of(rows()), this, this::read, this, () -> null);
         }
 
         @Override

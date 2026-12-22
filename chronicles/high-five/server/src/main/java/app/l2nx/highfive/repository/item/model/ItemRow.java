@@ -7,7 +7,9 @@ package app.l2nx.highfive.repository.item.model;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import lombok.Builder;
 
 /**
@@ -61,5 +63,42 @@ public record ItemRow(
                 .variables(item.variables())
                 .pet(item.pet())
                 .build();
+    }
+
+    /** The row and its children as the database has them. */
+    public ItemEntity toEntity(UUID itemId, UUID ownerId, long version) {
+        return ItemEntity.of(ItemColumns.of(itemId, ownerId, this), version).toBuilder()
+                .augmentation(augmentation())
+                .elementals(elementals)
+                .variables(variables)
+                .pet(pet)
+                .ground(ground)
+                .build();
+    }
+
+    /** Whether {@code saved} says the same, without building it: most items do not change between two saves. */
+    public boolean isStoredAs(ItemEntity saved, UUID itemId, UUID ownerId, long version) {
+        return (saved.version() == version)
+                && (saved.count() == count)
+                && (saved.location() == location)
+                && (saved.enchantLevel() == enchantLevel)
+                && (saved.itemTemplateId() == itemTemplateId)
+                && (saved.customType1() == customType1)
+                && (saved.customType2() == customType2)
+                && saved.id().equals(itemId)
+                && Objects.equals(saved.ownerId(), ownerId)
+                && (saved.mailId() == null)
+                && Objects.equals(saved.locationSlot(), ItemColumns.storedSlot(location, locationSlot))
+                && Objects.equals(saved.manaLeft(), ItemColumns.storedMana(mana))
+                && Objects.equals(saved.expiresAt(), expiresAt)
+                && Objects.equals(saved.augmentation(), augmentation())
+                && saved.elementals().equals(elementals)
+                && saved.variables().equals(variables)
+                && Objects.equals(saved.pet(), pet)
+                && Objects.equals(saved.ground(), ground);
+    }
+
+    private ItemAugmentation augmentation() {
+        return augmentationId == null ? null : new ItemAugmentation(augmentationId);
     }
 }

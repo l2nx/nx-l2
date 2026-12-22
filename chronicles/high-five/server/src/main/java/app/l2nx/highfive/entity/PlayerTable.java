@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.entity;
 
+import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +25,11 @@ public interface PlayerTable<K, R> {
 
     /** What the table has to hold now, taken from the component on the loop. */
     List<R> rows(Player player);
+
+    /** On the loop. A table whose rows come from an immutable value takes that only, and they are built off the loop. */
+    default Snapshot<K, R> take(Player player) {
+        return Snapshot.of(Snapshot.index(rows(player), this::key));
+    }
 
     /**
      * An immutable value that every change of the rows replaces whole: while it is the instance of the last commit, a save

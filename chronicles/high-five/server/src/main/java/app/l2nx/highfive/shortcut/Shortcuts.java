@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.shortcut;
 
+import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -20,7 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /** The bars of a player, one for each class. A shortcut of an item is there only while the item is in the bag. */
 public final class Shortcuts {
@@ -39,6 +42,21 @@ public final class Shortcuts {
     private record Bars(Map<Integer, Map<Integer, Shortcut>> byClass) {
         private Map<Integer, Shortcut> of(int classIndex) {
             return byClass.getOrDefault(classIndex, Map.of());
+        }
+    }
+
+    private record TakenShortcuts(
+            UUID characterId, Map<Integer, Map<Integer, Shortcut>> byClass, Map<Integer, UUID> itemIds)
+            implements Snapshot<CharacterShortcut.Key, CharacterShortcut> {
+        @Override
+        public Set<CharacterShortcut.Key> keys() {
+            return rows(_ -> null).keySet();
+        }
+
+        @Override
+        public Map<CharacterShortcut.Key, CharacterShortcut> rows(
+                Function<CharacterShortcut.Key, CharacterShortcut> saved) {
+            return Snapshot.index(Shortcuts.rows(characterId, byClass, itemIds), CharacterShortcut::id);
         }
     }
 
@@ -171,31 +189,52 @@ public final class Shortcuts {
     }
 
     /** Fails for a player that was never loaded: taken for one without shortcuts, its save would delete the rows. */
+    public static Snapshot<CharacterShortcut.Key, CharacterShortcut> take(Player player) {
+        final Map<Integer, Map<Integer, Shortcut>> byClass = KEY.get(player).byClass();
+        return new TakenShortcuts(player.getCharacterId(), byClass, itemIds(player, byClass));
+    }
+
     public static List<CharacterShortcut> rows(Player player) {
+        final Map<Integer, Map<Integer, Shortcut>> byClass = KEY.get(player).byClass();
+        return rows(player.getCharacterId(), byClass, itemIds(player, byClass));
+    }
+
+    /** By handle; only the loop may look into the bag. */
+    private static Map<Integer, UUID> itemIds(Player player, Map<Integer, Map<Integer, Shortcut>> byClass) {
+        final Map<Integer, UUID> itemIds = new HashMap<>();
+        byClass.values()
+                .forEach(placed -> placed.values().forEach(shortcut -> {
+                    if (shortcut.type() == ShortcutType.ITEM) {
+                        itemIds.computeIfAbsent(
+                                shortcut.id(),
+                                handle -> player.getInventory()
+                                        .getItemIncludingPending(handle)
+                                        .getPersistentId());
+                    }
+                }));
+        return itemIds;
+    }
+
+    private static List<CharacterShortcut> rows(
+            UUID characterId, Map<Integer, Map<Integer, Shortcut>> byClass, Map<Integer, UUID> itemIds) {
         final List<CharacterShortcut> rows = new ArrayList<>();
-        KEY.get(player)
-                .byClass()
-                .forEach((classIndex, placed) ->
-                        placed.values().forEach(shortcut -> rows.add(row(player, classIndex, shortcut))));
+        byClass.forEach((classIndex, placed) ->
+                placed.values().forEach(shortcut -> rows.add(row(characterId, classIndex, shortcut, itemIds))));
         return rows;
     }
 
-    private static CharacterShortcut row(Player player, int classIndex, Shortcut shortcut) {
+    private static CharacterShortcut row(
+            UUID characterId, int classIndex, Shortcut shortcut, Map<Integer, UUID> itemIds) {
         final boolean ofItem = shortcut.type() == ShortcutType.ITEM;
         return CharacterShortcut.builder()
                 .id(CharacterShortcut.Key.builder()
-                        .characterId(player.getCharacterId())
+                        .characterId(characterId)
                         .classIndex(classIndex)
                         .page(shortcut.position() / ShownShortcut.SLOTS_ON_PAGE)
                         .slot(shortcut.position() % ShownShortcut.SLOTS_ON_PAGE)
                         .build())
                 .shortcutType(shortcut.type())
-                .itemId(
-                        ofItem
-                                ? player.getInventory()
-                                        .getItemIncludingPending(shortcut.id())
-                                        .getPersistentId()
-                                : null)
+                .itemId(ofItem ? itemIds.get(shortcut.id()) : null)
                 .targetId(ofItem ? null : shortcut.id())
                 .skillLevel((shortcut.type() == ShortcutType.SKILL) && (shortcut.level() > 0) ? shortcut.level() : null)
                 .build();

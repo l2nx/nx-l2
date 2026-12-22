@@ -6,6 +6,7 @@ package app.l2nx.highfive.shortcut.repository;
 
 import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 
+import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.shortcut.Macro;
@@ -13,7 +14,10 @@ import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.Macros;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +29,19 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class MacroTable implements PlayerTable<CharacterMacro.Key, CharacterMacro> {
     private final CharacterMacroRepository macros;
+
+    private record TakenMacros(UUID characterId, Map<Integer, Macro> byId)
+            implements Snapshot<CharacterMacro.Key, CharacterMacro> {
+        @Override
+        public Set<CharacterMacro.Key> keys() {
+            return rows(_ -> null).keySet();
+        }
+
+        @Override
+        public Map<CharacterMacro.Key, CharacterMacro> rows(Function<CharacterMacro.Key, CharacterMacro> saved) {
+            return Snapshot.index(MacroTable.rows(characterId, byId), CharacterMacro::id);
+        }
+    }
 
     @Override
     public String name() {
@@ -47,10 +64,19 @@ public class MacroTable implements PlayerTable<CharacterMacro.Key, CharacterMacr
     }
 
     @Override
+    public Snapshot<CharacterMacro.Key, CharacterMacro> take(Player player) {
+        return new TakenMacros(player.getCharacterId(), Macros.of(player));
+    }
+
+    @Override
     public List<CharacterMacro> rows(Player player) {
-        return Macros.of(player).values().stream()
+        return rows(player.getCharacterId(), Macros.of(player));
+    }
+
+    private static List<CharacterMacro> rows(UUID characterId, Map<Integer, Macro> byId) {
+        return byId.values().stream()
                 .map(macro -> CharacterMacro.builder()
-                        .id(new CharacterMacro.Key(player.getCharacterId(), macro.id()))
+                        .id(new CharacterMacro.Key(characterId, macro.id()))
                         .icon(macro.icon())
                         .name(textOrNull(macro.name()))
                         .description(textOrNull(macro.description()))

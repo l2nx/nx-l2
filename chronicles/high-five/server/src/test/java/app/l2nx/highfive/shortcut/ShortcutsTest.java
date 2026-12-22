@@ -18,6 +18,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.RowChanges;
+import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
@@ -157,6 +158,27 @@ class ShortcutsTest {
                             1, List.of(itemRow(1, 1, heldId), itemRow(1, 2, goneId))),
                     () -> assertThat(Shortcuts.rows(player))
                             .containsExactlyInAnyOrder(row(0, 2, 3, ShortcutType.ACTION, 7), itemRow(1, 1, heldId)));
+        }
+    }
+
+    @Nested
+    class Take {
+        /** The save builds the rows off the loop while the game goes on. */
+        @Test
+        void take_shouldGiveTheRowsOfTheMoment_whenTheBarsAndTheBagChangeMeanwhile() {
+            final UUID itemId = EntityIds.next();
+            itemInTheBag(itemId);
+
+            with(Map.of(0, List.of(itemRow(0, 1, itemId), row(0, 0, 2, ShortcutType.ACTION, 7))), () -> {
+                final Snapshot<CharacterShortcut.Key, CharacterShortcut> taken = Shortcuts.take(player);
+
+                Shortcuts.put(player, shortcut(1, ShortcutType.ACTION, 9));
+                Shortcuts.put(player, shortcut(2, ShortcutType.ACTION, 8));
+                bag.clear();
+
+                assertThat(taken.rows(_ -> null).values())
+                        .containsExactlyInAnyOrder(itemRow(0, 1, itemId), row(0, 0, 2, ShortcutType.ACTION, 7));
+            });
         }
     }
 

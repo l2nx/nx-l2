@@ -43,6 +43,9 @@ public final class AggregateWriter {
     private static final String NO_NAME = "none";
     private static final String LINKED_TYPE = "linked";
     // Bounds the wait on a still-running earlier transaction, which would otherwise pin a second connection.
+    /** In a line of the log: a group may have thousands. */
+    private static final int MOST_NAMED_MEMBERS = 10;
+
     private static final String SETTINGS = "SET LOCAL lock_timeout = '5s'";
     static final String PERIODIC_SETTINGS = SETTINGS + "; SET LOCAL synchronous_commit = off";
     private static final String LOCK = "SELECT pg_advisory_xact_lock(key) FROM unnest(?) AS key";
@@ -166,6 +169,7 @@ public final class AggregateWriter {
     private Written run(Save save) {
         final Written written;
         try {
+            buildRows(save);
             written = transactions.execute(status -> {
                 begin(save);
                 final List<List<RowChanges<?, ?>>> changes =
@@ -179,6 +183,7 @@ public final class AggregateWriter {
                 }
                 return new Written(new SaveOutcome.Committed(), changes, committed);
             });
+            settle(save, written);
         } catch (OptimisticLockingFailureException e) {
             log.warn("Save of {} lost a row to another save and was rolled back", save.describe(), e);
             return Written.failed(e);
@@ -208,12 +213,41 @@ public final class AggregateWriter {
                 begin(save);
                 return refusedRows.write(status, save);
             });
+            settle(save, written);
             count(save, written);
             return written;
         } catch (RuntimeException | Error e) {
             log.error("Save of {} without the values the database refuses failed too", save.describe(), e);
             return Written.failed(e);
         }
+    }
+
+    // Before the transaction, which would hold its locks and its connection meanwhile.
+    private static void buildRows(Save save) {
+        for (Member member : save.members()) {
+            if (member.frozen() != null) {
+                member.frozen().forEach(AggregatePart.Frozen::rows);
+            }
+        }
+    }
+
+    // The loop then takes the saved-rows as they are. Failing here is like an answer that was lost: the save is
+    // repeated.
+    private static void settle(Save save, Written written) {
+        for (int i = 0; i < save.members().size(); i++) {
+            final List<AggregatePart.Frozen<?, ?>> frozen =
+                    save.members().get(i).frozen();
+            if (frozen != null) {
+                for (int part = 0; part < frozen.size(); part++) {
+                    settle(frozen.get(part), written.changes().get(i).get(part));
+                }
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <K, R> void settle(AggregatePart.Frozen<K, R> frozen, RowChanges<?, ?> written) {
+        frozen.settle((RowChanges<K, R>) written);
     }
 
     private void count(Save save, Written written) {
@@ -287,21 +321,24 @@ public final class AggregateWriter {
     /**
      * One aggregate of a save, taken on the loop so the executor reads nothing of the aggregate itself; {@code changes}
      * runs inside the transaction.
+     *
+     * @param frozen of each part, {@code null} for one diffed on the loop
      */
     @Builder(toBuilder = true)
     record Member(
             UUID id,
             String type,
             List<AggregatePart<?, ?>> parts,
+            List<AggregatePart.Frozen<?, ?>> frozen,
             Function<List<AggregatePart<?, ?>>, List<RowChanges<?, ?>>> changes) {
         /** @param changes computed on the loop against the saved-rows */
         static Member diffed(Aggregate aggregate, List<RowChanges<?, ?>> changes) {
-            return of(aggregate, parts -> changes);
+            return of(aggregate, null, parts -> changes);
         }
 
         /** @param current the rows of each part, diffed against the database inside the transaction */
         static Member reconciled(Aggregate aggregate, List<AggregatePart.Frozen<?, ?>> current) {
-            return of(aggregate, parts -> {
+            return of(aggregate, current, parts -> {
                 final List<RowChanges<?, ?>> changes = new ArrayList<>(parts.size());
                 for (int i = 0; i < parts.size(); i++) {
                     changes.add(changesAgainstDatabase(parts.get(i), current.get(i)));
@@ -311,11 +348,14 @@ public final class AggregateWriter {
         }
 
         private static Member of(
-                Aggregate aggregate, Function<List<AggregatePart<?, ?>>, List<RowChanges<?, ?>>> changes) {
+                Aggregate aggregate,
+                List<AggregatePart.Frozen<?, ?>> frozen,
+                Function<List<AggregatePart<?, ?>>, List<RowChanges<?, ?>>> changes) {
             return Member.builder()
                     .id(aggregate.id())
                     .type(aggregate.type())
                     .parts(aggregate.parts())
+                    .frozen(frozen)
                     .changes(changes)
                     .build();
         }
@@ -334,9 +374,12 @@ public final class AggregateWriter {
         }
 
         private String describe() {
-            final String members = this.members.stream()
+            final String named = this.members.stream()
+                    .limit(MOST_NAMED_MEMBERS)
                     .map(member -> member.type() + " " + member.id())
                     .collect(Collectors.joining(", "));
+            final int others = this.members.size() - MOST_NAMED_MEMBERS;
+            final String members = others > 0 ? named + " and " + others + " more" : named;
             if (unheld.isEmpty()) {
                 return members;
             }

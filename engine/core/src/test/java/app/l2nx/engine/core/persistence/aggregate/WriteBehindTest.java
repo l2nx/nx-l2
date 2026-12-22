@@ -384,7 +384,7 @@ class WriteBehindTest {
                     List.of(new AggregatePart<>(
                             "test_rows",
                             Map.of("level", 1),
-                            () -> Map.of("level", 2),
+                            () -> Snapshot.of(Map.of("level", 2)),
                             new RecordingWriter(FIRST),
                             held -> Map.of("level", 2),
                             rows,
@@ -686,7 +686,7 @@ class WriteBehindTest {
                     List.of(new AggregatePart<>(
                             "items",
                             items(),
-                            this::items,
+                            () -> Snapshot.of(items()),
                             new VersionWriter(),
                             held -> Map.of(),
                             new MovableRows<>() {

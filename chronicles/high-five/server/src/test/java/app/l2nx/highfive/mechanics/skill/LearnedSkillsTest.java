@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
@@ -67,6 +68,24 @@ class LearnedSkillsTest {
             LearnedSkills.forgetClass(player, 1);
 
             assertThat(LearnedSkills.rows(player)).containsExactly(row(0, 4, 1));
+        });
+    }
+
+    /** The save builds the rows off the loop while the game goes on. */
+    @Test
+    void take_shouldGiveTheRowsOfTheMoment_whenTheSkillsChangeMeanwhile() {
+        final Skill stronger = skill(3, 2);
+
+        WorldLoopExtension.runInPass(() -> {
+            LearnedSkills.load(player, Map.of(0, List.of(row(0, 3, 1), row(0, 4, 1)), 1, List.of(row(1, 3, 7))));
+            final Snapshot<CharacterSkill.Key, CharacterSkill> taken = LearnedSkills.take(player);
+
+            LearnedSkills.learn(player, 0, List.of(stronger));
+            LearnedSkills.forget(player, 0, 4);
+            LearnedSkills.forgetClass(player, 1);
+
+            assertThat(taken.rows(_ -> null).values())
+                    .containsExactlyInAnyOrder(row(0, 3, 1), row(0, 4, 1), row(1, 3, 7));
         });
     }
 

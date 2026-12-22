@@ -346,10 +346,15 @@ flowchart TB
   loop: a new or changed key is an upsert, a key that disappeared is a delete. A new item is a new key. An empty
   difference does no database work. The records are immutable, so the write off the loop reads the same frozen rows
   the diff saw.
-- **An unchanged item is compared, not rebuilt.** The diff asks an item whether it still equals its saved row, field by
-  field, and gets that row back if it does (`Item.toEntity` with the saved row); only a changed item builds a new one. It
+- **An unchanged item is compared, not rebuilt.** The diff asks what an item stores whether it still equals the saved row,
+  field by field, and gets that row back if it does (`ItemRow.isStoredAs`); only a changed item builds a new one. It
   stays an exact comparison with no mark to forget, and a test over the components of `ItemEntity` fails when a column is
   left out of it.
+- **A part is taken as a snapshot** (`Snapshot`): on the loop references to values that never change, off the loop the
+  rows built from them. What a snapshot refers to is replaced by a change, never changed itself, so the writer reads the
+  moment the loop took while the game goes on. `SnapshotRules` holds each of them to final fields of values all the way
+  down, and a test of each changes the character before the rows are built. Items, skills, shortcuts and macros are taken
+  this way; the small parts still build their rows on the loop.
 - **The same reference is the same part** ([#340](https://github.com/l2nx/nx-l2/issues/340)). A part may name its state: an immutable value that every
   change replaces whole. While it is the instance of the last commit, no row is built. It is no dirty flag: the reference is the
   state, there is nothing to forget to mark. A part without a state compares its rows as described above.
@@ -459,7 +464,9 @@ flowchart TB
   memory. That is safe because the in-flight mark makes a value transaction's apply reach memory before the next
   save, so a holder's memory is never behind the database. A row of the character that memory no longer holds and
   that was not destroyed has another holder now and is released, with no write. After a committed save the diff
-  runs against the saved-rows again. Telling a certain rollback from an unknown outcome is not attempted: the read
+  runs against the saved-rows again. The loop only takes the snapshots: the writer builds the rows, compares them, and
+  once they are written puts together the next saved-rows, which the loop swaps in. A failure makes every row of every
+  member of a linked group a row to compare, and on the loop that stood the world still for seconds. Telling a certain rollback from an unknown outcome is not attempted: the read
   covers both, and it runs only after a failure. A commit still running at the read
   is the next point. The other two write paths have the same case: a value transaction
   answers `Unknown` and is resolved by its key (§3), and `runUntilCommitted` repeats an idempotent write (§4.7). Tests:

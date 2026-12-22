@@ -9,6 +9,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.MovableRows;
 import app.l2nx.engine.core.persistence.aggregate.PartReader;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -22,7 +23,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import lombok.Builder;
 
 /**
  * Items of a character, plus those it dropped while they lie on the ground (written without an owner). A pending item
@@ -35,11 +39,12 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
     private final Supplier<Collection<Item>> owned;
     private final ItemHolding holding;
     private final IdentityRegistry registry;
-    // Items of the last diff: the commit hands the saved versions back to them.
-    private final Map<UUID, Item> diffed = new HashMap<>();
+    // Of the last diff: the commit hands the saved versions back to these items, which stand in the order of the
+    // snapshot.
+    private List<Item> diffed = List.of();
+    private Items taken = new Items(List.of(), Map.of());
     // What each of the character's items stores, as the last save saw it.
     private List<ItemRow> lastSeen = List.of();
-    private AggregatePart<UUID, ItemEntity> part;
 
     /** @param owned the items of the character's containers, pending ones included */
     public ItemsPart(
@@ -54,8 +59,7 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
             Collection<ItemEntity> loaded, PartWriter<ItemEntity> writer, PartReader<UUID, ItemEntity> reader) {
         final Map<UUID, ItemEntity> rows = new HashMap<>();
         loaded.forEach(item -> rows.put(item.id(), item));
-        part = new AggregatePart<>(TABLE, rows, this::rows, writer, reader, this, this::state);
-        return part;
+        return new AggregatePart<>(TABLE, rows, this::take, writer, reader, this, this::state);
     }
 
     @Override
@@ -88,9 +92,9 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
     @Override
     public void committed(Map<UUID, ItemEntity> stored, Set<UUID> deleted) {
         stored.forEach((itemId, row) -> {
-            final Item item = diffed.get(itemId);
-            if (item != null) {
-                item.setVersion(row.version());
+            final Integer place = taken.places().get(itemId);
+            if (place != null) {
+                diffed.get(place).setVersion(row.version());
             }
         });
         // A deleted row may belong to an item still alive, one sold to a merchant that is bought back.
@@ -128,22 +132,58 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
         return true;
     }
 
-    private Map<UUID, ItemEntity> rows() {
-        diffed.clear();
-        final Map<UUID, ItemEntity> rows = new HashMap<>();
+    Snapshot<UUID, ItemEntity> take() {
+        final List<Item> items = new ArrayList<>(diffed.size());
+        final List<Held> held = new ArrayList<>(diffed.size());
         // Reserved ones too: the save before their value transaction needs them, and none runs during it.
         for (Item item : owned.get()) {
-            put(rows, item, characterId);
+            items.add(item);
+            held.add(held(item, characterId));
         }
         for (Item item : holding.onGround()) {
-            put(rows, item, null);
+            items.add(item);
+            held.add(held(item, null));
         }
-        return rows;
+        diffed = items;
+        taken = new Items(held, new HashMap<>());
+        return taken;
     }
 
-    private void put(Map<UUID, ItemEntity> rows, Item item, UUID ownerId) {
-        final UUID itemId = item.getPersistentId();
-        diffed.put(itemId, item);
-        rows.put(itemId, item.toEntity(itemId, ownerId, part.savedRow(itemId)));
+    private static Held held(Item item, UUID ownerId) {
+        return Held.builder()
+                .itemId(item.getPersistentId())
+                .ownerId(ownerId)
+                .row(item.row())
+                .version(item.getVersion())
+                .build();
+    }
+
+    /** One item at the moment of the snapshot. */
+    @Builder
+    private record Held(UUID itemId, UUID ownerId, ItemRow row, long version) {
+        private ItemEntity entity(ItemEntity saved) {
+            return (saved != null) && row.isStoredAs(saved, itemId, ownerId, version)
+                    ? saved
+                    : row.toEntity(itemId, ownerId, version);
+        }
+    }
+
+    /** @param places of the items in the list by id: filled with the rows, so the loop does not look through all of them */
+    private record Items(List<Held> held, Map<UUID, Integer> places) implements Snapshot<UUID, ItemEntity> {
+        @Override
+        public Set<UUID> keys() {
+            return held.stream().map(Held::itemId).collect(Collectors.toSet());
+        }
+
+        @Override
+        public Map<UUID, ItemEntity> rows(Function<UUID, ItemEntity> saved) {
+            final Map<UUID, ItemEntity> rows = new HashMap<>();
+            for (int place = 0; place < held.size(); place++) {
+                final Held item = held.get(place);
+                rows.put(item.itemId(), item.entity(saved.apply(item.itemId())));
+                places.put(item.itemId(), place);
+            }
+            return rows;
+        }
     }
 }

@@ -78,8 +78,6 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.GroundPlace;
-import app.l2nx.highfive.repository.item.model.ItemAugmentation;
-import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
@@ -1132,44 +1130,7 @@ public class Item extends WorldObject {
      */
     public ItemEntity toEntity(UUID itemId, UUID ownerId) {
         WorldPartition.assertOwner();
-        return ItemEntity.of(ItemColumns.of(itemId, ownerId, row), version).toBuilder()
-                .augmentation(augmentationRow())
-                .elementals(row.elementals())
-                .variables(row.variables())
-                .pet(row.pet())
-                .ground(row.ground())
-                .build();
-    }
-
-    /** Returns {@code saved} itself when the item still equals it: most items do not change between two saves. */
-    public ItemEntity toEntity(UUID itemId, UUID ownerId, ItemEntity saved) {
-        WorldPartition.assertOwner();
-        return (saved != null) && isStoredAs(saved, itemId, ownerId) ? saved : toEntity(itemId, ownerId);
-    }
-
-    private boolean isStoredAs(ItemEntity saved, UUID itemId, UUID ownerId) {
-        return (saved.version() == version)
-                && (saved.count() == row.count())
-                && (saved.location() == row.location())
-                && (saved.enchantLevel() == row.enchantLevel())
-                && (saved.itemTemplateId() == id)
-                && (saved.customType1() == row.customType1())
-                && (saved.customType2() == row.customType2())
-                && saved.id().equals(itemId)
-                && Objects.equals(saved.ownerId(), ownerId)
-                && (saved.mailId() == null)
-                && Objects.equals(saved.locationSlot(), ItemColumns.storedSlot(row.location(), row.locationSlot()))
-                && Objects.equals(saved.manaLeft(), ItemColumns.storedMana(row.mana()))
-                && Objects.equals(saved.expiresAt(), row.expiresAt())
-                && Objects.equals(saved.augmentation(), augmentationRow())
-                && saved.elementals().equals(row.elementals())
-                && saved.variables().equals(row.variables())
-                && Objects.equals(saved.pet(), row.pet())
-                && Objects.equals(saved.ground(), row.ground());
-    }
-
-    private ItemAugmentation augmentationRow() {
-        return row.augmentationId() == null ? null : new ItemAugmentation(row.augmentationId());
+        return row.toEntity(itemId, ownerId, version);
     }
 
     public boolean getCountDecrease() {

@@ -14,7 +14,9 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import lombok.Builder;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * One table of an aggregate: its saved-rows, the last committed copy, against the current rows of memory. Used only on
@@ -22,8 +24,8 @@ import lombok.Builder;
  */
 public final class AggregatePart<K, R> {
     private final String table;
-    private final Map<K, R> saved;
-    private final Supplier<Map<K, R>> current;
+    private Map<K, R> saved;
+    private final Supplier<? extends Snapshot<K, R>> snapshot;
     private final PartWriter<R> writer;
     private final PartReader<K, R> reader;
     private final MovableRows<K, R> movable;
@@ -41,7 +43,7 @@ public final class AggregatePart<K, R> {
             Supplier<Map<K, R>> current,
             PartWriter<R> writer,
             PartReader<K, R> reader) {
-        this(table, loaded, current, writer, reader, null, () -> null);
+        this(table, loaded, () -> Snapshot.of(Map.copyOf(current.get())), writer, reader, null, () -> null);
     }
 
     /**
@@ -52,14 +54,14 @@ public final class AggregatePart<K, R> {
     public AggregatePart(
             String table,
             Map<K, R> loaded,
-            Supplier<Map<K, R>> current,
+            Supplier<? extends Snapshot<K, R>> snapshot,
             PartWriter<R> writer,
             PartReader<K, R> reader,
             MovableRows<K, R> movable,
             Supplier<?> state) {
         this.table = table;
         this.saved = new HashMap<>(loaded);
-        this.current = current;
+        this.snapshot = snapshot;
         this.writer = writer;
         this.reader = reader;
         this.movable = movable;
@@ -95,18 +97,34 @@ public final class AggregatePart<K, R> {
             Supplier<?> state) {
         return new AggregatePart<>(
                 table,
-                index(loaded, key),
-                () -> index(current.get(), key),
+                Snapshot.index(loaded, key),
+                () -> Snapshot.of(Snapshot.index(current.get(), key)),
                 writer,
-                held -> index(stored.get(), key),
+                held -> Snapshot.index(stored.get(), key),
                 null,
                 state);
     }
 
-    private static <K, R> Map<K, R> index(Collection<R> rows, Function<R, K> key) {
-        final Map<K, R> indexed = new HashMap<>();
-        rows.forEach(row -> indexed.put(key.apply(row), row));
-        return indexed;
+    /**
+     * The same for a part that is taken as references to immutable values: its rows are built off the loop where they can
+     * be, by the save after a failed one.
+     */
+    public static <K, R> AggregatePart<K, R> taken(
+            String table,
+            Collection<R> loaded,
+            Supplier<? extends Snapshot<K, R>> snapshot,
+            Function<R, K> key,
+            PartWriter<R> writer,
+            Supplier<? extends Collection<R>> stored,
+            Supplier<?> state) {
+        return new AggregatePart<>(
+                table,
+                Snapshot.index(loaded, key),
+                snapshot,
+                writer,
+                held -> Snapshot.index(stored.get(), key),
+                null,
+                state);
     }
 
     public String table() {
@@ -127,11 +145,6 @@ public final class AggregatePart<K, R> {
         return reader.read(keys);
     }
 
-    /** The last committed row, {@code null} if none. Returning this instance as current skips the diff's comparison. */
-    public R savedRow(K key) {
-        return saved.get(key);
-    }
-
     /**
      * The state of memory goes with the changes and is this part's only once they are committed: a save may still run
      * with older ones.
@@ -142,8 +155,8 @@ public final class AggregatePart<K, R> {
             return RowChanges.none(now);
         }
 
-        final Map<K, R> rows = current.get();
-        final RowChanges<K, R> changes = RowChanges.of(saved, rows, destroyed(rows)).toBuilder()
+        final Snapshot<K, R> taken = snapshot.get();
+        final RowChanges<K, R> changes = RowChanges.of(saved, taken.rows(saved::get), destroyed(taken)).toBuilder()
                 .state(now)
                 .build();
         if (movable == null) {
@@ -169,11 +182,20 @@ public final class AggregatePart<K, R> {
      * same changes again.
      */
     public void committed(RowChanges<K, R> written) {
-        committedState = written.state();
+        apply(written, saved);
+        forget(written);
+    }
+
+    private static <K, R> void apply(RowChanges<K, R> written, Map<K, R> saved) {
         saved.putAll(written.inserts());
         saved.putAll(written.updates());
         saved.keySet().removeAll(written.deletes().keySet());
         saved.keySet().removeAll(written.releases());
+    }
+
+    // What the save has settled: the state it took, and the marks of the destroyed.
+    private void forget(RowChanges<K, R> written) {
+        committedState = written.state();
         if (movable != null) {
             final Map<K, R> stored = new HashMap<>(written.inserts());
             stored.putAll(written.updates());
@@ -187,14 +209,13 @@ public final class AggregatePart<K, R> {
 
     /** After a commit of rows diffed against the database: memory and what was written are the saved-rows now. */
     void reconciled(Frozen<K, R> frozen, RowChanges<K, R> written) {
-        saved.clear();
-        saved.putAll(frozen.rows());
-        committed(written);
+        saved = frozen.settled(written);
+        forget(written);
         if (movable != null && !written.refused()) {
             // No row of these is left: this save deleted it, or a commit whose answer was lost had done so before. An
             // entity that kept the version of such a row would have it deleted or updated once more, in vain.
-            movable.committed(Map.of(), frozen.destroyed());
-            movable.destroyed().removeAll(frozen.destroyed());
+            movable.committed(Map.of(), frozen.getDestroyed());
+            movable.destroyed().removeAll(frozen.getDestroyed());
         }
     }
 
@@ -208,11 +229,11 @@ public final class AggregatePart<K, R> {
         committedState = null;
     }
 
-    /** The current rows and destroyed marks, taken on the loop so a write off the loop can diff them. */
+    /** The current rows and destroyed marks of one moment, for a write that diffs them off the loop. */
     Frozen<K, R> freeze() {
-        final Map<K, R> rows = Map.copyOf(current.get());
-        destroyed(rows);
-        return new Frozen<>(rows, movable == null ? Set.of() : Set.copyOf(movable.destroyed()), state.get());
+        final Snapshot<K, R> taken = snapshot.get();
+        destroyed(taken);
+        return new Frozen<>(taken, movable == null ? Set.of() : Set.copyOf(movable.destroyed()), state.get());
     }
 
     /**
@@ -221,11 +242,11 @@ public final class AggregatePart<K, R> {
      */
     RowChanges<K, R> changesAgainstDatabase(Frozen<K, R> frozen) {
         final Set<K> held = new HashSet<>(frozen.rows().keySet());
-        held.addAll(frozen.destroyed());
+        held.addAll(frozen.getDestroyed());
         final Map<K, R> stored = reader.read(held);
         if (movable == null) {
             return RowChanges.of(stored, frozen.rows()).toBuilder()
-                    .state(frozen.state())
+                    .state(frozen.getState())
                     .build();
         }
         final Map<K, R> inserts = new HashMap<>();
@@ -238,11 +259,11 @@ public final class AggregatePart<K, R> {
                 updates.put(key, movable.rebase(row, storedRow));
             }
         });
-        final RowChanges<K, R> left = RowChanges.of(stored, frozen.rows(), frozen.destroyed()::contains);
+        final RowChanges<K, R> left = RowChanges.of(stored, frozen.rows(), frozen.getDestroyed()::contains);
         return left.toBuilder()
                 .inserts(inserts)
                 .updates(updates)
-                .state(frozen.state())
+                .state(frozen.getState())
                 .build();
     }
 
@@ -261,11 +282,13 @@ public final class AggregatePart<K, R> {
     }
 
     // A key in memory is no longer destroyed: its mark goes, so a later move is a release.
-    private Predicate<K> destroyed(Map<K, R> rows) {
+    private Predicate<K> destroyed(Snapshot<K, R> taken) {
         if (movable == null) {
             return key -> true;
         }
-        movable.destroyed().removeAll(rows.keySet());
+        if (!movable.destroyed().isEmpty()) {
+            movable.destroyed().removeAll(taken.keys());
+        }
         return movable.destroyed()::contains;
     }
 
@@ -288,6 +311,39 @@ public final class AggregatePart<K, R> {
     }
 
     /** What a save off the loop diffs: the current rows and the destroyed marks of the moving rows among the left. */
-    @Builder(toBuilder = true)
-    record Frozen<K, R>(Map<K, R> rows, Set<K> destroyed, Object state) {}
+    @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+    static final class Frozen<K, R> {
+        private final Snapshot<K, R> snapshot;
+
+        @Getter(AccessLevel.PACKAGE)
+        private final Set<K> destroyed;
+
+        @Getter(AccessLevel.PACKAGE)
+        private final Object state;
+
+        private Map<K, R> rows;
+        private Map<K, R> settled;
+
+        /** Built once. The saved-rows are the loop's own, so nothing is compared with them here. */
+        Map<K, R> rows() {
+            if (rows == null) {
+                rows = snapshot.rows(_ -> null);
+            }
+            return rows;
+        }
+
+        /** By the writer, once the rows are written, so that the loop has nothing left to copy. */
+        void settle(RowChanges<K, R> written) {
+            settled = new HashMap<>(rows());
+            apply(written, settled);
+        }
+
+        /** The saved-rows after this save. */
+        private Map<K, R> settled(RowChanges<K, R> written) {
+            if (settled == null) {
+                settle(written);
+            }
+            return settled;
+        }
+    }
 }

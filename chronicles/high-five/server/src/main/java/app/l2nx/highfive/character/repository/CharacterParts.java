@@ -113,10 +113,10 @@ public class CharacterParts {
                         player::subclassRows,
                         CharacterSubclass::id,
                         () -> subclasses.findAllByCharacterId(characterId)),
-                AggregatePart.keyed(
+                AggregatePart.taken(
                         "character_skills",
                         byClass(stored.skills()),
-                        () -> LearnedSkills.rows(player),
+                        () -> LearnedSkills.take(player),
                         CharacterSkill::id,
                         new TemplatePartWriter<>(template),
                         () -> skills.findAllByCharacterId(characterId),
@@ -220,10 +220,10 @@ public class CharacterParts {
                         items,
                         held -> items.findHeld(characterId, held)));
         // Last: their rows reference item rows, and the current ones only items the character holds.
-        parts.add(AggregatePart.keyed(
+        parts.add(AggregatePart.taken(
                 "character_shortcuts",
                 byClass(stored.shortcuts()),
-                () -> Shortcuts.rows(player),
+                () -> Shortcuts.take(player),
                 CharacterShortcut::id,
                 new TemplatePartWriter<>(template),
                 () -> shortcuts.findAllByCharacterId(characterId),
@@ -310,10 +310,10 @@ public class CharacterParts {
     private <K, R> AggregatePart<K, R> part(PlayerTable<K, R> table, SavedRows saved, Player player) {
         // Asked here: a save repeated after a failure reads off the loop.
         final UUID characterId = player.getCharacterId();
-        return AggregatePart.keyed(
+        return AggregatePart.taken(
                 table.name(),
                 saved.of(table),
-                () -> table.rows(player),
+                () -> table.take(player),
                 table::key,
                 new TemplatePartWriter<>(template),
                 () -> table.read(characterId),

@@ -15,6 +15,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.RowChanges;
+import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -153,13 +154,14 @@ class ItemsPartTest {
                 when(data.getTemplate(ITEM_ID)).thenReturn(template);
                 try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
                     itemData.when(ItemData::getInstance).thenReturn(data);
-                    return Item.restoreStored(characterHandle, stored).toEntity(stored.id(), characterId, saved);
+                    owned.add(Item.restoreStored(characterHandle, stored));
+                    return items.take().rows(_ -> saved).values().iterator().next();
                 }
             });
         }
 
         @Test
-        void toEntity_shouldReuseTheSavedRow_whenNothingChanged() {
+        void rows_shouldReuseTheSavedRow_whenNothingChanged() {
             final ItemEntity stored = full(EntityIds.next());
 
             assertThat(savedAgain(stored, stored)).isSameAs(stored);
@@ -167,7 +169,7 @@ class ItemsPartTest {
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("app.l2nx.highfive.character.repository.ItemsPartTest#itemColumns")
-        void toEntity_shouldNotReuseTheSavedRow_whenTheColumnDiffers(RecordComponent column) {
+        void rows_shouldNotReuseTheSavedRow_whenTheColumnDiffers(RecordComponent column) {
             final ItemEntity stored = full(EntityIds.next());
 
             final ItemEntity actual = savedAgain(stored, with(stored, column));
@@ -217,6 +219,36 @@ class ItemsPartTest {
 
     static Stream<Named<RecordComponent>> itemColumns() {
         return Stream.of(ItemEntity.class.getRecordComponents()).map(column -> Named.of(column.getName(), column));
+    }
+
+    @Nested
+    class Take {
+        /** The writer builds the rows while the game goes on. */
+        @Test
+        void rows_shouldBeThoseOfTheMoment_whenTheCharacterChangesMeanwhile() {
+            WorldLoopExtension.runInPass(() -> {
+                final Item kept = stored();
+                final Item given = stored();
+                final UUID givenId = given.getPersistentId();
+                owned.addAll(List.of(kept, given));
+                kept.getVariables().set("visualId", 1);
+                final Map<UUID, ItemEntity> expected = Map.of(
+                        kept.getPersistentId(),
+                        kept.toEntity(kept.getPersistentId(), characterId),
+                        givenId,
+                        given.toEntity(givenId, characterId));
+                final Snapshot<UUID, ItemEntity> taken = items.take();
+
+                kept.setCount(5);
+                kept.getVariables().set("visualId", 2);
+                owned.remove(given);
+                ItemManager.destroyItem(ItemProcessType.DESTROY, given, null, null);
+                owned.add(stored());
+
+                assertThat(taken.rows(_ -> null)).isEqualTo(expected);
+                assertThat(taken.keys()).isEqualTo(expected.keySet());
+            });
+        }
     }
 
     @Nested

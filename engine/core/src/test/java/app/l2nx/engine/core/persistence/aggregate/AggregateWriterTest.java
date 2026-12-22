@@ -412,7 +412,7 @@ class AggregateWriterTest {
                         .isTrue();
                 writer.reconcile(
                         lateAggregate(JDBC),
-                        List.of(new AggregatePart.Frozen<>(memory, Set.of(), null)),
+                        List.of(new AggregatePart.Frozen<>(Snapshot.of(memory), Set.of(), null)),
                         CommitMode.SYNCHRONOUS,
                         Runnable::run,
                         (actual, _) -> next.complete(actual));
@@ -430,6 +430,40 @@ class AggregateWriterTest {
         }
 
         @Test
+        void reconcile_shouldBuildTheRowsBeforeItsTransaction() throws Exception {
+            final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
+            final List<Boolean> builtInTransaction = new ArrayList<>();
+            final Map<UUID, ParentRow> rows = Map.of(parentId, new ParentRow(parentId));
+
+            writer.reconcile(
+                    aggregate(new ChildWriter()),
+                    List.of(
+                            new AggregatePart.Frozen<>(
+                                    new Snapshot<UUID, ParentRow>() {
+                                        @Override
+                                        public Set<UUID> keys() {
+                                            return rows.keySet();
+                                        }
+
+                                        @Override
+                                        public Map<UUID, ParentRow> rows(Function<UUID, ParentRow> saved) {
+                                            builtInTransaction.add(
+                                                    TransactionSynchronizationManager.isActualTransactionActive());
+                                            return rows;
+                                        }
+                                    },
+                                    Set.of(),
+                                    null),
+                            new AggregatePart.Frozen<>(Snapshot.of(Map.of()), Set.of(), null)),
+                    CommitMode.PERIODIC,
+                    Runnable::run,
+                    (actual, _) -> outcome.complete(actual));
+
+            assertThat(outcome.get(10, TimeUnit.SECONDS)).isInstanceOf(SaveOutcome.Committed.class);
+            assertThat(builtInTransaction).containsExactly(false);
+        }
+
+        @Test
         void reconcile_shouldWriteTheDifferenceToTheRowsReadInItsTransaction() throws Exception {
             JDBC.update("INSERT INTO parent (id) VALUES (?)", parentId);
             final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
@@ -438,9 +472,10 @@ class AggregateWriterTest {
             writer.reconcile(
                     aggregate(new ChildWriter()),
                     List.of(
-                            new AggregatePart.Frozen<>(Map.of(parentId, new ParentRow(parentId)), Set.of(), null),
                             new AggregatePart.Frozen<>(
-                                    Map.of(childId, new ChildRow(childId, parentId)), Set.of(), null)),
+                                    Snapshot.of(Map.of(parentId, new ParentRow(parentId))), Set.of(), null),
+                            new AggregatePart.Frozen<>(
+                                    Snapshot.of(Map.of(childId, new ChildRow(childId, parentId))), Set.of(), null)),
                     CommitMode.PERIODIC,
                     Runnable::run,
                     (actual, changes) -> {
@@ -473,7 +508,8 @@ class AggregateWriterTest {
             writer.reconcile(
                     aggregate,
                     rows.stream()
-                            .<AggregatePart.Frozen<?, ?>>map(part -> new AggregatePart.Frozen<>(part, Set.of(), null))
+                            .<AggregatePart.Frozen<?, ?>>map(
+                                    part -> new AggregatePart.Frozen<>(Snapshot.of(part), Set.of(), null))
                             .toList(),
                     CommitMode.PERIODIC,
                     Runnable::run,

@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
@@ -76,6 +77,50 @@ class AggregatePartTest {
         }
     }
 
+    /** The loop only picks up references: how long it takes does not depend on how many rows there are. */
+    @Nested
+    class Freeze {
+        private int built;
+        private final AggregatePart<String, Integer> taken = new AggregatePart<>(
+                "test_rows",
+                Map.of("a", 1, "b", 2),
+                () -> new Snapshot<>() {
+                    @Override
+                    public Set<String> keys() {
+                        return Set.of("a", "c");
+                    }
+
+                    @Override
+                    public Map<String, Integer> rows(Function<String, Integer> saved) {
+                        built++;
+                        return Map.of("a", 5, "c", 3);
+                    }
+                },
+                new NoWrites<>(),
+                held -> Map.of("a", 1, "b", 2),
+                null,
+                () -> null);
+
+        @Test
+        void freeze_shouldBuildNoRow() {
+            taken.freeze();
+
+            assertThat(built).isZero();
+        }
+
+        @Test
+        void reconciled_shouldTakeTheRowsTheWriterHasSettled() {
+            final AggregatePart.Frozen<String, Integer> frozen = taken.freeze();
+            final RowChanges<String, Integer> written = taken.changesAgainstDatabase(frozen);
+            frozen.settle(written);
+
+            taken.reconciled(frozen, written);
+
+            assertThat(built).isOne();
+            assertThat(taken.changes().isEmpty()).isTrue();
+        }
+    }
+
     @Nested
     class CommittedElsewhere {
         @Test
@@ -109,7 +154,7 @@ class AggregatePartTest {
         private final AggregatePart<String, Row> movable = new AggregatePart<>(
                 "items",
                 Map.of("a", new Row(1, 1), "b", new Row(2, 1)),
-                () -> Map.copyOf(moving),
+                () -> Snapshot.of(Map.copyOf(moving)),
                 new VersionWriter(),
                 held -> {
                     readFor.add(held);
