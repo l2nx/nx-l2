@@ -21,7 +21,8 @@ shutdown order: [spec 002](../002-spring-boot-runtime.md).
   states the name.
 - **`getInstance()` singletons become beans** as their subsystem is migrated; callers receive the bean through their
   constructor. A script of the new API gets the services it uses the same way
-  ([spec 015](../015-script-api.md)).
+  ([spec 015](../015-script-api.md)). `StaticLookupArchitectureTest` limits the number of calls of `getInstance()`; it
+  only goes down.
 
 ## 2. Spring inside partitions
 

@@ -31,6 +31,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # --continue: one run reports every failing module, not only the first.
       - run: ./gradlew build --continue
+      # The numbers that only go down, to lower their limits by.
+      - name: Pinned sizes
+        if: ${{ !cancelled() }}
+        run: >-
+          grep -rhoE --include='*.xml' 'name="(Player|Creature)" value="[^"]+"|getInstance\(\) calls: [0-9]+'
+          chronicles/high-five/boot/build/test-results/test || echo "The tests that measure them did not run"
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
