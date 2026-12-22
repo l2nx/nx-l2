@@ -34,6 +34,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.games.MonsterRaceManager;
 import app.l2nx.highfive.managers.games.MonsterRaceManager.HistoryInfo;
 import app.l2nx.highfive.managers.games.MonsterRaceManager.RaceState;
+import app.l2nx.highfive.minigame.RaceBets;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -61,12 +62,10 @@ public class RaceManager extends Npc {
 
             int val = Integer.parseInt(command.substring(10));
             if (val == 0) {
-                player.setRaceTicket(0, 0);
-                player.setRaceTicket(1, 0);
+                RaceBets.takeBlankTicket(player);
             }
 
-            if (((val == 10) && (player.getRaceTicket(0) == 0))
-                    || ((val == 20) && (player.getRaceTicket(0) == 0) && (player.getRaceTicket(1) == 0))) {
+            if (((val == 10) || (val == 20)) && !RaceBets.isLaneChosen(player)) {
                 val = 0;
             }
 
@@ -92,18 +91,18 @@ public class RaceManager extends Npc {
                     html.replace(search, "");
                 } else {
                     html.replace(search, val);
-                    player.setRaceTicket(0, val);
+                    RaceBets.chooseLane(player, val);
                 }
             } else if (val < 20) {
-                if (player.getRaceTicket(0) == 0) {
+                if (!RaceBets.isLaneChosen(player)) {
                     return;
                 }
 
                 html.setFile(player, getHtmlPath(getId(), 3));
-                html.replace("0place", player.getRaceTicket(0));
+                html.replace("0place", RaceBets.laneOf(player));
                 search = "Mob1";
                 replace = MonsterRaceManager.getInstance()
-                        .getMonsters()[player.getRaceTicket(0) - 1]
+                        .getMonsters()[RaceBets.laneOf(player) - 1]
                         .getTemplate()
                         .getName();
                 html.replace(search, replace);
@@ -112,23 +111,23 @@ public class RaceManager extends Npc {
                     html.replace(search, "");
                 } else {
                     html.replace(search, TICKET_PRICES[val - 11]);
-                    player.setRaceTicket(1, val - 10);
+                    RaceBets.choosePrice(player, val - 10);
                 }
             } else if (val == 20) {
-                if ((player.getRaceTicket(0) == 0) || (player.getRaceTicket(1) == 0)) {
+                if (!RaceBets.isFilledIn(player)) {
                     return;
                 }
 
                 html.setFile(player, getHtmlPath(getId(), 4));
-                html.replace("0place", player.getRaceTicket(0));
+                html.replace("0place", RaceBets.laneOf(player));
                 search = "Mob1";
                 replace = MonsterRaceManager.getInstance()
-                        .getMonsters()[player.getRaceTicket(0) - 1]
+                        .getMonsters()[RaceBets.laneOf(player) - 1]
                         .getTemplate()
                         .getName();
                 html.replace(search, replace);
                 search = "0adena";
-                int price = TICKET_PRICES[player.getRaceTicket(1) - 1];
+                int price = TICKET_PRICES[RaceBets.priceOf(player) - 1];
                 html.replace(search, price);
                 search = "0tax";
                 int tax = 0;
@@ -137,7 +136,7 @@ public class RaceManager extends Npc {
                 int total = price + tax;
                 html.replace(search, total);
             } else {
-                if ((player.getRaceTicket(0) == 0) || (player.getRaceTicket(1) == 0)) {
+                if (!RaceBets.isFilledIn(player)) {
                     return;
                 }
 
@@ -336,14 +335,13 @@ public class RaceManager extends Npc {
     }
 
     private boolean buyTicket(Player player) {
-        final int priceId = player.getRaceTicket(1);
+        final int priceId = RaceBets.priceOf(player);
         if (!player.reduceAdena(ItemProcessType.FEE, TICKET_PRICES[priceId - 1], this, true)) {
             return false;
         }
 
-        final int ticket = player.getRaceTicket(0);
-        player.setRaceTicket(0, 0);
-        player.setRaceTicket(1, 0);
+        final int ticket = RaceBets.laneOf(player);
+        RaceBets.takeBlankTicket(player);
         final Item item = new Item(IdManager.getInstance().getNextId(), 4443);
         item.setCount(1);
         item.setEnchantLevel(MonsterRaceManager.getInstance().getRaceNumber());

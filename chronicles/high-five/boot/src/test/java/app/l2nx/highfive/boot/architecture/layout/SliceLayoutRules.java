@@ -47,6 +47,7 @@ public final class SliceLayoutRules {
             "character",
             "enchant",
             "henna",
+            "minigame",
             "chat",
             "manor",
             "shortcut",
