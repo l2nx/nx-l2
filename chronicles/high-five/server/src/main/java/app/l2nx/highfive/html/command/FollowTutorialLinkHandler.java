@@ -11,11 +11,12 @@ import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlActionScope;
 import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.session.GameContexts;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class FollowTutorialLinkHandler implements ContextCommandHandler<Player, FollowTutorialLink> {
     private static final String CLOSE = "link close";
 

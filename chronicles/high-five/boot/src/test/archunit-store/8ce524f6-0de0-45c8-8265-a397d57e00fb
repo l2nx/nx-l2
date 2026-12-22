@@ -373,7 +373,6 @@ app.l2nx.highfive.mechanics.petition.Petition references app.l2nx.highfive.netwo
 app.l2nx.highfive.mechanics.script.Quest references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.mechanics.script.Quest references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 app.l2nx.highfive.mechanics.script.Quest references app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera
-app.l2nx.highfive.mechanics.script.Quest references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.mechanics.script.QuestSound references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
 app.l2nx.highfive.mechanics.script.QuestState references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestMark
 app.l2nx.highfive.mechanics.script.QuestState references app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList
