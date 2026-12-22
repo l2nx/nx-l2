@@ -1,0 +1,84 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * Copyright (c) 2013 L2jMobius
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package app.l2nx.highfive.oldms;
+
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.instance.Item;
+import java.util.ArrayList;
+import java.util.Collection;
+import lombok.Getter;
+
+public class PreparedListContainer extends ListContainer {
+    /** The NPC that offers the list, 0 for none. */
+    @Getter
+    private int npcObjectId = 0;
+
+    public PreparedListContainer(ListContainer template, boolean inventoryOnly, Player player, Npc npc) {
+        super(template.getListId());
+        setMaintainEnchantment(template.getMaintainEnchantment());
+        setApplyTaxes(false);
+        double taxRate = 0;
+        if (npc != null) {
+            npcObjectId = npc.getObjectId();
+            if (template.getApplyTaxes() && npc.isInTown() && (npc.getCastle().getOwnerId() > 0)) {
+                setApplyTaxes(true);
+                taxRate = npc.getCastle().getTaxRate();
+            }
+        }
+
+        if (inventoryOnly) {
+            if (player == null) {
+                return;
+            }
+
+            final Collection<Item> items;
+            if (getMaintainEnchantment()) {
+                items = player.getInventory().getItems();
+            } else {
+                items = player.getInventory().getItems();
+            }
+
+            entries = new ArrayList<>();
+            for (Entry entry : template.getEntries()) {
+                if (!entry.getIngredients().isEmpty()) {
+                    final int ingredientId = entry.getIngredients().get(0).getItemId();
+                    for (Item item : items) {
+                        if (!item.isEquipped() && (item.getId() == ingredientId)) {
+                            entries.add(
+                                    new PreparedEntry(entry, item, getApplyTaxes(), getMaintainEnchantment(), taxRate));
+                            break;
+                        }
+                    }
+                }
+            }
+        } else {
+            entries = new ArrayList<>(template.getEntries().size());
+            for (Entry ent : template.getEntries()) {
+                entries.add(new PreparedEntry(ent, null, getApplyTaxes(), false, taxRate));
+            }
+        }
+
+        npcsAllowed = template.npcsAllowed;
+    }
+}
