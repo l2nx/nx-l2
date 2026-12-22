@@ -146,7 +146,8 @@ class AggregatePartTest {
                     public Row storedRow(String key) {
                         return storedRows.get(key);
                     }
-                });
+                },
+                () -> null);
 
         private record Row(int value, long version) {}
 

@@ -36,7 +36,7 @@ public record ItemColumns(
         return ItemColumns.builder()
                 .id(id)
                 .ownerId(ownerId)
-                .itemTemplateId(row.itemId())
+                .itemTemplateId(row.itemTemplateId())
                 .count(row.count())
                 .location(row.location())
                 .locationSlot(storedSlot(row.location(), row.locationSlot()))

@@ -29,8 +29,6 @@ public final class LearnedSkills {
      * @param byClass by class index the levels by skill id, in the order learned
      */
     private record Learned(Map<Integer, Map<Integer, Integer>> byClass) {
-        private static final Learned NONE = new Learned(Map.of());
-
         private Map<Integer, Integer> levels(int classIndex) {
             return byClass.getOrDefault(classIndex, Map.of());
         }
@@ -48,7 +46,7 @@ public final class LearnedSkills {
 
     /** By skill id, read-only. */
     public static Map<Integer, Integer> levels(Player player, int classIndex) {
-        return Collections.unmodifiableMap(learned(player).levels(classIndex));
+        return Collections.unmodifiableMap(KEY.get(player).levels(classIndex));
     }
 
     public static void learn(Player player, int classIndex, Collection<Skill> skills) {
@@ -57,7 +55,7 @@ public final class LearnedSkills {
 
     public static void forget(Player player, int classIndex, int skillId) {
         // Most skills taken away were given for a time and never learned: Seven Signs takes one from everybody at once.
-        if (learned(player).levels(classIndex).containsKey(skillId)) {
+        if (KEY.get(player).levels(classIndex).containsKey(skillId)) {
             change(player, classIndex, levels -> levels.remove(skillId));
         }
     }
@@ -67,7 +65,7 @@ public final class LearnedSkills {
     }
 
     private static void change(Player player, int classIndex, Consumer<Map<Integer, Integer>> change) {
-        final Learned before = learned(player);
+        final Learned before = KEY.get(player);
         final Map<Integer, Integer> levels = new LinkedHashMap<>(before.levels(classIndex));
         change.accept(levels);
         if (levels.equals(before.levels(classIndex))) {
@@ -77,12 +75,6 @@ public final class LearnedSkills {
         final Map<Integer, Map<Integer, Integer>> byClass = new HashMap<>(before.byClass());
         byClass.put(classIndex, levels);
         KEY.attach(player, new Learned(byClass));
-    }
-
-    // A character that is being created is asked for its skills before it has any.
-    private static Learned learned(Player player) {
-        final Learned learned = KEY.get(player);
-        return learned == null ? Learned.NONE : learned;
     }
 
     /** The same instance as long as nothing changes. */

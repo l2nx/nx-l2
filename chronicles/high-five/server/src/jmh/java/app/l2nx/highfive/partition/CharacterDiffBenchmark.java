@@ -203,6 +203,9 @@ public class CharacterDiffBenchmark {
     @Param({"0", "10"})
     public int changedRows;
 
+    @Param({"items", "character_skills", "character_shortcuts", "character_quests", "character_macros"})
+    public String table;
+
     private Loop previous;
     private StateReplication previousReplication;
     private FixedClockBinding clockBinding;
@@ -299,6 +302,17 @@ public class CharacterDiffBenchmark {
         return aggregate.parts().stream()
                 .<RowChanges<?, ?>>map(AggregatePart::changes)
                 .toList();
+    }
+
+    /** One table alone: its share of the whole is lost in the noise of {@link #diff}. */
+    @Benchmark
+    public RowChanges<?, ?> diffTable() {
+        for (AggregatePart<?, ?> part : aggregate.parts()) {
+            if (table.equals(part.table())) {
+                return part.changes();
+            }
+        }
+        throw new IllegalStateException("No table " + table);
     }
 
     private static <K, R> void commit(AggregatePart<K, R> part) {

@@ -387,7 +387,8 @@ class WriteBehindTest {
                             () -> Map.of("level", 2),
                             new RecordingWriter(FIRST),
                             held -> Map.of("level", 2),
-                            rows))));
+                            rows,
+                            () -> null))));
 
             hold(FIRST);
             runWrites();
@@ -668,7 +669,12 @@ class WriteBehindTest {
             writeBehind.register(new TestAggregate(
                     FIRST,
                     List.of(new AggregatePart<>(
-                            "items", items(), this::items, new VersionWriter(), held -> Map.of(), new MovableRows<>() {
+                            "items",
+                            items(),
+                            this::items,
+                            new VersionWriter(),
+                            held -> Map.of(),
+                            new MovableRows<>() {
                                 @Override
                                 public Set<String> destroyed() {
                                     return new HashSet<>();
@@ -699,7 +705,8 @@ class WriteBehindTest {
                                 public Item storedRow(String destroyed) {
                                     return null;
                                 }
-                            }))));
+                            },
+                            () -> null))));
         }
 
         @Test

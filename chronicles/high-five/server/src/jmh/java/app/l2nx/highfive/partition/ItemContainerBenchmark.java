@@ -127,6 +127,14 @@ public class ItemContainerBenchmark {
         return sum;
     }
 
+    /** What each shot does to the arrows. */
+    @Benchmark
+    public long takeOne() {
+        final Item item = resident[0];
+        item.setCount(item.getCount() <= 1 ? Integer.MAX_VALUE : item.getCount() - 1);
+        return item.getCount();
+    }
+
     private static EtcItem template(int id) {
         return new EtcItem(new StatSet(Map.of("item_id", id, "name", "Bench " + id)));
     }

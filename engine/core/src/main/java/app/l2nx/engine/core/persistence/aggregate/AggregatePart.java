@@ -44,18 +44,12 @@ public final class AggregatePart<K, R> {
         this(table, loaded, current, writer, reader, null, () -> null);
     }
 
-    /** A part whose rows move between aggregates: a key that leaves memory is deleted only when it was destroyed. */
+    /**
+     * A part whose rows move between aggregates: a key that leaves memory is deleted only when it was destroyed.
+     *
+     * @param state see {@link #keyed(String, Collection, Supplier, Function, PartWriter, Supplier, Supplier)}
+     */
     public AggregatePart(
-            String table,
-            Map<K, R> loaded,
-            Supplier<Map<K, R>> current,
-            PartWriter<R> writer,
-            PartReader<K, R> reader,
-            MovableRows<K, R> movable) {
-        this(table, loaded, current, writer, reader, movable, () -> null);
-    }
-
-    private AggregatePart(
             String table,
             Map<K, R> loaded,
             Supplier<Map<K, R>> current,
@@ -89,7 +83,7 @@ public final class AggregatePart<K, R> {
 
     /**
      * @param state an immutable value replaced whole by every change of the rows: while it is the instance of the last
-     *     commit, no row is built. {@code null} for none
+     *     commit, no row is built. Gives {@code null} for a part that has none
      */
     public static <K, R> AggregatePart<K, R> keyed(
             String table,
@@ -138,7 +132,10 @@ public final class AggregatePart<K, R> {
         return saved.get(key);
     }
 
-    /** The state goes with the changes and not into this part: the changes of a running save may be older than memory. */
+    /**
+     * The state of memory goes with the changes and is this part's only once they are committed: a save may still run
+     * with older ones.
+     */
     public RowChanges<K, R> changes() {
         final Object now = state.get();
         if ((now != null) && (now == committedState)) {
