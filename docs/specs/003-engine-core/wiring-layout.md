@@ -134,6 +134,9 @@ app.l2nx.highfive
   warehouse   the window of a warehouse: own, of the clan, freight; who may use it, deposit and withdrawal; the containers are in `entity/itemcontainer`
   shop        the shops of NPCs, of the board and of game masters: who may buy, the window shown last, prices with tax, deals, refund; the exchange by a list
               (multisell) and the points it takes and gives. The lists are still in `data/xml` and `mechanics`
+  residence   what the map shows of castles, fortresses, clan halls and the entrances of the seeds; their rules are still in `managers`, `mechanics/siege`
+              and `entity/residences`
+  cursedweapon  which cursed weapons there are and where, for the map; their rules are still in `managers`
   trade       private stores and the sale of buffs; the lists of a store are still in `network/holders`
   exchange    the hand-to-hand exchange of two characters: who may have one, what both offer, how it ends
   teleport    the bookmarks of a player (My Teleports) and their rows; gatekeepers and scrolls of escape are still in the scripts

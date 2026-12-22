@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,33 +23,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.sql.ClanHallTable;
-import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.residence.view.ClanHallsShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author KenM
- */
+@RequiredArgsConstructor
 public class ExShowAgitInfo extends ServerPacket {
+    private final ClanHallsShown shown;
+
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_AGIT_INFO.writeId(this, buffer);
-        final List<AuctionableHall> clannhalls = ClanHallTable.getInstance().getAllAuctionableClanHalls();
-        buffer.writeInt(clannhalls.size());
-        for (AuctionableHall ch : clannhalls) {
-            buffer.writeInt(ch.getId());
-            buffer.writeString(
-                    ch.getOwnerId() <= 0
-                            ? ""
-                            : ClanTable.getInstance().getClan(ch.getOwnerId()).getName()); // owner clan name
-            buffer.writeString(
-                    ch.getOwnerId() <= 0
-                            ? ""
-                            : ClanTable.getInstance().getClan(ch.getOwnerId()).getLeaderName()); // leader name
-            buffer.writeInt(ch.getGrade() < 1); // 0 - auction 1 - war clanhall 2 - ETC (rainbow spring clanhall)
+        buffer.writeInt(shown.halls().size());
+        for (ClanHallsShown.Row hall : shown.halls()) {
+            buffer.writeInt(hall.hallId());
+            buffer.writeString(hall.owner());
+            buffer.writeString(hall.leader());
+            buffer.writeInt(hall.grade() < 1); // 0 - auction 1 - war clanhall 2 - ETC (rainbow spring clanhall)
         }
     }
 }

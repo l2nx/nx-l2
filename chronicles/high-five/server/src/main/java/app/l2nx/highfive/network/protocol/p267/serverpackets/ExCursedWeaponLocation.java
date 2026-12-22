@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,49 +23,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.cursedweapon.view.CursedWeaponsLocated;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Format: (ch) d[ddddd]
- * @author -Wooden-
- */
+@RequiredArgsConstructor
 public class ExCursedWeaponLocation extends ServerPacket {
-    private final List<CursedWeaponInfo> cursedWeaponInfo;
-
-    public ExCursedWeaponLocation(List<CursedWeaponInfo> cursedWeaponInfo) {
-        this.cursedWeaponInfo = cursedWeaponInfo;
-    }
+    private final CursedWeaponsLocated shown;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_CURSED_WEAPON_LOCATION.writeId(this, buffer);
-        if (!cursedWeaponInfo.isEmpty()) {
-            buffer.writeInt(cursedWeaponInfo.size());
-            for (CursedWeaponInfo w : cursedWeaponInfo) {
-                buffer.writeInt(w.id);
-                buffer.writeInt(w.activated);
-                buffer.writeInt(w.pos.getX());
-                buffer.writeInt(w.pos.getY());
-                buffer.writeInt(w.pos.getZ());
-            }
-        } else {
-            buffer.writeInt(0);
-            buffer.writeInt(0);
-        }
-    }
-
-    public static class CursedWeaponInfo {
-        public Location pos;
-        public int id;
-        public int activated; // 0 - not activated ? 1 - activated
-
-        public CursedWeaponInfo(Location p, int cwId, int status) {
-            pos = p;
-            id = cwId;
-            activated = status;
+        buffer.writeInt(shown.places().size());
+        for (CursedWeaponsLocated.Place weapon : shown.places()) {
+            buffer.writeInt(weapon.itemTemplateId());
+            buffer.writeInt(weapon.held());
+            buffer.writeInt(weapon.x());
+            buffer.writeInt(weapon.y());
+            buffer.writeInt(weapon.z());
         }
     }
 }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,81 +23,23 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.managers.FortSiegeManager;
-import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.siege.FortSiege;
-import app.l2nx.highfive.mechanics.siege.FortSpawnHolder;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.residence.view.FortressMapShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author KenM
- */
+@RequiredArgsConstructor
 public class ExShowFortressMapInfo extends ServerPacket {
-    private final Fort fortress;
-    private final FortSiege siege;
-    private final List<FortSpawnHolder> commanders;
-
-    public ExShowFortressMapInfo(Fort fortress) {
-        this.fortress = fortress;
-        siege = fortress.getSiege();
-        commanders = FortSiegeManager.getInstance().getCommanderSpawnList(fortress.getResidenceId());
-    }
+    private final FortressMapShown shown;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_FORTRESS_MAP_INFO.writeId(this, buffer);
-        buffer.writeInt(fortress.getResidenceId());
-        buffer.writeInt(siege.isInProgress()); // fortress siege status
-        buffer.writeInt(fortress.getFortSize()); // barracks count
-        if ((commanders != null) && !commanders.isEmpty() && siege.isInProgress()) {
-            switch (commanders.size()) {
-                case 3: {
-                    for (FortSpawnHolder spawn : commanders) {
-                        if (isSpawned(spawn.getId())) {
-                            buffer.writeInt(0);
-                        } else {
-                            buffer.writeInt(1);
-                        }
-                    }
-                    break;
-                }
-                case 4: // TODO: change 4 to 5 once control room supported
-                {
-                    int count = 0;
-                    for (FortSpawnHolder spawn : commanders) {
-                        count++;
-                        if (count == 4) {
-                            buffer.writeInt(1); // TODO: control room emulated
-                        }
-
-                        if (isSpawned(spawn.getId())) {
-                            buffer.writeInt(0);
-                        } else {
-                            buffer.writeInt(1);
-                        }
-                    }
-                    break;
-                }
-            }
-        } else {
-            for (int i = 0; i < fortress.getFortSize(); i++) {
-                buffer.writeInt(0);
-            }
+        buffer.writeInt(shown.fortressId());
+        buffer.writeInt(shown.underSiege());
+        buffer.writeInt(shown.barracks());
+        for (boolean taken : shown.barracksTaken()) {
+            buffer.writeInt(taken);
         }
-    }
-
-    private boolean isSpawned(int npcId) {
-        boolean ret = false;
-        for (Spawn spawn : siege.getCommanders()) {
-            if (spawn.getId() == npcId) {
-                ret = true;
-                break;
-            }
-        }
-
-        return ret;
     }
 }

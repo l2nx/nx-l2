@@ -74,7 +74,6 @@ public enum ClientPackets {
     REQUEST_PLEDGE_INFO(0x65, RequestPledgeInfo::new),
     REQUEST_PLEDGE_EXTENDED_INFO(0x66, RequestPledgeExtendedInfo::new),
     REQUEST_PLEDGE_CREST(0x67, RequestPledgeCrest::new),
-    REQUEST_SHOW_MINI_MAP(0x6C, RequestShowMiniMap::new),
     REQUEST_RECORD_INFO(0x6E, RequestRecordInfo::new),
     REQUEST_HENNA_EQUIP(0x6F, RequestHennaEquip::new),
     REQUEST_HENNA_REMOVE_LIST(0x70, RequestHennaRemoveList::new),

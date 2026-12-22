@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,26 +23,21 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.cursedweapon.view.CursedWeaponsListed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author -Wooden-
- */
+@RequiredArgsConstructor
 public class ExCursedWeaponList extends ServerPacket {
-    private final List<Integer> cursedWeaponIds;
-
-    public ExCursedWeaponList(List<Integer> cursedWeaponIds) {
-        this.cursedWeaponIds = cursedWeaponIds;
-    }
+    private final CursedWeaponsListed shown;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_CURSED_WEAPON_LIST.writeId(this, buffer);
-        buffer.writeInt(cursedWeaponIds.size());
-        for (int i : cursedWeaponIds) {
-            buffer.writeInt(i);
+        buffer.writeInt(shown.itemTemplateIds().size());
+        for (int weapon : shown.itemTemplateIds()) {
+            buffer.writeInt(weapon);
         }
     }
 }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,30 +23,26 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.message.Surroundings;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author KenM
- */
+@RequiredArgsConstructor
 public class ExSetCompassZoneCode extends ServerPacket {
-    public static final int ALTEREDZONE = 0x08;
-    public static final int SIEGEWARZONE1 = 0x0A;
-    public static final int SIEGEWARZONE2 = 0x0B;
-    public static final int PEACEZONE = 0x0C;
-    public static final int SEVENSIGNSZONE = 0x0D;
-    public static final int PVPZONE = 0x0E;
-    public static final int GENERALZONE = 0x0F;
-
-    private final int zoneType;
-
-    public ExSetCompassZoneCode(int value) {
-        zoneType = value;
-    }
+    private final Surroundings surroundings;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SET_COMPASS_ZONE_CODE.writeId(this, buffer);
-        buffer.writeInt(zoneType);
+        buffer.writeInt(
+                switch (surroundings) {
+                    case ALTERED -> 0x08;
+                    case SIEGE -> 0x0B;
+                    case PEACE -> 0x0C;
+                    case SEVEN_SIGNS -> 0x0D;
+                    case PVP -> 0x0E;
+                    case GENERAL -> 0x0F;
+                });
     }
 }
