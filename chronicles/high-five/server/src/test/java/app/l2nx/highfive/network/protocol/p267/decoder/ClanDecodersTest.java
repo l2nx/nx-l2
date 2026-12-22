@@ -11,6 +11,8 @@ import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
 import app.l2nx.highfive.clan.command.ChangeSponsor;
+import app.l2nx.highfive.clan.command.DeclareWar;
+import app.l2nx.highfive.clan.command.EndWar;
 import app.l2nx.highfive.clan.command.ExchangeMembers;
 import app.l2nx.highfive.clan.command.ExpelFromClan;
 import app.l2nx.highfive.clan.command.InviteToClan;
@@ -21,6 +23,7 @@ import app.l2nx.highfive.clan.command.ShowClan;
 import app.l2nx.highfive.clan.command.ShowMember;
 import app.l2nx.highfive.clan.command.ShowMemberRank;
 import app.l2nx.highfive.clan.command.ShowRanks;
+import app.l2nx.highfive.clan.command.ShowWars;
 import app.l2nx.highfive.clan.command.UploadCrest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.protocol.codec.PacketDecodeException;
@@ -79,6 +82,15 @@ class ClanDecodersTest {
                 .isEqualTo(new ExchangeMembers("Bob", 100, "Al"));
         assertThat(ClanDecoders.exchange(body("0000000042006f00620000006400000041006c000000"), null))
                 .isEqualTo(new ExchangeMembers("Bob", 100, null));
+    }
+
+    @Test
+    void wars_shouldBecomeCommands() {
+        assertThat(ClanDecoders.declareWar(body("42006f0062000000"), null)).isEqualTo(new DeclareWar("Bob"));
+        assertThat(ClanDecoders.stopWar(body("42006f0062000000"), null)).isEqualTo(new EndWar("Bob", false));
+        assertThat(ClanDecoders.surrender(body("42006f0062000000"), null)).isEqualTo(new EndWar("Bob", true));
+        assertThat(ClanDecoders.wars(body("0000000001000000"), null)).isEqualTo(new ShowWars(true));
+        assertThat(ClanDecoders.wars(body("0000000000000000"), null)).isEqualTo(new ShowWars(false));
     }
 
     private static ByteBuf body(String hex) {

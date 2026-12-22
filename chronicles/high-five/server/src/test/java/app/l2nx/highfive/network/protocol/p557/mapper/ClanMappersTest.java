@@ -25,6 +25,8 @@ import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.clan.view.MemberRankShown;
 import app.l2nx.highfive.clan.view.RankPrivilegesShown;
 import app.l2nx.highfive.clan.view.RanksShown;
+import app.l2nx.highfive.clan.view.WarsShown;
+import app.l2nx.highfive.clan.view.WarsShown.War;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.network.protocol.Rows;
@@ -132,7 +134,15 @@ class ClanMappersTest {
                                 .unitName("G")
                                 .linkedName("A")
                                 .build(),
-                        List.of("fe3f00640000004200000054000000060000004700000041000000ff000000")));
+                        List.of("fe3f00640000004200000054000000060000004700000041000000ff000000")),
+                arguments(
+                        new WarsShown(false, List.of(new War("W", false), new War("U", true))),
+                        List.of(
+                                "fe40000000000002000000570000000000000000000000000000000000000000000000550000000200000000000000000000000000000000000000")),
+                arguments(
+                        new WarsShown(true, List.of(new War("W", false), new War("U", true))),
+                        List.of(
+                                "fe40000100000002000000570000000100000000000000000000000000000000000000550000000200000000000000000000000000000000000000")));
     }
 
     private static ByteBuf littleEndian(int value) {

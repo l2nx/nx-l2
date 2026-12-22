@@ -8,6 +8,8 @@ import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
 import app.l2nx.highfive.clan.command.ChangeSponsor;
+import app.l2nx.highfive.clan.command.DeclareWar;
+import app.l2nx.highfive.clan.command.EndWar;
 import app.l2nx.highfive.clan.command.ExchangeMembers;
 import app.l2nx.highfive.clan.command.ExpelFromClan;
 import app.l2nx.highfive.clan.command.InviteToClan;
@@ -18,6 +20,7 @@ import app.l2nx.highfive.clan.command.ShowClan;
 import app.l2nx.highfive.clan.command.ShowMember;
 import app.l2nx.highfive.clan.command.ShowMemberRank;
 import app.l2nx.highfive.clan.command.ShowRanks;
+import app.l2nx.highfive.clan.command.ShowWars;
 import app.l2nx.highfive.clan.command.UploadCrest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.network.GameConnection;
@@ -128,6 +131,25 @@ public final class ClanDecoders {
                 "RequestPledgeSetAcademyMaster",
                 frame,
                 in -> new ChangeSponsor(in.readIntLE() != 0, Wire.readString(in), Wire.readString(in)));
+    }
+
+    public static Object declareWar(ByteBuf frame, GameConnection connection) {
+        return new DeclareWar(Wire.readString(frame));
+    }
+
+    public static Object stopWar(ByteBuf frame, GameConnection connection) {
+        return new EndWar(Wire.readString(frame), false);
+    }
+
+    public static Object surrender(ByteBuf frame, GameConnection connection) {
+        return new EndWar(Wire.readString(frame), true);
+    }
+
+    public static Object wars(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("RequestPledgeWarList", frame, in -> {
+            in.skipBytes(Integer.BYTES);
+            return new ShowWars(in.readIntLE() != 0);
+        });
     }
 
     private static UploadCrest upload(String packet, CrestType type, ByteBuf frame) {
