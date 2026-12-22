@@ -5,6 +5,10 @@
 package app.l2nx.highfive.mechanics.siege.clanhalls;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -12,9 +16,14 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.siege.SiegeClan;
+import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.Calendar;
@@ -32,7 +41,9 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -101,6 +112,66 @@ class ClanHallSiegeEngineTest {
             return Stream.of(
                     Named.of("a siege cancelled for lack of attackers", Engine::startSiege),
                     Named.of("an admin update of the siege date", Engine::updateSiege));
+        }
+    }
+
+    @Nested
+    class WhoIsInside {
+        private static final int ATTACKER = 268_435_457;
+
+        private final Player player = mock(Player.class);
+        private final SiegeZone zone = mock(SiegeZone.class);
+        private final Clan clan = mock(Clan.class);
+        private MockedStatic<ClanTable> clanTable;
+        private Engine engine;
+
+        @BeforeEach
+        void register() {
+            final ClanTable clans = mock(ClanTable.class);
+            when(clans.getClan(ATTACKER)).thenReturn(clan);
+            when(clan.getOnlineMembers(0)).thenReturn(List.of(player));
+            clanTable = mockStatic(ClanTable.class);
+            clanTable.when(ClanTable::getInstance).thenReturn(clans);
+            when(hall.getId()).thenReturn(HALL_ID);
+            when(hall.getSiegeZone()).thenReturn(zone);
+            when(hall.getSiegeLength()).thenReturn(Duration.ofHours(1).toMillis());
+            when(hall.getSiegeDate()).thenReturn(Calendar.getInstance());
+            doCallRealMethod().when(hall).updateSiegeZone(anyBoolean());
+            engine = WorldLoopExtension.callInPass(() -> {
+                final Engine loaded = new Engine();
+                ReflectionTestUtils.setField(loaded, "guards", List.of());
+                loaded.addAttacker(new SiegeClan(ATTACKER, SiegeClanType.ATTACKER));
+                return loaded;
+            });
+        }
+
+        @AfterEach
+        void releaseClans() {
+            clanTable.close();
+        }
+
+        @Test
+        void startSiege_shouldTellTheZone_afterTheAttackersHaveTheirSide() {
+            WorldLoopExtension.runInPass(engine::startSiege);
+
+            final InOrder order = inOrder(player, zone);
+            order.verify(player).setSiegeSide(HALL_ID);
+            order.verify(zone).setActive(true);
+            order.verify(zone).updateZoneStatusForCharactersInside();
+        }
+
+        @Test
+        void endSiege_shouldLeaveNobodyInTheSiege() {
+            WorldLoopExtension.runInPass(engine::startSiege);
+            clearInvocations(player, zone);
+
+            WorldLoopExtension.runInPass(engine::endSiege);
+
+            final InOrder order = inOrder(zone);
+            order.verify(zone).setActive(false);
+            order.verify(zone).updateZoneStatusForCharactersInside();
+            verify(player).setSiegeSide(0);
+            verify(player).setInSiege(false);
         }
     }
 

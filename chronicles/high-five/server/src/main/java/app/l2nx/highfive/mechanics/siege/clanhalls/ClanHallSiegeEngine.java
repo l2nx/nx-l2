@@ -313,7 +313,6 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         hall.spawnDoor();
         loadGuards();
         spawnSiegeGuards();
-        hall.updateSiegeZone(true);
 
         final byte state = 1;
         try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
@@ -325,12 +324,15 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
                 for (Player pc : clan.getOnlineMembers(0)) {
                     pc.setSiegeState(state);
+                    pc.setSiegeSide(hall.getId());
                     pc.broadcastUserInfo();
                     pc.setInHideoutSiege(true);
                 }
             }
         }
 
+        // Who stands inside takes part by the side set above.
+        hall.updateSiegeZone(true);
         hall.updateSiegeStatus(SiegeStatus.RUNNING);
         onSiegeStarts();
         siegeTask = WorldPartition.loop().schedule(new SiegeEnds(), hall.getSiegeLength(), TimeUnit.MILLISECONDS);
@@ -385,6 +387,8 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
                 for (Player player : clan.getOnlineMembers(0)) {
                     player.setSiegeState(state);
+                    player.setSiegeSide(0);
+                    player.setInSiege(false);
                     player.broadcastUserInfo();
                     player.setInHideoutSiege(false);
                 }

@@ -229,6 +229,7 @@ public class SiegableHall extends ClanHall {
     public void updateSiegeZone(boolean active) {
         WorldPartition.assertOwner();
         getSiegeZone().setActive(active);
+        getSiegeZone().updateZoneStatusForCharactersInside();
     }
 
     public void showSiegeInfo(Player player) {
