@@ -76,7 +76,8 @@ public class Folk extends Npc {
         if (npcId == 32611) // Tolonis (Officer)
         {
             NpcServices.open(player, NpcService.COLLECT_SKILLS, npc);
-            final List<SkillLearn> skills = SkillTreeData.getInstance().getAvailableCollectSkills(player);
+            final Collection<SkillLearn> skills =
+                    SkillTreeData.getInstance().getOffered(AcquireSkillType.COLLECT, player);
             final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.COLLECT);
             int counts = 0;
             for (SkillLearn s : skills) {
@@ -124,11 +125,10 @@ public class Folk extends Npc {
 
         NpcServices.open(player, NpcService.CLASS_SKILLS, npc);
         // Normal skills, No LearnedByFS, no AutoGet skills.
-        final Collection<SkillLearn> skills =
-                SkillTreeData.getInstance().getAvailableSkills(player, playerClass, false, false);
+        player.setLearningClass(playerClass);
+        final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(AcquireSkillType.CLASS, player);
         final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.CLASS);
         int count = 0;
-        player.setLearningClass(playerClass);
         for (SkillLearn s : skills) {
             if (SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel()) != null) {
                 asl.addSkill(

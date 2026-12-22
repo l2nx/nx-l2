@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -22,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -73,6 +75,7 @@ class RequestAcquireSkillTest {
     private final SkillLearn learn = mock(SkillLearn.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private MockedStatic<NpcServices> services;
+    private final SkillTreeData trees = mock(SkillTreeData.class);
     private boolean lifeCrystalNeeded;
 
     @BeforeEach
@@ -96,8 +99,7 @@ class RequestAcquireSkillTest {
         bind(SkillData.class, SkillData::getInstance, skills);
         when(learn.getLevelUpSp()).thenReturn(100);
         when(learn.getRequiredItems()).thenReturn(Set.of(new ItemHolder(CRYSTAL_ID, 1)));
-        final SkillTreeData trees = mock(SkillTreeData.class);
-        when(trees.getSkillLearn(any(), eq(SKILL_ID), eq(1), eq(leader))).thenReturn(learn);
+        when(trees.findOffered(any(), eq(SKILL_ID), eq(1), eq(leader))).thenReturn(learn);
         bind(SkillTreeData.class, SkillTreeData::getInstance, trees);
         bind(ItemData.class, ItemData::getInstance, mock(ItemData.class));
         bridges.add(mockStatic(VillageMaster.class));
@@ -134,6 +136,30 @@ class RequestAcquireSkillTest {
             WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
 
             assertThat(actual).containsExactly("items taken, moving true", "skill learned, moving true");
+        }
+
+        /** The leader has the squad skills of the main clan, and another subunit may still need the same one. */
+        @Test
+        void run_shouldTeachASubunit_whatTheLeaderAlreadyKnows() {
+            when(leader.getSkillLevel(SKILL_ID)).thenReturn(1);
+            when(leader.hasAccess(ClanAccess.MEMBER_FAME)).thenReturn(true);
+            when(leader.destroyItemByItemId(any(), eq(CRYSTAL_ID), eq(1L), eq(trainer), eq(false)))
+                    .thenReturn(true);
+            when(clan.getCastleId()).thenReturn(1);
+            when(clan.isLearnableSubPledgeSkill(eq(skill), anyInt())).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.SUBPLEDGE));
+
+            verify(clan).addNewSkill(eq(skill), anyInt());
+        }
+
+        @Test
+        void run_shouldTeachNothing_whenNoTrainerOffersTheSkill() {
+            when(trees.findOffered(any(), eq(SKILL_ID), eq(1), eq(leader))).thenReturn(null);
+
+            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
+
+            verify(clan, never()).addNewSkill(any());
         }
 
         @Test
@@ -213,8 +239,11 @@ class RequestAcquireSkillTest {
     }
 
     private void learn(AcquireSkillType type) {
-        final ByteBuf frame =
-                Unpooled.buffer().writeIntLE(SKILL_ID).writeIntLE(1).writeIntLE(type.ordinal());
+        final ByteBuf frame = Unpooled.buffer()
+                .writeIntLE(SKILL_ID)
+                .writeIntLE(1)
+                .writeIntLE(type.ordinal())
+                .writeIntLE(0);
         final RequestAcquireSkill packet = new RequestAcquireSkill();
         try {
             packet.decode(client, frame);
