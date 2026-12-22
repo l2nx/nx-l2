@@ -11,6 +11,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -19,8 +21,10 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.clan.ClanPrivileges;
@@ -29,6 +33,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.RequestPartner;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
@@ -47,6 +52,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
@@ -156,6 +162,9 @@ class ClanRightsTest {
     @ParameterizedTest(name = "{0}: {1}")
     @MethodSource("packetsOfARight")
     void run_shouldChangeTheClan_onlyWithTheRight(ClanAccess right, ClientPacket packet, List<Object> fields) {
+        final ClanMember carol = mock(ClanMember.class);
+        when(carol.getPledgeType()).thenReturn(100);
+        when(clan.getClanMember("Carol")).thenReturn(carol);
         when(clan.isAtWarWith(ENEMY)).thenReturn(!(packet instanceof RequestStartPledgeWar));
 
         runWithoutAndWith(() -> when(member.hasAccess(right)).thenReturn(true), packet, fields);
@@ -181,6 +190,34 @@ class ClanRightsTest {
         run(new RequestStartPledgeWar(), List.of("Wolves"));
 
         assertThat(changes()).isEmpty();
+    }
+
+    /** Carol is where Bob goes, and takes his place. */
+    @ParameterizedTest(name = "Bob from {0} to {1}, Carol in {2}: changes {3}")
+    @CsvSource({"0, 100, 100, true", "0, 100, 0, false", "0, -1, -1, false", "-1, 0, 0, false"})
+    void run_shouldReorganize_onlyByAnExchangeOutsideTheAcademy(int from, int to, int carolIn, boolean changes) {
+        final ClanMember carol = mock(ClanMember.class);
+        when(member.hasAccess(ClanAccess.MODIFY_RANKS)).thenReturn(true);
+        when(clanMember.getPledgeType()).thenReturn(from);
+        when(carol.getPledgeType()).thenReturn(carolIn);
+        when(clan.getClanMember("Carol")).thenReturn(carol);
+
+        run(new RequestPledgeReorganizeMember(), List.of(1, "Bob", to, "Carol"));
+
+        verify(clanMember, times(changes ? 1 : 0)).setPledgeType(to);
+        verify(carol, times(changes ? 1 : 0)).setPledgeType(from);
+    }
+
+    @ParameterizedTest(name = "unit {0}, founded: {1}")
+    @CsvSource({"100, true", "100, false"})
+    void run_shouldInvite_onlyIntoAUnitTheClanHas(int unit, boolean founded) {
+        when(member.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(true);
+        when(target.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
+        when(clan.getSubPledge(unit)).thenReturn(founded ? mock(SubPledge.class) : null);
+
+        run(new RequestJoinPledge(), List.of(TARGET, unit));
+
+        verify(target, times(founded ? 1 : 0)).sendPacket(any(AskJoinPledge.class));
     }
 
     @Test
