@@ -8,6 +8,7 @@ import static app.l2nx.highfive.entity.WorldObjectTest.objectWithId;
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
@@ -120,6 +121,51 @@ class WorldTest {
             WorldLoopExtension.runInPass(() -> players.set(World.getPlayers()));
 
             assertThat(players.get()).isNotNull();
+        }
+    }
+
+    @Nested
+    class RemoveObject {
+        private static final int HANDLE = 268_500_001;
+
+        @Test
+        void removeObject_shouldLeaveTheOneThatTookTheHandle_whenTheFormerOneIsRemovedLate() {
+            WorldLoopExtension.runInPass(() -> {
+                final WorldObject former = objectWithId(HANDLE);
+                final WorldObject present = objectWithId(HANDLE);
+                World.addObject(former);
+                World.removeObject(former);
+                World.addObject(present);
+
+                World.removeObject(former);
+
+                assertThat(World.findObject(HANDLE)).isSameAs(present);
+                World.removeObject(present);
+                assertThat(World.findObject(HANDLE)).isNull();
+            });
+        }
+
+        @Test
+        void removeObject_shouldLeaveThePlayerWhoTookTheHandle_whenTheFormerOneIsRemovedLate() {
+            final Player former = player();
+            final Player present = player();
+            WorldLoopExtension.runInPass(() -> {
+                World.addObject(former);
+                World.removeObject(former);
+                World.addObject(present);
+
+                World.removeObject(former);
+
+                assertThat(World.getPlayer(HANDLE)).isSameAs(present);
+                World.removeObject(present);
+                assertThat(World.getPlayer(HANDLE)).isNull();
+            });
+        }
+
+        private static Player player() {
+            final Player player = mock(Player.class);
+            when(player.getObjectId()).thenReturn(HANDLE);
+            return player;
         }
     }
 
