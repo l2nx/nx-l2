@@ -86,10 +86,8 @@ import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ExperienceLossData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
-import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.duel.Duels;
@@ -6316,18 +6314,14 @@ public class Player extends Playable {
     @Override
     public void sendMessage(String message) {
         WorldPartition.assertOwner();
-        getPort()
-                .emit(MessageShown.of(
-                        MessageKey.PLAIN_TEXT,
-                        new MessageParam.Text(SendMessageLocalisationData.getLocalisation(this, message))));
+        getPort().emit(MessageShown.of(MessageKey.PLAIN_TEXT, new MessageParam.Text(message)));
     }
 
-    /** With the GM startup builder-hide config enabled the message goes out as a localized chat line. */
+    /** With the GM startup builder-hide config enabled the message goes out as a chat line. */
     public void sendSysMessage(String message) {
         WorldPartition.assertOwner();
         if (GeneralConfig.GM_STARTUP_BUILDER_HIDE) {
-            ChatService.notice(
-                    this, ChatType.GENERAL, "SYS", SendMessageLocalisationData.getLocalisation(this, message));
+            ChatService.notice(this, ChatType.GENERAL, "SYS", message);
         } else {
             sendMessage(message);
         }
@@ -7931,16 +7925,7 @@ public class Player extends Playable {
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_DONE_S3_POINTS_OF_DAMAGE_TO_C2);
             sm.player(getAppearance().getVisibleName());
 
-            String targetName = target.getName();
-            if (MultilingualSupportConfig.MULTILANG_ENABLE && target.isNpc()) {
-                final String[] localisation =
-                        NpcNameLocalisationData.getInstance().getLocalisation(lang, target.getId());
-                if (localisation != null) {
-                    targetName = localisation[0];
-                }
-            }
-
-            sm.text(targetName);
+            sm.text(target.getName());
             sm.number(damage);
             tell(sm.build());
         }

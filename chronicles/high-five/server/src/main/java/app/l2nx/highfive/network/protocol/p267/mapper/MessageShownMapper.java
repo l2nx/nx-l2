@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -12,7 +11,6 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.logging.RateLimitedLog;
@@ -22,11 +20,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-/** Fills the legacy system message builder so its High Five parameter rules (NPC id offset, localisation) apply. */
+/** Fills the legacy system message builder so its High Five parameter rules (NPC id offset) apply. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public final class MessageShownMapper implements OutboundMapper<MessageShown> {
+public final class MessageShownMapper implements SharedMapper<MessageShown> {
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
     private final NpcData npcs;
@@ -39,12 +37,7 @@ public final class MessageShownMapper implements OutboundMapper<MessageShown> {
     }
 
     @Override
-    public boolean sharesFrames() {
-        return !MultilingualSupportConfig.MULTILANG_ENABLE;
-    }
-
-    @Override
-    public GameServerPacket map(MessageShown event, GameClient viewer) {
+    public GameServerPacket map(MessageShown event) {
         final SystemMessage message = new SystemMessage(P267Messages.id(event.key()));
         for (int i = 0; i < event.params().size(); i++) {
             final MessageParam param = event.params().get(i);
@@ -54,13 +47,13 @@ public final class MessageShownMapper implements OutboundMapper<MessageShown> {
                 add(message, param);
             }
         }
-        return message.toWire(viewer);
+        return message.toWire();
     }
 
-    public GameServerPacket map(SystemMessageId id, List<MessageParam> params, GameClient viewer) {
+    public GameServerPacket map(SystemMessageId id, List<MessageParam> params) {
         final SystemMessage message = new SystemMessage(id);
         params.forEach(param -> add(message, param));
-        return message.toWire(viewer);
+        return message.toWire();
     }
 
     private void add(SystemMessage message, MessageParam param) {

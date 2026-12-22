@@ -97,7 +97,7 @@ class MessageMappersTest {
         @ParameterizedTest
         @MethodSource("parameters")
         void map_shouldTurnTheParameterIntoItsWireParameter(MessageParam param, SystemMessageParam expected) {
-            assertThat(mapper.map(SystemMessageId.S1_2, List.of(param), null))
+            assertThat(mapper.map(SystemMessageId.S1_2, List.of(param)))
                     .isEqualTo(new SSystemMsg(SystemMessageId.S1_2.getId(), List.of(expected)));
         }
 
@@ -166,7 +166,7 @@ class MessageMappersTest {
         @ParameterizedTest
         @MethodSource("likeTheLegacyMessage")
         void map_shouldBeWhatTheLegacyMessageWas(MessageShown.MessageShownBuilder event, SystemMessage legacy) {
-            assertThat(mapper.map(event.build(), null)).isEqualTo(legacy.toWire(null));
+            assertThat(mapper.map(event.build())).isEqualTo(legacy.toWire());
         }
 
         @Test
@@ -281,7 +281,7 @@ class MessageMappersTest {
         }
 
         private SystemMessageParam map(MessageParam param) {
-            final SSystemMsg message = (SSystemMsg) mapper.map(SystemMessageId.S1_2, List.of(param), null);
+            final SSystemMsg message = (SSystemMsg) mapper.map(SystemMessageId.S1_2, List.of(param));
             assertThat(message.params()).hasSize(1);
             return message.params().getFirst();
         }
