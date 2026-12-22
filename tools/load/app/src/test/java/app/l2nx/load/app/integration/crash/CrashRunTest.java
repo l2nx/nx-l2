@@ -159,6 +159,11 @@ class CrashRunTest {
     private static final long MAX_FEES_WITHOUT_A_LINE = 5L * ItemLaws.WAREHOUSE_FEE;
 
     private static final Pattern ERROR_LINE = Pattern.compile("^\\S+ +ERROR .*");
+    /** The owner check of a loop throws an exception of its own, not an {@link AssertionError}. */
+    private static final Pattern BROKEN_ASSERTION =
+            Pattern.compile(".*(java\\.lang\\.AssertionError|Ownership violation of loop).*");
+
+    private static final int LINES_OF_A_PLACE = 12;
     private static final Pattern RESTORED = Pattern.compile("Loaded (\\d+) offline traders");
     private static final Pattern FAILED_SAVE =
             Pattern.compile(".*(Save of .* failed and was rolled back|Could not save .* on logout; it stays loaded).*");
@@ -187,6 +192,8 @@ class CrashRunTest {
     /** {@code null} for all of them. */
     private final String onlyRound = System.getProperty("l2nx.crash.round");
 
+    private final boolean assertions = !"false".equals(System.getProperty("l2nx.crash.assertions"));
+
     private final SplittableRandom random = new SplittableRandom(seed);
     private final PostgreSQLContainer database = new PostgreSQLContainer(PostgresDatabase.IMAGE)
             .withCommand("postgres", "-c", "fsync=off", "-c", "wal_level=logical");
@@ -210,6 +217,9 @@ class CrashRunTest {
         items = SeededItems.read(Path.of(System.getProperty("l2nx.load.test.game-distribution")), BOTS);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
+        if (assertions) {
+            servers.enableGameAssertions();
+        }
         // Two members may ask for the last piece of one item in the clan warehouse, which is no crime here.
         servers.configureGame("General.ini", Map.of("AutoDestroyDroppedItemAfter", "0", "DefaultPunish", "NONE"));
         servers.configureGame(
@@ -241,7 +251,7 @@ class CrashRunTest {
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem() throws Exception {
-        log.info("Seed {}, evidence in {}", seed, evidence.toAbsolutePath());
+        log.info("Seed {}, assertions {}, evidence in {}", seed, assertions, evidence.toAbsolutePath());
         try (Connection connection = database.createConnection("");
                 MultiThreadIoEventLoopGroup group =
                         new MultiThreadIoEventLoopGroup(1, protocol(1, 1).ioHandlerFactory())) {
@@ -249,11 +259,28 @@ class CrashRunTest {
 
             try {
                 killEachRound(connection, group.next());
-            } finally {
+            } catch (Exception | AssertionError e) {
                 // A failed run is judged by its commits.
-                commits.drain(connection);
+                try {
+                    commits.drain(connection);
+                } catch (Exception undrained) {
+                    e.addSuppressed(undrained);
+                }
+                throw e;
             }
+        } catch (Exception | AssertionError e) {
+            // A broken assertion of the server may be why, and it names the place.
+            try {
+                assertNoBrokenAssertion();
+            } catch (AssertionError broken) {
+                broken.addSuppressed(e);
+                throw broken;
+            } catch (IOException unread) {
+                e.addSuppressed(unread);
+            }
+            throw e;
         }
+        assertNoBrokenAssertion();
     }
 
     private void killEachRound(Connection connection, EventLoop loop) throws Exception {
@@ -1886,6 +1913,26 @@ class CrashRunTest {
             }
         }
         return intact;
+    }
+
+    /** In every log of the game server, at any level and also below an error that is allowed. */
+    private void assertNoBrokenAssertion() throws IOException {
+        final List<String> broken = new ArrayList<>();
+        try (Stream<Path> logs = Files.list(evidence)) {
+            for (Path file : logs.filter(log -> log.getFileName().toString().startsWith("game-"))
+                    .sorted()
+                    .toList()) {
+                final List<String> lines = Files.readAllLines(file, StandardCharsets.ISO_8859_1);
+                for (int line = 0; line < lines.size(); line++) {
+                    if (BROKEN_ASSERTION.matcher(lines.get(line)).matches()) {
+                        broken.add(file.getFileName() + ":" + (line + 1) + "\n"
+                                + String.join(
+                                        "\n", lines.subList(line, Math.min(line + LINES_OF_A_PLACE, lines.size()))));
+                    }
+                }
+            }
+        }
+        assertThat(broken).as("broken assertions of the game server").isEmpty();
     }
 
     private List<String> errors(String phase) throws IOException {

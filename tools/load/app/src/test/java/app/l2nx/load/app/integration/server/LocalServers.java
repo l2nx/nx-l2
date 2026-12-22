@@ -46,6 +46,7 @@ public final class LocalServers implements AutoCloseable {
     private int gsLinkPort;
     private int gameManagementPort;
     private int serverId;
+    private boolean gameAssertions;
 
     /** @param database one that no login server has registered a game server in */
     public LocalServers(PostgreSQLContainer container, String database, Path logs) throws IOException {
@@ -71,6 +72,11 @@ public final class LocalServers implements AutoCloseable {
                                 "<corpseTime>" + corpseTime.toSeconds() + "</corpseTime>"));
     }
 
+    /** The checks of its own code, such as who may touch the state of a loop. Takes effect at the next start. */
+    public void enableGameAssertions() {
+        gameAssertions = true;
+    }
+
     /** Takes effect at the next start. */
     public void configureGame(String fileName, Map<String, String> values) throws IOException {
         final Path file = gameDistribution.resolve("config").resolve(fileName);
@@ -89,6 +95,7 @@ public final class LocalServers implements AutoCloseable {
         login = ServerProcess.start(
                 "login server",
                 loginDistribution,
+                List.of(),
                 "app.l2nx.login.boot.LoginApplication",
                 logs.resolve("login-" + phase + ".log"),
                 arguments(
@@ -112,6 +119,7 @@ public final class LocalServers implements AutoCloseable {
         game = ServerProcess.start(
                 "game server",
                 gameDistribution,
+                gameAssertions ? List.of("-ea:app.l2nx...") : List.of(),
                 "app.l2nx.highfive.boot.HighFiveApplication",
                 logs.resolve("game-" + phase + ".log"),
                 arguments);
