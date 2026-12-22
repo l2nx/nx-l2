@@ -10,6 +10,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClientGroup;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Relations;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.BitSet;
 import java.util.List;
@@ -23,9 +25,12 @@ public final class ClientView {
     // Small and given out again, so that a set of viewers can be a row of bits.
     private static final BitSet TAKEN_NUMBERS = new BitSet();
     private static final int NO_NUMBER = -1;
+    private static final int NOTHING_TOLD = -1;
 
     private final Player viewer;
     private final ReferenceLinkedOpenHashSet<WorldObject> objects = new ReferenceLinkedOpenHashSet<>();
+    // By the handle of a player in view: what the client was last told it is to its own player.
+    private final Int2IntOpenHashMap relations = new Int2IntOpenHashMap();
     // Of the one client a player has in its life: it loses that client before its view is emptied.
     private Lane lane;
     // Only while the client has something in view.
@@ -33,6 +38,7 @@ public final class ClientView {
 
     public ClientView(Player viewer) {
         this.viewer = viewer;
+        relations.defaultReturnValue(NOTHING_TOLD);
     }
 
     public boolean contains(WorldObject object) {
@@ -62,6 +68,16 @@ public final class ClientView {
         object.addViewer(viewer, lane);
         send(object);
         return true;
+    }
+
+    /** @return whether the client has not been told this yet; one that is not in view is always told */
+    public boolean learnRelation(Player shown, Relations told, boolean attackable) {
+        WorldPartition.assertOwner();
+        if (!objects.contains(shown)) {
+            return true;
+        }
+        final int answer = (told.bits() << 1) | (attackable ? 1 : 0);
+        return relations.put(shown.getObjectId(), answer) != answer;
     }
 
     int number() {
@@ -115,9 +131,7 @@ public final class ClientView {
         }
 
         object.removeViewer(viewer, lane);
-        if (object instanceof Player player) {
-            player.removeKnownRelation(viewer.getObjectId());
-        }
+        relations.remove(object.getObjectId());
         return true;
     }
 

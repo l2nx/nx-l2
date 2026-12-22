@@ -19,8 +19,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.world.view.LooksView;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
@@ -34,9 +34,9 @@ public class ExBrExtraUserInfo extends ServerPacket {
     /** Lecture mark. */
     private final int lectureMark;
 
-    public ExBrExtraUserInfo(Player player) {
-        objectId = player.getObjectId();
-        abnormalVisualEffectsEvent = player.getAbnormalVisualEffectEvent();
+    public ExBrExtraUserInfo(int handle, LooksView looks) {
+        objectId = handle;
+        abnormalVisualEffectsEvent = looks.eventVisualEffects();
         lectureMark = 1; // TODO: Implement.
     }
 

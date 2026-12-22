@@ -35,7 +35,7 @@ final class CharacterMappers implements P267Table {
     /** The event is about the character of the viewer, so its packets still read the character itself. */
     private static Object ownState(OwnStateShown event, GameClient viewer) {
         final Player player = viewer.getPlayer();
-        return List.of(new UserInfo(player), new ExBrExtraUserInfo(player));
+        return List.of(new UserInfo(player), new ExBrExtraUserInfo(event.handle(), event.looks()));
     }
 
     private static Object ownVitals(OwnVitalsShown event) {

@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -98,8 +97,8 @@ class P267StatePacketsTest {
 
             WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.APPEARANCE)));
 
-            verify(everybody ? all : whole).legacy(any(CharInfo.class));
-            verify(everybody ? whole : all, never()).legacy(any());
+            verify(everybody ? all : whole).emitShared(any());
+            verify(everybody ? whole : all, never()).emitShared(any());
         }
 
         @ParameterizedTest(name = "crowd {0}")
