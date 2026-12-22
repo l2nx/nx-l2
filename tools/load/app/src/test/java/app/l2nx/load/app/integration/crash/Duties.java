@@ -42,10 +42,6 @@ final class Duties {
         }
     }
 
-    void require(Set<Duty> more) {
-        left.addAll(more);
-    }
-
     void done(Duty duty) {
         left.remove(duty);
     }

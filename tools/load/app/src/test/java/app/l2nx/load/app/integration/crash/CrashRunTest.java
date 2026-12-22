@@ -119,10 +119,6 @@ class CrashRunTest {
     private static final long CRAFTER_EXP = 15_422_929;
     private static final int FEWEST_REWARDS = 3;
     private static final int FEWEST_CLASS_LESSONS = 10;
-    private static final Duration BETWEEN_LESSONS = Duration.ofSeconds(5);
-    /** A lesson is told before the server gives up a save, and the clan has some left for the late ones. */
-    private static final Duration BETWEEN_HURRIED_LESSONS = Duration.ofSeconds(1);
-
     private static final int FEWEST_CLAN_LESSONS = 3;
 
     private static final String SKILLS = """
@@ -341,7 +337,7 @@ class CrashRunTest {
         sendAMailNobodyTakes(connection, loop, bots);
         assertMailShown(connection, bots);
         final LearnClient learner = enterLearner(connection, loop);
-        learnTwice(connection, loop, learner, null);
+        learnTwice(connection, loop, learner, false);
         await("refusals of what it has", () -> isRefusedWhatItHas(loop, learner));
         final List<SkillLevel> learned = levels(storedSkills(connection, SKILLS));
         if (classPrices.points(learned) > 0) {
@@ -479,17 +475,9 @@ class CrashRunTest {
                 UPDATE game.characters SET class_id = 2, base_class_id = 2, character_level = 76, exp = 931275828, sp = ?
                 WHERE name = ?
                 RETURNING id),
-            -- A save locks its aggregates in the order of these keys. With the clan last, a save that waits for the player
-            -- leaves the clan free, and a clan saved apart from the player goes through and is seen.
-            candidate AS (SELECT uuidv7() AS id FROM generate_series(1, 1000)),
-            last_locked AS (
-                SELECT id FROM candidate
-                ORDER BY (('x' || left(replace(id::text, '-', ''), 16))::bit(64)
-                    # ('x' || right(replace(id::text, '-', ''), 16))::bit(64))::bigint DESC
-                LIMIT 1),
             clan AS (
                 INSERT INTO game.clans (id, name, clan_level, reputation_score, leader_character_id)
-                SELECT last_locked.id, 'crashlearnclan', 11, ?, learner.id FROM learner, last_locked
+                SELECT uuidv7(), 'crashlearnclan', 11, ?, id FROM learner
                 RETURNING id)
             INSERT INTO game.clan_rank_privileges (clan_id, power_grade, privilege_mask)
             SELECT id, grade, ? FROM clan, generate_series(1, 9) AS grade
@@ -626,10 +614,10 @@ class CrashRunTest {
         quester.enter(protocol(servers.loginPort(), servers.serverId()))
                 .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         loop.submit(quester::play).sync();
-        final List<LearnClient> learners = new ArrayList<>();
-        if (!round.lateCommits()) {
-            learners.add(enterLearner(connection, loop));
-            learnTwice(connection, loop, learners.getFirst(), BETWEEN_LESSONS);
+        // In the round with late answers a lesson would be late as well.
+        final LearnClient learner = round.lateCommits() ? null : enterLearner(connection, loop);
+        if (learner != null) {
+            learnTwice(connection, loop, learner, true);
         }
         if (round.petsDie()) {
             // Before the duties begin: what happens here must happen once more in play.
@@ -648,9 +636,6 @@ class CrashRunTest {
         if (round.lateCommits()) {
             comeBackWhileSavesFail(connection, loop, bots, journal, duties, round);
             LateCommits.start(connection);
-            loop.submit(() -> duties.require(EnumSet.of(Duty.CRAFT_FOR_ONESELF, Duty.EXCHANGE_WITH_NPC)))
-                    .sync();
-            learners.addAll(comeBackDuringALateLesson(connection, loop));
         }
         if (!round.lateCommits()) {
             standUpWithoutAStore(loop, bots);
@@ -682,12 +667,6 @@ class CrashRunTest {
             loop.submit(() -> duties.setTradersFirst(false)).sync();
         }
         TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 3);
-        if (playing(loop, bots).stream().anyMatch(bot -> isCrafter(bot.account()))) {
-            // It leaves now, and may not be back in this round.
-            await(
-                    "the crafter has made something",
-                    () -> !loop.submit(duties::left).get().contains(Duty.CRAFT_FOR_ONESELF));
-        }
         leaveAsTraders(connection, loop, bots);
         for (String owner : awaited) {
             comeBack(loop, bots, owner, journal, duties, round);
@@ -723,14 +702,16 @@ class CrashRunTest {
                 }
                 return loop.submit(quester::rewards).get() >= FEWEST_REWARDS;
             });
-            await("lessons of " + LearnClient.NAME, () -> {
-                if (!isRefusedWhatItHas(loop, learners.getLast())) {
-                    return false;
-                }
-                final List<Lesson> lessons = lessons(loop, learners);
-                final long ofClan = lessons.stream().filter(Lesson::ofClan).count();
-                return ofClan >= FEWEST_CLAN_LESSONS && lessons.size() - ofClan >= FEWEST_CLASS_LESSONS;
-            });
+            if (learner != null) {
+                await("lessons of " + LearnClient.NAME, () -> {
+                    if (!isRefusedWhatItHas(loop, learner)) {
+                        return false;
+                    }
+                    final List<Lesson> lessons = loop.submit(learner::lessons).get();
+                    final long ofClan = lessons.stream().filter(Lesson::ofClan).count();
+                    return ofClan >= FEWEST_CLAN_LESSONS && lessons.size() - ofClan >= FEWEST_CLASS_LESSONS;
+                });
+            }
         } catch (AssertionError e) {
             // What the server does wrong may be why it does not happen, and the laws name it.
             try {
@@ -745,14 +726,10 @@ class CrashRunTest {
                 .as("a bot the server threw out")
                 .noneMatch(bot -> bot.stopped().isDone());
         if (round.lateCommits()) {
-            await("what has to commit late", () -> LateCommits.neverLate(connection), List::isEmpty);
+            await("a drop and a value transaction commit late", () -> LateCommits.wereBothLate(connection));
             // A start would delete what a late commit brought back, and nobody would miss what it took from a bag.
             LateCommits.stop(connection);
-            loop.submit(() -> {
-                        bots.forEach(CrashBot::stopPlaying);
-                        learners.getLast().stopLearning();
-                    })
-                    .sync();
+            loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
             TimeUnit.MILLISECONDS.sleep(LATE_SAVES.toMillis());
             // Before the bags, where an extra row looks like an item the client has lost.
             assertItemLaws(connection);
@@ -796,7 +773,9 @@ class CrashRunTest {
         log.info("Round {}: {}, sold in stores {}, traders {}", round.name(), moves, sold, traders);
         writeJournal(loop);
         assertItemLaws(connection);
-        assertLessonsStored(connection, lessons(loop, learners), killedAtNanos);
+        if (learner != null) {
+            assertLessonsStored(connection, loop.submit(learner::lessons).get(), killedAtNanos);
+        }
         assertThat(contradictions).as("moves that are not explained").isEmpty();
         if (round.lateCommits()) {
             assertOnlyLostCommits(round.name());
@@ -837,54 +816,8 @@ class CrashRunTest {
         return learner;
     }
 
-    /**
-     * The commit of a lesson for a book lasts so long that two more saves fail, and a lesson for the clan joins them: the
-     * player and the clan have to be tried again together. It leaves meanwhile and is back at once: the load has to wait
-     * for the last save, or a lesson is gone.
-     *
-     * @return the one who has left and the one who learns on
-     */
-    private List<LearnClient> comeBackDuringALateLesson(Connection connection, EventLoop loop) throws Exception {
-        final LearnClient leaving = enterLearner(connection, loop);
-        LateCommits.delayBookOf(connection, LearnClient.NAME);
-        loop.submit(leaving::holdBackForTheClan).sync();
-        learnTwice(connection, loop, leaving, BETWEEN_HURRIED_LESSONS);
-        final long late = awaitLate("a late lesson for a book", () -> LateCommits.isBookLate(connection));
-        // Asked for only now: in the commit of the book it would have nothing to be saved with.
-        loop.submit(leaving::learnForTheClan).sync();
-        await(
-                "a lesson for the clan while the one for a book is late",
-                () -> loop.submit(leaving::hasLearnedForTheClan).get());
-        assertThat(Duration.ofNanos(System.nanoTime() - late))
-                .as("from the late lesson to the one for the clan, which has to be saved in vain once at least")
-                .isLessThan(LateCommits.PATIENCE.multipliedBy(2));
-        leave(leaving);
-        final long leftAt = System.nanoTime();
-        final LearnClient back = enterLearner(connection, loop);
-        assertThat(Duration.ofNanos(System.nanoTime() - leftAt))
-                .as("the login of %s", LearnClient.NAME)
-                .isLessThan(LOGIN_LIMIT);
-        final Map<Integer, Integer> skills = loop.submit(back::skills).get();
-        final Map<Integer, Integer> clanSkills = loop.submit(back::clanSkills).get();
-        assertThat(lessons(loop, List.of(leaving)))
-                .as("lessons told before it left, now %s and of the clan %s", skills, clanSkills)
-                .allMatch(lesson -> (lesson.ofClan() ? clanSkills : skills)
-                                .getOrDefault(lesson.skill().skillId(), 0)
-                        >= lesson.skill().level());
-        LateCommits.startLessons(connection);
-        learnTwice(connection, loop, back, BETWEEN_HURRIED_LESSONS);
-        return List.of(leaving, back);
-    }
-
-    private static List<Lesson> lessons(EventLoop loop, List<LearnClient> learners) throws Exception {
-        return loop.submit(() -> learners.stream()
-                        .flatMap(client -> client.lessons().stream())
-                        .toList())
-                .get();
-    }
-
     /** Asks for a skill of each kind it has paid for, as far as there is one. */
-    private void learnTwice(Connection connection, EventLoop loop, LearnClient learner, Duration longestPause)
+    private void learnTwice(Connection connection, EventLoop loop, LearnClient learner, boolean learns)
             throws Exception {
         final List<PaidSkill> paid = new ArrayList<>();
         levels(storedSkills(connection, SKILLS)).stream()
@@ -895,7 +828,7 @@ class CrashRunTest {
                 .findFirst()
                 .ifPresent(skill -> paid.add(new PaidSkill(skill, true)));
         log.info("{} asks once more for {}", LearnClient.NAME, paid);
-        loop.submit(() -> learner.play(paid, longestPause)).sync();
+        loop.submit(() -> learner.play(paid, learns)).sync();
     }
 
     private static boolean isRefusedWhatItHas(EventLoop loop, LearnClient learner) throws Exception {

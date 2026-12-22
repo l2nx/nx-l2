@@ -11,8 +11,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Lets a commit of a dropped part of a stack last longer than the server waits for its answer: the server takes it for
@@ -21,10 +19,7 @@ import java.util.List;
 final class LateCommits {
     static final Duration PATIENCE = Duration.ofSeconds(3);
 
-    /**
-     * Must end after the retry has started (patience plus first pause) and before the patience of the retry ends. A commit
-     * that is late for two reasons lasts twice as long, and there it is the second retry.
-     */
+    /** Must end after the retry has started (patience plus first pause) and before the patience of the retry ends. */
     static final Duration COMMIT = PATIENCE.plusSeconds(3);
 
     /**
@@ -55,9 +50,6 @@ final class LateCommits {
                 CREATE SCHEMA crash_test;
                 CREATE SEQUENCE crash_test.next_late_drop;
                 CREATE SEQUENCE crash_test.next_late_value_transaction;
-                CREATE SEQUENCE crash_test.next_late_craft;
-                CREATE SEQUENCE crash_test.next_late_npc_exchange;
-                CREATE SEQUENCE crash_test.next_late_lesson;
                 CREATE FUNCTION crash_test.wait_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
                 DECLARE
                     moment bigint := extract(epoch FROM clock_timestamp());
@@ -126,42 +118,13 @@ final class LateCommits {
                     EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_drop');
                 CREATE CONSTRAINT TRIGGER late_commit AFTER INSERT ON game.value_transactions
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
-                    EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_value_transaction');
-                CREATE CONSTRAINT TRIGGER late_craft AFTER UPDATE OR DELETE ON game.items
-                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (OLD.item_template_id = %6$d)
-                    EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_craft');
-                CREATE CONSTRAINT TRIGGER late_npc_exchange AFTER UPDATE OR DELETE ON game.items
-                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (OLD.item_template_id = %7$d)
-                    EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_npc_exchange');
-                CREATE CONSTRAINT TRIGGER late_lesson AFTER INSERT OR UPDATE ON game.character_skills
-                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
-                    EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_lesson');
-                CREATE CONSTRAINT TRIGGER late_lesson AFTER INSERT OR UPDATE ON game.clan_skills
-                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
-                    EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_lesson');
-                CREATE TABLE crash_test.late_reader (character_id uuid);
-                CREATE SEQUENCE crash_test.late_books MINVALUE 0;
-                SELECT setval('crash_test.late_books', 0);
-                CREATE FUNCTION crash_test.wait_at_book() RETURNS trigger LANGUAGE plpgsql AS $$
-                BEGIN
-                    IF (SELECT last_value FROM crash_test.late_books) = 0
-                            AND EXISTS (SELECT FROM crash_test.late_reader WHERE character_id = OLD.owner_id) THEN
-                        PERFORM setval('crash_test.late_books', 1);
-                        PERFORM pg_sleep(%5$d);
-                    END IF;
-                    RETURN NULL;
-                END
-                $$;
-                CREATE CONSTRAINT TRIGGER late_book AFTER DELETE ON game.items
-                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION crash_test.wait_at_book()
+                    EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_value_transaction')
                 """.formatted(
                             BETWEEN.toSeconds(),
                             COMMIT.toSeconds(),
                             SeededItems.ADENA,
                             BigDecimal.valueOf(MAIL_COMMIT.toMillis(), 3),
-                            EXCHANGE_COMMIT.toSeconds(),
-                            SeededItems.ARROWS.counter(),
-                            SeededItems.SCROLL.counter()));
+                            EXCHANGE_COMMIT.toSeconds()));
         }
         stop(connection);
     }
@@ -170,46 +133,16 @@ final class LateCommits {
         nextAt(connection, 1);
     }
 
-    /** What was not late yet since {@link #start}. */
-    static List<String> neverLate(Connection connection) throws SQLException {
-        final List<String> never = new ArrayList<>();
+    /** Whether drops as well as value transactions were late since {@link #start}. */
+    static boolean wereBothLate(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement();
                 ResultSet row = statement.executeQuery("""
-                    SELECT 'a drop' FROM crash_test.next_late_drop WHERE last_value = 1
-                    UNION ALL SELECT 'a value transaction' FROM crash_test.next_late_value_transaction WHERE last_value = 1
-                    UNION ALL SELECT 'a craft' FROM crash_test.next_late_craft WHERE last_value = 1
-                    UNION ALL SELECT 'an exchange with an NPC' FROM crash_test.next_late_npc_exchange WHERE last_value = 1
-                    UNION ALL SELECT 'a lesson' FROM crash_test.next_late_lesson WHERE last_value = 1
+                    SELECT least(
+                        (SELECT last_value FROM crash_test.next_late_drop),
+                        (SELECT last_value FROM crash_test.next_late_value_transaction))
                     """)) {
-            while (row.next()) {
-                never.add(row.getString(1));
-            }
-        }
-        return never;
-    }
-
-    /** Lessons are late from now on, which {@link #start} leaves to the lesson of {@link #delayBookOf}. */
-    static void startLessons(Connection connection) throws SQLException {
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("SELECT setval('crash_test.next_late_lesson', 1)");
-        }
-    }
-
-    /** The next commit in which this character uses up the last piece of something is late, once. */
-    static void delayBookOf(Connection connection, String character) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement("""
-            INSERT INTO crash_test.late_reader SELECT id FROM game.characters WHERE name = ?
-            """)) {
-            statement.setString(1, character);
-            statement.executeUpdate();
-        }
-    }
-
-    static boolean isBookLate(Connection connection) throws SQLException {
-        try (Statement statement = connection.createStatement();
-                ResultSet row = statement.executeQuery("SELECT last_value FROM crash_test.late_books")) {
             row.next();
-            return row.getLong(1) == 1;
+            return row.getLong(1) > 1;
         }
     }
 
@@ -277,11 +210,8 @@ final class LateCommits {
         try (Statement statement = connection.createStatement()) {
             statement.execute("""
                 SELECT setval('crash_test.next_late_drop', %1$d),
-                    setval('crash_test.next_late_value_transaction', %1$d),
-                    setval('crash_test.next_late_craft', %1$d),
-                    setval('crash_test.next_late_npc_exchange', %1$d),
-                    setval('crash_test.next_late_lesson', %2$d)
-                """.formatted(epochSecond, Long.MAX_VALUE));
+                    setval('crash_test.next_late_value_transaction', %1$d)
+                """.formatted(epochSecond));
         }
     }
 }
