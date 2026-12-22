@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestBlock extends ClientPacket {
     private static final int BLOCK = 0;
@@ -48,6 +49,12 @@ public class RequestBlock extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        // The list is a message for every name on it, and a blocked player is told each time.
+        if (!getClient().getFloodProtectors().admits(PacketLimit.COSTLY_READ)) {
+            player.sendMessage("You are doing that too fast.");
             return;
         }
 
