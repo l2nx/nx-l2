@@ -34,8 +34,8 @@ class ExchangeMembersHandler implements ContextCommandHandler<Player, ExchangeMe
         final ClanMember other = clan == null ? null : clan.getClanMember(command.otherName());
         if ((member == null)
                 || (other == null)
-                || (member.getObjectId() == clan.getLeaderId())
-                || (other.getObjectId() == clan.getLeaderId())) {
+                || staysInTheMainUnit(clan, member)
+                || staysInTheMainUnit(clan, other)) {
             return;
         }
         // The two change places, so no unit grows; the academy is joined and left by its own rules.
@@ -54,5 +54,10 @@ class ExchangeMembersHandler implements ContextCommandHandler<Player, ExchangeMe
         member.setPledgeType(to);
         other.setPledgeType(from);
         clan.broadcastClanStatus();
+    }
+
+    /** The leader of the clan and those of its subunits, who are named from the main unit. */
+    private static boolean staysInTheMainUnit(Clan clan, ClanMember member) {
+        return (member.getObjectId() == clan.getLeaderId()) || (clan.getLeaderSubPledge(member.getObjectId()) != 0);
     }
 }

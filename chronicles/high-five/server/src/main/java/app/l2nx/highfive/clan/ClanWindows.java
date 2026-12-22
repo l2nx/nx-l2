@@ -71,7 +71,14 @@ public final class ClanWindows {
     public static void tellMemberChanged(Player player) {
         WorldPartition.assertOwner();
         final ClanMember member = ClanMemberships.memberOf(player);
-        if ((member != null) && CHANGED_MEMBERS.add(member)) {
+        if (member != null) {
+            tellMemberChanged(member);
+        }
+    }
+
+    public static void tellMemberChanged(ClanMember member) {
+        WorldPartition.assertOwner();
+        if (CHANGED_MEMBERS.add(member)) {
             tellAtTheEndOfThePass();
         }
     }
