@@ -8,6 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.gt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -23,20 +25,26 @@ import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.Movement;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.model.WalkAllowance;
 import app.l2nx.highfive.movement.system.MovementSystems;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -101,29 +109,63 @@ class PlayerWalkTest {
         verify(player).setLastServerPosition(100, 0, 0);
     }
 
-    /** Only the part of the way farther than 3,000 units was asked about: the rest led through every wall. */
-    @ParameterizedTest(name = "the next step is open: {0}")
-    @ValueSource(booleans = {true, false})
-    void updatePosition_shouldStopBeforeAWall_onTheWayToAFarGoal(boolean open) {
+    static Stream<Named<Consumer<Player>>> uncheckedWalks() {
+        return Stream.of(
+                Named.of("farther than a way is looked for", player -> player.moveToLocation(3_150, 0, 0, 0)),
+                Named.of("as far as no way is looked for any more", player -> player.moveToLocation(3_100, 0, 0, 0)),
+                Named.of("with the keys, let go on the way", player -> {
+                    player.setCursorKeyMovement(true);
+                    player.moveToLocation(1_100, 0, 0, 0);
+                    player.setCursorKeyMovement(false);
+                }));
+    }
+
+    /** Where no way was looked for at the start, the step is asked about: the step it takes, wherever it looks. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("uncheckedWalks")
+    void updatePosition_shouldStopBeforeAWall_whereNoWayWasLookedFor(Consumer<Player> walk) {
+        final AtomicBoolean open = new AtomicBoolean(true);
         final GeoEngine geo = mock(GeoEngine.class);
-        when(geo.canMove(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
-                .thenReturn(open);
+        when(geo.canMove(anyInt(), anyInt(), anyInt(), gt(200), eq(0), anyInt(), anyInt()))
+                .thenAnswer(_ -> open.get());
         ReflectionTestUtils.setField(player, "spawned", true);
         doNothing().when(player).revalidateZone(anyBoolean());
         doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
         WorldLoopExtension.runInPass(() -> {
             Geo.bind(geo, null);
-            player.moveToLocation(3_150, 0, 0, 0);
+            walk.accept(player);
+            // A client turns its player at will.
+            player.setHeading(32_768);
         });
         doReturn(200).when(player).getX();
-        WorldLoopExtension.passAfter(Duration.ofMillis(100));
 
-        WorldLoopExtension.runInPass(() -> {
+        assertThat(finishes()).as("the way is open").isFalse();
+        open.set(false);
+        assertThat(finishes()).as("a wall is ahead").isTrue();
+
+        WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
+    }
+
+    private boolean finishes() {
+        WorldLoopExtension.passAfter(Duration.ofMillis(100));
+        return WorldLoopExtension.callInPass(player::updatePosition);
+    }
+
+    @ParameterizedTest(name = "to {0}, {1} away, the ground at {2}: a fall {3}")
+    @CsvSource({"-400, 200, -400, true", "-400, 200, 0, false", "-400, 300, -400, false", "-200, 200, -200, false"})
+    void isFall_shouldBelieveTheGround_notTheGoal(int z, double away, int ground, boolean fall) {
+        final GeoEngine geo = mock(GeoEngine.class);
+        when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(ground);
+
+        final boolean actual = WorldLoopExtension.callInPass(() -> {
+            Geo.bind(geo, null);
             try {
-                assertThat(player.updatePosition()).isEqualTo(!open);
+                return Routes.isFall(0, 0, 0, z, away);
             } finally {
                 Geo.bind(null, null);
             }
         });
+
+        assertThat(actual).isEqualTo(fall);
     }
 }
