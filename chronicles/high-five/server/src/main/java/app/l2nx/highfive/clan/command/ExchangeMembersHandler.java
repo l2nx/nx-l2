@@ -78,6 +78,7 @@ class ExchangeMembersHandler implements ContextCommandHandler<Player, ExchangeMe
 
     /** The leader of the clan and those of its subunits, who are named from the main unit. */
     private static boolean staysInTheMainUnit(Clan clan, ClanMember member) {
-        return (member.getObjectId() == clan.getLeaderId()) || (clan.getLeaderSubPledge(member.getObjectId()) != 0);
+        return (member.getObjectId() == clan.getLeaderId())
+                || (clan.getSubunits().getLedBy(member.getObjectId()) != 0);
     }
 }

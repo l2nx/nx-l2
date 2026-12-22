@@ -7,6 +7,7 @@ package app.l2nx.highfive.clan.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.clan.ClanRanks;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
@@ -33,7 +34,7 @@ class SetMemberRankHandler implements ContextCommandHandler<Player, SetMemberRan
         }
         final Clan clan = player.getClan();
         final ClanMember member = clan == null ? null : clan.getClanMember(command.memberName());
-        if ((member == null) || (member.getObjectId() == clan.getLeaderId()) || !Clan.isPowerGrade(command.rank())) {
+        if ((member == null) || (member.getObjectId() == clan.getLeaderId()) || !ClanRanks.isRank(command.rank())) {
             return;
         }
         if (member.getPledgeType() == Clan.SUBUNIT_ACADEMY) {
@@ -43,7 +44,7 @@ class SetMemberRankHandler implements ContextCommandHandler<Player, SetMemberRan
         // Nobody raises a member, themselves included, above their own rights, or moves one who has more than they do.
         final ClanPrivileges own = ClanMemberships.privilegesOf(player);
         if (!player.hasAccess(ClanAccess.MODIFY_RANKS)
-                || !own.includes(clan.getRankPrivs(command.rank()))
+                || !own.includes(clan.getRanks().getRights(command.rank()))
                 || !own.includes(member.getPrivileges())) {
             player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;

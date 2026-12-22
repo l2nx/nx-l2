@@ -141,7 +141,9 @@ class ClanDeparturesJdbcTest extends ClanLoopFixture {
 
     static List<Named<BiConsumer<ClanDeparturesJdbcTest, Clan>>> changesThatKeepTheMember() {
         return List.of(
-                Named.of("the right is taken away", (test, clan) -> clan.setRankPrivs(RANK, 0)),
+                Named.of(
+                        "the right is taken away",
+                        (test, clan) -> clan.getRanks().setRights(RANK, 0)),
                 Named.of("the officer is in no clan", (test, clan) -> test.departures.leave(test.officer)));
     }
 
@@ -328,7 +330,7 @@ class ClanDeparturesJdbcTest extends ClanLoopFixture {
         expel();
         WorldLoopExtension.settle(executor);
 
-        WorldLoopExtension.runInPass(() -> clan().getSubPledge(100).setLeaderId(registry.handleOf(memberId)));
+        WorldLoopExtension.runInPass(() -> clan().getSubunits().get(100).setLeaderId(registry.handleOf(memberId)));
         saveAll();
         WorldLoopExtension.settle(executor);
 

@@ -234,13 +234,13 @@ public class ClanTable {
                         part(
                                 "clan_rank_privileges",
                                 stored.privileges(),
-                                clan::privilegeRows,
+                                () -> clan.getRanks().getRows(id),
                                 RankPrivilege::id,
                                 () -> rankPrivilegeRepository.findAllByClanId(id)),
                         part(
                                 "clan_subpledges",
                                 stored.subPledges(),
-                                clan::subPledgeRows,
+                                () -> clan.getSubunits().getRows(id),
                                 SubPledgeRow::id,
                                 () -> subPledgeRepository.findAllByClanId(id)),
                         AggregatePart.keyed(

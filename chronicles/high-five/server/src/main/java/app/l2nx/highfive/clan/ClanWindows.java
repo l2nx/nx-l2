@@ -13,7 +13,6 @@ import app.l2nx.highfive.clan.view.ClanShown;
 import app.l2nx.highfive.clan.view.ClanSubunitView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
@@ -48,16 +47,15 @@ public final class ClanWindows {
         clan.collectMembers(members);
         return new ClanShown(
                 ClanDetails.of(clan),
-                clan.getAllSubPledges().stream()
+                clan.getSubunits().getAll().stream()
                         .map(subunit -> viewOf(clan, subunit))
                         .toList(),
                 members.stream().map(ClanMemberView::of).toList());
     }
 
-    public static ClanSubunitView viewOf(Clan clan, SubPledge subunit) {
-        WorldPartition.assertOwner();
+    private static ClanSubunitView viewOf(Clan clan, ClanSubunit subunit) {
         final ClanMember leader = clan.getClanMember(subunit.getLeaderId());
-        return new ClanSubunitView(subunit.getId(), subunit.getName(), leader == null ? null : leader.getName());
+        return new ClanSubunitView(subunit.getType(), subunit.getName(), leader == null ? null : leader.getName());
     }
 
     public static void tellChanged(Clan clan) {

@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.clan.ClanSubunitManagement;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
@@ -38,7 +39,6 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -60,7 +60,6 @@ import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import app.l2nx.highfive.util.Names;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Iterator;
@@ -166,31 +165,31 @@ public class VillageMaster extends Folk {
                 return;
             }
 
-            createSubPledge(player, cmdParams, null, Clan.SUBUNIT_ACADEMY, 5);
+            ClanSubunitManagement.found(player, Clan.SUBUNIT_ACADEMY, cmdParams, null);
         } else if (actualCommand.equalsIgnoreCase("rename_pledge")) {
             if (cmdParams.isEmpty() || cmdParams2.isEmpty()) {
                 return;
             }
 
-            renameSubPledge(player, Integer.parseInt(cmdParams), cmdParams2);
+            ClanSubunitManagement.rename(player, Integer.parseInt(cmdParams), cmdParams2);
         } else if (actualCommand.equalsIgnoreCase("create_royal")) {
             if (cmdParams.isEmpty()) {
                 return;
             }
 
-            createSubPledge(player, cmdParams, cmdParams2, Clan.SUBUNIT_ROYAL1, 6);
+            ClanSubunitManagement.found(player, Clan.SUBUNIT_ROYAL1, cmdParams, cmdParams2);
         } else if (actualCommand.equalsIgnoreCase("create_knight")) {
             if (cmdParams.isEmpty()) {
                 return;
             }
 
-            createSubPledge(player, cmdParams, cmdParams2, Clan.SUBUNIT_KNIGHT1, 7);
+            ClanSubunitManagement.found(player, Clan.SUBUNIT_KNIGHT1, cmdParams, cmdParams2);
         } else if (actualCommand.equalsIgnoreCase("assign_subpl_leader")) {
             if (cmdParams.isEmpty()) {
                 return;
             }
 
-            assignSubPledgeLeader(player, cmdParams, cmdParams2);
+            ClanSubunitManagement.appointCaptain(player, cmdParams, cmdParams2);
         } else if (actualCommand.equalsIgnoreCase("create_ally")) {
             if (cmdParams.isEmpty()) {
                 return;
@@ -891,171 +890,6 @@ public class VillageMaster extends Folk {
         if (clan.getDissolvingExpiryTime() > ClockBridge.wallMillis()) {
             clan.setDissolvingExpiryTime(0);
         }
-    }
-
-    private void createSubPledge(Player player, String clanName, String leaderName, int pledgeType, int minClanLvl) {
-        if (!player.isClanLeader()) {
-            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-            return;
-        }
-
-        final Clan clan = player.getClan();
-        if (clan.getLevel() < minClanLvl) {
-            if (pledgeType == Clan.SUBUNIT_ACADEMY) {
-                player.tell(MessageKey.TO_ESTABLISH_A_CLAN_ACADEMY_YOUR_CLAN_MUST_BE_LEVEL_5_OR_HIGHER);
-            } else {
-                player.tell(MessageKey.THE_CONDITIONS_NECESSARY_TO_CREATE_A_MILITARY_UNIT_HAVE_NOT_BEEN_MET);
-            }
-
-            return;
-        }
-
-        if (!Names.isPlain(clanName) || !isValidName(clanName) || (2 > clanName.length())) {
-            player.tell(MessageKey.CLAN_NAME_IS_INVALID);
-            return;
-        }
-
-        if (clanName.length() > 16) {
-            player.tell(MessageKey.CLAN_NAME_S_LENGTH_IS_INCORRECT);
-            return;
-        }
-
-        for (Clan tempClan : ClanTable.getInstance().getClans()) {
-            if (tempClan.getSubPledge(clanName) != null) {
-                if (pledgeType == Clan.SUBUNIT_ACADEMY) {
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_ALREADY_EXISTS);
-                    sm.text(clanName);
-                    player.tell(sm.build());
-                } else {
-                    player.tell(
-                            MessageKey.ANOTHER_MILITARY_UNIT_IS_ALREADY_USING_THAT_NAME_PLEASE_ENTER_A_DIFFERENT_NAME);
-                }
-
-                return;
-            }
-        }
-
-        if (pledgeType != Clan.SUBUNIT_ACADEMY) {
-            final ClanMember member = clan.getClanMember(leaderName);
-            if ((member == null)
-                    || (member.getPledgeType() != 0)
-                    || (clan.getLeaderSubPledge(member.getObjectId()) > 0)) {
-                if (pledgeType >= Clan.SUBUNIT_KNIGHT1) {
-                    player.tell(MessageKey.THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED);
-                } else if (pledgeType >= Clan.SUBUNIT_ROYAL1) {
-                    player.tell(MessageKey.THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED);
-                }
-
-                return;
-            }
-        }
-
-        final int leaderId = pledgeType != Clan.SUBUNIT_ACADEMY
-                ? clan.getClanMember(leaderName).getObjectId()
-                : 0;
-        if (clan.createSubPledge(player, pledgeType, leaderId, clanName) == null) {
-            return;
-        }
-
-        MessageShownBuilder sm;
-        if (pledgeType == Clan.SUBUNIT_ACADEMY) {
-            sm = MessageShown.builder(MessageKey.CONGRATULATIONS_THE_S1_S_CLAN_ACADEMY_HAS_BEEN_CREATED);
-            sm.text(player.getClan().getName());
-        } else if (pledgeType >= Clan.SUBUNIT_KNIGHT1) {
-            sm = MessageShown.builder(MessageKey.THE_KNIGHTS_OF_S1_HAVE_BEEN_CREATED);
-            sm.text(player.getClan().getName());
-        } else if (pledgeType >= Clan.SUBUNIT_ROYAL1) {
-            sm = MessageShown.builder(MessageKey.THE_ROYAL_GUARD_OF_S1_HAVE_BEEN_CREATED);
-            sm.text(player.getClan().getName());
-        } else {
-            sm = MessageShown.builder(MessageKey.YOUR_CLAN_HAS_BEEN_CREATED);
-        }
-
-        player.tell(sm.build());
-
-        if (pledgeType != Clan.SUBUNIT_ACADEMY) {
-            final ClanMember leaderSubPledge = clan.getClanMember(leaderName);
-            final Player leaderPlayer = leaderSubPledge.getPlayer();
-            if (leaderPlayer != null) {
-                leaderPlayer.updateUserInfo();
-            }
-        }
-    }
-
-    private void renameSubPledge(Player player, int pledgeType, String pledgeName) {
-        if (!player.isClanLeader()) {
-            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-            return;
-        }
-
-        final SubPledge subPledge = player.getClan().getSubPledge(pledgeType);
-        if (subPledge == null) {
-            player.tell(ServerText.SUBPLEDGE_DOES_NOT_EXIST);
-            return;
-        }
-
-        if (!Names.isPlain(pledgeName) || !isValidName(pledgeName) || (2 > pledgeName.length())) {
-            player.tell(MessageKey.CLAN_NAME_IS_INVALID);
-            return;
-        }
-
-        if (pledgeName.length() > 16) {
-            player.tell(MessageKey.CLAN_NAME_S_LENGTH_IS_INCORRECT);
-            return;
-        }
-
-        subPledge.setName(pledgeName);
-        final Clan clan = player.getClan();
-        clan.broadcastClanStatus();
-        player.tell(ServerText.SUBPLEDGE_RENAMED);
-    }
-
-    private void assignSubPledgeLeader(Player player, String clanName, String leaderName) {
-        if (!player.isClanLeader()) {
-            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
-            return;
-        }
-
-        if (leaderName.length() > 16) {
-            player.tell(MessageKey.YOUR_TITLE_CANNOT_EXCEED_16_CHARACTERS_IN_LENGTH_PLEASE_TRY_AGAIN);
-            return;
-        }
-
-        if (player.getName().equals(leaderName)) {
-            player.tell(MessageKey.THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED);
-            return;
-        }
-
-        final SubPledge subPledge = player.getClan().getSubPledge(clanName);
-        if ((subPledge == null) || (subPledge.getId() == Clan.SUBUNIT_ACADEMY)) {
-            player.tell(MessageKey.CLAN_NAME_IS_INVALID);
-            return;
-        }
-
-        final Clan clan = player.getClan();
-        final ClanMember member = clan.getClanMember(leaderName);
-        if ((member == null) || (member.getPledgeType() != 0) || (clan.getLeaderSubPledge(member.getObjectId()) > 0)) {
-            if (subPledge.getId() >= Clan.SUBUNIT_KNIGHT1) {
-                player.tell(MessageKey.THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED);
-            } else if (subPledge.getId() >= Clan.SUBUNIT_ROYAL1) {
-                player.tell(MessageKey.THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED);
-            }
-
-            return;
-        }
-
-        subPledge.setLeaderId(member.getObjectId());
-
-        final Player leaderPlayer = member.getPlayer();
-        if (leaderPlayer != null) {
-            leaderPlayer.updateUserInfo();
-        }
-
-        clan.broadcastClanStatus();
-        final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2);
-        sm.text(leaderName);
-        sm.text(clanName);
-        clan.broadcastToOnlineMembers(sm.build());
     }
 
     private static boolean isValidName(String name) {

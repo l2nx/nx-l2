@@ -77,7 +77,7 @@ public final class SocialClasses {
     }
 
     private static Role roleInTheMainUnit(ClanMember member) {
-        return switch (member.getClan().getLeaderSubPledge(member.getObjectId())) {
+        return switch (member.getClan().getSubunits().getLedBy(member.getObjectId())) {
             case Clan.SUBUNIT_ROYAL1, Clan.SUBUNIT_ROYAL2 -> Role.LEADS_A_ROYAL_GUARD;
             case Clan.SUBUNIT_KNIGHT1, Clan.SUBUNIT_KNIGHT2, Clan.SUBUNIT_KNIGHT3, Clan.SUBUNIT_KNIGHT4 ->
                 Role.LEADS_A_KNIGHT_ORDER;

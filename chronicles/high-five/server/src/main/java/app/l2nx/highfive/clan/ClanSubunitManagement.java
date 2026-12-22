@@ -1,0 +1,182 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.clan;
+
+import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.util.Names;
+
+/** What the leader of a clan has a village master do with its subunits. */
+public final class ClanSubunitManagement {
+    private static final int LONGEST_NAME = 16;
+
+    private ClanSubunitManagement() {}
+
+    /**
+     * @param kind the first type of the kind: the clan gets the next one it has not founded
+     * @param captainName {@code null} for the academy, which nobody leads
+     */
+    public static void found(Player player, int kind, String name, String captainName) {
+        WorldPartition.assertOwner();
+        if (!player.isClanLeader()) {
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            return;
+        }
+        final Clan clan = player.getClan();
+        final boolean academy = kind == Clan.SUBUNIT_ACADEMY;
+        if (clan.getLevel() < leastLevel(kind)) {
+            player.tell(
+                    academy
+                            ? MessageKey.TO_ESTABLISH_A_CLAN_ACADEMY_YOUR_CLAN_MUST_BE_LEVEL_5_OR_HIGHER
+                            : MessageKey.THE_CONDITIONS_NECESSARY_TO_CREATE_A_MILITARY_UNIT_HAVE_NOT_BEEN_MET);
+            return;
+        }
+        if (!mayBeCalled(player, name)) {
+            return;
+        }
+        if (ClanTable.getInstance().getClans().stream()
+                .anyMatch(other -> other.getSubunits().findByName(name) != null)) {
+            player.tell(
+                    academy
+                            ? MessageShown.builder(MessageKey.S1_ALREADY_EXISTS)
+                                    .text(name)
+                                    .build()
+                            : MessageShown.of(
+                                    MessageKey
+                                            .ANOTHER_MILITARY_UNIT_IS_ALREADY_USING_THAT_NAME_PLEASE_ENTER_A_DIFFERENT_NAME));
+            return;
+        }
+        final ClanMember captain = academy ? null : clan.getClanMember(captainName);
+        if (!academy && !mayLead(clan, captain)) {
+            player.tell(refusalOfCaptain(kind));
+            return;
+        }
+        final int type = clan.getSubunits().getFree(kind);
+        if (type == 0) {
+            if (academy) {
+                player.tell(MessageKey.YOUR_CLAN_HAS_ALREADY_ESTABLISHED_A_CLAN_ACADEMY);
+            } else {
+                player.tell(ServerText.SUBPLEDGES_FULL);
+            }
+            return;
+        }
+        if ((captain != null) && (captain.getObjectId() == clan.getLeaderId())) {
+            player.tell(ServerText.CLAN_LEADER_NOT_CORRECT);
+            return;
+        }
+        if (!academy) {
+            // TODO: charge KNIGHT_REINFORCE_COST when the clan is level 9+ and the first knight unit exists
+            final int cost = isOfKnights(type) ? FeatureConfig.KNIGHT_UNIT_COST : FeatureConfig.ROYAL_GUARD_COST;
+            if (clan.getReputationScore() < cost) {
+                player.tell(MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
+                return;
+            }
+            clan.takeReputationScore(cost);
+        }
+        clan.getSubunits().add(new ClanSubunit(type, name, captain == null ? 0 : captain.getObjectId()));
+        clan.broadcastClanStatus();
+        player.tell(MessageShown.builder(founded(kind)).text(clan.getName()).build());
+    }
+
+    public static void rename(Player player, int type, String name) {
+        WorldPartition.assertOwner();
+        if (!player.isClanLeader()) {
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            return;
+        }
+        final Clan clan = player.getClan();
+        final ClanSubunit subunit = clan.getSubunits().get(type);
+        if (subunit == null) {
+            player.tell(ServerText.SUBPLEDGE_DOES_NOT_EXIST);
+            return;
+        }
+        if (!mayBeCalled(player, name)) {
+            return;
+        }
+        subunit.setName(name);
+        clan.broadcastClanStatus();
+        player.tell(ServerText.SUBPLEDGE_RENAMED);
+    }
+
+    public static void appointCaptain(Player player, String subunitName, String captainName) {
+        WorldPartition.assertOwner();
+        if (!player.isClanLeader()) {
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            return;
+        }
+        final Clan clan = player.getClan();
+        final ClanSubunit subunit = clan.getSubunits().findByName(subunitName);
+        if ((subunit == null) || (subunit.getType() == Clan.SUBUNIT_ACADEMY)) {
+            player.tell(MessageKey.CLAN_NAME_IS_INVALID);
+            return;
+        }
+        final ClanMember captain = clan.getClanMember(captainName);
+        if (!mayLead(clan, captain) || (captain.getObjectId() == clan.getLeaderId())) {
+            player.tell(refusalOfCaptain(subunit.getType()));
+            return;
+        }
+        subunit.setLeaderId(captain.getObjectId());
+        clan.broadcastClanStatus();
+        clan.broadcastToOnlineMembers(MessageShown.builder(MessageKey.C1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2)
+                .text(captain.getName())
+                .text(subunit.getName())
+                .build());
+    }
+
+    private static int leastLevel(int kind) {
+        return switch (kind) {
+            case Clan.SUBUNIT_ACADEMY -> 5;
+            case Clan.SUBUNIT_ROYAL1 -> 6;
+            default -> 7;
+        };
+    }
+
+    private static boolean mayBeCalled(Player player, String name) {
+        if (!Names.isPlain(name)
+                || !ServerConfig.CLAN_NAME_TEMPLATE_PATTERN.matcher(name).matches()
+                || (name.length() < 2)) {
+            player.tell(MessageKey.CLAN_NAME_IS_INVALID);
+            return false;
+        }
+        if (name.length() > LONGEST_NAME) {
+            player.tell(MessageKey.CLAN_NAME_S_LENGTH_IS_INCORRECT);
+            return false;
+        }
+        return true;
+    }
+
+    /** Somebody of the main unit who leads no other subunit. */
+    private static boolean mayLead(Clan clan, ClanMember member) {
+        return (member != null)
+                && (member.getPledgeType() == 0)
+                && (clan.getSubunits().getLedBy(member.getObjectId()) == 0);
+    }
+
+    private static MessageKey refusalOfCaptain(int type) {
+        return isOfKnights(type)
+                ? MessageKey.THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED
+                : MessageKey.THE_CAPTAIN_OF_THE_ROYAL_GUARD_CANNOT_BE_APPOINTED;
+    }
+
+    private static MessageKey founded(int kind) {
+        return switch (kind) {
+            case Clan.SUBUNIT_ACADEMY -> MessageKey.CONGRATULATIONS_THE_S1_S_CLAN_ACADEMY_HAS_BEEN_CREATED;
+            case Clan.SUBUNIT_ROYAL1 -> MessageKey.THE_ROYAL_GUARD_OF_S1_HAVE_BEEN_CREATED;
+            default -> MessageKey.THE_KNIGHTS_OF_S1_HAVE_BEEN_CREATED;
+        };
+    }
+
+    private static boolean isOfKnights(int type) {
+        return type >= Clan.SUBUNIT_KNIGHT1;
+    }
+}

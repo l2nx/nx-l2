@@ -6,6 +6,9 @@ package app.l2nx.highfive.boot.architecture.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.clan.ClanRanks;
+import app.l2nx.highfive.clan.ClanSubunit;
+import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clan.ClanWars;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -36,11 +39,18 @@ import java.util.stream.Stream;
 class ClanRightsArchitectureTest {
     private static final Set<Class<?>> GROUPS = Set.of(AbstractPlayerGroup.class, Party.class, CommandChannel.class);
     private static final Set<Class<?>> ROOMS = Set.of(PartyMatchRoom.class, PartyMatchRoomList.class);
-    private static final Set<Class<?>> CLANS = Set.of(Clan.class, ClanMember.class, ClanTable.class, ClanWars.class);
+    private static final Set<Class<?>> CLANS = Set.of(
+            Clan.class,
+            ClanMember.class,
+            ClanTable.class,
+            ClanWars.class,
+            ClanRanks.class,
+            ClanSubunit.class,
+            ClanSubunits.class);
 
     /** Whatever is not named like a question counts as a change. */
     private static final String QUESTION =
-            "(get|is|has|check|find|collect|contains|for|broadcast|send)[A-Z].*|size|equals";
+            "(get|is|has|check|find|collect|contains|for|broadcast|send)[A-Z].*|get|size|equals";
 
     private static final Set<String> RIGHTS =
             Set.of("hasAccess", "isClanLeader", "mayInvite", "refusalToExpel", "checkAllyJoinCondition");

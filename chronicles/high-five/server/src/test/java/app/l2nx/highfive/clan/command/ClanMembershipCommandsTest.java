@@ -19,11 +19,12 @@ import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.clan.ClanDepartures;
 import app.l2nx.highfive.clan.ClanInvitation;
+import app.l2nx.highfive.clan.ClanSubunit;
+import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clan.view.ClanInvited;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.message.MessageKey;
@@ -53,6 +54,7 @@ class ClanMembershipCommandsTest {
     private final Player ann = players.enter("Ann");
     private final Player bob = players.enter("Bob");
     private final Clan clan = mock(Clan.class);
+    private final ClanSubunits subunits = new ClanSubunits();
     private final ClanMember bobsMembership = mock(ClanMember.class);
     private final ClanDepartures departures =
             new ClanDepartures(mock(CharacterRepository.class), mock(BackgroundQueries.class));
@@ -64,7 +66,7 @@ class ClanMembershipCommandsTest {
         when(bob.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
         when(ann.getClan()).thenReturn(clan);
         when(clan.getName()).thenReturn("Wolves");
-        when(clan.getMaxNrOfMembers(anyInt())).thenReturn(40);
+        when(clan.getSubunits()).thenReturn(subunits);
         when(clan.getClanMember("Bob")).thenReturn(bobsMembership);
         when(clan.getClanMember(bobHandle)).thenReturn(bobsMembership);
         when(bobsMembership.getObjectId()).thenReturn(bobHandle);
@@ -102,10 +104,10 @@ class ClanMembershipCommandsTest {
     @ParameterizedTest(name = "founded: {0}")
     @ValueSource(booleans = {false, true})
     void invite_shouldAskOnlyIntoASubunitTheClanHas(boolean founded) {
-        final SubPledge subunit = mock(SubPledge.class);
-        when(subunit.getName()).thenReturn("Guard");
         when(ann.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(true);
-        when(clan.getSubPledge(SUBUNIT)).thenReturn(founded ? subunit : null);
+        if (founded) {
+            WorldLoopExtension.runInPass(() -> subunits.add(new ClanSubunit(SUBUNIT, "Guard", 0)));
+        }
 
         annInvitesBobInto(SUBUNIT);
 

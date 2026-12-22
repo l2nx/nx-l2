@@ -8,11 +8,11 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.clan.ClanInvitation;
 import app.l2nx.highfive.clan.ClanRules;
+import app.l2nx.highfive.clan.ClanSubunit;
 import app.l2nx.highfive.clan.view.ClanInvited;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.session.GameContexts;
@@ -38,7 +38,7 @@ class InviteToClanHandler implements ContextCommandHandler<Player, InviteToClan>
         }
         if (ClanRules.mayInvite(player, target, command.subunit())
                 && PlayerRequests.ask(player, target, new ClanInvitation(command.subunit()))) {
-            final SubPledge subunit = clan.getSubPledge(command.subunit());
+            final ClanSubunit subunit = clan.getSubunits().get(command.subunit());
             target.tell(new ClanInvited(
                     player.getObjectId(),
                     player.getName(),
