@@ -357,12 +357,13 @@ class CrashRunTest {
                 connection,
                 loop,
                 names.stream().filter(name -> !restored.contains(name)).toList()));
+        if (round.petsDie()) {
+            // Before the duties begin: what happens here must happen once more in play.
+            leaveDeadPets(connection, loop, bots);
+        }
         final Duties duties = new Duties(round.lateCommits() ? Set.of() : EnumSet.allOf(Duty.class));
         final Journal journal = new Journal(InstantSource.system(), holders(connection), duties::moved);
         final Map<String, Long> freightBefore = storedFreight(connection);
-        if (round.petsDie()) {
-            leaveDeadPets(connection, loop, bots, journal);
-        }
         if (round.lateCommits()) {
             receiveBeforeTheSenderIsTold(connection, loop, bots, journal);
         }
@@ -655,8 +656,8 @@ class CrashRunTest {
      * Two pets die with items and their owners log out. One owner is back before the body goes, empties the pet, has it
      * raised and calls it again; the other one comes when the body is gone. Both end with what they had before.
      */
-    private void leaveDeadPets(Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal)
-            throws Exception {
+    private void leaveDeadPets(Connection connection, EventLoop loop, List<CrashBot> bots) throws Exception {
+        final Journal journal = new Journal(InstantSource.system(), holders(connection));
         final GameMaster gameMaster = new GameMaster(loop);
         gameMaster
                 .enter(protocol(servers.loginPort(), servers.serverId()))
@@ -687,19 +688,23 @@ class CrashRunTest {
         await(early.account() + " sees what the dead pet carries", () -> counts(early.petBag()), carried::equals);
         unloadPet(loop, early, journal);
         gameMaster.resurrect(early.petObjectId());
-        await("the pet of " + early.account() + " is sent back", () -> {
-            loop.submit(early::sendPetBack).sync();
-            TimeUnit.MILLISECONDS.sleep(PET_PAUSE.toMillis());
-            return !early.isPetSummoned();
-        });
+        sendPetBack(loop, early);
+        callPet(loop, early);
+        assertThat(early.petBag())
+                .as("what the emptied pet of %s carries", early.account())
+                .isEmpty();
 
         await("the body of the other pet is gone", () -> gameMaster.isGone(bodies.getLast()));
         final CrashBot late = join(loop, owners.getLast().account());
+        callPet(loop, late);
+        unloadPet(loop, late, journal);
+        // It comes dead, and would stay so for the whole run.
+        gameMaster.resurrect(late.petObjectId());
+        sendPetBack(loop, late);
+
         final List<CrashBot> back = List.of(early, late);
         for (int index = 0; index < back.size(); index++) {
             final CrashBot owner = back.get(index);
-            callPet(loop, owner);
-            unloadPet(loop, owner, journal);
             assertThat(counts(owner.bag()))
                     .as("the bag of %s after the pet died", owner.account())
                     .isEqualTo(before.get(index));
@@ -719,6 +724,14 @@ class CrashRunTest {
         });
         // Until the server has sent what it carries.
         TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+    }
+
+    private static void sendPetBack(EventLoop loop, CrashBot owner) throws Exception {
+        await("the pet of " + owner.account() + " is sent back", () -> {
+            loop.submit(owner::sendPetBack).sync();
+            TimeUnit.MILLISECONDS.sleep(PET_PAUSE.toMillis());
+            return !owner.isPetSummoned();
+        });
     }
 
     private static void unloadPet(EventLoop loop, CrashBot owner, Journal journal) throws Exception {
