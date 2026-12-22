@@ -22,15 +22,11 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import static app.l2nx.highfive.entity.actor.Npc.INTERACTION_DISTANCE;
-
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
 import app.l2nx.highfive.data.xml.BuyListData;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -91,22 +87,13 @@ public class RequestRefundItem extends ClientPacket {
             return;
         }
 
-        final WorldObject target = player.getTarget();
-        Creature merchant = null;
+        Merchant merchant = null;
         if (!player.isGM() && (listId != BoardAccess.SHOP_LIST)) {
-            if (!(target instanceof Merchant)
-                    || (!player.isInsideRadius3D(target, INTERACTION_DISTANCE))
-                    || (player.getInstanceId() != target.getInstanceId())) {
+            merchant = Merchant.showing(player, listId);
+            if (merchant == null) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 return;
             }
-
-            merchant = target.asCreature();
-        }
-
-        if ((merchant == null) && !player.isGM() && (listId != BoardAccess.SHOP_LIST)) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
-            return;
         }
 
         final BuyListHolder buyList = BuyListData.getInstance().getBuyList(listId);
@@ -116,11 +103,6 @@ public class RequestRefundItem extends ClientPacket {
                     "Warning!! Character " + player.getName() + " of account " + player.getAccountName()
                             + " sent a false BuyList list_id " + listId,
                     GeneralConfig.DEFAULT_PUNISH);
-            return;
-        }
-
-        if ((merchant != null) && !buyList.isNpcAllowed(merchant.getId())) {
-            player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 

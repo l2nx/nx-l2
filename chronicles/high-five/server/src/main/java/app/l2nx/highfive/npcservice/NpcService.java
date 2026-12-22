@@ -25,5 +25,6 @@ public enum NpcService {
     SUBCLASS_SKILLS,
     CLAN_SKILLS,
     SUBUNIT_SKILLS,
-    EQUIPMENT_PREVIEW
+    EQUIPMENT_PREVIEW,
+    SHOP
 }

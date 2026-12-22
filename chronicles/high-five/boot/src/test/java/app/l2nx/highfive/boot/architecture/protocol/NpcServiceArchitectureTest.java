@@ -31,8 +31,9 @@ import java.util.stream.Stream;
 class NpcServiceArchitectureTest {
     private static final String PACKETS = "app.l2nx.highfive.network.protocol.p267.serverpackets";
 
-    private static final Map<String, Set<NpcService>> SERVICES = Map.of(
-            "AcquireSkillList",
+    private static final Map<String, Set<NpcService>> SERVICES = Map.ofEntries(
+            Map.entry(
+                    "AcquireSkillList",
                     Set.of(
                             NpcService.CLASS_SKILLS,
                             NpcService.FISHING_SKILLS,
@@ -41,24 +42,22 @@ class NpcServiceArchitectureTest {
                             NpcService.TRANSFORM_SKILLS,
                             NpcService.SUBCLASS_SKILLS,
                             NpcService.CLAN_SKILLS,
-                            NpcService.SUBUNIT_SKILLS),
-            "ShopPreviewList", Set.of(NpcService.EQUIPMENT_PREVIEW),
-            "HennaEquipList", Set.of(NpcService.HENNA_DRAW),
-            "HennaRemoveList", Set.of(NpcService.HENNA_ERASE),
-            "ExShowVariationMakeWindow", Set.of(NpcService.AUGMENT),
-            "ExShowVariationCancelWindow", Set.of(NpcService.AUGMENT_CANCEL),
-            "ExShowBaseAttributeCancelWindow", Set.of(NpcService.ATTRIBUTE_RELEASE),
-            "PackageToList", Set.of(NpcService.FREIGHT_SEND),
-            "ExItemAuctionInfoPacket", Set.of(NpcService.ITEM_AUCTION),
-            "ExGetPremiumItemList", Set.of(NpcService.PREMIUM_ITEMS));
+                            NpcService.SUBUNIT_SKILLS)),
+            Map.entry("ShopPreviewList", Set.of(NpcService.EQUIPMENT_PREVIEW)),
+            Map.entry("HennaEquipList", Set.of(NpcService.HENNA_DRAW)),
+            Map.entry("HennaRemoveList", Set.of(NpcService.HENNA_ERASE)),
+            Map.entry("ExShowVariationMakeWindow", Set.of(NpcService.AUGMENT)),
+            Map.entry("ExShowVariationCancelWindow", Set.of(NpcService.AUGMENT_CANCEL)),
+            Map.entry("ExShowBaseAttributeCancelWindow", Set.of(NpcService.ATTRIBUTE_RELEASE)),
+            Map.entry("PackageToList", Set.of(NpcService.FREIGHT_SEND)),
+            Map.entry("ExItemAuctionInfoPacket", Set.of(NpcService.ITEM_AUCTION)),
+            Map.entry("ExGetPremiumItemList", Set.of(NpcService.PREMIUM_ITEMS)),
+            Map.entry("BuyList", Set.of(NpcService.SHOP)),
+            Map.entry("ExBuySellList", Set.of(NpcService.SHOP)));
 
     /** Their answers check the NPC by themselves; the set only gets smaller. */
-    private static final Set<String> NOT_YET_SERVICES = Set.of(
-            "BuyList",
-            "ExBuySellList",
-            "SortedWareHouseWithdrawalList",
-            "WareHouseDepositList",
-            "WareHouseWithdrawalList");
+    private static final Set<String> NOT_YET_SERVICES =
+            Set.of("SortedWareHouseWithdrawalList", "WareHouseDepositList", "WareHouseWithdrawalList");
 
     /** They only show something, or what answers them belongs to no NPC. */
     private static final Set<String> NO_SERVICES = Set.of(
