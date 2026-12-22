@@ -11,8 +11,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import app.l2nx.engine.core.session.command.CommandDispatcher;
-import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.login.system.OnlineAccounts;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.session.SessionKey;
 import java.util.UUID;
@@ -63,7 +63,7 @@ class LinkLostHandlerTest {
             verify(commands)
                     .submit(PasswordChangeResult.builder()
                             .requestId(requestId)
-                            .message(LoginService.PASSWORD_CHANGE_FAILED)
+                            .answer(ServerText.PASSWORD_NOT_CHANGED)
                             .build());
         }
 

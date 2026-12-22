@@ -32,6 +32,7 @@ import app.l2nx.gslink.v1.GsLinkProto.GameServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.login.account.AccountService;
+import app.l2nx.login.account.PasswordChangeOutcome;
 import app.l2nx.login.gameserver.GameServerRegistry;
 import app.l2nx.login.gameserver.GameServerTable;
 import app.l2nx.login.gameserver.model.GameServerInfo;
@@ -513,8 +514,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             accountId = uuid(request.getAccountId());
         } catch (UnreadableMessage e) {
             // The player waits for this answer.
-            passwordChangeResult(
-                    request.getRequestId(), request.getCharacterName(), AccountService.MSG_PASSWORD_CHANGE_FAILED);
+            passwordChangeResult(request.getRequestId(), request.getCharacterName(), PasswordChangeOutcome.FAILED);
             throw e;
         }
         final boolean onServer = hasAccountOnGameServer(accountId);
@@ -524,18 +524,17 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             if (state.get() == State.ENDED) {
                 return;
             }
-            final String message = accountService.changePassword(
+            final PasswordChangeOutcome outcome = accountService.changePassword(
                     accountId,
                     request.getCharacterName(),
                     request.getOldPassword(),
                     request.getNewPassword(),
                     onServer,
                     serverId);
-            passwordChangeResult(request.getRequestId(), request.getCharacterName(), message);
+            passwordChangeResult(request.getRequestId(), request.getCharacterName(), outcome);
         });
         if (!accepted) {
-            passwordChangeResult(
-                    request.getRequestId(), request.getCharacterName(), AccountService.MSG_PASSWORD_CHANGE_FAILED);
+            passwordChangeResult(request.getRequestId(), request.getCharacterName(), PasswordChangeOutcome.FAILED);
         }
     }
 
@@ -553,12 +552,20 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
         }
     }
 
-    private void passwordChangeResult(String requestId, String characterName, String message) {
+    private void passwordChangeResult(String requestId, String characterName, PasswordChangeOutcome outcome) {
         writer.send(LoginServerMessage.newBuilder()
                 .setPasswordChangeResult(GsLinkProto.PasswordChangeResult.newBuilder()
                         .setRequestId(requestId)
                         .setCharacterName(characterName)
-                        .setMessage(message))
+                        .setOutcome(
+                                switch (outcome) {
+                                    case CHANGED -> GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_CHANGED;
+                                    case INVALID -> GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_INVALID;
+                                    case WRONG_CURRENT_PASSWORD ->
+                                        GsLinkProto.PasswordChangeOutcome
+                                                .PASSWORD_CHANGE_OUTCOME_WRONG_CURRENT_PASSWORD;
+                                    case FAILED -> GsLinkProto.PasswordChangeOutcome.PASSWORD_CHANGE_OUTCOME_FAILED;
+                                }))
                 .build());
     }
 

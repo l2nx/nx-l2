@@ -34,11 +34,6 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @RequiredArgsConstructor
 public class AccountService implements InitializingBean {
-    private static final String MSG_INVALID_PASSWORD_DATA = "Invalid password data! Try again.";
-    private static final String MSG_PASSWORD_CHANGED = "You have successfully changed your password!";
-    public static final String MSG_PASSWORD_CHANGE_FAILED = "The password change was unsuccessful!";
-    private static final String MSG_CURRENT_PASSWORD_MISMATCH =
-            "The typed current password doesn't match with your current one.";
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
     private final AccountRepository repository;
@@ -256,11 +251,8 @@ public class AccountService implements InitializingBean {
         return (index < hops.size()) ? hops.get(index) : null;
     }
 
-    /**
-     * Only for an account on the requesting game server: the player changes its own password there.
-     * @return the answer text for the player, always one
-     */
-    public String changePassword(
+    /** Only for an account on the requesting game server: the player changes its own password there. */
+    public PasswordChangeOutcome changePassword(
             UUID accountId,
             String characterName,
             String oldPassword,
@@ -273,7 +265,7 @@ public class AccountService implements InitializingBean {
                     accountId,
                     characterName,
                     serverId);
-            return MSG_PASSWORD_CHANGE_FAILED;
+            return PasswordChangeOutcome.FAILED;
         }
         if (oldPassword.isEmpty() || newPassword.isEmpty()) {
             if (RATE.tryAcquire("empty-password")) {
@@ -284,7 +276,7 @@ public class AccountService implements InitializingBean {
                         characterName,
                         serverId);
             }
-            return MSG_INVALID_PASSWORD_DATA;
+            return PasswordChangeOutcome.INVALID;
         }
         if (!carriedByEveryVariant(newPassword)) {
             log.warn(
@@ -293,7 +285,7 @@ public class AccountService implements InitializingBean {
                     accountId,
                     characterName,
                     serverId);
-            return MSG_INVALID_PASSWORD_DATA;
+            return PasswordChangeOutcome.INVALID;
         }
         try {
             final String current = repository.findPassword(accountId).orElse(null);
@@ -303,7 +295,7 @@ public class AccountService implements InitializingBean {
                         accountId,
                         characterName,
                         serverId);
-                return MSG_PASSWORD_CHANGE_FAILED;
+                return PasswordChangeOutcome.FAILED;
             }
             if (!encoder.matches(oldPassword, current)) {
                 if (RATE.tryAcquire("current-password-mismatch")) {
@@ -314,7 +306,7 @@ public class AccountService implements InitializingBean {
                             characterName,
                             serverId);
                 }
-                return MSG_CURRENT_PASSWORD_MISMATCH;
+                return PasswordChangeOutcome.WRONG_CURRENT_PASSWORD;
             }
             if (!repository.replacePassword(accountId, current, encoder.encode(newPassword))) {
                 log.warn(
@@ -323,14 +315,14 @@ public class AccountService implements InitializingBean {
                         accountId,
                         characterName,
                         serverId);
-                return MSG_PASSWORD_CHANGE_FAILED;
+                return PasswordChangeOutcome.FAILED;
             }
             log.info(
                     "Changed the password of account {} requested by player {} on game server {}.",
                     accountId,
                     characterName,
                     serverId);
-            return MSG_PASSWORD_CHANGED;
+            return PasswordChangeOutcome.CHANGED;
         } catch (DataAccessException | IllegalArgumentException | PasswordHashRefusedException e) {
             log.warn(
                     "Error while changing the password of account {} requested by player {} on game server {}.",
@@ -338,7 +330,7 @@ public class AccountService implements InitializingBean {
                     characterName,
                     serverId,
                     e);
-            return MSG_PASSWORD_CHANGE_FAILED;
+            return PasswordChangeOutcome.FAILED;
         }
     }
 
