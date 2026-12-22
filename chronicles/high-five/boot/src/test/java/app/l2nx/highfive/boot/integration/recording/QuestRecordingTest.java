@@ -27,6 +27,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -59,6 +60,7 @@ class QuestRecordingTest extends BootSmokeTest {
     private static final String QUESTS = System.getProperty("quest.names", ".*");
     // The plans of an older run, to play the same cases again.
     private static final String PLANS = System.getProperty("quest.plans");
+    private static final Pattern ITEM_MOVED = Pattern.compile("(?:item \\d+|adena) [+-]\\d");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     // More than the recorder allows a quest: only a script that never returns gets here.
     private static final long QUEST_TIMEOUT_MINUTES = 15;
@@ -89,12 +91,13 @@ class QuestRecordingTest extends BootSmokeTest {
                 .toList();
         for (Quest quest : quests) {
             final String name = quest.getName();
-            final QuestPlan plan = PLANS == null
-                    ? onWorldLoop(() -> recorder.plan(quest))
-                    : JSON.readValue(Path.of(PLANS).resolve(name + PLAN).toFile(), QuestPlan.class);
-            JSON.writeValue(RECORDS.resolve(name + PLAN).toFile(), plan);
+            final QuestPlan plan;
             final QuestRecord recorded;
             try {
+                plan = PLANS == null
+                        ? onWorldLoop(() -> recorder.plan(quest))
+                        : JSON.readValue(Path.of(PLANS).resolve(name + PLAN).toFile(), QuestPlan.class);
+                JSON.writeValue(RECORDS.resolve(name + PLAN).toFile(), plan);
                 recorded = onWorldLoop(() -> recorder.record(quest, plan));
             } catch (ExecutionException e) {
                 // One broken quest must not cost the records of the others; the test still fails at the end.
@@ -107,6 +110,11 @@ class QuestRecordingTest extends BootSmokeTest {
             }
             if (recorded.lines().isEmpty()) {
                 withoutCase.add(name);
+            }
+            if (recorder.shouldMoveItems(quest, plan)
+                    && recorded.lines().stream()
+                            .noneMatch(line -> ITEM_MOVED.matcher(line).find())) {
+                broken.add(name + ": no case gives or takes an item, though the quest does");
             }
             recorded.notes().forEach(note -> notes.add(name + ": " + note));
             if (!recorded.notReached().isEmpty()) {

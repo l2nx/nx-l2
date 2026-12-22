@@ -28,6 +28,8 @@ record QuestSources(
         SortedSet<Integer> levels,
         SortedSet<PlayerClass> classes,
         SortedSet<String> events) {
+    private static final Pattern MOVES_ITEMS =
+            Pattern.compile("\\b(?:give|take|reward)(?:All)?(?:Items?|Adena)\\w*\\(");
     private static final List<Pattern> STEPS = List.of(
             Pattern.compile("\\b(?:setCond|isCond)\\(\\s*(\\d+)"),
             Pattern.compile("\\bgetCond\\(\\)\\s*[=!<>]=?\\s*(\\d+)"),
@@ -46,6 +48,12 @@ record QuestSources(
     private static final Pattern ASKS_FOR_CLASS =
             Pattern.compile("\\bRace\\.|\\bCategoryType\\.|\\bisMageClass\\(|\\bgetPlayerClass\\(");
 
+    /** Whether a script gives or takes anything; it is the old one, a rewritten script has no class of its own here. */
+    static boolean moveItems(Quest quest, Path sources) {
+        return textsOf(quest, sources)
+                .anyMatch(text -> MOVES_ITEMS.matcher(text).find());
+    }
+
     static QuestSources read(Quest quest, Path sources) {
         final QuestSources found = QuestSources.builder()
                 .steps(new TreeSet<>())
@@ -56,14 +64,16 @@ record QuestSources(
                 .build();
         // The first step is set by QuestState.startQuest, which names no number.
         found.steps.add(1);
-        // A saga quest has its steps and events in its superclass.
-        for (Class<?> type = quest.getClass(); type != Quest.class; type = type.getSuperclass()) {
-            final Path source = sources.resolve(type.getName().replace('.', '/') + ".java");
-            if (Files.exists(source)) {
-                found.add(text(source));
-            }
-        }
+        textsOf(quest, sources).forEach(found::add);
         return found;
+    }
+
+    /** A saga quest has its steps and events in its superclass. */
+    private static Stream<String> textsOf(Quest quest, Path sources) {
+        return Stream.<Class<?>>iterate(quest.getClass(), type -> type != Quest.class, Class::getSuperclass)
+                .map(type -> sources.resolve(type.getName().replace('.', '/') + ".java"))
+                .filter(Files::exists)
+                .map(QuestSources::text);
     }
 
     private void add(String source) {
