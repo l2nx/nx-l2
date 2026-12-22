@@ -124,6 +124,7 @@ class OfflineTraderTableTest {
             doCallRealMethod().when(trader).setPrivateStoreType(any());
 
             final List<BuffOffer> actual = WorldLoopExtension.callInPass(() -> {
+                PlayTimes.startWith(trader, 0);
                 try (MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class)) {
                     lifecycles.when(PlayerLifecycles::current).thenReturn(mock(PlayerLifecycles.class));
                     table.restoreOfflineTraders();
