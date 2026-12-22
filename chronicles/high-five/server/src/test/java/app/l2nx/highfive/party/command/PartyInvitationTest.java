@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyAnswer;
@@ -222,7 +223,7 @@ class PartyInvitationTest {
             answers(PartyAnswer.ACCEPTED);
 
             verify(leader).tell(MessageShown.of(MessageKey.ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS));
-            verify(bob).sendMessage("The invitation is no longer valid.");
+            verify(bob).tell(ServerText.INVITATION_NO_LONGER_VALID);
             assertThat(bob.getParty()).isNull();
         }
 
