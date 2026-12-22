@@ -41,7 +41,6 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.FestivalMonster;
@@ -66,14 +65,11 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
-import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
-import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.List;
 import java.util.Set;
@@ -94,8 +90,6 @@ public class AttackableAI extends CreatureAI {
     private static final int RANDOM_WALK_RATE = 30; // confirmed
     private static final int MAX_ATTACK_TIMEOUT = 1200; // int ticks, i.e. 2min
     private static final int WANDER_ATTEMPTS = 3;
-    private static final int SKILL_PROBABILITY_SCALE = 10000;
-    private static final int MAX_PARAMETERIZED_SKILL_SLOTS = 6;
     private static final int MINION_LEASH_INTERVAL =
             120000; // Retail raid minion territory check runs every 120 seconds.
     private static final int MINION_LEASH_OFFSET =
@@ -120,8 +114,11 @@ public class AttackableAI extends CreatureAI {
 
     private ScheduledFuture<?> fearTask = null;
 
+    private final SkillChoice skillChoice;
+
     public AttackableAI(Attackable attackable) {
         super(attackable);
+        skillChoice = new SkillChoice(attackable);
         attackTimeout = Integer.MAX_VALUE;
         rollGlobalAggro();
     }
@@ -617,26 +614,10 @@ public class AttackableAI extends CreatureAI {
             }
 
             if (ClockBridge.random().nextInt(RANDOM_WALK_RATE) == 0) {
-                for (Skill sk : npc.getTemplate().getAISkills(AISkillScope.BUFF)) {
-                    // Skip buffs that are already active.
-                    if (npc.isAffectedBySkill(sk.getId())) {
-                        continue;
-                    }
-
-                    // Only consider skills if we have enough MP.
-                    if (npc.getCurrentMp() <= sk.getMpConsume()) {
-                        continue;
-                    }
-
-                    // Healing skills: only cast if HP is not full.
-                    if (sk.getAbnormalType() == AbnormalType.LIFE_FORCE_OTHERS) {
-                        if (npc.getCurrentHp() >= npc.getMaxHp()) {
-                            continue; // Skip healing if at full HP.
-                        }
-                    }
-
+                final SkillChoice.Cast buff = skillChoice.buff();
+                if (buff != null) {
                     npc.setTarget(npc);
-                    npc.doCast(sk);
+                    npc.doCast(buff.skill());
                     return;
                 }
             }
@@ -645,26 +626,10 @@ public class AttackableAI extends CreatureAI {
         else if ((npc.getSpawn() != null)
                 && (ClockBridge.random().nextInt(RANDOM_WALK_RATE) == 0)
                 && npc.isRandomWalkingEnabled()) {
-            for (Skill sk : npc.getTemplate().getAISkills(AISkillScope.BUFF)) {
-                // Skip buffs that are already active.
-                if (npc.isAffectedBySkill(sk.getId())) {
-                    continue;
-                }
-
-                // Only consider skills if we have enough MP.
-                if (npc.getCurrentMp() <= sk.getMpConsume()) {
-                    continue;
-                }
-
-                // Healing skills: only cast if HP is not full.
-                if (sk.getAbnormalType() == AbnormalType.LIFE_FORCE_OTHERS) {
-                    if (npc.getCurrentHp() >= npc.getMaxHp()) {
-                        continue; // Skip healing if at full HP.
-                    }
-                }
-
+            final SkillChoice.Cast buff = skillChoice.buff();
+            if (buff != null) {
                 npc.setTarget(npc);
-                npc.doCast(sk);
+                npc.doCast(buff.skill());
                 return;
             }
 
@@ -871,13 +836,7 @@ public class AttackableAI extends CreatureAI {
 
         // Initialize data.
         final NpcTemplate template = npc.getTemplate();
-        final List<Skill> suicide = template.getAISkills(AISkillScope.SUICIDE);
-        if (!suicide.isEmpty()
-                && ((int) ((npc.getCurrentHp() / npc.getMaxHp()) * 100) < 30)
-                // Among them a single one is cast on a target, from up to 900: it waits until they touch as well.
-                && LocationUtil.checkIfInRange(suicide.getFirst().getAffectRange(), npc, mostHate, false)
-                && npc.hasSkillChance()
-                && tryCast(npc, mostHate, AISkillScope.SUICIDE, npc.calculateDistance2D(mostHate))) {
+        if (follow(skillChoice.lastStand(mostHate))) {
             return;
         }
 
@@ -976,230 +935,8 @@ public class AttackableAI extends CreatureAI {
             setTarget(mostHate);
         }
 
-        // Cast skills.
-        if (!npc.isMoving() || (npc.getAiType() == AIType.MAGE)) {
-            final List<Skill> generalSkills = template.getAISkills(AISkillScope.GENERAL);
-            if (!generalSkills.isEmpty()) {
-                // Heal Condition
-                final List<Skill> aiHealSkills = template.getAISkills(AISkillScope.HEAL);
-                if (!aiHealSkills.isEmpty()) {
-                    if (npc.isMinion()) {
-                        final Creature leader = npc.getLeader();
-                        if ((leader != null)
-                                && !leader.isDead()
-                                && (ClockBridge.random().nextInt(100)
-                                        > ((leader.getCurrentHp() / leader.getMaxHp()) * 100))) {
-                            for (Skill healSkill : aiHealSkills) {
-                                if (healSkill.getTargetType() == TargetType.SELF) {
-                                    continue;
-                                }
-
-                                if (!checkSkillCastConditions(npc, healSkill)) {
-                                    continue;
-                                }
-
-                                if (!LocationUtil.checkIfInRange(
-                                                (healSkill.getCastRange()
-                                                        + collision
-                                                        + leader.getTemplate().getCollisionRadius()),
-                                                npc,
-                                                leader,
-                                                false)
-                                        && !isParty(healSkill)
-                                        && !npc.isMovementDisabled()) {
-                                    moveToPawn(
-                                            leader,
-                                            healSkill.getCastRange()
-                                                    + collision
-                                                    + leader.getTemplate().getCollisionRadius());
-                                    return;
-                                }
-
-                                if (Geo.canSee(npc, leader)) {
-                                    clientStopMoving(null);
-
-                                    final WorldObject target = npc.getTarget();
-                                    npc.setTarget(leader);
-                                    npc.doCast(healSkill);
-                                    npc.setTarget(target);
-                                    // LOGGER.debug(this + " used heal skill " + healSkill + " on leader " + leader);
-                                    return;
-                                }
-                            }
-                        }
-                    }
-
-                    double percentage = (npc.getCurrentHp() / npc.getMaxHp()) * 100;
-                    if (ClockBridge.random().nextInt(100) < ((100 - percentage) / 3)) {
-                        for (Skill sk : aiHealSkills) {
-                            if (!checkSkillCastConditions(npc, sk)) {
-                                continue;
-                            }
-
-                            clientStopMoving(null);
-
-                            final WorldObject target = npc.getTarget();
-                            npc.setTarget(npc);
-                            npc.doCast(sk);
-                            npc.setTarget(target);
-                            // LOGGER.debug(this + " used heal skill " + sk + " on itself");
-                            return;
-                        }
-                    }
-
-                    for (Skill sk : aiHealSkills) {
-                        if (!checkSkillCastConditions(npc, sk)) {
-                            continue;
-                        }
-
-                        if (sk.getTargetType() == TargetType.ONE) {
-                            final Attackable healTarget = World.getFirstVisibleObjectInRange(
-                                    npc,
-                                    Attackable.class,
-                                    sk.getCastRange() + collision,
-                                    obj -> obj.isDead()
-                                            && obj.isInMyClan(npc)
-                                            && (ClockBridge.random().nextInt(100)
-                                                    < ((100 - ((obj.getCurrentHp() / obj.getMaxHp()) * 100)) / 10))
-                                            && Geo.canSee(npc, obj));
-                            if (healTarget != null) {
-                                clientStopMoving(null);
-
-                                final WorldObject target = npc.getTarget();
-                                npc.setTarget(healTarget);
-                                npc.doCast(sk);
-                                npc.setTarget(target);
-                                // LOGGER.debug(this + " used heal skill " + sk + " on " + healTarget);
-                                return;
-                            }
-                        }
-
-                        if (isParty(sk)) {
-                            clientStopMoving(null);
-                            npc.doCast(sk);
-                            return;
-                        }
-                    }
-                }
-
-                // Res Skill Condition
-                final List<Skill> aiResSkills = template.getAISkills(AISkillScope.RES);
-                if (!aiResSkills.isEmpty()) {
-                    if (npc.isMinion()) {
-                        final Creature leader = npc.getLeader();
-                        if ((leader != null) && leader.isDead()) {
-                            for (Skill sk : aiResSkills) {
-                                if (sk.getTargetType() == TargetType.SELF) {
-                                    continue;
-                                }
-
-                                if (!checkSkillCastConditions(npc, sk)) {
-                                    continue;
-                                }
-
-                                if (!LocationUtil.checkIfInRange(
-                                                (sk.getCastRange()
-                                                        + collision
-                                                        + leader.getTemplate().getCollisionRadius()),
-                                                npc,
-                                                leader,
-                                                false)
-                                        && !isParty(sk)
-                                        && !npc.isMovementDisabled()) {
-                                    moveToPawn(
-                                            leader,
-                                            sk.getCastRange()
-                                                    + collision
-                                                    + leader.getTemplate().getCollisionRadius());
-                                    return;
-                                }
-
-                                if (Geo.canSee(npc, leader)) {
-                                    clientStopMoving(null);
-
-                                    final WorldObject target = npc.getTarget();
-                                    npc.setTarget(leader);
-                                    npc.doCast(sk);
-                                    npc.setTarget(target);
-                                    // LOGGER.debug(this + " used resurrection skill " + sk + " on leader " + leader);
-                                    return;
-                                }
-                            }
-                        }
-                    }
-
-                    for (Skill sk : aiResSkills) {
-                        if (!checkSkillCastConditions(npc, sk)) {
-                            continue;
-                        }
-
-                        if (sk.getTargetType() == TargetType.ONE) {
-                            final Attackable resTarget = World.getFirstVisibleObjectInRange(
-                                    npc,
-                                    Attackable.class,
-                                    sk.getCastRange() + collision,
-                                    obj -> obj.isDead()
-                                            && npc.isInMyClan(obj)
-                                            && (ClockBridge.random().nextInt(100) < 10)
-                                            && Geo.canSee(npc, obj));
-                            if (resTarget != null) {
-                                clientStopMoving(null);
-
-                                final WorldObject target = npc.getTarget();
-                                npc.setTarget(resTarget);
-                                npc.doCast(sk);
-                                npc.setTarget(target);
-                                // LOGGER.debug(this + " used heal skill " + sk + " on clan member " + resTarget);
-                                return;
-                            }
-                        }
-
-                        if (isParty(sk)) {
-                            clientStopMoving(null);
-
-                            final WorldObject target = npc.getTarget();
-                            npc.setTarget(npc);
-                            npc.doCast(sk);
-                            npc.setTarget(target);
-                            // LOGGER.debug(this + " used heal skill " + sk + " on party");
-                            return;
-                        }
-                    }
-                }
-            }
-
-            // Long/Short Range skill usage.
-            final List<Skill> shortRangeSkills = npc.getShortRangeSkills();
-            if (!shortRangeSkills.isEmpty() && npc.hasSkillChance() && (npc.calculateDistance2D(mostHate) <= 150)) {
-                final Skill shortRangeSkill =
-                        shortRangeSkills.get(ClockBridge.random().nextInt(shortRangeSkills.size()));
-                final int castRange = shortRangeSkill.getCastRange();
-                if (((castRange < 1) || (npc.calculateDistance3D(mostHate) < castRange))
-                        && checkSkillCastConditions(npc, shortRangeSkill)
-                        && allowsParameterizedCast(npc, shortRangeSkill, mostHate)) {
-                    clientStopMoving(null);
-                    npc.setTarget(mostHate);
-                    npc.doCast(shortRangeSkill);
-                    // LOGGER.debug(this + " used short range skill " + shortRangeSkill + " on " + npc.getTarget());
-                    return;
-                }
-            }
-
-            final List<Skill> longRangeSkills = npc.getLongRangeSkills();
-            if (!longRangeSkills.isEmpty() && npc.hasSkillChance()) {
-                final Skill longRangeSkill =
-                        longRangeSkills.get(ClockBridge.random().nextInt(longRangeSkills.size()));
-                final int castRange = longRangeSkill.getCastRange();
-                if (((castRange < 1) || (npc.calculateDistance3D(mostHate) < castRange))
-                        && checkSkillCastConditions(npc, longRangeSkill)
-                        && allowsParameterizedCast(npc, longRangeSkill, mostHate)) {
-                    clientStopMoving(null);
-                    npc.setTarget(mostHate);
-                    npc.doCast(longRangeSkill);
-                    // LOGGER.debug(this + " used long range skill " + longRangeSkill + " on " + npc.getTarget());
-                    return;
-                }
-            }
+        if ((!npc.isMoving() || (npc.getAiType() == AIType.MAGE)) && follow(skillChoice.inFight(mostHate))) {
+            return;
         }
 
         // Check if target is within range or move.
@@ -1310,32 +1047,7 @@ public class AttackableAI extends CreatureAI {
             npc.setTarget(target);
         }
 
-        final double dist = npc.calculateDistance2D(target);
-
-        // TODO(Zoey76): Review this "magic changes".
-        final int random = ClockBridge.random().nextInt(100);
-        if (!target.isImmobilized() && (random < 15) && tryCast(npc, target, AISkillScope.IMMOBILIZE, dist)) {
-            return;
-        }
-
-        if ((random < 20) && tryCast(npc, target, AISkillScope.COT, dist)) {
-            return;
-        }
-
-        if ((random < 30) && tryCast(npc, target, AISkillScope.DEBUFF, dist)) {
-            return;
-        }
-
-        if ((random < 40) && tryCast(npc, target, AISkillScope.NEGATIVE, dist)) {
-            return;
-        }
-
-        if ((npc.isMovementDisabled() || (npc.getAiType() == AIType.MAGE) || (npc.getAiType() == AIType.HEALER))
-                && tryCast(npc, target, AISkillScope.ATTACK, dist)) {
-            return;
-        }
-
-        if (tryCast(npc, target, AISkillScope.UNIVERSAL, dist)) {
+        if (follow(skillChoice.whenRooted(target))) {
             return;
         }
 
@@ -1343,7 +1055,7 @@ public class AttackableAI extends CreatureAI {
         final int range = npc.getPhysicalAttackRange()
                 + npc.getTemplate().getCollisionRadius()
                 + target.getTemplate().getCollisionRadius();
-        if ((dist <= range) && Geo.canSee(npc, target)) {
+        if ((npc.calculateDistance2D(target) <= range) && Geo.canSee(npc, target)) {
             actor.doAttack(target);
             return;
         }
@@ -1352,74 +1064,22 @@ public class AttackableAI extends CreatureAI {
         targetReconsider();
     }
 
-    private boolean tryCast(Attackable npc, Creature target, AISkillScope aiSkillScope, double dist) {
-        for (Skill sk : npc.getTemplate().getAISkills(aiSkillScope)) {
-            if (!checkSkillCastConditions(npc, sk)
-                    || (((sk.getCastRange() + target.getTemplate().getCollisionRadius()) <= dist) && !canAura(sk))) {
-                continue;
+    /** @param order {@code null} for none */
+    private boolean follow(SkillChoice.Order order) {
+        switch (order) {
+            case null -> {
+                return false;
             }
-
-            if (!Geo.canSee(npc, target)) {
-                continue;
-            }
-
-            if (!allowsParameterizedCast(npc, sk, target)) {
-                continue;
-            }
-
-            clientStopMoving(null);
-            npc.doCast(sk);
-            return true;
-        }
-
-        return false;
-    }
-
-    private boolean canAura(Skill sk) {
-        if ((sk.getTargetType() == TargetType.AURA)
-                || (sk.getTargetType() == TargetType.BEHIND_AURA)
-                || (sk.getTargetType() == TargetType.FRONT_AURA)
-                || (sk.getTargetType() == TargetType.AURA_CORPSE_MOB)) {
-            if (World.getFirstVisibleObjectInRange(
-                            actor, Creature.class, sk.getAffectRange(), target -> target == getAttackTarget())
-                    != null) {
-                return true;
+            case SkillChoice.Approach(Creature target, int distance) -> moveToPawn(target, distance);
+            case SkillChoice.Cast(Skill skill, WorldObject target) -> {
+                clientStopMoving(null);
+                final Attackable npc = getActiveChar();
+                final WorldObject enemy = target == getAttackTarget() ? target : npc.getTarget();
+                npc.setTarget(target);
+                npc.doCast(skill);
+                npc.setTarget(enemy);
             }
         }
-
-        return false;
-    }
-
-    private static boolean isParty(Skill sk) {
-        return sk.getTargetType() == TargetType.PARTY;
-    }
-
-    /**
-     * @param caster the caster
-     * @param skill the skill to check.
-     * @return {@code true} if the skill is available for casting {@code false} otherwise.
-     */
-    private static boolean checkSkillCastConditions(Attackable caster, Skill skill) {
-        if (caster.isCastingNow() && !skill.isSimultaneousCast()) {
-            return false;
-        }
-
-        // Not enough MP.
-        if (skill.getMpConsume() >= caster.getCurrentMp()) {
-            return false;
-        }
-
-        // Character is in "skill disabled" mode.
-        if (caster.isSkillDisabled(skill)) {
-            return false;
-        }
-
-        // If is a static skill and magic skill and character is muted or is a physical skill muted and character is
-        // physically muted.
-        if (!skill.isStatic() && ((skill.isMagic() && caster.isMuted()) || caster.isPhysicalMuted())) {
-            return false;
-        }
-
         return true;
     }
 
@@ -1817,77 +1477,5 @@ public class AttackableAI extends CreatureAI {
 
     public Attackable getActiveChar() {
         return actor.asAttackable();
-    }
-
-    private boolean allowsParameterizedCast(Attackable caster, Skill skill, Creature target) {
-        if ((caster == null) || (skill == null)) {
-            return true;
-        }
-
-        final StatSet params =
-                caster.getTemplate() != null ? caster.getTemplate().getParameters() : null;
-        if ((params == null) || params.isEmpty()) {
-            return true;
-        }
-
-        final int slot = findParameterizedSkillSlot(params, skill.getId());
-        if (slot == 0) {
-            return true;
-        }
-
-        return passesParameterizedGates(slot, params, caster, target);
-    }
-
-    private int findParameterizedSkillSlot(StatSet params, int skillId) {
-        for (int slot = 1; slot <= MAX_PARAMETERIZED_SKILL_SLOTS; slot++) {
-            final SkillHolder declared = params.getObject("Skill0" + slot + "_ID", SkillHolder.class);
-            if ((declared != null) && (declared.getSkillId() == skillId)) {
-                return slot;
-            }
-        }
-        return 0;
-    }
-
-    private boolean passesParameterizedGates(int slot, StatSet params, Attackable caster, Creature target) {
-        final String prefix = "Skill0" + slot + "_";
-        // Retail AI classes spell this parameter three different ways, all present in npcdata.
-        final int probability = params.getInt(
-                prefix + "Probablity", params.getInt(prefix + "Probability", params.getInt(prefix + "Prob", 0)));
-        final boolean checksDistance = params.getInt(prefix + "Check_Dist", 0) == 1;
-        final int highHp = params.getInt(prefix + "HighHP", 0);
-
-        if (probability == 0) {
-            final boolean hasAttackHint = (params.getInt(prefix + "AttackSplash", 0) == 1)
-                    || (params.getInt(prefix + "MainAttack", 0) == 1)
-                    || (params.getInt(prefix + "Target", 0) > 0);
-            if (!checksDistance && (highHp == 0) && !hasAttackHint) {
-                return false;
-            }
-        } else if (ClockBridge.random().nextInt(SKILL_PROBABILITY_SCALE) >= probability) {
-            return false;
-        }
-
-        if (checksDistance && (target != null)) {
-            final int distMin = params.getInt(prefix + "Dist_Min", 0);
-            final int distMax = params.getInt(prefix + "Dist_Max", Integer.MAX_VALUE);
-            final int distance = (int) caster.calculateDistance2D(target);
-            if ((distance < distMin) || (distance > distMax)) {
-                return false;
-            }
-        }
-
-        if (highHp > 0) {
-            final int hpTarget = params.getInt(prefix + "HPTarget", 0);
-            final Creature hpSource = (hpTarget == 1) ? caster : target;
-            if (hpSource == null) {
-                return false;
-            }
-            final double hpPercent = (hpSource.getCurrentHp() * 100.0) / hpSource.getMaxHp();
-            if (hpPercent <= highHp) {
-                return false;
-            }
-        }
-
-        return true;
     }
 }
