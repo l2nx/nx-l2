@@ -108,7 +108,8 @@ class CrashRunTest {
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
     /**
      * For an owner who comes back while saves fail: a login waits for the last save of its character, and that is tried
-     * again within five seconds. Four tries, each as long as the server waits for the database.
+     * again within five seconds. Room for four tries at the longest pause, each as long as the server waits for the
+     * database.
      */
     private static final Duration LOGIN_LIMIT =
             LateCommits.PATIENCE.plus(Duration.ofSeconds(5)).multipliedBy(4);
@@ -453,7 +454,12 @@ class CrashRunTest {
                     List::isEmpty);
         } catch (AssertionError e) {
             // What the server does wrong may be why it does not happen, and the laws name it.
-            assertItemLaws(connection);
+            try {
+                assertItemLaws(connection);
+            } catch (Exception | AssertionError broken) {
+                broken.addSuppressed(e);
+                throw broken;
+            }
             throw e;
         }
         assertThat(playing(loop, bots))
@@ -745,7 +751,7 @@ class CrashRunTest {
             await("the pet of " + owner.account() + " is dead", owner::isPetDead);
         }
         final Map<Integer, Long> carried = counts(owners.getFirst().petBag());
-        // Both at once: a body that goes while its owner is there takes the collar with it.
+        // Both at once: the body has to go while the second owner is away.
         for (CrashBot owner : owners) {
             leave(owner);
         }
@@ -764,10 +770,7 @@ class CrashRunTest {
         final CrashBot late = join(loop, owners.getLast().account());
         // The collar went with the body, and no other one calls a pet: what the pet carried is in the bag at once.
         before.getLast().remove(SeededItems.PET_COLLAR);
-        await(
-                late.account() + " has what the pet carried, and no collar",
-                () -> counts(late.bag()),
-                before.getLast()::equals);
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
 
         final List<CrashBot> back = List.of(early, late);
         for (int index = 0; index < back.size(); index++) {

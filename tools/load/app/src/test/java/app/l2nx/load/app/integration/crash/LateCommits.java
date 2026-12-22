@@ -25,10 +25,10 @@ final class LateCommits {
     /**
      * The server has waited for the commit and asked three times for the outcome, after pauses of one and two seconds,
      * without an answer. It waits four seconds before it asks again: what happens in them, the server does while it does
-     * not know that the mail was sent.
+     * not know that the mail was sent. The first second and a half is for a server that is behind that plan.
      */
     private static final Duration MAIL_COMMIT =
-            PATIENCE.multipliedBy(4).plusSeconds(1 + 2).plusMillis(500);
+            PATIENCE.multipliedBy(4).plusSeconds(1 + 2).plusMillis(1_500);
 
     /** Leaves the server time to save what piled up; without it every retry would fail. */
     private static final Duration BETWEEN = Duration.ofSeconds(12);

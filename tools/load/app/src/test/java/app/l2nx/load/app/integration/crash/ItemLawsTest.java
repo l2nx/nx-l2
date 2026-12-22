@@ -474,9 +474,19 @@ class ItemLawsTest {
         @Test
         void violation_shouldBeEmpty_whenTheCollarOfADeadPetGoes() {
             commit(StreamMark.COLLAR_GOES);
-            commit(delete("items", "collar"));
+            commit(delete("items", "collar"), child("pets", Kind.DELETE, "collar"));
+            commit(StreamMark.STARTING);
 
             assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenTheCollarIsStillThereAtTheNextStart() {
+            commit(StreamMark.COLLAR_GOES);
+            commit(StreamMark.STARTING);
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("the collar of a pet that is gone"));
         }
 
         @Test

@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -142,6 +141,9 @@ final class ItemLaws {
         collarsToGo -= goneCollars.size();
         removedByStarts += removedByStart.size();
         final List<String> broken = new ArrayList<>();
+        if (commit.marks().contains(StreamMark.STARTING) && collarsToGo > 0) {
+            broken.add("the collar of a pet that is gone is still there");
+        }
         if (itemsChanged) {
             broken.addAll(brokenFee(commit, warehouseLines));
             craft();
@@ -252,7 +254,6 @@ final class ItemLaws {
                 .map(ItemLaws::key)
                 .filter(tables.get(PETS)::containsKey)
                 .map(tables.get(ITEMS)::get)
-                .filter(Objects::nonNull)
                 .map(this::item)
                 .limit(collarsToGo)
                 .toList();
