@@ -27,10 +27,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
@@ -161,7 +161,7 @@ public class RequestPreviewItem extends ClientPacket {
                 continue;
             }
 
-            final int slot = Inventory.getPaperdollIndex(template.getBodyPart());
+            final int slot = BodyPart.getPaperdollIndex(template.getBodyPart());
             if (slot < 0) {
                 continue;
             }
