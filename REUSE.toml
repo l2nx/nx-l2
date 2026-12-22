@@ -42,6 +42,13 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 L2NX contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
+# Made by the task huntingPlaces from the spawns of the datapack, one place a line.
+[[annotations]]
+path = ["tools/load/app/src/main/resources/hunting-places.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["L2J Mobius contributors", "2026 L2NX contributors"]
+SPDX-License-Identifier = "MIT"
+
 # Prometheus API answers recorded verbatim for the load harness tests; JSON takes no comment header.
 [[annotations]]
 path = ["tools/load/app/src/test/resources/prometheus/*.json"]
