@@ -139,6 +139,17 @@ public final class GameClientGroup implements ClientPort {
 
     /** What clients share that get a frame together. Holds none of them, so it may outlive them all. */
     public record Lane(OutboundLane eventLoop, GameProtocolAdapter protocol) {
+        /** Asked for every pair of a crowd that comes or goes, where the generated one took a third of the time (JFR). */
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Lane lane && protocol == lane.protocol && eventLoop.equals(lane.eventLoop);
+        }
+
+        @Override
+        public int hashCode() {
+            return eventLoop.hashCode();
+        }
+
         private boolean has(ClientPort port) {
             return equals(laneOf(port));
         }

@@ -12,6 +12,8 @@ import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.session.GameContexts;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,10 @@ class LogoutHandler implements ContextCommandHandler<GameClient, Logout> {
 
     @Override
     public void handle(GameClient client, Logout command) {
+        MassWork.run(Kind.PLAYER, () -> logOut(client));
+    }
+
+    private void logOut(GameClient client) {
         final Player player = client.getPlayer();
         if (player == null) {
             client.disconnect();

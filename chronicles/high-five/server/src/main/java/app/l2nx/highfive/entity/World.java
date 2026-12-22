@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
@@ -458,6 +459,8 @@ public class World {
         private final List<Player> viewers = new ArrayList<>();
         // Whom the newcomer begins to see.
         private final List<Playable> characters = new ArrayList<>();
+        // Among thousands who arrive together each would be shown to all before the next one arrives.
+        private final boolean waitsForTurns = MassWork.isLong();
         private boolean wakes;
 
         void meet(WorldObject wo) {
@@ -485,7 +488,7 @@ public class World {
             if (!(object instanceof Playable character)
                     || viewer.isInOfflineMode()
                     || view.contains(object)
-                    || view.hasRoomFor(1)
+                    || (!waitsForTurns && view.hasRoomFor(1))
                     || view.isClose(character)) {
                 return true;
             }
@@ -553,7 +556,8 @@ public class World {
         final List<Unseen> unseen = new ArrayList<>();
         forEachVisibleObject(viewer, Playable.class, character -> {
             if (!viewer.clientView().contains(character) && viewer.clientView().mayShow(character)) {
-                unseen.add(new Unseen(character, viewer.calculateDistance3D(character)));
+                unseen.add(new Unseen(
+                        character, viewer.clientView().isClose(character) ? 0 : viewer.calculateDistance3D(character)));
             }
         });
         unseen.sort(Comparator.comparingDouble(Unseen::distance));

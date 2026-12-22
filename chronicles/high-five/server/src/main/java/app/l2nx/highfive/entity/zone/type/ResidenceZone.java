@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneRespawn;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -51,13 +52,10 @@ public abstract class ResidenceZone extends ZoneRespawn {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            for (Player temp : players) {
-                if ((owningClanId != 0) && (temp.getClanId() == owningClanId)) {
-                    continue;
-                }
-
-                temp.teleToLocation(getBanishSpawnLoc(), true);
-            }
+            MassWork.forEach(
+                    players,
+                    player -> isCharacterInZone(player) && (owningClanId == 0 || player.getClanId() != owningClanId),
+                    player -> player.teleToLocation(getBanishSpawnLoc(), true));
         }
     }
 }

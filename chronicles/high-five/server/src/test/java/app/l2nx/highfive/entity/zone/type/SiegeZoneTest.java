@@ -7,14 +7,22 @@ package app.l2nx.highfive.entity.zone.type;
 import static app.l2nx.highfive.entity.zone.ZoneTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneTestObjects;
+import app.l2nx.highfive.mechanics.siege.Siegable;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -73,6 +81,84 @@ class SiegeZoneTest {
 
             verify(foreigner).teleToLocation(TeleportWhereType.TOWN);
             verify(owner, never()).teleToLocation(TeleportWhereType.TOWN);
+        }
+    }
+
+    @Nested
+    class UpdateZoneStatusForCharactersInside {
+        private final SiegeZone zone = zone();
+        private final Player inside = player(268_600_003);
+        private int state;
+
+        @BeforeEach
+        void enter() {
+            final Siegable siege = mock(Siegable.class);
+            doAnswer(call -> state += call.<Boolean>getArgument(1) ? 1 : -1)
+                    .when(inside)
+                    .setInsideZone(eq(ZoneId.SIEGE), anyBoolean());
+            when(inside.isInsideZone(ZoneId.SIEGE)).thenAnswer(_ -> state > 0);
+            when(inside.isGM()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> {
+                zone.setSiegeInstance(siege);
+                zone.revalidateInZone(inside);
+            });
+        }
+
+        private void begin() {
+            zone.setActive(true);
+            zone.updateZoneStatusForCharactersInside();
+        }
+
+        @Test
+        void update_shouldGiveTheStateOfASiege_andTakeItAway() {
+            WorldLoopExtension.runInPass(this::begin);
+            assertThat(state).isEqualTo(1);
+
+            WorldLoopExtension.runInPass(() -> {
+                zone.setActive(false);
+                zone.updateZoneStatusForCharactersInside();
+            });
+            assertThat(state).isZero();
+        }
+
+        @Test
+        void update_shouldGiveTheStateOnce_whenThePlayerHasComeBackBeforeItsTurn() {
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    begin();
+                    zone.removeCharacter(inside);
+                    state = 0;
+                    zone.revalidateInZone(inside);
+                });
+                assertThat(state).isEqualTo(1);
+
+                others.end();
+            }
+
+            assertThat(state).isEqualTo(1);
+        }
+
+        /** Its zones let it go only when it arrives. */
+        @Test
+        void exit_shouldNotFlagWhoWasSentOutBeforeTheSiegeBegan() {
+            when(inside.isTeleporting()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> {
+                begin();
+                zone.removeCharacter(inside);
+            });
+
+            assertThat(state).isLessThanOrEqualTo(0);
+            verify(inside, never()).startPvPFlag();
+        }
+
+        @Test
+        void exit_shouldFlagWhoLeavesTheSiege() {
+            WorldLoopExtension.runInPass(() -> {
+                begin();
+                zone.removeCharacter(inside);
+            });
+
+            verify(inside).startPvPFlag();
         }
     }
 }

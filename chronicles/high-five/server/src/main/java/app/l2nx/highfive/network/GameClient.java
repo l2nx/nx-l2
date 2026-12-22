@@ -42,7 +42,10 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.OfflineRows;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -188,8 +191,12 @@ public class GameClient {
         ACCOUNTING_LOG.trace("Client disconnected: {}", this);
         LoginService.getInstance().cancelRequests(this);
         LoginService.getInstance().logout(this);
-        if ((player == null) || !player.isInOfflineMode()) {
+        if (player == null || !WorldPartition.loop().inLoop()) {
             Disconnection.of(this).onDisconnection();
+        } else if (!player.isInOfflineMode()) {
+            // Until its turn it stands there without a client. A new login of the account may have taken it out by
+            // then.
+            MassWork.run(Kind.PLAYER, () -> Disconnection.of(this).onDisconnection());
         }
     }
 

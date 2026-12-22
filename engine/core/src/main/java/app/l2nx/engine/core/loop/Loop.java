@@ -133,6 +133,7 @@ public class Loop {
     private long itemStart;
     private boolean ownWork;
     private int overdue;
+    private boolean behind;
     // Null while nobody waits for it.
     private CatchUp catchUp;
 
@@ -327,6 +328,18 @@ public class Loop {
     /** Game time of the earliest pending work; {@link Long#MIN_VALUE} when work is pending now. */
     long nextWorkAt() {
         return hasQueuedWork() ? Long.MIN_VALUE : nextDeadlineAt();
+    }
+
+    /** Of the budget of the running pass, below zero once it is spent: what may wait for the next pass asks here. */
+    public long passNanosLeft() {
+        checkOwner();
+        return passBudgetNanos - (metrics.monotonicTime() - runningPassStartNanos);
+    }
+
+    /** Whether timers were late in the last pass: work that can wait should ask for less. */
+    public boolean isBehind() {
+        checkOwner();
+        return behind;
     }
 
     /** Any thread: monotonic start of the running pass or hook; {@code 0} between them and in a startup pass. */
@@ -525,6 +538,7 @@ public class Loop {
         passMessages = 0;
         passTimers = 0;
         passInput = 0;
+        behind = overdue > 0;
         overdue = 0;
         timerNanos = 0;
         ownWork = false;

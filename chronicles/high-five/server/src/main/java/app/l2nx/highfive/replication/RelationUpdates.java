@@ -4,23 +4,28 @@
  */
 package app.l2nx.highfive.replication;
 
+import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.view.RelationShown;
 import app.l2nx.highfive.replication.view.RelationsShown;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.combat.Relations;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /** Tells a client what the players and summons it sees are to its own player. */
 public final class RelationUpdates {
@@ -115,13 +120,33 @@ public final class RelationUpdates {
         }
     }
 
+    /**
+     * Karma or the PvP flag has changed. Who sees the player whole is told first; when the flags of a crowd end together the others
+     * wait for all of these.
+     */
     public static void tellViewers(Player shown) {
         WorldPartition.assertOwner();
+        MassWork.run(Kind.FLAG, () -> {
+            final Crowd crowd = shown.crowd();
+            if (crowd == null) {
+                tellViewers(shown, _ -> true);
+                return;
+            }
+            // Who sees it whole changes until the turn of the others.
+            final Set<Player> told = new ReferenceOpenHashSet<>();
+            tellViewers(shown, viewer -> !crowd.isFar(viewer) && told.add(viewer));
+            MassWork.run(Kind.FLAG, () -> tellViewers(shown, viewer -> !told.contains(viewer)));
+        });
+    }
+
+    private static void tellViewers(Player shown, Predicate<Player> which) {
         final Map<Answer, List<Player>> told = new LinkedHashMap<>();
         shown.forEachViewer(viewer -> {
-            final Answer answer = Answer.of(shown, viewer);
-            viewer.clientView().learnRelation(shown, answer.relations(), answer.attackable());
-            told.computeIfAbsent(answer, _ -> new ArrayList<>()).add(viewer);
+            if (which.test(viewer)) {
+                final Answer answer = Answer.of(shown, viewer);
+                viewer.clientView().learnRelation(shown, answer.relations(), answer.attackable());
+                told.computeIfAbsent(answer, _ -> new ArrayList<>()).add(viewer);
+            }
         });
         tellWithSummon(shown, told);
     }
