@@ -13,14 +13,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogAction.OpenShop;
 import app.l2nx.highfive.html.DialogActionHandler;
 import app.l2nx.highfive.html.DialogWindows;
-import app.l2nx.highfive.html.HtmlActionScope;
-import app.l2nx.highfive.html.PageLinks;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -63,17 +63,13 @@ class FollowLinkHandlerTest {
         when(client.getFloodProtectors()).thenReturn(flood);
         when(flood.canUseServerBypass()).thenReturn(true);
         when(player.getClient()).thenReturn(client);
-        final DialogWindows dialogs = new DialogWindows();
-        when(player.getDialogs()).thenReturn(dialogs);
+        when(player.getPort()).thenReturn(mock(ClientPort.class));
         when(npc.isNpc()).thenReturn(true);
         when(npc.asNpc()).thenReturn(npc);
         when(npc.getId()).thenReturn(TEMPLATE);
         world = mockStatic(World.class);
         world.when(() -> World.findObject(NPC)).thenReturn(npc);
-        WorldLoopExtension.runInPass(() -> dialogs.open(
-                HtmlActionScope.NPC_HTML,
-                NPC,
-                PageLinks.of("<a action=\"bypass " + UNTYPED + "\"><a action=\"bypass -h " + SHOP + "\">", null)));
+        show(NPC, "<a action=\"bypass " + UNTYPED + "\"><a action=\"bypass -h " + SHOP + "\">");
     }
 
     @AfterEach
@@ -153,8 +149,7 @@ class FollowLinkHandlerTest {
 
     @Test
     void handle_shouldTakeTheNpcFromTheLink_whenThePageHasNone() {
-        WorldLoopExtension.runInPass(() -> player.getDialogs()
-                .open(HtmlActionScope.NPC_HTML, 0, PageLinks.of("<a action=\"bypass npc_7_Buy 1\">", null)));
+        show(0, "<a action=\"bypass npc_7_Buy 1\">");
 
         follow("npc_7_Buy 1");
 
@@ -166,6 +161,10 @@ class FollowLinkHandlerTest {
         final List<DialogActionHandler<?>> two = List.of(shop, shopHandler());
 
         assertThatThrownBy(() -> new FollowLinkHandler(two, untyped)).isInstanceOf(IllegalStateException.class);
+    }
+
+    private void show(int npcHandle, String page) {
+        WorldLoopExtension.runInPass(() -> DialogWindows.show(player, new HtmlDialog(npcHandle, page)));
     }
 
     private void follow(String link) {

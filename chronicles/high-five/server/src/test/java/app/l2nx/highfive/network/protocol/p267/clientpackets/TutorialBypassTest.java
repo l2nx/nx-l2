@@ -14,7 +14,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -53,7 +52,6 @@ class TutorialBypassTest {
 
     @BeforeEach
     void playerWithTheTutorialQuest() {
-        install("dialogs", new DialogWindows());
         final QuestState tutorial = mock(QuestState.class);
         when(tutorial.getQuest()).thenReturn(scripts);
         doReturn(tutorial).when(player).getQuestState("Q00255_Tutorial");

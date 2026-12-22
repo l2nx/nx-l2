@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlActionScope;
 import app.l2nx.highfive.mechanics.script.QuestState;
 
@@ -53,7 +54,7 @@ public class RequestTutorialLinkHtml extends ClientPacket {
             return;
         }
 
-        if ((player.getDialogs().follow(HtmlActionScope.TUTORIAL_HTML, "link " + bypass) == null)) {
+        if ((DialogWindows.follow(player, HtmlActionScope.TUTORIAL_HTML, "link " + bypass) == null)) {
             return;
         }
 

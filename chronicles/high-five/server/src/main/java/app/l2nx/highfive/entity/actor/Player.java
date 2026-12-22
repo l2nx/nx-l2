@@ -210,9 +210,7 @@ import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
-import app.l2nx.highfive.html.HtmlActionScope;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -875,8 +873,6 @@ public class Player extends Playable {
 
     private ScheduledFuture<?> taskRentPet;
     private ScheduledFuture<?> taskWater;
-
-    private final DialogWindows dialogs = new DialogWindows();
 
     private final Map<Integer, BbsFavorite> bbsFavorites = new HashMap<>();
 
@@ -11885,22 +11881,14 @@ public class Player extends Playable {
         sendPacket(new ExQuestItemList(this));
     }
 
-    public DialogWindows getDialogs() {
-        WorldPartition.assertOwner();
-        return dialogs;
-    }
-
     public void showHtml(HtmlDialog dialog) {
         WorldPartition.assertOwner();
-        dialog.cutToLimit();
-        dialogs.open(dialog.getScope(), dialog.getNpcHandle(), dialog.links());
-        getPort().emit(dialog.shown());
+        DialogWindows.show(this, dialog);
     }
 
     public void closeTutorialHtml() {
         WorldPartition.assertOwner();
-        dialogs.close(HtmlActionScope.TUTORIAL_HTML);
-        getPort().emit(TutorialClosed.INSTANCE);
+        DialogWindows.closeTutorial(this);
     }
 
     public void stopAllTasks() {

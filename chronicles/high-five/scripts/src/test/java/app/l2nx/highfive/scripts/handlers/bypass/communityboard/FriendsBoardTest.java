@@ -88,7 +88,6 @@ class FriendsBoardTest {
         // The tests run in the datapack folder, the way the server reads its html.
         ServerConfig.DATAPACK_ROOT = new File(".").getCanonicalFile();
 
-        install("dialogs", new DialogWindows());
         install("friendList", new IntLinkedOpenHashSet());
         install("blockList", new BlockList(player));
         doReturn(OWNER).when(player).getObjectId();
@@ -160,8 +159,7 @@ class FriendsBoardTest {
             addFriends(ALICE);
             command(page);
 
-            final FollowedLink actual =
-                    WorldLoopExtension.callInPass(() -> player.getDialogs().follow(link));
+            final FollowedLink actual = WorldLoopExtension.callInPass(() -> DialogWindows.follow(player, link));
 
             assertThat(actual).as(link).isNotNull();
         }
@@ -248,7 +246,7 @@ class FriendsBoardTest {
             final String actual = command("_frienddeleteallconfirm_");
 
             assertThat(actual).contains("Delete every friend from the friends list?", "bypass _frienddeleteall_\"");
-            assertThat(WorldLoopExtension.callInPass(() -> player.getDialogs().follow("_frienddeleteall_")))
+            assertThat(WorldLoopExtension.callInPass(() -> DialogWindows.follow(player, "_frienddeleteall_")))
                     .isNotNull();
             assertThat(friends()).containsExactly(ALICE, BOB);
         }
@@ -287,7 +285,7 @@ class FriendsBoardTest {
 
             assertThat(actual)
                     .contains("Delete every character from the ignore list?", "bypass _friendblockdeleteall_\"");
-            assertThat(WorldLoopExtension.callInPass(() -> player.getDialogs().follow("_friendblockdeleteall_")))
+            assertThat(WorldLoopExtension.callInPass(() -> DialogWindows.follow(player, "_friendblockdeleteall_")))
                     .isNotNull();
             assertThat(blocked()).containsExactly(BOB);
         }
@@ -326,7 +324,7 @@ class FriendsBoardTest {
             command("_friendblocklist");
 
             final boolean actual = WorldLoopExtension.callInPass(
-                    () -> player.getDialogs().admitsForm("Block", "Player" + BOB, "_", "_", "_", "_"));
+                    () -> DialogWindows.admitsForm(player, "Block", "Player" + BOB, "_", "_", "_", "_"));
 
             assertThat(actual).isTrue();
         }

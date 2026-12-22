@@ -23,9 +23,8 @@
 package app.l2nx.highfive.util;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.html.HtmlActionScope;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.html.PageLinks;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
@@ -359,9 +358,9 @@ public class HtmlUtil {
         }
 
         if (npcObjId > -1) {
-            player.getDialogs().open(HtmlActionScope.COMM_BOARD_HTML, npcObjId, PageLinks.ofBoard(html));
+            DialogWindows.openBoard(player, npcObjId, html);
         } else {
-            player.getDialogs().close(HtmlActionScope.COMM_BOARD_HTML);
+            DialogWindows.closeBoard(player);
         }
 
         if (fillMultiEdit != null) {

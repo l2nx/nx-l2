@@ -13,7 +13,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,7 +36,6 @@ class ClanBoardTest {
         final Player member = mock(Player.class);
         when(member.getClanId()).thenReturn(CLAN);
         when(member.getClan()).thenReturn(clan);
-        when(member.getDialogs()).thenReturn(new DialogWindows());
         final ClanTable clans = mock(ClanTable.class);
         when(clans.getClan(CLAN)).thenReturn(clan);
 

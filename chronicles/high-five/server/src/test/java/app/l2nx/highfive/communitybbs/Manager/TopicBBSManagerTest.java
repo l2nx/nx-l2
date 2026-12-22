@@ -15,7 +15,6 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.forum.ForumRepository;
 import app.l2nx.highfive.repository.forum.PostRepository;
@@ -162,7 +161,6 @@ class TopicBBSManagerTest {
     private static Player player(UUID accountId) {
         final Player player = mock(Player.class);
         when(player.getAccountId()).thenReturn(accountId);
-        when(player.getDialogs()).thenReturn(new DialogWindows());
         when(player.getCharacterId()).thenReturn(EntityIds.next());
         return player;
     }

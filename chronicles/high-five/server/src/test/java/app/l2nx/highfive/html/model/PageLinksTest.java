@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.html;
+package app.l2nx.highfive.html.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

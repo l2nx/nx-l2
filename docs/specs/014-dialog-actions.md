@@ -43,7 +43,7 @@ public sealed interface DialogAction {
 - **D1. One parser.** `DialogLinks.parse(link)` turns a link into an action and never throws: what it does not know is
   `Unparsed`. It stands on `CommandLine`, the parser of names and arguments that dot commands and admin commands are
   to use too.
-- **D2. The window keeps `link -> offered action`** (`DialogWindows`, one per player). The client's string is a key and
+- **D2. The window keeps `link -> offered action`** (`DialogWindows`, kept in the component `OpenPages` of the player). The client's string is a key and
   nothing else. An offered action has the action and whether the link ends in typed input; the window has the NPC
   whose page it is. A page offers at most 500 links (the largest page of the datapack has 209); the
   finished text of a dialog has at most 17,200 characters, a board page 48,750 in its three packets. What is beyond

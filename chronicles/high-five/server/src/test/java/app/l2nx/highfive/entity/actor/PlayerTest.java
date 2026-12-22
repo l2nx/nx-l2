@@ -461,7 +461,6 @@ class PlayerTest {
 
         @BeforeEach
         void openWindows() {
-            install("dialogs", new DialogWindows());
             doReturn(port).when(player).getPort();
         }
 
@@ -469,7 +468,7 @@ class PlayerTest {
         void showHtml_shouldAllowTheActionsOfTheDialog_beforeItOpens() {
             final HtmlDialog dialog = new HtmlDialog(7, "<a action=\"bypass -h buy 1\">Buy</a>");
             final List<FollowedLink> offeredAtOpening = new ArrayList<>();
-            doAnswer(_ -> offeredAtOpening.add(player.getDialogs().follow("buy 1")))
+            doAnswer(_ -> offeredAtOpening.add(DialogWindows.follow(player, "buy 1")))
                     .when(port)
                     .emit(dialog.shown());
 
@@ -486,7 +485,7 @@ class PlayerTest {
             final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
                 player.showHtml(new HtmlDialog("<a action=\"bypass -h buy 1\">Buy</a>"));
                 player.showHtml(new HtmlDialog("nothing to click"));
-                return player.getDialogs().follow("buy 1");
+                return DialogWindows.follow(player, "buy 1");
             });
 
             assertThat(actual).isNull();
@@ -499,7 +498,7 @@ class PlayerTest {
 
             final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
                 player.showHtml(dialog);
-                return player.getDialogs().follow("buy 1");
+                return DialogWindows.follow(player, "buy 1");
             });
 
             assertThat(actual).isNull();
@@ -511,7 +510,7 @@ class PlayerTest {
             final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
                 player.showHtml(new HtmlDialog(
                         "<a action=\"link \">x</a><a action=\"link ../up.htm\">x</a><a action=\"link ok.htm\">x</a>"));
-                return player.getDialogs().follow("link ok.htm");
+                return DialogWindows.follow(player, "link ok.htm");
             });
 
             assertThat(actual).isNotNull();
@@ -522,7 +521,7 @@ class PlayerTest {
             final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
                 player.showHtml(HtmlDialog.tutorial("<a action=\"link tutorial_close\">Close</a>"));
                 player.closeTutorialHtml();
-                return player.getDialogs().follow("link tutorial_close");
+                return DialogWindows.follow(player, "link tutorial_close");
             });
 
             assertThat(actual).isNull();

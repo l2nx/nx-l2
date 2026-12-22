@@ -12,6 +12,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogAction;
 import app.l2nx.highfive.html.DialogActionHandler;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.FollowedLink;
 import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.session.GameContexts;
@@ -50,7 +51,7 @@ class FollowLinkHandler implements ContextCommandHandler<Player, FollowLink> {
             return;
         }
 
-        final FollowedLink followed = player.getDialogs().follow(link);
+        final FollowedLink followed = DialogWindows.follow(player, link);
         if (followed == null) {
             untyped.refused(player, link);
             return;

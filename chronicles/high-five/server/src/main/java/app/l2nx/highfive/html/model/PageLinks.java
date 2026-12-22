@@ -2,8 +2,11 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.html;
+package app.l2nx.highfive.html.model;
 
+import app.l2nx.highfive.html.DialogAction;
+import app.l2nx.highfive.html.DialogLinks;
+import app.l2nx.highfive.html.HtmlDialog;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -92,7 +95,7 @@ public final class PageLinks {
     }
 
     /** @return {@code null} when the page does not offer the link */
-    OfferedLink find(String link) {
+    public OfferedLink find(String link) {
         final OfferedLink offered = links.get(link);
         if (offered != null) {
             return offered;
@@ -107,7 +110,7 @@ public final class PageLinks {
     }
 
     /** Every fixed token has to match, an input admits any text. */
-    boolean admitsForm(List<String> tokens) {
+    public boolean admitsForm(List<String> tokens) {
         return forms.stream().anyMatch(form -> matches(form, tokens));
     }
 
@@ -135,7 +138,7 @@ public final class PageLinks {
         return (path.isBlank() || path.contains("..")) ? null : "link " + path.trim();
     }
 
-    static String named(String page, String name) {
+    public static String named(String page, String name) {
         return (name != null) ? name : StringUtils.abbreviate(page.replaceAll("\\s+", " "), LOGGED_PAGE_LENGTH);
     }
 
@@ -146,7 +149,7 @@ public final class PageLinks {
      * @param takesInput whether the client appends what the player typed
      */
     @Builder(toBuilder = true)
-    record OfferedLink(String text, DialogAction action, boolean takesInput) {
+    public record OfferedLink(String text, DialogAction action, boolean takesInput) {
         static OfferedLink of(String link) {
             final int input = link.indexOf(HtmlDialog.VAR_PARAM_START_CHAR);
             final String text = (input < 0) ? link : link.substring(0, input);
@@ -163,7 +166,7 @@ public final class PageLinks {
         }
 
         /** @return {@code null} when the player typed nothing */
-        String inputOf(String link) {
+        public String inputOf(String link) {
             return (takesInput && link.startsWith(text)) ? StringUtils.trimToNull(link.substring(text.length())) : null;
         }
     }

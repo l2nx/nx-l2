@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -618,9 +619,9 @@ public class OlympiadManager {
 
         final int points = Olympiad.getInstance().getNoblePoints(charId);
         if (points <= 0) {
-            final HtmlDialog message = new HtmlDialog(player.getDialogs().getLastNpcHandle());
+            final HtmlDialog message = new HtmlDialog(DialogWindows.lastNpcHandle(player));
             message.setFile(player, "data/html/olympiad/noble_nopoints1.htm");
-            message.replace("%objectId%", String.valueOf(noble.getDialogs().getLastNpcHandle()));
+            message.replace("%objectId%", String.valueOf(DialogWindows.lastNpcHandle(noble)));
             player.showHtml(message);
             return false;
         }
@@ -631,7 +632,7 @@ public class OlympiadManager {
                                 AntiFeedManager.OLYMPIAD_ID,
                                 noble,
                                 DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP)) {
-            final HtmlDialog message = new HtmlDialog(player.getDialogs().getLastNpcHandle());
+            final HtmlDialog message = new HtmlDialog(DialogWindows.lastNpcHandle(player));
             message.setFile(player, "data/html/mods/OlympiadIPRestriction.htm");
             message.replace(
                     "%max%",

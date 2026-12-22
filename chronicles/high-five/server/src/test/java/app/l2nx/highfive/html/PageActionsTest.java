@@ -36,7 +36,6 @@ class PageActionsTest {
 
     @BeforeEach
     void playerWithNoPages() throws ReflectiveOperationException {
-        install("dialogs", new DialogWindows());
         doReturn(mock(ClientPort.class)).when(player).getPort();
         doNothing().when(player).sendPacket(any(ServerPacket.class));
     }
@@ -46,7 +45,7 @@ class PageActionsTest {
     void aPage_shouldAdmitNoCommand_whenItsActionNamesNone(String action) {
         final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
             HtmlUtil.sendCBHtml(player, "<html><body>" + action + "</body></html>");
-            return player.getDialogs().follow(FORGED);
+            return DialogWindows.follow(player, FORGED);
         });
 
         assertThat(actual).isNull();
@@ -57,7 +56,7 @@ class PageActionsTest {
     void playerText_shouldAddNoActionToThePage(String written) {
         final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
             HtmlUtil.sendCBHtml(player, "<html><body>" + HtmlUtil.playerText(written) + "</body></html>");
-            return player.getDialogs().follow(FORGED);
+            return DialogWindows.follow(player, FORGED);
         });
 
         assertThat(actual).isNull();
@@ -69,7 +68,7 @@ class PageActionsTest {
         final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
             HtmlUtil.sendCBHtml(
                     player, "<html><body>\u0130\u0130 <a action=\"bypass " + FORGED + "\">Go</a></body></html>");
-            return player.getDialogs().follow(FORGED);
+            return DialogWindows.follow(player, FORGED);
         });
 
         assertThat(actual).isNotNull();
@@ -79,7 +78,7 @@ class PageActionsTest {
     void aPage_shouldTakeTheInputApart_whenThePlayerTypesIntoItsLink() {
         final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
             player.showHtml(new HtmlDialog(7, "<a action=\"bypass -h Script Vault withdraw $amount\">Take</a>"));
-            return player.getDialogs().follow("Script Vault withdraw -5");
+            return DialogWindows.follow(player, "Script Vault withdraw -5");
         });
 
         assertThat(actual)
@@ -98,7 +97,7 @@ class PageActionsTest {
     void aPage_shouldRefuseInputThatLengthensTheLastFixedWord() {
         final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
             HtmlUtil.sendCBHtml(player, "<button action=\"bypass _bbs_search_drop 57 1 $order\">");
-            return player.getDialogs().follow("_bbs_search_drop 57 1234");
+            return DialogWindows.follow(player, "_bbs_search_drop 57 1234");
         });
 
         assertThat(actual).isNull();
@@ -111,7 +110,7 @@ class PageActionsTest {
 
         final FollowedLink actual = WorldLoopExtension.callInPass(() -> {
             player.showHtml(dialog);
-            return player.getDialogs().follow("Chat 1");
+            return DialogWindows.follow(player, "Chat 1");
         });
 
         assertThat(actual).isNull();

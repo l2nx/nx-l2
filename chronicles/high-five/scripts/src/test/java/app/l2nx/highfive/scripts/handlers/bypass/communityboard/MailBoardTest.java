@@ -14,7 +14,6 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
-import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.io.File;
 import java.io.IOException;
@@ -48,7 +47,6 @@ class MailBoardTest {
         GeneralConfig.ENABLE_COMMUNITY_BOARD = true;
         // The prefix of a player without a language of their own.
         when(player.getHtmlPrefix()).thenReturn("");
-        when(player.getDialogs()).thenReturn(new DialogWindows());
         WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance().registerHandler(board));
     }
 

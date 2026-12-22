@@ -21,6 +21,7 @@ package app.l2nx.highfive.html;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.model.PageLinks;
 import app.l2nx.highfive.html.view.HtmlDialogShown;
 import java.util.regex.Matcher;
 import lombok.Getter;
