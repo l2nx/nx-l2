@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.henna.Hennas;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -73,7 +74,9 @@ class RequestHennaEquipTest {
     private final PlayerInventory inventory = new PlayerInventory(player);
     private final GameClient client = mock(GameClient.class);
     private final Henna henna = mock(Henna.class);
+    private final Hennas hennas = mock(Hennas.class);
     private MockedStatic<HennaData> hennaData;
+    private MockedStatic<Hennas> slice;
 
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
@@ -84,7 +87,9 @@ class RequestHennaEquipTest {
         field.set(player, inventory);
         when(player.getInventory()).thenReturn(inventory);
         when(player.getAdena()).thenCallRealMethod();
-        when(player.getHennaEmptySlots()).thenReturn(1);
+        when(hennas.freeSlots(player)).thenReturn(1);
+        slice = mockStatic(Hennas.class);
+        slice.when(Hennas::getInstance).thenReturn(hennas);
         when(player.isGM()).thenReturn(true);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.canPerformTransaction()).thenReturn(true);
@@ -104,6 +109,7 @@ class RequestHennaEquipTest {
     @AfterEach
     void tearDown() {
         hennaData.close();
+        slice.close();
     }
 
     @Nested
@@ -119,7 +125,7 @@ class RequestHennaEquipTest {
             verify(player)
                     .destroyItemByItemId(eq(ItemProcessType.FEE), eq(DYE_ID), eq((long) WEAR_COUNT), any(), eq(true));
             verify(player).reduceAdena(eq(ItemProcessType.FEE), eq((long) WEAR_FEE), any(), eq(false));
-            verify(player).addHenna(henna);
+            verify(hennas).draw(player, henna);
         }
 
         @ParameterizedTest(name = "adena pending={0}")
@@ -139,7 +145,7 @@ class RequestHennaEquipTest {
 
             verify(player, never()).destroyItemByItemId(any(), anyInt(), anyLong(), any(), anyBoolean());
             verify(player, never()).reduceAdena(any(), anyLong(), any(), anyBoolean());
-            verify(player, never()).addHenna(any());
+            verify(hennas, never()).draw(any(), any());
         }
     }
 

@@ -8,8 +8,9 @@ import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
+import app.l2nx.highfive.entity.PlayerTable;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.account.model.AccountVariable;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
@@ -79,7 +80,7 @@ public class StoredCharacterRepository {
     private final CharacterSkillRepository skills;
     private final CharacterMacroRepository macros;
     private final CharacterShortcutRepository shortcuts;
-    private final CharacterHennaRepository hennas;
+    private final List<PlayerTable<?, ?>> tables;
     private final CharacterTeleportBookmarkRepository bookmarks;
     private final CharacterRecipeRepository recipes;
     private final CharacterRecipeShopRepository recipeShop;
@@ -138,9 +139,7 @@ public class StoredCharacterRepository {
                 .shortcuts(byClass(
                         shortcuts.findAllByCharacterId(characterId),
                         row -> row.id().classIndex()))
-                .hennas(byClass(
-                        hennas.findAllByCharacterId(characterId),
-                        row -> row.id().classIndex()))
+                .ofSlices(SavedRows.read(tables, characterId))
                 .bookmarks(bookmarks.findAllByCharacterId(characterId))
                 .recipes(recipes.findAllByCharacterId(characterId))
                 .recipeShop(

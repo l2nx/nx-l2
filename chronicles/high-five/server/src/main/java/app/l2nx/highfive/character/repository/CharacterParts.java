@@ -11,9 +11,9 @@ import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
+import app.l2nx.highfive.entity.PlayerTable;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.henna.repository.CharacterHenna;
-import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
@@ -95,7 +95,7 @@ public class CharacterParts {
     private final CharacterSubclassRepository subclasses;
     private final CharacterSkillRepository skills;
     private final CharacterSkillSaveRepository skillSaves;
-    private final CharacterHennaRepository hennas;
+    private final List<PlayerTable<?, ?>> tables;
     private final CharacterMacroRepository macros;
     private final CharacterRecipeRepository recipes;
     private final CharacterRecipeShopRepository recipeShop;
@@ -147,12 +147,6 @@ public class CharacterParts {
                         player::skillSaveRows,
                         CharacterSkillSave::id,
                         () -> skillSaves.findAllByCharacterId(characterId)),
-                part(
-                        "character_hennas",
-                        byClass(stored.hennas()),
-                        player::hennaRows,
-                        CharacterHenna::id,
-                        () -> hennas.findAllByCharacterId(characterId)),
                 part(
                         "character_macros",
                         stored.macros(),
@@ -290,6 +284,7 @@ public class CharacterParts {
                     CharacterTransmog::id,
                     () -> transmogs.findAllByCharacterId(characterId)));
         }
+        tables.forEach(table -> parts.add(part(table, stored.ofSlices(), player)));
         parts.add(new ItemsPart(characterId, player::containerItems, player.getItemHolding(), registry)
                 .part(
                         concat(
@@ -387,6 +382,15 @@ public class CharacterParts {
                         .build()),
                 CharacterEntity::id,
                 () -> characters.findById(stored.characterId()).stream().toList());
+    }
+
+    private <K, R> AggregatePart<K, R> part(PlayerTable<K, R> table, SavedRows saved, Player player) {
+        return part(
+                table.name(),
+                saved.of(table),
+                () -> table.rows(player),
+                table::key,
+                () -> table.read(player.getCharacterId()));
     }
 
     private <K, R> AggregatePart<K, R> part(

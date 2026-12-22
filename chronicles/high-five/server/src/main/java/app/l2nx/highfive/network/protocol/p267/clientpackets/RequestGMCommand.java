@@ -26,6 +26,7 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.henna.Hennas;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMHennaInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewCharacterInfo;
@@ -69,7 +70,7 @@ public class RequestGMCommand extends ClientPacket {
             case 1: // player status
             {
                 client.sendPacket(new GMViewCharacterInfo(player));
-                client.sendPacket(new GMHennaInfo(player));
+                client.sendPacket(new GMHennaInfo(Hennas.getInstance().shown(player)));
                 break;
             }
             case 2: // player clan
@@ -92,7 +93,7 @@ public class RequestGMCommand extends ClientPacket {
             case 5: // player inventory
             {
                 client.sendPacket(new GMViewItemList(player));
-                client.sendPacket(new GMHennaInfo(player));
+                client.sendPacket(new GMHennaInfo(Hennas.getInstance().shown(player)));
                 break;
             }
             case 6: // player warehouse

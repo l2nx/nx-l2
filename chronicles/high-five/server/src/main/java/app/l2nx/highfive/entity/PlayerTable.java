@@ -1,0 +1,27 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity;
+
+import app.l2nx.highfive.entity.actor.Player;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * One bean per table in which a slice keeps rows of a character. The load reads it, {@link PlayerLifecycle#loaded}
+ * hands the rows to the slice, and a save compares {@link #rows} with what was saved last.
+ *
+ * @param <K> the primary key of a row
+ */
+public interface PlayerTable<K, R> {
+    String name();
+
+    /** Runs off the loop, in the transaction that reads the whole character. */
+    List<R> read(UUID characterId);
+
+    K key(R row);
+
+    /** What the table has to hold now, taken from the component on the loop. */
+    List<R> rows(Player player);
+}

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.clock.ManualGameClock;
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterLoaderAccess;
@@ -19,6 +20,8 @@ import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.henna.repository.CharacterHenna;
+import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
+import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
@@ -38,9 +41,11 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.scheduling.TaskScheduler;
 
 class CharacterLoaderReadTest extends RepositoryTest {
+    private final HennaTable hennas =
+            new HennaTable(SpringDataJdbc.over(DATA_SOURCE).repository(CharacterHennaRepository.class));
     private final ManualGameClock clock = new ManualGameClock(NOW, ZoneOffset.UTC);
     private final CharacterLoader loader = new CharacterLoader(
-            StoredCharacterRepositories.of(JDBC, JDBC_TEMPLATE, registry),
+            StoredCharacterRepositories.of(JDBC, JDBC_TEMPLATE, registry, hennas),
             mock(CharacterParts.class),
             registry,
             mock(CharInfoTable.class),
@@ -160,9 +165,9 @@ class CharacterLoaderReadTest extends RepositoryTest {
             assertThat(actual.shortcuts().get(1))
                     .extracting(CharacterShortcut::targetId)
                     .containsExactly(3);
-            assertThat(actual.hennas().get(1))
-                    .extracting(CharacterHenna::hennaId)
-                    .containsExactly(20);
+            assertThat(actual.ofSlices().of(hennas))
+                    .extracting(row -> row.id().classIndex(), CharacterHenna::hennaId)
+                    .containsExactly(tuple(0, 10), tuple(1, 20));
             assertThat(actual.summonSkillSaves())
                     .extracting(
                             save -> save.id().classIndex(),

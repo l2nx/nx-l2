@@ -47,6 +47,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.PlayerLifecycles;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
@@ -194,7 +195,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
                 template, client.getAccountId(), name, new PlayerAppearance(face, hairColor, hairStyle, female));
         final CharacterEntity row;
         try {
-            PlayerLifecycles.current().loaded(newChar);
+            PlayerLifecycles.current().loaded(newChar, SavedRows.NONE);
             row = newChar.insertRow();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Character {} could not be created", name, e);

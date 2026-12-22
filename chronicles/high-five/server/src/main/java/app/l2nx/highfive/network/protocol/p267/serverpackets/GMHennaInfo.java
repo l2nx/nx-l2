@@ -19,44 +19,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.Henna;
+import app.l2nx.highfive.henna.view.HennasShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * This server packet sends the player's henna information using the Game Master's UI.
  * @author KenM
  */
 public class GMHennaInfo extends ServerPacket {
-    private final Player player;
-    private final List<Henna> hennas = new ArrayList<>();
+    private final HennasShown hennas;
 
-    public GMHennaInfo(Player player) {
-        this.player = player;
-        for (Henna henna : this.player.getHennaList()) {
-            if (henna != null) {
-                hennas.add(henna);
-            }
-        }
+    public GMHennaInfo(HennasShown hennas) {
+        this.hennas = hennas;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.GM_HENNA_INFO.writeId(this, buffer);
-        buffer.writeByte(player.getHennaStatINT()); // equip INT
-        buffer.writeByte(player.getHennaStatSTR()); // equip STR
-        buffer.writeByte(player.getHennaStatCON()); // equip CON
-        buffer.writeByte(player.getHennaStatMEN()); // equip MEN
-        buffer.writeByte(player.getHennaStatDEX()); // equip DEX
-        buffer.writeByte(player.getHennaStatWIT()); // equip WIT
-        buffer.writeInt(3); // Slots
-        buffer.writeInt(hennas.size()); // Size
-        for (Henna henna : hennas) {
-            buffer.writeInt(henna.getDyeId());
-            buffer.writeInt(1);
-        }
+        HennaInfo.writeHennas(buffer, hennas);
     }
 }

@@ -24,8 +24,10 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Henna;
+import app.l2nx.highfive.henna.Hennas;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -49,29 +51,24 @@ public class RequestHennaRemove extends ClientPacket {
             return;
         }
 
-        Henna henna;
-        boolean found = false;
-        for (int i = 1; i <= 3; i++) {
-            henna = player.getHenna(i);
-            if ((henna != null) && (henna.getDyeId() == symbolId)) {
-                if (player.getAdena() >= henna.getCancelFee()) {
-                    player.removeHenna(i);
-                } else {
-                    player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                    player.sendPacket(ActionFailed.STATIC_PACKET);
-                }
-
-                found = true;
-                break;
-            }
-        }
-
-        if (!found) {
+        final Optional<Henna> drawn = Hennas.getInstance().drawnOn(player).stream()
+                .filter(henna -> henna.getDyeId() == symbolId)
+                .findFirst();
+        if (drawn.isEmpty()) {
             log.warn(
                     "{}: {} requested Henna Draw remove without any henna.",
                     getClass().getSimpleName(),
                     player);
             player.sendPacket(ActionFailed.STATIC_PACKET);
+            return;
         }
+
+        if (player.getAdena() < drawn.get().getCancelFee()) {
+            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+            player.sendPacket(ActionFailed.STATIC_PACKET);
+            return;
+        }
+
+        Hennas.getInstance().erase(player, drawn.get());
     }
 }

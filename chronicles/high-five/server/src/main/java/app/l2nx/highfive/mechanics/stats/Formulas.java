@@ -72,7 +72,6 @@ import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncAtkCritical;
 import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncAtkEvasion;
 import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncGatesMDefMod;
 import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncGatesPDefMod;
-import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncHenna;
 import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMAtkCritical;
 import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMAtkMod;
 import app.l2nx.highfive.mechanics.stats.functions.formulas.FuncMAtkSpeed;
@@ -173,13 +172,6 @@ public class Formulas {
             creature.addStatFunc(FuncPAtkSpeed.getInstance());
             creature.addStatFunc(FuncMAtkSpeed.getInstance());
             creature.addStatFunc(FuncMoveSpeed.getInstance());
-
-            creature.addStatFunc(FuncHenna.getInstance(Stat.STAT_STR));
-            creature.addStatFunc(FuncHenna.getInstance(Stat.STAT_DEX));
-            creature.addStatFunc(FuncHenna.getInstance(Stat.STAT_INT));
-            creature.addStatFunc(FuncHenna.getInstance(Stat.STAT_MEN));
-            creature.addStatFunc(FuncHenna.getInstance(Stat.STAT_CON));
-            creature.addStatFunc(FuncHenna.getInstance(Stat.STAT_WIT));
 
             creature.addStatFunc(FuncArmorSet.getInstance(Stat.STAT_STR));
             creature.addStatFunc(FuncArmorSet.getInstance(Stat.STAT_DEX));

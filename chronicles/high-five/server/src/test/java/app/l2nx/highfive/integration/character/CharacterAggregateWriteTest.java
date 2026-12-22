@@ -24,6 +24,8 @@ import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.xml.OptionData;
+import app.l2nx.highfive.entity.PlayerTable;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
@@ -35,8 +37,10 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.henna.model.DrawnHennas;
 import app.l2nx.highfive.henna.repository.CharacterHenna;
 import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
+import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.BbsFavoriteManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -177,40 +181,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     private final ItemRepository itemRows =
             new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry));
     private final BbsFavoriteRepository favoriteRows = DATA.repository(BbsFavoriteRepository.class);
-    private final CharacterParts parts = new CharacterParts(
-            DATA.template(),
-            characterRows,
-            subclassRows,
-            skillRows,
-            skillSaveRows,
-            hennaRows,
-            macroRows,
-            recipeRows,
-            recipeShopRows,
-            bookmarkRows,
-            recommendationRows,
-            questRows,
-            variableRows,
-            contactRows,
-            relationRows,
-            premiumItemRows,
-            premiumRows,
-            rebirthRows,
-            transmogRows,
-            instanceTimeRows,
-            summonRows,
-            summonSaveRows,
-            partyMemberRows,
-            settingRows,
-            new OfflinePlaySettingWriter(DATA.template(), JDBC),
-            shortcutRows,
-            itemReuseRows,
-            tradeRows,
-            tradeItemRows,
-            new OfflineTradeItemWriter(DATA.template(), JDBC),
-            favoriteRows,
-            itemRows,
-            registry);
+    private final CharacterParts parts = parts();
     private final Player player = mock(Player.class);
     private final MacroList macros = new MacroList(player);
     private final ItemHolding holding = new ItemHolding(() -> null);
@@ -220,6 +191,43 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     void heldItems() {
         new IdManager(registry);
         when(player.getItemHolding()).thenReturn(holding);
+    }
+
+    private CharacterParts parts(PlayerTable<?, ?>... tables) {
+        return new CharacterParts(
+                DATA.template(),
+                characterRows,
+                subclassRows,
+                skillRows,
+                skillSaveRows,
+                List.of(tables),
+                macroRows,
+                recipeRows,
+                recipeShopRows,
+                bookmarkRows,
+                recommendationRows,
+                questRows,
+                variableRows,
+                contactRows,
+                relationRows,
+                premiumItemRows,
+                premiumRows,
+                rebirthRows,
+                transmogRows,
+                instanceTimeRows,
+                summonRows,
+                summonSaveRows,
+                partyMemberRows,
+                settingRows,
+                new OfflinePlaySettingWriter(DATA.template(), JDBC),
+                shortcutRows,
+                itemReuseRows,
+                tradeRows,
+                tradeItemRows,
+                new OfflineTradeItemWriter(DATA.template(), JDBC),
+                favoriteRows,
+                itemRows,
+                registry);
     }
 
     @Nested
@@ -302,7 +310,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             when(player.subclassRows()).thenReturn(subclasses);
             when(player.skillRows()).thenReturn(skills);
             when(player.skillSaveRows()).thenReturn(saves);
-            when(player.hennaRows()).thenReturn(hennas);
             when(player.recipeRows()).thenReturn(recipes);
             when(player.recipeShopRows()).thenReturn(shop);
             when(player.bookmarkRows()).thenReturn(bookmarks);
@@ -320,7 +327,11 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of());
 
             WorldLoopExtension.runInPass(() -> {
-                writeBehind.register(parts.aggregate(stored, player));
+                when(player.getCharacterId()).thenReturn(characterId);
+                final DrawnHennas drawn = new DrawnHennas();
+                drawn.of(0)[0] = 20;
+                DrawnHennas.KEY.attach(player, drawn);
+                writeBehind.register(parts(new HennaTable(hennaRows)).aggregate(stored, player));
                 macros.registerMacro(new Macro(1000, 2, "Heal", "Heals", "HL", List.of()));
                 writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
             });
@@ -1091,7 +1102,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 .freight(List.of())
                 .skills(Map.of())
                 .skillSaves(Map.of())
-                .hennas(Map.of())
+                .ofSlices(SavedRows.NONE)
                 .macros(List.of())
                 .recipes(List.of())
                 .recipeShop(List.of())
