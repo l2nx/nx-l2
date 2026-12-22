@@ -15,14 +15,19 @@ import app.l2nx.load.scenario.LoadScenario;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
 /** The crowd of {@link CrowdPvpLoadScenario} that also walks, changes gear, buffs itself and, when heavy, comes and goes. */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class BattleLoadScenario implements LoadScenario {
-    public static final BattleLoadScenario NORMAL = new BattleLoadScenario("load-battle", BattleRates.NORMAL);
-    public static final BattleLoadScenario HEAVY = new BattleLoadScenario("load-battle-heavy", BattleRates.HEAVY);
+    public static final BattleLoadScenario NORMAL = new BattleLoadScenario("load-battle", BattleRates.NORMAL, false);
+    public static final BattleLoadScenario HEAVY =
+            new BattleLoadScenario("load-battle-heavy", BattleRates.HEAVY, false);
+
+    /** Around the monster of {@code docker/compose.boss.yaml}. */
+    public static final BattleLoadScenario BOSS = new BattleLoadScenario("load-boss", BattleRates.NORMAL, true);
 
     private static final Set<IntentKind> REQUIRES = Collections.unmodifiableSet(EnumSet.of(
             IntentKind.ATTACK,
@@ -34,6 +39,7 @@ public final class BattleLoadScenario implements LoadScenario {
 
     private final String id;
     private final BattleRates rates;
+    private final boolean againstMonsters;
 
     @Override
     public String id() {
@@ -54,13 +60,12 @@ public final class BattleLoadScenario implements LoadScenario {
     public LoadBehaviour behaviour(LoadBotView bot) {
         final int index = bot.identity().index();
         final int team = CharacterTeam.ofIndex(index);
-        return new BattleBehaviour(
-                CharacterPlan.RING_CENTER,
-                CharacterPlan.RING_RADIUS,
-                CharacterKit.of(index),
-                rates,
-                seen -> seen.kind() == ObjectSeen.Kind.CHARACTER
+        final Predicate<ObjectSeen> enemy = againstMonsters
+                ? seen -> seen.kind() == ObjectSeen.Kind.MONSTER
+                : seen -> seen.kind() == ObjectSeen.Kind.CHARACTER
                         && seen.team() != CharacterTeam.NONE
-                        && seen.team() != team);
+                        && seen.team() != team;
+        return new BattleBehaviour(
+                CharacterPlan.RING_CENTER, CharacterPlan.RING_RADIUS, CharacterKit.of(index), rates, enemy);
     }
 }
