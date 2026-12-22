@@ -5,11 +5,11 @@
 package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.AdditionalMatchers.gt;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.gt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -65,6 +65,7 @@ class PlayerWalkTest {
         ReflectionTestUtils.setField(player, "location", new Location(100, 0, 0));
         doReturn(mock(WorldRegion.class)).when(player).getWorldRegion();
         doReturn(false).when(player).isMovementDisabled();
+        doReturn(false).when(player).isControlBlocked();
         doReturn(false).when(player).isInsideZone(any());
         doNothing().when(player).setLastServerPosition(anyInt(), anyInt(), anyInt());
         doNothing().when(player).broadcastMoveToLocation(anyBoolean());
