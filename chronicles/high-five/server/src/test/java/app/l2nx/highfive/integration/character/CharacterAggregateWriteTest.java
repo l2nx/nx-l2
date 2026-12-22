@@ -34,6 +34,7 @@ import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.PlayerTable;
@@ -71,9 +72,11 @@ import app.l2nx.highfive.item.repository.ItemRowRepository;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
+import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.recipe.model.RecipeBook;
@@ -175,6 +178,7 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionSystemException;
 import org.springframework.transaction.support.DefaultTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -259,6 +263,67 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 new OfflineTradeItemWriter(DATA.template(), JDBC),
                 itemRows,
                 registry);
+    }
+
+    @Nested
+    class LastSave {
+        // The logout save is held up; memory changes meanwhile, so the whole row is saved once more after it.
+        @Test
+        void storeAndDelete_shouldKeepWhatWasTakenFromThePlayerDuringTheirLastSave() {
+            final UUID characterId = insertCharacter();
+            final int handle = registry.handleOf(characterId);
+            JDBC.sql("UPDATE characters SET access_level = 100, clan_id = ? WHERE id = ?")
+                    .params(insertClan(), characterId)
+                    .update();
+            final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
+            final int[] karma = {1};
+            when(player.getObjectId()).thenReturn(handle);
+            when(player.getMacros()).thenReturn(macros);
+            when(player.isOnline()).thenReturn(true);
+            when(player.characterRow())
+                    .thenAnswer(_ -> loaded.toBuilder().karma(karma[0]).build());
+            final Queue<Runnable> writes = new ArrayDeque<>();
+            WorldLoopExtension.installWriteBehind(
+                    new AggregateWriter(JDBC_TEMPLATE, JDBC_TRANSACTIONS, writes::add, new SimpleMeterRegistry()));
+            final PlayerPersistenceManager persistence = new PlayerPersistenceManager(
+                    characterRows,
+                    skillSaveRows,
+                    instanceTimeRows,
+                    itemRows,
+                    mock(WorldMail.class),
+                    IdManager.getInstance(),
+                    registry,
+                    new TransactionTemplate(JDBC_TRANSACTIONS),
+                    new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)),
+                    new CharInfoTable(characterRows),
+                    List.of());
+
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.writeBehind()
+                        .register(parts.aggregate(storedCharacter(characterId, loaded, List.of()), player));
+                WorldPartition.loadedCharacters().loaded(characterId, player);
+                WorldPartition.loadedCharacters().entered(characterId, player);
+                Disconnection.of(player).storeAndDelete();
+
+                persistence.applyToCharacter(handle, _ -> {}, _ -> characterRows.updateAccessLevel(handle, 0));
+                persistence.applyToCharacter(handle, _ -> {}, _ -> characterRows.removeFromClan(handle, NOW, null));
+                karma[0] = 2;
+            });
+            int rounds = 0;
+            while (!writes.isEmpty()) {
+                writes.poll().run();
+                WorldLoopExtension.passAfter(Duration.ZERO);
+                rounds++;
+            }
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            final CharacterEntity actual = characterRows.findById(characterId).orElseThrow();
+            assertThat(rounds).as("saves of the character").isEqualTo(2);
+            assertThat(actual.karma()).isEqualTo(2);
+            assertThat(actual.accessLevel()).isZero();
+            assertThat(actual.clanId()).isNull();
+            assertThat(actual.clanJoinPenaltyEndsAt()).isEqualTo(NOW);
+        }
     }
 
     @Nested
