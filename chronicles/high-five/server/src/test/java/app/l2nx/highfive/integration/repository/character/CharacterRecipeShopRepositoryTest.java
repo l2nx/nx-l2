@@ -8,8 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
-import app.l2nx.highfive.repository.character.CharacterRecipeShopRepository;
-import app.l2nx.highfive.repository.character.model.CharacterRecipeShopItem;
+import app.l2nx.highfive.recipe.repository.CharacterRecipeShopItem;
+import app.l2nx.highfive.recipe.repository.CharacterRecipeShopRepository;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
