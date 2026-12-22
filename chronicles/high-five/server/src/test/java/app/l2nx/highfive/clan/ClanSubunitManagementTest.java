@@ -35,6 +35,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -186,13 +187,21 @@ class ClanSubunitManagementTest {
         verify(leader, times(2)).tell(refusal);
     }
 
-    @Test
-    void found_shouldBeRefused_whenASubunitOfAnyClanHasTheName() {
+    @ParameterizedTest(name = "a new one: {0}")
+    @ValueSource(booleans = {false, true})
+    void name_shouldBeRefused_whenASubunitOfAnyClanHasIt(boolean founded) {
         has(Clan.SUBUNIT_KNIGHT1, "Guard", 0);
+        has(Clan.SUBUNIT_KNIGHT2, "Shield", 0);
 
-        found(Clan.SUBUNIT_ROYAL1, "gUARD", "Bob");
+        if (founded) {
+            found(Clan.SUBUNIT_ROYAL1, "gUARD", "Bob");
+        } else {
+            WorldLoopExtension.runInPass(() -> ClanSubunitManagement.rename(leader, Clan.SUBUNIT_KNIGHT2, "gUARD"));
+        }
 
-        assertThat(types()).containsExactly(Clan.SUBUNIT_KNIGHT1);
+        assertThat(types()).containsExactly(Clan.SUBUNIT_KNIGHT1, Clan.SUBUNIT_KNIGHT2);
+        assertThat(WorldLoopExtension.callInPass(() -> subunits.findByName("Shield")))
+                .isNotNull();
         verify(leader)
                 .tell(MessageShown.of(
                         MessageKey.ANOTHER_MILITARY_UNIT_IS_ALREADY_USING_THAT_NAME_PLEASE_ENTER_A_DIFFERENT_NAME));
@@ -213,14 +222,16 @@ class ClanSubunitManagementTest {
         verify(clan, times(appointed ? 1 : 0)).broadcastToOnlineMembers(any(MessageShown.class));
     }
 
-    @Test
-    void rename_shouldChangeTheName() {
+    @ParameterizedTest
+    @ValueSource(strings = {"Shield", "GUARD"})
+    void rename_shouldChangeTheName(String name) {
         has(Clan.SUBUNIT_ROYAL1, "Guard", 0);
 
-        WorldLoopExtension.runInPass(() -> ClanSubunitManagement.rename(leader, Clan.SUBUNIT_ROYAL1, "Shield"));
+        WorldLoopExtension.runInPass(() -> ClanSubunitManagement.rename(leader, Clan.SUBUNIT_ROYAL1, name));
 
-        assertThat(WorldLoopExtension.callInPass(() -> subunits.findByName("Shield")))
-                .isNotNull();
+        assertThat(WorldLoopExtension.callInPass(
+                        () -> subunits.get(Clan.SUBUNIT_ROYAL1).getName()))
+                .isEqualTo(name);
         verify(clan).broadcastClanStatus();
     }
 }
