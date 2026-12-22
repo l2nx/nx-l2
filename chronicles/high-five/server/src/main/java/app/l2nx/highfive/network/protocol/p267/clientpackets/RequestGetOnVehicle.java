@@ -52,7 +52,10 @@ public class RequestGetOnVehicle extends ClientPacket {
 
         final Boat boat =
                 player.isInBoat() ? player.getBoat() : BoatManager.getInstance().getBoat(boatId);
-        if ((boat == null) || (boat.getObjectId() != boatId) || !boat.admits(player)) {
+        if ((boat == null)
+                || (boat.getObjectId() != boatId)
+                || !boat.admits(player)
+                || !Boat.isOnDeck(pos.getX(), pos.getY(), pos.getZ())) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }

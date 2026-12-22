@@ -21,6 +21,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
 
 /**
@@ -49,7 +50,7 @@ public class CannotMoveAnymoreInVehicle extends ClientPacket {
             return;
         }
 
-        if (player.isInBoat() && (player.getBoat().getObjectId() == boatId)) {
+        if (player.isInBoat() && (player.getBoat().getObjectId() == boatId) && Boat.isOnDeck(x, y, z)) {
             player.setInVehiclePosition(new Location(x, y, z));
             player.setHeading(heading);
             player.broadcastPacket(new StopMoveInVehicle(player, boatId));
