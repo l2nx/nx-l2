@@ -19,8 +19,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.sql.CrestTable;
-import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -30,12 +28,6 @@ import app.l2nx.network.codec.PacketWriter;
 public class ExPledgeEmblem extends ServerPacket {
     private final int crestId;
     private final byte[] data;
-
-    public ExPledgeEmblem(int crestId) {
-        this.crestId = crestId;
-        final Crest crest = CrestTable.getInstance().getCrest(crestId);
-        data = crest != null ? crest.getData() : null;
-    }
 
     public ExPledgeEmblem(int crestId, byte[] data) {
         this.crestId = crestId;

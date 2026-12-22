@@ -25,6 +25,9 @@ package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
+import app.l2nx.engine.core.persistence.aggregate.CommitMode;
+import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
+import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clan.CrestPicture;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -35,6 +38,7 @@ import app.l2nx.highfive.repository.crest.CrestRepository;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
@@ -65,6 +69,14 @@ public class CrestTable {
     @StartupPass
     public void load() {
         WorldPartition.assertOwner();
+        for (Clan clan : ClanTable.getInstance().getClans()) {
+            final Clan leading = ClanTable.getInstance().getClan(clan.getAllyId());
+            // A clan that was leaving the alliance when the server died may have kept an older crest, or none.
+            if ((leading != null) && (leading.getAllyCrestId() != clan.getAllyCrestId())) {
+                clan.setAllyCrestId(leading.getAllyCrestId());
+            }
+        }
+
         final Set<Integer> crestsInUse = new HashSet<>();
         for (Clan clan : ClanTable.getInstance().getClans()) {
             if (clan.getCrestId() != 0) {
@@ -155,6 +167,26 @@ public class CrestTable {
             created.accept(crest);
         });
         return true;
+    }
+
+    /**
+     * The row goes once the clans that had the crest are stored without it, all in one commit: a crash before that leaves
+     * them the old crest, not none. When they cannot be stored, the next start finds the row unused.
+     *
+     * @param crestId 0 when there was none
+     */
+    public void forget(int crestId, List<Clan> clans) {
+        WorldPartition.assertOwner();
+        if (crests.remove(crestId) == null) {
+            return;
+        }
+        final WriteBehind writeBehind = WorldPartition.writeBehind();
+        writeBehind.move(() -> clans.forEach(clan -> writeBehind.join(clan.getPersistentId())));
+        writeBehind.save(clans.getFirst().getPersistentId(), CommitMode.SYNCHRONOUS, outcome -> {
+            if (outcome instanceof SaveOutcome.Committed) {
+                deleteRow(crestId);
+            }
+        });
     }
 
     public void removeCrest(int crestId) {

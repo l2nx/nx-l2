@@ -22,22 +22,20 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.clan.view.ClanNamed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class PledgeInfo extends ServerPacket {
-    private final Clan clan;
-
-    public PledgeInfo(Clan clan) {
-        this.clan = clan;
-    }
+    private final ClanNamed clan;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PLEDGE_INFO.writeId(this, buffer);
-        buffer.writeInt(clan.getId());
-        buffer.writeString(clan.getName());
-        buffer.writeString(clan.getAllyName());
+        buffer.writeInt(clan.clanHandle());
+        buffer.writeString(clan.name());
+        buffer.writeString(clan.allianceName());
     }
 }

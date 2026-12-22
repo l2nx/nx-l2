@@ -82,7 +82,7 @@ Sub-features: upload · request.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestSetAllyCrest,RequestAllyCrest}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/AllyCrest.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/{CrestPicture,CrestUploads}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/AllyCrest.java`
 - Mobius IL / Essence: same under `mobius-il:java/org/l2jmobius/gameserver` / `mobius-ess:java/org/l2jmobius/gameserver`
 
 Packets
