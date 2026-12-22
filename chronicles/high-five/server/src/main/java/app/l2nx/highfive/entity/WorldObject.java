@@ -57,7 +57,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
-import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
@@ -80,7 +80,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     // Null until the first viewer: most items never lie on the ground.
     private Viewers viewers;
-    // By receivers; null until the first change.
+    // By lane; null until the first change.
     private ChangedState[] changedState;
 
     private HashMap<String, Object> scripts;
@@ -165,12 +165,12 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         return (last == null) || last.isEmpty() ? null : last;
     }
 
-    public ChangedState changedState(Receivers receivers) {
+    public ChangedState changedState(ReplicationLane lane) {
         WorldPartition.assertOwner();
         if (changedState == null) {
             changedState = new ChangedState[] {new ChangedState(), new ChangedState()};
         }
-        return changedState[receivers.ordinal()];
+        return changedState[lane.ordinal()];
     }
 
     /**

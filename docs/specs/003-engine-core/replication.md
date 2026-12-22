@@ -84,7 +84,7 @@ knows, plus the routing of events to the clients that know the object.
 | `EFFECTS`       | effect icons                                     | the player, its party, the observers of an olympiad match; for a summon its owner and the party                                     |
 | `PARTY_EFFECTS` | effect icons                                     | the same without the player; `EFFECTS` covers it                                                                                    |
 
-- **Two queues by receivers:** changes for a few (`STATUS`, `OWN_STATE`, `EFFECTS`, `PARTY_EFFECTS`) and changes for every
+- **Two queues (`ReplicationLane`) by receivers:** changes for a few (`STATUS`, `OWN_STATE`, `EFFECTS`, `PARTY_EFFECTS`) and changes for every
   viewer (`APPEARANCE`, `SPEED`). A pass serves the first queue, then the second: an appearance in a siege costs about 3 ms
   of the loop, and 2,000 of them in one queue would hold everybody's HP for seconds. The HP of a door goes to all its
   viewers, so a door marks its appearance.
@@ -100,7 +100,7 @@ knows, plus the routing of events to the clients that know the object.
 - **A pass has a budget** (`pass-budget`, 10 ms) for both queues together: a siege that starts changes thousands of
   appearances at once, each for thousands of viewers. What does not fit waits for a pass one millisecond later, after
   the input that came meanwhile. A creature leaves its queue with its send and joins the end when it changes again, and
-  each queue sends at least one creature per pass, so none is starved. Meters, by `receivers` (`few`, `viewers`):
+  each queue sends at least one creature per pass, so none is starved. Meters, by `lane` (`few`, `viewers`):
   `l2nx.replication.waiting` (creatures) and `l2nx.replication.wait` (the longest wait of a pass, its interval included).
 - **Order:** within a queue, creatures in the order they were marked, over a copy; a mark set while sending waits for its
   interval, or goes in the same pass when it falls into the queue served next. A creature that fails is logged and costs only its own send.

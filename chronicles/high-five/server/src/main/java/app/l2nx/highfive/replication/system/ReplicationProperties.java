@@ -5,7 +5,7 @@
 package app.l2nx.highfive.replication.system;
 
 import app.l2nx.engine.core.loop.Durations;
-import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.replication.ReplicationLane;
 import java.time.Duration;
 import lombok.Builder;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -28,8 +28,8 @@ public record ReplicationProperties(
         Durations.requireWholeMillis("l2nx.replication.pass-budget", passBudget);
     }
 
-    Duration interval(Receivers receivers) {
-        return switch (receivers) {
+    Duration interval(ReplicationLane lane) {
+        return switch (lane) {
             case FEW -> interval;
             case VIEWERS -> appearanceInterval;
         };

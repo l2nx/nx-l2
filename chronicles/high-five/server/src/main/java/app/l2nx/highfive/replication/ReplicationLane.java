@@ -4,8 +4,8 @@
  */
 package app.l2nx.highfive.replication;
 
-/** Who a change goes to. A pass serves them in this order, so a crowd's appearances never delay anybody's own HP. */
-public enum Receivers {
+/** The queue of a change, by who gets it. A pass serves them in this order, so a crowd's appearances never delay anybody's own HP. */
+public enum ReplicationLane {
     /** A handful: the player itself, its party, whoever targets the creature. */
     FEW,
     /** Everybody whose client has the creature: thousands in a siege. */
