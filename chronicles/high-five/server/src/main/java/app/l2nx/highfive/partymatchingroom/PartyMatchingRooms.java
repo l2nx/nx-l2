@@ -4,13 +4,17 @@
  */
 package app.l2nx.highfive.partymatchingroom;
 
+import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
+import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
+import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.partymatchingroom.model.RoomMembership;
+import org.springframework.stereotype.Component;
 
 /** Which party matching room a player is in. The room keeps the list of its members itself. */
-public final class PartyMatchingRooms {
-    private PartyMatchingRooms() {}
-
+@Component
+public class PartyMatchingRooms implements PlayerLifecycle {
     public static void enter(Player player, int room) {
         RoomMembership.KEY.attach(player, new RoomMembership(room));
     }
@@ -27,5 +31,14 @@ public final class PartyMatchingRooms {
     public static int roomOf(Player player) {
         final RoomMembership membership = RoomMembership.KEY.get(player);
         return membership == null ? 0 : membership.room();
+    }
+
+    @Override
+    public void leaving(Player player) {
+        PartyMatchWaitingList.getInstance().removePlayer(player);
+        final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(roomOf(player));
+        if (room != null) {
+            room.deleteMember(player);
+        }
     }
 }

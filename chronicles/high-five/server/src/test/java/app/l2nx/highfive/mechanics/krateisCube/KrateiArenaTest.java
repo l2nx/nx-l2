@@ -64,6 +64,23 @@ class KrateiArenaTest {
     }
 
     @Nested
+    class Leaving {
+        @Test
+        void leaving_shouldTakeThePlayerOutOfTheArena() {
+            final Player player = mock(Player.class);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final KrateiArena arena = new KrateiArena(1, 0, 70, 85, 2, 40);
+                arena.addRegisterPlayer(player);
+                new KrateiCube().leaving(player);
+                return arena.isRegisterPlayer(player);
+            });
+
+            assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
     class GetPlayers {
         @Test
         void getPlayers_shouldKeepTheRegistrationOrder() {
