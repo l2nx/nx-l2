@@ -27,6 +27,11 @@ public interface ClientPort {
 
     void emitAndClose(ViewEvent event);
 
+    /** What the client has not taken yet, without what this pass has for it. */
+    default long unsentBytes() {
+        return 0;
+    }
+
     void legacy(LegacyPacket packet);
 
     void legacyAndClose(LegacyPacket packet);

@@ -30,6 +30,13 @@ knows, plus the routing of events to the clients that know the object.
   other take about 240 MB of a 3 GB heap. An unlinked set for the view would save about 60 MB and lose the deterministic order
   ([execution.md §7.2](execution.md#72-locks-removed-from-game-state-e6)); taken only if a run at 2,000 shows the heap or
   the garbage collector as the limit.
+- **A crowd fills a view in turns** (`ViewFilling`, capability `client-view-crowd`). A client over 100 new characters in 50 ms waits in one queue
+  for all clients, in the replication phase with a budget of its own. A turn asks the world for the nearest it has not in view,
+  so there is no list of who is owed to whom and nobody is forgotten or shown after leaving. One search (0.14 ms among 2,500, JMH) finds the
+  next 400 and serves up to 16 turns. The turns of one interval are gathered by shown character, so each is written once for all its new
+  viewers: 500 who arrive together are 500 frames in an interval, not 250,000. The budget is in bytes as the last interval had them.
+  Rejected: players per tick, since those who wait are in no world, and one arrival among 2,500 is 1.1 MB, over the limit that
+  closes a client.
 - **Whatever changes who may see an object says so** (`World.updateVisibility`): the view does not ask again on each
   packet.
 
