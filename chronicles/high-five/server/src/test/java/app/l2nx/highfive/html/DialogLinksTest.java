@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.html.DialogAction.AdminCommand;
 import app.l2nx.highfive.html.DialogAction.LearnSkills;
 import app.l2nx.highfive.html.DialogAction.ListQuests;
+import app.l2nx.highfive.html.DialogAction.OpenBoardPage;
 import app.l2nx.highfive.html.DialogAction.OpenMultisell;
 import app.l2nx.highfive.html.DialogAction.OpenPage;
 import app.l2nx.highfive.html.DialogAction.OpenShop;
@@ -48,6 +49,8 @@ class DialogLinksTest {
                 Arguments.of("npc_7_exc_multisell 90002004", new OpenMultisell(90002004, true)),
                 Arguments.of("npc_7_SkillList", new LearnSkills(null)),
                 Arguments.of("npc_7_SkillList 88", new LearnSkills(PlayerClass.getPlayerClass(88))),
+                Arguments.of("_bbsclan_clanlist;2", new OpenBoardPage("_bbsclan_clanlist;2")),
+                Arguments.of("_bbs_search_item ", new OpenBoardPage("_bbs_search_item")),
                 Arguments.of("admin_kick ", new AdminCommand("admin_kick ")),
                 Arguments.of("admin_move_to 1 2 3", new AdminCommand("admin_move_to 1 2 3")));
     }

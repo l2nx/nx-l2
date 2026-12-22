@@ -19,7 +19,8 @@ scripts name do not exist ([#357](https://github.com/l2nx/nx-l2/issues/357)).
 | `OpenPage` | 769 | `html` |
 | `OpenMultisell`, `OpenShop` | 674, 311 | `handler`, until the modules `multisell` and `shop` exist |
 | `LearnSkills` | 252 | `handler`, until the module of skill learning exists |
-| `Unparsed` | 2,780 | about 60 commands of single NPC professions, §4 |
+| `OpenBoardPage` | 93 | `handler`, the community board |
+| `Unparsed` | 2,703 | about 60 commands of single NPC professions, §4 |
 
 ## 2. Model
 
@@ -36,6 +37,8 @@ public sealed interface DialogAction {
     /** @param playerClass the class the player picked, on a server that teaches any class; {@code null} for none */
     record LearnSkills(PlayerClass playerClass) implements DialogAction {}
     record AdminCommand(String line) implements DialogAction {}
+    /** A page or a command of the community board. */
+    record OpenBoardPage(String command) implements DialogAction {}
     /** A command that has no type yet; the number of links that end here only falls. */
     record Unparsed(String command) implements DialogAction {}
 }

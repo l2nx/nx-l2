@@ -14,15 +14,19 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.html.DialogAction.AdminCommand;
+import app.l2nx.highfive.html.DialogAction.OpenBoardPage;
 import app.l2nx.highfive.html.DialogAction.OpenShop;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 /** An action that runs on a page of no NPC says so itself; every other one is refused there. */
 class DialogActionHandlersTest {
     @Test
-    void needsNpc_shouldBeFalse_onlyForAdminCommands() {
+    void needsNpc_shouldBeFalse_onlyForAdminCommandsAndTheBoard() {
         assertThat(new AdminCommandLinkHandler().needsNpc()).isFalse();
+        assertThat(new OpenBoardPageHandler().needsNpc()).isFalse();
         assertThat(new OpenTalkHandler().needsNpc()).isTrue();
         assertThat(new OpenShopHandler().needsNpc()).isTrue();
         assertThat(new OpenMultisellHandler().needsNpc()).isTrue();
@@ -46,6 +50,20 @@ class DialogActionHandlersTest {
         new OpenShopHandler().follow(player, merchant, new OpenShop(7), null);
 
         verify(merchant).showBuyWindow(player, 7);
+    }
+
+    @ParameterizedTest
+    @CsvSource({", _bbs_search_item", "Dark Crystal, _bbs_search_item Dark Crystal"})
+    void openBoardPage_shouldAddWhatThePlayerTyped(String input, String expected) {
+        final Player player = mock(Player.class);
+        final CommunityBoardHandler boards = mock(CommunityBoardHandler.class);
+        try (MockedStatic<CommunityBoardHandler> handlers = mockStatic(CommunityBoardHandler.class)) {
+            handlers.when(CommunityBoardHandler::getInstance).thenReturn(boards);
+
+            new OpenBoardPageHandler().follow(player, null, new OpenBoardPage("_bbs_search_item"), input);
+        }
+
+        verify(boards).handleParseCommand(expected, player);
     }
 
     @Test

@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.html.DialogAction.AdminCommand;
 import app.l2nx.highfive.html.DialogAction.LearnSkills;
 import app.l2nx.highfive.html.DialogAction.ListQuests;
+import app.l2nx.highfive.html.DialogAction.OpenBoardPage;
 import app.l2nx.highfive.html.DialogAction.OpenMultisell;
 import app.l2nx.highfive.html.DialogAction.OpenPage;
 import app.l2nx.highfive.html.DialogAction.OpenShop;
@@ -26,6 +27,8 @@ import org.apache.commons.lang3.math.NumberUtils;
 public final class DialogLinks {
     // A link of an NPC page may name its NPC: npc_268435456_Chat 1.
     private static final Pattern NPC = Pattern.compile("npc_(\\d+)_", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern BOARD = Pattern.compile("_bbs|_friend|_maillist", Pattern.CASE_INSENSITIVE);
 
     private DialogLinks() {}
 
@@ -48,7 +51,12 @@ public final class DialogLinks {
             case "multisell" -> numbered(link, line, list -> new OpenMultisell(list, false));
             case "exc_multisell" -> numbered(link, line, list -> new OpenMultisell(list, true));
             case "skilllist" -> rest == null ? new LearnSkills(null) : skillsOf(link, line);
-            default -> name.startsWith("admin_") ? new AdminCommand(command) : new Unparsed(link);
+            default -> {
+                if (name.startsWith("admin_")) {
+                    yield new AdminCommand(command);
+                }
+                yield BOARD.matcher(name).lookingAt() ? new OpenBoardPage(command.trim()) : new Unparsed(link);
+            }
         };
     }
 

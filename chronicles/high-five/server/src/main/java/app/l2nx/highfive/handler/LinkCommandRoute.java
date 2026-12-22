@@ -135,9 +135,7 @@ class LinkCommandRoute implements UntypedLinks {
                 EventDispatcher.getInstance().notifyEventAsync(new OnPlayerBypass(player, command), player);
             }
 
-            if (CommunityBoardHandler.getInstance().isCommunityBoardCommand(command)) {
-                CommunityBoardHandler.getInstance().handleParseCommand(command, player);
-            } else if (command.equals("come_here") && player.isGM()) {
+            if (command.equals("come_here") && player.isGM()) {
                 comeHere(player);
             } else if (command.startsWith("npc_")) {
                 final int endOfId = command.indexOf('_', 5);
