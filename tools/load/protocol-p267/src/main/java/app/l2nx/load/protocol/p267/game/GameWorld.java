@@ -339,7 +339,10 @@ final class GameWorld {
         if (packet.objectId() == selfObjectId) {
             own.moveTo(position(packet.originX(), packet.originY(), packet.originZ()), target, clock.getAsLong());
             objectMoved(selfObjectId, target);
-            acknowledgeMove(target);
+            // From the goal to the goal: the walk before is over, which answers no order that waits.
+            if (packet.originX() != packet.targetX() || packet.originY() != packet.targetY()) {
+                acknowledgeMove(target);
+            }
         } else {
             objectMoved(packet.objectId(), target);
         }
