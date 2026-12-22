@@ -4,9 +4,9 @@
  */
 package app.l2nx.highfive.mail;
 
+import app.l2nx.engine.core.item.Augmentation;
+import app.l2nx.engine.core.item.Elements;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
-import app.l2nx.engine.mail.view.Augmentation;
-import app.l2nx.engine.mail.view.Elements;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
