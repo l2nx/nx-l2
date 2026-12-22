@@ -113,15 +113,13 @@ class InstanceTest {
                     Named.of("collectNpcs (any id)", i -> i.collectNpcs(Npc.class, false, new ArrayList<>())),
                     Named.of("removeNpcs", Instance::removeNpcs),
                     Named.of("spawnGroup", i -> i.spawnGroup("general")),
-                    Named.of("addDoor", i -> i.addDoor(null)),
-                    Named.of("spawnDoors", Instance::spawnDoors),
                     Named.of("getDoors", Instance::getDoors),
                     Named.of("getDoor", i -> i.getDoor(1)),
                     Named.of("anyDoor", i -> i.anyDoor(_ -> true)),
                     Named.of("removeDoors", Instance::removeDoors),
                     Named.of("addEnterLoc", i -> i.addEnterLoc(null)),
                     Named.of("getEnterLocs", Instance::getEnterLocs),
-                    Named.of("loadInstanceTemplate", i -> i.loadInstanceTemplate(1)),
+                    Named.of("apply", i -> i.apply(InstanceTemplate.NONE)),
                     Named.of("notifyDeath", i -> i.notifyDeath(null)),
                     Named.of("cancelEjectDeadPlayer", i -> i.cancelEjectDeadPlayer(null)));
         }

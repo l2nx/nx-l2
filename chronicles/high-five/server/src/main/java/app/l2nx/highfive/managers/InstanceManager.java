@@ -32,6 +32,7 @@ import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceTemplates;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
@@ -68,9 +69,8 @@ public class InstanceManager implements IXmlReader {
     // Static data: the load fills the loading maps and publishes read-only copies.
     private Int2ObjectMap<String> instanceIdNames = Int2ObjectMaps.emptyMap();
     private List<StringStringHolder> instanceTemplateNames = List.of();
-    private Int2ObjectMap<String> instanceTemplates = Int2ObjectMaps.emptyMap();
+    private InstanceTemplates templates = new InstanceTemplates();
     private Int2ObjectLinkedOpenHashMap<String> loadingIdNames;
-    private Int2ObjectOpenHashMap<String> loadingTemplates;
 
     public InstanceManager() {
         instance = this;
@@ -86,9 +86,10 @@ public class InstanceManager implements IXmlReader {
         log.info("Universe Instance created.");
 
         loadingIdNames = new Int2ObjectLinkedOpenHashMap<>();
-        loadingTemplates = new Int2ObjectOpenHashMap<>();
         parseDatapackFile("data/InstanceNames.xml");
-        parseDatapackDirectory("data/instances", true);
+        final InstanceTemplates read = new InstanceTemplates();
+        read.load();
+        templates = read;
         instanceIdNames = Int2ObjectMaps.unmodifiable(loadingIdNames);
         instanceTemplateNames = loadingIdNames.int2ObjectEntrySet().stream()
                 .map(entry -> StringStringHolder.builder()
@@ -96,12 +97,10 @@ public class InstanceManager implements IXmlReader {
                         .string2(entry.getValue())
                         .build())
                 .toList();
-        instanceTemplates = Int2ObjectMaps.unmodifiable(loadingTemplates);
         loadingIdNames = null;
-        loadingTemplates = null;
 
         log.info("Loaded {} instance names.", instanceIdNames.size());
-        log.info("Loaded {} instance templates.", instanceTemplates.size());
+        log.info("Loaded {} instance templates.", templates.size());
     }
 
     /** @return the wall-clock reenter time in epoch milliseconds, {@code -1} when the instance has none */
@@ -151,15 +150,6 @@ public class InstanceManager implements IXmlReader {
                                     attrs.getNamedItem("name").getNodeValue());
                         }
                     }
-                    break;
-                }
-                case "instance": {
-                    final NamedNodeMap attrs = n.getAttributes();
-                    loadingTemplates.put(
-                            parseInteger(attrs, "id"),
-                            file.getPath()
-                                    .substring(file.getPath().lastIndexOf(File.separator + "instances" + File.separator)
-                                            + 11));
                     break;
                 }
             }
@@ -255,9 +245,7 @@ public class InstanceManager implements IXmlReader {
 
         final Instance instance = new Instance(id);
         instances.put(id, instance);
-        instance.loadInstanceTemplate(templateId);
-        instance.spawnDoors();
-        instance.spawnGroup("general");
+        apply(templateId, instance);
         return true;
     }
 
@@ -275,18 +263,16 @@ public class InstanceManager implements IXmlReader {
         final Instance instance = new Instance(dynamic);
         instances.put(dynamic, instance);
         if (templateId > 0) {
-            instance.loadInstanceTemplate(templateId);
-            instance.spawnDoors();
-            instance.spawnGroup("general");
+            apply(templateId, instance);
         }
 
         return instance;
     }
 
-    /** @return the template file path, {@code null} when the template is unknown */
-    public String getInstanceTemplateFileName(int id) {
-        WorldPartition.assertOwner();
-        return instanceTemplates.get(id);
+    private void apply(int templateId, Instance made) {
+        if (!templates.applyTo(made, templateId)) {
+            log.warn("Instance {} is empty: there is no template {}", made.getId(), templateId);
+        }
     }
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).

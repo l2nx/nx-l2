@@ -56,32 +56,24 @@ public class HtmCache {
         reload();
     }
 
+    /** All pages: an open dialog must not wait for the disk. */
     public void reload() {
         WorldPartition.assertOwner();
-        reload(ServerConfig.DATAPACK_ROOT);
+        htmlCache.clear();
+        loadedFiles = 0;
+        bytesBuffLen = 0;
+        reload(new File(ServerConfig.DATAPACK_ROOT, "data"));
     }
 
+    /** One page or a folder of them. */
     public void reload(File file) {
         WorldPartition.assertOwner();
-        if (GeneralConfig.HTM_CACHE) {
-            log.info("Html cache start...");
+        if (file.isDirectory()) {
             parseDir(file);
-            log.info(
-                    "Cache[HTML]: {} megabytes on {} files loaded.",
-                    String.format("%.3f", getMemoryUsage()),
-                    loadedFiles);
         } else {
-            htmlCache.clear();
-            loadedFiles = 0;
-            bytesBuffLen = 0;
-            log.info("Cache[HTML]: Running lazy cache.");
+            loadFile(file);
         }
-    }
-
-    public void reloadPath(File file) {
-        WorldPartition.assertOwner();
-        parseDir(file);
-        log.info("Cache[HTML]: Reloaded specified path.");
+        log.info("Cache[HTML]: {} megabytes on {} files loaded.", String.format("%.3f", getMemoryUsage()), loadedFiles);
     }
 
     public int getLoadedFiles() {
@@ -166,13 +158,6 @@ public class HtmCache {
         final String prefix = language.equals("en") ? "" : ("data/lang/" + language + "/");
         String newPath = prefix + path;
         String content = htmlCache.get(newPath);
-        if (!GeneralConfig.HTM_CACHE && (content == null)) {
-            content = loadFile(new File(ServerConfig.DATAPACK_ROOT, newPath));
-            if (content == null) {
-                content = loadFile(new File(ServerConfig.SCRIPT_ROOT, newPath));
-            }
-        }
-
         // In case localisation does not exist try the default path.
         if ((content == null) && !prefix.contentEquals("")) {
             content = htmlCache.get(path);
