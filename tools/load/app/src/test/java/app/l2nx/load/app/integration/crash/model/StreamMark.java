@@ -1,0 +1,15 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.integration.crash.model;
+
+/** What the test writes into the commit stream itself, so that a stored stream can be checked without its run. */
+public enum StreamMark {
+    /** The state after this transaction is what every later one is compared with. */
+    SEEDED,
+    /** No server is running and one is about to start. */
+    STARTING,
+    /** The server has loaded the world and nobody has logged in yet. */
+    STARTED
+}

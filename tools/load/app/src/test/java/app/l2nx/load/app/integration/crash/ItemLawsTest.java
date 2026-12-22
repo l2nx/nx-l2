@@ -1,0 +1,282 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.integration.crash;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.l2nx.load.app.integration.crash.model.Commit;
+import app.l2nx.load.app.integration.crash.model.RowChange;
+import app.l2nx.load.app.integration.crash.model.RowChange.Kind;
+import app.l2nx.load.app.integration.crash.model.StreamMark;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class ItemLawsTest {
+    private static final int SWORD = 2;
+    private static final int ARROW = 17;
+    private static final int UNSEEDED = 1835;
+
+    private final ItemLaws laws = new ItemLaws(Set.of(ARROW));
+    private int commits;
+
+    @BeforeEach
+    void seed() {
+        commit(
+                StreamMark.SEEDED,
+                item(Kind.INSERT, "sword", "INVENTORY", SWORD, 1, 3),
+                child("item_augmentations", Kind.INSERT, "sword", "augmentation_id", "77"),
+                child("item_elementals", Kind.INSERT, "sword", "element", "0", "element_value", "150"),
+                item(Kind.INSERT, "arrows of A", "INVENTORY", ARROW, 100, 0),
+                item(Kind.INSERT, "arrows of B", "INVENTORY", ARROW, 50, 0));
+    }
+
+    @Nested
+    class Move {
+        @Test
+        void violation_shouldBeEmpty_whenBothSidesCommitTogether() {
+            commit(arrows("arrows of A", 70), arrows("arrows of B", 80));
+            commit(arrows("arrows of A", 150), delete("items", "arrows of B"));
+            commit(item(Kind.UPDATE, "sword", "MAIL", SWORD, 1, 3));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldNameTheCommit_whenTheGiverCommitsBeforeTheReceiver() {
+            commit(arrows("arrows of A", 70));
+            commit(arrows("arrows of B", 80));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual)
+                            .startsWith("Commit 2 (transaction 1002): template 17 was 150, is 120")
+                            .contains("arrows of A"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenTheReceiverCommitsBeforeTheGiver() {
+            commit(arrows("arrows of B", 80));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("template 17 was 150, is 180"));
+        }
+
+        @Test
+        void violation_shouldKeepTheFirst_whenMoreFollow() {
+            commit(arrows("arrows of A", 70));
+            commit(delete("items", "sword"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).startsWith("Commit 2 "));
+        }
+    }
+
+    @Nested
+    class WholeItem {
+        @Test
+        void violation_shouldBeFound_whenLost() {
+            commit(delete("items", "sword"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("lost StoredItem[templateId=2"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenDoubled() {
+            commit(
+                    item(Kind.INSERT, "copy", "WAREHOUSE", SWORD, 1, 3),
+                    child("item_augmentations", Kind.INSERT, "copy", "augmentation_id", "77"),
+                    child("item_elementals", Kind.INSERT, "copy", "element", "0", "element_value", "150"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual)
+                            .contains("too many of StoredItem[templateId=2")
+                            .doesNotContain("lost"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenItsEnchantLevelChanges() {
+            commit(item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, 0));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(
+                            actual -> assertThat(actual).contains("lost StoredItem", "too many of StoredItem"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenItLosesItsAugmentation() {
+            commit(child("item_augmentations", Kind.DELETE, "sword"));
+
+            assertThat(laws.violation()).isPresent();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenAnAttributeChanges() {
+            commit(child("item_elementals", Kind.UPDATE, "sword", "element", "0", "element_value", "145"));
+
+            assertThat(laws.violation()).isPresent();
+        }
+
+        @Test
+        void violation_shouldBeEmpty_whenItsChildRowsAreWrittenAgain() {
+            commit(
+                    child("item_augmentations", Kind.DELETE, "sword"),
+                    child("item_elementals", Kind.DELETE, "sword", "element", "0"),
+                    child("item_augmentations", Kind.INSERT, "sword", "augmentation_id", "77"),
+                    child("item_elementals", Kind.INSERT, "sword", "element", "0", "element_value", "150"));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeEmpty_whenTheGameHandsOutATemplateThatWasNotSeeded() {
+            commit(item(Kind.INSERT, "soulshots", "INVENTORY", UNSEEDED, 100, 0));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+    }
+
+    @Nested
+    class Ground {
+        @BeforeEach
+        void drop() {
+            commit(item(Kind.UPDATE, "sword", "VOID", SWORD, 1, 3));
+        }
+
+        @Test
+        void violation_shouldBeEmpty_whenTheStartRemovesADroppedItemWithoutAPlace() {
+            commit(StreamMark.STARTING);
+            commit(delete("items", "sword"));
+            commit(StreamMark.STARTED);
+            commit(arrows("arrows of A", 100));
+
+            assertThat(laws.violation()).isEmpty();
+            assertThat(laws.removedByStarts()).isEqualTo(1);
+        }
+
+        @Test
+        void violation_shouldBeFound_whenARunningServerRemovesADroppedItem() {
+            commit(delete("items", "sword"));
+
+            assertThat(laws.violation()).isPresent();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenTheStartRemovesADroppedItemWithAPlace() {
+            commit(place(Kind.INSERT));
+            commit(StreamMark.STARTING);
+            // The database deletes the child rows along.
+            commit(
+                    delete("items", "sword"),
+                    child("item_augmentations", Kind.DELETE, "sword"),
+                    child("item_elementals", Kind.DELETE, "sword", "element", "0"));
+
+            assertThat(laws.violation()).isPresent();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenAnItemRemovedByTheStartComesBack() {
+            commit(StreamMark.STARTING);
+            commit(delete("items", "sword"));
+            commit(StreamMark.STARTED);
+            commit(item(Kind.INSERT, "sword", "INVENTORY", SWORD, 1, 3));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("too many of StoredItem"));
+        }
+
+        @Test
+        void violation_shouldBeEmpty_whenTheStartForgetsThePlaceOfAHeldItem() {
+            commit(place(Kind.INSERT));
+            commit(item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, 3));
+            commit(StreamMark.STARTING);
+            commit(place(Kind.DELETE));
+            commit(StreamMark.STARTED);
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenAHeldItemIsStillOnTheGroundAfterTheStart() {
+            commit(place(Kind.INSERT));
+            commit(item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, 3));
+            commit(StreamMark.STARTING);
+            commit(StreamMark.STARTED);
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("on the ground and in INVENTORY"));
+        }
+    }
+
+    private void commit(RowChange... changes) {
+        accept(List.of(), changes);
+    }
+
+    private void commit(StreamMark mark, RowChange... changes) {
+        accept(List.of(mark), changes);
+    }
+
+    private void accept(List<StreamMark> marks, RowChange... changes) {
+        commits++;
+        laws.accept(Commit.builder()
+                .number(commits)
+                .transactionId(1_000 + commits)
+                .changes(Arrays.asList(changes))
+                .marks(marks)
+                .build());
+    }
+
+    private static RowChange arrows(String id, long count) {
+        return item(Kind.UPDATE, id, "INVENTORY", ARROW, count, 0);
+    }
+
+    private static RowChange item(Kind kind, String id, String location, int template, long count, int enchant) {
+        return change(
+                "items",
+                kind,
+                "id",
+                id,
+                "location",
+                location,
+                "item_template_id",
+                String.valueOf(template),
+                "count",
+                String.valueOf(count),
+                "enchant_level",
+                String.valueOf(enchant));
+    }
+
+    private static RowChange place(Kind kind) {
+        return change("ground_items", kind, "id", "sword", "item_template_id", "2", "count", "1", "enchant_level", "3");
+    }
+
+    private static RowChange delete(String table, String id) {
+        return change(table, Kind.DELETE, "id", id);
+    }
+
+    private static RowChange child(String table, Kind kind, String itemId, String... columns) {
+        final RowChange change = change(table, kind, columns);
+        final Map<String, String> withItem = new HashMap<>(change.columns());
+        withItem.put("item_id", itemId);
+        return change.toBuilder().columns(withItem).build();
+    }
+
+    private static RowChange change(String table, Kind kind, String... columns) {
+        final Map<String, String> values = new HashMap<>();
+        for (int index = 0; index < columns.length; index += 2) {
+            values.put(columns[index], columns[index + 1]);
+        }
+        return RowChange.builder()
+                .table("game." + table)
+                .kind(kind)
+                .columns(values)
+                .build();
+    }
+}
