@@ -26,3 +26,12 @@ The server SHALL link a member of the academy with one sponsor from outside it, 
 
 - **WHEN** an officer ends the link between a member of the academy and somebody who is not their sponsor
 - **THEN** nothing changes for any of them
+
+### Requirement: No two subunits share a name
+
+The server SHALL refuse to found or rename a subunit with a name that a subunit of any clan has, whatever the case of its letters. A subunit SHALL be able to change the case of its own name.
+
+#### Scenario: A taken name
+
+- **WHEN** the leader of a clan renames a subunit to the name of a subunit of another clan
+- **THEN** the subunit keeps its name, and the leader is told why
