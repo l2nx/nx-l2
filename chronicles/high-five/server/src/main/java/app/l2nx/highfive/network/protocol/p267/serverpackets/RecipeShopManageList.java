@@ -23,13 +23,14 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.recipe.RecipeBooks;
+import app.l2nx.highfive.recipe.WorkshopOffer;
+import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.Collection;
-import java.util.Map;
+import java.util.List;
 
 public class RecipeShopManageList extends ServerPacket {
     private final Player seller;
@@ -45,10 +46,7 @@ public class RecipeShopManageList extends ServerPacket {
             recipes = RecipeBooks.commonOf(seller);
         }
 
-        if (this.seller.hasManufactureShop()) {
-            this.seller.removeManufactureItemsIf(
-                    item -> (item.isDwarven() != dwarven) || !RecipeBooks.holds(seller, item.getRecipeId()));
-        }
+        Workshops.dropOffersNotShown(seller, dwarven);
     }
 
     @Override
@@ -69,16 +67,12 @@ public class RecipeShopManageList extends ServerPacket {
             }
         }
 
-        if (!seller.hasManufactureShop()) {
+        final List<WorkshopOffer> offers = Workshops.offersOf(seller);
+        buffer.writeInt(offers.size());
+        for (WorkshopOffer offer : offers) {
+            buffer.writeInt(offer.recipeId());
             buffer.writeInt(0);
-        } else {
-            final Map<Integer, ManufactureItem> items = seller.getManufactureItems();
-            buffer.writeInt(items.size());
-            for (ManufactureItem item : items.values()) {
-                buffer.writeInt(item.getRecipeId());
-                buffer.writeInt(0);
-                buffer.writeLong(item.getCost());
-            }
+            buffer.writeLong(offer.price());
         }
     }
 }

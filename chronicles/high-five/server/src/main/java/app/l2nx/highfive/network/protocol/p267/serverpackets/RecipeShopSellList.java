@@ -23,10 +23,11 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.recipe.WorkshopOffer;
+import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Map;
+import java.util.List;
 
 public class RecipeShopSellList extends ServerPacket {
     private final Player buyer;
@@ -44,16 +45,12 @@ public class RecipeShopSellList extends ServerPacket {
         buffer.writeInt((int) manufacturer.getCurrentMp());
         buffer.writeInt(manufacturer.getMaxMp());
         buffer.writeLong(buyer.getAdena());
-        if (!manufacturer.hasManufactureShop()) {
-            buffer.writeInt(0);
-        } else {
-            final Map<Integer, ManufactureItem> items = manufacturer.getManufactureItems();
-            buffer.writeInt(items.size());
-            for (ManufactureItem temp : items.values()) {
-                buffer.writeInt(temp.getRecipeId());
-                buffer.writeInt(0); // unknown
-                buffer.writeLong(temp.getCost());
-            }
+        final List<WorkshopOffer> offers = Workshops.offersOf(manufacturer);
+        buffer.writeInt(offers.size());
+        for (WorkshopOffer offer : offers) {
+            buffer.writeInt(offer.recipeId());
+            buffer.writeInt(0); // unknown
+            buffer.writeLong(offer.price());
         }
     }
 }

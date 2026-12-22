@@ -65,8 +65,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.repository.CharacterRecipe;
 import app.l2nx.highfive.recipe.repository.CharacterRecipeRepository;
-import app.l2nx.highfive.recipe.repository.CharacterRecipeShopItem;
-import app.l2nx.highfive.recipe.repository.CharacterRecipeShopRepository;
 import app.l2nx.highfive.recipe.repository.RecipeBookTable;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
@@ -178,7 +176,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     private final CharacterHennaRepository hennaRows = DATA.repository(CharacterHennaRepository.class);
     private final CharacterMacroRepository macroRows = DATA.repository(CharacterMacroRepository.class);
     private final CharacterRecipeRepository recipeRows = DATA.repository(CharacterRecipeRepository.class);
-    private final CharacterRecipeShopRepository recipeShopRows = DATA.repository(CharacterRecipeShopRepository.class);
     private final CharacterTeleportBookmarkRepository bookmarkRows =
             DATA.repository(CharacterTeleportBookmarkRepository.class);
     private final CharacterRecommendationRepository recommendationRows =
@@ -227,7 +224,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 skillSaveRows,
                 List.of(tables),
                 macroRows,
-                recipeShopRows,
                 questRows,
                 variableRows,
                 contactRows,
@@ -307,11 +303,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                             .build())
                     .dwarven(true)
                     .build());
-            final List<CharacterRecipeShopItem> shop = List.of(CharacterRecipeShopItem.builder()
-                    .id(new CharacterRecipeShopItem.Key(characterId, 11))
-                    .price(1_000)
-                    .sortOrder(1)
-                    .build());
             final List<CharacterTeleportBookmark> bookmarks = List.of(CharacterTeleportBookmark.builder()
                     .id(new CharacterTeleportBookmark.Key(characterId, 1))
                     .x(1)
@@ -331,7 +322,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             when(player.subclassRows()).thenReturn(subclasses);
             when(player.skillRows()).thenReturn(skills);
             when(player.skillSaveRows()).thenReturn(saves);
-            when(player.recipeShopRows()).thenReturn(shop);
             final WriteBehind writeBehind = new WriteBehind(
                     new AggregateWriter(
                             JDBC_TEMPLATE,
@@ -381,7 +371,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             assertThat(macroRows.findAllByCharacterId(characterId))
                     .containsExactlyElementsOf(WorldLoopExtension.callInPass(() -> macros.rows(characterId)));
             assertThat(recipeRows.findAllByCharacterId(characterId)).isEqualTo(recipes);
-            assertThat(recipeShopRows.findAllByCharacterId(characterId)).isEqualTo(shop);
             assertThat(bookmarkRows.findAllByCharacterId(characterId)).isEqualTo(bookmarks);
             assertThat(recommendationRows.findById(characterId)).contains(recommendation);
         }
@@ -1167,7 +1156,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 .skillSaves(Map.of())
                 .ofSlices(SavedRows.NONE)
                 .macros(List.of())
-                .recipeShop(List.of())
                 .premiumItems(List.of())
                 .petItems(List.of())
                 .friends(List.of())

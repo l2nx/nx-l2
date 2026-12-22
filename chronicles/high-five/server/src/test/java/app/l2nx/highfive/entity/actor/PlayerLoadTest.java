@@ -1652,7 +1652,6 @@ class PlayerLoadTest {
                 .macros(List.of())
                 .shortcuts(Map.of())
                 .ofSlices(SavedRows.NONE)
-                .recipeShop(List.of())
                 .premiumItems(List.of())
                 .petItems(List.of())
                 .itemReuses(List.of())

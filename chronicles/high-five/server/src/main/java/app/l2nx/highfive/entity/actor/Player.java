@@ -172,7 +172,6 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
-import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
@@ -325,7 +324,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.recipe.repository.CharacterRecipeShopItem;
+import app.l2nx.highfive.recipe.WorkshopOffer;
+import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -397,7 +397,6 @@ import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntPredicate;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -569,10 +568,6 @@ public class Player extends Playable {
     private TradeList activeTradeList;
 
     private ItemContainer activeWarehouse;
-
-    private final Int2ObjectLinkedOpenHashMap<ManufactureItem> manufactureItems = new Int2ObjectLinkedOpenHashMap<>();
-
-    private String storeName = "";
 
     private TradeList sellList;
     private TradeList buyList;
@@ -1249,11 +1244,6 @@ public class Player extends Playable {
     public void setActiveWarehouse(ItemContainer activeWarehouse) {
         WorldPartition.assertOwner();
         this.activeWarehouse = activeWarehouse;
-    }
-
-    public String getStoreName() {
-        WorldPartition.assertOwner();
-        return storeName;
     }
 
     public void setNewbie(int newbie) {
@@ -4910,49 +4900,6 @@ public class Player extends Playable {
         onTradeCancel(this);
     }
 
-    public boolean hasManufactureShop() {
-        WorldPartition.assertOwner();
-        return !manufactureItems.isEmpty();
-    }
-
-    /** @return the manufacture items by recipe id, in the order they were set */
-    public Map<Integer, ManufactureItem> getManufactureItems() {
-        WorldPartition.assertOwner();
-        return Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(manufactureItems));
-    }
-
-    /** @return the manufacture item of the given recipe, {@code null} for none */
-    public ManufactureItem getManufactureItem(int recipeId) {
-        WorldPartition.assertOwner();
-        return manufactureItems.get(recipeId);
-    }
-
-    public void addManufactureItem(ManufactureItem item) {
-        WorldPartition.assertOwner();
-        manufactureItems.put(item.getRecipeId(), item);
-    }
-
-    public void clearManufactureItems() {
-        WorldPartition.assertOwner();
-        manufactureItems.clear();
-    }
-
-    public void removeManufactureItemsIf(Predicate<ManufactureItem> filter) {
-        WorldPartition.assertOwner();
-        try (Snapshot<ManufactureItem> items = ScratchBuffers.snapshot(manufactureItems.values())) {
-            for (ManufactureItem item : items) {
-                if (filter.test(item)) {
-                    manufactureItems.remove(item.getRecipeId());
-                }
-            }
-        }
-    }
-
-    public void setStoreName(String name) {
-        WorldPartition.assertOwner();
-        storeName = name == null ? "" : name;
-    }
-
     public TradeList getSellList() {
         WorldPartition.assertOwner();
         if (sellList == null) {
@@ -5774,10 +5721,6 @@ public class Player extends Playable {
 
         player.restoreClasses(stored);
         player.getMacros().restore(stored.macros());
-        if (PlayerConfig.STORE_RECIPE_SHOPLIST) {
-            player.restoreRecipeShopList(stored.recipeShop());
-        }
-
         player.loadPremiumItemList(stored.premiumItems());
         for (ItemEntity row : stored.petItems()) {
             final Item item = Item.restoreStored(
@@ -6359,7 +6302,7 @@ public class Player extends Playable {
         }
         final String title = switch (privateStoreType) {
             case BUY -> getBuyList().getTitle();
-            case MANUFACTURE -> storeName;
+            case MANUFACTURE -> Workshops.titleOf(this);
             default -> getSellList().getTitle();
         };
         return Optional.of(OfflineTrade.builder()
@@ -6384,8 +6327,8 @@ public class Player extends Playable {
                 }
             }
             case MANUFACTURE -> {
-                for (ManufactureItem item : manufactureItems.values()) {
-                    rows.add(offlineTradeItem(null, item.getRecipeId(), 0, item.getCost(), rows));
+                for (WorkshopOffer offer : Workshops.offersOf(this)) {
+                    rows.add(offlineTradeItem(null, offer.recipeId(), 0, offer.price(), rows));
                 }
             }
             default -> {
@@ -9604,31 +9547,6 @@ public class Player extends Playable {
         }
 
         silenceModeExcluded.add(playerObjId);
-    }
-
-    /** @return the recipe shop in its order, empty when the config keeps no shop over a logout */
-    public List<CharacterRecipeShopItem> recipeShopRows() {
-        WorldPartition.assertOwner();
-        if (!PlayerConfig.STORE_RECIPE_SHOPLIST) {
-            return List.of();
-        }
-        final List<CharacterRecipeShopItem> rows = new ArrayList<>(manufactureItems.size());
-        for (ManufactureItem item : manufactureItems.values()) {
-            rows.add(CharacterRecipeShopItem.builder()
-                    .id(new CharacterRecipeShopItem.Key(characterId, item.getRecipeId()))
-                    .price(item.getCost())
-                    .sortOrder(rows.size() + 1)
-                    .build());
-        }
-        return rows;
-    }
-
-    private void restoreRecipeShopList(List<CharacterRecipeShopItem> stored) {
-        manufactureItems.clear();
-        for (CharacterRecipeShopItem item : stored) {
-            manufactureItems.put(
-                    item.id().recipeId(), new ManufactureItem(item.id().recipeId(), item.price()));
-        }
     }
 
     public float getCollisionRadius() {
