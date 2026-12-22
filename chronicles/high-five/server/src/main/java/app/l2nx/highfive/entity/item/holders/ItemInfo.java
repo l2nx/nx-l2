@@ -22,8 +22,12 @@
  */
 package app.l2nx.highfive.entity.item.holders;
 
+import app.l2nx.engine.core.item.Elements;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.holders.TradeItem;
 import lombok.Getter;
 
@@ -154,6 +158,39 @@ public class ItemInfo {
     public ItemInfo(Item item, int change) {
         this(item);
         this.change = change;
+    }
+
+    /** @param change 1 for added, 2 for modified, 3 for removed, 0 in a full list */
+    public ItemInfo(ItemView view, ItemTemplate template, int change) {
+        objectId = view.handle();
+        item = template;
+        enchant = view.enchantLevel();
+        augmentationBonus = ItemViews.augmentationId(view.augmentation());
+        count = view.count();
+        customType1 = view.customType1();
+        customType2 = view.customType2();
+        equipped = view.worn() ? 1 : 0;
+        this.change = change;
+        mana = view.manaLeft() == null ? -1 : view.manaLeft();
+        time = view.expiresAt() == null
+                ? -9999
+                : (int) ((view.expiresAt().toEpochMilli() - ClockBridge.wallMillis()) / 1000);
+        location = view.slot();
+        final Elements elements = view.elements();
+        if (elements != null) {
+            attackElementType = elements.attackElement() == null ? -2 : elements.attackElement();
+            attackElementPower = elements.attackElementPower();
+            elemDefAttr[Elementals.FIRE] = elements.fire();
+            elemDefAttr[Elementals.WATER] = elements.water();
+            elemDefAttr[Elementals.WIND] = elements.wind();
+            elemDefAttr[Elementals.EARTH] = elements.earth();
+            elemDefAttr[Elementals.HOLY] = elements.holy();
+            elemDefAttr[Elementals.DARK] = elements.dark();
+        }
+        enchantOptions = new int[] {0, 0, 0};
+        for (int i = 0; i < view.enchantOptions().size(); i++) {
+            enchantOptions[i] = view.enchantOptions().get(i);
+        }
     }
 
     public ItemInfo(TradeItem item) {

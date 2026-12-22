@@ -25,7 +25,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.item.ItemRows;
-import app.l2nx.highfive.mail.ItemSnapshots;
+import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import java.sql.ResultSet;
@@ -201,7 +201,7 @@ public class MailItemRepository implements MailItemStore {
                     .enchantLevel(item.enchantLevel())
                     .manaLeft(manaLeft)
                     .itemExpiresAt(expiresAt)
-                    .enchantOptions(ItemSnapshots.enchantOptions(item.itemTemplateId(), item.enchantLevel()))
+                    .enchantOptions(ItemViews.enchantOptions(item.itemTemplateId(), item.enchantLevel()))
                     .build());
         }
         return new CreatedItems(movements, snapshots);
