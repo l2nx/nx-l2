@@ -29,6 +29,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
@@ -137,6 +138,10 @@ final class CrashBot extends StoreClient {
     private boolean resting;
     private boolean leavesNow;
     private boolean leavesAfterExchange;
+    private boolean leavesAfterPurchase;
+    /** By template; the bot leaves once its bag holds exactly this. */
+    private Map<Integer, Long> leavesWith;
+
     private boolean leavesOnceItGave;
     private boolean leavesOnceItGot;
     private Runnable whenChoosingCharacter = () -> {};
@@ -269,6 +274,43 @@ final class CrashBot extends StoreClient {
     /** Called on the event loop of a bot that rests. */
     void requestTradeWith(CrashBot partner) {
         write(out -> out.writeByte(TRADE_REQUEST).writeIntLE(partner.objectId()));
+    }
+
+    /** Called on the event loop of a bot that rests. For a while it sells some pieces of its largest stack of goods. */
+    void sellPartOfAStack() {
+        largestStackOfGoods().ifPresent(stack -> {
+            openToSell(List.of(line(stack)), false);
+            storeTurns = MIN_STORE_TURNS;
+        });
+    }
+
+    /** Called on the event loop. The bot leaves in the moment goods and adena of its next purchase have changed hands. */
+    void leaveAfterPurchase() {
+        leavesAfterPurchase = true;
+    }
+
+    /** Called on the event loop of a bot that rests. */
+    void buyFrom(CrashBot seller) {
+        visitOneOf(stores().stream().filter(owner -> owner == seller.objectId()).toList());
+    }
+
+    /** Called on the event loop of a bot that rests. It leaves once the pieces and the fee are gone from its bag. */
+    void putPartOfAStackAwayAndLeave() {
+        errand.addAll(open(Window.CLAN_DEPOSIT));
+        errand.add(() -> {
+            final HeldItem stack = stack(bag());
+            if (stack == null || !isOpenForDeposit(Window.CLAN_DEPOSIT)) {
+                return;
+            }
+            final long pieces = someOf(stack);
+            leavesWith = held(Set.of(stack.templateId(), SeededItems.ADENA));
+            leavesWith.merge(stack.templateId(), -pieces, Long::sum);
+            leavesWith.merge(SeededItems.ADENA, (long) -ItemLaws.WAREHOUSE_FEE, Long::sum);
+            write(out -> out.writeByte(DEPOSIT)
+                    .writeIntLE(1)
+                    .writeIntLE(stack.objectId())
+                    .writeLongLE(pieces));
+        });
     }
 
     /** Called on the event loop of a bot that rests. */
@@ -521,6 +563,9 @@ final class CrashBot extends StoreClient {
                     case INTO_A_STORE -> Duty.SELL_TO_STORE;
                     case IN_A_WORKSHOP -> Duty.ORDER_IN_WORKSHOP;
                 });
+        if (leavesAfterPurchase) {
+            leaveNow();
+        }
     }
 
     private void requestTrade() {
@@ -671,10 +716,7 @@ final class CrashBot extends StoreClient {
                 lines.put(item.objectId(), line(item));
             }
         }
-        final HeldItem stack = bag().values().stream()
-                .filter(item -> goodsOfStores().contains(item.templateId()))
-                .max(Comparator.comparingLong(HeldItem::count))
-                .orElse(null);
+        final HeldItem stack = largestStackOfGoods().orElse(null);
         if (stack != null) {
             final StoreLine line = line(stack);
             lines.put(
@@ -709,6 +751,12 @@ final class CrashBot extends StoreClient {
                 .count(single ? 1 : random.nextLong(1, Math.min(item.count(), MAX_OF_STACK) + 1))
                 .price(price)
                 .build();
+    }
+
+    private Optional<HeldItem> largestStackOfGoods() {
+        return bag().values().stream()
+                .filter(item -> goodsOfStores().contains(item.templateId()))
+                .max(Comparator.comparingLong(HeldItem::count));
     }
 
     private Set<Integer> goodsOfStores() {
@@ -1130,6 +1178,7 @@ final class CrashBot extends StoreClient {
         if (!left
                 && !leavesNow
                 && (leavesAfterExchange && hasExchanged()
+                        || leavesWith != null && leavesWith.equals(held(leavesWith.keySet()))
                         || leavesOnceItGave && !held.containsAll(heldBefore)
                         || leavesOnceItGot && !heldBefore.containsAll(held))) {
             leaveNow();

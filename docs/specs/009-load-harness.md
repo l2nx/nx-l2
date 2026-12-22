@@ -462,7 +462,7 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   with the crafter. It leaves and is restored like the traders, and the round with late answers waits for an order in the restored workshop. Not covered: arrows that go to
   somebody else than the customer, a craft that may fail, a masterwork, crafting for oneself, and `AltGameCreation`, which is off by default.
 - **Who leaves in the moment an item has moved** is back at once and must have exactly the bag its client saw last, in each round without late answers: after it gave
-  an item and after it got one, on whatever way; both partners of an exchange; and a character that a second client takes over right after an exchange. A mail is sent to one who is leaving and
+  an item and after it got one, on whatever way; both partners of an exchange; after it bought part of a stack in a store and after it put part of one into the warehouse of its clan; and a character that a second client takes over right after an exchange. A mail is sent to one who is leaving and
   to one whose character is being loaded, and its item can be taken. Who sent freight goes over to the other character of the account and finds it there.
 - **Two pets die with items** before the bots of the first round begin: a game master, a client of its own, kills them, and their owners log out at once. One
   owner is back while the body lies there, empties the pet, has it raised and calls it again; the other one comes when the body is gone, and the collar with it. Both must have

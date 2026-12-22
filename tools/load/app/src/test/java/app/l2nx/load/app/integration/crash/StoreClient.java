@@ -262,7 +262,8 @@ class StoreClient extends MailClient {
         deal = new Deal(kind, held);
     }
 
-    private Map<Integer, Long> held(Set<Integer> templates) {
+    /** Pieces in the bag, by template. */
+    protected Map<Integer, Long> held(Set<Integer> templates) {
         final Map<Integer, Long> held = new HashMap<>();
         templates.forEach(templateId -> held.put(templateId, 0L));
         bag().values().stream()

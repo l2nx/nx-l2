@@ -915,6 +915,38 @@ class CrashRunTest {
             playAgain(loop, bots, returnWithBag(loop, leaving, () -> {}), journal, duties, round);
         }
 
+        final List<CrashBot> traders = atRest(loop, bots);
+        final CrashBot buyer = traders.getFirst();
+        final CrashBot seller = traders.getLast();
+        loop.submit(buyer::leaveAfterPurchase).sync();
+        await(buyer.account() + " has left after a purchase from " + seller.account(), () -> {
+            loop.submit(() -> {
+                        if (seller.isIdle()) {
+                            seller.sellPartOfAStack();
+                        } else if (buyer.isIdle() && !buyer.hasLeft()) {
+                            buyer.buyFrom(seller);
+                        }
+                    })
+                    .sync();
+            TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
+            return buyer.stopped().isDone();
+        });
+        playAgain(loop, bots, returnWithBag(loop, buyer, () -> {}), journal, duties, round);
+        loop.submit(seller::wakeUp).sync();
+
+        final CrashBot depositor = atRest(loop, bots, 1).getFirst();
+        await(depositor.account() + " has left after a deposit for its clan", () -> {
+            loop.submit(() -> {
+                        if (depositor.isIdle() && !depositor.hasLeft()) {
+                            depositor.putPartOfAStackAwayAndLeave();
+                        }
+                    })
+                    .sync();
+            TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
+            return depositor.stopped().isDone();
+        });
+        playAgain(loop, bots, returnWithBag(loop, depositor, () -> {}), journal, duties, round);
+
         beReplacedAfterExchange(loop, bots, journal, duties, round);
         sendMailToOneWhoLeaves(loop, bots, journal, duties, round);
         sendMailToOneWhoEnters(loop, bots, journal, duties, round);
