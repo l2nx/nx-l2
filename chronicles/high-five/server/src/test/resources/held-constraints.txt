@@ -87,7 +87,7 @@ characters | CHECK ((fame >= 0)) | server
 characters | CHECK ((hair_color >= 0)) | client app.l2nx.highfive.character.command.CreateCharacterHandlerTest#handle_shouldRefuse_whenTheNameIsEmptyOrTheLooksDoNotExist
 characters | CHECK ((hair_style >= 0)) | client app.l2nx.highfive.character.command.CreateCharacterHandlerTest#handle_shouldRefuse_whenTheNameIsEmptyOrTheLooksDoNotExist
 characters | CHECK ((karma >= 0)) | server
-characters | CHECK ((language <> ''::text)) | server
+characters | CHECK ((language ~ '^[a-z]{2}$'::text)) | server
 characters | CHECK ((max_cp >= 0)) | server
 characters | CHECK ((max_hp >= 0)) | server
 characters | CHECK ((max_mp >= 0)) | server

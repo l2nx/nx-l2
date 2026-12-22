@@ -14,7 +14,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.communityboard.Memo;
@@ -59,7 +58,6 @@ class MemoBoardTest {
     void readTheDatapack() throws IOException {
         datapackRoot = ServerConfig.DATAPACK_ROOT;
         ServerConfig.DATAPACK_ROOT = new File(".").getCanonicalFile();
-        when(player.getHtmlPrefix()).thenReturn("");
         final Memo memo = Memo.builder()
                 .id(7)
                 .title(TITLE)

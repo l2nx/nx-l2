@@ -156,20 +156,20 @@ Known fixes: `l2jdevs-core@977805cf` (2018-06-08, other) — Displaying flagged 
 
 ID: `ui.localization` · Shared: **partial**
 
-Each player picks a language (`.lang`); NPC names, NPC strings, system messages and server messages are replaced from per-language XML tables.
+Each player picks a language (`.lang`). In Mobius builds NPC names, NPC strings, system messages and server messages are replaced from per-language XML tables; `nx-l2` translates the texts of the server and its pages and leaves the strings of the client to the client.
 Sub-features: player language command · NPC-name localisation · NpcString localisation · SystemMessage localisation · send-message localisation · Essence item-name localisation.
 
 | Chronicle | Present | Builds (evidence)                 | Difference                                  |
 | --------- | ------- | --------------------------------- | ------------------------------------------- |
 | Interlude | differs | mobius-il (custom)                | tables: NpcName, SendMessage, SystemMessage |
-| High Five | differs | nx-l2 (custom), eternity, sunrise | adds `NpcStringLocalisation.xml`            |
+| High Five | differs | nx-l2, eternity, sunrise          | `nx-l2`: texts of the server as keys, in ru, en, uk, es |
 | Essence   | differs | mobius-ess (custom)               | adds `ItemNamesLocalisation.xml`            |
 
-`differs` = optional Mobius custom, off by default (`MultilingualSupport.ini`).
+`differs` = optional Mobius custom, off by default (`MultilingualSupport.ini`); on by default in `nx-l2`.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/MultilingualSupportConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/MultilingualSupport.ini`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Lang.java`, `nx-l2:chronicles/high-five/datapack/data/lang/el/NpcStringLocalisation.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/MultilingualSupportConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/MultilingualSupport.ini`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Lang.java`, `nx-l2:chronicles/high-five/datapack/data/lang/server_en.properties`
 - `mobius-ess:dist/game/data/lang/el/ItemNamesLocalisation.xml`
 
 Packets
@@ -180,7 +180,7 @@ Packets
 | High Five | —               | `SystemMessage` `62`, `NpcHtmlMessage` `19`, `NpcSay` `30`, `ExShowScreenMessage` `FE:39` |
 | Essence   | —               | `SystemMessage` `62`, `NpcHtmlMessage` `19`, `NpcSay` `30`, `ExShowScreenMessage` `FE:39` |
 
-Notes: sample language directory is `el`.
+Notes: the sample language directory of Mobius is `el`.
 
 ### ui.server-info — Server info commands
 

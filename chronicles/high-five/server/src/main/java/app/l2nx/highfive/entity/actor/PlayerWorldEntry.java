@@ -68,6 +68,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.LanguageWindow;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -457,7 +458,8 @@ public final class PlayerWorldEntry {
                             + ServerRestartManager.getInstance().getNextRestartTime() + ".");
         }
 
-        if (showClanNotice) {
+        final boolean asksForLanguage = LanguageWindow.offer(player);
+        if (showClanNotice && !asksForLanguage) {
             final HtmlDialog notice = new HtmlDialog();
             notice.setFile(player, "data/html/clanNotice.htm");
             notice.replace("%clan_name%", player.getClan().getName());
@@ -465,7 +467,7 @@ public final class PlayerWorldEntry {
             notice.replace("%notice_text%", text == null ? null : text.replaceAll("(\r\n|\n)", "<br>"));
             notice.refuseActions();
             player.showHtml(notice);
-        } else if (GeneralConfig.SERVER_NEWS) {
+        } else if (GeneralConfig.SERVER_NEWS && !asksForLanguage) {
             final String serverNews = HtmCache.getInstance().getHtm(player, "data/html/servnews.htm");
             if (serverNews != null) {
                 player.showHtml(new HtmlDialog(serverNews));

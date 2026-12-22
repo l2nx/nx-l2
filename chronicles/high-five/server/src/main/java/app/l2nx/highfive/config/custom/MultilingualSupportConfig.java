@@ -23,7 +23,6 @@
 package app.l2nx.highfive.config.custom;
 
 import app.l2nx.highfive.config.ConfigReader;
-import app.l2nx.highfive.config.GeneralConfig;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -48,13 +47,9 @@ public class MultilingualSupportConfig {
         final ConfigReader config = new ConfigReader(MULTILANGUAL_SUPPORT_CONFIG_FILE);
         MULTILANG_DEFAULT = config.getString("MultiLangDefault", "en").toLowerCase();
 
-        MULTILANG_ENABLE = config.getBoolean("MultiLangEnable", false);
-        if (MULTILANG_ENABLE) {
-            GeneralConfig.CHECK_HTML_ENCODING = false;
-        }
-
+        MULTILANG_ENABLE = config.getBoolean("MultiLangEnable", true);
         final String[] allowed =
-                config.getString("MultiLangAllowed", MULTILANG_DEFAULT).split(";");
+                config.getString("MultiLangAllowed", "ru;en;uk;es").split(";");
         MULTILANG_ALLOWED = new ArrayList<>(allowed.length);
         for (String lang : allowed) {
             MULTILANG_ALLOWED.add(lang.toLowerCase());
@@ -67,5 +62,14 @@ public class MultilingualSupportConfig {
         }
 
         MULTILANG_VOICED_ALLOW = config.getBoolean("MultiLangVoiceCommand", true);
+    }
+
+    /** @return the chosen language, the default when there is no choice or the server does not have it */
+    public static String languageOf(String chosen) {
+        return has(chosen) ? chosen : MULTILANG_DEFAULT;
+    }
+
+    public static boolean has(String language) {
+        return MULTILANG_ENABLE && (language != null) && MULTILANG_ALLOWED.contains(language);
     }
 }
