@@ -254,9 +254,11 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -288,7 +290,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopSellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
@@ -3984,7 +3985,7 @@ public class Player extends Playable {
         }
 
         final boolean wasFlying = isFlying();
-        sendPacket(new SetupGauge(getObjectId(), 3, 0, 0));
+        tell(GaugeShown.gone(this, Gauge.MOUNT));
         final int petId = mountNpcId;
         setMount(0, 0);
         stopFeed();
@@ -6498,7 +6499,7 @@ public class Player extends Playable {
 
         taskWater.cancel(false);
         taskWater = null;
-        sendPacket(new SetupGauge(getObjectId(), 2, 0));
+        tell(GaugeShown.gone(this, Gauge.BREATH));
     }
 
     public void startWaterTask() {
@@ -6513,7 +6514,7 @@ public class Player extends Playable {
 
         final int timeInWater = (int) (baseTimeInWater * breathPercentage);
 
-        sendPacket(new SetupGauge(getObjectId(), 2, timeInWater));
+        tell(GaugeShown.full(this, Gauge.BREATH, timeInWater));
 
         taskWater = WorldPartition.loop()
                 .scheduleAtFixedRate(new WaterTask(this), timeInWater, 1000, TimeUnit.MILLISECONDS);
@@ -7550,9 +7551,9 @@ public class Player extends Playable {
         if (hasSummon()) {
             setCurrentFeed(summon.asPet().getCurrentFed());
             controlItemId = summon.getControlObjectId();
-            sendPacket(new SetupGauge(
-                    getObjectId(),
-                    3,
+            tell(GaugeShown.partly(
+                    this,
+                    Gauge.MOUNT,
                     (currentFeed * 10000) / getFeedConsume(),
                     (getMaxFeed() * 10000) / getFeedConsume()));
             if (!isDead()) {
@@ -7561,9 +7562,9 @@ public class Player extends Playable {
             }
         } else if (canFeed) {
             setCurrentFeed(getMaxFeed());
-            sendPacket(new SetupGauge(
-                    getObjectId(),
-                    3,
+            tell(GaugeShown.partly(
+                    this,
+                    Gauge.MOUNT,
                     (currentFeed * 10000) / getFeedConsume(),
                     (getMaxFeed() * 10000) / getFeedConsume()));
             if (!isDead()) {
@@ -7604,8 +7605,11 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         final boolean lastHungryState = isHungry();
         currentFeed = num > getMaxFeed() ? getMaxFeed() : num;
-        sendPacket(new SetupGauge(
-                getObjectId(), 3, (currentFeed * 10000) / getFeedConsume(), (getMaxFeed() * 10000) / getFeedConsume()));
+        tell(GaugeShown.partly(
+                this,
+                Gauge.MOUNT,
+                (currentFeed * 10000) / getFeedConsume(),
+                (getMaxFeed() * 10000) / getFeedConsume()));
 
         if (lastHungryState != isHungry()) {
             broadcastUserInfo();

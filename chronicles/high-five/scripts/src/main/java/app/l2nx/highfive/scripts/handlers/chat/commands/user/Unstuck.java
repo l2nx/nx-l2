@@ -31,10 +31,11 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
 import java.util.concurrent.TimeUnit;
@@ -112,7 +113,7 @@ public class Unstuck implements IUserCommandHandler {
         player.disableAllSkills();
 
         player.broadcastSkillPacket(new MagicSkillUse(player, 1050, 1, unstuckTimer, 0), player);
-        player.sendPacket(new SetupGauge(player.getObjectId(), 0, unstuckTimer));
+        player.tell(GaugeShown.full(player, Gauge.CAST, unstuckTimer));
         // End SoE Animation section
 
         // continue execution later

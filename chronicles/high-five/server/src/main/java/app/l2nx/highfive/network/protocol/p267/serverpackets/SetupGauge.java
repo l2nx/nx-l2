@@ -22,39 +22,22 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.GaugeColors;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class SetupGauge extends ServerPacket {
-    public static final int BLUE = 0;
-    public static final int RED = 1;
-    public static final int CYAN = 2;
-
-    private final int objectId;
-    private final int dat1;
-    private final int time;
-    private final int time2;
-
-    public SetupGauge(int charObjId, int dat1, int time) {
-        objectId = charObjId;
-        this.dat1 = dat1; // color 0-blue 1-red 2-cyan 3-green
-        this.time = time;
-        time2 = time;
-    }
-
-    public SetupGauge(int charObjId, int color, int currentTime, int maxTime) {
-        objectId = charObjId;
-        dat1 = color; // color 0-blue 1-red 2-cyan 3-green
-        time = currentTime;
-        time2 = maxTime;
-    }
+    private final GaugeShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SETUP_GAUGE.writeId(this, buffer);
-        buffer.writeInt(objectId);
-        buffer.writeInt(dat1);
-        buffer.writeInt(time);
-        buffer.writeInt(time2);
+        buffer.writeInt(event.handle());
+        buffer.writeInt(GaugeColors.of(event.gauge()));
+        buffer.writeInt((int) event.remaining().toMillis());
+        buffer.writeInt((int) event.whole().toMillis());
     }
 }

@@ -9,6 +9,7 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
+import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
@@ -17,10 +18,12 @@ import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.message.view.VoicePlayed;
+import app.l2nx.highfive.network.protocol.GaugeColors;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.SEarthquake;
 import app.l2nx.protocol.game.p557.wire.SPlaySound;
 import app.l2nx.protocol.game.p557.wire.SRadarControl;
+import app.l2nx.protocol.game.p557.wire.SSetupGauge;
 import app.l2nx.protocol.game.p557.wire.SSocialAction;
 import app.l2nx.protocol.game.p557.wire.SSpecialCamera;
 import java.util.List;
@@ -35,6 +38,14 @@ final class MessageMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(
+                        GaugeShown.class,
+                        event -> SSetupGauge.builder()
+                                .objectId(event.handle())
+                                .color(GaugeColors.of(event.gauge()))
+                                .remaining((int) event.remaining().toMillis())
+                                .whole((int) event.whole().toMillis())
+                                .build()),
                 shared(
                         CameraMoved.class,
                         event -> SSpecialCamera.builder()
