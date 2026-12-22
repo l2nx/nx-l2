@@ -5,17 +5,16 @@
 package app.l2nx.highfive.network.protocol.p267.mapper.mail;
 
 import app.l2nx.engine.mail.view.MailRefused;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.mail.MailMessages;
 import app.l2nx.highfive.network.protocol.p267.mapper.MessageShownMapper;
-import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
+import app.l2nx.highfive.network.protocol.p267.mapper.SharedMapper;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public final class MailRefusedMapper implements OutboundMapper<MailRefused> {
+public final class MailRefusedMapper implements SharedMapper<MailRefused> {
     private final MessageShownMapper messages;
 
     @Override
@@ -24,7 +23,7 @@ public final class MailRefusedMapper implements OutboundMapper<MailRefused> {
     }
 
     @Override
-    public GameServerPacket map(MailRefused event, GameClient viewer) {
-        return messages.map(MailMessages.of(event), viewer);
+    public GameServerPacket map(MailRefused event) {
+        return messages.map(MailMessages.of(event));
     }
 }

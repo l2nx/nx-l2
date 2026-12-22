@@ -19,14 +19,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.SystemMessageId.SMLocalisation;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.codec.PacketWriter;
@@ -260,31 +258,12 @@ public class SystemMessage extends ServerPacket implements CrowdEvent {
     }
 
     @Override
-    protected boolean receiverDependent() {
-        return MultilingualSupportConfig.MULTILANG_ENABLE;
-    }
-
-    @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SYSTEM_MESSAGE.debug(this);
-        toWire(client).write(buffer.buffer());
+        toWire().write(buffer.buffer());
     }
 
-    public SSystemMsg toWire(GameClient viewer) {
-        final String lang = language(viewer);
-        if (lang != null) {
-            final SMLocalisation sml = systemMessageId.getLocalisation(lang);
-            if (sml != null) {
-                final Object[] values = new Object[paramIndex];
-                for (int i = 0; i < paramIndex; i++) {
-                    values[i] = params[i].getValue();
-                }
-                return new SSystemMsg(
-                        SystemMessageId.S1_2.getId(),
-                        List.of(new SystemMessageParam.Text(sml.getLocalisation(values))));
-            }
-        }
-
+    public SSystemMsg toWire() {
         final List<SystemMessageParam> wire = new ArrayList<>(params.length);
         for (SMParam param : params) {
             if (param == null) {
@@ -294,19 +273,6 @@ public class SystemMessage extends ServerPacket implements CrowdEvent {
             wire.add(wireParam(param));
         }
         return new SSystemMsg(systemMessageId.getId(), wire);
-    }
-
-    /** @return {@code null} when the client's own text serves */
-    public static String language(GameClient viewer) {
-        if (!MultilingualSupportConfig.MULTILANG_ENABLE || (viewer == null)) {
-            return null;
-        }
-        final Player player = viewer.getPlayer();
-        if (player == null) {
-            return null;
-        }
-        final String lang = player.getLang();
-        return ((lang != null) && !lang.equals("en")) ? lang : null;
     }
 
     private static SystemMessageParam wireParam(SMParam param) {

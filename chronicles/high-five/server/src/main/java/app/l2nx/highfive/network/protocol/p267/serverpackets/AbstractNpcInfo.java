@@ -24,12 +24,9 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
@@ -136,32 +133,9 @@ public abstract class AbstractNpcInfo extends ServerPacket implements CrowdEvent
         }
 
         @Override
-        protected boolean receiverDependent() {
-            return MultilingualSupportConfig.MULTILANG_ENABLE;
-        }
-
-        @Override
         public void writeImpl(GameClient client, PacketWriter buffer) {
             if (npc.isDecayed()) {
                 return;
-            }
-
-            // Localisation related.
-            String[] localisation = null;
-            String shownName = name;
-            String shownTitle = title;
-            if (MultilingualSupportConfig.MULTILANG_ENABLE) {
-                final Player player = client.getPlayer();
-                if (player != null) {
-                    final String lang = player.getLang();
-                    if ((lang != null) && !lang.equals("en")) {
-                        localisation = NpcNameLocalisationData.getInstance().getLocalisation(lang, npc.getId());
-                        if (localisation != null) {
-                            shownName = localisation[0];
-                            shownTitle = localisation[1];
-                        }
-                    }
-                }
             }
 
             ServerPackets.NPC_INFO.writeId(this, buffer);
@@ -199,20 +173,15 @@ public abstract class AbstractNpcInfo extends ServerPacket implements CrowdEvent
                             ? 2
                             : 0); // invisible ?? 0=false 1=true 2=summoned (only works if model has a summon animation)
             buffer.writeInt(-1); // High Five NPCString ID
-            if ((localisation == null) && npc.getTemplate().isUsingServerSideName()) {
-                shownName = npc.getName(); // On every subclass
-            }
-
-            buffer.writeString(shownName);
+            buffer.writeString(npc.getTemplate().isUsingServerSideName() ? npc.getName() : name);
             buffer.writeInt(-1); // High Five NPCString ID
+            String shownTitle;
             if (npc.isInvisible()) {
                 shownTitle = "Invisible";
-            } else if (localisation == null) {
-                if (npc.getTemplate().isUsingServerSideTitle()) {
-                    shownTitle = npc.getTemplate().getTitle(); // On every subclass
-                } else {
-                    shownTitle = npc.getTitle(); // On every subclass
-                }
+            } else if (npc.getTemplate().isUsingServerSideTitle()) {
+                shownTitle = npc.getTemplate().getTitle();
+            } else {
+                shownTitle = npc.getTitle();
             }
 
             // Custom level titles
