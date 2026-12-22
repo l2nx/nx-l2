@@ -47,6 +47,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
+import java.util.EnumSet;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -102,6 +104,9 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
             "CHARBUFFS",
             "ITEMCOUNT",
             "FOLLOWTELEPORT");
+
+    private static final Set<ChatType> LIMITED_BY_THEIR_CHANNEL =
+            EnumSet.of(ChatType.GENERAL, ChatType.SHOUT, ChatType.TRADE, ChatType.HERO_VOICE);
 
     private final ChatChannels channels;
     private final Whispers whispers;
@@ -178,6 +183,15 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
                 && (target != null)
                 && (target.length() > CharacterService.MAX_NAME_LENGTH)) {
             player.getPort().emit(MessageShown.of(MessageKey.PLAYER_NOT_ONLINE));
+            return;
+        }
+
+        if (!player.isGM()
+                && !LIMITED_BY_THEIR_CHANNEL.contains(chatType)
+                && !player.getClient()
+                        .getFloodProtectors()
+                        .admits(chatType == ChatType.BATTLEFIELD ? PacketLimit.CHAT : PacketLimit.GROUP_CHAT)) {
+            player.getPort().emit(MessageShown.of(MessageKey.CHAT_INPUT_SPAM_BAN));
             return;
         }
 

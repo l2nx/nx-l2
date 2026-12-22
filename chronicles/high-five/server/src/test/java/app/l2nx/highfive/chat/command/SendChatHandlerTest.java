@@ -6,6 +6,7 @@ package app.l2nx.highfive.chat.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -30,8 +31,10 @@ import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.FloodProtectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -54,9 +57,18 @@ class SendChatHandlerTest {
     private final ClientPort port = mock(ClientPort.class);
     private final ChatChannels channels = mock(ChatChannels.class);
     private final Whispers whispers = mock(Whispers.class);
+    private final FloodProtectors floodProtectors = mock(FloodProtectors.class);
     private final SendChatHandler handler = new SendChatHandler(channels, whispers);
 
     private final boolean jailDisablesChat = GeneralConfig.JAIL_DISABLE_CHAT;
+
+    @BeforeEach
+    void connect() {
+        final GameClient client = mock(GameClient.class);
+        when(client.getFloodProtectors()).thenReturn(floodProtectors);
+        when(player.getClient()).thenReturn(client);
+        when(floodProtectors.admits(any())).thenReturn(true);
+    }
 
     @AfterEach
     void restore() {
@@ -133,6 +145,16 @@ class SendChatHandlerTest {
             WorldLoopExtension.runInPass(() -> handler.handle(player, line(type, "hi")));
 
             verify(channels, times(said ? 1 : 0)).say(player, type, "hi");
+        }
+
+        @ParameterizedTest(name = "{0} too often: said {1}")
+        @CsvSource({"PARTY, 0", "CLAN, 0", "BATTLEFIELD, 0", "GENERAL, 1"})
+        void handle_shouldRefuseALineToAGroup_whenThePlayerTalksTooFast(ChatType type, int said) {
+            when(floodProtectors.admits(any())).thenReturn(false);
+
+            WorldLoopExtension.runInPass(() -> handler.handle(player, line(type, "hi")));
+
+            verify(channels, times(said)).say(player, type, "hi");
         }
 
         @ParameterizedTest(name = "\"{1}\" on {0}")

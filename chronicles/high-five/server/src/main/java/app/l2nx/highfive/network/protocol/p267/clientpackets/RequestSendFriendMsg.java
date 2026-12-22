@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.L2FriendSay;
+import app.l2nx.highfive.util.PacketLimit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,6 +54,11 @@ public class RequestSendFriendMsg extends ClientPacket {
 
         if (player.isChatBanned() || (GeneralConfig.JAIL_DISABLE_CHAT && player.isJailed() && !player.isGM())) {
             player.sendPacket(SystemMessageId.CHATTING_IS_CURRENTLY_PROHIBITED);
+            return;
+        }
+
+        if (!player.isGM() && !getClient().getFloodProtectors().admits(PacketLimit.GROUP_CHAT)) {
+            player.sendMessage("You are talking too fast.");
             return;
         }
 
