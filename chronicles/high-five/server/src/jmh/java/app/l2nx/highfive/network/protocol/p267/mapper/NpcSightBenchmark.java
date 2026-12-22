@@ -11,6 +11,7 @@ import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
+import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.config.ServerConfig;
@@ -25,6 +26,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.GameClientAdapter;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.partition.BenchmarkLoop;
@@ -126,7 +128,9 @@ public class NpcSightBenchmark {
                 new GameConnection(channel, cipher, outbound, NetworkMetrics.noop(), NetworkProperties.defaults());
         channel.attr(GameConnection.KEY).set(connection);
         final GameClient client = new GameClient(connection);
-        connection.bind(null, client);
+        final Session session = bare(Session.class);
+        session.bindPort(new GameClientAdapter(connection));
+        connection.bind(session, client);
         connection.accept(adapter, 267);
         connection.outbound().send(adapter.keyFrame(channel.alloc(), key));
         channels.add(channel);
@@ -157,7 +161,7 @@ public class NpcSightBenchmark {
                 }
             }
         };
-        monster.setXYZ(id, id, 0);
+        set(WorldObject.class, monster, "location", new Location(id, id, 0));
         return monster;
     }
 
