@@ -276,7 +276,7 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop. */
     boolean isIdle() {
-        return resting && isFree();
+        return resting && isFree() && !isStandingUp();
     }
 
     /** The other may still agree, and then a trade opens. Not every refusal has an answer. */

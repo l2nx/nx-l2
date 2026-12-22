@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 /** A client that keeps a private store and trades with those of others; used on the event loop. */
 class StoreClient extends MailClient {
@@ -36,6 +37,8 @@ class StoreClient extends MailClient {
 
     /** You have purchased one item, or some of a stack, from somebody. */
     private static final int CHANGE_WAIT_TYPE = 0x29;
+    /** Longer than the 2.5 s the server takes from telling that a character stands up. */
+    private static final long STANDING_UP_NANOS = TimeUnit.SECONDS.toNanos(3);
 
     private static final int SITTING = 0;
     private static final int EXTENDED = 0xFE;
@@ -64,6 +67,7 @@ class StoreClient extends MailClient {
     private final Map<SaleKind, Integer> purchases = new EnumMap<>(SaleKind.class);
     private Deal deal;
     private boolean seated;
+    private long waitChangedAt = System.nanoTime() - STANDING_UP_NANOS;
 
     StoreClient(EventLoop loop, String account, CreateCharacter newCharacter, int slot) {
         super(loop, account, newCharacter, slot);
@@ -91,6 +95,11 @@ class StoreClient extends MailClient {
 
     /** Called on the event loop when goods and adena have changed hands in the store of somebody else. */
     protected void soldInStore(SaleKind kind) {}
+
+    /** Until it stands the server refuses the use of an item, and says nothing. */
+    boolean isStandingUp() {
+        return !seated && System.nanoTime() - waitChangedAt < STANDING_UP_NANOS;
+    }
 
     /** After a store of its own has sold out the character stays seated, and then it cannot go to anybody. */
     boolean isSeated() {
@@ -218,6 +227,7 @@ class StoreClient extends MailClient {
             case CHANGE_WAIT_TYPE -> {
                 if (own.readIntLE() == objectId()) {
                     seated = own.readIntLE() == SITTING;
+                    waitChangedAt = System.nanoTime();
                 }
             }
             case SELL_TITLE, BUY_TITLE -> storeOpened(own.readIntLE());
