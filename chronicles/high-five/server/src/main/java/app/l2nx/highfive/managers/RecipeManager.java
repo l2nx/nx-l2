@@ -355,6 +355,7 @@ public class RecipeManager {
             final ItemHolder product = isRareDrawn() ? rareProduct() : ordinaryProduct();
             if (ItemTransfers.transfer(ItemProcessType.CRAFT, success ? with(deal, product) : deal, target, player)
                     != null) {
+                abort();
                 throw new IllegalStateException("The craft of " + recipeList.getId() + " was refused after the draw");
             }
 

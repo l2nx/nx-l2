@@ -96,6 +96,11 @@ public class RequestProcureCropList extends ClientPacket {
             return;
         }
 
+        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+            player.sendMessage("You are selling crops too fast!");
+            return;
+        }
+
         if (items == null) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
