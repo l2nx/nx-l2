@@ -9,8 +9,8 @@ import app.l2nx.engine.core.loop.Loop;
 @FunctionalInterface
 public interface TimerHandler {
     /**
-     * Lazy cancellation: {@code false} when the entry's target is gone or its generation changed. The entry is then
-     * dropped unfired and a periodic entry is not armed again.
+     * {@code false} when the work was called off from another thread, whose cancel has not reached the queue yet. The
+     * entry is then dropped unfired and a periodic entry is not armed again.
      */
     default boolean isCurrent(Loop loop, TimerEntry entry) {
         return true;

@@ -26,8 +26,7 @@ concurrent queues mutated from packets, AI, timers and combat on different threa
 - **A buff owns one entry at a time** (`BuffTimer`), at the next tick of its effects or at its end, whichever comes
   first. One entry per buff rather than per effect: the effects of a skill start and end together, and one entry
   orders the last tick against the end by itself.
-- **Cancellation is lazy:** removing a buff flags its entry, which the queue skips when it comes up. The queue's own
-  cancel does this in O(1), so no generation counter is kept.
+- **Removing a buff takes its entry out of the queue** at once, in O(log n), so no generation counter is kept.
 - **Insertion is O(log n)** on the queue's binary heap: an area buff on hundreds of players in a siege inserts
   hundreds of entries at a logarithmic cost each.
 - **Changing the duration of a running buff** moves its entry.
@@ -51,7 +50,7 @@ buffs, `(deadline, sequence)` order applies.
   time away are not owed, and the ends stay where they were.
 - **Toggles** consume MP per tick through the same mechanism; a tick that cannot pay ends the toggle.
 
-**What is standard and what is ours.** The queue is a JDK `PriorityQueue` ([execution.md §4](execution.md#4-timers)
+**What is standard and what is ours.** The queue is a binary heap ([execution.md §4](execution.md#4-timers)
 compares it with timer wheels). Ours is the rule for owed ticks: `ScheduledExecutorService.scheduleAtFixedRate` runs
 every missed execution back to back, unordered against other work and without an end, and our own fixed-rate timers skip
 missed runs. Neither can tie a last tick to an end.

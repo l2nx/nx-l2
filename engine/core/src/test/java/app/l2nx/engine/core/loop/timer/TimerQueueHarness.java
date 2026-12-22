@@ -12,10 +12,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Drives a {@link TimerQueue} and a {@link TimerQueueModel} per time base with the same actions; after every pass both
- * fired the same ids in the same order and agree on the next deadline, the size and the overdue count.
- */
 final class TimerQueueHarness {
     static final int CAP = 3;
     static final long PASS_MIN = 5;
@@ -31,8 +27,8 @@ final class TimerQueueHarness {
         }
     }
 
-    void schedule(TimeBase base, long delay, long period, Long childDelay) {
-        sides.get(base).schedule(nextId++, now(base) + delay, period, childDelay);
+    void schedule(TimeBase base, long delay, long period, Long childDelay, Integer victim) {
+        sides.get(base).schedule(nextId++, now(base) + delay, period, childDelay, victim);
     }
 
     void cancel(TimeBase base, int index) {
@@ -70,10 +66,11 @@ final class TimerQueueHarness {
         private final Map<Integer, TimerEntry> entries = new HashMap<>();
         private final List<Integer> ids = new ArrayList<>();
         private final List<Integer> fired = new ArrayList<>();
+        private final List<Boolean> cancelled = new ArrayList<>();
 
-        void schedule(int id, long deadline, long period, Long childDelay) {
-            entries.put(id, queue.schedule(deadline, spec(id, period, childDelay)));
-            model.schedule(id, deadline, period, childDelay);
+        void schedule(int id, long deadline, long period, Long childDelay, Integer victim) {
+            entries.put(id, queue.schedule(deadline, spec(id, period, childDelay, victim)));
+            model.schedule(id, deadline, period, childDelay, victim);
             ids.add(id);
         }
 
@@ -88,23 +85,29 @@ final class TimerQueueHarness {
 
         void runDue(long now) {
             fired.clear();
+            cancelled.clear();
             queue.runDue(null, now, now, now - PASS_MIN, _ -> fired.size() == CAP);
             final List<Integer> expected = model.runDue(now, CAP, now - PASS_MIN);
             assertThat(fired).as("fired at %d", now).isEqualTo(expected);
+            assertThat(cancelled).as("cancels at %d", now).isEqualTo(model.cancelled());
             assertThat(queue.nextDeadline()).as("next deadline after %d", now).isEqualTo(model.nextDeadline());
             assertThat(queue.size()).as("size after %d", now).isEqualTo(model.size());
             assertThat(queue.takeOverdue()).as("overdue at %d", now).isEqualTo(model.lastOverdue());
         }
 
-        // The child is a handler arming a timer while timers fire, at, before or after its own deadline.
-        private TimerSpec spec(int id, long period, Long childDelay) {
+        private TimerSpec spec(int id, long period, Long childDelay, Integer victim) {
             return TimerSpec.builder()
                     .handler((loop, entry) -> {
                         fired.add(id);
                         if (childDelay != null) {
                             final int child = id + TimerQueueModel.CHILD;
-                            entries.put(child, queue.schedule(entry.getDeadline() + childDelay, spec(child, 0, null)));
+                            entries.put(
+                                    child,
+                                    queue.schedule(entry.getDeadline() + childDelay, spec(child, 0, null, null)));
                             ids.add(child);
+                        }
+                        if (victim != null) {
+                            cancelled.add(queue.cancel(entries.get(ids.get(victim % ids.size()))));
                         }
                     })
                     .key(id)

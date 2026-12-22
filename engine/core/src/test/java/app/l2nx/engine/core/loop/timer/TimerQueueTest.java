@@ -79,13 +79,13 @@ class TimerQueueTest {
         }
 
         @Test
-        void runDue_shouldDropEntriesWhoseGenerationChanged() {
+        void runDue_shouldDropEntriesThatAreNoLongerCurrent() {
             queue.schedule(10, handler.spec(1));
-            handler.setGeneration(1, 1);
-            queue.schedule(10, handler.spec(1).toBuilder().generation(1).build());
+            handler.callOff(1);
+            queue.schedule(10, handler.spec(2));
 
             assertThat(run(10)).isEqualTo(1);
-            assertThat(handler.fired).containsExactly("1@10");
+            assertThat(handler.fired).containsExactly("2@10");
             assertThat(queue.size()).isZero();
         }
 
@@ -112,7 +112,7 @@ class TimerQueueTest {
         @Test
         void runDue_shouldNotCountCancelledOrStaleEntriesAgainstTheBudget() {
             final TimerEntry cancelled = queue.schedule(1, handler.spec(1));
-            handler.setGeneration(2, 1);
+            handler.callOff(2);
             queue.schedule(2, handler.spec(2));
             queue.schedule(3, handler.spec(3));
             queue.cancel(cancelled);
@@ -249,10 +249,10 @@ class TimerQueueTest {
         }
 
         @Test
-        void runDue_shouldStopAFixedRateEntry_whenItsGenerationChanges() {
+        void runDue_shouldStopAFixedRateEntry_whenItIsNoLongerCurrent() {
             queue.schedule(10, handler.periodic(1, 10));
             run(10);
-            handler.setGeneration(1, 1);
+            handler.callOff(1);
 
             run(20);
 
@@ -294,13 +294,11 @@ class TimerQueueTest {
         }
 
         @Test
-        void cancel_shouldLetGoOfTheHandler_whileTheEntryStillWaitsInTheHeap() {
-            queue.schedule(10, handler.spec(1));
+        void cancel_shouldLetGoOfTheHandler() {
             final TimerEntry entry = queue.schedule(20, handler.spec(2));
 
             queue.cancel(entry);
 
-            assertThat(queue.heapSize()).isEqualTo(2);
             assertThat(entry.getSpec().handler()).isNotSameAs(handler);
         }
 
@@ -322,68 +320,37 @@ class TimerQueueTest {
         }
 
         @Test
-        void cancel_shouldPurgeTheHeap_whenCancelledEntriesAreMoreThanHalfOfIt() {
+        void cancel_shouldKeepTheOrderOfTheOthers_whenTheLastEntryIsEarlierThanTheParentOfTheHole() {
+            // As a heap: 1 over 100 and 2, 100 over 101 and 102, 2 over 3 and 4.
+            final long[] deadlines = {1, 100, 2, 101, 102, 3, 4};
             final List<TimerEntry> entries = new ArrayList<>();
-            for (int i = 0; i < 10; i++) {
-                entries.add(queue.schedule(100 + i, handler.spec(i)));
+            for (long deadline : deadlines) {
+                entries.add(queue.schedule(deadline, handler.spec(0)));
             }
-            for (int i = 0; i < 5; i++) {
-                queue.cancel(entries.get(i));
-            }
-            assertThat(queue.heapSize()).isEqualTo(10);
 
-            queue.cancel(entries.get(5));
+            queue.cancel(entries.get(3));
+            run(200);
 
-            assertThat(queue.heapSize()).isEqualTo(4);
-            assertThat(queue.size()).isEqualTo(4);
+            assertThat(handler.fired).containsExactly("0@1", "0@2", "0@3", "0@4", "0@100", "0@102");
         }
 
         @Test
-        void cancel_shouldKeepTheHeapBounded_whenATimerIsRearmedAndCancelledRepeatedly() {
-            queue.schedule(1_000_000, handler.spec(0));
-            TimerEntry entry = queue.schedule(100, handler.spec(1));
+        void cancel_shouldStopANeighbourDueInTheSameRun_whenAHandlerCancelsIt() {
+            final TimerEntry[] neighbour = new TimerEntry[1];
+            queue.schedule(
+                    10,
+                    TimerSpec.builder()
+                            .handler((loop, entry) -> {
+                                queue.cancel(neighbour[0]);
+                                queue.schedule(10, handler.spec(2));
+                            })
+                            .build());
+            neighbour[0] = queue.schedule(10, handler.spec(1));
 
-            for (int i = 0; i < 10_000; i++) {
-                queue.cancel(entry);
-                entry = queue.schedule(100 + i, handler.spec(1));
-            }
+            run(10);
+            run(11);
 
-            assertThat(queue.heapSize()).isLessThanOrEqualTo(4);
-            assertThat(queue.size()).isEqualTo(2);
-        }
-    }
-
-    @Nested
-    class CancelStale {
-        @Test
-        void cancelStale_shouldCancelTheSupersededEntriesOfTheHandlerAtOnce() {
-            final RecordingTimerHandler otherHandler = new RecordingTimerHandler();
-            queue.schedule(10, handler.spec(1));
-            queue.schedule(20, handler.spec(1));
-            queue.schedule(30, handler.spec(2));
-            queue.schedule(15, otherHandler.spec(1));
-            handler.setGeneration(1, 1);
-            otherHandler.setGeneration(1, 1);
-
-            final int actual = queue.cancelStale(null, handler);
-
-            assertThat(actual).isEqualTo(2);
-            assertThat(queue.size()).isEqualTo(2);
-            assertThat(queue.nextDeadline()).isEqualTo(15);
-        }
-
-        @Test
-        void cancelStale_shouldLetThePurgeReclaimTheEntries_whenTheyAreMostOfTheHeap() {
-            for (int i = 0; i < 3; i++) {
-                queue.schedule(100 + i, handler.spec(1));
-            }
-            queue.schedule(200, handler.spec(2));
-            handler.setGeneration(1, 1);
-
-            queue.cancelStale(null, handler);
-
-            assertThat(queue.heapSize()).isEqualTo(1);
-            assertThat(queue.size()).isEqualTo(1);
+            assertThat(handler.fired).containsExactly("2@11");
         }
     }
 

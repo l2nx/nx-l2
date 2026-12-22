@@ -502,7 +502,7 @@ State that spans partitions has its own single writer:
 Moving an entity between partitions (entering a reflection, an olympiad match, leaving them):
 
 1. the source partition detaches the entity at a pass boundary: removes it from its registry, visibility and timer
-   queue (timer entries lapse by generation), and serializes nothing: the object moves as is;
+   queue (its timer entries are cancelled), and serializes nothing: the object moves as is;
 2. remaining time of its deadlines is converted to durations ([effects.md §8](effects.md#8-partition-transfer));
 3. a transfer message carries the object to the target inbox; the target attaches it, re-registers its deadlines
    against its own clock and adds it to visibility;

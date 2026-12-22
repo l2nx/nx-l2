@@ -165,13 +165,12 @@ enough CPU cores.
 
 ### Timer queue
 
-Timers live in two queues per partition (game time and wall-clock time): a JDK binary heap ordered by deadline, then
+Timers live in two queues per partition (game time and wall-clock time): a binary heap ordered by deadline, then
 registration order. The head is the earliest deadline, so an idle partition holding thousands of timers minutes ahead
 (respawns, despawns, long buffs) runs no pass until the first of them is due.
 
-Cancelling a timer flags it; the flagged entry is skipped when it comes up, and when flagged entries are half the
-heap it is rebuilt without them. Entity timers also lapse by generation, so a cleanse or a death costs nothing per
-timer. Neither uses up the time budget below.
+Every timer knows its place in the heap, so a cancelled one leaves at once, in O(log n). Nothing is left behind to skip
+or to sweep, and no pass does work for all timers at once.
 
 A repeating timer keeps its phase and never catches up: after a late pass it runs once and its next deadline is the
 next point of its period grid. The timers of one pass share a time budget (`deadline-budget`, 25 ms); the rest keeps

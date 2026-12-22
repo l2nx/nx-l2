@@ -110,8 +110,8 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
 
 ## 4. Timers
 
-- **Two timer queues per partition,** one for game-time and one for wall-clock deadlines (§6): a JDK
-  `PriorityQueue` of entries ordered by `(deadline, sequence)`, polled by the loop; no timer threads. The sequence is a
+- **Two timer queues per partition,** one for game-time and one for wall-clock deadlines (§6): a binary
+  heap of entries ordered by `(deadline, sequence)`, polled by the loop; no timer threads. The sequence is a
   per-queue counter, so equal deadlines keep registration order. The deadlines phase runs the game queue, then the
   wall queue. A timer armed on the queue that is firing never fires in the same run: its deadline becomes
   `max(requested, now + 1)`, with `now` the time of the running queue, so it sorts after every entry already due, a
@@ -139,13 +139,19 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   stays 333 ms on average instead of drifting to the pass boundary, and a pass late by several periods runs the timer
   once, not once per missed period. Game logic that cares for the number of missed runs derives it from time, as an
   effect does for its owed ticks ([effects.md §5](effects.md#5-periodic-ticks)).
-- **Cancellation is lazy.** A cancelled entry is flagged and skipped when it reaches the head; when cancelled entries
-  make up half the heap, the heap is rebuilt without them, so a timer re-armed on every event costs O(1) amortized
-  and the heap stays bounded. An entry may also carry a generation; when it comes up, it is
-  dropped if its handler no longer finds that generation current, and nothing of it runs, so stale
-  entries take no part of the time budget. A mass generation bump that must leave nothing behind in the queue's size and next
-  deadline (the shutdown countdown) calls `cancelStale`, which cancels the stale entries of one handler at once; it
-  is O(n) and meant for rare bumps.
+- **A cancelled entry leaves the heap at once** ([#406](https://github.com/l2nx/nx-l2/issues/406)). Every entry knows its place in the heap, so
+  taking it out of the middle is one O(log n) move of the last entry, usually a short one: half of the entries sit on the
+  lowest level. The heap is ours (`TimerHeap`) because the JDK's `PriorityQueue` searches for the entry it removes; the JDK's
+  own `ScheduledThreadPoolExecutor` and Netty's event loop keep the place in the task for the same reason. Before, a cancelled
+  entry was only flagged, and once half of the heap was flagged one pass rebuilt it: 16 ms with 300,000 live timers left and
+  51 ms with 600,000 (JMH, 2026-12-22), the whole budget of a pass. Measured before and after (`TimerComparisonBenchmark`, two rounds each,
+  interleaved, ZGC, 300,000 and 600,000 live timers): a timer of a batch costs the same within the noise (0.15 to 0.23 µs before, 0.17 to
+  0.20 after), a batch in which every second timer is cancelled 0.18 to 0.21 µs before and 0.11 to 0.16 after,
+  leaving out one iteration of 1.7 µs nobody explained. Cancelling a timer far in the future and scheduling it anew costs more, 0.25 to 0.28 µs before and 0.28 to
+  0.54 after: the work the purge did later is paid at once. A handler may still
+  answer that an entry is no longer current: a legacy task cancelled from another thread stops at once, and its entry leaves with
+  the next inbox drain. Nothing of a dropped entry runs, so it takes no part of the time budget. While the world runs
+  nothing walks all timers: the shutdown countdown keeps its steps and cancels them one by one.
 - **Overdue timers** (deadline older than `pass-min` before the pass) execute in order and are counted.
 - **The timers of one pass share a time budget** (`deadline-budget`, default 25 ms, half of `pass-budget`), checked
   after each firing; once it is spent, the rest keeps its place for the following pass, which is due 1 ms later rather
@@ -175,9 +181,9 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   - A fixed-rate task that throws is reported and keeps its schedule, unlike the JDK and Netty, which stop it: one
     failure costs one run, as one failing packet costs one item (§3). A regeneration or AI task stopping for good on
     one bad target would be a silent outage, and the failure is already counted by the partition's meters (§8).
-  - `cancel` takes the timer out of the queue's count at once and out of the heap by the purge above, so a timer
+  - `cancel` takes the timer out of the queue at once, from another thread through the inbox, so a timer
     re-armed on every event does not pile up cancelled entries until their deadlines (the Mobius pools removed
-    cancelled tasks too). The generation check above stays for the entity timers that are cancelled en masse.
+    cancelled tasks too).
   - `execute(task)` runs the task in the next pass, through the inbox, from any thread; called on the loop, it runs
     1 ms after the pass started instead of after `pass-min`, so a chain of hops does not add up to visible latency; it is not deferred work of
     the current pass, so long chains of legacy asynchronous work (`notifyEventAsync`) do not run into

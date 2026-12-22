@@ -22,14 +22,30 @@ final class TimerQueueModel {
     private final Map<Integer, Entry> byId = new HashMap<>();
     private long nextSequence;
     private int lastOverdue;
+    private Entry firing;
+    private final List<Integer> ids = new ArrayList<>();
+    private final List<Boolean> cancelled = new ArrayList<>();
 
-    /** {@code childDelay}: {@code null} for none, else the handler schedules a child at its deadline plus it. */
-    void schedule(int id, long deadline, long period, Long childDelay) {
-        pending.add(create(id, deadline, period, childDelay));
+    /**
+     * @param childDelay {@code null} for none, else the handler schedules a child at its deadline plus it
+     * @param victim {@code null} for none, else the handler then cancels this one of all entries ever scheduled
+     */
+    void schedule(int id, long deadline, long period, Long childDelay, Integer victim) {
+        pending.add(create(id, deadline, period, childDelay, victim));
     }
 
     boolean cancel(int id) {
-        return pending.remove(byId.get(id));
+        final Entry entry = byId.get(id);
+        if (entry == firing && entry.period > 0 && !entry.stopped) {
+            entry.stopped = true;
+            return true;
+        }
+        return pending.remove(entry);
+    }
+
+    /** What the cancels from inside the handlers of the last run answered. */
+    List<Boolean> cancelled() {
+        return cancelled;
     }
 
     long nextDeadline() {
@@ -47,6 +63,7 @@ final class TimerQueueModel {
     List<Integer> runDue(long now, int cap, long lateBefore) {
         final List<Integer> fired = new ArrayList<>();
         lastOverdue = 0;
+        cancelled.clear();
         while (true) {
             final Entry first = pending.stream().min(ORDER).orElse(null);
             if (first == null || first.deadline > now) {
@@ -60,12 +77,16 @@ final class TimerQueueModel {
                 lastOverdue++;
             }
             fired.add(first.id);
+            firing = first;
             if (first.childDelay != null) {
-                // Armed during the run: never before now + 1, so never in this run.
                 final long deadline = Math.max(first.deadline + first.childDelay, now + 1);
-                pending.add(create(first.id + CHILD, deadline, 0, null));
+                pending.add(create(first.id + CHILD, deadline, 0, null, null));
             }
-            if (first.period > 0) {
+            if (first.victim != null) {
+                cancelled.add(cancel(ids.get(first.victim % ids.size())));
+            }
+            firing = null;
+            if (first.period > 0 && !first.stopped) {
                 first.deadline += first.period * ((now - first.deadline) / first.period + 1);
                 pending.add(first);
             }
@@ -73,10 +94,11 @@ final class TimerQueueModel {
         return fired;
     }
 
-    private Entry create(int id, long deadline, long period, Long childDelay) {
-        final Entry entry = new Entry(id, nextSequence++, period, childDelay);
+    private Entry create(int id, long deadline, long period, Long childDelay, Integer victim) {
+        final Entry entry = new Entry(id, nextSequence++, period, childDelay, victim);
         entry.deadline = deadline;
         byId.put(id, entry);
+        ids.add(id);
         return entry;
     }
 
@@ -85,13 +107,16 @@ final class TimerQueueModel {
         private final long sequence;
         private final long period;
         private final Long childDelay;
+        private final Integer victim;
         private long deadline;
+        private boolean stopped;
 
-        private Entry(int id, long sequence, long period, Long childDelay) {
+        private Entry(int id, long sequence, long period, Long childDelay, Integer victim) {
             this.id = id;
             this.sequence = sequence;
             this.period = period;
             this.childDelay = childDelay;
+            this.victim = victim;
         }
     }
 }

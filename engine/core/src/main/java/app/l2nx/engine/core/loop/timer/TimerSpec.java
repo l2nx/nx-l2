@@ -11,8 +11,8 @@ import lombok.Builder;
  * @param key which of the handler's entries this is; 0 when it does not tell them apart
  * @param period 0 for a one-shot entry; otherwise a fixed-rate entry, armed again on its period grid after each run
  */
-@Builder(toBuilder = true)
-public record TimerSpec(TimerHandler handler, int key, int generation, long period) {
+@Builder
+public record TimerSpec(TimerHandler handler, int key, long period) {
     public TimerSpec {
         Objects.requireNonNull(handler, "handler");
         if (period < 0) {

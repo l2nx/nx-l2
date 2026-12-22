@@ -6,17 +6,17 @@ package app.l2nx.engine.core.loop.timer;
 
 import app.l2nx.engine.core.loop.Loop;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 
-/** Records each fired entry as {@code "<key>@<deadline>"}; a key with a set generation drops others. */
+/** Records each fired entry as {@code "<key>@<deadline>"}; a key that was called off drops its entries. */
 public final class RecordingTimerHandler implements TimerHandler {
     public final List<String> fired = new ArrayList<>();
-    private final Map<Integer, Integer> generations = new HashMap<>();
+    private final Set<Integer> calledOff = new HashSet<>();
 
-    public void setGeneration(int key, int generation) {
-        generations.put(key, generation);
+    public void callOff(int key) {
+        calledOff.add(key);
     }
 
     public TimerSpec spec(int key) {
@@ -29,8 +29,7 @@ public final class RecordingTimerHandler implements TimerHandler {
 
     @Override
     public boolean isCurrent(Loop loop, TimerEntry entry) {
-        final Integer generation = generations.get(entry.getSpec().key());
-        return generation == null || generation == entry.getSpec().generation();
+        return !calledOff.contains(entry.getSpec().key());
     }
 
     @Override
