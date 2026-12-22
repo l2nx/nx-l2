@@ -45,23 +45,39 @@ public final class MessageShownMapper implements OutboundMapper<MessageShown> {
 
     @Override
     public GameServerPacket map(MessageShown event, GameClient viewer) {
-        return map(P267Messages.id(event.key()), event.params(), viewer);
+        final SystemMessage message = new SystemMessage(P267Messages.id(event.key()));
+        for (int i = 0; i < event.params().size(); i++) {
+            final MessageParam param = event.params().get(i);
+            if ((param instanceof MessageParam.Numeric(long number)) && !P267Messages.isLong(event.key(), i)) {
+                message.addInt(Math.toIntExact(number));
+            } else {
+                add(message, param);
+            }
+        }
+        return message.toWire(viewer);
     }
 
     public GameServerPacket map(SystemMessageId id, List<MessageParam> params, GameClient viewer) {
         final SystemMessage message = new SystemMessage(id);
-        for (MessageParam param : params) {
-            switch (param) {
-                case MessageParam.Text text -> message.addString(text.value());
-                case MessageParam.Numeric numeric -> message.addLong(numeric.value());
-                case MessageParam.PlayerName name -> message.addPlayerName(name.name());
-                case MessageParam.NpcTemplate npc -> addNpcName(message, npc.templateId());
-                case MessageParam.ItemTemplate item ->
-                    message.addItemName(item.templateId(), items.getTemplate(item.templateId()));
-                case MessageParam.Skill skill -> addSkillName(message, skill);
-            }
-        }
+        params.forEach(param -> add(message, param));
         return message.toWire(viewer);
+    }
+
+    private void add(SystemMessage message, MessageParam param) {
+        switch (param) {
+            case MessageParam.Text text -> message.addString(text.value());
+            case MessageParam.Numeric numeric -> message.addLong(numeric.value());
+            case MessageParam.PlayerName name -> message.addPlayerName(name.name());
+            case MessageParam.NpcTemplate npc -> addNpcName(message, npc.templateId());
+            case MessageParam.ItemTemplate item ->
+                message.addItemName(item.templateId(), items.getTemplate(item.templateId()));
+            case MessageParam.Skill skill -> addSkillName(message, skill);
+            case MessageParam.Residence residence -> message.addCastleId(residence.id());
+            case MessageParam.Instance instance -> message.addInstanceName(instance.templateId());
+            case MessageParam.Place place -> message.addZoneName(place.x(), place.y(), place.z());
+            case MessageParam.Element element -> message.addElemental(element.id());
+            case MessageParam.ClientString string -> message.addSystemString(string.id());
+        }
     }
 
     private void addNpcName(SystemMessage message, int templateId) {

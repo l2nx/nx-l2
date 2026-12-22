@@ -53,7 +53,7 @@ class SceneAndVitalityMappersTest {
     private static final List<ViewMapping<?>> ROWS = Stream.of(
                     new ChatMappers(),
                     new HtmlMappers(),
-                    new MessageMappers(),
+                    new MessageMappers(new MessageShownMapper(null)),
                     new SevenSignsMappers(),
                     new VitalityMappers())
             .flatMap(table -> table.rows().stream())
