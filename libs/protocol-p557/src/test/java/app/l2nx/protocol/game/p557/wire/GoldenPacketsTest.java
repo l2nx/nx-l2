@@ -239,6 +239,7 @@ class GoldenPacketsTest {
                                 .augmented(true)
                                 .build(),
                         SDropItem::read),
+                unconfirmed("SGetItem", new SGetItem(0x10000002, 0x10000004, 1, -2, 3), SGetItem::read),
                 golden(
                         "SMoveToPawn",
                         SMoveToPawn.builder()
