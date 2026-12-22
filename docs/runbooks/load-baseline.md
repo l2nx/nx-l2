@@ -233,6 +233,21 @@ from version 4 on a load bot measures the way to its target with the height, wal
 attacks, and casts only after its first hit has landed. The gate refuses the mix. The runs of 2026-12-21 are version 3. An
 overloaded server also gets less load, since late hits hold the casts back, so the capacity table needs a new run too.
 
+### A broadcast as one entry per event loop (2026-12-22, report version 4)
+
+`load-crowd-pvp`, 1,000 load bots, game server on 12 logical cores with 24 event loops, base `a7da38dd0`, compose file for profiling
+([#307](https://github.com/l2nx/nx-l2/issues/307)). In this order: before, all of it, before again, first half. Two processes of
+another kind and the antivirus took about 3 cores of the host all the time, so the CPU does not compare with other days.
+
+| Version                                         | World loop busy | Pass p50, p99       | Process CPU     | Wake-ups, share of the wall time of the loop |
+| ----------------------------------------------- | --------------- | ------------------- | --------------- | -------------------------------------------- |
+| before, twice                                   | 50.7%, 53.9%    | 0.7 ms, 4.1, 4.7 ms | 4.1, 4.3 cores  | 11.1%, 11.7%                                 |
+| one batch per event loop and pass               | 41.3%           | 0.5 ms, 2.8 ms      | 4.0 cores       | 12.2%                                        |
+| and one entry per broadcast and event loop      | **26.1%**       | 0.3 ms, **1.5 ms**  | **3.0 cores**   | 13.0%                                        |
+
+The clients got the same in all of them: about 900,000 packets and 42 MB a second, 40 flushes a second for each connection. More than half of
+what is left of the loop is waking the event loops.
+
 ### Gate v2 (report version 2)
 
 Reports are kept outside the repository, under their names (`gate-v2` set of 2026-11-09).
