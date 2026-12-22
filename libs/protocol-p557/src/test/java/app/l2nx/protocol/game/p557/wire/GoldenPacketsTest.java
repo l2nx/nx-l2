@@ -147,6 +147,35 @@ class GoldenPacketsTest {
                         SExEnterWorld::read),
                 golden("SDeleteObject", new SDeleteObject(0x10000002), SDeleteObject::read),
                 golden(
+                        "SStaticObjectInfo",
+                        SStaticObjectInfo.builder()
+                                .staticId(19210001)
+                                .objectId(0x10000001)
+                                .type(1)
+                                .targetable(true)
+                                .meshIndex(1)
+                                .closed(true)
+                                .hp(1_000)
+                                .maxHp(1_000)
+                                .build(),
+                        SStaticObjectInfo::read),
+                unconfirmed(
+                        "SEventTrigger",
+                        SEventTrigger.builder().emitter(17).on(true).build(),
+                        SEventTrigger::read),
+                unconfirmed(
+                        "SExColosseumFenceInfo",
+                        SExColosseumFenceInfo.builder()
+                                .objectId(5)
+                                .state(2)
+                                .x(1)
+                                .y(-2)
+                                .z(3)
+                                .width(100)
+                                .length(200)
+                                .build(),
+                        SExColosseumFenceInfo::read),
+                golden(
                         "SRelationChanged",
                         SRelationChanged.builder()
                                 .objectId(0x10000002)

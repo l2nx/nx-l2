@@ -468,6 +468,7 @@ Lineage 2.
 | 2a  | enter the world and chat | the commands and events below, no E8 |
 | 2b  | stand in the world, walk, leave to the lobby and enter again | view events of own state, and of movement |
 | 2c  | see others | E8 view events of spawn, changed state and relation |
+| 2d  | see doors, map signs, thrones, fences and the effects of the map | the view events below, no E8 |
 | 3   | fight as `load-crowd-pvp` does                                   | view events of status, attack, cast, death           |
 | 4   | use each further feature                                         | its slice (E10)                                      |
 
@@ -546,6 +547,18 @@ the replication phase ([replication.md §3.1](003-engine-core/replication.md#31-
 
 A component of the own state whose group has no view yet is sent as zeros, not left out: recorded sessions start with all of them, and whether
 the client takes less is not known.
+
+Delivery 2d, for both protocols, in the slice `replication`:
+
+| View event          | Carries                                                    | `p557`                                    |
+| ------------------- | ---------------------------------------------------------- | ----------------------------------------- |
+| `DoorShown`         | the whole door, at first sight and after every change      | `S_STATIC_OBJECT_INFO`; `p267` follows it with its `DoorStatusUpdate` |
+| `StaticObjectShown` | a map sign or a throne                                     | `S_STATIC_OBJECT_INFO`                    |
+| `FenceShown`        | a fence with the handles of its layers                     | `S_EX_COLOSSEUM_FENCE_INFO`, one per layer |
+| `EmitterSwitched`   | an effect of the client's map, by its id: a door, a swamp  | `S_EVENT_TRIGGER`                         |
+
+A door is a target for everybody when its data says so, else for game masters only. This is the one thing that depends on the viewer, so the viewers of such a door are two groups with a frame each; no
+mapper sees the viewer. The same rule holds at first sight and for a change. The HP of a door goes to all who see it, as in High Five: it is no secret.
 
 The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot
 that reads only frame headers is planned for the largest runs. It has to run by the thousand, so its memory per bot and

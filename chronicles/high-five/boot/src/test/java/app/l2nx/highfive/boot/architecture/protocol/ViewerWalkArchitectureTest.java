@@ -31,6 +31,7 @@ class ViewerWalkArchitectureTest {
             "app.l2nx.highfive.entity.actor.Npc",
             "app.l2nx.highfive.entity.actor.Player",
             "app.l2nx.highfive.entity.actor.Summon",
+            "app.l2nx.highfive.entity.actor.instance.Door",
             "app.l2nx.highfive.mechanics.siege.Siege",
             "app.l2nx.highfive.network.protocol.p267.P267StatePackets",
             "app.l2nx.highfive.replication.Replication",

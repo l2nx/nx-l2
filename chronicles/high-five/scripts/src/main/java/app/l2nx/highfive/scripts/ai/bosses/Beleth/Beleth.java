@@ -41,12 +41,10 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DoorStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -196,8 +194,6 @@ public class Beleth extends Script {
                 final Door door = DoorData.getInstance().getDoor(DOOR1);
                 door.closeMe();
 
-                zone().broadcastPacket(new StaticObjectInfo(door, false));
-                zone().broadcastPacket(new DoorStatusUpdate(door));
                 startQuestTimer("SPAWN7", 1700, null, null);
                 break;
             }
@@ -461,8 +457,6 @@ public class Beleth extends Script {
                 final Door door2 = DoorData.getInstance().getDoor(DOOR2);
                 door2.openMe();
 
-                zone().broadcastPacket(new StaticObjectInfo(door2, false));
-                zone().broadcastPacket(new DoorStatusUpdate(door2));
                 DoorData.getInstance().getDoor(DOOR3).openMe();
 
                 camera1.deleteMe();

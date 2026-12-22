@@ -5,19 +5,30 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.replication.view.DoorShown;
+import app.l2nx.highfive.replication.view.EmitterSwitched;
+import java.util.List;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -38,6 +49,63 @@ class DoorTest {
             });
 
             assertThat(waiting).isTrue();
+        }
+    }
+
+    @Nested
+    class Shown {
+        private final Door door = mock(Door.class);
+        private final Player gameMaster = mock(Player.class);
+        private final Player player = mock(Player.class);
+        private final RecordingPort toGameMaster = new RecordingPort();
+        private final RecordingPort toPlayer = new RecordingPort();
+
+        @BeforeEach
+        void viewers() {
+            when(gameMaster.isGM()).thenReturn(true);
+            when(gameMaster.getPort()).thenReturn(toGameMaster);
+            when(player.getPort()).thenReturn(toPlayer);
+            when(door.isVisibleFor(any())).thenReturn(true);
+            doCallRealMethod().when(door).showToViewers();
+            doCallRealMethod().when(door).sendInfo(any());
+            doAnswer(call -> {
+                        List.of(gameMaster, player).forEach(call.<Consumer<Player>>getArgument(0));
+                        return null;
+                    })
+                    .when(door)
+                    .forEachViewer(any());
+        }
+
+        @ParameterizedTest(name = "a target by its data {0}")
+        @ValueSource(booleans = {true, false})
+        void door_shouldBeATargetForGameMasters_andForAllByItsData_atFirstSightAndLater(boolean targetable) {
+            when(door.isTargetable()).thenReturn(targetable);
+
+            WorldLoopExtension.runInPass(() -> {
+                door.sendInfo(gameMaster);
+                door.sendInfo(player);
+                door.showToViewers();
+            });
+
+            assertThat(targetable(toGameMaster)).containsExactly(true, true);
+            assertThat(targetable(toPlayer)).containsExactly(targetable, targetable);
+        }
+
+        @Test
+        void showToViewers_shouldSwitchTheEffectOfTheDoor_whenItHasOne() {
+            when(door.isTargetable()).thenReturn(true);
+            when(door.getEmitter()).thenReturn(17);
+
+            WorldLoopExtension.runInPass(door::showToViewers);
+
+            assertThat(toPlayer.events()).last().isEqualTo(new EmitterSwitched(17, true));
+        }
+
+        private static List<Boolean> targetable(RecordingPort port) {
+            return port.events().stream()
+                    .map(DoorShown.class::cast)
+                    .map(DoorShown::targetable)
+                    .toList();
         }
     }
 }

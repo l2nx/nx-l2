@@ -22,6 +22,7 @@ import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -90,11 +91,36 @@ public final class P267Mappers {
         if (packet == null) {
             return List.of();
         }
-        if (packet instanceof ServerPacket existing) {
-            final ByteBuf frame = existing.serialize(viewer, alloc);
-            return frame == null ? List.of() : List.of(frame);
+        if (packet instanceof List<?> several) {
+            return frames(several, mapping, viewer, alloc);
         }
-        return List.of(Frames.write(alloc, mapping.sizeHint(), frame -> {
+        final ByteBuf frame = frame(packet, mapping, viewer, alloc);
+        return frame == null ? List.of() : List.of(frame);
+    }
+
+    private static List<ByteBuf> frames(
+            List<?> packets, ViewMapping<?> mapping, GameClient viewer, ByteBufAllocator alloc) {
+        final List<ByteBuf> frames = new ArrayList<>(packets.size());
+        try {
+            for (Object packet : packets) {
+                final ByteBuf frame = frame(packet, mapping, viewer, alloc);
+                if (frame != null) {
+                    frames.add(frame);
+                }
+            }
+        } catch (RuntimeException e) {
+            frames.forEach(ByteBuf::release);
+            throw e;
+        }
+        return frames;
+    }
+
+    /** {@code null} for a viewer that is gone. */
+    private static ByteBuf frame(Object packet, ViewMapping<?> mapping, GameClient viewer, ByteBufAllocator alloc) {
+        if (packet instanceof ServerPacket existing) {
+            return existing.serialize(viewer, alloc);
+        }
+        return Frames.write(alloc, mapping.sizeHint(), frame -> {
             switch (packet) {
                 case GameServerPacket record -> record.write(frame);
                 case WirePacket record -> record.write(frame);
@@ -103,6 +129,6 @@ public final class P267Mappers {
                             "Not a packet for " + mapping.event().getName() + ": " + packet);
             }
             return true;
-        }));
+        });
     }
 }

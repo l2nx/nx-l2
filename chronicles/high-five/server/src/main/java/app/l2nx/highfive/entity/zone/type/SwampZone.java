@@ -29,8 +29,8 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.view.EmitterSwitched;
 
 /**
  * another type of zone where your speed is changed
@@ -98,7 +98,7 @@ public class SwampZone extends ZoneType {
         creature.setInsideZone(ZoneId.SWAMP, true);
         if (creature instanceof Player creaturePlayer) {
             if (eventId > 0) {
-                creature.sendPacket(new OnEventTrigger(eventId, true));
+                creaturePlayer.getPort().emit(new EmitterSwitched(eventId, true));
             }
 
             creaturePlayer.broadcastUserInfo();
@@ -111,7 +111,7 @@ public class SwampZone extends ZoneType {
             creature.setInsideZone(ZoneId.SWAMP, false);
             if (creature instanceof Player player) {
                 if (eventId > 0) {
-                    creature.sendPacket(new OnEventTrigger(eventId, false));
+                    player.getPort().emit(new EmitterSwitched(eventId, false));
                 }
 
                 if (!creature.isTeleporting()) {

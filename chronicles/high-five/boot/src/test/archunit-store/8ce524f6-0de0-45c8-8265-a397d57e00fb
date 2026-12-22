@@ -204,15 +204,11 @@ app.l2nx.highfive.entity.actor.instance.DawnPriest references app.l2nx.highfive.
 app.l2nx.highfive.entity.actor.instance.Decoy references app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo
 app.l2nx.highfive.entity.actor.instance.Decoy references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.instance.Defender references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
-app.l2nx.highfive.entity.actor.instance.Door references app.l2nx.highfive.network.protocol.p267.serverpackets.DoorStatusUpdate
-app.l2nx.highfive.entity.actor.instance.Door references app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger
-app.l2nx.highfive.entity.actor.instance.Door references app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo
 app.l2nx.highfive.entity.actor.instance.Door references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.instance.Doorman references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.DungeonGatekeeper references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.DuskPriest references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.EffectPoint references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
-app.l2nx.highfive.entity.actor.instance.Fence references app.l2nx.highfive.network.protocol.p267.serverpackets.ExColosseumFenceInfo
 app.l2nx.highfive.entity.actor.instance.FestivalGuide references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.FestivalMonster references app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate
 app.l2nx.highfive.entity.actor.instance.Fisherman references app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList
@@ -252,7 +248,6 @@ app.l2nx.highfive.entity.actor.instance.SiegeFlag references app.l2nx.highfive.n
 app.l2nx.highfive.entity.actor.instance.SiegeFlag references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.instance.SignsPriest references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.instance.StaticObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowTownMap
-app.l2nx.highfive.entity.actor.instance.StaticObject references app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo
 app.l2nx.highfive.entity.actor.instance.TamedBeast references app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo
 app.l2nx.highfive.entity.actor.instance.TamedBeast references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.TamedBeast references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
@@ -347,7 +342,6 @@ app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highf
 app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo
 app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.entity.zone.type.SwampZone references app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger
 app.l2nx.highfive.handler.AdminCommandHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg
 app.l2nx.highfive.handler.AdminCommandHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.managers.AirShipManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAirShipTeleportList
@@ -535,12 +529,10 @@ app.l2nx.highfive.scripts.ai.bosses.Baium.Baium references app.l2nx.highfive.net
 app.l2nx.highfive.scripts.ai.bosses.Baium.Baium references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 app.l2nx.highfive.scripts.ai.bosses.Baium.Baium references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
 app.l2nx.highfive.scripts.ai.bosses.Baium.Baium references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
-app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth references app.l2nx.highfive.network.protocol.p267.serverpackets.DoorStatusUpdate
 app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
 app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
 app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth references app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera
-app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth references app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo
 app.l2nx.highfive.scripts.ai.bosses.Core.Core references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
 app.l2nx.highfive.scripts.ai.bosses.DrChaos.DrChaos references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
 app.l2nx.highfive.scripts.ai.bosses.DrChaos.DrChaos references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
@@ -619,8 +611,6 @@ app.l2nx.highfive.scripts.handlers.actions.click.PetClick references app.l2nx.hi
 app.l2nx.highfive.scripts.handlers.actions.click.PlayerClick references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.actions.click.SummonClick references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.actions.click.SummonClick references app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow
-app.l2nx.highfive.scripts.handlers.actions.shiftclick.DoorShiftClick references app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo
-app.l2nx.highfive.scripts.handlers.actions.shiftclick.StaticObjectShiftClick references app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo
 app.l2nx.highfive.scripts.handlers.bypass.communityboard.DropSearchBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl
 app.l2nx.highfive.scripts.handlers.bypass.communityboard.DropSearchBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap
 app.l2nx.highfive.scripts.handlers.bypass.communityboard.HomeBoard references app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList

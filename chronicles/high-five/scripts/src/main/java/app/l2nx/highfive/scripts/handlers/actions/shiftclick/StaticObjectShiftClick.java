@@ -28,15 +28,12 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.handler.IActionShiftHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 
 public class StaticObjectShiftClick implements IActionShiftHandler {
     @Override
     public boolean onAction(Player player, WorldObject target, boolean interact) {
         if (player.isGM()) {
             player.setTarget(target);
-            player.sendPacket(new StaticObjectInfo((StaticObject) target));
-
             final HtmlDialog html = new HtmlDialog(
                     "<html><body><center><font color=\"LEVEL\">Static Object Info</font></center><br><table border=0><tr><td>Coords X,Y,Z: </td><td>"
                             + target.getX() + ", " + target.getY() + ", " + target.getZ()
