@@ -10,6 +10,8 @@ public enum StreamMark {
     SEEDED,
     /** No server is running and one is about to start. */
     STARTING,
+    /** The server about to start keeps the items on the ground over a restart. */
+    GROUND_SAVED,
     /** The server has loaded the world and nobody has logged in yet. */
     STARTED
 }

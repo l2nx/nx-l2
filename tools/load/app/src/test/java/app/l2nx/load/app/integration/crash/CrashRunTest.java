@@ -30,6 +30,7 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -123,12 +124,10 @@ class CrashRunTest {
         int round = 0;
         for (boolean groundSaved : GROUND_SAVED) {
             round++;
-            servers.configureGame("General.ini", Map.of("SaveDroppedItem", groundSaved ? "True" : "False"));
-            startGame(connection, "round-" + round);
-            // TODO: stacks on a saved ground too, once it is saved together with whoever drops on it (#381).
-            playAndKill(connection, loop, round, !groundSaved);
+            startGame(connection, "round-" + round, groundSaved);
+            playAndKill(connection, loop, round);
         }
-        startGame(connection, "last");
+        startGame(connection, "last", true);
         enter(connection, loop);
         assertItemLaws(connection);
         assertNoErrors("last");
@@ -162,19 +161,21 @@ class CrashRunTest {
         connection.setAutoCommit(true);
     }
 
-    private void startGame(Connection connection, String phase) throws Exception {
+    private void startGame(Connection connection, String phase, boolean groundSaved) throws Exception {
+        servers.configureGame("General.ini", Map.of("SaveDroppedItem", groundSaved ? "True" : "False"));
         CommitStream.mark(connection, StreamMark.STARTING);
+        if (groundSaved) {
+            CommitStream.mark(connection, StreamMark.GROUND_SAVED);
+        }
         servers.startGame(phase, "load", "--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
         CommitStream.mark(connection, StreamMark.STARTED);
         assertItemLaws(connection);
     }
 
-    private void playAndKill(Connection connection, EventLoop loop, int round, boolean stacksOnTheGround)
-            throws Exception {
+    private void playAndKill(Connection connection, EventLoop loop, int round) throws Exception {
         final List<CrashBot> bots = enter(connection, loop);
         final Journal journal = new Journal(InstantSource.system(), holders(connection));
-        loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal, stacksOnTheGround)))
-                .sync();
+        loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal))).sync();
         TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() + random.nextLong(SAVE_WINDOW.toMillis()));
         assertThat(bots)
                 .as("a bot the server threw out")
@@ -213,10 +214,7 @@ class CrashRunTest {
         TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
 
         final Map<String, Map<Integer, Long>> stored = storedCounts(connection);
-        final List<Integer> onTheGround = holders(connection).entrySet().stream()
-                .filter(item -> item.getValue().equals(Holder.GROUND))
-                .map(Map.Entry::getKey)
-                .toList();
+        final List<Integer> onTheGround = storedOnTheGround(connection);
         for (CrashBot bot : bots) {
             final Map<Integer, Long> shown = new TreeMap<>();
             bot.bag().values().forEach(item -> shown.merge(item.templateId(), item.count(), Long::sum));
@@ -287,6 +285,19 @@ class CrashRunTest {
             }
         }
         return counts;
+    }
+
+    /** One entry per item, so several stacks of one template give it several times. */
+    private static List<Integer> storedOnTheGround(Connection connection) throws SQLException {
+        final List<Integer> templates = new ArrayList<>();
+        try (Statement statement = connection.createStatement();
+                ResultSet row =
+                        statement.executeQuery("SELECT item_template_id FROM game.items WHERE location = 'VOID'")) {
+            while (row.next()) {
+                templates.add(row.getInt(1));
+            }
+        }
+        return templates;
     }
 
     private void assertNoErrors(String phase) throws IOException {
