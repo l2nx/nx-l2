@@ -25,9 +25,9 @@ import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinPartyRoom;
 import app.l2nx.highfive.party.PartyMatchingRooms;
+import app.l2nx.highfive.request.PlayerRequests;
 
 /**
  * Format: (ch) S
@@ -62,13 +62,9 @@ public class RequestAskJoinPartyRoom extends ClientPacket {
         // Send PartyRoom invite request (with activeChar) name to the target.
         final Player target = World.getPlayer(name);
         if (target != null) {
-            if (!target.isProcessingRequest()) {
+            if (PlayerRequests.mayAsk(player, target)) {
                 player.onTransactionRequest(target, RequestKind.PARTY_MATCHING_ROOM);
                 target.sendPacket(new ExAskJoinPartyRoom(player.getName()));
-            } else {
-                player.tell(MessageShown.builder(MessageKey.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER)
-                        .player(target.getAppearance().getVisibleName())
-                        .build());
             }
         } else {
             player.tell(MessageKey.PLAYER_NOT_ONLINE);

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
@@ -32,6 +33,7 @@ class RequestPartnerTest {
     RequestPartnerTest() {
         when(player.getRequest()).thenReturn(request);
         when(partner.getRequest()).thenReturn(partnerRequest);
+        when(partner.getBlockList()).thenReturn(new BlockList(partner));
     }
 
     @Test

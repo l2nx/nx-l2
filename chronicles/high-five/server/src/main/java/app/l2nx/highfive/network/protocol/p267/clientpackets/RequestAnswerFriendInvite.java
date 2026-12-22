@@ -55,6 +55,9 @@ public class RequestAnswerFriendInvite extends ClientPacket {
             return;
         }
 
+        player.setActiveRequester(null);
+        requestor.onTransactionResponse();
+
         if (player.isFriend(requestor.getObjectId()) || requestor.isFriend(player.getObjectId())) {
             requestor.tell(MessageKey.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
             return;
@@ -85,8 +88,5 @@ public class RequestAnswerFriendInvite extends ClientPacket {
             player.sendPacket(new FriendPacket(true, requestor.getObjectId()));
             requestor.sendPacket(new FriendPacket(true, player.getObjectId()));
         }
-
-        player.setActiveRequester(null);
-        requestor.onTransactionResponse();
     }
 }

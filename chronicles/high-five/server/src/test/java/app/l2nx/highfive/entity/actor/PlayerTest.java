@@ -20,6 +20,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
@@ -169,6 +171,7 @@ class PlayerTest {
     class JoinParty {
         @Test
         void joinParty_shouldDoNothing_whenThePlayerIsInAParty() {
+            doReturn(new ClientView(player)).when(player).clientView();
             final Party first = mock(Party.class);
             final Party other = mock(Party.class);
 
@@ -210,6 +213,24 @@ class PlayerTest {
             });
 
             assertThat(actual).containsExactly(requester, null);
+        }
+
+        // The time belongs to the request, not to the one who asked: they may ask somebody else meanwhile.
+        @Test
+        void getActiveRequester_shouldForgetTheRequester_whoAsksAnotherOneAfterTheTime(ManualGameClock clock) {
+            final Player other = mock(Player.class, CALLS_REAL_METHODS);
+            WorldLoopExtension.runInPass(() -> {
+                requester.setOnline(true);
+                requester.onTransactionRequest(player, RequestKind.FRIEND);
+            });
+            clock.advance(Duration.ofSeconds(16));
+
+            final List<Player> actual = WorldLoopExtension.callInPass(() -> {
+                requester.onTransactionRequest(other, RequestKind.FRIEND);
+                return Arrays.asList(player.getActiveRequester(), other.getActiveRequester());
+            });
+
+            assertThat(actual).containsExactly(null, requester);
         }
 
         @Test
