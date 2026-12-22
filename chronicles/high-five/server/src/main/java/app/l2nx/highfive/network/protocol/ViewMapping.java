@@ -25,7 +25,10 @@ public final class ViewMapping<E extends ViewEvent> {
     private final BooleanSupplier shared;
     private final int sizeHint;
 
-    /** Every viewer gets the same bytes: mapped and serialized once for all of them. */
+    /**
+     * Every viewer gets the same bytes: mapped and serialized once for all of them, so never a {@code ServerPacket} that
+     * depends on its receiver.
+     */
     public static <E extends ViewEvent> ViewMapping<E> shared(Class<E> event, Function<? super E, ?> packet) {
         return new ViewMapping<>(event, (shown, viewer) -> packet.apply(shown), () -> true, DEFAULT_SIZE_HINT);
     }
@@ -58,7 +61,11 @@ public final class ViewMapping<E extends ViewEvent> {
         return sizeHint;
     }
 
-    /** @return the packet in a form the adapter writes, {@code null} for none */
+    /**
+     * @return in p267 a record or an existing {@code ServerPacket}, {@code null} when this viewer gets nothing; in p557 a
+     *     record or a {@code List} of them sent in order, {@code null} when its client cannot be shown the event yet, which
+     *     is counted as unsupported
+     */
     public Object map(ViewEvent shown, GameClient viewer) {
         return packet.apply(event.cast(shown), viewer);
     }
