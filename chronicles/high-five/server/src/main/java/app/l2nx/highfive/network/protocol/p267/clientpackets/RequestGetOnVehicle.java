@@ -25,7 +25,6 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
@@ -50,10 +49,15 @@ public class RequestGetOnVehicle extends ClientPacket {
             return;
         }
 
+        if (player.isTeleporting()) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
+            return;
+        }
+
         Boat boat;
         if (player.isInBoat()) {
             boat = player.getBoat();
-            if (boat.getObjectId() != boatId) {
+            if ((boat.getObjectId() != boatId) || !boat.isWith(player)) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 return;
             }
@@ -69,7 +73,6 @@ public class RequestGetOnVehicle extends ClientPacket {
         player.setVehicle(boat);
         player.broadcastPacket(new GetOnVehicle(player.getObjectId(), boat.getObjectId(), pos));
         player.setXYZ(boat.getX(), boat.getY(), boat.getZ());
-        player.setInsideZone(ZoneId.PEACE, true);
         player.revalidateZone(true);
     }
 }

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -83,6 +85,22 @@ class VehicleTest {
             });
 
             assertThat(actual).containsExactly(first, second, third);
+        }
+
+        @ParameterizedTest(name = "{0} units from the boat, instance {1}: with it {2}")
+        @CsvSource({"900, 0, true", "1100, 0, false", "900, 7, false"})
+        void isWith_shouldEndFarAwayAndInAnotherInstance(int away, int instance, boolean expected) {
+            final Player player = mock(Player.class);
+            when(player.getX()).thenReturn(away);
+            when(player.getInstanceId()).thenReturn(instance);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final Vehicle boat = newBoat();
+                when(player.getZ()).thenReturn(boat.getZ());
+                return boat.isWith(player);
+            });
+
+            assertThat(actual).isEqualTo(expected);
         }
 
         @Test
