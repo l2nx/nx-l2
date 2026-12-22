@@ -45,7 +45,7 @@ Then the casts:
 - [ ] 4.6 A death ends the cast before items drop and effects are taken: test, also for a monster whose AI was detached.
 - [x] 4.7 A side cast stops neither an attack nor a walk (#439, #484), a commit of its own: tests for the arrival at a target and for a route with turns.
 - [ ] 4.8 An item skill does not wait (#443), a commit of its own.
-- [ ] 4.9 The filter for a `LinkedList` in `Skill.getTargetList` goes (#414): it never runs, and switched on it would take the players away from the only two skills it is about, which are meant for them.
+- [x] 4.9 The filter for a `LinkedList` in `Skill.getTargetList` goes (#414): it never runs, and switched on it would take the players away from the only two skills it is about, which are meant for them.
 
 ## 5. Questions and resurrection (delivery 3)
 
