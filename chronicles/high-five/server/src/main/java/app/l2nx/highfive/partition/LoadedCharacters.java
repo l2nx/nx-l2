@@ -63,6 +63,13 @@ public final class LoadedCharacters {
         }
     }
 
+    /** Out of the world, but its last save is still to come: writers of its rows wait as before the world entry. */
+    public void left(UUID characterId, Player player) {
+        if (players.get(characterId) == player) {
+            entered.remove(characterId);
+        }
+    }
+
     public void release(UUID characterId, Player player) {
         saveRetried.remove(player);
         if (players.remove(characterId, player)) {

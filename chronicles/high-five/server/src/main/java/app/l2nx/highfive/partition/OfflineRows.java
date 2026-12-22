@@ -11,8 +11,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A character being read, or built and not yet in the world, is neither online nor offline: the writer's decision
- * waits until it entered the world or left memory.
+ * A character being read, built and not yet in the world, or out of the world and not saved for the last time yet, is
+ * neither online nor offline: the writer's decision waits until it entered the world or left memory.
  */
 public final class OfflineRows {
     private OfflineRows() {}
