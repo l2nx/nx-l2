@@ -77,7 +77,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreListBuy
@@ -549,7 +548,6 @@ app.l2nx.highfive.scripts.handlers.bypass.npc.Freight references app.l2nx.highfi
 app.l2nx.highfive.scripts.handlers.bypass.npc.Freight references app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList
 app.l2nx.highfive.scripts.handlers.bypass.npc.ItemAuctionLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket
 app.l2nx.highfive.scripts.handlers.bypass.npc.Loto references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
-app.l2nx.highfive.scripts.handlers.bypass.npc.Loto references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.scripts.handlers.bypass.npc.Observation references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadManagerLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ExHeroList
 app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadManagerLink references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse

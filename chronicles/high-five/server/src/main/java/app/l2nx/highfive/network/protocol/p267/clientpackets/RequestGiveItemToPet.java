@@ -27,11 +27,18 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.PetInventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.trade.PrivateStores;
+import java.util.List;
 
 /**
  * @version $Revision: 1.3.2.1.2.5 $ $Date: 2005/03/29 23:15:33 $
@@ -110,8 +117,24 @@ public class RequestGiveItemToPet extends ClientPacket {
             return;
         }
 
-        if (pet.getInventory().takeFromMaster(item, amount) != null) {
+        final PetInventory carried = pet.getInventory();
+        final Refusal refusal = ItemTransfers.transfer(
+                ItemProcessType.TRANSFER,
+                List.of(Transfer.of(item, amount, player.getInventory(), carried)),
+                player,
+                pet);
+        if (refusal != null) {
             player.sendPacket(SystemMessageId.YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS);
+            return;
         }
+
+        final Item held = item.isStackable() ? carried.getItemByItemIdIncludingPending(item.getId()) : item;
+        final PetInventoryUpdate update = new PetInventoryUpdate();
+        if (held.getCount() > amount) {
+            update.addModifiedItem(held);
+        } else {
+            update.addNewItem(held);
+        }
+        player.sendPacket(update);
     }
 }

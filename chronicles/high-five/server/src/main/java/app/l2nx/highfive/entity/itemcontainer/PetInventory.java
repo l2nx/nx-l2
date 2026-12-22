@@ -34,10 +34,8 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.ArrayList;
@@ -196,49 +194,6 @@ public class PetInventory extends Inventory {
         discard();
     }
 
-    /** @return {@code null} when it is done */
-    public Refusal takeFromMaster(Item item, long count) {
-        WorldPartition.assertOwner();
-        final Player master = owner.getOwner();
-        final Refusal refusal = ItemTransfers.transfer(
-                ItemProcessType.TRANSFER,
-                List.of(Transfer.of(item, count, master.getInventory(), this)),
-                master,
-                owner);
-        if (refusal == null) {
-            final Item held = item.isStackable() ? getItemByItemIdIncludingPending(item.getId()) : item;
-            final PetInventoryUpdate update = new PetInventoryUpdate();
-            if (held.getCount() > count) {
-                update.addModifiedItem(held);
-            } else {
-                update.addNewItem(held);
-            }
-            master.sendPacket(update);
-        }
-        return refusal;
-    }
-
-    /** @return {@code null} when it is done */
-    public Refusal giveToMaster(Item item, long count) {
-        WorldPartition.assertOwner();
-        final Player master = owner.getOwner();
-        final Refusal refusal = ItemTransfers.transfer(
-                ItemProcessType.TRANSFER,
-                List.of(Transfer.of(item, count, this, master.getInventory())),
-                master,
-                owner);
-        if (refusal == null) {
-            final PetInventoryUpdate update = new PetInventoryUpdate();
-            if (holds(item)) {
-                update.addModifiedItem(item);
-            } else {
-                update.addRemovedItem(item);
-            }
-            master.sendPacket(update);
-        }
-        return refusal;
-    }
-
     /** The pet is gone after this, so its master gets everything, also above the slots, and of its adena what fits. */
     public void transferItemsToOwner() {
         WorldPartition.assertOwner();
@@ -256,7 +211,8 @@ public class PetInventory extends Inventory {
             master.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
             final long fits = bag.adenaRoom();
             if (fits > 0) {
-                giveToMaster(item, fits);
+                ItemTransfers.transfer(
+                        ItemProcessType.TRANSFER, List.of(Transfer.of(item, fits, this, bag)), master, owner);
             }
         }
     }

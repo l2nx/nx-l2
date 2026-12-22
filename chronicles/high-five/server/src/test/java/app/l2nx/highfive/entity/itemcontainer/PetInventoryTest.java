@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.itemcontainer;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -23,11 +22,9 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.item.HeldItems;
-import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -134,44 +131,6 @@ class PetInventoryTest {
         void tearDown() {
             held.close();
             PlayerConfig.MAX_ADENA = maxAdena;
-        }
-
-        @Test
-        void takeFromMaster_shouldMoveAPartOfTheStack() {
-            WorldLoopExtension.runInPass(() -> {
-                final Item stack = held.hold(bag, potion, 9);
-
-                assertThat(inventory.takeFromMaster(stack, 6)).isNull();
-
-                assertThat(bag.getInventoryItemCount(potion.getId(), -1)).isEqualTo(3);
-                assertThat(inventory.getInventoryItemCount(potion.getId(), -1)).isEqualTo(6);
-            });
-            verify(holder).sendPacket(any(PetInventoryUpdate.class));
-        }
-
-        @Test
-        void takeFromMaster_shouldMoveNothing_whenThePetCannotCarryIt() {
-            WorldLoopExtension.runInPass(() -> {
-                final Item stack = held.hold(bag, potion, 9);
-
-                assertThat(inventory.takeFromMaster(stack, 7)).isEqualTo(Refusal.TOO_HEAVY);
-
-                assertThat(stack.getCount()).isEqualTo(9);
-                assertThat(inventory.getItems()).isEmpty();
-            });
-        }
-
-        @Test
-        void giveToMaster_shouldMoveNothing_whenTheBagIsFull() {
-            WorldLoopExtension.runInPass(() -> {
-                final Item carried = held.hold(inventory, ring, 1);
-                held.hold(bag, ring, 1);
-                held.hold(bag, ring, 1);
-
-                assertThat(inventory.giveToMaster(carried, 1)).isEqualTo(Refusal.NO_SLOTS);
-
-                assertThat(inventory.getItems()).containsExactly(carried);
-            });
         }
 
         @Test

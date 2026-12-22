@@ -26,12 +26,17 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
+import java.util.List;
 
 /**
  * @version $Revision: 1.3.4.4 $ $Date: 2005/03/29 23:15:33 $
@@ -85,9 +90,22 @@ public class RequestGetItemFromPet extends ClientPacket {
             return;
         }
 
-        final Refusal refusal = pet.getInventory().giveToMaster(item, amount);
+        final Refusal refusal = ItemTransfers.transfer(
+                ItemProcessType.TRANSFER,
+                List.of(Transfer.of(item, amount, pet.getInventory(), player.getInventory())),
+                player,
+                pet);
         if (refusal != null) {
             player.getPort().emit(MessageShown.of(refusal.message()));
+            return;
         }
+
+        final PetInventoryUpdate update = new PetInventoryUpdate();
+        if (pet.getInventory().getItemIncludingPending(objectId) == item) {
+            update.addModifiedItem(item);
+        } else {
+            update.addRemovedItem(item);
+        }
+        player.sendPacket(update);
     }
 }
