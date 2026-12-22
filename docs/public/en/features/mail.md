@@ -119,7 +119,8 @@ letter, the items and the adena and appends one value-ledger row per movement.
 
 1. The handler validates on the world loop and sets **pending marks** on the reserved items and adena; a marked
    item does not exist for gameplay: container lookups, counts and mutations skip it, scripts included.
-2. The runner executes the transaction on the persistence executor.
+2. Whatever the participants changed since their last save is committed first, then the runner executes the transaction on the
+   persistence executor.
 3. The outcome returns to the loop, which applies the commit to memory and clears the marks.
 
 ```mermaid
@@ -166,8 +167,7 @@ serialize. Commits are synchronous. Meter: `l2nx.value.transaction` (timer, tags
   state from memory under an owner condition, the ledger records the delta.
 - **Offline:** rows change by delta under `CHECK (count >= 0)`, merging into an existing stack or inserting one.
 
-While a transaction is in flight, the character's reserved items are excluded from saves and world entry and logout
-wait for the outcome, so neither a pre-commit save nor a login races the commit.
+While a transaction is in flight, the character is not saved and world entry and logout wait for the outcome, so neither a pre-commit save nor a login races the commit.
 
 **One transaction per character.** A character takes part in at most one value transaction at a time. A mail command
 whose actor or counterpart is already in flight is refused with `BUSY` and the client retries; the command is not

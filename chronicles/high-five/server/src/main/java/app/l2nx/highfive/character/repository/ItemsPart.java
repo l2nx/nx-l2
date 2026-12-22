@@ -9,12 +9,9 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.MovableRows;
 import app.l2nx.engine.core.persistence.aggregate.PartReader;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
-import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
-import app.l2nx.highfive.partition.AwaitedStacks;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.Collection;
 import java.util.HashMap;
@@ -93,12 +90,9 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
     private Map<UUID, ItemEntity> rows() {
         diffed.clear();
         final Map<UUID, ItemEntity> rows = new HashMap<>();
-        final PendingItems pending = WorldPartition.pendingItems();
-        final AwaitedStacks awaited = WorldPartition.awaitedStacks();
+        // Reserved ones too: the save before their value transaction needs them, and none runs during it.
         for (Item item : owned.get()) {
-            if (!item.isPending(pending, awaited)) {
-                put(rows, item, characterId);
-            }
+            put(rows, item, characterId);
         }
         for (Item item : holding.onGround()) {
             put(rows, item, null);

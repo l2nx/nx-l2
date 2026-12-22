@@ -5,6 +5,8 @@
 package app.l2nx.engine.core.persistence.aggregate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -273,6 +275,149 @@ class WriteBehindTest {
             assertThat(written).isEmpty();
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
             assertThat(inFlight.isInFlight(FIRST)).isFalse();
+        }
+    }
+
+    @Nested
+    class Hold {
+        private final List<String> answers = new ArrayList<>();
+
+        private void hold(UUID... ids) {
+            writeBehind.hold(Set.of(ids), () -> answers.add("held"), () -> answers.add("refused"));
+        }
+
+        @Test
+        void hold_shouldSaveWhatIsUnsavedInOneTransaction_beforeItAnswers() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+
+            hold(FIRST, SECOND);
+            assertThat(answers).as("before the commit").isEmpty();
+            runWrites();
+
+            assertThat(transactions)
+                    .singleElement()
+                    .satisfies(rows -> assertThat(rows).containsExactlyInAnyOrder(FIRST, SECOND));
+            assertThat(answers).containsExactly("held");
+            assertThat(inFlight.aggregates()).containsExactlyInAnyOrder(FIRST, SECOND);
+        }
+
+        @Test
+        void hold_shouldAnswerAtOnceWithoutAWrite_whenNothingIsUnsaved() {
+            registerChanged(FIRST).put("level", 1);
+
+            hold(FIRST, SECOND);
+
+            assertThat(answers).containsExactly("held");
+            assertThat(executor).isEmpty();
+            assertThat(inFlight.aggregates()).containsExactlyInAnyOrder(FIRST, SECOND);
+        }
+
+        @Test
+        void hold_shouldLeaveAChangeMadeAfterItToTheNextSave() {
+            final Map<String, Integer> memory = registerChanged(FIRST);
+
+            hold(FIRST);
+            memory.put("level", 3);
+            runWrites();
+
+            assertThat(answers).containsExactly("held");
+            assertThat(writeBehind.hasUnsavedChanges(FIRST)).isTrue();
+        }
+
+        @Test
+        void hold_shouldRefuseAndHoldNone_whenAnotherWriteHasOne() {
+            registerChanged(FIRST);
+            inFlight.tryBegin(SECOND);
+
+            hold(FIRST, SECOND);
+
+            assertThat(answers).containsExactly("refused");
+            assertThat(inFlight.aggregates()).containsExactly(SECOND);
+        }
+
+        @Test
+        void hold_shouldRefuseAndHoldNone_whileOneWaitsInALinkedSave() {
+            registerChanged(FIRST);
+            inFlight.tryBegin(SECOND);
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            runPass();
+
+            hold(FIRST);
+
+            assertThat(answers).containsExactly("refused");
+            assertThat(inFlight.aggregates()).containsExactly(SECOND);
+        }
+
+        @Test
+        void hold_shouldRefuseAndHoldNone_whenTheSaveFailed_andReconcileNext() {
+            registerChanged(FIRST);
+            failing = true;
+
+            hold(FIRST);
+            runWrites();
+
+            assertThat(answers).containsExactly("refused");
+            assertThat(inFlight.aggregates()).isEmpty();
+
+            failing = false;
+            hold(FIRST);
+            runWrites();
+
+            assertThat(answers).containsExactly("refused", "held");
+            assertThat(written).containsExactly(FIRST);
+        }
+
+        @Test
+        void hold_shouldRefuseAndHoldNone_whenMemoryDoesNotTakeTheCommit() {
+            final MovableRows<String, Integer> rows = mock();
+            doThrow(new IllegalStateException("broken")).when(rows).committed(any(), any());
+            writeBehind.register(new TestAggregate(
+                    FIRST,
+                    List.of(new AggregatePart<>(
+                            "test_rows",
+                            Map.of("level", 1),
+                            () -> Map.of("level", 2),
+                            new RecordingWriter(FIRST),
+                            held -> Map.of("level", 2),
+                            rows))));
+
+            hold(FIRST);
+            runWrites();
+
+            assertThat(answers).containsExactly("refused");
+            assertThat(inFlight.aggregates()).isEmpty();
+        }
+
+        @Test
+        void save_shouldWaitForTheEndOfTheHold_soThatALogoutWritesLast() {
+            final Map<String, Integer> memory = registerChanged(FIRST);
+            hold(FIRST);
+            memory.put("level", 3);
+            writeBehind.save(FIRST, CommitMode.SYNCHRONOUS, outcomes::add);
+
+            runWrites();
+            assertThat(outcomes).as("while held").isEmpty();
+
+            writeBehind.end(Set.of(FIRST));
+            runWrites();
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(transactions).containsExactly(List.of(FIRST), List.of(FIRST));
+        }
+
+        @Test
+        void link_shouldWaitForTheEndOfTheHold() {
+            registerChanged(FIRST).put("level", 1);
+            registerChanged(SECOND);
+            hold(FIRST);
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+
+            runPass();
+            assertThat(executor).as("while held").isEmpty();
+
+            writeBehind.end(Set.of(FIRST));
+            runWrites();
+            assertThat(transactions).containsExactly(List.of(SECOND));
         }
     }
 

@@ -155,7 +155,7 @@ class DefaultMailServiceTest {
                     world.store,
                     world.queries,
                     world.mails,
-                    new ValueTransactionSubmitter(failing, world.scheduler),
+                    new ValueTransactionSubmitter(failing, world.scheduler, world.participants),
                     world.writer,
                     MailSettings.defaults());
 

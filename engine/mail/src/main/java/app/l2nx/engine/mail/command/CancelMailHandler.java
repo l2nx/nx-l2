@@ -103,11 +103,6 @@ class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> 
     }
 
     private void submit(MailActor actor, MailRow row, IncomingTargets sender) {
-        if (!participants.beginTransaction(actor.characterId())) {
-            items.release(sender);
-            refuse(actor, MailRefusal.BUSY);
-            return;
-        }
         final CancelTransaction cancel = CancelTransaction.builder()
                 .writer(writer)
                 .idempotencyKey(EntityIds.next())
@@ -117,12 +112,12 @@ class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> 
         submitter.submit(cancel, participants.loop(), new ValueOutcomeHandler<>() {
             @Override
             public void committed(List<CommittedItemRow> rows) {
-                cancelled(actor, row, sender, rows);
+                cancelled(actor, row, cancel, rows);
             }
 
             @Override
             public void replayed(UUID subjectId, List<ItemMovement> movements) {
-                replayedRows.read(movements, List.of(sender), rows -> cancelled(actor, row, sender, rows.getFirst()));
+                replayedRows.read(movements, List.of(sender), rows -> cancelled(actor, row, cancel, rows.getFirst()));
             }
 
             @Override
@@ -135,7 +130,7 @@ class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> 
                                     .param(param)
                                     .build());
                 } finally {
-                    end(actor, sender);
+                    end(cancel);
                 }
             }
 
@@ -143,12 +138,18 @@ class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> 
             public void failed() {
                 refused(MailRefusal.FAILED, null);
             }
+
+            @Override
+            public void busy() {
+                items.release(sender);
+                refuse(actor, MailRefusal.BUSY);
+            }
         });
     }
 
-    private void cancelled(MailActor actor, MailRow row, IncomingTargets sender, List<CommittedItemRow> rows) {
+    private void cancelled(MailActor actor, MailRow row, CancelTransaction cancel, List<CommittedItemRow> rows) {
         try {
-            items.applyIncoming(sender, rows);
+            items.applyIncoming(cancel.sender(), rows);
             actor.port().emit(MailStateChanged.of(MailBox.SENT, row.id(), MailChangeType.ATTACHMENTS_TAKEN));
             actor.port().emit(MailDone.of(MailNotice.CANCELLED));
             if (row.receiverId() != null) {
@@ -158,13 +159,13 @@ class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> 
                 });
             }
         } finally {
-            end(actor, sender);
+            end(cancel);
         }
     }
 
-    private void end(MailActor actor, IncomingTargets sender) {
-        items.release(sender);
-        participants.endTransaction(actor.characterId());
+    private void end(CancelTransaction cancel) {
+        items.release(cancel.sender());
+        submitter.end(cancel);
     }
 
     private static void refuse(MailActor actor, MailRefusal reason) {

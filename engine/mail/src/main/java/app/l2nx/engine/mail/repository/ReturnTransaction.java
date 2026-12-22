@@ -8,6 +8,7 @@ import app.l2nx.engine.core.persistence.value.ValueContext;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;
 import app.l2nx.engine.core.persistence.value.ValueTransaction;
 import app.l2nx.engine.core.persistence.value.ValueTransactionType;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -26,6 +27,11 @@ public record ReturnTransaction(MailWriter writer, UUID idempotencyKey, UUID mai
     @Override
     public UUID subjectId(Returned result) {
         return result.mailId();
+    }
+
+    @Override
+    public Set<UUID> holders() {
+        return Set.of();
     }
 
     @Override

@@ -16,15 +16,21 @@ import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.value.JdbcValueTransactions;
+import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
@@ -33,18 +39,29 @@ import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.freight.FreightOutcome;
+import app.l2nx.highfive.freight.WorldFreight;
 import app.l2nx.highfive.henna.model.DrawnHennas;
 import app.l2nx.highfive.henna.repository.CharacterHenna;
 import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.item.ItemReservations;
+import app.l2nx.highfive.item.repository.ItemRowRepository;
+import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
@@ -79,6 +96,8 @@ import app.l2nx.highfive.repository.character.model.CharacterTeleportBookmark;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
+import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
+import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
@@ -111,13 +130,18 @@ import app.l2nx.highfive.vitality.repository.CharacterRecommendation;
 import app.l2nx.highfive.vitality.repository.CharacterRecommendationRepository;
 import app.l2nx.highfive.vitality.repository.RecommendationTable;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.lang.reflect.Field;
+import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -125,8 +149,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionSystemException;
 import org.springframework.transaction.support.DefaultTransactionStatus;
@@ -888,6 +915,201 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     .price(9)
                     .sortOrder(sortOrder)
                     .build();
+        }
+    }
+
+    /** Adena moved inside the character is not saved yet when a freight pays its fee from the same stack. */
+    @Nested
+    @ResourceLock("PlayerConfig")
+    class FreightOfUnsavedItems {
+        private static final long FEE = 10;
+        private static final EtcItem SWORD = new EtcItem(new StatSet(Map.of("item_id", 1060, "name", "Sword")));
+        private static final EtcItem ADENA =
+                new EtcItem(new StatSet(Map.of("item_id", Inventory.ADENA_ID, "name", "Adena", "is_stackable", true)));
+
+        private final UUID characterId = insertCharacter();
+        private final UUID receiverId = insertCharacter();
+        private final PlayerInventory inventory = new PlayerInventory(player);
+        private final List<Item> warehouse = new ArrayList<>();
+        private final Queue<Runnable> executor = new ArrayDeque<>();
+        private final List<Long> adenaAfterEachCommit = new ArrayList<>();
+        private final List<FreightOutcome> told = new ArrayList<>();
+        private MockedStatic<ItemData> itemData;
+        private long maxAdena;
+        private int freightSlots;
+        private WorldFreight freight;
+
+        @BeforeEach
+        void setUp() throws ReflectiveOperationException {
+            maxAdena = PlayerConfig.MAX_ADENA;
+            freightSlots = PlayerConfig.ALT_FREIGHT_SLOTS;
+            PlayerConfig.MAX_ADENA = 1_000_000;
+            PlayerConfig.ALT_FREIGHT_SLOTS = 200;
+            final ItemData templates = mock(ItemData.class);
+            when(templates.getTemplate(SWORD.getId())).thenReturn(SWORD);
+            when(templates.getTemplate(ADENA.getId())).thenReturn(ADENA);
+            itemData = mockStatic(ItemData.class);
+            itemData.when(ItemData::getInstance).thenReturn(templates);
+            new ItemManager(itemRows, registry, mock(WorldMail.class), mock(BackgroundQueries.class));
+
+            final Field field = Player.class.getDeclaredField("inventory");
+            field.setAccessible(true);
+            field.set(player, inventory);
+            when(player.getObjectId()).thenReturn(WorldLoopExtension.callInPass(() -> registry.handleOf(characterId)));
+            when(player.getInventory()).thenReturn(inventory);
+            when(player.getItemHolding()).thenReturn(holding);
+            when(player.getMacros()).thenReturn(macros);
+            when(player.containerItems()).thenAnswer(call -> {
+                final List<Item> items = new ArrayList<>(warehouse);
+                inventory.collectItemsIncludingPending(items, item -> true);
+                return items;
+            });
+            WorldLoopExtension.installWriteBehind(
+                    new AggregateWriter(JDBC_TEMPLATE, JDBC_TRANSACTIONS, this::queue, new SimpleMeterRegistry()));
+            final ItemRowRepository rows = new ItemRowRepository(
+                    JDBC,
+                    itemRows,
+                    new ItemAugmentationRepository(JDBC, registry),
+                    new ItemElementalRepository(JDBC, JDBC_TEMPLATE, registry),
+                    new PetRepository(JDBC, registry));
+            freight = new WorldFreight(
+                    registry,
+                    new ItemReservations(registry),
+                    rows,
+                    new ValueTransactionSubmitter(
+                            new JdbcValueTransactions(
+                                    JDBC_TEMPLATE,
+                                    JDBC_TRANSACTIONS,
+                                    this::queue,
+                                    Clock.systemUTC(),
+                                    new SimpleMeterRegistry()),
+                            mock(TaskScheduler.class),
+                            WorldLoopExtension.callInPass(WorldPartition::writeBehind)),
+                    mock(BackgroundQueries.class));
+        }
+
+        @AfterEach
+        void tearDown() {
+            WorldLoopExtension.runInPass(() -> World.removeObject(player));
+            itemData.close();
+            PlayerConfig.MAX_ADENA = maxAdena;
+            PlayerConfig.ALT_FREIGHT_SLOTS = freightSlots;
+        }
+
+        @ParameterizedTest(name = "bag {0} to {2}, warehouse {1} to {3}")
+        @CsvSource({"100, 0, 60, 40", "60, 40, 90, 10"})
+        void send_shouldKeepBothEndsOfAnUnsavedMove_inEveryStateACrashCanLeave(
+                long storedBag, long storedWarehouse, long bag, long inWarehouse) {
+            final Item adena = hold(storedBag, storedWarehouse);
+            move(adena, bag, inWarehouse);
+
+            send();
+            WorldLoopExtension.settle(executor);
+
+            assertThat(told).containsExactly(FreightOutcome.SENT);
+            assertThat(adenaAfterEachCommit)
+                    .as("adena stored after the save and after the freight")
+                    .containsExactly(100L, 100L - FEE);
+        }
+
+        @Test
+        void send_shouldLeaveAPickUpDuringItsSaveToTheNextSave() {
+            final Item adena = hold(100, 0);
+            move(adena, 60, 40);
+
+            send();
+            WorldLoopExtension.runInPass(() -> adena.setCount(adena.getCount() + 5));
+            WorldLoopExtension.settle(executor);
+
+            assertThat(adenaAfterEachCommit).containsExactly(100L, 100L - FEE);
+            assertThat(WorldLoopExtension.callInPass(adena::getCount)).isEqualTo(60 + 5 - FEE);
+
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.writeBehind().save(characterId, CommitMode.SYNCHRONOUS, outcomes::add));
+            WorldLoopExtension.settle(executor);
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(storedAdena()).isEqualTo(100 + 5 - FEE);
+        }
+
+        private void queue(Runnable work) {
+            executor.add(() -> {
+                work.run();
+                adenaAfterEachCommit.add(storedAdena());
+            });
+        }
+
+        private long storedAdena() {
+            return JDBC.sql("SELECT sum(count) FROM items WHERE owner_id = ? AND item_template_id = ?")
+                    .param(characterId)
+                    .param(ADENA.getId())
+                    .query(Long.class)
+                    .single();
+        }
+
+        /** The state both memory and the database hold. */
+        private Item hold(long bag, long inWarehouse) {
+            final Item adena = WorldLoopExtension.callInPass(() -> item(ADENA, bag));
+            final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
+            when(player.characterRow()).thenReturn(loaded);
+            WorldLoopExtension.runInPass(() -> {
+                World.addObject(player);
+                inventory.addItem(ItemProcessType.NONE, item(SWORD, 1), null, null);
+                inventory.addItem(ItemProcessType.NONE, adena, null, null);
+                if (inWarehouse > 0) {
+                    warehouse.add(stored(inWarehouse(item(ADENA, inWarehouse))));
+                }
+                inventory.getItems().forEach(this::stored);
+                WorldPartition.writeBehind()
+                        .register(parts.aggregate(
+                                storedCharacter(characterId, loaded, List.of()).toBuilder()
+                                        .inventory(itemRows.findOwned(characterId, Set.of(ItemLocation.INVENTORY)))
+                                        .warehouse(itemRows.findOwned(characterId, Set.of(ItemLocation.WAREHOUSE)))
+                                        .build(),
+                                player));
+            });
+            return adena;
+        }
+
+        private void move(Item adena, long bag, long inWarehouse) {
+            WorldLoopExtension.runInPass(() -> {
+                adena.setCount(bag);
+                if (warehouse.isEmpty()) {
+                    warehouse.add(inWarehouse(item(ADENA, inWarehouse)));
+                } else {
+                    warehouse.getFirst().setCount(inWarehouse);
+                }
+            });
+        }
+
+        private void send() {
+            WorldLoopExtension.runInPass(() -> freight.send(
+                    player,
+                    registry.handleOf(receiverId),
+                    List.of(new ItemHolder(
+                            inventory.getItemByItemId(SWORD.getId()).getObjectId(), 1)),
+                    FEE,
+                    told::add));
+        }
+
+        private Item item(EtcItem template, long count) {
+            final Item item = new Item(registry.allocateTransient(), template);
+            item.setCount(count);
+            World.addObject(item);
+            return item;
+        }
+
+        private Item inWarehouse(Item item) {
+            item.setOwnerId(registry.handleOf(characterId));
+            item.setItemLocation(ItemLocation.WAREHOUSE);
+            item.setHolder(holding);
+            return item;
+        }
+
+        private Item stored(Item item) {
+            final UUID itemId = registry.idOf(item.getObjectId());
+            item.setVersion(itemRows.save(item.toEntity(itemId, characterId)).version());
+            return item;
         }
     }
 

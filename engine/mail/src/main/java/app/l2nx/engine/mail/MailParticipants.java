@@ -28,13 +28,4 @@ public interface MailParticipants {
 
     /** Refusal by in-world state the database lacks (a message refusal mode); an offline receiver refuses nothing here. */
     boolean refusesMailFrom(String receiverName, UUID senderId);
-
-    /**
-     * Holds the character's world entry, logout and save until the matching {@link #endTransaction}, online or not.
-     *
-     * @return {@code false} when the character already takes part in a value transaction; nothing is begun then
-     */
-    boolean beginTransaction(UUID characterId);
-
-    void endTransaction(UUID characterId);
 }

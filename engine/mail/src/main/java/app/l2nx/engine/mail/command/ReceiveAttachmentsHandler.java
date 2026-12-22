@@ -139,20 +139,23 @@ class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, Rece
                 case ReserveResult.Reserved<IncomingTargets> reserved -> senderTargets = reserved.value();
             }
         }
-        final Claim claim = Claim.builder()
+        final ReceiveTransaction receive = ReceiveTransaction.builder()
+                .writer(writer)
+                .idempotencyKey(EntityIds.next())
+                .mailId(row.id())
+                .receiver(receiver)
+                .senderId(row.senderId())
+                .codAdena(row.codAdena())
+                .charge(charge)
+                .senderAdena(senderTargets == null ? null : senderTargets.adena())
+                .build();
+        submit(Claim.builder()
                 .actor(actor)
                 .row(row)
-                .charge(charge)
-                .receiver(receiver)
+                .transaction(receive)
                 .sender(sender)
                 .senderTargets(senderTargets)
-                .build();
-        if (!begin(claim)) {
-            release(claim);
-            refuse(actor, MailRefusal.BUSY);
-            return;
-        }
-        submit(claim);
+                .build());
     }
 
     // Cash on delivery would land in rows the sender's load is reading; retry once the sender is built.
@@ -165,33 +168,8 @@ class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, Rece
                 loaded -> loaded.ifPresent(mail -> receiveIfPresent(actor, mail, pauses)));
     }
 
-    // The receiver and a paid sender, or neither.
-    private boolean begin(Claim claim) {
-        if (!participants.beginTransaction(claim.actor().characterId())) {
-            return false;
-        }
-        if (claim.charge() && !participants.beginTransaction(claim.row().senderId())) {
-            participants.endTransaction(claim.actor().characterId());
-            return false;
-        }
-        return true;
-    }
-
     private void submit(Claim claim) {
-        final ReceiveTransaction receive = ReceiveTransaction.builder()
-                .writer(writer)
-                .idempotencyKey(EntityIds.next())
-                .mailId(claim.row().id())
-                .receiver(claim.receiver())
-                .senderId(claim.row().senderId())
-                .codAdena(claim.row().codAdena())
-                .charge(claim.charge())
-                .senderAdena(
-                        claim.senderTargets() == null
-                                ? null
-                                : claim.senderTargets().adena())
-                .build();
-        submitter.submit(receive, participants.loop(), new ValueOutcomeHandler<>() {
+        submitter.submit(claim.transaction(), participants.loop(), new ValueOutcomeHandler<>() {
             @Override
             public void committed(ReceiveTransaction.Received result) {
                 if (result.attachments() == AttachmentState.DESTROYED) {
@@ -204,13 +182,13 @@ class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, Rece
             // A claim settled DESTROYED moves no item, so its ledger names nothing of the receiver.
             @Override
             public void replayed(UUID subjectId, List<ItemMovement> movements) {
-                if (claim.receiver().changedItems(movements).isEmpty()) {
+                if (claim.transaction().receiver().changedItems(movements).isEmpty()) {
                     destroyed(claim);
                     return;
                 }
                 final List<IncomingTargets> targets = claim.senderTargets() == null
-                        ? List.of(claim.receiver())
-                        : List.of(claim.receiver(), claim.senderTargets());
+                        ? List.of(claim.transaction().receiver())
+                        : List.of(claim.transaction().receiver(), claim.senderTargets());
                 replayedRows.read(
                         movements,
                         targets,
@@ -236,6 +214,12 @@ class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, Rece
             public void failed() {
                 refused(MailRefusal.FAILED, null);
             }
+
+            @Override
+            public void busy() {
+                release(claim);
+                refuse(claim.actor(), MailRefusal.BUSY);
+            }
         });
     }
 
@@ -243,13 +227,13 @@ class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, Rece
         final MailActor actor = claim.actor();
         final MailRow row = claim.row();
         try {
-            items.applyIncoming(claim.receiver(), receiverRows);
+            items.applyIncoming(claim.transaction().receiver(), receiverRows);
             if (claim.senderTargets() != null) {
                 items.applyIncoming(claim.senderTargets(), senderRows);
             }
             actor.port().emit(MailStateChanged.of(MailBox.RECEIVED, row.id(), MailChangeType.ATTACHMENTS_TAKEN));
             actor.port().emit(MailDone.of(MailNotice.RECEIVED));
-            if (claim.charge()) {
+            if (claim.transaction().charge()) {
                 // The client keeps the payment flag of a list it already shows and would ask for the payment again.
                 queries.run(
                         () -> mails.listReceived(actor.characterId(), settings.mailboxLimit()).stream()
@@ -258,14 +242,14 @@ class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, Rece
                         participants.loop(),
                         list -> actor.port().emit(new ReceivedMailList(list)));
             }
-            final Optional<MailActor> told = claim.charge()
+            final Optional<MailActor> told = claim.transaction().charge()
                     ? claim.sender()
                     : Optional.ofNullable(row.senderId()).flatMap(participants::online);
             told.ifPresent(online -> {
                 online.port().emit(MailStateChanged.of(MailBox.SENT, row.id(), MailChangeType.ATTACHMENTS_TAKEN));
                 online.port()
                         .emit(
-                                claim.charge()
+                                claim.transaction().charge()
                                         ? MailDone.builder()
                                                 .notice(MailNotice.COD_PAID)
                                                 .name(actor.name())
@@ -292,14 +276,11 @@ class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, Rece
 
     private void end(Claim claim) {
         release(claim);
-        participants.endTransaction(claim.actor().characterId());
-        if (claim.charge()) {
-            participants.endTransaction(claim.row().senderId());
-        }
+        submitter.end(claim.transaction());
     }
 
     private void release(Claim claim) {
-        items.release(claim.receiver());
+        items.release(claim.transaction().receiver());
         if (claim.senderTargets() != null) {
             items.release(claim.senderTargets());
         }
@@ -319,8 +300,7 @@ class ReceiveAttachmentsHandler implements ContextCommandHandler<MailActor, Rece
     private record Claim(
             MailActor actor,
             MailRow row,
-            boolean charge,
-            IncomingTargets receiver,
+            ReceiveTransaction transaction,
             Optional<MailActor> sender,
             IncomingTargets senderTargets) {}
 }

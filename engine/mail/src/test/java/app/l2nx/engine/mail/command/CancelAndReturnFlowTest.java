@@ -105,7 +105,9 @@ class CancelAndReturnFlowTest {
             MailHandlers.cancel(
                             world,
                             new ValueTransactionSubmitter(
-                                    new LosingTransactions(world.transactions, loss), world.scheduler))
+                                    new LosingTransactions(world.transactions, loss),
+                                    world.scheduler,
+                                    world.participants))
                     .handle(sender, new CancelMail(mailId));
 
             assertThat(world.items.appliedIncoming())
@@ -138,7 +140,7 @@ class CancelAndReturnFlowTest {
         @Test
         void handle_shouldRefuseBusy_whenTheSenderIsInAnotherTransaction() {
             final UUID mailId = attachedMail(MailType.PLAYER);
-            world.participants.beginTransaction(sender.characterId());
+            world.participants.occupy(sender.characterId());
 
             MailHandlers.cancel(world).handle(sender, new CancelMail(mailId));
 

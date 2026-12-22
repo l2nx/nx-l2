@@ -33,4 +33,7 @@ public interface ValueOutcomeHandler<R> {
 
     /** The transaction did not commit and now cannot; nothing changed. */
     void failed();
+
+    /** The transaction did not start, as a holder is in another write or could not be saved; none is held. */
+    void busy();
 }

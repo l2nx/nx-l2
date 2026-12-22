@@ -6,12 +6,14 @@ package app.l2nx.engine.core.persistence.value;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregateHolds;
 import app.l2nx.engine.core.persistence.value.item.HolderType;
 import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import java.time.Clock;
@@ -22,9 +24,11 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -44,7 +48,8 @@ class ValueTransactionSubmitterTest {
 
     private final QueuedTransactions transactions = new QueuedTransactions();
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
-    private final ValueTransactionSubmitter submitter = new ValueTransactionSubmitter(transactions, scheduler);
+    private final AggregateHolds holds = mock(AggregateHolds.class);
+    private final ValueTransactionSubmitter submitter = new ValueTransactionSubmitter(transactions, scheduler, holds);
     private final RecordingHandler handler = new RecordingHandler();
 
     private enum Reason {
@@ -62,7 +67,7 @@ class ValueTransactionSubmitterTest {
         void submit_shouldHandleTheResult_whenCommitted() {
             transactions.outcomes.add(new ValueOutcome.Committed<>("mail", EntityIds.next()));
 
-            submitter.submit(new TestTransaction(), Runnable::run, handler);
+            submitter.submit(new TestTransaction(Set.of()), Runnable::run, handler);
 
             assertThat(handler.calls).containsExactly("committed mail");
         }
@@ -71,7 +76,7 @@ class ValueTransactionSubmitterTest {
         void submit_shouldHandleTheSubjectAndTheMovements_whenReplayed() {
             transactions.outcomes.add(new ValueOutcome.Replayed<>(EntityIds.next(), SUBJECT, List.of(MOVEMENT)));
 
-            submitter.submit(new TestTransaction(), Runnable::run, handler);
+            submitter.submit(new TestTransaction(Set.of()), Runnable::run, handler);
 
             assertThat(handler.calls).containsExactly("replayed " + SUBJECT + " " + List.of(MOVEMENT));
         }
@@ -80,7 +85,7 @@ class ValueTransactionSubmitterTest {
         void submit_shouldPassTheConsumersReason_whenRefused() {
             transactions.outcomes.add(new ValueOutcome.Refused<>(Reason.NO_ITEMS, "Sword"));
 
-            submitter.submit(new TestTransaction(), Runnable::run, handler);
+            submitter.submit(new TestTransaction(Set.of()), Runnable::run, handler);
 
             assertThat(handler.calls).containsExactly("refused NO_ITEMS Sword");
         }
@@ -89,9 +94,44 @@ class ValueTransactionSubmitterTest {
         void submit_shouldFail_whenTheTransactionFailed() {
             transactions.outcomes.add(new ValueOutcome.Failed<>(new IllegalStateException("lost")));
 
-            submitter.submit(new TestTransaction(), Runnable::run, handler);
+            submitter.submit(new TestTransaction(Set.of()), Runnable::run, handler);
 
             assertThat(handler.calls).containsExactly("failed");
+        }
+    }
+
+    @Nested
+    class Holders {
+        private final TestTransaction transaction = new TestTransaction(Set.of(SUBJECT));
+        private final ArgumentCaptor<Runnable> held = ArgumentCaptor.forClass(Runnable.class);
+        private final ArgumentCaptor<Runnable> refused = ArgumentCaptor.forClass(Runnable.class);
+
+        @BeforeEach
+        void submit() {
+            transactions.outcomes.add(new ValueOutcome.Committed<>("mail", EntityIds.next()));
+            submitter.submit(transaction, Runnable::run, handler);
+            verify(holds).hold(eq(Set.of(SUBJECT)), held.capture(), refused.capture());
+        }
+
+        @Test
+        void submit_shouldStartOnlyOnceTheHoldersAreHeld_andKeepThemUntilTheHandlerEnds() {
+            assertThat(handler.calls).as("before the hold").isEmpty();
+
+            held.getValue().run();
+
+            assertThat(handler.calls).containsExactly("committed mail");
+            verify(holds, never()).end(any());
+
+            submitter.end(transaction);
+            verify(holds).end(Set.of(SUBJECT));
+        }
+
+        @Test
+        void submit_shouldAnswerBusyWithoutStarting_whenTheHoldIsRefused() {
+            refused.getValue().run();
+
+            assertThat(handler.calls).containsExactly("busy");
+            assertThat(transactions.outcomes).as("not started").hasSize(1);
         }
     }
 
@@ -102,7 +142,7 @@ class ValueTransactionSubmitterTest {
             transactions.outcomes.add(unknown());
             transactions.lookups.add(new ValueOutcome.Replayed<>(EntityIds.next(), SUBJECT, List.of(MOVEMENT)));
 
-            submitter.submit(new TestTransaction(), Runnable::run, handler);
+            submitter.submit(new TestTransaction(Set.of()), Runnable::run, handler);
 
             assertThat(handler.calls).containsExactly("replayed " + SUBJECT + " " + List.of(MOVEMENT));
             verify(scheduler, never()).schedule(any(Runnable.class), any(Instant.class));
@@ -113,7 +153,7 @@ class ValueTransactionSubmitterTest {
             transactions.outcomes.add(unknown());
             transactions.lookups.add(new ValueOutcome.Committed<>(null, EntityIds.next()));
 
-            submitter.submit(new TestTransaction(), Runnable::run, handler);
+            submitter.submit(new TestTransaction(Set.of()), Runnable::run, handler);
 
             assertThat(handler.calls).containsExactly("failed");
         }
@@ -124,7 +164,7 @@ class ValueTransactionSubmitterTest {
             transactions.lookups.add(unknown());
             transactions.lookups.add(new ValueOutcome.Failed<>(new IllegalStateException("not committed")));
 
-            submitter.submit(new TestTransaction(), Runnable::run, handler);
+            submitter.submit(new TestTransaction(Set.of()), Runnable::run, handler);
             assertThat(handler.calls).isEmpty();
             final ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
             final ArgumentCaptor<Instant> start = ArgumentCaptor.forClass(Instant.class);
@@ -140,7 +180,9 @@ class ValueTransactionSubmitterTest {
         return new ValueOutcome.Unknown<>(new IllegalStateException("connection lost"));
     }
 
+    @RequiredArgsConstructor
     private static final class TestTransaction implements ValueTransaction<String> {
+        private final Set<UUID> holders;
         private final UUID idempotencyKey = EntityIds.next();
 
         @Override
@@ -151,6 +193,11 @@ class ValueTransactionSubmitterTest {
         @Override
         public UUID idempotencyKey() {
             return idempotencyKey;
+        }
+
+        @Override
+        public Set<UUID> holders() {
+            return holders;
         }
 
         @Override
@@ -203,6 +250,11 @@ class ValueTransactionSubmitterTest {
         @Override
         public void failed() {
             calls.add("failed");
+        }
+
+        @Override
+        public void busy() {
+            calls.add("busy");
         }
     }
 }

@@ -9,6 +9,7 @@ import app.l2nx.engine.core.persistence.value.ValueTransaction;
 import app.l2nx.engine.core.persistence.value.ValueTransactionType;
 import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -26,6 +27,11 @@ public record ItemTemplatePurge(UUID idempotencyKey, List<Integer> itemTemplateI
     @Override
     public ValueTransactionType type() {
         return ValueTransactionType.ITEM_TEMPLATE_PURGE;
+    }
+
+    @Override
+    public Set<UUID> holders() {
+        return Set.of();
     }
 
     @Override

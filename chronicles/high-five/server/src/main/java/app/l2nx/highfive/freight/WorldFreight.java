@@ -47,7 +47,7 @@ public class WorldFreight {
     private final ValueTransactionSubmitter submitter;
     private final BackgroundQueries queries;
 
-    WorldFreight(
+    public WorldFreight(
             IdentityRegistry registry,
             ItemReservations reservations,
             ItemRows rows,
@@ -96,64 +96,67 @@ public class WorldFreight {
             leaving.add(new ReservedItem(feeRow, fee));
         }
 
-        if (!begin(senderId, receiverId, receiverHandle)) {
-            onOutcome.accept(FreightOutcome.BUSY);
-            return;
-        }
-        if (!WorldPartition.pendingItems().reserve(handles)) {
-            end(senderId, receiverId);
-            onOutcome.accept(FreightOutcome.BUSY);
-            return;
-        }
+        // A receiver loading, or in memory outside the world (an offline trader of the account), owns its freight
+        // there.
         final Player receiver = World.getPlayer(receiverHandle);
+        if (WorldPartition.loadedCharacters().isBusy(receiverId)
+                || ((receiver == null)
+                        && WorldPartition.loadedCharacters().find(receiverId).isPresent())
+                || !WorldPartition.pendingItems().reserve(handles)) {
+            onOutcome.accept(FreightOutcome.BUSY);
+            return;
+        }
         final IncomingTargets targets = receiver == null ? null : reserveFreight(receiver, receiverId, sent);
         if ((receiver != null) && (targets == null)) {
             reservations.release(leaving);
-            end(senderId, receiverId);
             onOutcome.accept(FreightOutcome.BUSY);
             return;
         }
 
-        final Claim claim = new Claim(sender, senderId, receiverId, leaving, targets, onOutcome);
-        submitter.submit(
-                FreightSendTransaction.builder()
-                        .rows(rows)
-                        .idempotencyKey(EntityIds.next())
-                        .senderId(senderId)
-                        .receiverId(receiverId)
-                        .items(sent)
-                        .fee(feeRow)
-                        .feeAmount(fee)
-                        .receiverStacks(targets == null ? null : targets.stacks())
-                        .freightSlots(PlayerConfig.ALT_FREIGHT_SLOTS)
-                        .build(),
-                WorldPartition::offer,
-                new ValueOutcomeHandler<>() {
-                    @Override
-                    public void committed(FreightSendTransaction.Sent result) {
-                        applied(claim, result.senderRows(), result.receiverRows());
-                    }
+        final FreightSendTransaction transaction = FreightSendTransaction.builder()
+                .rows(rows)
+                .idempotencyKey(EntityIds.next())
+                .senderId(senderId)
+                .receiverId(receiverId)
+                .items(sent)
+                .fee(feeRow)
+                .feeAmount(fee)
+                .receiverStacks(targets == null ? null : targets.stacks())
+                .freightSlots(PlayerConfig.ALT_FREIGHT_SLOTS)
+                .build();
+        final Claim claim = new Claim(sender, transaction, leaving, targets, onOutcome);
+        submitter.submit(transaction, WorldPartition::offer, new ValueOutcomeHandler<>() {
+            @Override
+            public void committed(FreightSendTransaction.Sent result) {
+                applied(claim, result.senderRows(), result.receiverRows());
+            }
 
-                    @Override
-                    public void replayed(UUID subjectId, List<ItemMovement> movements) {
-                        final List<UUID> senderItems = IncomingTargets.changedItems(movements, senderId);
-                        final List<UUID> receiverItems = IncomingTargets.changedItems(movements, receiverId);
-                        queries.runUntilAnswered(
-                                () -> List.of(rows.rows(senderItems), rows.rows(receiverItems)),
-                                WorldPartition::offer,
-                                read -> applied(claim, read.getFirst(), read.getLast()));
-                    }
+            @Override
+            public void replayed(UUID subjectId, List<ItemMovement> movements) {
+                final List<UUID> senderItems = IncomingTargets.changedItems(movements, senderId);
+                final List<UUID> receiverItems = IncomingTargets.changedItems(movements, receiverId);
+                queries.runUntilAnswered(
+                        () -> List.of(rows.rows(senderItems), rows.rows(receiverItems)),
+                        WorldPartition::offer,
+                        read -> applied(claim, read.getFirst(), read.getLast()));
+            }
 
-                    @Override
-                    public void refused(Enum<?> reason, String param) {
-                        notApplied(claim, FreightOutcome.FREIGHT_FULL);
-                    }
+            @Override
+            public void refused(Enum<?> reason, String param) {
+                notApplied(claim, FreightOutcome.FREIGHT_FULL);
+            }
 
-                    @Override
-                    public void failed() {
-                        notApplied(claim, FreightOutcome.BUSY);
-                    }
-                });
+            @Override
+            public void failed() {
+                notApplied(claim, FreightOutcome.BUSY);
+            }
+
+            @Override
+            public void busy() {
+                release(claim);
+                claim.onOutcome().accept(FreightOutcome.BUSY);
+            }
+        });
     }
 
     private IncomingTargets reserveFreight(Player receiver, UUID receiverId, List<ReservedItem> sent) {
@@ -179,14 +182,15 @@ public class WorldFreight {
     // Each apply releases its marks first, so a failing one leaves nothing reserved.
     private void applied(Claim claim, List<CommittedItemRow> senderRows, List<CommittedItemRow> receiverRows) {
         try {
-            reservations.applyLeaving(claim.sender().getObjectId(), claim.senderId(), claim.leaving(), senderRows);
+            reservations.applyLeaving(
+                    claim.sender().getObjectId(), claim.transaction().senderId(), claim.leaving(), senderRows);
         } finally {
             try {
                 if (claim.targets() != null) {
                     reservations.applyIncoming(claim.targets(), receiverRows);
                 }
             } finally {
-                end(claim.senderId(), claim.receiverId());
+                submitter.end(claim.transaction());
                 claim.onOutcome().accept(FreightOutcome.SENT);
             }
         }
@@ -194,46 +198,23 @@ public class WorldFreight {
 
     private void notApplied(Claim claim, FreightOutcome outcome) {
         try {
-            reservations.release(claim.leaving());
-            if (claim.targets() != null) {
-                reservations.release(claim.targets());
-            }
+            release(claim);
         } finally {
-            end(claim.senderId(), claim.receiverId());
+            submitter.end(claim.transaction());
             claim.onOutcome().accept(outcome);
         }
     }
 
-    // Both characters or neither. A receiver loading, or in memory outside the world (an offline trader of the
-    // account), owns its freight there.
-    private static boolean begin(UUID senderId, UUID receiverId, int receiverHandle) {
-        if (!beginOne(senderId)) {
-            return false;
+    private void release(Claim claim) {
+        reservations.release(claim.leaving());
+        if (claim.targets() != null) {
+            reservations.release(claim.targets());
         }
-        if (WorldPartition.loadedCharacters().isBusy(receiverId)
-                || ((World.getPlayer(receiverHandle) == null)
-                        && WorldPartition.loadedCharacters().find(receiverId).isPresent())
-                || !beginOne(receiverId)) {
-            WorldPartition.inFlightAggregates().end(senderId);
-            return false;
-        }
-        return true;
-    }
-
-    private static boolean beginOne(UUID characterId) {
-        return !WorldPartition.writeBehind().isLinked(characterId)
-                && WorldPartition.inFlightAggregates().tryBegin(characterId);
-    }
-
-    private static void end(UUID senderId, UUID receiverId) {
-        WorldPartition.inFlightAggregates().end(senderId);
-        WorldPartition.inFlightAggregates().end(receiverId);
     }
 
     private record Claim(
             Player sender,
-            UUID senderId,
-            UUID receiverId,
+            FreightSendTransaction transaction,
             List<ReservedItem> leaving,
             IncomingTargets targets,
             Consumer<FreightOutcome> onOutcome) {}

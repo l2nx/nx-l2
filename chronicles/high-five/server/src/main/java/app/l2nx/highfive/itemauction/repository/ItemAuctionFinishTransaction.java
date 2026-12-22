@@ -15,6 +15,7 @@ import app.l2nx.engine.core.persistence.value.item.ItemTransfer;
 import app.l2nx.highfive.item.ItemRows;
 import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -39,6 +40,11 @@ public record ItemAuctionFinishTransaction(
     @Override
     public ValueTransactionType type() {
         return ValueTransactionType.ITEM_AUCTION_FINISH;
+    }
+
+    @Override
+    public Set<UUID> holders() {
+        return Set.of(winnerId);
     }
 
     @Override

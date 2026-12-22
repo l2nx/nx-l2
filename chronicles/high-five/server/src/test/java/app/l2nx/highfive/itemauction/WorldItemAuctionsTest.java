@@ -70,7 +70,8 @@ class WorldItemAuctionsTest {
                 new ItemReservations(registry),
                 mock(ItemRows.class),
                 mock(ItemAuctionRepository.class),
-                new ValueTransactionSubmitter(new Captured(), scheduler),
+                new ValueTransactionSubmitter(
+                        new Captured(), scheduler, WorldLoopExtension.callInPass(WorldPartition::writeBehind)),
                 mock(BackgroundQueries.class),
                 scheduler);
     }

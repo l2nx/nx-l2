@@ -219,15 +219,14 @@ class ItemsPartTest {
     @Nested
     class Changes {
         @Test
-        void changes_shouldLeaveOutAPendingItem() {
+        void changes_shouldHoldAReservedItem_asTheSaveBeforeItsValueTransactionNeedsIt() {
             final Diffed actual = WorldLoopExtension.callInPass(() -> {
-                final Item sword = stored();
                 final Item arrows = stored();
-                owned.addAll(List.of(sword, arrows));
+                owned.add(arrows);
                 WorldPartition.pendingItems().reserve(IntList.of(arrows.getObjectId()));
                 try {
                     return new Diffed(
-                            registry.idOf(sword.getObjectId()), part(List.of()).changes());
+                            registry.idOf(arrows.getObjectId()), part(List.of()).changes());
                 } finally {
                     WorldPartition.pendingItems().release(IntList.of(arrows.getObjectId()));
                 }

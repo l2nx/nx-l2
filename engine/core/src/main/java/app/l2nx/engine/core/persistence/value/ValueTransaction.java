@@ -4,6 +4,7 @@
  */
 package app.l2nx.engine.core.persistence.value;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -15,6 +16,12 @@ public interface ValueTransaction<R> {
     ValueTransactionType type();
 
     UUID idempotencyKey();
+
+    /**
+     * The aggregates whose rows it writes as memory had them when it was built, or whose memory must follow its commit:
+     * {@link ValueTransactionSubmitter} saves and holds them first. Empty when it reads all it needs in the database.
+     */
+    Set<UUID> holders();
 
     R execute(ValueContext context) throws ValueRefusal;
 

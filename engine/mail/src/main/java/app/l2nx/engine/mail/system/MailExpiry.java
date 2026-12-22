@@ -31,6 +31,7 @@ import app.l2nx.engine.mail.view.MailDone;
 import app.l2nx.engine.mail.view.MailNotice;
 import app.l2nx.engine.mail.view.MailStateChanged;
 import com.github.f4b6a3.uuid.UuidCreator;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -58,6 +59,9 @@ import org.springframework.util.backoff.BackOffExecution;
 @RequiredArgsConstructor
 public class MailExpiry implements SmartLifecycle {
     static final int BATCH = 200;
+    // Each expiry of an online owner compares the whole character with its saved rows: a batch in one task stalls the
+    // loop.
+    private static final Duration BETWEEN_STARTS = Duration.ofMillis(50);
 
     private final MailSettings settings;
     private final TaskScheduler scheduler;
@@ -110,10 +114,12 @@ public class MailExpiry implements SmartLifecycle {
             if (!batch.isEmpty()) {
                 final List<UUID> ids = batch.stream().map(MailRow::id).toList();
                 final Map<UUID, List<AttachmentSnapshot>> snapshots = attachments.findByMails(ids);
-                participants
-                        .loop()
-                        .execute(() ->
-                                batch.forEach(mail -> expire(mail, snapshots.getOrDefault(mail.id(), List.of()))));
+                Instant start = scheduler.getClock().instant();
+                for (MailRow mail : batch) {
+                    final Runnable expiry = () -> expire(mail, snapshots.getOrDefault(mail.id(), List.of()));
+                    scheduler.schedule(() -> participants.loop().execute(expiry), start);
+                    start = start.plus(BETWEEN_STARTS);
+                }
                 walked.addAll(ids);
             }
             if (batch.size() == BATCH) {
@@ -140,11 +146,9 @@ public class MailExpiry implements SmartLifecycle {
             return;
         }
         final UUID owner = mail.expiryOwner();
-        if ((owner != null) && (participants.loading(owner) || !participants.beginTransaction(owner))) {
-            log.debug(
-                    "Expiry of mail {} deferred: its owner {} is loading or in another transaction", mail.id(), owner);
-            expiring.remove(mail.id());
-            defer(mail.id());
+        if ((owner != null) && participants.loading(owner)) {
+            log.debug("Expiry of mail {} deferred: its owner {} is loading", mail.id(), owner);
+            notExpired(mail.id());
             return;
         }
         final Optional<MailActor> online;
@@ -154,12 +158,12 @@ public class MailExpiry implements SmartLifecycle {
             warehouse = online.isEmpty() ? null : reserveWarehouse(online.get(), snapshots);
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Expiry of mail {} not started", mail.id(), e);
-            notExpired(mail.id(), owner);
+            notExpired(mail.id());
             return;
         }
         if (online.isPresent() && (warehouse == null)) {
             log.debug("Expiry of mail {} deferred: a stack of the warehouse of {} is held", mail.id(), owner);
-            notExpired(mail.id(), owner);
+            notExpired(mail.id());
             return;
         }
         submit(mail, owner, online, warehouse);
@@ -185,44 +189,46 @@ public class MailExpiry implements SmartLifecycle {
         submitter.submit(expire, participants.loop(), new ValueOutcomeHandler<>() {
             @Override
             public void committed(ExpireTransaction.Expired result) {
-                expired(mail, owner, online, warehouse, result.rows());
+                expired(mail, expire, online, result.rows());
             }
 
             @Override
             public void replayed(UUID subjectId, List<ItemMovement> movements) {
                 if (warehouse == null) {
-                    expired(mail, owner, online, null, List.of());
+                    expired(mail, expire, online, List.of());
                     return;
                 }
                 replayedRows.read(
-                        movements,
-                        List.of(warehouse),
-                        rows -> expired(mail, owner, online, warehouse, rows.getFirst()));
+                        movements, List.of(warehouse), rows -> expired(mail, expire, online, rows.getFirst()));
             }
 
             @Override
             public void refused(Enum<?> reason, String param) {
                 log.debug("Expiry of mail {} refused: {}", mail.id(), reason);
-                release(warehouse);
-                notExpired(mail.id(), owner);
+                failed();
             }
 
             // The runner logged the failure with its cause.
             @Override
             public void failed() {
                 release(warehouse);
-                notExpired(mail.id(), owner);
+                submitter.end(expire);
+                notExpired(mail.id());
+            }
+
+            @Override
+            public void busy() {
+                log.debug("Expiry of mail {} deferred: its owner {} is in another write", mail.id(), owner);
+                release(warehouse);
+                notExpired(mail.id());
             }
         });
     }
 
-    /** @param warehouse the online owner's reserved warehouse; {@code null} when the owner is not online */
     private void expired(
-            MailRow mail,
-            UUID owner,
-            Optional<MailActor> online,
-            IncomingTargets warehouse,
-            List<CommittedItemRow> rows) {
+            MailRow mail, ExpireTransaction expire, Optional<MailActor> online, List<CommittedItemRow> rows) {
+        final IncomingTargets warehouse = expire.warehouse();
+        final UUID owner = expire.ownerId();
         try {
             if (warehouse != null) {
                 items.applyIncoming(warehouse, rows);
@@ -235,12 +241,13 @@ public class MailExpiry implements SmartLifecycle {
         } finally {
             release(warehouse);
             deferred.remove(mail.id());
-            end(mail.id(), owner);
+            expiring.remove(mail.id());
+            submitter.end(expire);
         }
     }
 
-    private void notExpired(UUID mailId, UUID owner) {
-        end(mailId, owner);
+    private void notExpired(UUID mailId) {
+        expiring.remove(mailId);
         defer(mailId);
     }
 
@@ -258,13 +265,6 @@ public class MailExpiry implements SmartLifecycle {
     private void release(IncomingTargets warehouse) {
         if (warehouse != null) {
             items.release(warehouse);
-        }
-    }
-
-    private void end(UUID mailId, UUID owner) {
-        expiring.remove(mailId);
-        if (owner != null) {
-            participants.endTransaction(owner);
         }
     }
 

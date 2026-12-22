@@ -1022,6 +1022,11 @@ class MailItemRepositoryTest extends RepositoryTest {
         }
 
         @Override
+        public Set<UUID> holders() {
+            return Set.of();
+        }
+
+        @Override
         public Void execute(ValueContext context) {
             context.recordAll(move.apply(context));
             return null;

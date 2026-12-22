@@ -11,6 +11,7 @@ import app.l2nx.engine.core.persistence.value.ValueTransactionType;
 import app.l2nx.engine.mail.AttachmentState;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -24,6 +25,11 @@ public record CharacterDeletedTransaction(MailWriter writer, UUID idempotencyKey
     @Override
     public ValueTransactionType type() {
         return ValueTransactionType.MAIL_CHARACTER_DELETE;
+    }
+
+    @Override
+    public Set<UUID> holders() {
+        return Set.of();
     }
 
     @Override
