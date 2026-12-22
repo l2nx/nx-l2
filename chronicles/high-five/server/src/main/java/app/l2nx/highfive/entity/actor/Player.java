@@ -123,8 +123,6 @@ import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.actor.holders.player.ContactList;
-import app.l2nx.highfive.entity.actor.holders.player.Macro;
-import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcuts;
@@ -554,8 +552,6 @@ public class Player extends Playable {
     private boolean evil = false;
 
     private final Shortcuts shortcuts = new Shortcuts(this);
-
-    private final MacroList macros = new MacroList(this);
 
     private Summon summon = null;
     private Decoy decoy = null;
@@ -1161,11 +1157,6 @@ public class Player extends Playable {
     public boolean isEvil() {
         WorldPartition.assertOwner();
         return evil;
-    }
-
-    public MacroList getMacros() {
-        WorldPartition.assertOwner();
-        return macros;
     }
 
     public void setDecoy(Decoy decoy) {
@@ -1821,16 +1812,6 @@ public class Player extends Playable {
     public void deleteShortcut(int slot, int page) {
         WorldPartition.assertOwner();
         shortcuts.deleteShortcut(slot, page);
-    }
-
-    public void registerMacro(Macro macro) {
-        WorldPartition.assertOwner();
-        macros.registerMacro(macro);
-    }
-
-    public void deleteMacro(int id) {
-        WorldPartition.assertOwner();
-        macros.deleteMacro(id);
     }
 
     public boolean isRegisteredOnThisSiegeField(int value) {
@@ -4963,7 +4944,6 @@ public class Player extends Playable {
         player.getFreight().restore(stored.freight());
 
         player.restoreClasses(stored);
-        player.getMacros().restore(stored.macros());
         player.loadPremiumItemList(stored.premiumItems());
         PetInventory.restoreFor(player, stored.petItems());
         player.rebirthCount = stored.rebirthCount();

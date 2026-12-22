@@ -32,7 +32,6 @@ import app.l2nx.highfive.character.repository.StoredCharacterRepository;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
@@ -40,7 +39,6 @@ import app.l2nx.highfive.partition.LoadedCharacters;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
-import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
@@ -485,7 +483,6 @@ class CharacterLoaderTest {
                 mock(CharacterSkillRepository.class),
                 mock(CharacterSkillSaveRepository.class),
                 List.of(),
-                mock(CharacterMacroRepository.class),
                 mock(CharacterVariableRepository.class),
                 mock(CharacterContactRepository.class),
                 mock(CharacterRelationRepository.class),
@@ -519,7 +516,6 @@ class CharacterLoaderTest {
             when(player.getCharacterId()).thenReturn(characterId);
             when(player.characterRow())
                     .thenReturn(CharacterEntity.builder().id(characterId).build());
-            when(player.getMacros()).thenReturn(new MacroList(player));
 
             WorldLoopExtension.runInPass(() -> creating.registerCreated(player));
 

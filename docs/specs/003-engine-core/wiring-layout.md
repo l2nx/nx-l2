@@ -138,7 +138,7 @@ app.l2nx.highfive
   fishing     the cast line of a player, the wait for a bite and the fight with the fish; the static data of fish, rods and lures is
               still in `mechanics/fishing` and `data/xml`, the championship in `managers`
   chat        chat commands, rules and delivery, the `ChatMessage` view event
-  shortcut    the key mappings of a character, one per client format; shortcuts and macros are still in `entity/actor`
+  shortcut    the key mappings of a character, one per client format, and the macros; shortcuts are still in `entity/actor`
   manor       the list of castles with a manor; the rest is still in `managers`
   html        dialogs: `HtmlDialog`, filled in and opened by `Player.showHtml`, their view events; `DialogWindows`, what
               the open pages offer, the `FollowLink` command and the action types with their handlers

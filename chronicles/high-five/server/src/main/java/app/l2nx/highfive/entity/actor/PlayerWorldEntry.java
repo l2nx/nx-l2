@@ -118,6 +118,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
+import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
@@ -367,7 +368,7 @@ public final class PlayerWorldEntry {
             }
         }
 
-        player.getMacros().sendUpdate();
+        Macros.show(player);
 
         player.getInventory().showFirst();
 

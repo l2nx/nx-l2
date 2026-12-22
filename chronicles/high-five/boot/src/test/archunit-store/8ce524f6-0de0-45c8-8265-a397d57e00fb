@@ -120,7 +120,6 @@ app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.
 app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
 app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.holders.player.Duel references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
-app.l2nx.highfive.entity.actor.holders.player.MacroList references app.l2nx.highfive.network.protocol.p267.serverpackets.SendMacroList
 app.l2nx.highfive.entity.actor.holders.player.Shortcuts references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot
 app.l2nx.highfive.entity.actor.instance.AirShip references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAirShipInfo
 app.l2nx.highfive.entity.actor.instance.AirShip references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOffAirShip

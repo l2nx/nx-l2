@@ -10,7 +10,6 @@ import app.l2nx.highfive.character.repository.StoredCharacterRepository;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
-import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
@@ -45,7 +44,6 @@ public final class StoredCharacterRepositories {
                 new CharacterRepository(jdbc, registry, data.template()),
                 data.repository(CharacterSubclassRepository.class),
                 data.repository(CharacterSkillRepository.class),
-                data.repository(CharacterMacroRepository.class),
                 data.repository(CharacterShortcutRepository.class),
                 List.of(tables),
                 data.repository(CharacterPremiumItemRepository.class),

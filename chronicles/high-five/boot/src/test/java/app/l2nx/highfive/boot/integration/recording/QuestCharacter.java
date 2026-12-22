@@ -149,7 +149,6 @@ final class QuestCharacter {
                 .freight(List.of())
                 .skills(Map.of())
                 .skillSaves(Map.of())
-                .macros(List.of())
                 .shortcuts(Map.of())
                 .ofSlices(SavedRows.NONE)
                 .premiumItems(List.of())

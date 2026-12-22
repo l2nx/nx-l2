@@ -6,9 +6,9 @@ character_hennas | CHECK ((class_index >= 0)) | server
 character_item_reuse_saves | CHECK ((reuse_delay_ms >= 0)) | server
 character_key_mappings | CHECK (((octet_length(mapping) >= 1) AND (octet_length(mapping) <= 8192))) | client app.l2nx.highfive.shortcut.command.SaveKeyMappingHandlerTest#save_shouldStoreAMappingUpToTheLimit_andRefuseALongerOne
 character_key_mappings | CHECK ((client_format <> ''::text)) | server
-character_macros | CHECK ((acronym <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#macro_shouldStoreNoEmptyText
-character_macros | CHECK ((commands <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#macro_shouldStoreNoEmptyText
-character_macros | CHECK ((description <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#macro_shouldStoreNoEmptyText
+character_macros | CHECK ((acronym <> ''::text)) | client app.l2nx.highfive.shortcut.MacrosTest#rows_shouldHoldNoEmptyText
+character_macros | CHECK ((commands <> ''::text)) | client app.l2nx.highfive.shortcut.MacrosTest#rows_shouldHoldNoEmptyText
+character_macros | CHECK ((description <> ''::text)) | client app.l2nx.highfive.shortcut.MacrosTest#rows_shouldHoldNoEmptyText
 character_macros | CHECK ((name <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#macro_shouldBeRefused_withoutAName
 character_offline_play_party_members | CHECK ((character_id <> leader_character_id)) | server
 character_offline_play_party_members | CHECK ((distribution_type = ANY (ARRAY['FINDERS_KEEPERS'::text, 'RANDOM'::text, 'RANDOM_INCLUDING_SPOIL'::text, 'BY_TURN'::text, 'BY_TURN_INCLUDING_SPOIL'::text]))) | enum app.l2nx.highfive.entity.groups.PartyDistributionType

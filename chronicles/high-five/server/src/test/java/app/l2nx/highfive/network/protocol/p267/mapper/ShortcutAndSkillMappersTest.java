@@ -10,7 +10,10 @@ import static org.mockito.Mockito.mock;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shortcut.Macro;
+import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.ShownShortcut;
+import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.skill.view.SkillsShown;
@@ -60,6 +63,29 @@ class ShortcutAndSkillMappersTest {
     void shortcut_shouldTellAnItemWithoutAReuseGroup() {
         assertThat(frame(new ShortcutShown(ITEM.toBuilder().reuseGroup(null).build())))
                 .isEqualTo("44" + "01000000" + "01000000" + "07000000" + "01000000" + "ffffffff" + "00".repeat(12));
+    }
+
+    @Test
+    void macros_shouldTellHowManyThereAre() {
+        final Macro macro = Macro.builder()
+                .id(1000)
+                .icon(2)
+                .name("A")
+                .description("B")
+                .acronym("C")
+                .steps(List.of(Macro.Step.builder()
+                        .type(MacroType.SKILL)
+                        .first(3)
+                        .second(4)
+                        .text("D")
+                        .build()))
+                .build();
+
+        assertThat(frame(MacroShown.builder().revision(7).count(5).macro(macro).build()))
+                .isEqualTo("e8" + "07000000" + "00" + "05" + "01"
+                        + "e8030000" + "41000000" + "42000000" + "43000000" + "02" + "01"
+                        + "01" + "01" + "03000000" + "04" + "44000000");
+        assertThat(frame(MacroShown.builder().revision(7).build())).isEqualTo("e8" + "07000000" + "00" + "00" + "00");
     }
 
     @Test

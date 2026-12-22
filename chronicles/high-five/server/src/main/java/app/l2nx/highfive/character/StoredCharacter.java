@@ -7,7 +7,6 @@ package app.l2nx.highfive.character;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
-import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
@@ -45,7 +44,6 @@ public record StoredCharacter(
         List<ItemEntity> freight,
         Map<Integer, List<CharacterSkill>> skills,
         Map<Integer, List<CharacterSkillSave>> skillSaves,
-        List<CharacterMacro> macros,
         Map<Integer, List<CharacterShortcut>> shortcuts,
         SavedRows ofSlices,
         List<CharacterPremiumItem> premiumItems,

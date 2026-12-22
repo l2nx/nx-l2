@@ -16,7 +16,6 @@ import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
-import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
@@ -29,7 +28,6 @@ import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
-import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
@@ -82,7 +80,6 @@ public class CharacterParts {
     private final CharacterSkillRepository skills;
     private final CharacterSkillSaveRepository skillSaves;
     private final List<PlayerTable<?, ?>> tables;
-    private final CharacterMacroRepository macros;
     private final CharacterVariableRepository variables;
     private final CharacterContactRepository contacts;
     private final CharacterRelationRepository relations;
@@ -128,12 +125,6 @@ public class CharacterParts {
                         player::skillSaveRows,
                         CharacterSkillSave::id,
                         () -> skillSaves.findAllByCharacterId(characterId)),
-                part(
-                        "character_macros",
-                        stored.macros(),
-                        () -> player.getMacros().rows(characterId),
-                        CharacterMacro::id,
-                        () -> macros.findAllByCharacterId(characterId)),
                 part(
                         "character_variables",
                         variableRows(characterId, stored.variables()),
@@ -319,12 +310,14 @@ public class CharacterParts {
     }
 
     private <K, R> AggregatePart<K, R> part(PlayerTable<K, R> table, SavedRows saved, Player player) {
-        return part(
+        return AggregatePart.keyed(
                 table.name(),
                 saved.of(table),
                 () -> table.rows(player),
                 table::key,
-                () -> table.read(player.getCharacterId()));
+                new TemplatePartWriter<>(template),
+                () -> table.read(player.getCharacterId()),
+                () -> table.state(player));
     }
 
     private <K, R> AggregatePart<K, R> part(

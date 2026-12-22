@@ -22,9 +22,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.holders.player.Macro;
-import app.l2nx.highfive.entity.actor.holders.player.MacroCmd;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.network.codec.PacketWriter;
 
 public class SendMacroList extends ServerPacket {
@@ -46,19 +45,19 @@ public class SendMacroList extends ServerPacket {
         buffer.writeByte(count); // count of Macros
         buffer.writeByte(macro != null); // unknown
         if (macro != null) {
-            buffer.writeInt(macro.getId()); // Macro ID
-            buffer.writeString(macro.getName()); // Macro Name
-            buffer.writeString(macro.getDescr()); // Desc
-            buffer.writeString(macro.getAcronym()); // acronym
-            buffer.writeByte(macro.getIcon()); // icon
-            buffer.writeByte(macro.getCommands().size()); // count
+            buffer.writeInt(macro.id()); // Macro ID
+            buffer.writeString(macro.name()); // Macro Name
+            buffer.writeString(macro.description()); // Desc
+            buffer.writeString(macro.acronym()); // acronym
+            buffer.writeByte(macro.icon()); // icon
+            buffer.writeByte(macro.steps().size()); // count
             int i = 1;
-            for (MacroCmd cmd : macro.getCommands()) {
+            for (Macro.Step step : macro.steps()) {
                 buffer.writeByte(i++); // command count
-                buffer.writeByte(cmd.getType().ordinal()); // type 1 = skill, 3 = action, 4 = shortcut
-                buffer.writeInt(cmd.getD1()); // skill id
-                buffer.writeByte(cmd.getD2()); // shortcut id
-                buffer.writeString(cmd.getCmd()); // command name
+                buffer.writeByte(step.type().ordinal()); // type 1 = skill, 3 = action, 4 = shortcut
+                buffer.writeInt(step.first()); // skill id
+                buffer.writeByte(step.second()); // shortcut id
+                buffer.writeString(step.text()); // command name
             }
         }
     }

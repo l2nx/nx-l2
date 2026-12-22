@@ -54,7 +54,7 @@ Sub-features: create/update · delete · command types · Essence autoplay macro
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/MacroList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestMakeMacro.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shortcut/Macros.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/RequestMakeMacro.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/enums/player/MacroUpdateType.java`
 
 Packets
