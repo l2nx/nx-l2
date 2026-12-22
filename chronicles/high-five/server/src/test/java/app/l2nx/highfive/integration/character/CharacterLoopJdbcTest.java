@@ -15,6 +15,8 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.aggregate.CommitMode;
+import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.item.HolderType;
 import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
@@ -35,6 +37,7 @@ import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ExperienceData;
@@ -46,6 +49,8 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -56,6 +61,7 @@ import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
+import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -78,6 +84,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
+import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -98,6 +105,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendListExtended;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.account.AccountPremiumRepository;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
@@ -143,6 +151,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
@@ -150,6 +159,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -175,6 +185,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
+@ResourceLock("GeneralConfig")
+@ResourceLock("ground_items")
 class CharacterLoopJdbcTest extends RepositoryTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
@@ -356,6 +368,346 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         verify(client).setCharSelection(listed.capture());
         assertThat(listed.getValue()).extracting(CharacterSummary::pvpKills).containsExactly(7);
         assertThat(probe.statementsOnLoop()).as("statements on the loop").isEmpty();
+    }
+
+    /** The ground gives back after a restart what lay there, and an item is never in two places or in none. */
+    @Nested
+    class GroundItems {
+        private final Npc monster = mock(Npc.class);
+        private ItemsOnGroundManager ground;
+        private boolean saveDroppedItem;
+        private Set<Integer> protectedItems;
+
+        @BeforeEach
+        void startTheGround() {
+            saveDroppedItem = GeneralConfig.SAVE_DROPPED_ITEM;
+            protectedItems = GeneralConfig.LIST_PROTECTED_ITEMS;
+            GeneralConfig.SAVE_DROPPED_ITEM = true;
+            GeneralConfig.LIST_PROTECTED_ITEMS = Set.of();
+            bound.add(bind(MercTicketManager.class, mock(MercTicketManager.class)));
+            restart();
+        }
+
+        @AfterEach
+        void clearTheGround() {
+            GeneralConfig.SAVE_DROPPED_ITEM = saveDroppedItem;
+            GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;
+            forgetTheWorld();
+            JDBC.sql("DELETE FROM items WHERE location = 'VOID'").update();
+        }
+
+        @Test
+        void dropItem_shouldComeBackWhereItLay_whenTheServerDiesAfterTheSaveOfTheDropper() {
+            final Player dropper = login(storedCharacter());
+            final UUID stone = drop(dropper, STONE_ID, 1);
+            save(dropper);
+
+            restart();
+
+            assertThat(onGround(stone)).isEqualTo("10 20 30 x1");
+            assertThat(carried(dropper, STONE_ID)).isZero();
+        }
+
+        @Test
+        void dropItem_shouldLeaveTheItemWithTheDropper_whenTheServerDiesBeforeTheSave() {
+            final Player dropper = login(storedCharacter());
+            final UUID stone = drop(dropper, STONE_ID, 1);
+
+            restart();
+
+            assertThat(onGround(stone)).isNull();
+            assertThat(carried(dropper, STONE_ID)).isEqualTo(1);
+        }
+
+        @Test
+        void dropItem_shouldDivideTheStack_whenPartOfItIsDropped() {
+            final Player dropper = login(storedCharacter());
+            final UUID arrows = drop(dropper, ARROW_ID, 4);
+
+            restart();
+            assertThat(onGround(arrows)).as("nothing is saved yet").isNull();
+            assertThat(carried(dropper, ARROW_ID)).isEqualTo(10);
+
+            save(dropper);
+            restart();
+            assertThat(onGround(arrows)).isEqualTo("10 20 30 x4");
+            assertThat(carried(dropper, ARROW_ID)).isEqualTo(6);
+        }
+
+        @Test
+        void dropItem_shouldStayOnTheGround_whenTheDropperLeavesTheGame() {
+            final Player dropper = login(storedCharacter());
+            final UUID stone = drop(dropper, STONE_ID, 1);
+
+            logout(dropper);
+            restart();
+
+            assertThat(onGround(stone)).isEqualTo("10 20 30 x1");
+        }
+
+        @Test
+        void doPickupItem_shouldMoveTheRow_whenAnotherPlayerTakesASavedItem() {
+            final Player dropper = login(storedCharacter());
+            final Player picker = login(insertCharacter());
+            final UUID stone = drop(dropper, STONE_ID, 1);
+            save(dropper);
+
+            pickUp(picker, stone);
+            WorldLoopExtension.settle(executor);
+            restart();
+
+            assertThat(onGround(stone)).isNull();
+            assertThat(carried(picker, STONE_ID)).isEqualTo(1);
+            assertThat(placesOfOwnedItems()).isZero();
+        }
+
+        @Test
+        void doPickupItem_shouldGrowTheStackAndDeleteTheRow_whenThePickerCarriesTheSame() {
+            final Player dropper = login(storedCharacter());
+            final Player picker = login(storedCharacter());
+            final UUID arrows = drop(dropper, ARROW_ID, 4);
+            save(dropper);
+
+            pickUp(picker, arrows);
+            WorldLoopExtension.settle(executor);
+            restart();
+
+            assertThat(onGround(arrows)).isNull();
+            assertThat(carried(picker, ARROW_ID)).isEqualTo(14);
+            assertThat(carried(dropper, ARROW_ID)).isEqualTo(6);
+        }
+
+        @Test
+        void doPickupItem_shouldMoveTheRow_whenTheItemCameBackWithARestart() {
+            final Player dropper = login(storedCharacter());
+            final UUID stone = drop(dropper, STONE_ID, 1);
+            logout(dropper);
+            restart();
+            final Player picker = login(insertCharacter());
+
+            pickUp(picker, stone);
+            WorldLoopExtension.settle(executor);
+            restart();
+
+            assertThat(onGround(stone)).isNull();
+            assertThat(carried(picker, STONE_ID)).isEqualTo(1);
+        }
+
+        @Test
+        void dropMe_shouldBeWrittenOnlyOnceItHasLain_whenAMonsterDropsTheItem() {
+            final Item loot = loot(monster);
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(29));
+            WorldLoopExtension.settle(executor);
+            assertThat(rowsOnGround()).as("after 29 s").isZero();
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(6));
+            WorldLoopExtension.settle(executor);
+            final UUID id = idOf(loot);
+            restart();
+            assertThat(onGround(id)).isEqualTo("10 20 30 x1");
+        }
+
+        @Test
+        void dropMe_shouldNeverBeWritten_whenTheLootIsPickedUpAtOnce() {
+            final Player picker = login(insertCharacter());
+            final Item loot = loot(monster);
+
+            WorldLoopExtension.runInPass(() -> picker.doPickupItem(loot));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(35));
+            WorldLoopExtension.settle(executor);
+
+            assertThat(rowsOnGround()).isZero();
+        }
+
+        @Test
+        void doPickupItem_shouldTakeOverTheRow_whenTheFirstWriteOfTheLootIsStillRunning() {
+            final Player picker = login(insertCharacter());
+            final Item loot = loot(monster);
+            WorldLoopExtension.passAfter(Duration.ofSeconds(35));
+            assertThat(executor).as("the write of the loot").isNotEmpty();
+            final UUID id = idOf(loot);
+
+            pickUp(picker, id);
+            WorldLoopExtension.settle(executor);
+            restart();
+
+            assertThat(onGround(id)).isNull();
+            assertThat(carried(picker, STONE_ID)).isEqualTo(1);
+            assertThat(placesOfOwnedItems()).isZero();
+        }
+
+        @Test
+        void decayMe_shouldDeleteTheRow_whenSavedLootVanishes() {
+            final Item loot = loot(monster);
+            WorldLoopExtension.passAfter(Duration.ofSeconds(35));
+            WorldLoopExtension.settle(executor);
+            assertThat(rowsOnGround()).isEqualTo(1);
+
+            WorldLoopExtension.runInPass(loot::decayMe);
+            WorldLoopExtension.settle(executor);
+
+            assertThat(rowsOnGround()).isZero();
+            assertThat(count("SELECT count(*) FROM items WHERE id = ?", idOf(loot)))
+                    .isZero();
+        }
+
+        @Test
+        void saveAll_shouldWriteTheFreshestLoot_whenTheServerStops() {
+            final Item loot = loot(monster);
+
+            WorldLoopExtension.runInPass(ground::saveAll);
+            WorldLoopExtension.settle(executor);
+            final UUID id = idOf(loot);
+            restart();
+
+            assertThat(onGround(id)).isEqualTo("10 20 30 x1");
+        }
+
+        /** An auto-player would go on picking up, and the stop would never see its moves end. */
+        @Test
+        void doPickupItem_shouldLeaveTheItem_whenTheLastSavesHaveBegun() {
+            final Player dropper = login(storedCharacter());
+            final Player picker = login(storedCharacter());
+            final UUID arrows = drop(dropper, ARROW_ID, 4);
+
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().saveAll(() -> {}));
+            pickUp(picker, arrows);
+            WorldLoopExtension.settle(executor);
+            restart();
+
+            assertThat(onGround(arrows)).isEqualTo("10 20 30 x4");
+            assertThat(carried(picker, ARROW_ID)).isEqualTo(10);
+        }
+
+        @Test
+        void dropMe_shouldNotBeKept_whenAMonsterDropsTheItemInAnInstance() {
+            when(monster.getInstanceId()).thenReturn(7);
+            when(InstanceManager.getInstance().getInstance(7)).thenReturn(mock(Instance.class));
+
+            final Item loot = loot(monster);
+
+            assertThat(WorldLoopExtension.callInPass(loot::isKeptOnGround)).isFalse();
+        }
+
+        /** Its castle puts a mercenary ticket back: kept here as well, it would come back twice (#377). */
+        @Test
+        void dropMe_shouldNotBeKept_whenNobodyDropsTheItem() {
+            final Item ticket = loot(null);
+
+            assertThat(WorldLoopExtension.callInPass(ticket::isKeptOnGround)).isFalse();
+        }
+
+        @Test
+        void dropItem_shouldNotComeBack_whenTheItemIsACursedWeapon() {
+            final Player dropper = login(storedCharacter());
+            when(CursedWeaponsManager.getInstance().isCursed(STONE_ID)).thenReturn(true);
+            final UUID weapon = drop(dropper, STONE_ID, 1);
+            save(dropper);
+
+            restart();
+
+            assertThat(onGround(weapon)).isNull();
+            assertThat(carried(dropper, STONE_ID)).isZero();
+            assertThat(count("SELECT count(*) FROM items WHERE id = ?", weapon)).isZero();
+        }
+
+        @Test
+        void load_shouldForgetTheGround_whenSavingIsOff() {
+            final Player dropper = login(storedCharacter());
+            final UUID stone = drop(dropper, STONE_ID, 1);
+            save(dropper);
+            GeneralConfig.SAVE_DROPPED_ITEM = false;
+
+            restart();
+
+            assertThat(onGround(stone)).isNull();
+            assertThat(count("SELECT count(*) FROM items WHERE id = ?", stone)).isZero();
+        }
+
+        private UUID drop(Player dropper, int itemTemplateId, long count) {
+            final Item dropped = WorldLoopExtension.callInPass(() -> dropper.dropItem(
+                    ItemProcessType.DROP,
+                    dropper.getInventory().getItemByItemId(itemTemplateId).getObjectId(),
+                    count,
+                    10,
+                    20,
+                    30,
+                    null,
+                    false,
+                    false));
+            return idOf(dropped);
+        }
+
+        private Item loot(Creature dropper) {
+            return WorldLoopExtension.callInPass(() -> {
+                final Item loot = ItemManager.createItem(ItemProcessType.QUEST, STONE_ID, 1, null, null);
+                loot.dropMe(dropper, 10, 20, 30);
+                return loot;
+            });
+        }
+
+        private void pickUp(Player picker, UUID item) {
+            WorldLoopExtension.runInPass(() -> picker.doPickupItem(World.findObject(registry.handleOf(item))));
+        }
+
+        private void save(Player player) {
+            final List<SaveOutcome> outcomes = new ArrayList<>();
+            WorldLoopExtension.runInPass(() ->
+                    WorldPartition.writeBehind().save(player.getCharacterId(), CommitMode.SYNCHRONOUS, outcomes::add));
+            WorldLoopExtension.settle(executor);
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+        }
+
+        /** What was not committed is lost: the ground is read from the database alone. */
+        private void restart() {
+            forgetTheWorld();
+            ground = new ItemsOnGroundManager(itemRows);
+            when(ItemsOnGroundManager.getInstance()).thenReturn(ground);
+            WorldLoopExtension.runInPass(ground::load);
+        }
+
+        private void forgetTheWorld() {
+            WorldLoopExtension.runInPass(() -> World.getVisibleObjects().stream()
+                    .filter(Item.class::isInstance)
+                    .toList()
+                    .forEach(World::removeObject));
+        }
+
+        private UUID idOf(Item item) {
+            return WorldLoopExtension.callInPass(() -> registry.idOf(item.getObjectId()));
+        }
+
+        private String onGround(UUID itemId) {
+            return WorldLoopExtension.callInPass(() -> World.findObject(registry.handleOf(itemId)) instanceof Item item
+                    ? "%d %d %d x%d".formatted(item.getX(), item.getY(), item.getZ(), item.getCount())
+                    : null);
+        }
+
+        private long carried(Player player, int itemTemplateId) {
+            return JDBC.sql("""
+                SELECT coalesce(sum(count), 0) FROM items WHERE owner_id = ? AND item_template_id = ?\
+                """)
+                    .param(WorldLoopExtension.callInPass(player::getCharacterId))
+                    .param(itemTemplateId)
+                    .query(Long.class)
+                    .single();
+        }
+
+        private long rowsOnGround() {
+            return count("SELECT count(*) FROM ground_items");
+        }
+
+        private long placesOfOwnedItems() {
+            return count("""
+                SELECT count(*) FROM ground_items g JOIN items i ON i.id = g.item_id
+                WHERE i.location <> 'VOID' OR i.owner_id IS NOT NULL\
+                """);
+        }
+
+        private long count(String sql, Object... params) {
+            return JDBC.sql(sql).params(params).query(Long.class).single();
+        }
     }
 
     private void useItem(Player player) {

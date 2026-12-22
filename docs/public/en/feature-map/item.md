@@ -254,8 +254,8 @@ Known fixes: `l2j-server@db059281` (2007-09-19, exploit-dupe) — - Fixed an ite
 
 ID: `item.ground-items` · Shared: **engine**
 
-Items on the ground: periodic save to DB so they survive a restart, auto-removal after a configurable time (separate for
-herbs and equipment).
+Items on the ground: saved with whoever dropped them, or alone after 30 seconds, so they survive a restart (off by
+default); auto-removal after a configurable time (separate for herbs and equipment).
 Sub-features: persistence across restart · auto-destroy timer · herb timer · equipment exception.
 
 | Chronicle | Present | Builds (evidence)                             | Difference                                            |

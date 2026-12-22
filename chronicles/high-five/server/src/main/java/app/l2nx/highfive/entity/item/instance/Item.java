@@ -64,6 +64,7 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.ItemType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
@@ -88,6 +89,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.model.GroundItem;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
@@ -156,6 +158,9 @@ public class Item extends WorldObject {
     private boolean published = false;
 
     private boolean protectedItem;
+
+    // While it lies where a restart brings it back, see #dropMe.
+    private boolean keptOnGround;
 
     public static final int UNCHANGED = 0;
     public static final int ADDED = 1;
@@ -384,11 +389,15 @@ public class Item extends WorldObject {
 
         if (MercTicketManager.getInstance().getTicketCastleId(id) > 0) {
             MercTicketManager.getInstance().removeTicket(this);
-            ItemsOnGroundManager.getInstance().removeObject(this);
         }
 
         World.removeVisibleObject(this, oldregion);
         setWorldRegion(null);
+        if (keptOnGround) {
+            leaveGround();
+            // Joins the move of the pickup, which then waits for a write of the row still running.
+            saveUnheld();
+        }
 
         if (creature instanceof Player player) {
             if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_ITEM_PICKUP, getTemplate())) {
@@ -1105,9 +1114,12 @@ public class Item extends WorldObject {
         WorldPartition.writeBehind().link(List.of(), List.of(row.get()));
     }
 
-    /** An item no one owns, lost or used up has its row deleted. */
+    /** An item no one owns, lost or used up has its row deleted, unless it lies where a restart brings it back. */
     public boolean keepsNoRow() {
         WorldPartition.assertOwner();
+        if (keptOnGround) {
+            return count == 0;
+        }
         return (ownerId == 0)
                 || (itemLocation == ItemLocation.VOID)
                 || (itemLocation == ItemLocation.REFUND)
@@ -1125,7 +1137,8 @@ public class Item extends WorldObject {
 
     public boolean isPending(PendingItems pending, AwaitedStacks awaited) {
         WorldPartition.assertOwner();
-        return pending.isPending(getObjectId()) || ((version == 0) && awaited.isAwaited(ownerId, id));
+        // The owner of loot on the ground is who may pick it up, and no stack of his.
+        return pending.isPending(getObjectId()) || ((version == 0) && !keptOnGround && awaited.isAwaited(ownerId, id));
     }
 
     public long getVersion() {
@@ -1225,7 +1238,15 @@ public class Item extends WorldObject {
         return inst;
     }
 
-    // Does not add the item to the World all-objects registry.
+    /**
+     * Does not add the item to the World all-objects registry. With SaveDroppedItem a restart brings back what a
+     * creature dropped, but a cursed weapon: that one is free to appear with a monster again. What nobody dropped (a
+     * mercenary ticket, a combat flag) its own mechanic puts back, so a place would bring it back twice. No instance
+     * survives a restart: what a monster dropped in one goes with it, what a player dropped comes back in the common
+     * world. A herb is gone within a minute anyway.
+     *
+     * @param dropper {@code null} for an item put on the ground by its own mechanic
+     */
     public void dropMe(Creature dropper, int locX, int locY, int locZ) {
         WorldPartition.assertOwner();
         int x = locX;
@@ -1254,9 +1275,6 @@ public class Item extends WorldObject {
         final WorldRegion region = getWorldRegion();
         region.addVisibleObject(this);
         World.addVisibleObject(this, region);
-        if (GeneralConfig.SAVE_DROPPED_ITEM) {
-            ItemsOnGroundManager.getInstance().save(this);
-        }
 
         setDropperObjectId(0); // Set the dropper Id back to 0 so it no longer shows the drop packet.
 
@@ -1268,13 +1286,56 @@ public class Item extends WorldObject {
                 : (dropper instanceof Player player)
                         ? player
                         : dropper.isSummon() ? dropper.asSummon().getOwner() : null;
+        keptOnGround = GeneralConfig.SAVE_DROPPED_ITEM
+                && (dropper != null)
+                && ((keeper != null) || (getInstanceId() == 0))
+                && !template.hasExImmediateEffect()
+                && !CursedWeaponsManager.getInstance().isCursed(id);
         if (keeper != null) {
             holder = keeper.getItemHolding();
             holder.dropped(this);
+        } else if (keptOnGround) {
+            ItemsOnGroundManager.getInstance().dropped(this);
         }
         if (dropper instanceof Player) {
             owner = null;
         }
+    }
+
+    /** Puts an item read at start back where it lay. */
+    public void restoreOnGround(GroundItem place, long dropTime) {
+        WorldPartition.assertOwner();
+        setXYZ(place.x(), place.y(), place.z());
+        setWorldRegion(World.regionAt(this));
+        getWorldRegion().addVisibleObject(this);
+        this.dropTime = dropTime;
+        protectedItem = place.protectedItem();
+        keptOnGround = true;
+        setSpawned(true);
+        World.addVisibleObject(this, getWorldRegion());
+    }
+
+    private void leaveGround() {
+        keptOnGround = false;
+        ItemsOnGroundManager.getInstance().left(this);
+    }
+
+    /** Whether it lies where a restart brings it back. */
+    public boolean isKeptOnGround() {
+        WorldPartition.assertOwner();
+        return keptOnGround;
+    }
+
+    private GroundItem groundRow() {
+        return keptOnGround
+                ? GroundItem.builder()
+                        .x(getX())
+                        .y(getY())
+                        .z(getZ())
+                        .droppedAt(protectedItem ? null : instantOrNull(dropTime))
+                        .protectedItem(protectedItem)
+                        .build()
+                : null;
     }
 
     public ItemRow toRow() {
@@ -1304,6 +1365,7 @@ public class Item extends WorldObject {
                 .elementals(storedElementals())
                 .variables(variableRows())
                 .pet(pet)
+                .ground(groundRow())
                 .build();
     }
 
@@ -1332,7 +1394,8 @@ public class Item extends WorldObject {
                         ? saved.elementals().isEmpty()
                         : saved.elementals().equals(storedElementals()))
                 && saved.variables().equals(variableRows())
-                && Objects.equals(saved.pet(), pet);
+                && Objects.equals(saved.pet(), pet)
+                && Objects.equals(saved.ground(), groundRow());
     }
 
     private ItemAugmentation augmentationRow() {
@@ -1489,12 +1552,13 @@ public class Item extends WorldObject {
         WorldPartition.assertOwner();
         if (holder != null) {
             holder.destroyed(this);
-        } else if ((version > 0) && (itemLocation == ItemLocation.VOID)) {
-            saveUnheld();
         }
-
-        if (GeneralConfig.SAVE_DROPPED_ITEM) {
-            ItemsOnGroundManager.getInstance().removeObject(this);
+        final boolean kept = keptOnGround;
+        if (kept) {
+            leaveGround();
+        }
+        if (kept || ((version > 0) && (itemLocation == ItemLocation.VOID))) {
+            saveUnheld();
         }
 
         return super.decayMe();

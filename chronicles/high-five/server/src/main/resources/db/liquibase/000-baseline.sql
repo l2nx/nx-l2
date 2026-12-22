@@ -185,17 +185,14 @@ CREATE TABLE item_variables (
     PRIMARY KEY (item_id, name)
 ) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.05);
 
--- Ground items saved for a restart. The VOID rows in items are deleted at start, so a restored ground item stores a
--- new row under the same id once someone picks it up.
+-- Where an item lies that the ground gets back after a restart. Only a VOID item without an owner has a place; the
+-- start deletes the other VOID rows.
 CREATE TABLE ground_items (
-    id uuid PRIMARY KEY,
-    item_template_id integer NOT NULL,
-    count bigint NOT NULL CHECK (count > 0),
-    enchant_level integer NOT NULL CHECK (enchant_level >= 0),
+    item_id uuid PRIMARY KEY REFERENCES items (id) ON DELETE CASCADE,
     x integer NOT NULL,
     y integer NOT NULL,
     z integer NOT NULL,
-    -- NULL: exempt from auto-destroy (mercenary tickets, cursed weapons).
+    -- NULL: exempt from auto-destroy.
     dropped_at timestamptz,
     protected boolean NOT NULL
 );
