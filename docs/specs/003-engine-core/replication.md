@@ -127,6 +127,10 @@ knows, plus the routing of events to the clients that know the object.
   front of `Die` it would take the fall away. No other event does: an attack that flushed the HP would undo the
   coalescing in the fight, where it matters most. A faked death and the death shown on entering the world change no
   HP. A spawn carries the state of its moment, and a mark still pending repeats it at most once.
+- **The arrival of a player is not sent.** Every client has the goal since the player set out and walks its copy there:
+  with a real client the copy stands at the goal also after a haste or a slow on the way. A walk toward somebody still
+  ends with a stop. Monsters, summons and vehicles repeat their way at the goal; whether a client needs that is not
+  looked at yet.
 - **A movement does not send a waiting appearance first.** The client moves an object at the speed it was last shown, so
   a haste that comes with the first step shows for up to an interval too slow, about 3 units of way at 100 ms. Rejected: sending
   it ahead, as `Die` does with the HP. An appearance costs about 3 ms of the loop for 2,000 viewers, and 500

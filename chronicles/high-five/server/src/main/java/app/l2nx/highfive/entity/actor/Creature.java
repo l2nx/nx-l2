@@ -1967,7 +1967,10 @@ public abstract class Creature extends WorldObject {
         move.moveTimestamp = now;
 
         if (arrived && !isOnGeodataPath()) {
-            broadcastMoveToLocation(true);
+            // Every client has the goal since the player set out, and walks its copy there.
+            if (!isPlayer()) {
+                broadcastMoveToLocation(true);
+            }
         } else if (isAttackable() && (target != null)) {
             broadcastMoveToLocation();
         }
