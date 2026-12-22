@@ -771,10 +771,6 @@
 		<siegeGuard npcId="35122" x="23910" y="158548" z="-2570" heading="32768" respawnDelay="10800" />
 		<siegeGuard npcId="35127" x="23910" y="158598" z="-2570" heading="32768" respawnDelay="10800" />
 		<siegeGuard npcId="35127" x="23910" y="158648" z="-2570" heading="32768" respawnDelay="10800" />
-		<siegeGuard npcId="35106" x="117732" y="145036" z="-2622" heading="32728" respawnDelay="300" />
-		<siegeGuard npcId="35107" x="117735" y="145148" z="-2621" heading="32728" respawnDelay="180" />
-		<siegeGuard npcId="35106" x="83808" y="37131" z="-2349" heading="32728" respawnDelay="300" />
-		<siegeGuard npcId="35107" x="83811" y="37243" z="-2348" heading="32728" respawnDelay="180" />
 	</castle>
 	<castle id="3" name="Giran">
 		<siegeGuard npcId="35169" x="112815" y="144749" z="-2826" heading="31992" respawnDelay="10800" />
@@ -1159,6 +1155,8 @@
 		<siegeGuard npcId="35164" x="114720" y="143259" z="-2443" heading="16384" respawnDelay="10800" />
 		<siegeGuard npcId="35169" x="114770" y="143259" z="-2443" heading="16384" respawnDelay="10800" />
 		<siegeGuard npcId="35169" x="114820" y="143259" z="-2443" heading="16384" respawnDelay="10800" />
+		<siegeGuard npcId="35148" x="117732" y="145036" z="-2622" heading="32728" respawnDelay="300" />
+		<siegeGuard npcId="35149" x="117735" y="145148" z="-2621" heading="32728" respawnDelay="180" />
 	</castle>
 	<castle id="4" name="Oren">
 		<siegeGuard npcId="35211" x="78891" y="36844" z="-2553" heading="31992" respawnDelay="10800" />
@@ -1543,6 +1541,8 @@
 		<siegeGuard npcId="35206" x="80796" y="35354" z="-2170" heading="16384" respawnDelay="10800" />
 		<siegeGuard npcId="35211" x="80846" y="35354" z="-2170" heading="16384" respawnDelay="10800" />
 		<siegeGuard npcId="35211" x="80896" y="35354" z="-2170" heading="16384" respawnDelay="10800" />
+		<siegeGuard npcId="35190" x="83808" y="37131" z="-2349" heading="32728" respawnDelay="300" />
+		<siegeGuard npcId="35191" x="83811" y="37243" z="-2348" heading="32728" respawnDelay="180" />
 	</castle>
 	<castle id="5" name="Aden">
 		<siegeGuard npcId="35250" x="147290" y="8527" z="-470" heading="16389" respawnDelay="10800" />
