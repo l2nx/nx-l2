@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.handler.IActionShiftHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 
 public class DoorShiftClick implements IActionShiftHandler {
     @Override
@@ -36,8 +35,6 @@ public class DoorShiftClick implements IActionShiftHandler {
         if (player.isGM()) {
             player.setTarget(target);
             final Door door = target.asDoor();
-            player.sendPacket(new StaticObjectInfo(door, player.isGM()));
-
             final HtmlDialog html = new HtmlDialog();
             html.setFile(player, "data/html/admin/doorinfo.htm");
             html.replace("%class%", target.getClass().getSimpleName());

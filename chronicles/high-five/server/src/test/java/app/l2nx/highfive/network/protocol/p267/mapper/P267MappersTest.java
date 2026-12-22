@@ -114,6 +114,25 @@ class P267MappersTest {
                 .hasMessageContaining(Shown.class.getName());
     }
 
+    @Test
+    void serialize_shouldGiveOneFramePerPacket_inOrder() {
+        final List<ByteBuf> frames = table(shared(Shown.class, event -> List.of(SLogoutOk.INSTANCE, new Existing())))
+                .serialize(new Shown(), viewer, UnpooledByteBufAllocator.DEFAULT);
+
+        assertThat(frames.stream().map(frame -> frame.getUnsignedByte(2))).containsExactly((short) 0x84, (short) 0x77);
+        frames.forEach(ByteBuf::release);
+    }
+
+    @Test
+    void serialize_shouldReleaseTheFramesWritten_whenALaterPacketFails() {
+        final UnpooledByteBufAllocator alloc = new UnpooledByteBufAllocator(false);
+        final P267Mappers mappers = table(shared(Shown.class, event -> List.of(SLogoutOk.INSTANCE, "no packet")));
+
+        assertThatThrownBy(() -> mappers.serialize(new Shown(), viewer, alloc))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(alloc.metric().usedHeapMemory()).isZero();
+    }
+
     private static P267Mappers table(ViewMapping<?>... rows) {
         return new P267Mappers(List.of(), List.of(() -> List.of(rows)));
     }

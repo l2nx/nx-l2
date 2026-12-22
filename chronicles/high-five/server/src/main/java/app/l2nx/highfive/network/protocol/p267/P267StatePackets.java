@@ -17,15 +17,12 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DoorStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelUpdateUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -64,7 +61,7 @@ public final class P267StatePackets implements StateSender {
     private static void sendAppearance(Creature creature) {
         switch (creature) {
             case Player player -> sendAppearance(player);
-            case Door door -> sendAppearance(door);
+            case Door door -> door.showToViewers();
             case Decoy decoy -> new CharInfo(decoy, false).sendTo(decoy::forEachViewer);
             case Summon summon -> summon.broadcastNpcInfo(Summon.UPDATED);
             case Npc npc -> npc.forEachViewer(viewer -> viewer.sendPacket(info(npc, viewer)));
@@ -149,22 +146,6 @@ public final class P267StatePackets implements StateSender {
         // In duel MP updated only with CP or HP.
         if (Duels.isInDuel(player) && (needCpUpdate || needHpUpdate)) {
             DuelManager.getInstance().broadcastToOppositTeam(player, new ExDuelUpdateUserInfo(player));
-        }
-    }
-
-    private static void sendAppearance(Door door) {
-        final boolean targetableByAll =
-                ((door.getCastle() != null) && (door.getCastle().getResidenceId() > 0))
-                        || ((door.getFort() != null) && (door.getFort().getResidenceId() > 0));
-        new StaticObjectInfo(door, true)
-                .<Player>sendTo(targetable -> new StaticObjectInfo(door, false)
-                        .<Player>sendTo(untargetable -> new DoorStatusUpdate(door)
-                                .<Player>sendTo(status -> door.forEachViewer(viewer -> {
-                                    (targetableByAll || viewer.isGM() ? targetable : untargetable).accept(viewer);
-                                    status.accept(viewer);
-                                }))));
-        if (door.getEmitter() > 0) {
-            new OnEventTrigger(door, !door.isOpen()).sendTo(door::forEachViewer);
         }
     }
 }

@@ -19,9 +19,9 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.instance.Door;
-import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.view.DoorShown;
+import app.l2nx.highfive.replication.view.StaticObjectShown;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
@@ -40,12 +40,12 @@ public class StaticObjectInfo extends ServerPacket {
     private final boolean showHp;
     private final int damageGrade;
 
-    public StaticObjectInfo(StaticObject staticObject) {
-        staticObjectId = staticObject.getId();
-        objectId = staticObject.getObjectId();
+    public StaticObjectInfo(StaticObjectShown object) {
+        staticObjectId = object.staticId();
+        objectId = object.handle();
         type = 0;
         targetable = true;
-        meshIndex = staticObject.getMeshIndex();
+        meshIndex = object.meshIndex();
         closed = false;
         enemy = false;
         maxHp = 0;
@@ -54,18 +54,18 @@ public class StaticObjectInfo extends ServerPacket {
         damageGrade = 0;
     }
 
-    public StaticObjectInfo(Door door, boolean targetable) {
-        staticObjectId = door.getId();
-        objectId = door.getObjectId();
+    public StaticObjectInfo(DoorShown door) {
+        staticObjectId = door.doorId();
+        objectId = door.handle();
         type = 1;
-        this.targetable = door.isTargetable() || targetable;
-        meshIndex = door.getMeshIndex();
-        closed = !door.isOpen();
-        enemy = door.isEnemy();
-        maxHp = door.getMaxHp();
-        currentHp = (int) door.getCurrentHp();
-        showHp = door.isShowHp();
-        damageGrade = door.getDamage();
+        targetable = door.targetable();
+        meshIndex = door.meshIndex();
+        closed = !door.open();
+        enemy = door.enemy();
+        maxHp = door.maxHp();
+        currentHp = door.hp();
+        showHp = door.showHp();
+        damageGrade = door.damage();
     }
 
     @Override

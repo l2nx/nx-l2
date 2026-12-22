@@ -32,8 +32,9 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowTownMap;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.view.StaticObjectShown;
 
 /**
  * @author godson
@@ -149,7 +150,7 @@ public class StaticObject extends Creature {
     public void setMeshIndex(int meshIndex) {
         WorldPartition.assertOwner();
         this.meshIndex = meshIndex;
-        broadcastPacket(new StaticObjectInfo(this));
+        Replication.emit(this, shown());
     }
 
     @Override
@@ -160,7 +161,15 @@ public class StaticObject extends Creature {
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        player.sendPacket(new StaticObjectInfo(this));
+        player.getPort().emit(shown());
+    }
+
+    private StaticObjectShown shown() {
+        return StaticObjectShown.builder()
+                .handle(getObjectId())
+                .staticId(id)
+                .meshIndex(meshIndex)
+                .build();
     }
 
     @Override

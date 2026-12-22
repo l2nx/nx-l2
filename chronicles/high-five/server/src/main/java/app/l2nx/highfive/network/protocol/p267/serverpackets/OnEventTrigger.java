@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -29,11 +28,6 @@ import app.l2nx.network.codec.PacketWriter;
 public class OnEventTrigger extends ServerPacket {
     private final int emitterId;
     private final boolean enabled;
-
-    public OnEventTrigger(Door door, boolean enabled) {
-        emitterId = door.getEmitter();
-        this.enabled = enabled;
-    }
 
     public OnEventTrigger(int id, boolean enabled) {
         emitterId = id;

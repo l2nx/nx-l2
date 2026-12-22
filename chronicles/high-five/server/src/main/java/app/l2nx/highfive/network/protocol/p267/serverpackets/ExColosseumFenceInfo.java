@@ -19,9 +19,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
-import app.l2nx.highfive.entity.actor.instance.Fence;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.view.FenceShown;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
@@ -36,25 +35,14 @@ public class ExColosseumFenceInfo extends ServerPacket {
     private final int length;
     private final int clientState;
 
-    public ExColosseumFenceInfo(Fence fence) {
-        this(
-                fence.getObjectId(),
-                fence.getX(),
-                fence.getY(),
-                fence.getZ(),
-                fence.getWidth(),
-                fence.getLength(),
-                fence.getState());
-    }
-
-    public ExColosseumFenceInfo(int objId, double x, double y, double z, int width, int length, FenceState state) {
-        this.objId = objId;
-        this.x = (int) x;
-        this.y = (int) y;
-        this.z = (int) z;
-        this.width = width;
-        this.length = length;
-        clientState = state.getClientId();
+    public ExColosseumFenceInfo(int handle, FenceShown fence) {
+        objId = handle;
+        x = fence.x();
+        y = fence.y();
+        z = fence.z();
+        width = fence.width();
+        length = fence.length();
+        clientState = fence.state().getClientId();
     }
 
     @Override

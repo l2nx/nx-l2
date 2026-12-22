@@ -22,26 +22,26 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.network.codec.PacketWriter;
 
 public class DoorStatusUpdate extends ServerPacket {
-    private final Door door;
+    private final DoorShown door;
 
-    public DoorStatusUpdate(Door door) {
+    public DoorStatusUpdate(DoorShown door) {
         this.door = door;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.DOOR_STATUS_UPDATE.writeId(this, buffer);
-        buffer.writeInt(door.getObjectId());
-        buffer.writeInt(!door.isOpen());
-        buffer.writeInt(door.getDamage());
-        buffer.writeInt(door.isEnemy());
-        buffer.writeInt(door.getId());
-        buffer.writeInt((int) door.getCurrentHp());
-        buffer.writeInt(door.getMaxHp());
+        buffer.writeInt(door.handle());
+        buffer.writeInt(!door.open());
+        buffer.writeInt(door.damage());
+        buffer.writeInt(door.enemy());
+        buffer.writeInt(door.doorId());
+        buffer.writeInt(door.hp());
+        buffer.writeInt(door.maxHp());
     }
 }

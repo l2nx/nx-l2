@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.DoorAI;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -48,13 +49,12 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DoorStatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.replication.view.DoorShown;
+import app.l2nx.highfive.replication.view.EmitterSwitched;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -524,12 +524,39 @@ public class Door extends Creature {
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
         if (isVisibleFor(player)) {
-            player.sendPacket(new StaticObjectInfo(this, player.isGM()));
-            player.sendPacket(new DoorStatusUpdate(this));
+            player.getPort().emit(DoorShown.of(this, isTargetable() || player.isGM()));
             if (getEmitter() > 0) {
-                player.sendPacket(new OnEventTrigger(this, !open));
+                player.getPort().emit(emitterSwitched());
             }
         }
+    }
+
+    private EmitterSwitched emitterSwitched() {
+        return new EmitterSwitched(getEmitter(), !open);
+    }
+
+    /** Only a game master may target every door, so the viewers are up to two groups, each with a frame of its own. */
+    public void showToViewers() {
+        WorldPartition.assertOwner();
+        if (isTargetable()) {
+            Replication.emit(this, DoorShown.of(this, true));
+        } else {
+            showTo(false);
+            showTo(true);
+        }
+        if (getEmitter() > 0) {
+            Replication.emit(this, emitterSwitched());
+        }
+    }
+
+    private void showTo(boolean gameMasters) {
+        Audience.emit(
+                DoorShown.of(this, gameMasters),
+                send -> forEachViewer(viewer -> {
+                    if (viewer.isGM() == gameMasters) {
+                        send.accept(viewer.getPort());
+                    }
+                }));
     }
 
     public void setTargetable(boolean value) {

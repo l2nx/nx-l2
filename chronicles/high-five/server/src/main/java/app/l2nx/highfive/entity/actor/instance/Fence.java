@@ -27,9 +27,12 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExColosseumFenceInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.view.Despawned;
+import app.l2nx.highfive.replication.view.FenceShown;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -124,12 +127,21 @@ public class Fence extends WorldObject {
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        player.sendPacket(new ExColosseumFenceInfo(this));
+        final List<Integer> handles = new ArrayList<>();
+        handles.add(getObjectId());
         if (heightFences != null) {
-            for (int objId : heightFences) {
-                player.sendPacket(new ExColosseumFenceInfo(objId, getX(), getY(), getZ(), width, length, state));
-            }
+            Arrays.stream(heightFences).forEach(handles::add);
         }
+        player.getPort()
+                .emit(FenceShown.builder()
+                        .handles(handles)
+                        .state(state)
+                        .x(getX())
+                        .y(getY())
+                        .z(getZ())
+                        .width(width)
+                        .length(length)
+                        .build());
     }
 
     @Override

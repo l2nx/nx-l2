@@ -62,9 +62,9 @@ public final class ViewMapping<E extends ViewEvent> {
     }
 
     /**
-     * @return in p267 a record or an existing {@code ServerPacket}, {@code null} when this viewer gets nothing; in p557 a
-     *     record or a {@code List} of them sent in order, {@code null} when its client cannot be shown the event yet, which
-     *     is counted as unsupported
+     * @return a packet, or a {@code List} of them sent in order: records, in p267 an existing {@code ServerPacket} too.
+     *     {@code null} means in p267 that this viewer gets nothing, in p557 that its client cannot be shown the event yet,
+     *     which is counted as unsupported
      */
     public Object map(ViewEvent shown, GameClient viewer) {
         return packet.apply(event.cast(shown), viewer);
