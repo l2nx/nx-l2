@@ -247,7 +247,7 @@ public class OfflineTraderTable {
                 break;
             }
             default: {
-                canSetShop = OfflineTradeConfig.OFFLINE_CRAFT_ENABLE && player.isCrafting();
+                canSetShop = false;
                 break;
             }
         }

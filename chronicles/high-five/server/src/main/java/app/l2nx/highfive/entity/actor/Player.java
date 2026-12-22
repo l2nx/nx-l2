@@ -510,8 +510,6 @@ public class Player extends Playable {
 
     private int teleMode = 0;
 
-    private boolean crafting;
-
     private long offlineStartTime = 0;
 
     private Transform transformation;
@@ -1046,16 +1044,6 @@ public class Player extends Playable {
     public void setTeleMode(int teleMode) {
         WorldPartition.assertOwner();
         this.teleMode = teleMode;
-    }
-
-    public boolean isCrafting() {
-        WorldPartition.assertOwner();
-        return crafting;
-    }
-
-    public void setCrafting(boolean crafting) {
-        WorldPartition.assertOwner();
-        this.crafting = crafting;
     }
 
     public long getOfflineStartTime() {

@@ -88,8 +88,7 @@ public class PlayerStatus extends PlayableStatus {
                                 && ((PrivateStores.kindOf(player) == PrivateStoreType.SELL)
                                         || (PrivateStores.kindOf(player) == PrivateStoreType.BUY)))
                         || (OfflineTradeConfig.OFFLINE_CRAFT_ENABLE
-                                && (player.isCrafting()
-                                        || (PrivateStores.kindOf(player) == PrivateStoreType.MANUFACTURE))))) {
+                                && (PrivateStores.kindOf(player) == PrivateStoreType.MANUFACTURE)))) {
             return;
         }
 
@@ -100,7 +99,7 @@ public class PlayerStatus extends PlayableStatus {
         if (!isHPConsumption) {
             player.stopEffectsOnDamage(awake);
 
-            if (player.isCrafting() || PrivateStores.isOpen(player)) {
+            if (PrivateStores.isOpen(player)) {
                 PrivateStores.close(player);
                 player.standUp();
                 player.broadcastUserInfo();

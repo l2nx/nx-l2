@@ -48,11 +48,6 @@ public class Recipes implements IItemHandler {
         }
 
         final Player player = playable.asPlayer();
-        if (player.isCrafting()) {
-            player.sendPacket(SystemMessageId.YOU_MAY_NOT_ALTER_YOUR_RECIPE_BOOK_WHILE_ENGAGED_IN_MANUFACTURING);
-            return false;
-        }
-
         final RecipeList rp = RecipeData.getInstance().getRecipeByItemId(item.getId());
         if (rp == null) {
             return false;

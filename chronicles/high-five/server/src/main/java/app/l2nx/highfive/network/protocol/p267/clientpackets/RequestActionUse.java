@@ -1250,7 +1250,7 @@ public class RequestActionUse extends ClientPacket {
         }
 
         SystemMessage sm;
-        if (PrivateStores.isOpen(player) || player.isCrafting()) {
+        if (PrivateStores.isOpen(player)) {
             sm = new SystemMessage(
                     SystemMessageId
                             .C1_IS_IN_PRIVATE_SHOP_MODE_OR_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
@@ -1328,7 +1328,7 @@ public class RequestActionUse extends ClientPacket {
 
         // Checks for partner.
         final Player partner = target.controller();
-        if (PrivateStores.isOpen(partner) || partner.isCrafting()) {
+        if (PrivateStores.isOpen(partner)) {
             sm = new SystemMessage(
                     SystemMessageId
                             .C1_IS_IN_PRIVATE_SHOP_MODE_OR_IN_A_BATTLE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION);
