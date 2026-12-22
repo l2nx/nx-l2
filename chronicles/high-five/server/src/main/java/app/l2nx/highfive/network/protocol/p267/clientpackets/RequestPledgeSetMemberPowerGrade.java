@@ -57,7 +57,7 @@ public class RequestPledgeSetMemberPowerGrade extends ClientPacket {
             return;
         }
 
-        if (!player.hasAccess(ClanAccess.MODIFY_RANKS)) {
+        if (!player.hasAccess(ClanAccess.MODIFY_RANKS) || !Clan.isPowerGrade(powerGrade)) {
             return;
         }
 
