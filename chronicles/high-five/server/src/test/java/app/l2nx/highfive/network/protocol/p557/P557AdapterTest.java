@@ -35,6 +35,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
@@ -68,6 +69,12 @@ import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
+import app.l2nx.highfive.trade.command.BuyFromStore;
+import app.l2nx.highfive.trade.command.CloseStore;
+import app.l2nx.highfive.trade.command.OpenBuyStore;
+import app.l2nx.highfive.trade.command.OpenSellStore;
+import app.l2nx.highfive.trade.command.SellToStore;
+import app.l2nx.highfive.trade.command.WriteSign;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
@@ -113,6 +120,10 @@ import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMakeMacro;
 import app.l2nx.protocol.game.p557.wire.CMoveToLocation;
 import app.l2nx.protocol.game.p557.wire.CNewCharacter;
+import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyBuyListSend;
+import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSend;
+import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSet;
+import app.l2nx.protocol.game.p557.wire.CPrivateStoreListSet;
 import app.l2nx.protocol.game.p557.wire.CRestart;
 import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
 import app.l2nx.protocol.game.p557.wire.CSay2;
@@ -263,6 +274,27 @@ class P557AdapterTest {
                 command(new UseItem(7, true), new CUseItem(7, true)::encode),
                 command(new DestroyItem(7, 2), new CDestroyItem(7, 2)::write),
                 command(new SwitchAutoShots(1463, true), new CExAutoSoulshot(1463, true, 0)::write),
+                command(
+                        new BuyFromStore(9, List.of(new BuyFromStore.Row(7, 2, 5))),
+                        new CPrivateStoreBuyListSend(9, List.of(new CPrivateStoreBuyListSend.Row(7, 2, 5)))::write),
+                command(
+                        new SellToStore(9, List.of(new SellToStore.Row(7, 17, 2, 5))),
+                        new CPrivateStoreBuyBuyListSend(9, List.of(new CPrivateStoreBuyBuyListSend.Row(7, 17, 2, 5)))
+                                ::write),
+                command(
+                        new OpenSellStore(true, List.of(new OpenSellStore.Row(7, 2, 5))),
+                        new CPrivateStoreListSet(true, List.of(new CPrivateStoreListSet.Row(7, 2, 5)))::write),
+                command(new OpenSellStore(false, List.of()), new CPrivateStoreListSet(false, List.of())::write),
+                command(
+                        new OpenBuyStore(List.of(new OpenBuyStore.Row(17, 2, 5))),
+                        new CPrivateStoreBuyListSet(List.of(new CPrivateStoreBuyListSet.Row(17, 5, 2, 5)))::write),
+                command(new CloseStore(), out -> out.writeByte(0x96)),
+                command(new CloseStore(), out -> out.writeByte(0x9C)),
+                command(new WriteSign(PrivateStoreType.SELL, "Hi"), out -> sign(out.writeByte(0x97), "Hi")),
+                command(new WriteSign(PrivateStoreType.BUY, null), out -> sign(out.writeByte(0x9D), "")),
+                command(
+                        new WriteSign(PrivateStoreType.PACKAGE_SELL, "Hi"),
+                        out -> sign(out.writeByte(0xD0).writeShortLE(0x47), "Hi")),
                 command(new AskForExchange(7), new CTradeRequest(7)::write),
                 command(new AnswerExchange(true), new CTradeStart(true)::write),
                 command(new OfferItem(7, 2), new CTradeAdd(1, 7, 2)::write),
@@ -405,6 +437,11 @@ class P557AdapterTest {
                     assertThat(command.format()).isEqualTo("p557");
                     assertThat(command.mapping()).containsExactly(1, 2);
                 });
+    }
+
+    private static void sign(ByteBuf out, String title) {
+        title.chars().forEach(out::writeShortLE);
+        out.writeZero(2);
     }
 
     private static Arguments command(Object expected, Consumer<ByteBuf> packet) {

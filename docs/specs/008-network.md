@@ -670,6 +670,12 @@ Exchange and warehouse, for `p557`: the same commands as High Five. The lists co
 - **The number of a clan warehouse** is 4 for putting in and 2 for taking out.
 - **No layout here is checked against a recorded session or a real client.** An offered item is written in both parts of its packet, since it is not known whether the client reads it in the first.
 
+Private stores, for `p557`: the two lists a customer sees, the two windows of the owner and the sign.
+
+- **A row of a buying store** names the enchant, the augmentation and the attributes the owner wants. A store does not keep them, so the adapter drops them, and the owner may be sold a plain item, as in High Five.
+- **How the owner opens the two windows** is an action of the character, which `p557` does not send yet: until then a 557 player can use the stores of others but not open one.
+- **No layout here is checked against a recorded session or a real client.**
+
 The bag, for both protocols: `ShowInventory`, `UseItem`, `TakeOffItem`, `DropItem`, `DestroyItem` and `SwitchAutoShots` of the slice `inventory`; `AutoShotsSwitched` tells which shots are used by themselves, `GroupReuseShown` how long items that share a reuse wait.
 
 - **The number in `C_UNEQUIP_ITEM` is the mask of a part of the body,** in either protocol. The server takes off what it finds worn there.
