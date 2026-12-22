@@ -380,6 +380,11 @@ public class BanditStronghold extends ClanHallSiegeEngine {
                                         hall.openCloseDoor(doorId, false);
                                     }
 
+                                    // Without a fight the war can end between the phases: a clan is dissolved.
+                                    if (!hall.isInSiege()) {
+                                        return;
+                                    }
+
                                     try (Snapshot<Integer> clanIdsToSpawn =
                                             ScratchBuffers.snapshot(BanditStronghold.data.keySet())) {
                                         for (int clanId : clanIdsToSpawn) {
@@ -609,6 +614,7 @@ public class BanditStronghold extends ClanHallSiegeEngine {
 
     @Override
     public void removeAttacker(int clanId) {
+        WorldPartition.assertOwner();
         super.removeAttacker(clanId);
         final boolean fights = hall.isInSiege() && data.containsKey(clanId);
         removeParticipant(clanId, fights);
@@ -619,6 +625,7 @@ public class BanditStronghold extends ClanHallSiegeEngine {
 
     @Override
     public void clearAttackers() {
+        WorldPartition.assertOwner();
         super.clearAttackers();
         data.clear();
     }
