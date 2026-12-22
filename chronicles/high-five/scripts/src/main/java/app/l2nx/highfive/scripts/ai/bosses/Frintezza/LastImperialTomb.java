@@ -49,6 +49,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
@@ -230,7 +231,7 @@ public class LastImperialTomb extends InstanceScript {
                         addSpawn(FRINTEZZA, -87780, -155086, -9080, 16384, false, 0, false, world.getInstanceId());
                 frintezza.setImmobilized(true);
                 frintezza.setInvul(true);
-                frintezza.disableAllSkills();
+                Cooldowns.turnSkillsOff(frintezza);
                 world.setParameter("frintezza", frintezza);
 
                 final List<Monster> demons = new ArrayList<>();
@@ -247,7 +248,7 @@ public class LastImperialTomb extends InstanceScript {
                                     world.getInstanceId())
                             .asMonster();
                     demon.setImmobilized(true);
-                    demon.disableAllSkills();
+                    Cooldowns.turnSkillsOff(demon);
                     demons.add(demon);
                 }
 
@@ -391,7 +392,7 @@ public class LastImperialTomb extends InstanceScript {
                 activeScarlet.setRHandId(FIRST_SCARLET_WEAPON);
                 activeScarlet.setInvul(true);
                 activeScarlet.setImmobilized(true);
-                activeScarlet.disableAllSkills();
+                Cooldowns.turnSkillsOff(activeScarlet);
                 tell(world, GestureShown.of(activeScarlet, 3));
                 tell(
                         world,
@@ -449,15 +450,15 @@ public class LastImperialTomb extends InstanceScript {
                 final List<Monster> demons = world.getParameters().getList("demons", Monster.class);
                 for (Npc demon : demons) {
                     demon.setImmobilized(false);
-                    demon.enableAllSkills();
+                    Cooldowns.turnSkillsOn(demon);
                 }
 
                 activeScarlet.setInvul(false);
                 activeScarlet.setImmobilized(false);
-                activeScarlet.enableAllSkills();
+                Cooldowns.turnSkillsOn(activeScarlet);
                 activeScarlet.setRunning();
                 activeScarlet.doCast(INTRO_SKILL.getSkill());
-                frintezza.enableAllSkills();
+                Cooldowns.turnSkillsOn(frintezza);
                 frintezza.disableCoreAI(true);
                 frintezza.setInvul(true);
                 enablePlayers(world);
@@ -523,7 +524,7 @@ public class LastImperialTomb extends InstanceScript {
                 activeScarlet.abortCast();
                 activeScarlet.setInvul(true);
                 activeScarlet.setImmobilized(true);
-                activeScarlet.disableAllSkills();
+                Cooldowns.turnSkillsOff(activeScarlet);
                 cancelQuestTimer("PLAY_RANDOM_SONG", frintezza, null);
                 broadcastPacket(world, new MagicSkillCanceled(frintezza.getObjectId()));
                 startQuestTimer("PLAY_RANDOM_SONG", RANDOM_SONG_INTERVAL * 1000, frintezza, null, false);
@@ -607,7 +608,7 @@ public class LastImperialTomb extends InstanceScript {
                 activeScarlet.setLHandId(SECOND_SCARLET_WEAPON);
                 activeScarlet.setInvul(true);
                 activeScarlet.setImmobilized(true);
-                activeScarlet.disableAllSkills();
+                Cooldowns.turnSkillsOff(activeScarlet);
                 tell(
                         world,
                         CameraMoved.of(activeScarlet, 450, newHeading, 12, 500, 14000)
@@ -625,7 +626,7 @@ public class LastImperialTomb extends InstanceScript {
                 final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
                 npc.setInvul(false);
                 npc.setImmobilized(false);
-                npc.enableAllSkills();
+                Cooldowns.turnSkillsOn(npc);
                 enablePlayers(world);
                 activateDemons(world);
                 playRandomSong(world);
@@ -970,7 +971,7 @@ public class LastImperialTomb extends InstanceScript {
             if ((player != null) && player.isOnline()) {
                 player.abortAttack();
                 player.abortCast();
-                player.disableAllSkills();
+                Cooldowns.turnSkillsOff(player);
                 player.setTarget(null);
                 player.stopMove(null);
                 player.setImmobilized(true);
@@ -982,7 +983,7 @@ public class LastImperialTomb extends InstanceScript {
     private void enablePlayers(InstanceWorld world) {
         for (Player player : world.getAllowed()) {
             if ((player != null) && player.isOnline()) {
-                player.enableAllSkills();
+                Cooldowns.turnSkillsOn(player);
                 player.setImmobilized(false);
             }
         }
@@ -1034,14 +1035,14 @@ public class LastImperialTomb extends InstanceScript {
     private void deactivateDemons(InstanceWorld world) {
         for (Npc demon : world.getAliveNpcs(DEMONS)) {
             demon.setImmobilized(true);
-            demon.disableAllSkills();
+            Cooldowns.turnSkillsOff(demon);
         }
     }
 
     private void activateDemons(InstanceWorld world) {
         for (Npc demon : world.getAliveNpcs(DEMONS)) {
             demon.setImmobilized(false);
-            demon.enableAllSkills();
+            Cooldowns.turnSkillsOn(demon);
         }
     }
 

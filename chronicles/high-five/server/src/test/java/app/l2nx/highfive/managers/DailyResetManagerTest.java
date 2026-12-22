@@ -38,6 +38,8 @@ import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.world.GlobalVariableRepository;
+import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import app.l2nx.highfive.vitality.repository.CharacterRecommendationRepository;
@@ -358,15 +360,14 @@ class DailyResetManagerTest extends RepositoryTest {
             final Skill cubic = mock(Skill.class);
             when(skills.getSkill(WONDROUS_CUBIC, 1)).thenReturn(cubic);
             final Player player = mock(Player.class);
-            when(player.hasSkillReuse(anyInt())).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> Cooldowns.start(player, cubic, UNTIL_NEXT_RESET.toMillis() * 2));
             hold(player);
 
             loadAfterTodaysReset();
             passToTheNextReset();
             WorldLoopExtension.settle(executor);
 
-            verify(player).enableSkill(cubic);
-            verify(player).sendSkillCoolTime();
+            verify(player).tell(new CooldownsShown(List.of()));
         }
 
         @Test

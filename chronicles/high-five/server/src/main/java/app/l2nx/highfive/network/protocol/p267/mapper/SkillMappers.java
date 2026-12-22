@@ -7,7 +7,9 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillList;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse;
@@ -19,6 +21,7 @@ final class SkillMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(CooldownsShown.class, SkillCoolTime::new),
                 shared(
                         SkillAnimationPlayed.class,
                         event -> SMagicSkillUse.builder()

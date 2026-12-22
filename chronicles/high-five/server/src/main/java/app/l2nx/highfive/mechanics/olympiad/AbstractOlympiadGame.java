@@ -45,8 +45,9 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -295,12 +296,12 @@ public abstract class AbstractOlympiadGame {
             // enable skills with cool time <= 15 minutes
             for (Skill skill : player.getAllSkills()) {
                 if (skill.getReuseDelay() <= 900000) {
-                    player.enableSkill(skill);
+                    Cooldowns.end(player, skill);
                 }
             }
 
             player.sendSkillList();
-            player.sendPacket(new SkillCoolTime(player));
+            player.tell(CooldownsShown.of(player));
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
         }

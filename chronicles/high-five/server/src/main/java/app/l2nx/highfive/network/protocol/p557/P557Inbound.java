@@ -84,6 +84,7 @@ import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
+import app.l2nx.highfive.skill.command.ShowCooldowns;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
 import app.l2nx.highfive.trade.command.OpenBuyStore;
@@ -194,6 +195,10 @@ final class P557Inbound {
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
         table.command(GameClientOpcode.TARGET_UNSELECTED.opcode(), ClearTarget.class, ActionDecoders::targetUnselected);
         table.command(QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
+        table.command(
+                GameClientOpcode.REQUEST_SKILL_COOL_TIME.opcode(),
+                ShowCooldowns.class,
+                (frame, connection) -> ShowCooldowns.INSTANCE);
         table.command(CDestroyQuest.OPCODE, AbandonQuest.class, QuestDecoders::destroy);
         table.command(CShortcutReg.OPCODE, PlaceShortcut.class, ShortcutDecoders::register);
         table.command(CDelShortcut.OPCODE, RemoveShortcut.class, ShortcutDecoders::remove);

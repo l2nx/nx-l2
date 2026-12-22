@@ -58,7 +58,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.holders.creature.InvulSkillHolder;
-import app.l2nx.highfive.entity.actor.holders.creature.TimeStamp;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
@@ -164,20 +163,19 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.movement.TeleportStarted;
-import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -251,16 +249,6 @@ public abstract class Creature extends WorldObject {
 
     private final Int2ObjectOpenHashMap<Skill> skills = new Int2ObjectOpenHashMap<>();
 
-    private final Int2ObjectOpenHashMap<TimeStamp> skillReuseTimeStamps = new Int2ObjectOpenHashMap<>();
-
-    private final Int2ObjectOpenHashMap<TimeStamp> itemReuseTimeStamps = new Int2ObjectOpenHashMap<>();
-
-    private static final long NOT_DISABLED = -1;
-
-    private final Int2LongOpenHashMap disabledSkills = new Int2LongOpenHashMap();
-
-    private boolean allSkillsDisabled;
-
     private final byte[] zones = new byte[ZoneId.getZoneCount()];
     protected final Location lastZoneValidateLocation = new Location(getX(), getY(), getZ());
 
@@ -323,8 +311,6 @@ public abstract class Creature extends WorldObject {
         if (template == null) {
             throw new NullPointerException("Template is null!");
         }
-
-        disabledSkills.defaultReturnValue(NOT_DISABLED);
 
         setInstanceType(InstanceType.Creature);
         initCharStat();
@@ -543,16 +529,6 @@ public abstract class Creature extends WorldObject {
     public Map<Integer, Skill> getSkills() {
         WorldPartition.assertOwner();
         return Int2ObjectMaps.unmodifiable(new Int2ObjectOpenHashMap<>(skills));
-    }
-
-    public Map<Integer, TimeStamp> getSkillReuseTimeStamps() {
-        WorldPartition.assertOwner();
-        return Int2ObjectMaps.unmodifiable(new Int2ObjectOpenHashMap<>(skillReuseTimeStamps));
-    }
-
-    public Map<Integer, TimeStamp> getItemReuseTimeStamps() {
-        WorldPartition.assertOwner();
-        return Int2ObjectMaps.unmodifiable(new Int2ObjectOpenHashMap<>(itemReuseTimeStamps));
     }
 
     public Team getTeam() {
@@ -1824,9 +1800,9 @@ public abstract class Creature extends WorldObject {
             }
 
             if (reuseDelay > 1000) {
-                addTimeStamp(skill, reuseDelay);
+                Cooldowns.start(this, skill, reuseDelay);
             } else {
-                disableSkill(skill, reuseDelay);
+                Cooldowns.holdBack(this, skill, reuseDelay);
             }
         }
 
@@ -2034,143 +2010,9 @@ public abstract class Creature extends WorldObject {
         return true;
     }
 
-    public void addTimeStampItem(Item item, long reuse) {
-        WorldPartition.assertOwner();
-        itemReuseTimeStamps.put(item.getObjectId(), new TimeStamp(item, reuse));
-    }
-
-    public void addTimeStampItem(Item item, long reuse, Instant endsAt) {
-        WorldPartition.assertOwner();
-        itemReuseTimeStamps.put(item.getObjectId(), new TimeStamp(item, reuse, endsAt));
-    }
-
-    /** @return the remaining time, or -1 without a time stamp. */
-    public long getItemRemainingReuseTime(int itemObjId) {
-        WorldPartition.assertOwner();
-        final TimeStamp reuseStamp = itemReuseTimeStamps.get(itemObjId);
-        return reuseStamp != null ? reuseStamp.getRemaining() : -1;
-    }
-
-    /** @return the remaining time, or -1 when no stamp of the group is pending. */
-    public long getReuseDelayOnGroup(int group) {
-        WorldPartition.assertOwner();
-        if ((group > 0) && !itemReuseTimeStamps.isEmpty()) {
-            final long currentTime = ClockBridge.gameMillis();
-            for (TimeStamp ts : itemReuseTimeStamps.values()) {
-                if (ts.getSharedReuseGroup() == group) {
-                    final long stamp = ts.getStamp();
-                    if (currentTime < stamp) {
-                        return Math.max(stamp - currentTime, 0);
-                    }
-                }
-            }
-        }
-
-        return -1;
-    }
-
-    public void addTimeStamp(Skill skill, long reuse) {
-        WorldPartition.assertOwner();
-        skillReuseTimeStamps.put(skill.getReuseHashCode(), new TimeStamp(skill, reuse));
-    }
-
-    public void addTimeStamp(Skill skill, long reuse, Instant endsAt) {
-        WorldPartition.assertOwner();
-        skillReuseTimeStamps.put(skill.getReuseHashCode(), new TimeStamp(skill, reuse, endsAt));
-    }
-
-    public void removeTimeStamp(Skill skill) {
-        WorldPartition.assertOwner();
-        skillReuseTimeStamps.remove(skill.getReuseHashCode());
-    }
-
-    public void resetTimeStamps() {
-        WorldPartition.assertOwner();
-        skillReuseTimeStamps.clear();
-    }
-
-    /** @return the remaining time, or -1 without a time stamp. */
-    public long getSkillRemainingReuseTime(int hashCode) {
-        WorldPartition.assertOwner();
-        final TimeStamp reuseStamp = skillReuseTimeStamps.get(hashCode);
-        return reuseStamp != null ? reuseStamp.getRemaining() : -1;
-    }
-
-    public boolean hasSkillReuse(int hashCode) {
-        WorldPartition.assertOwner();
-        final TimeStamp reuseStamp = skillReuseTimeStamps.get(hashCode);
-        return (reuseStamp != null) && reuseStamp.hasNotPassed();
-    }
-
-    public TimeStamp getSkillReuseTimeStamp(int hashCode) {
-        WorldPartition.assertOwner();
-        return skillReuseTimeStamps.get(hashCode);
-    }
-
-    public void enableSkill(Skill skill) {
-        WorldPartition.assertOwner();
-        if (skill == null) {
-            return;
-        }
-
-        disabledSkills.remove(skill.getReuseHashCode());
-    }
-
-    /** Disables the skill for {@code delay} ms; zero or less disables it indefinitely. */
-    public void disableSkill(Skill skill, long delay) {
-        WorldPartition.assertOwner();
-        if (skill == null) {
-            return;
-        }
-
-        disabledSkills.put(skill.getReuseHashCode(), delay > 0 ? ClockBridge.gameMillis() + delay : Long.MAX_VALUE);
-    }
-
-    public void resetDisabledSkills() {
-        WorldPartition.assertOwner();
-        disabledSkills.clear();
-    }
-
     public boolean isSkillDisabled(Skill skill) {
         WorldPartition.assertOwner();
-        if (skill == null) {
-            return false;
-        }
-
-        if (isAllSkillsDisabled()) {
-            return true;
-        }
-
-        final int hashCode = skill.getReuseHashCode();
-        if (hasSkillReuse(hashCode)) {
-            return true;
-        }
-
-        if (disabledSkills.isEmpty()) {
-            return false;
-        }
-
-        final long stamp = disabledSkills.get(hashCode);
-        if (stamp == NOT_DISABLED) {
-            return false;
-        }
-
-        if (stamp < ClockBridge.gameMillis()) {
-            disabledSkills.remove(hashCode);
-            return false;
-        }
-
-        return true;
-    }
-
-    public void disableAllSkills() {
-        WorldPartition.assertOwner();
-        allSkillsDisabled = true;
-    }
-
-    public void enableAllSkills() {
-        WorldPartition.assertOwner();
-        allSkillsDisabled = false;
+        return skill != null && (isAllSkillsDisabled() || !Cooldowns.isReady(this, skill));
     }
 
     /**
@@ -2453,7 +2295,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean isAllSkillsDisabled() {
         WorldPartition.assertOwner();
-        return allSkillsDisabled || isStunned() || isSleeping() || isParalyzed();
+        return Cooldowns.areSkillsOff(this) || isStunned() || isSleeping() || isParalyzed();
     }
 
     public boolean isAttackDisabled() {
@@ -2949,9 +2791,8 @@ public abstract class Creature extends WorldObject {
                 getSkillChannelizer().stopChanneling();
             }
 
-            if (allSkillsDisabled) {
-                enableAllSkills(); // this remains for forced skill use, e.g. scroll of escape
-            }
+            // For a cast nothing else may interrupt, like a scroll of escape.
+            Cooldowns.turnSkillsOn(this);
 
             setCastingNow(false);
 
@@ -4992,7 +4833,7 @@ public abstract class Creature extends WorldObject {
                 }
 
                 if (skill.getReuseDelay() > 0) {
-                    disableSkill(skill, skill.getReuseDelay());
+                    Cooldowns.holdBack(this, skill, skill.getReuseDelay());
                 }
 
                 final List<WorldObject> targets = !ignoreTargetType

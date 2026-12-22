@@ -40,6 +40,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
@@ -161,9 +162,9 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
         if (item.getReuseDelay() <= 0) {
             return true;
         }
-        long left = player.getItemRemainingReuseTime(item.getObjectId());
+        long left = Cooldowns.leftMillis(player, item);
         if (left <= 0) {
-            left = player.getReuseDelayOnGroup(item.getSharedReuseGroup());
+            left = Cooldowns.leftMillisOfGroup(player, item.getSharedReuseGroup());
         }
         if (left <= 0) {
             return true;
@@ -270,7 +271,7 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
         }
         // The reuse of a skill begins with its cast.
         if (reuse > 0) {
-            player.addTimeStampItem(item, reuse);
+            Cooldowns.start(player, item, reuse);
             showGroupReuse(player, item, reuse);
         }
     }

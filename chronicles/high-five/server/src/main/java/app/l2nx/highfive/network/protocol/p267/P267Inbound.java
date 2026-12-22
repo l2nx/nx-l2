@@ -92,6 +92,7 @@ import app.l2nx.highfive.shortcut.command.DeleteMacro;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
+import app.l2nx.highfive.skill.command.ShowCooldowns;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
 import app.l2nx.highfive.trade.command.EditBuyList;
@@ -127,6 +128,7 @@ public final class P267Inbound {
     private static final int REQUEST_OUST_PARTY_MEMBER = 0x45;
     private static final int REQUEST_CHANGE_PARTY_LEADER = 0x0C;
     private static final int REQUEST_QUEST_LIST = 0x62;
+    private static final int REQUEST_SKILL_COOL_TIME = 0xA6;
     private static final int REQUEST_QUEST_ABORT = 0x63;
     private static final int REQUEST_SHORTCUT_DEL = 0x3F;
     private static final int REQUEST_MAKE_MACRO = 0xCD;
@@ -258,6 +260,7 @@ public final class P267Inbound {
         table.command(REQUEST_TARGET_CANCEL, ClearTarget.class, ActionDecoders::targetCancel);
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
         table.command(REQUEST_QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
+        table.command(REQUEST_SKILL_COOL_TIME, ShowCooldowns.class, (frame, connection) -> ShowCooldowns.INSTANCE);
         table.command(REQUEST_QUEST_ABORT, AbandonQuest.class, QuestDecoders::abort);
         table.command(REQUEST_SHORTCUT_REG, PlaceShortcut.class, ShortcutDecoders::register);
         table.command(REQUEST_SHORTCUT_DEL, RemoveShortcut.class, ShortcutDecoders::remove);

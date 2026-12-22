@@ -112,7 +112,6 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
-import app.l2nx.highfive.entity.actor.holders.creature.TimeStamp;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
@@ -296,7 +295,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopSellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -330,6 +328,11 @@ import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.Cooldown;
+import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.ItemCooldown;
+import app.l2nx.highfive.skill.SkillCooldown;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
@@ -2819,13 +2822,6 @@ public class Player extends Playable {
     }
 
     @Override
-    public void enableSkill(Skill skill) {
-        WorldPartition.assertOwner();
-        super.enableSkill(skill);
-        removeTimeStamp(skill);
-    }
-
-    @Override
     public boolean checkDoCastConditions(Skill skill) {
         WorldPartition.assertOwner();
         if (!super.checkDoCastConditions(skill) || observerMode) {
@@ -3237,7 +3233,7 @@ public class Player extends Playable {
         getEffectList().stopAllToggles();
         transformation.onTransform(this);
         sendSkillList();
-        sendPacket(new SkillCoolTime(this));
+        tell(CooldownsShown.of(this));
         broadcastUserInfo();
     }
 
@@ -3255,7 +3251,7 @@ public class Player extends Playable {
         StatChanges.maximumsChanged(this);
         getEffectList().stopSkillEffects(SkillFinishType.NORMAL, AbnormalType.TRANSFORM);
         sendSkillList();
-        sendPacket(new SkillCoolTime(this));
+        tell(CooldownsShown.of(this));
         broadcastUserInfo();
     }
 
@@ -5047,8 +5043,8 @@ public class Player extends Playable {
 
                 storedSkills.add(skill.getReuseHashCode());
 
-                final TimeStamp t = getSkillReuseTimeStamp(skill.getReuseHashCode());
-                final boolean underReuse = (t != null) && (now < t.getStamp());
+                final Cooldown cooldown = Cooldowns.of(this, skill);
+                final boolean running = (cooldown != null) && cooldown.isRunningAt(now);
                 saves.add(CharacterSkillSave.builder()
                         .id(CharacterSkillSave.Key.builder()
                                 .characterId(characterId)
@@ -5060,34 +5056,29 @@ public class Player extends Playable {
                         .restoreType(SkillRestoreType.EFFECT)
                         .endsAtGameMs(StoredEffectRows.endsAt(stored, now))
                         .tickOriginGameMs(StoredEffectRows.tickOrigin(stored, now))
-                        .reuseDelayMs(underReuse ? t.getReuse() : 0)
-                        .reuseEndsAt(underReuse ? t.getEndsAt() : null)
+                        .reuseDelayMs(running ? cooldown.wholeMillis() : 0)
+                        .reuseEndsAt(running ? cooldown.endsAt() : null)
                         .build());
             }
         }
 
-        for (Entry<Integer, TimeStamp> ts : getSkillReuseTimeStamps().entrySet()) {
-            final int hash = ts.getKey();
-            if (storedSkills.contains(hash)) {
+        for (SkillCooldown cooldown : Cooldowns.ofSkills(this, now)) {
+            if (storedSkills.contains(cooldown.reuseHash())) {
                 continue;
             }
 
-            final TimeStamp t = ts.getValue();
-            if ((t != null) && (now < t.getStamp())) {
-                storedSkills.add(hash);
-                saves.add(CharacterSkillSave.builder()
-                        .id(CharacterSkillSave.Key.builder()
-                                .characterId(characterId)
-                                .classIndex(classIndex)
-                                .skillId(t.getSkillId())
-                                .skillLevel(t.getSkillLevel())
-                                .build())
-                        .buffOrder(saves.size() + 1)
-                        .restoreType(SkillRestoreType.REUSE)
-                        .reuseDelayMs(t.getReuse())
-                        .reuseEndsAt(t.getEndsAt())
-                        .build());
-            }
+            saves.add(CharacterSkillSave.builder()
+                    .id(CharacterSkillSave.Key.builder()
+                            .characterId(characterId)
+                            .classIndex(classIndex)
+                            .skillId(cooldown.skillId())
+                            .skillLevel(cooldown.skillLevel())
+                            .build())
+                    .buffOrder(saves.size() + 1)
+                    .restoreType(SkillRestoreType.REUSE)
+                    .reuseDelayMs(cooldown.time().wholeMillis())
+                    .reuseEndsAt(cooldown.time().endsAt())
+                    .build());
         }
 
         return saves;
@@ -5097,20 +5088,17 @@ public class Player extends Playable {
     public List<CharacterItemReuse> itemReuseRows() {
         WorldPartition.assertOwner();
         final List<CharacterItemReuse> rows = new ArrayList<>();
-        final long now = saveTime();
-        for (TimeStamp ts : getItemReuseTimeStamps().values()) {
-            if (now < ts.getStamp()) {
-                findHeldItemId(ts.getItemObjectId())
-                        .ifPresent(itemId -> rows.add(CharacterItemReuse.builder()
-                                .id(CharacterItemReuse.Key.builder()
-                                        .characterId(characterId)
-                                        .itemId(itemId)
-                                        .build())
-                                .itemTemplateId(ts.getItemId())
-                                .reuseDelayMs(ts.getReuse())
-                                .reuseEndsAt(ts.getEndsAt())
-                                .build()));
-            }
+        for (ItemCooldown cooldown : Cooldowns.ofItems(this, saveTime())) {
+            findHeldItemId(cooldown.itemHandle())
+                    .ifPresent(itemId -> rows.add(CharacterItemReuse.builder()
+                            .id(CharacterItemReuse.Key.builder()
+                                    .characterId(characterId)
+                                    .itemId(itemId)
+                                    .build())
+                            .itemTemplateId(cooldown.itemTemplateId())
+                            .reuseDelayMs(cooldown.time().wholeMillis())
+                            .reuseEndsAt(cooldown.time().endsAt())
+                            .build()));
         }
         return rows;
     }
@@ -5310,8 +5298,7 @@ public class Player extends Playable {
                 final long endsAt = clock.gameMillisAtWall(save.reuseEndsAt().toEpochMilli());
                 final long remaining = endsAt - clock.gameMillis();
                 if (remaining > 10) {
-                    disableSkill(skill, remaining);
-                    addTimeStamp(skill, save.reuseDelayMs(), save.reuseEndsAt());
+                    Cooldowns.resume(this, skill, save.reuseDelayMs(), save.reuseEndsAt());
                 }
             }
 
@@ -5346,7 +5333,7 @@ public class Player extends Playable {
             if ((item != null) && (item.getId() == itemId) && (item.getReuseDelay() > 0)) {
                 final long remainingTime = endsAt - clock.gameMillis();
                 if (remainingTime > 10) {
-                    addTimeStampItem(item, reuseDelay, reuse.reuseEndsAt());
+                    Cooldowns.resume(this, item, reuseDelay, reuse.reuseEndsAt());
                     if (isInInventory && item.isEtcItem()) {
                         final int group = item.getSharedReuseGroup();
                         if (group > 0) {
@@ -5590,8 +5577,9 @@ public class Player extends Playable {
 
         if (isSkillDisabled(skill)) {
             final MessageShownBuilder sm;
-            if (hasSkillReuse(skill.getReuseHashCode())) {
-                final int remainingTime = (int) (getSkillRemainingReuseTime(skill.getReuseHashCode()) / 1000);
+            final long left = Cooldowns.leftMillis(this, skill);
+            if (left > 0) {
+                final int remainingTime = (int) (left / 1000);
                 final int hours = remainingTime / 3600;
                 final int minutes = (remainingTime % 3600) / 60;
                 final int seconds = remainingTime % 60;
@@ -6392,11 +6380,6 @@ public class Player extends Playable {
         }
     }
 
-    public void sendSkillCoolTime() {
-        WorldPartition.assertOwner();
-        sendPacket(new SkillCoolTime(this));
-    }
-
     public void sendSkillList() {
         WorldPartition.assertOwner();
         if (skillListTask == null) {
@@ -6632,7 +6615,7 @@ public class Player extends Playable {
                     ? frozen(activeSkillSaves(PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME, now), now)
                     : null;
 
-            resetTimeStamps();
+            Cooldowns.endOfSkills(this);
 
             charges = 0;
             stopChargeTask();
@@ -6683,9 +6666,6 @@ public class Player extends Playable {
             regiveTemporarySkills();
             getInventory().applyItemSkills();
 
-            // Avoids issues when switching between sub-classes that share skills.
-            resetDisabledSkills();
-
             restoreEffects();
 
             getPort().emit(StatusIconsShown.of(this));
@@ -6716,7 +6696,7 @@ public class Player extends Playable {
 
             getPort().emit(ShortcutsShown.of(this));
             Replication.emit(this, GestureShown.of(this, GestureShown.LEVEL_UP));
-            sendPacket(new SkillCoolTime(this));
+            tell(CooldownsShown.of(this));
             sendPacket(new ExStorageMaxCount(this));
             return true;
         } finally {

@@ -46,9 +46,10 @@ import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.trade.PrivateStores;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -212,7 +213,7 @@ public abstract class Inventory extends ItemContainer {
             Skill itemSkill;
             final ItemTemplate it = item.getTemplate();
             boolean update = false;
-            boolean updateTimeStamp = false;
+            boolean cooldownsChanged = false;
 
             if (item.isAugmented()) {
                 item.getAugmentation().removeBonus(player);
@@ -263,15 +264,14 @@ public abstract class Inventory extends ItemContainer {
                             if (itemSkill != null) {
                                 player.addSkill(itemSkill, false);
                                 if (itemSkill.isActive()) {
-                                    if (!player.hasSkillReuse(itemSkill.getReuseHashCode())) {
+                                    if (Cooldowns.leftMillis(player, itemSkill) == 0) {
                                         final int equipDelay = item.getEquipReuseDelay();
                                         if (equipDelay > 0) {
-                                            player.addTimeStamp(itemSkill, equipDelay);
-                                            player.disableSkill(itemSkill, equipDelay);
+                                            Cooldowns.start(player, itemSkill, equipDelay);
                                         }
                                     }
 
-                                    updateTimeStamp = true;
+                                    cooldownsChanged = true;
                                 }
 
                                 update = true;
@@ -289,8 +289,8 @@ public abstract class Inventory extends ItemContainer {
             if (update) {
                 player.sendSkillList();
 
-                if (updateTimeStamp) {
-                    player.sendPacket(new SkillCoolTime(player));
+                if (cooldownsChanged) {
+                    player.tell(CooldownsShown.of(player));
                 }
             }
         }
@@ -304,7 +304,7 @@ public abstract class Inventory extends ItemContainer {
             Skill itemSkill;
             final ItemTemplate it = item.getTemplate();
             boolean update = false;
-            boolean updateTimeStamp = false;
+            boolean cooldownsChanged = false;
 
             if (item.isAugmented()) {
                 item.getAugmentation().applyBonus(player);
@@ -333,15 +333,14 @@ public abstract class Inventory extends ItemContainer {
                     if (itemSkill != null) {
                         player.addSkill(itemSkill, false);
                         if (itemSkill.isActive()) {
-                            if (!player.hasSkillReuse(itemSkill.getReuseHashCode())) {
+                            if (Cooldowns.leftMillis(player, itemSkill) == 0) {
                                 final int equipDelay = item.getEquipReuseDelay();
                                 if (equipDelay > 0) {
-                                    player.addTimeStamp(itemSkill, equipDelay);
-                                    player.disableSkill(itemSkill, equipDelay);
+                                    Cooldowns.start(player, itemSkill, equipDelay);
                                 }
                             }
 
-                            updateTimeStamp = true;
+                            cooldownsChanged = true;
                         }
 
                         update = true;
@@ -354,8 +353,8 @@ public abstract class Inventory extends ItemContainer {
             if (update) {
                 player.sendSkillList();
 
-                if (updateTimeStamp) {
-                    player.sendPacket(new SkillCoolTime(player));
+                if (cooldownsChanged) {
+                    player.tell(CooldownsShown.of(player));
                 }
             }
         }
@@ -383,7 +382,7 @@ public abstract class Inventory extends ItemContainer {
 
             final ArmorSet armorSet = ArmorSetData.getInstance().getSet(chestItem.getId());
             boolean update = false;
-            boolean updateTimeStamp = false;
+            boolean cooldownsChanged = false;
 
             if (armorSet.containItem(slot, item.getId())) {
                 if (armorSet.containAll(player)) {
@@ -395,15 +394,14 @@ public abstract class Inventory extends ItemContainer {
                             if (itemSkill != null) {
                                 player.addSkill(itemSkill, false);
                                 if (itemSkill.isActive()) {
-                                    if (!player.hasSkillReuse(itemSkill.getReuseHashCode())) {
+                                    if (Cooldowns.leftMillis(player, itemSkill) == 0) {
                                         final int equipDelay = item.getEquipReuseDelay();
                                         if (equipDelay > 0) {
-                                            player.addTimeStamp(itemSkill, equipDelay);
-                                            player.disableSkill(itemSkill, equipDelay);
+                                            Cooldowns.start(player, itemSkill, equipDelay);
                                         }
                                     }
 
-                                    updateTimeStamp = true;
+                                    cooldownsChanged = true;
                                 }
 
                                 update = true;
@@ -449,8 +447,8 @@ public abstract class Inventory extends ItemContainer {
             if (update) {
                 player.sendSkillList();
 
-                if (updateTimeStamp) {
-                    player.sendPacket(new SkillCoolTime(player));
+                if (cooldownsChanged) {
+                    player.tell(CooldownsShown.of(player));
                 }
             }
         }

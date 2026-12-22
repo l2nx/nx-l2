@@ -53,6 +53,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shop.Shops;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -168,12 +169,12 @@ public class HomeBoard implements IParseBoardHandler {
             final String teleBuypass = command.replace("_bbsteleport;", "");
             if ((CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass) != null)
                     && pay(player, CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE)) {
-                player.disableAllSkills();
+                Cooldowns.turnSkillsOff(player);
                 player.sendPacket(new ShowBoard());
                 player.setIn7sDungeon(false);
                 player.setInstanceId(0);
                 player.teleToLocation(CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass), 0);
-                WorldPartition.loop().schedule(player::enableAllSkills, 3000, TimeUnit.MILLISECONDS);
+                WorldPartition.loop().schedule(() -> Cooldowns.turnSkillsOn(player), 3000, TimeUnit.MILLISECONDS);
             }
         } else if (command.startsWith("_bbsbuff")) {
             final String fullBypass = command.replace("_bbsbuff;", "");

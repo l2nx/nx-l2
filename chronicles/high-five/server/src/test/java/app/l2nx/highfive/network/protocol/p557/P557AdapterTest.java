@@ -74,6 +74,7 @@ import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
+import app.l2nx.highfive.skill.command.ShowCooldowns;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
 import app.l2nx.highfive.trade.command.OpenBuyStore;
@@ -103,6 +104,7 @@ import app.l2nx.protocol.game.p557.clientpackets.CExSendPost;
 import app.l2nx.protocol.game.p557.clientpackets.CLogin;
 import app.l2nx.protocol.game.p557.clientpackets.CLogout;
 import app.l2nx.protocol.game.p557.clientpackets.CPassCmdToServer;
+import app.l2nx.protocol.game.p557.clientpackets.CRequestSkillCoolTime;
 import app.l2nx.protocol.game.p557.clientpackets.CTargetUnselected;
 import app.l2nx.protocol.game.p557.clientpackets.CUseItem;
 import app.l2nx.protocol.game.p557.clientpackets.CValidatePosition;
@@ -259,6 +261,7 @@ class P557AdapterTest {
                                 .build()::write),
                 command(new RemoveShortcut(13), new CDelShortcut(13)::write),
                 command(ShowQuestLog.INSTANCE, out -> out.writeByte(0x62)),
+                command(ShowCooldowns.INSTANCE, CRequestSkillCoolTime.INSTANCE::encode),
                 command(new AbandonQuest(255), new CDestroyQuest(255)::write),
                 command(
                         new BuyFromShop(9, List.of(new BuyFromShop.Line(57, 3))),

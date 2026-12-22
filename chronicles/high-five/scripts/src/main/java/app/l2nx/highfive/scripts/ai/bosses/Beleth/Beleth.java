@@ -45,6 +45,7 @@ import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -155,7 +156,7 @@ public class Beleth extends Script {
             }
             case "SPAWN1": {
                 zone().getCharactersInside().forEach(c -> {
-                    c.disableAllSkills();
+                    Cooldowns.turnSkillsOff(c);
                     c.setInvul(true);
                     c.setImmobilized(true);
                 });
@@ -218,7 +219,7 @@ public class Beleth extends Script {
             }
             case "SPAWN10": {
                 beleth = addSpawn(REAL_BELETH, new Location(16321, 214211, -9352, 49369));
-                beleth.disableAllSkills();
+                Cooldowns.turnSkillsOff(beleth);
                 beleth.setInvul(true);
                 beleth.setImmobilized(true);
 
@@ -281,7 +282,7 @@ public class Beleth extends Script {
                 zone().tell(CameraMoved.of(camera3, 40, 260, 0, 0, 4000).turning(0, 1));
                 for (Npc fakeBeleth : minions) {
                     fakeBeleth.spawnMe();
-                    fakeBeleth.disableAllSkills();
+                    Cooldowns.turnSkillsOff(fakeBeleth);
                     fakeBeleth.setInvul(true);
                     fakeBeleth.setImmobilized(true);
                 }
@@ -324,7 +325,7 @@ public class Beleth extends Script {
                 camera4.deleteMe();
 
                 for (Creature c : zone().getCharactersInside()) {
-                    c.enableAllSkills();
+                    Cooldowns.turnSkillsOn(c);
                     c.setInvul(false);
                     c.setImmobilized(false);
                 }
@@ -465,7 +466,7 @@ public class Beleth extends Script {
                 whirpool.deleteMe();
 
                 for (Creature c : zone().getCharactersInside()) {
-                    c.enableAllSkills();
+                    Cooldowns.turnSkillsOn(c);
                     c.setInvul(false);
                     c.setImmobilized(false);
                 }
@@ -661,13 +662,13 @@ public class Beleth extends Script {
             npc.deleteMe();
 
             for (Creature c : zone().getCharactersInside()) {
-                c.disableAllSkills();
+                Cooldowns.turnSkillsOff(c);
                 c.setInvul(true);
                 c.setImmobilized(true);
             }
 
             beleth = addSpawn(REAL_BELETH, new Location(16323, 213170, -9357, 49152));
-            beleth.disableAllSkills();
+            Cooldowns.turnSkillsOff(beleth);
             beleth.setInvul(true);
             beleth.setImmobilized(true);
 
