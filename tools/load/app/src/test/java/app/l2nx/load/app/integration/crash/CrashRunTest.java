@@ -767,6 +767,10 @@ class CrashRunTest {
         await(
                 "an answer to the late mail",
                 () -> !loop.submit(sender::waitsForMail).get());
+        // The bag may follow the answer, and the sender would begin with an item it no longer has.
+        await(
+                sender.account() + " no longer sees the item it sent",
+                () -> sender.bag().values().stream().noneMatch(item -> item.templateId() == mailed));
     }
 
     private static Optional<Letter> letterOf(CrashBot receiver, int templateId) {
