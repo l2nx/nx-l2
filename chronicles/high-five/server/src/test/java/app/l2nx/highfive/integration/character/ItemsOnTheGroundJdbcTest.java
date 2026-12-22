@@ -5,19 +5,26 @@
 package app.l2nx.highfive.integration.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
+import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.PetInventory;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -28,8 +35,12 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -290,6 +301,176 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
 
         assertThat(onGround(stone)).isNull();
         assertThat(count("SELECT count(*) FROM items WHERE id = ?", stone)).isZero();
+    }
+
+    /**
+     * Two players and their pets put down and take what they like, are saved, leave and come back, the auto destroy takes
+     * something. After every step, with writes still on their way, the database holds what a dying server would leave:
+     * never more or less of an item than there is.
+     */
+    @Test
+    void items_shouldNeitherBeLostNorDoubled_wheneverTheServerDies() {
+        for (long seed = 1; seed <= 40; seed++) {
+            new Play(seed).run();
+            forgetWhatLies();
+            restart();
+        }
+    }
+
+    private final class Play {
+        private static final int STEPS = 60;
+
+        private final SplittableRandom random;
+        private final List<String> moves = new ArrayList<>();
+        private final List<UUID> characters = List.of(storedCharacter(), storedCharacter());
+        private final List<Player> players = new ArrayList<>();
+        private final Map<Player, Pet> pets = new HashMap<>();
+        private final Map<Integer, Long> there = stored();
+        // A later save may or may not have deleted it yet.
+        private final Map<Integer, Long> destroyed = new HashMap<>();
+
+        private Play(long seed) {
+            random = new SplittableRandom(seed);
+            moves.add("seed " + seed);
+        }
+
+        private void run() {
+            characters.forEach(id -> players.add(enter(id)));
+            for (int i = 0; i < STEPS; i++) {
+                step();
+                compare();
+            }
+
+            players.forEach(ItemsOnTheGroundJdbcTest.this::logout);
+            destroyed.forEach((template, count) -> there.merge(template, -count, Long::sum));
+            there.values().removeIf(count -> count == 0);
+            assertThat(stored()).as("everything is saved after %s", moves).isEqualTo(there);
+            restart();
+            assertThat(WorldLoopExtension.callInPass(() -> lying().size()))
+                    .as("the ground is read back after %s", moves)
+                    .isEqualTo((int) rowsOnGround());
+        }
+
+        private void step() {
+            final int who = random.nextInt(players.size());
+            final Player player = players.get(who);
+            switch (random.nextInt(12)) {
+                case 0, 1, 2 -> putDown(player);
+                case 3, 4 -> take(player, player);
+                case 5 -> take(player, pets.get(player));
+                case 6, 7 -> {
+                    moves.add("save " + who);
+                    WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                            .save(player.getCharacterId(), CommitMode.SYNCHRONOUS, _ -> {}));
+                }
+                case 8, 9 -> {
+                    moves.add("one write is done");
+                    if (!executor.isEmpty()) {
+                        executor.poll().run();
+                    }
+                    WorldLoopExtension.passAfter(Duration.ofMillis(50));
+                }
+                case 10 -> {
+                    moves.add("leave and return " + who);
+                    logout(player);
+                    players.set(who, enter(characters.get(who)));
+                }
+                default -> autoDestroy();
+            }
+        }
+
+        private Player enter(UUID characterId) {
+            final Player player = login(characterId);
+            WorldLoopExtension.runInPass(() -> {
+                final Pet pet = mock(Pet.class);
+                final PetInventory bag = new PetInventory(pet);
+                when(pet.controller()).thenReturn(player);
+                when(pet.getOwner()).thenReturn(player);
+                when(pet.isPet()).thenReturn(true);
+                when(pet.asPet()).thenReturn(pet);
+                when(pet.getInventory()).thenReturn(bag);
+                when(pet.getInventoryLimit()).thenReturn(12);
+                when(pet.getMaxLoad()).thenReturn(1_000_000);
+                when(pet.getAI()).thenReturn(mock(CreatureAI.class));
+                doAnswer(call -> ItemTransfers.put(ItemProcessType.PICKUP, bag, call.getArgument(0), player, null))
+                        .when(pet)
+                        .putIntoItsBag(any());
+                // As the real one: what it carries goes with its master, who comes back with it.
+                doAnswer(_ -> {
+                            bag.deleteMe();
+                            World.removePet(player.getObjectId());
+                            return null;
+                        })
+                        .when(pet)
+                        .unSummon(player);
+                World.addPet(player.getObjectId(), pet);
+                player.setPet(pet);
+                pets.put(player, pet);
+            });
+            return player;
+        }
+
+        private void putDown(Player player) {
+            WorldLoopExtension.runInPass(() -> {
+                final List<Item> bag = List.copyOf(player.getInventory().getItems());
+                if (bag.isEmpty()) {
+                    return;
+                }
+                final Item item = bag.get(random.nextInt(bag.size()));
+                final long count = random.nextLong(1, item.getCount() + 1);
+                moves.add("put %d of %d".formatted(count, item.getId()));
+                GroundItems.put(player, item, count, 10, 20, 30);
+            });
+        }
+
+        private void take(Player player, Playable picker) {
+            WorldLoopExtension.runInPass(() -> {
+                final List<Item> lying = lying();
+                if (!lying.isEmpty()) {
+                    final Item item = lying.get(random.nextInt(lying.size()));
+                    moves.add("%s takes %d of %d"
+                            .formatted(picker == player ? "player" : "pet", item.getCount(), item.getId()));
+                    GroundItems.take(picker, item);
+                }
+            });
+        }
+
+        private void autoDestroy() {
+            WorldLoopExtension.runInPass(() -> {
+                final List<Item> lying = lying();
+                if (!lying.isEmpty()) {
+                    final Item item = lying.get(random.nextInt(lying.size()));
+                    moves.add("destroyed %d of %d".formatted(item.getCount(), item.getId()));
+                    destroyed.merge(item.getId(), item.getCount(), Long::sum);
+                    item.decayMe();
+                }
+            });
+        }
+
+        private List<Item> lying() {
+            return World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Item item) && item.isSpawned())
+                    .map(Item.class::cast)
+                    .sorted(Comparator.comparing(Item::getObjectId))
+                    .toList();
+        }
+
+        private void compare() {
+            final Map<Integer, Long> now = stored();
+            there.forEach((template, count) -> assertThat(now.getOrDefault(template, 0L))
+                    .as("the count of %d after %s", template, moves)
+                    .isBetween(count - destroyed.getOrDefault(template, 0L), count));
+        }
+
+        private Map<Integer, Long> stored() {
+            final Map<Integer, Long> counts = new HashMap<>();
+            JDBC.sql("SELECT item_template_id, sum(count) FROM items WHERE owner_id IN (:ids) OR location = 'VOID'"
+                            + " GROUP BY item_template_id")
+                    .param("ids", characters)
+                    .query((row, _) -> counts.put(row.getInt(1), row.getLong(2)))
+                    .list();
+            return counts;
+        }
     }
 
     private UUID drop(Player dropper, int itemTemplateId, long count) {
