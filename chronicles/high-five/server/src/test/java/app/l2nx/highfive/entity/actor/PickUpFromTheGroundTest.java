@@ -1,0 +1,378 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity.actor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.entity.itemcontainer.PetInventory;
+import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
+
+/** One table of cases, played by a player and by a pet: where the item ends up, and what everybody is told. */
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GeneralConfig")
+@ResourceLock("PlayerConfig")
+class PickUpFromTheGroundTest {
+    private static final int STRANGER = 268_300_001;
+
+    private final LootScene scene = new LootScene();
+    private final Player player = scene.player;
+    private final Weapon sword = new Weapon(new StatSet(Map.of("item_id", 20_000_065, "name", "Sword")));
+    private final MockedStatic<Exchanges> exchanges = scene.bridge(Exchanges.class);
+    private final Pet pet = mock(Pet.class);
+    private final PetInventory petBag = new PetInventory(pet);
+    private ItemContainer bag;
+
+    @BeforeEach
+    void setUp() {
+        final IItemHandler herbHandler = mock(IItemHandler.class);
+        when(herbHandler.onItemUse(any(), any(), anyBoolean())).thenAnswer(_ -> scene.told.add("the herb acts"));
+        final ItemHandler handlers = mock(ItemHandler.class);
+        when(handlers.getHandler(any(EtcItem.class))).thenReturn(herbHandler);
+        scene.bind(ItemHandler.class, ItemHandler::getInstance, handlers);
+
+        when(player.getAI()).thenReturn(mock(PlayerAI.class));
+        LootScene.set(Pet.class, "inventory", pet, petBag);
+        when(pet.getOwner()).thenReturn(player);
+        when(pet.getAI()).thenReturn(mock(CreatureAI.class));
+        when(pet.getInventoryLimit()).thenReturn(LootScene.SLOTS);
+        when(pet.getMaxLoad()).thenReturn(1000);
+        doAnswer(call -> {
+                    player.tell(call.<ViewEvent>getArgument(0));
+                    return null;
+                })
+                .when(pet)
+                .tell(any(ViewEvent.class));
+        doCallRealMethod().when(pet).tell(any(MessageKey.class));
+        doCallRealMethod().when(pet).doPickupItem(any());
+    }
+
+    @AfterEach
+    void tearDown() {
+        scene.close();
+    }
+
+    @Nested
+    class PickUp {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("app.l2nx.highfive.entity.actor.PickUpFromTheGroundTest#cases")
+        void pickUp_shouldEndAsTheTableSays_whenAPlayerTakesIt(Case theCase) {
+            assertThat(play(theCase, player, player.getInventory())).isEqualTo(theCase.byPlayer());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("app.l2nx.highfive.entity.actor.PickUpFromTheGroundTest#cases")
+        void pickUp_shouldEndAsTheTableSays_whenAPetTakesIt(Case theCase) {
+            assertThat(play(theCase, pet, petBag)).isEqualTo(theCase.byPet());
+        }
+
+        @Test
+        void pickUp_shouldGiveItToAnybody_whenTheProtectionHasEnded() {
+            final Item item = WorldLoopExtension.callInPass(() -> protectedFor(mock(Player.class)));
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(15));
+            WorldLoopExtension.runInPass(() -> player.doPickupItem(item));
+
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(player.getInventory().getItems()).containsExactly(item));
+        }
+    }
+
+    static Stream<Arguments> cases() {
+        return Stream.of(
+                row(
+                        "a free item",
+                        t -> t.onTheGround(t.scene.ring, 1),
+                        "bag 1: YOU_HAVE_OBTAINED_S1",
+                        "bag 1: YOUR_PET_PICKED_UP_S1"),
+                row(
+                        "an enchanted item",
+                        t -> {
+                            final Item item = t.onTheGround(t.scene.ring, 1);
+                            item.setEnchantLevel(3);
+                            return item;
+                        },
+                        "bag 1: YOU_HAVE_OBTAINED_A_S1_S2",
+                        "bag 1: YOUR_PET_PICKED_UP_S1_S2"),
+                row(
+                        "a weapon",
+                        t -> t.onTheGround(t.sword, 1),
+                        "bag 1: ATTENTION_C1_HAS_PICKED_UP_S2, YOU_HAVE_OBTAINED_S1",
+                        "bag 1: YOUR_PET_PICKED_UP_S1"),
+                row(
+                        "more of a stack it holds",
+                        t -> {
+                            t.scene.held.hold(t.bag, t.scene.potion, 3);
+                            return t.onTheGround(t.scene.potion, 5);
+                        },
+                        "bag 8: YOU_HAVE_OBTAINED_S2_S1",
+                        "bag 8: YOUR_PET_PICKED_UP_S2_S1_S"),
+                row(
+                        "the first adena",
+                        t -> t.onTheGround(t.scene.adena, 100),
+                        "bag 100: YOU_HAVE_OBTAINED_S2_S1",
+                        "bag 100: YOUR_PET_PICKED_UP_S1_ADENA"),
+                row(
+                        "more adena",
+                        t -> {
+                            t.scene.held.hold(t.bag, t.scene.adena, 50);
+                            return t.onTheGround(t.scene.adena, 100);
+                        },
+                        "bag 150: ADENA_EARNED",
+                        "bag 150: YOUR_PET_PICKED_UP_S1_ADENA"),
+                row(
+                        "more adena than fits",
+                        t -> {
+                            t.scene.held.hold(t.bag, t.scene.adena, 950);
+                            return t.onTheGround(t.scene.adena, 100);
+                        },
+                        "bag 1000: ADENA_EARNED, YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT",
+                        "bag 1000: YOUR_PET_PICKED_UP_S1_ADENA"),
+                row(
+                        "protected for another",
+                        t -> t.protectedFor(mock(Player.class)),
+                        "ground 1 protected: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S1",
+                        "ground 1 protected: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S1"),
+                row(
+                        "protected for the player",
+                        t -> t.protectedFor(t.player),
+                        "bag 1: YOU_HAVE_OBTAINED_S1",
+                        "bag 1: YOUR_PET_PICKED_UP_S1"),
+                row(
+                        "an item of another",
+                        t -> t.ownedBy(STRANGER, t.onTheGround(t.scene.ring, 1)),
+                        "ground 1: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S1",
+                        "ground 1: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S1"),
+                row(
+                        "a stack of another",
+                        t -> t.ownedBy(STRANGER, t.onTheGround(t.scene.potion, 5)),
+                        "ground 5: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S",
+                        "ground 5: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S2_S1_S"),
+                row(
+                        "adena of another",
+                        t -> t.ownedBy(STRANGER, t.onTheGround(t.scene.adena, 100)),
+                        "ground 100: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA",
+                        "ground 100: cancelled, YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA"),
+                row(
+                        "an item of a party member, finders keepers",
+                        t -> {
+                            t.scene.inAParty(PartyDistributionType.FINDERS_KEEPERS);
+                            when(t.player.isInLooterParty(STRANGER)).thenReturn(true);
+                            return t.ownedBy(STRANGER, t.onTheGround(t.scene.ring, 1));
+                        },
+                        "bag 1: YOU_HAVE_OBTAINED_S1, member: C1_HAS_OBTAINED_S2",
+                        "bag 1: YOUR_PET_PICKED_UP_S1"),
+                row(
+                        "no room",
+                        t -> {
+                            t.scene.fill(t.bag);
+                            return t.onTheGround(t.scene.ring, 1);
+                        },
+                        "ground 1: cancelled, YOUR_INVENTORY_IS_FULL",
+                        "ground 1: cancelled, YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS"),
+                row(
+                        "no room, more of a stack it holds",
+                        t -> {
+                            t.scene.held.hold(t.bag, t.scene.potion, 1);
+                            t.scene.held.hold(t.bag, t.scene.ring, 1);
+                            return t.onTheGround(t.scene.potion, 5);
+                        },
+                        "bag 6: YOU_HAVE_OBTAINED_S2_S1",
+                        "bag 6: YOUR_PET_PICKED_UP_S2_S1_S"),
+                row(
+                        "no room, a party of finders keepers",
+                        t -> {
+                            t.scene.inAParty(PartyDistributionType.FINDERS_KEEPERS);
+                            t.scene.fill(t.bag);
+                            return t.onTheGround(t.scene.ring, 1);
+                        },
+                        "ground 1: cancelled, YOUR_INVENTORY_IS_FULL",
+                        "ground 1: cancelled, YOUR_PET_CANNOT_CARRY_ANY_MORE_ITEMS"),
+                row(
+                        "no room, a party that shares",
+                        t -> {
+                            t.scene.inAParty(PartyDistributionType.RANDOM);
+                            t.scene.fill(t.player.getInventory());
+                            return t.onTheGround(t.scene.ring, 1);
+                        },
+                        "member 1: member: YOU_HAVE_OBTAINED_S1, C1_HAS_OBTAINED_S2",
+                        "member 1: YOUR_PET_PICKED_UP_S1, member: YOU_HAVE_OBTAINED_S1, C1_HAS_OBTAINED_S2"),
+                row(
+                        "no room in the whole party",
+                        t -> {
+                            t.scene.inAParty(PartyDistributionType.RANDOM);
+                            t.scene.fill(t.player.getInventory());
+                            t.scene.fill(t.scene.member.getInventory());
+                            return t.onTheGround(t.scene.ring, 1);
+                        },
+                        "ground 1 protected: YOU_HAVE_OBTAINED_S1, YOU_HAVE_DROPPED_S1, member: C1_HAS_OBTAINED_S2",
+                        "ground 1 protected: YOUR_PET_PICKED_UP_S1, YOU_HAVE_OBTAINED_S1, YOU_HAVE_DROPPED_S1,"
+                                + " member: C1_HAS_OBTAINED_S2"),
+                row(
+                        "an item somebody else has taken",
+                        t -> {
+                            final Item item = t.onTheGround(t.scene.ring, 1);
+                            item.pickupMe(t.scene.member);
+                            return item;
+                        },
+                        "nowhere: cancelled",
+                        "nowhere: cancelled"),
+                row(
+                        "the picker is dead",
+                        t -> {
+                            when(t.player.isAlikeDead()).thenReturn(true);
+                            when(t.pet.isDead()).thenReturn(true);
+                            return t.onTheGround(t.scene.ring, 1);
+                        },
+                        "ground 1:",
+                        "ground 1:"),
+                row(
+                        "the player exchanges items",
+                        t -> {
+                            t.exchanges.when(() -> Exchanges.isOpen(t.player)).thenReturn(true);
+                            return t.onTheGround(t.scene.ring, 1);
+                        },
+                        "ground 1: YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING, cancelled",
+                        "bag 1: YOUR_PET_PICKED_UP_S1"),
+                row(
+                        "the player is invisible",
+                        t -> {
+                            when(t.player.isInvisible()).thenReturn(true);
+                            return t.onTheGround(t.scene.ring, 1);
+                        },
+                        "ground 1:",
+                        "bag 1: YOUR_PET_PICKED_UP_S1"),
+                row("a herb", t -> t.onTheGround(t.scene.herb, 1), "nowhere: the herb acts", "nowhere: the herb acts"),
+                row(
+                        "a herb, no room",
+                        t -> {
+                            t.scene.fill(t.bag);
+                            return t.onTheGround(t.scene.herb, 1);
+                        },
+                        "ground 1: cancelled, YOUR_INVENTORY_IS_FULL",
+                        "nowhere: the herb acts"),
+                row(
+                        "a cursed weapon",
+                        t -> t.cursed(t.onTheGround(t.scene.ring, 1)),
+                        "bag 1: YOU_HAVE_OBTAINED_S1, the curse begins",
+                        "ground 1: YOU_HAVE_FAILED_TO_PICK_UP_S1"),
+                row(
+                        "a cursed weapon, a party that shares",
+                        t -> {
+                            t.scene.inAParty(PartyDistributionType.RANDOM);
+                            return t.cursed(t.onTheGround(t.scene.ring, 1));
+                        },
+                        "bag 1: YOU_HAVE_OBTAINED_S1, the curse begins",
+                        "ground 1: YOU_HAVE_FAILED_TO_PICK_UP_S1"),
+                row(
+                        "a flag of a fort",
+                        t -> t.flag(t.onTheGround(t.scene.ring, 1), true),
+                        "bag 1: YOU_HAVE_OBTAINED_S1, the flag is raised",
+                        "ground 1:"),
+                row(
+                        "a flag of a fort for whom it is not",
+                        t -> t.flag(t.onTheGround(t.scene.ring, 1), false),
+                        "ground 1:",
+                        "ground 1:"));
+    }
+
+    /** The outcomes are those of {@link LootScene#outcome}. */
+    record Case(String name, Function<PickUpFromTheGroundTest, Item> ground, String byPlayer, String byPet) {}
+
+    private static Arguments row(
+            String name, Function<PickUpFromTheGroundTest, Item> ground, String byPlayer, String byPet) {
+        return Arguments.of(Named.of(name, new Case(name, ground, byPlayer, byPet)));
+    }
+
+    private String play(Case theCase, Playable picker, ItemContainer pickersBag) {
+        bag = pickersBag;
+        return WorldLoopExtension.callInPass(() -> {
+            final Item item = theCase.ground().apply(this);
+            scene.told.clear();
+
+            picker.doPickupItem(item);
+
+            return scene.outcome(item.getId(), bag);
+        });
+    }
+
+    private Item onTheGround(ItemTemplate template, long count) {
+        final Item item = new Item(scene.held.registry().handleOf(EntityIds.next()), template);
+        item.setCount(count);
+        World.addObject(item);
+        item.dropMe(null, 10, 20, 30);
+        return item;
+    }
+
+    private Item protectedFor(Player owner) {
+        final Item item = onTheGround(scene.ring, 1);
+        item.getDropProtection().protect(owner);
+        return item;
+    }
+
+    private Item ownedBy(int ownerId, Item item) {
+        item.setOwnerId(ownerId);
+        return item;
+    }
+
+    private Item cursed(Item item) {
+        when(scene.cursedWeapons.isCursed(item.getId())).thenReturn(true);
+        doAnswer(_ -> scene.told.add("the curse begins"))
+                .when(scene.cursedWeapons)
+                .activate(player, item);
+        return item;
+    }
+
+    private Item flag(Item item, boolean allowed) {
+        when(scene.forts.isCombat(item.getId())).thenReturn(true);
+        when(scene.forts.checkIfCanPickup(player)).thenReturn(allowed);
+        when(scene.forts.activateCombatFlag(player, item)).thenAnswer(_ -> {
+            scene.told.add("the flag is raised");
+            return false;
+        });
+        return item;
+    }
+}

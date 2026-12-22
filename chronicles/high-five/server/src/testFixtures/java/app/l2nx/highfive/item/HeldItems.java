@@ -43,9 +43,7 @@ import app.l2nx.highfive.util.StatSet;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.mockito.MockedStatic;
@@ -55,7 +53,6 @@ public final class HeldItems implements AutoCloseable {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final Map<Integer, EtcItem> templates = new HashMap<>();
-    private final List<Item> created = new ArrayList<>();
     private final MockedStatic<ItemData> itemData;
 
     public HeldItems() {
@@ -128,7 +125,6 @@ public final class HeldItems implements AutoCloseable {
         final Item item = new Item(registry.handleOf(EntityIds.next()), template);
         item.setCount(count);
         World.addObject(item);
-        created.add(item);
         return container.addItem(ItemProcessType.NONE, item, null, null);
     }
 
@@ -136,10 +132,9 @@ public final class HeldItems implements AutoCloseable {
         return template(Inventory.ADENA_ID, "is_stackable", true);
     }
 
-    /** On the world loop. */
+    /** On the world loop. All of them: the next registry gives the same handles again, and the world keeps the first. */
     public void forgetTheItems() {
-        created.forEach(World::removeObject);
-        created.clear();
+        World.getVisibleObjects().stream().filter(Item.class::isInstance).forEach(World::removeObject);
     }
 
     @Override
