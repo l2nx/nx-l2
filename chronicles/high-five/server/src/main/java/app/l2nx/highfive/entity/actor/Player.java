@@ -7934,7 +7934,7 @@ public class Player extends Playable {
             if (isInOlympiadMode()
                     && targetPlayer.isInOlympiadMode()
                     && (getOlympiadGameId() == targetPlayer.getOlympiadGameId())) {
-                return true;
+                return olympiadStart;
             }
 
             if (target.isInsideZone(ZoneId.PEACE)) {

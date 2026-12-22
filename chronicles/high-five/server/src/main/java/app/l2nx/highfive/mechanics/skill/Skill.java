@@ -682,6 +682,11 @@ public class Skill {
                     return false;
                 }
 
+                // A trap laid before the match waits for its start like its owner.
+                if (skill.hasNegativeEffect() && player.isInOlympiadMode() && !player.isOlympiadStart()) {
+                    return false;
+                }
+
                 final Party party = player.getParty();
                 final Party targetParty = targetPlayer.getParty();
                 if ((party != null) && (targetParty != null)) {

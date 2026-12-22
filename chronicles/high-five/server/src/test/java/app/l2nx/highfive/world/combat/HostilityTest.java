@@ -55,6 +55,7 @@ import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.EnumSet;
@@ -512,6 +513,30 @@ class HostilityTest {
 
             verify(hit, times(disposition.isHarmed() ? 1 : 0)).reduceCurrentHp(100, hitting, null);
             verify(hitting).sendDamageMessage(hit, disposition.isHarmed() ? 100 : 0, false, false, false);
+        }
+    }
+
+    @Nested
+    class Skills {
+        private final Skill skill = mock(Skill.class);
+
+        @BeforeEach
+        void setUp() {
+            when(skill.hasNegativeEffect()).thenReturn(true);
+        }
+
+        @Test
+        void harmfulSkill_shouldSpareTheOpponent_untilTheMatchStarts() {
+            assertThat(harms(Fact.MATCH_NOT_STARTED)).containsExactly(false, false);
+            assertThat(harms(Fact.ONE_MATCH)).containsExactly(true, true);
+        }
+
+        /** An area skill in an arena, then a skill at one target. */
+        private List<Boolean> harms(Fact fact) {
+            fact.set.accept(HostilityTest.this);
+            return WorldLoopExtension.callInPass(() -> List.of(
+                    Skill.checkForAreaOffensiveSkills(attacker, target, skill, true),
+                    attacker.checkPvpSkill(target, skill)));
         }
     }
 }
