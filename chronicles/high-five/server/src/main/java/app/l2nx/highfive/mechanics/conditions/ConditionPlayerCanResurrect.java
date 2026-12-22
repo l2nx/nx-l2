@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
+import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -68,7 +69,7 @@ public class ConditionPlayerCanResurrect extends Condition {
                 if (effector.isPlayer()) {
                     effector.tell(MessageKey.REJECT_RESURRECTION);
                 }
-            } else if (player.isReviveRequested()) {
+            } else if (Resurrections.isOffered(player)) {
                 canResurrect = false;
                 if (effector.isPlayer()) {
                     effector.tell(MessageKey.RESURRECTION_HAS_ALREADY_BEEN_PROPOSED);
@@ -123,7 +124,7 @@ public class ConditionPlayerCanResurrect extends Condition {
                 if (effector.isPlayer()) {
                     effector.tell(MessageKey.REJECT_RESURRECTION);
                 }
-            } else if ((player != null) && player.isRevivingPet()) {
+            } else if ((player != null) && Resurrections.isOfferedForThePet(player)) {
                 canResurrect = false;
                 if (effector.isPlayer()) {
                     effector.tell(

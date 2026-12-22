@@ -91,16 +91,6 @@ class CouplesTest {
             verifyNoInteractions(manager);
             verify(first).tell(ServerText.ENGAGEMENT_DENIED);
         }
-
-        @Test
-        void answerProposal_shouldMakeNoCouple_whenTheAnswerComesLongAfterTheQuestion(ManualGameClock clock) {
-            inWorld(() -> Couples.propose(first, second));
-            clock.advance(Duration.ofMinutes(1));
-
-            inWorld(() -> Couples.answerProposal(second, true));
-
-            verifyNoInteractions(manager);
-        }
     }
 
     @Nested

@@ -14,7 +14,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.admin.AdminConfirmations;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -23,13 +22,16 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.question.Question;
+import app.l2nx.highfive.question.Questions;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -199,12 +201,18 @@ class GameMasterStatesTest {
 
     @Test
     void rightsChanged_shouldForgetTheCommandThatWaitsForAnAnswer() {
-        WorldLoopExtension.runInPass(() -> AdminConfirmations.ask(player, "admin_delete 5"));
+        final List<Boolean> answers = new ArrayList<>();
+        WorldLoopExtension.runInPass(() -> Questions.ask(
+                player,
+                Question.inWords("Delete?")
+                        .asker(AdminCommandHandler.class)
+                        .answered(answers::add)
+                        .build()));
 
         rightsChanged(true, Set.of("admin_delete"));
+        WorldLoopExtension.runInPass(() -> Questions.answer(player, 1, true));
 
-        assertThat(WorldLoopExtension.callInPass(() -> Optional.ofNullable(AdminConfirmations.take(player))))
-                .isEmpty();
+        assertThat(answers).isEmpty();
     }
 
     private void rightsChanged(boolean gameMaster, Set<String> allowed) {

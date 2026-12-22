@@ -32,7 +32,7 @@ No class over 600 lines.
 8. **A picture is not a cast.** Potions, soulshots and scenes send the packet of a cast without one. They are `SkillAnimationPlayed` with a row of its own in `CrowdEvent.Kind`; both events are written as the same packet.
    Rejected: one event for both, since the rule for far viewers will change for the pictures alone.
 9. **The server decides where a dead character may go.** It keeps what it offered in `DeathShown` and acts on a restart point only when it was offered and is still allowed. The client's list decides nothing.
-10. **A question is a value held by the player, with what happens on "yes".** One of each kind may be open, so a summon cannot push away a resurrection. It replaces four `PlayerAction` flags, two request
+10. **A question is a value held by the player, with what happens on "yes".** One of each asker may be open, so a summon cannot push away a resurrection. Each has a number of its own, which the client sends back: a "yes" in a window that a newer question has replaced does nothing. It replaces four `PlayerAction` flags, two request
     holders and three fields of the resurrection.
 11. **An item skill does not wait.** Retail behaviour is not known. Rejected: refuse every second one, then no potion during a Devotee Scroll (4 s); keep the queue and cancel it, then the item is lost.
 12. **A cooldown and a skill held back are two things.** A cooldown is shown to the client and saved. A skill is held back when its time is too short to show, when a blow set it off, or by a rule (the skills of a clan
@@ -48,7 +48,7 @@ No class over 600 lines.
 | `AttackStanceChanged` | creature, on or off | viewers | COMBAT_STANCE |
 | `DeathShown` | creature, can be swept, set of restart points | viewers | LIFE |
 | `Revived` | creature | viewers | LIFE |
-| `QuestionAsked` | question, message, asking character, time | the player | - |
+| `QuestionAsked` | message, number, time | the player | - |
 | `CastStarted` | caster, target, both places, skill, level, cast time, cooldown, ground point or null | viewers, targets | CAST |
 | `CastLaunched` | caster, skill, level, targets | viewers, targets | CAST |
 | `CastCancelled` | caster | viewers | END |

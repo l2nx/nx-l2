@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -57,7 +58,7 @@ public class Resurrection extends AbstractEffect {
         if (effector.isPlayer()) {
             final Player player = effected.asPlayer();
             if (player != null) {
-                player.reviveRequest(effector.asPlayer(), effected.isPet(), power);
+                Resurrections.offer(player, effector.asPlayer(), effected.isPet(), power);
             }
         } else {
             DecayTaskManager.getInstance().cancel(effected);

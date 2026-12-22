@@ -32,7 +32,6 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -47,12 +46,14 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.question.Question;
+import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -183,12 +184,14 @@ public class Wedding implements IVoicedCommandHandler {
         }
 
         Couples.propose(activeChar, ptarget);
-        ptarget.addAction(PlayerAction.USER_ENGAGE);
-
-        final ConfirmDlg dlg = new ConfirmDlg(
-                activeChar.getName() + " is asking to engage you. Do you want to start a new relationship?");
-        dlg.addTime(Couples.PROPOSAL_MILLIS);
-        ptarget.sendPacket(dlg);
+        Questions.ask(
+                ptarget,
+                Question.inWords(activeChar.getName()
+                                + " is asking to engage you. Do you want to start a new relationship?")
+                        .asker(Wedding.class)
+                        .time(Duration.ofMillis(Couples.PROPOSAL_MILLIS))
+                        .answered(yes -> Couples.answerProposal(ptarget, yes))
+                        .build());
         return true;
     }
 

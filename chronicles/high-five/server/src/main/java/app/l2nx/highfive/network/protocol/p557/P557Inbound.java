@@ -66,6 +66,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.PartyDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.QuestDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.QuestionDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShopDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShortcutDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.SkillDecoders;
@@ -81,6 +82,7 @@ import app.l2nx.highfive.party.command.LeaveParty;
 import app.l2nx.highfive.party.command.ProposePartyDistribution;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
+import app.l2nx.highfive.question.command.AnswerQuestion;
 import app.l2nx.highfive.shop.command.BuyFromShop;
 import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
@@ -116,6 +118,7 @@ import app.l2nx.protocol.game.p557.wire.CDelShortcut;
 import app.l2nx.protocol.game.p557.wire.CDeleteMacro;
 import app.l2nx.protocol.game.p557.wire.CDestroyItem;
 import app.l2nx.protocol.game.p557.wire.CDestroyQuest;
+import app.l2nx.protocol.game.p557.wire.CDlgAnswer;
 import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
@@ -215,6 +218,7 @@ final class P557Inbound {
         table.command(
                 GameClientOpcode.RESTART_POINT.opcode(), ReturnToRestartPoint.class, CombatDecoders::restartPoint);
         table.command(CAttack.OPCODE, AttackTarget.class, CombatDecoders::attack);
+        table.command(CDlgAnswer.OPCODE, AnswerQuestion.class, QuestionDecoders::answer);
         table.command(QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
         table.command(
                 GameClientOpcode.REQUEST_SKILL_COOL_TIME.opcode(),

@@ -49,8 +49,9 @@ Then the casts:
 
 ## 5. Questions and resurrection (delivery 3)
 
-- [ ] 5.1 `QuestionAsked`, `AnswerQuestion`; the nine places that ask use it; tests for a second, a late and a foreign answer.
-- [ ] 5.2 Resurrection, death penalty and feigned death leave `Player`.
+- [x] 5.1 `QuestionAsked`, `AnswerQuestion`; the nine places that ask use it; tests for a second, a late and a foreign answer.
+- [x] 5.2 The offer of a resurrection leaves `Player` (`Resurrections`): open as long as its question is.
+- [ ] 5.3 Death penalty and feigned death leave `Player`.
 
 ## 6. Icons (delivery 4)
 

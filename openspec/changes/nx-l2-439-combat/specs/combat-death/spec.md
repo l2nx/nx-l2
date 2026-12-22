@@ -61,3 +61,8 @@ The server SHALL resurrect a character by the skill or item of another one only 
 
 - **WHEN** somebody offers a resurrection while another offer is open
 - **THEN** the second one is told that a resurrection has been proposed already
+
+#### Scenario: The window of a charm of courage has closed
+
+- **WHEN** nobody answers the window of a charm of courage, and it closes by itself
+- **THEN** the offer is gone, and somebody else can offer a resurrection

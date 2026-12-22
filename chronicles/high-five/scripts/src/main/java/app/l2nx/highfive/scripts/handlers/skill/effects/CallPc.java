@@ -20,10 +20,10 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.SummonRequestHolder;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
@@ -36,11 +36,14 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
+import app.l2nx.highfive.question.Question;
+import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -48,6 +51,8 @@ import java.util.List;
  * @author Adry_85
  */
 public class CallPc extends AbstractEffect {
+    private static final Duration TIME_TO_ANSWER = Duration.ofSeconds(30);
+
     private final int itemId;
     private final int itemCount;
 
@@ -81,20 +86,31 @@ public class CallPc extends AbstractEffect {
                     return;
                 }
 
-                target.addScript(SummonRequestHolder.of(player, () -> checkSummonTargetStatus(target, player)));
-
-                final ConfirmDlg confirm = new ConfirmDlg(MessageKey.C1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT);
-                confirm.getSystemMessage().addString(player.getName());
-                confirm.getSystemMessage().addZoneName(player.getX(), player.getY(), player.getZ());
-                confirm.addTime(SummonRequestHolder.ANSWER_MILLIS);
-                confirm.addRequesterId(player.getObjectId());
-                target.sendPacket(confirm);
+                ask(target, player);
             }
         } else if (target != null) {
             final WorldObject previousTarget = target.getTarget();
             target.teleToLocation(effector);
             target.setTarget(previousTarget);
         }
+    }
+
+    private static void ask(Player target, Player summoner) {
+        final Location place = summoner.getLocation();
+        Questions.ask(
+                target,
+                Question.builder()
+                        .asker(CallPc.class)
+                        .text(MessageKey.C1_WISHES_TO_SUMMON_YOU_FROM_S2_DO_YOU_ACCEPT)
+                        .param(new MessageParam.Text(summoner.getName()))
+                        .param(new MessageParam.Place(summoner.getX(), summoner.getY(), summoner.getZ()))
+                        .time(TIME_TO_ANSWER)
+                        .answered(yes -> {
+                            if (yes && checkSummonTargetStatus(target, summoner)) {
+                                target.teleToLocation(place, true);
+                            }
+                        })
+                        .build());
     }
 
     public static boolean checkSummonTargetStatus(Player target, Player activeChar) {

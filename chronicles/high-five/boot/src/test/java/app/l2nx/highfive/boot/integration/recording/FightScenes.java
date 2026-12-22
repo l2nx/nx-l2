@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -254,9 +255,9 @@ public final class FightScenes {
             healer.setTarget(hero(fight));
             healer.useMagic(healer.getKnownSkill(RESURRECTION), false, false);
         });
-        fight.playUntil(() -> hero(fight).isReviveRequested());
-        // The message the question is known by, "yes", no requester.
-        fight.send("hero", "c6 e6050000 01000000 00000000");
+        fight.playUntil(() -> Resurrections.isOffered(hero(fight)));
+        // The message of the question, "yes", the number of the question.
+        fight.send("hero", "c6 e6050000 01000000 01000000");
         fight.play(Duration.ofSeconds(2));
         fight.require("the hero is alive", () -> !hero(fight).isDead());
     }

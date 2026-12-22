@@ -52,6 +52,7 @@ import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.RestartPoints;
+import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -106,7 +107,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
@@ -261,7 +261,6 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
@@ -636,11 +635,6 @@ public class Player extends Playable {
 
     private boolean canRevive = true;
 
-    private int reviveRequested = 0;
-    private double revivePower = 0;
-
-    private boolean revivingPet = false;
-
     private double cpUpdateIncCheck = .0;
     private double cpUpdateDecCheck = .0;
     private double cpUpdateInterval = .0;
@@ -675,8 +669,6 @@ public class Player extends Playable {
     private long notMoveUntil = 0;
 
     private Int2ObjectLinkedOpenHashMap<Skill> customSkills = null;
-
-    private int actionMask;
 
     private Map<Stat, Double> servitorShare;
 
@@ -797,6 +789,12 @@ public class Player extends Playable {
     public PlayerAppearance getAppearance() {
         WorldPartition.assertOwner();
         return appearance;
+    }
+
+    /** What a resurrection could give back, zero when nothing was lost. */
+    public long expLostByDeath() {
+        WorldPartition.assertOwner();
+        return expBeforeDeath > 0 ? Math.max(0, expBeforeDeath - getExp()) : 0;
     }
 
     public void setExpBeforeDeath(long expBeforeDeath) {
@@ -1370,11 +1368,6 @@ public class Player extends Playable {
     public void setCanRevive(boolean canRevive) {
         WorldPartition.assertOwner();
         this.canRevive = canRevive;
-    }
-
-    public boolean isRevivingPet() {
-        WorldPartition.assertOwner();
-        return revivingPet;
     }
 
     public void setClientX(int clientX) {
@@ -6133,9 +6126,7 @@ public class Player extends Playable {
 
         updateEffectIcons();
         getPort().emit(StatusIconsShown.of(this));
-        revivingPet = false;
-        reviveRequested = 0;
-        revivePower = 0;
+        Resurrections.withdraw(this);
 
         if (isInsideZone(ZoneId.PEACE) && (summon != null) && !summon.isInsideZone(ZoneId.SIEGE)) {
             summon.teleToLocation(getLocation(), true);
@@ -6175,84 +6166,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         doRevive();
         restoreExp(revivePower);
-    }
-
-    public void reviveRequest(Player reviver, boolean pet, int power) {
-        WorldPartition.assertOwner();
-        if (isResurrectionBlocked()) {
-            return;
-        }
-
-        if (reviveRequested == 1) {
-            if (revivingPet == pet) {
-                reviver.tell(MessageKey.RESURRECTION_HAS_ALREADY_BEEN_PROPOSED);
-            } else if (pet) {
-                reviver.tell(MessageKey.A_PET_CANNOT_BE_RESURRECTED_WHILE_IT_S_OWNER_IS_IN_THE_PROCESS_OF_RESURRECTING);
-            } else {
-                reviver.tell(MessageKey.WHILE_A_PET_IS_BEING_RESURRECTED_IT_CANNOT_HELP_IN_RESURRECTING_ITS_MASTER);
-            }
-            return;
-        }
-
-        if ((pet && hasPet() && summon.isDead()) || (!pet && isDead())) {
-            reviveRequested = 1;
-            int restoreExp = 0;
-            revivePower = Formulas.calculateSkillResurrectRestorePercent(power, reviver);
-            restoreExp = (int) Math.round(((expBeforeDeath - getExp()) * revivePower) / 100);
-            revivingPet = pet;
-            if (hasCharmOfCourage) {
-                final ConfirmDlg dlg = new ConfirmDlg(
-                        MessageKey.YOUR_CHARM_OF_COURAGE_IS_TRYING_TO_RESURRECT_YOU_WOULD_YOU_LIKE_TO_RESURRECT_NOW);
-                dlg.addTime(60000);
-                sendPacket(dlg);
-                return;
-            }
-
-            final ConfirmDlg dlg = new ConfirmDlg(
-                    MessageKey
-                            .C1_IS_MAKING_AN_ATTEMPT_TO_RESURRECT_YOU_IF_YOU_CHOOSE_THIS_PATH_S2_EXPERIENCE_POINTS_WILL_BE_RETURNED_TO_YOU_DO_YOU_WANT_TO_BE_RESURRECTED);
-            dlg.getSystemMessage().addPcName(reviver);
-            dlg.getSystemMessage().addString(Integer.toString(restoreExp));
-            sendPacket(dlg);
-        }
-    }
-
-    public void reviveAnswer(int answer) {
-        WorldPartition.assertOwner();
-        if ((reviveRequested != 1) || (!isDead() && !revivingPet) || (revivingPet && hasPet() && !summon.isDead())) {
-            return;
-        }
-
-        if (answer == 1) {
-            if (!revivingPet) {
-                if (revivePower != 0) {
-                    doRevive(revivePower);
-                } else {
-                    doRevive();
-                }
-            } else if (hasPet()) {
-                if (revivePower != 0) {
-                    summon.doRevive(revivePower);
-                } else {
-                    summon.doRevive();
-                }
-            }
-        }
-
-        revivingPet = false;
-        reviveRequested = 0;
-        revivePower = 0;
-    }
-
-    public boolean isReviveRequested() {
-        WorldPartition.assertOwner();
-        return reviveRequested == 1;
-    }
-
-    public void removeReviving() {
-        WorldPartition.assertOwner();
-        reviveRequested = 0;
-        revivePower = 0;
     }
 
     public void onActionRequest() {
@@ -7721,31 +7634,6 @@ public class Player extends Playable {
         return PunishmentManager.getInstance()
                         .hasPunishment(getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN) //
                 || isAffected(EffectFlag.PARTY_BLOCKED);
-    }
-
-    public boolean addAction(PlayerAction act) {
-        WorldPartition.assertOwner();
-        if (!hasAction(act)) {
-            actionMask |= act.getMask();
-            return true;
-        }
-
-        return false;
-    }
-
-    public boolean removeAction(PlayerAction act) {
-        WorldPartition.assertOwner();
-        if (hasAction(act)) {
-            actionMask &= ~act.getMask();
-            return true;
-        }
-
-        return false;
-    }
-
-    public boolean hasAction(PlayerAction act) {
-        WorldPartition.assertOwner();
-        return (actionMask & act.getMask()) == act.getMask();
     }
 
     private final Bucket pathSearches = PathSearchLimit.newBucket();

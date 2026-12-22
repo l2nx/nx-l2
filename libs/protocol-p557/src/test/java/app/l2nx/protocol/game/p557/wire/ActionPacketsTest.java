@@ -7,6 +7,8 @@ package app.l2nx.protocol.game.p557.wire;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
+import app.l2nx.protocol.game.p557.serverpackets.SSystemMsg;
+import app.l2nx.protocol.game.p557.serverpackets.SystemMessageParam;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
@@ -37,6 +39,12 @@ class ActionPacketsTest {
 
     static Stream<Arguments> notConfirmedByAClient() {
         return Stream.of(
+                argumentSet(
+                        "question",
+                        new SConfirmDlg(
+                                new SSystemMsg(1_842, List.of(new SystemMessageParam.LongNumber(5))), 30_000, 7),
+                        "f3" + "32070000" + "01000000" + "06000000" + "0500000000000000" + "30750000" + "07000000"),
+                argumentSet("answer", new CDlgAnswer(1_842, 1, 7), "c6" + "32070000" + "01000000" + "07000000"),
                 argumentSet("the weapon is raised", new SAutoAttackStart(7), "25" + "07000000"),
                 argumentSet("the weapon is lowered", new SAutoAttackStop(7), "26" + "07000000"),
                 argumentSet(

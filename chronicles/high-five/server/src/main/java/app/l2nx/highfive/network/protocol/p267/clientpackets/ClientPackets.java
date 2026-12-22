@@ -137,7 +137,6 @@ public enum ClientPackets {
     REQUEST_HENNA_ITEM_LIST(0xC3, RequestHennaItemList::new),
     REQUEST_HENNA_ITEM_INFO(0xC4, RequestHennaItemInfo::new),
     REQUEST_BUY_SEED(0xC5, RequestBuySeed::new),
-    DLG_ANSWER(0xC6, DlgAnswer::new),
     REQUEST_PREVIEW_ITEM(0xC7, RequestPreviewItem::new),
     REQUEST_SSQ_STATUS(0xC8, RequestSSQStatus::new),
     REQUEST_PETITION_FEEDBACK(0xC9, RequestPetitionFeedback::new),
