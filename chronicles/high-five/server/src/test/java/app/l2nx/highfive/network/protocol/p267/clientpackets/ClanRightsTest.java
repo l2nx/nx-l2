@@ -94,7 +94,7 @@ class ClanRightsTest {
         when(target.isClanLeader()).thenReturn(true);
         when(target.isVisibleFor(member)).thenReturn(true);
         when(target.getClient()).thenReturn(mock(GameClient.class));
-        when(target.getBlockList()).thenReturn(mock(BlockList.class));
+        when(target.getBlockList()).thenReturn(new BlockList(target));
 
         when(clan.getId()).thenReturn(CLAN);
         when(clan.getAllyId()).thenReturn(CLAN);
