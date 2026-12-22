@@ -93,24 +93,17 @@ class RecipeBooksTest {
     }
 
     @Nested
-    class CanCraft {
-        @ParameterizedTest(name = "held {0}, dwarven {1}, skill {2}: {3}")
-        @CsvSource({"true, true, 3, true", "true, true, 2, false", "true, false, 0, false", "false, true, 3, false"})
-        void canCraft_shouldNeedTheRecipeAndTheSkillOfItsKind(
-                boolean held, boolean dwarven, int skillLevel, boolean expected) {
+    class HasSkillFor {
+        @ParameterizedTest(name = "dwarven {0}, skill of dwarves {1}: {2}")
+        @CsvSource({"true, 3, true", "true, 2, false", "false, 3, false"})
+        void hasSkillFor_shouldAskTheSkillOfTheKindOfRecipe(boolean dwarven, int skillLevel, boolean expected) {
             final RecipeList recipe = recipe(10, dwarven);
             when(recipe.getLevel()).thenReturn(3);
-            final RecipeData recipes = mock(RecipeData.class);
-            when(recipes.getRecipeList(10)).thenReturn(recipe);
             when(player.getSkillLevel(CommonSkill.CREATE_DWARVEN.getId())).thenReturn(skillLevel);
 
-            with(held ? List.of(row(0, 10, dwarven)) : List.of(), () -> {
-                try (MockedStatic<RecipeData> data = mockStatic(RecipeData.class)) {
-                    data.when(RecipeData::getInstance).thenReturn(recipes);
+            final boolean actual = WorldLoopExtension.callInPass(() -> RecipeBooks.hasSkillFor(player, recipe));
 
-                    assertThat(RecipeBooks.canCraft(player, 10)).isEqualTo(expected);
-                }
-            });
+            assertThat(actual).isEqualTo(expected);
         }
     }
 
