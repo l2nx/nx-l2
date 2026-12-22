@@ -175,6 +175,7 @@ class CrashRunTest {
         assertShelvesShown(connection, bots, Window.WITHDRAW, "WAREHOUSE", CrashBot::account);
         assertShelvesShown(
                 connection, bots, Window.CLAN_WITHDRAW, "CLANWH", bot -> clanOf(names.indexOf(bot.account())));
+        sendAMailNobodyTakes(connection, loop, bots);
         assertMailShown(connection, bots);
         for (CrashBot bot : bots) {
             leave(bot);
@@ -398,6 +399,24 @@ class CrashRunTest {
         return storedCounts(connection, "FREIGHT").entrySet().stream()
                 .collect(Collectors.toMap(
                         Map.Entry::getKey, owned -> owned.getValue().get(SeededItems.FREIGHT)));
+    }
+
+    /** The bots may have emptied every mailbox before the last kill. */
+    private void sendAMailNobodyTakes(Connection connection, EventLoop loop, List<CrashBot> bots) throws Exception {
+        final CrashBot sender = bots.stream()
+                .filter(bot -> bot.bag().values().stream()
+                        .anyMatch(item -> items.wholeTemplates().contains(item.templateId())))
+                .findFirst()
+                .orElseThrow();
+        final CrashBot receiver =
+                bots.stream().filter(bot -> bot != sender).findFirst().orElseThrow();
+        final Journal journal = new Journal(InstantSource.system(), holders(connection));
+        loop.submit(() -> sender.mailTo(receiver, journal)).sync();
+        final Instant deadline = Instant.now().plus(DIALOG_TIMEOUT);
+        while (loop.submit(sender::waitsForMail).get()) {
+            assertThat(Instant.now()).as("an answer to the last mail").isBefore(deadline);
+            TimeUnit.MILLISECONDS.sleep(50);
+        }
     }
 
     private static void assertMailShown(Connection connection, List<CrashBot> bots) throws Exception {

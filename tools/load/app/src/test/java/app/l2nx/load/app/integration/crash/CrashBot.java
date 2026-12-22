@@ -338,6 +338,13 @@ final class CrashBot extends MailClient {
                 .build());
     }
 
+    /** Called on the event loop of a bot that does not play. Sends an item that does not stack, if it has one. */
+    void mailTo(CrashBot receiver, Journal journal) {
+        others = List.of(receiver);
+        this.journal = journal;
+        sendMail();
+    }
+
     @Override
     protected void mailSent() {
         // When the answer is late, the receiver may have taken the item already.
