@@ -189,7 +189,8 @@ counts as reached on `load-battle`; on `load-battle-heavy` the capacity is only 
   reading of a run starts from those counts. A Sorcerer spends its MP within a minute at the heavy rates, so a load bot
   short of MP drinks a mana potion, at most one every 2 s.
 - **What a load bot gives up is no timeout:** a walk ends the pending attack and skill, a skill or another target the
-  pending attack, since the server drops them too. Only the count of sent intents above the answered ones shows them.
+  pending attack, since the server drops them too. An attack or a skill takes the place of a walk the server has refused in the middle of a hit or a cast: at an epic boss that is every sixth walk,
+  as it is for a player who clicks on. Only the count of sent intents above the answered ones shows them.
 - **The rates are constants of the scenario,** not settings, so two reports of one id always compare.
 - **Load bots do not act in step:** each draws the first moment of every periodic action from its own random generator,
   or 2,500 load bots would change boots in one pass.
