@@ -256,165 +256,10 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                 }
                 break;
             }
-            case "sellbuffbuyskill": {
-                if ((params != null) && !params.isEmpty()) {
-                    final StringTokenizer st = new StringTokenizer(params, " ");
-                    int objId = -1;
-                    int skillId = -1;
-                    int index = 0;
-
-                    if (st.hasMoreTokens()) {
-                        objId = Integer.parseInt(st.nextToken());
-                    }
-
-                    if (st.hasMoreTokens()) {
-                        skillId = Integer.parseInt(st.nextToken());
-                    }
-
-                    if (st.hasMoreTokens()) {
-                        index = Integer.parseInt(st.nextToken());
-                    }
-
-                    if ((skillId == -1) || (objId == -1)) {
-                        return false;
-                    }
-
-                    final Player seller = World.getPlayer(objId);
-                    if (seller == null) {
-                        return false;
-                    }
-
-                    final Skill skillToBuy = seller.getKnownSkill(skillId);
-                    if (!BuffSales.isOpen(seller)
-                            || !LocationUtil.checkIfInRange(Npc.INTERACTION_DISTANCE, player, seller, true)
-                            || (skillToBuy == null)) {
-                        return false;
-                    }
-
-                    if (seller.getCurrentMp() < (skillToBuy.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER)) {
-                        player.sendMessage(seller.getName() + " has not enough mana for " + skillToBuy.getName() + "!");
-                        SellBuffsManager.getInstance().sendBuffMenu(player, seller, index);
-                        return false;
-                    }
-
-                    final int itemConsumeId = skillToBuy.getItemConsumeId();
-                    final int itemConsumeCount = skillToBuy.getItemConsumeCount();
-                    if ((itemConsumeId > 0) && (itemConsumeCount > 0)) {
-                        final long available = seller.getInventory().getInventoryItemCount(itemConsumeId, -1);
-                        if (available < itemConsumeCount) {
-                            final ItemTemplate requiredItem =
-                                    ItemData.getInstance().getTemplate(itemConsumeId);
-                            final String itemName = (requiredItem != null) ? requiredItem.getName() : "required item";
-
-                            if (seller.isOnline()) {
-                                seller.sendMessage(player.getName() + " tried to buy " + skillToBuy.getName()
-                                        + " but you do not have enough " + itemName + "!");
-                            }
-
-                            player.sendMessage(seller.getName() + " doesn't have enough " + itemName + " to cast "
-                                    + skillToBuy.getName() + "!");
-                            SellBuffsManager.getInstance().sendBuffMenu(player, seller, index);
-                            return false;
-                        }
-                    }
-
-                    final BuffOffer offer = BuffSales.offerOf(seller, skillToBuy.getId());
-                    if (offer != null) {
-                        if (pay(player, seller, offer.price())) {
-                            seller.reduceCurrentMp(skillToBuy.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER);
-
-                            if ((itemConsumeId > 0) && (itemConsumeCount > 0)) {
-                                seller.destroyItemByItemId(
-                                        ItemProcessType.FEE, itemConsumeId, itemConsumeCount, player, true);
-                            }
-
-                            skillToBuy.activateSkill(seller, Collections.singletonList(player));
-                        }
-                    }
-
-                    SellBuffsManager.getInstance().sendBuffMenu(player, seller, index);
-                }
-                break;
-            }
+            case "sellbuffbuyskill":
             case "sellbuffbuyskillPet": {
                 if ((params != null) && !params.isEmpty()) {
-                    final StringTokenizer st = new StringTokenizer(params, " ");
-                    int objId = -1;
-                    int skillId = -1;
-                    int index = 0;
-
-                    if (st.hasMoreTokens()) {
-                        objId = Integer.parseInt(st.nextToken());
-                    }
-
-                    if (st.hasMoreTokens()) {
-                        skillId = Integer.parseInt(st.nextToken());
-                    }
-
-                    if (st.hasMoreTokens()) {
-                        index = Integer.parseInt(st.nextToken());
-                    }
-
-                    if ((skillId == -1) || (objId == -1)) {
-                        return false;
-                    }
-
-                    final Player seller = World.getPlayer(objId);
-                    if (seller == null) {
-                        return false;
-                    }
-
-                    final Skill skillToBuy = seller.getKnownSkill(skillId);
-                    if (!BuffSales.isOpen(seller)
-                            || !LocationUtil.checkIfInRange(Npc.INTERACTION_DISTANCE, player, seller, true)
-                            || (skillToBuy == null)) {
-                        return false;
-                    }
-
-                    if (seller.getCurrentMp() < (skillToBuy.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER)) {
-                        player.sendMessage(seller.getName() + " has not enough mana for " + skillToBuy.getName() + "!");
-                        SellBuffsManager.getInstance().sendBuffMenu(player, seller, index);
-                        return false;
-                    }
-
-                    final int itemConsumeId = skillToBuy.getItemConsumeId();
-                    final int itemConsumeCount = skillToBuy.getItemConsumeCount();
-                    if ((itemConsumeId > 0) && (itemConsumeCount > 0)) {
-                        final long available = seller.getInventory().getInventoryItemCount(itemConsumeId, -1);
-                        if (available < itemConsumeCount) {
-                            final ItemTemplate requiredItem =
-                                    ItemData.getInstance().getTemplate(itemConsumeId);
-                            final String itemName = (requiredItem != null) ? requiredItem.getName() : "required item";
-
-                            if (seller.isOnline()) {
-                                seller.sendMessage(player.getName() + " tried to buy " + skillToBuy.getName()
-                                        + " but you do not have enough " + itemName + "!");
-                            }
-
-                            player.sendMessage(seller.getName() + " doesn't have enough " + itemName + " to cast "
-                                    + skillToBuy.getName() + "!");
-                            SellBuffsManager.getInstance().sendBuffMenu(player, seller, index);
-                            return false;
-                        }
-                    }
-
-                    final BuffOffer offer = BuffSales.offerOf(seller, skillToBuy.getId());
-                    if (offer != null) {
-                        if ((player.getSummon() == null) || player.getSummon().isDead()) {
-                            player.sendMessage("Your pet must be summoned and alive to receive buffs.");
-                        } else if (pay(player, seller, offer.price())) {
-                            seller.reduceCurrentMp(skillToBuy.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER);
-
-                            if ((itemConsumeId > 0) && (itemConsumeCount > 0)) {
-                                seller.destroyItemByItemId(
-                                        ItemProcessType.FEE, itemConsumeId, itemConsumeCount, player, true);
-                            }
-
-                            skillToBuy.activateSkill(seller, Collections.singletonList(player.getSummon()));
-                        }
-                    }
-
-                    SellBuffsManager.getInstance().sendBuffMenu(player, seller, index);
+                    return buy(player, new StringTokenizer(params, " "), command.equals("sellbuffbuyskillPet"));
                 }
                 break;
             }
@@ -439,6 +284,65 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
             return false;
         }
 
+        return true;
+    }
+
+    private static boolean buy(Player player, StringTokenizer st, boolean forSummon) {
+        final int objId = st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : -1;
+        final int skillId = st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : -1;
+        final int index = st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : 0;
+        final Player seller = World.getPlayer(objId);
+        if (seller == null) {
+            return false;
+        }
+
+        final Skill skill = seller.getKnownSkill(skillId);
+        if (!BuffSales.isOpen(seller)
+                || !LocationUtil.checkIfInRange(Npc.INTERACTION_DISTANCE, player, seller, true)
+                || (skill == null)) {
+            return false;
+        }
+
+        final int mpConsume = skill.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER;
+        if (seller.getCurrentMp() < mpConsume) {
+            player.sendMessage(seller.getName() + " has not enough mana for " + skill.getName() + "!");
+            SellBuffsManager.getInstance().sendBuffMenu(player, seller, index);
+            return false;
+        }
+
+        final int itemConsumeId = skill.getItemConsumeId();
+        final int itemConsumeCount = skill.getItemConsumeCount();
+        final boolean consumesItems = (itemConsumeId > 0) && (itemConsumeCount > 0);
+        if (consumesItems && (seller.getInventory().getInventoryItemCount(itemConsumeId, -1) < itemConsumeCount)) {
+            final ItemTemplate requiredItem = ItemData.getInstance().getTemplate(itemConsumeId);
+            final String itemName = (requiredItem != null) ? requiredItem.getName() : "required item";
+            if (seller.isOnline()) {
+                seller.sendMessage(player.getName() + " tried to buy " + skill.getName()
+                        + " but you do not have enough " + itemName + "!");
+            }
+
+            player.sendMessage(
+                    seller.getName() + " doesn't have enough " + itemName + " to cast " + skill.getName() + "!");
+            SellBuffsManager.getInstance().sendBuffMenu(player, seller, index);
+            return false;
+        }
+
+        final BuffOffer offer = BuffSales.offerOf(seller, skill.getId());
+        final Creature target = forSummon ? player.getSummon() : player;
+        if (offer != null) {
+            if ((target == null) || (forSummon && target.isDead())) {
+                player.sendMessage("Your pet must be summoned and alive to receive buffs.");
+            } else if (pay(player, seller, offer.price())) {
+                seller.reduceCurrentMp(mpConsume);
+                if (consumesItems) {
+                    seller.destroyItemByItemId(ItemProcessType.FEE, itemConsumeId, itemConsumeCount, player, true);
+                }
+
+                skill.activateSkill(seller, Collections.singletonList(target));
+            }
+        }
+
+        SellBuffsManager.getInstance().sendBuffMenu(player, seller, index);
         return true;
     }
 
