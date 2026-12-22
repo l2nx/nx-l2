@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":libs:database"))
     implementation(project(":libs:gslink"))
     implementation(project(":libs:logging"))
+    implementation(project(":libs:password"))
     implementation(project(":libs:protocol-p557"))
     api(project(":engine:core"))
     api(project(":engine:geo"))

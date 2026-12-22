@@ -47,3 +47,7 @@ l2nx:
         burst: 256KB
         per-second: 64KB
       throttles-before-close: 3
+  password:
+    # The secondary password: a hash takes a core from the world loop for its time, and few players send one at once.
+    max-concurrent-hashes: 2
+    max-queued-hashes: 256

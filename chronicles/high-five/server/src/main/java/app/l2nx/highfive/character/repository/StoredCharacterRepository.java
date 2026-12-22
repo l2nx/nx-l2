@@ -49,7 +49,7 @@ import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.RelationType;
-import app.l2nx.highfive.security.SecondaryPasswordAuth;
+import app.l2nx.highfive.security.SecondaryPasswords;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -156,7 +156,7 @@ public class StoredCharacterRepository {
                         row -> row.id().name(),
                         CharacterVariable::content))
                 .accountVariables(variables(
-                        accountVariables.findAllWithoutPrefix(accountId, SecondaryPasswordAuth.VARIABLE_PREFIX),
+                        accountVariables.findAllWithoutPrefix(accountId, SecondaryPasswords.VARIABLE_PREFIX),
                         row -> row.id().name(),
                         AccountVariable::content))
                 .rebirthCount(rebirth.map(CharacterRebirth::rebirthCount).orElse(0))

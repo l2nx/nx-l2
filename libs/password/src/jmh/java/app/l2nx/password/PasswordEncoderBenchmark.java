@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.login.config;
+package app.l2nx.password;
 
 import java.util.concurrent.TimeUnit;
 import org.openjdk.jmh.annotations.Benchmark;
@@ -32,7 +32,7 @@ public class PasswordEncoderBenchmark {
 
     @Setup
     public void setUp() {
-        encoder = PasswordEncoderConfiguration.argon2();
+        encoder = PasswordAutoConfiguration.argon2id();
         stored = encoder.encode(PASSWORD);
     }
 

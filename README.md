@@ -168,12 +168,12 @@ flowchart TB
 ## Layout
 
 The target layout; the repository has `libs/boot`, `libs/database`, `libs/gslink`, `libs/logging`,
-`libs/network`, `libs/protocol-p557`,
+`libs/network`, `libs/password`, `libs/protocol-p557`,
 `engine/core`, `engine/geo`, `engine/mail`, `login/`, `chronicles/high-five/` and `tools/load/`. The wire protocols (opcodes, packet
 codecs, keys, ciphers) are the `l2-protocol-*` artifacts of [nx-gs-adapter](https://github.com/l2nx/nx-gs-adapter).
 
 ```
-libs/          infrastructure with no Lineage 2 knowledge: boot, database, gslink (login-link transport), logging, network, telemetry
+libs/          infrastructure with no Lineage 2 knowledge: boot, database, gslink (login-link transport), logging, network, password hashing, telemetry
 engine/        mechanics shared by every chronicle: geo, L2NX adapter host, shared core, mail
 login/         one login server for every chronicle
 chronicles/    one self-contained directory per chronicle: server, scripts, datapack, boot

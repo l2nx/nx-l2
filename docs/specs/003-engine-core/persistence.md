@@ -545,8 +545,9 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
     so a reset of that day skips it in memory and in the row alike. The day counts as reset (`DAILY_TASK_RESET`) only
     once the offline rows committed, so a server that stops before runs it again at the next start; a retry after a
     lost commit answer and the day run again at a start both lower the count once.
-  - **The secondary password** of the lobby is written off the loop while the session takes no input, so two writes
-    of one account's variable never overlap, and the client gets its answer once the write is stored.
+  - **The secondary password** of the lobby is hashed and written off the loop by `SecondaryPasswords`, not by
+    `BackgroundQueries`, while the session takes no input; the client gets its answer once the write is stored
+    ([spec 012 §3.7](../012-client-input.md)).
 - **Rows memory never holds are written by `BackgroundQueries`.** An append-only row (a hero diary entry, an olympiad
   fight, petition feedback, a transmog unlock) is a new key that nothing updates, so the order of its write
   against other writes does not matter. Holding them in an aggregate would keep every row ever written in memory.
@@ -570,7 +571,7 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
     retry is still pending at shutdown. A caller that holds an in-flight mark for the write ends it in `onRefused`,
     so a refused write never holds its readers or the shutdown wait.
   - **Interactive creates stay on `BackgroundQueries.run`** with their failure callback: a couple, an announcement, a
-    forum, topic or post, a bulletin board favourite, the secondary password with its acknowledgement. The player
+    forum, topic or post, a bulletin board favourite. The player
     waits for the answer and learns of a failure, so the player tries again, not the server.
 - **A loaded character's rows are changed in memory, an absent character's by `BackgroundQueries` inside the
   in-flight registry** (§3.1): `PlayerPersistenceManager.applyToCharacter` waits until the character is settled
@@ -661,5 +662,5 @@ rolled-back operation. Mechanism: [spec 013 §6](../013-l2nx-adapter.md#6-events
     the loop, so a character of the account released meanwhile saves after that read; the pin keeps the released
     instance, and the build attaches it instead of the stale snapshot. Loads read on the loop at start-up (offline
     traders, offline play) need no pin;
-  - **the secondary password** (`secauth_*`) is owned by `SecondaryPasswordAuth`, which reads and writes it by
+  - **the secondary password** (`secauth_*`) is owned by `SecondaryPasswords`, which reads and writes it by
     database in the lobby; account variables do not load these names, so no stale copy sits in memory.

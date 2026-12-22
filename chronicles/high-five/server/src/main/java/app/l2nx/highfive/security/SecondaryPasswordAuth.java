@@ -25,21 +25,14 @@ package app.l2nx.highfive.security;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
-import app.l2nx.highfive.login.LoginService;
-import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordAck;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordCheck;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordVerify;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.Map;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -52,38 +45,25 @@ import org.springframework.dao.DataAccessException;
 public class SecondaryPasswordAuth {
     private final GameClient activeClient;
 
-    private String password;
-    private int wrongAttempts;
-    private int writesInFlight;
+    private boolean exists;
 
     @Getter
     private boolean authed;
 
-    /** Its variables are written by database here, so account variables never load them. */
-    public static final String VARIABLE_PREFIX = "secauth_";
-
-    private static final String VAR_PWD = VARIABLE_PREFIX + "pwd";
-    private static final String VAR_WTE = VARIABLE_PREFIX + "wte";
+    /** The connection may outlive its ban, since it closes only once the client read the last frame: no more attempts. */
+    private boolean banned;
 
     public SecondaryPasswordAuth(GameClient activeClient) {
         this.activeClient = activeClient;
-        password = null;
-        wrongAttempts = 0;
-        authed = false;
-        loadPassword();
+        exists = isStored(activeClient);
     }
 
-    private void loadPassword() {
+    private static boolean isStored(GameClient client) {
         try {
-            final Map<String, String> variables =
-                    AccountVariablesManager.getInstance().findVariables(activeClient.getAccountId(), VARIABLE_PREFIX);
-            password = variables.get(VAR_PWD);
-            final String attempts = variables.get(VAR_WTE);
-            if (attempts != null) {
-                wrongAttempts = Integer.parseInt(attempts);
-            }
-        } catch (DataAccessException | NumberFormatException e) {
+            return SecondaryPasswords.getInstance().exists(client.getAccountId());
+        } catch (DataAccessException e) {
             log.error("Error while reading password.", e);
+            return false;
         }
     }
 
@@ -102,35 +82,29 @@ public class SecondaryPasswordAuth {
             return;
         }
 
-        final String password = cryptPassword(value);
-        beginWrite();
-        AccountVariablesManager.getInstance()
-                .insertVariable(activeClient.getAccountId(), VAR_PWD, password, inserted -> {
-                    endWrite();
-                    if (inserted) {
-                        this.password = password;
-                        saved.run();
-                    }
-                });
-    }
-
-    private void insertWrongAttempt(int attempts) {
-        beginWrite();
-        AccountVariablesManager.getInstance()
-                .saveVariable(activeClient.getAccountId(), VAR_WTE, Integer.toString(attempts), this::endWrite);
+        activeClient.session().hold();
+        SecondaryPasswords.getInstance().create(activeClient.getAccountId(), value, stored -> {
+            activeClient.session().release();
+            if (stored) {
+                exists = true;
+                saved.run();
+            } else {
+                openDialog();
+            }
+        });
     }
 
     /**
      * @param changed on the world loop once the new password is stored
      */
     public void changePassword(String oldPassword, String newPassword, Runnable changed) {
-        if (!passwordExist()) {
-            log.warn("[SecondaryPasswordAuth]{} forced changePassword", activeClient.getAccountName());
-            Disconnection.of(activeClient).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+        if (banned) {
             return;
         }
 
-        if (!checkPassword(oldPassword, true)) {
+        if (!passwordExist()) {
+            log.warn("[SecondaryPasswordAuth]{} forced changePassword", activeClient.getAccountName());
+            Disconnection.of(activeClient).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
             return;
         }
 
@@ -139,68 +113,75 @@ public class SecondaryPasswordAuth {
             return;
         }
 
-        final String password = cryptPassword(newPassword);
-        beginWrite();
-        AccountVariablesManager.getInstance()
-                .updateVariable(activeClient.getAccountId(), VAR_PWD, password, updated -> {
-                    endWrite();
-                    if (updated) {
-                        this.password = password;
-                        authed = false;
-                        changed.run();
-                    }
-                });
+        activeClient.session().hold();
+        SecondaryPasswords.getInstance()
+                .replace(
+                        activeClient.getAccountId(),
+                        oldPassword,
+                        newPassword,
+                        SecondaryAuthData.getInstance().getMaxAttempts(),
+                        check -> {
+                            if (accepted(check)) {
+                                authed = false;
+                                changed.run();
+                            }
+                        });
     }
 
-    private void beginWrite() {
-        if (writesInFlight++ == 0) {
-            activeClient.session().hold();
+    public void checkPassword(String value) {
+        if (banned) {
+            return;
         }
+
+        activeClient.session().hold();
+        SecondaryPasswords.getInstance()
+                .check(
+                        activeClient.getAccountId(),
+                        value,
+                        SecondaryAuthData.getInstance().getMaxAttempts(),
+                        check -> {
+                            if (accepted(check)) {
+                                authed = true;
+                                activeClient.sendPacket(
+                                        new Ex2ndPasswordVerify(Ex2ndPasswordVerify.PASSWORD_OK, check.attempts()));
+                            }
+                        });
     }
 
-    private void endWrite() {
-        if (--writesInFlight == 0) {
-            activeClient.session().release();
-        }
-    }
-
-    public boolean checkPassword(String value, boolean skipAuth) {
-        final String password = cryptPassword(value);
-        if (!password.equals(this.password)) {
-            wrongAttempts++;
-            if (wrongAttempts < SecondaryAuthData.getInstance().getMaxAttempts()) {
-                activeClient.sendPacket(new Ex2ndPasswordVerify(Ex2ndPasswordVerify.PASSWORD_WRONG, wrongAttempts));
-                insertWrongAttempt(wrongAttempts);
-            } else {
-                final Instant bannedUntil = Instant.ofEpochMilli(ClockBridge.wallMillis())
-                        .plus(Duration.ofMinutes(SecondaryAuthData.getInstance().getBanTime()));
-                final LoginService login = LoginService.getInstance();
-                login.issueCommand(login.bannedUntil(activeClient.getAccountId(), bannedUntil, activeClient.getIp()));
-                log.warn(
-                        "{} - ({}) has inputted the wrong password {} times in row.",
-                        activeClient.getAccountName(),
-                        activeClient.getIp(),
-                        wrongAttempts);
-                insertWrongAttempt(0);
-                activeClient.close(new Ex2ndPasswordVerify(
-                        Ex2ndPasswordVerify.PASSWORD_BAN,
-                        SecondaryAuthData.getInstance().getMaxAttempts()));
+    /** Releases the session and answers the client whatever refused it. */
+    private boolean accepted(SecondaryPasswordCheck check) {
+        activeClient.session().release();
+        switch (check.status()) {
+            case ACCEPTED -> {
+                return true;
             }
-
-            return false;
+            case WRONG ->
+                activeClient.sendPacket(new Ex2ndPasswordVerify(Ex2ndPasswordVerify.PASSWORD_WRONG, check.attempts()));
+            case EXHAUSTED -> ban(check.attempts());
+            // The protocol has no "try again" answer, so the dialog is shown again.
+            case UNAVAILABLE -> openDialog();
         }
+        return false;
+    }
 
-        if (!skipAuth) {
-            authed = true;
-            activeClient.sendPacket(new Ex2ndPasswordVerify(Ex2ndPasswordVerify.PASSWORD_OK, wrongAttempts));
-        }
-
-        insertWrongAttempt(0);
-        return true;
+    private void ban(int attempts) {
+        banned = true;
+        authed = false;
+        final Instant bannedUntil = Instant.ofEpochMilli(ClockBridge.wallMillis())
+                .plus(Duration.ofMinutes(SecondaryAuthData.getInstance().getBanTime()));
+        SecondaryPasswords.getInstance().ban(activeClient.getAccountId(), bannedUntil, activeClient.getIp());
+        log.warn(
+                "{} - ({}) has inputted the wrong password {} times in row.",
+                activeClient.getAccountName(),
+                activeClient.getIp(),
+                attempts);
+        activeClient.close(new Ex2ndPasswordVerify(
+                Ex2ndPasswordVerify.PASSWORD_BAN,
+                SecondaryAuthData.getInstance().getMaxAttempts()));
     }
 
     public boolean passwordExist() {
-        return password != null;
+        return exists;
     }
 
     /**
@@ -222,19 +203,6 @@ public class SecondaryPasswordAuth {
         } else {
             activeClient.sendPacket(new Ex2ndPasswordCheck(Ex2ndPasswordCheck.PASSWORD_NEW));
         }
-    }
-
-    private String cryptPassword(String password) {
-        try {
-            final MessageDigest md = MessageDigest.getInstance("SHA");
-            final byte[] raw = password.getBytes(StandardCharsets.UTF_8);
-            final byte[] hash = md.digest(raw);
-            return Base64.getEncoder().encodeToString(hash);
-        } catch (NoSuchAlgorithmException e) {
-            log.error("[SecondaryPasswordAuth]Unsupported Algorythm");
-        }
-
-        return null;
     }
 
     private boolean validatePassword(String password) {

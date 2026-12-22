@@ -18,13 +18,12 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.account.model.AccountVariable;
-import app.l2nx.highfive.security.SecondaryPasswordAuth;
+import app.l2nx.highfive.security.SecondaryPasswords;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayDeque;
@@ -62,7 +61,7 @@ class LoadedGameAccountsTest {
 
     @BeforeEach
     void setUp() {
-        new AccountVariablesManager(template, variableRows, mock(BackgroundQueries.class));
+        new AccountVariablesManager(template, variableRows);
         when(template.insertAll(anyCollection())).thenAnswer(call -> call.getArgument(0));
         when(template.updateAll(anyCollection())).thenAnswer(call -> call.getArgument(0));
     }
@@ -181,7 +180,7 @@ class LoadedGameAccountsTest {
         void detach_shouldRetryTheSaveAndThenForgetTheAccount_whenTheSaveFailed() {
             final AccountVariables live = attach(trader, Map.of(POINTS, "100"));
             spend(live, 40);
-            when(variableRows.findAllWithoutPrefix(accountId, SecondaryPasswordAuth.VARIABLE_PREFIX))
+            when(variableRows.findAllWithoutPrefix(accountId, SecondaryPasswords.VARIABLE_PREFIX))
                     .thenReturn(List.of(AccountVariable.builder()
                             .id(new AccountVariable.Key(accountId, POINTS))
                             .content("100")

@@ -45,7 +45,7 @@ checks, graceful shutdown и образ Docker. Данные хранятся в
 ## Структура
 
 Целевая структура; в репозитории есть `libs/boot`, `libs/database`, `libs/gslink`, `libs/logging`,
-`libs/network`, `libs/protocol-p557`,
+`libs/network`, `libs/password`, `libs/protocol-p557`,
 `engine/core`, `login/`, `chronicles/high-five/` и `tools/load/`. Сетевые протоколы (опкоды, кодеки пакетов, ключи,
 шифры) — это artifacts `l2-protocol-*` из [nx-gs-adapter](https://github.com/l2nx/nx-gs-adapter).
 

@@ -38,7 +38,6 @@ public final class TestLoginProperties {
                         .accountFailuresPerMinute(20)
                         .accountBackoff(Duration.ofSeconds(5))
                         .build())
-                .password(new LoginProperties.Password(2))
                 .scheduledRestart(scheduledRestart)
                 .showLicence(true)
                 .autoCreateAccounts(true)

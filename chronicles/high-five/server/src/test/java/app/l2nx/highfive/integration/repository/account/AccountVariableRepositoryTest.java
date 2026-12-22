@@ -50,12 +50,6 @@ class AccountVariableRepositoryTest extends RepositoryTest {
             assertThat(repository.findAllWithoutPrefix(accountId, PREFIX))
                     .containsExactly(variable("PRIME_POINTS", "15"));
         }
-
-        @Test
-        void findByNamePrefix_shouldReadOnlyTheNamesOfThePrefix() {
-            assertThat(repository.findByNamePrefix(accountId, PREFIX))
-                    .containsExactly(variable(PREFIX + "pwd", "hash"));
-        }
     }
 
     @Nested
@@ -68,23 +62,23 @@ class AccountVariableRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class Update {
-        @Test
-        void update_shouldAnswerWhetherTheVariableWasStored() {
-            assertThat(repository.update(accountId, PREFIX + "pwd", "other")).isTrue();
-            assertThat(repository.update(accountId, PREFIX + "missing", "other"))
-                    .isFalse();
-            assertThat(repository.findByNamePrefix(accountId, PREFIX))
-                    .containsExactly(variable(PREFIX + "pwd", "other"));
-        }
-
+    class Upsert {
         @Test
         void upsert_shouldInsertAMissingVariable_andReplaceAStoredOne() {
             repository.upsert(accountId, PREFIX + "tries", "1");
             repository.upsert(accountId, PREFIX + "tries", "2");
 
-            assertThat(repository.findByNamePrefix(accountId, PREFIX))
-                    .containsExactlyInAnyOrder(variable(PREFIX + "pwd", "hash"), variable(PREFIX + "tries", "2"));
+            assertThat(repository.findContent(accountId, PREFIX + "tries")).contains("2");
+        }
+    }
+
+    @Nested
+    class Increment {
+        @Test
+        void increment_shouldStartAtOne_andCountOnFromTheStoredValue() {
+            assertThat(repository.increment(accountId, PREFIX + "tries")).isEqualTo(1);
+            assertThat(repository.increment(accountId, PREFIX + "tries")).isEqualTo(2);
+            assertThat(repository.findContent(accountId, PREFIX + "tries")).contains("2");
         }
     }
 }

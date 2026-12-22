@@ -57,14 +57,19 @@ affected, so a player still logs in from their own while someone guesses at thei
 `l2nx.login.login-backoff.account-failures-per-minute` failures (default `20`) from all addresses hold the account for
 `l2nx.login.login-backoff.account-backoff` (default `5s`), for every address except that of its last successful login.
 
-Account passwords are stored as Argon2id hashes (16 MiB of memory, 2 iterations). On a 6-core desktop CPU one hash
-takes about 18 ms of one core and allocates about 16.6 MiB, and 12 threads reach about 165 hashes per second. Each hash
-holds its 16.6 MiB of heap while it runs, so the login server runs at most `l2nx.login.password.max-concurrent-hashes`
-hashes at once (default `4`), whatever the number of processors; the others wait their turn. The default takes
-4 × 16.6 MiB ≈ 66 MiB of the `-Xmx256m` heap the start script sets, and the rest stays for the server itself. Raise
-the key and the heap together, by about 16.6 MiB of heap per extra hash, for example `max-concurrent-hashes: 12` with
-the environment variable `LOGIN_SERVER_OPTS=-Xmx512m` (and the [container's memory limit](#memory)). The wait for a slot is the timer `l2nx.login.password.wait`, the
-hashes waiting the gauge `l2nx.login.password.queued`.
+Account passwords and the secondary password of the character selection are stored as Argon2id hashes with the
+parameters OWASP recommends (19 MiB of memory, 2 iterations); weaker account hashes are replaced at the next login. One
+hash takes about 21 ms of one core and holds about 19.6 MiB of heap while it runs, so both servers bound them:
+
+| Key                                   | Login server | Game server | Meaning                                              |
+| ------------------------------------- | ------------ | ----------- | ---------------------------------------------------- |
+| `l2nx.password.max-concurrent-hashes` | `4`          | `2`         | hashes that run at once; the others wait their turn  |
+| `l2nx.password.max-queued-hashes`     | `256`        | `256`       | hashes that may wait; one more is told to try again  |
+
+On the login server 4 × 19.6 MiB ≈ 79 MiB come from the `-Xmx256m` heap the start script sets. Raise the key and the heap
+together, by about 20 MiB of heap per extra hash, for example `max-concurrent-hashes: 12` with the environment variable
+`LOGIN_SERVER_OPTS=-Xmx512m` (and the [container's memory limit](#memory)). The wait is the timer `executor.idle` with
+the tag `name=l2nx-password`, the hashes waiting the gauge `executor.queued`.
 
 Both servers take their network limits and timeouts from `l2nx.network.*`; a key marked "game server" applies to the
 game server only. The defaults suit a public server:

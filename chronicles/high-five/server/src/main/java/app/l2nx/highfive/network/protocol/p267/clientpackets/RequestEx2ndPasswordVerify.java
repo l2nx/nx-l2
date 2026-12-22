@@ -39,6 +39,6 @@ public class RequestEx2ndPasswordVerify extends ClientPacket {
             return;
         }
 
-        getClient().getSecondaryAuth().checkPassword(password, false);
+        getClient().getSecondaryAuth().checkPassword(password);
     }
 }

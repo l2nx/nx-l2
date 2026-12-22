@@ -1,15 +1,17 @@
 # 012 — Client input is not trusted
 
-Status: 2026-12-21, delivered for the exchange of two players, private stores, requests between players and
-dialog actions
+Status: 2026-12-21, delivered for the exchange of two players, private stores, requests between players, dialog
+actions and the secondary password
 ([#323](https://github.com/l2nx/nx-l2/issues/323), [#327](https://github.com/l2nx/nx-l2/issues/327),
-[#329](https://github.com/l2nx/nx-l2/issues/329), [#322](https://github.com/l2nx/nx-l2/issues/322)).
+[#329](https://github.com/l2nx/nx-l2/issues/329), [#322](https://github.com/l2nx/nx-l2/issues/322),
+[#332](https://github.com/l2nx/nx-l2/issues/332)).
 
 ## 1. Threat model
 
 **Attacker:** a player with a modified client or a packet tool, often with a second character as an accomplice.
 **Controls:** which packets are sent, in which order, how often, and every field in them; what both characters do
 between two packets. **Wants:** items or adena of another player, or a service without its price.
+**Second attacker,** for §3.7 only: the same client with the login password of someone else's account.
 **Out of scope:** the server host, the database, game masters, other players' machines.
 
 **Baseline:** the server decides everything of value, the client only asks. A client that breaks this is refused; it is
@@ -102,6 +104,31 @@ rid of the items and click; or click twice when the event answers in the other w
 
 A finished quest has no step: `QuestState.exitQuest` resets it together with the variables. It used to stay until relog,
 so `isCond` of the last step held for a completed quest.
+
+### 3.7 An attempt at the secondary password is counted before it is checked
+
+The secondary password guards selecting, deleting and restoring a character: `SecondaryPasswordAuth.askIfMissing` comes
+first in each. `SecondaryPasswords` counts the attempt in the database, commits, and only then hashes; a right password sets the count
+back to 0. So a connection cut before the answer costs an attempt instead of giving one, and the count belongs to the
+account: a second connection shares it. The last attempt allowed bans the account and its address through the login
+outbox, and the count starts again in the transaction that stores the ban; until then even the right password is refused.
+The banned connection gets no more attempts, since a client that stops reading keeps it open after the ban.
+`maxAttempts` of `SecondaryAuth.xml` is at least 1; a lower value is logged and the default of 5 stays.
+Setting and changing the password take the same way, and a change needs the old one.
+
+- **Stored like the login password,** Argon2id by the same encoder ([008 §9](008-network.md#9-login)). A value in another
+  encoding, such as the SHA-1 of Mobius, is a wrong password.
+- **Off the world loop,** on the threads of `PasswordHashing`: 21 ms are nearly half the budget of a pass, and a hash must not hold a
+  thread that saves characters. The session takes no input until the answer, so one client has one attempt at a time.
+- **Too many hashes waiting** refuse the attempt before it is counted, and the client is asked again: it knows no "try
+  again later".
+- **Limit:** 6 to 8 digits do not survive a stolen database, whatever the hash: a million values take one core about six
+  hours. The count and the ban guard against guessing through the game, nothing more. A pepper (a secret outside the
+  database) would close this at the price of one more secret for every operator; deferred,
+  [#389](https://github.com/l2nx/nx-l2/issues/389).
+
+*Before:* the count was written after the check, so cutting the connection gave free attempts, and the password was an
+unsalted SHA-1.
 
 ## 4. Known limit
 

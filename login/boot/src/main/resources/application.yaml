@@ -67,9 +67,6 @@ l2nx:
       max: 15m
       account-failures-per-minute: 20
       account-backoff: 5s
-    password:
-      # Each Argon2id hash holds about 16.6 MiB of heap; 4 take 66 MiB of the -Xmx256m heap, so raise it with the heap.
-      max-concurrent-hashes: 4
     scheduled-restart:
       enabled: false
       # A number without a unit is hours.
@@ -77,3 +74,7 @@ l2nx:
     show-licence: true
     auto-create-accounts: true
     datapack-root: .
+  password:
+    # Each Argon2id hash holds about 19.6 MiB of heap; 4 take 79 MiB of the -Xmx256m heap, so raise it with the heap.
+    max-concurrent-hashes: 4
+    max-queued-hashes: 256

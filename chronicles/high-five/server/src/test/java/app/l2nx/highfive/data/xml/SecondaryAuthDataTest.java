@@ -30,6 +30,13 @@ class SecondaryAuthDataTest {
             assertThat(data.isEnabled()).isFalse();
             assertThat(data.getMaxAttempts()).isEqualTo(5);
         }
+
+        @Test
+        void parseDocument_shouldKeepTheDefault_whenNoAttemptIsAllowed() throws Exception {
+            data.parseDocument(document("<list><maxAttempts>0</maxAttempts></list>"), FILE);
+
+            assertThat(data.getMaxAttempts()).isEqualTo(5);
+        }
     }
 
     private static Document document(String xml) throws Exception {

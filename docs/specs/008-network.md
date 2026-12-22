@@ -30,6 +30,7 @@ client protocol becomes an adapter in front of a game that knows no packets. Sta
 | `libs/protocol-p557` (`app.l2nx.protocol.game.p557.wire`)             | records of protocol 557 its artifact lacks, shared by the server and the load bot until a release has them (§8)                                |
 | `engine/core` `session`                                               | session queue, session states, command dispatch, `ClientPort` ([wiring-layout §4](003-engine-core/wiring-layout.md#4-layout))                  |
 | `login/server` `protocol/<variant>/`                                  | the login server's side of one login protocol: handshake, decoder, a handler per client packet, accepted states                                |
+| `libs/password` (`app.l2nx.password`)                                 | the Argon2id encoder of both servers and the bounded threads it runs on (§9)                                                                   |
 | `libs/gslink` (`app.l2nx.gslink`)                                     | the GS-link contract: `.proto` (`l2nx.gslink.v1`), generated stubs, the shared-secret interceptors, `l2nx.gslink` settings                     |
 | `login/server` `gslink`                                               | login side of the GS-link: the gRPC service and one stream adapter per game server (`GameServerLink`)                                          |
 | `login/server` `gameserver`, `account`                                | the registration policy of game servers (`GameServerRegistry`) and the account rules of the login and the GS-link (`AccountService`)           |
@@ -570,7 +571,9 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   others (a fair semaphore), so a busy channel cannot starve logins; tasks the executor can no longer run after
   close go to the channel's rejection handler instead of running against a closing context.
 - **Passwords** are Argon2id hashes through Spring Security's `DelegatingPasswordEncoder` with Argon2id as its only
-  encoding (`Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8`: 16 MiB, 2 iterations, one lane), stored with
+  encoding (19 MiB, 2 iterations, one lane: the minimum of the
+  [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html);
+  Spring Security's own preset has 16 MiB), stored with
   their `{argon2}` id; a hash with any other id fails the check like a wrong password: it is logged with a warning,
   spends one hash and counts as a failed login. `AccountService` checks the password on the executor above. A login
   of an unknown account spends one hash too, so the answer time does not tell which logins exist; the hash it is
@@ -594,15 +597,18 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   (§10) refuses a new password the client cannot send back intact (more than 16 UTF-8 bytes, a zero character, an
   unpaired surrogate, whitespace at its edges, which the credentials block trims), compares the typed old password
   with the stored hash in Java and replaces the hash only if it is still the one it read.
-  - Cost, measured with JMH on a 6-core desktop CPU with 12 hardware threads: about 18 ms and 16.6 MiB allocated per
-    hash on one thread, about 165 hashes/s on 12 threads.
-  - Memory: a hash holds about 16.6 MiB of heap while it runs and never unmounts its virtual thread, so unbounded a
-    burst of logins would run one per carrier thread and need heap in proportion to the core count. The encoder bean
-    wraps the Argon2id encoder in a fair semaphore of `l2nx.login.password.max-concurrent-hashes` permits (default 4),
-    taken by `encode` and `matches`, the anti-enumeration hash included; `upgradeEncoding` only parses the stored hash
-    and takes none. Callers wait on their virtual thread: the login lane or the GS-link database lane (§10). Worst case
-    4 × 16.6 MiB ≈ 66 MiB of the distribution's `-Xmx256m`; the key and the heap are raised together. The wait is the
-    timer `l2nx.login.password.wait`, the waiting hashes the gauge `l2nx.login.password.queued` (§11).
+  - Until an account logs in once, its older 16 MiB hash answers about 3 ms sooner than an unknown login.
+  - Cost: about 21 ms and 19.6 MiB of heap per hash, scaled from a JMH run at 16 MiB (18 ms, 16.6 MiB, about 165 hashes/s
+    on a 6-core desktop CPU with 12 hardware threads).
+  - Bounds: a hash is pure CPU, so unbounded a burst of logins would need heap in proportion to the core count.
+    `libs/password` holds the one encoder of both servers and `PasswordHashing`, a plain `ThreadPoolExecutor` it runs on:
+    `l2nx.password.max-concurrent-hashes` threads, a queue of `max-queued-hashes`, and a refusal past it. `encode` and
+    `matches` run there, the anti-enumeration hash included, while the caller waits on its virtual thread;
+    `upgradeEncoding` only parses the stored hash. A refused login is answered "system error, log in later" and counts as
+    no failure. A full queue of 256 takes four threads about 1.4 s, so no second limit on the wait is needed.
+  - The login server runs 4 at once: 4 × 19.6 MiB ≈ 79 MiB of the distribution's `-Xmx256m`; the key and the heap are
+    raised together. The game server runs 2, since they take cores from its world loop; it hashes only the
+    [secondary password](012-client-input.md#37-an-attempt-at-the-secondary-password-is-counted-before-it-is-checked).
 - **Codecs and handlers:** the records, the frame cipher and the credentials block are
   `app.l2nx.protocol.login.c621` (§8 Wire codecs); `login/server` holds a handler per client record, which does what the packet means (RSA
   decrypt and account check for `RequestAuthLogin`), and sends server records. The login server has no ports or
@@ -826,8 +832,8 @@ wait for a slot) and the gauges `executor.active`, `executor.queued` and `execut
 semaphore, since Micrometer cannot read a `ThreadPerTaskExecutor` without `--add-opens`; closing the executor removes
 all five.
 
-The login's password encoder (§9) publishes `l2nx.login.password.wait`, a timer of the wait for a hash slot, and
-`l2nx.login.password.queued`, a gauge of the hashes waiting for one.
+The password hashing of both servers (§9) publishes the same `executor.*` meters with tag `name=l2nx-password`, through
+Micrometer's `ExecutorServiceMetrics`.
 
 The GS-link has the standard gRPC observations of Spring Boot (`grpc.server`, `grpc.client`) and the gRPC health
 service.

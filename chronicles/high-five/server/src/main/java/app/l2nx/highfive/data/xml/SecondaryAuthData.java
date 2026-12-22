@@ -78,7 +78,13 @@ public class SecondaryAuthData implements IXmlReader {
                         if ("enabled".equalsIgnoreCase(list_node.getNodeName())) {
                             enabled = Boolean.parseBoolean(list_node.getTextContent());
                         } else if ("maxAttempts".equalsIgnoreCase(list_node.getNodeName())) {
-                            maxAttempts = Integer.parseInt(list_node.getTextContent());
+                            final int configured = Integer.parseInt(list_node.getTextContent());
+                            if (configured > 0) {
+                                maxAttempts = configured;
+                            } else {
+                                log.warn(
+                                        "maxAttempts is {}, but must be at least 1: using {}", configured, maxAttempts);
+                            }
                         } else if ("banTime".equalsIgnoreCase(list_node.getNodeName())) {
                             banTime = Integer.parseInt(list_node.getTextContent());
                         } else if ("forbiddenPasswords".equalsIgnoreCase(list_node.getNodeName())) {

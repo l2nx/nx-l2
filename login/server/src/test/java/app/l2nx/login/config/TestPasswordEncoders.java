@@ -9,7 +9,7 @@ import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** The production encoder's shape at a cost of kilobytes, not 16 MiB, per hash. */
+/** The production encoder's shape at a cost of kilobytes, not 19 MiB, per hash. */
 public final class TestPasswordEncoders {
     private static final String ARGON2 = "argon2";
 

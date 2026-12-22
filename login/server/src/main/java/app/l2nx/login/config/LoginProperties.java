@@ -32,7 +32,6 @@ public record LoginProperties(
         @NotNull @Valid GameServer gameServer,
         @NotNull @Valid Ban ban,
         @NotNull @Valid Backoff loginBackoff,
-        @NotNull @Valid Password password,
         @NotNull @Valid ScheduledRestart scheduledRestart,
         boolean showLicence,
         boolean autoCreateAccounts,
@@ -109,9 +108,6 @@ public record LoginProperties(
             return (initial == null) || (max == null) || (max.compareTo(initial) >= 0);
         }
     }
-
-    @Builder(toBuilder = true)
-    public record Password(@Positive int maxConcurrentHashes) {}
 
     @Builder(toBuilder = true)
     public record ScheduledRestart(

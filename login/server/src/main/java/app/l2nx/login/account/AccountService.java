@@ -11,6 +11,7 @@ import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.session.AddressBans;
 import app.l2nx.login.session.LoginBackoff;
+import app.l2nx.password.PasswordHashRefusedException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -85,7 +86,7 @@ public class AccountService implements InitializingBean {
                 upgrade(info, password);
             }
             return new Authenticated(info);
-        } catch (DataAccessException e) {
+        } catch (DataAccessException | PasswordHashRefusedException e) {
             log.warn("Could not authenticate account '{}'.", login, e);
             return Refused.DATABASE_ERROR;
         }
@@ -131,7 +132,7 @@ public class AccountService implements InitializingBean {
             if (repository.replacePassword(info.id(), info.passwordHash(), encoder.encode(password))) {
                 log.info("Upgraded the password hash of account '{}'.", info.login());
             }
-        } catch (DataAccessException e) {
+        } catch (DataAccessException | PasswordHashRefusedException e) {
             log.warn("Could not upgrade the password hash of account '{}'.", info.login(), e);
         }
     }
@@ -330,7 +331,7 @@ public class AccountService implements InitializingBean {
                     characterName,
                     serverId);
             return MSG_PASSWORD_CHANGED;
-        } catch (DataAccessException | IllegalArgumentException e) {
+        } catch (DataAccessException | IllegalArgumentException | PasswordHashRefusedException e) {
             log.warn(
                     "Error while changing the password of account {} requested by player {} on game server {}.",
                     accountId,

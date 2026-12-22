@@ -267,7 +267,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.repository(SevenSignsParticipantRepository.class),
                 data.repository(SevenSignsStatusRepository.class),
                 data.template());
-        new AccountVariablesManager(data.template(), data.repository(AccountVariableRepository.class), queries);
+        new AccountVariablesManager(data.template(), data.repository(AccountVariableRepository.class));
         bindStaticData();
         inventoryMaximum = PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF;
         baseSubclassLevel = PlayerConfig.BASE_SUBCLASS_LEVEL;

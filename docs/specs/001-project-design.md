@@ -191,6 +191,7 @@ libs/                 knows no game rules; reusable by any server
   database            app.l2nx.database    schema check, Instant/timestamptz bridge, PostgreSQL test fixtures (spec 006)
   logging             app.l2nx.logging     rate-limited log shared by servers, the network library and load bots
   network             app.l2nx.network     Netty transport (framing, pipeline, limits, server/client) over the wire codec
+  password            app.l2nx.password    the Argon2id encoder of both servers and the bounded pool it runs on (spec 008 §9)
   protocol-p557       app.l2nx.protocol.game.p557.wire  records of protocol 557 its artifact lacks, until a release has them
   gslink              app.l2nx.gslink      GS-link gRPC contract (proto, stubs, secret interceptors)
   telemetry           app.l2nx.telemetry   Micrometer

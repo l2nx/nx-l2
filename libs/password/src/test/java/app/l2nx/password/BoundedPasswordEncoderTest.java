@@ -2,9 +2,10 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.login.config;
+package app.l2nx.password;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -16,6 +17,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,7 +29,18 @@ class BoundedPasswordEncoderTest {
 
     private final MeterRegistry registry = new SimpleMeterRegistry();
     private final BlockingEncoder delegate = new BlockingEncoder();
-    private final PasswordEncoder encoder = new BoundedPasswordEncoder(delegate, LIMIT, registry);
+    private final PasswordHashing hashing = new PasswordHashing(
+            PasswordProperties.builder()
+                    .maxConcurrentHashes(LIMIT)
+                    .maxQueuedHashes(CALLERS - LIMIT)
+                    .build(),
+            registry);
+    private final PasswordEncoder encoder = new BoundedPasswordEncoder(delegate, hashing);
+
+    @AfterEach
+    void stopTheThreads() {
+        hashing.close();
+    }
 
     @Nested
     class Encode {
@@ -61,6 +74,32 @@ class BoundedPasswordEncoderTest {
         }
     }
 
+    @Nested
+    class Refusal {
+        @Test
+        void encode_shouldRefuseAtOnce_whenTheQueueIsFull() throws Exception {
+            final List<Thread> callers = start(CALLERS, encoder -> encoder.encode("secret"));
+            awaitQueued(CALLERS - LIMIT);
+
+            assertThatThrownBy(() -> encoder.encode("secret")).isInstanceOf(PasswordHashRefusedException.class);
+
+            delegate.release.countDown();
+            join(callers);
+            assertThat(delegate.finished.get()).isEqualTo(CALLERS);
+        }
+    }
+
+    @Nested
+    class Failure {
+        @Test
+        void matches_shouldThrowWhatTheEncoderThrows() {
+            final PasswordEncoder failing = new BoundedPasswordEncoder(PasswordAutoConfiguration.argon2id(), hashing);
+
+            assertThatThrownBy(() -> failing.matches("secret", "{sha1}5en6G6MezRroT3XKqkdPOmY/BfQ="))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
     private void assertBounded(Consumer<PasswordEncoder> hash) throws Exception {
         final List<Thread> callers = start(CALLERS, hash);
         assertThat(delegate.entered.await(5, TimeUnit.SECONDS)).isTrue();
@@ -71,7 +110,11 @@ class BoundedPasswordEncoderTest {
         join(callers);
         assertThat(delegate.maxRunning.get()).isEqualTo(LIMIT);
         assertThat(delegate.finished.get()).isEqualTo(CALLERS);
-        assertThat(registry.get("l2nx.login.password.wait").timer().count()).isEqualTo(CALLERS);
+        assertThat(registry.get("executor.idle")
+                        .tag("name", "l2nx-password")
+                        .timer()
+                        .count())
+                .isEqualTo(CALLERS);
     }
 
     private List<Thread> start(int count, Consumer<PasswordEncoder> hash) {
@@ -82,7 +125,7 @@ class BoundedPasswordEncoderTest {
         return threads;
     }
 
-    /** Polls the queue gauge with a deadline: the semaphore offers no wait for a queue length. */
+    /** Polls the queue gauge with a deadline: the queue offers no wait for a length. */
     private void awaitQueued(int expected) {
         final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while ((queued() != expected) && (System.nanoTime() < deadline)) {
@@ -92,7 +135,10 @@ class BoundedPasswordEncoderTest {
     }
 
     private double queued() {
-        return registry.get("l2nx.login.password.queued").gauge().value();
+        return registry.get("executor.queued")
+                .tag("name", "l2nx-password")
+                .gauge()
+                .value();
     }
 
     private static void join(List<Thread> threads) throws InterruptedException {

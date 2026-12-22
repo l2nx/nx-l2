@@ -15,7 +15,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "nx-l2"
 
-include(":libs:boot", ":libs:database", ":libs:gslink", ":libs:logging", ":libs:network", ":libs:protocol-p557")
+include(":libs:boot", ":libs:database", ":libs:gslink", ":libs:logging", ":libs:network", ":libs:password", ":libs:protocol-p557")
 include(":engine:core", ":engine:geo", ":engine:mail")
 include(":login:server", ":login:boot")
 include(":tools:load:core", ":tools:load:protocol-p267", ":tools:load:protocol-p557", ":tools:load:app")
