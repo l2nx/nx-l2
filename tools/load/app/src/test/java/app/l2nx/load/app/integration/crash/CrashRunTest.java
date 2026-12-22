@@ -39,6 +39,7 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.EnumMap;
@@ -938,7 +939,7 @@ class CrashRunTest {
                 .filter(bot -> bot.bag().values().stream()
                         .anyMatch(item -> items.wholeTemplates().contains(item.templateId())))
                 .findFirst()
-                .orElseThrow();
+                .orElseThrow(() -> new AssertionError("no bot has an item to give away"));
     }
 
     /**
@@ -1125,10 +1126,9 @@ class CrashRunTest {
     private boolean sendMailToOneWhoLeaves(
             Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
             throws Exception {
-        final List<CrashBot> partners = atRest(loop, bots);
-        final CrashBot sender = withAnItem(partners);
-        final CrashBot receiver =
-                partners.stream().filter(bot -> bot != sender).findFirst().orElseThrow();
+        final List<CrashBot> partners = atRestWithAnItem(loop, bots, 2);
+        final CrashBot sender = partners.getFirst();
+        final CrashBot receiver = partners.getLast();
         loop.submit(() -> {
                     sender.mailTo(receiver, journal);
                     receiver.leaveNow();
@@ -1142,10 +1142,9 @@ class CrashRunTest {
     private boolean sendMailToOneWhoEnters(
             Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
             throws Exception {
-        final List<CrashBot> partners = atRest(loop, bots);
-        final CrashBot sender = withAnItem(partners);
-        final CrashBot receiver =
-                partners.stream().filter(bot -> bot != sender).findFirst().orElseThrow();
+        final List<CrashBot> partners = atRestWithAnItem(loop, bots, 2);
+        final CrashBot sender = partners.getFirst();
+        final CrashBot receiver = partners.getLast();
         loop.submit(receiver::leaveNow).sync();
         await(receiver.account() + " has left", () -> receiver.stopped().isDone());
         final CrashBot back = returnWithBag(connection, loop, receiver, () -> sender.mailTo(receiver, journal));
@@ -1288,15 +1287,34 @@ class CrashRunTest {
     }
 
     /** Not the owners of pets, whose pet would go with them, nor the crafter. */
+    /** The first of them has an item to give away: a bot that is picked by chance may have none left. */
+    private List<CrashBot> atRestWithAnItem(EventLoop loop, List<CrashBot> bots, int count) throws Exception {
+        final List<CrashBot> all = mayLeave(loop, bots);
+        loop.submit(() -> all.forEach(CrashBot::rest)).sync();
+        awaitIdle(loop, all);
+        Collections.shuffle(all, random);
+        final CrashBot first = withAnItem(all);
+        all.remove(first);
+        all.addFirst(first);
+        final List<CrashBot> picked = List.copyOf(all.subList(0, count));
+        final List<CrashBot> others = List.copyOf(all.subList(count, all.size()));
+        loop.submit(() -> others.forEach(CrashBot::wakeUp)).sync();
+        return picked;
+    }
+
     private List<CrashBot> pick(EventLoop loop, List<CrashBot> bots, int count) throws Exception {
-        final List<CrashBot> picked = new ArrayList<>(playing(loop, bots).stream()
-                .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS && !isCrafter(bot.account()))
-                .toList());
+        final List<CrashBot> picked = mayLeave(loop, bots);
         while (picked.size() > count) {
             picked.remove(random.nextInt(picked.size()));
         }
         assertThat(picked).as("bots that may leave").hasSize(count);
         return picked;
+    }
+
+    private List<CrashBot> mayLeave(EventLoop loop, List<CrashBot> bots) throws Exception {
+        return new ArrayList<>(playing(loop, bots).stream()
+                .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS && !isCrafter(bot.account()))
+                .toList());
     }
 
     /** For the server both hold the item then, until it learns that the mail was sent; the saves of the round follow. */

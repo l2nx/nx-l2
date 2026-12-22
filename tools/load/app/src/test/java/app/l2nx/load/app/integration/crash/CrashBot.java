@@ -63,6 +63,7 @@ final class CrashBot extends StoreClient {
     private static final int TRADE_OTHER_ADDED = 0x1B;
     private static final int TRADE_ENDED = 0x1C;
     private static final int SYSTEM_MESSAGE = 0x62;
+    private static final int TRADE_DENIED = 119;
     private static final int TRADE_SUCCESSFUL = 123;
     private static final int MAIL_RECEIVED = 3012;
     static final int MAIL_ACCEPTED = -1;
@@ -86,6 +87,9 @@ final class CrashBot extends StoreClient {
 
     /** Until what a bot asked out of a mail has come, a lost answer included; nobody would see it come afterwards. */
     private static final long LETTER_NANOS = TimeUnit.SECONDS.toNanos(15);
+
+    /** Longer than a bot takes to its next turn, in which it answers. */
+    private static final long TRADE_REQUEST_NANOS = TimeUnit.SECONDS.toNanos(3);
 
     /** Longer than a freight takes to commit. */
     private static final long FREIGHT_NANOS = TimeUnit.SECONDS.toNanos(3);
@@ -191,6 +195,8 @@ final class CrashBot extends StoreClient {
 
     private int mailsWithoutAnswer;
     private int freightReceiver;
+    private boolean tradeAsked;
+    private long tradeAskedAt;
     private long freightAsked;
     private long freightAskedAt;
     private long freightTold;
@@ -271,6 +277,11 @@ final class CrashBot extends StoreClient {
         return resting && isFree();
     }
 
+    /** The other may still agree, and then a trade opens. Not every refusal has an answer. */
+    private boolean isTradeAsked() {
+        return tradeAsked && System.nanoTime() - tradeAskedAt < TRADE_REQUEST_NANOS;
+    }
+
     /** A refused freight has no answer. */
     private boolean isFreightUnderway() {
         return freightAsked > 0 && System.nanoTime() - freightAskedAt < FREIGHT_NANOS;
@@ -279,6 +290,7 @@ final class CrashBot extends StoreClient {
     private boolean isFree() {
         return trade == null
                 && tradeRequester == 0
+                && !isTradeAsked()
                 && deposit == null
                 && !mailUnanswered
                 && !isFreightUnderway()
@@ -638,6 +650,8 @@ final class CrashBot extends StoreClient {
 
     private void requestTrade() {
         final CrashBot partner = others.get(random.nextInt(others.size()));
+        tradeAsked = true;
+        tradeAskedAt = System.nanoTime();
         write(out -> out.writeByte(TRADE_REQUEST).writeIntLE(partner.objectId()));
     }
 
@@ -1269,7 +1283,10 @@ final class CrashBot extends StoreClient {
         switch (opcode) {
             case DROP_ITEM -> dropped(own.readIntLE(), own.readIntLE(), own.readIntLE());
             case TRADE_REQUESTED -> tradeRequester = own.readIntLE();
-            case TRADE_STARTED -> tradeStarted(own.readIntLE());
+            case TRADE_STARTED -> {
+                tradeAsked = false;
+                tradeStarted(own.readIntLE());
+            }
             case TRADE_OTHER_ADDED -> otherAdded(own);
             case TRADE_ENDED -> trade = null;
             // The end of a trade looks the same whether it went through or not.
@@ -1280,6 +1297,7 @@ final class CrashBot extends StoreClient {
                     exchangeSuccessful = true;
                     endInstructions();
                 }
+                tradeAsked &= message != TRADE_DENIED;
                 mailReceived |= message == MAIL_RECEIVED;
                 exchangedOrReceived();
             }
