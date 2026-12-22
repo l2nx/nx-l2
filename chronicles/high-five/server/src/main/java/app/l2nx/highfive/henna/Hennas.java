@@ -15,6 +15,7 @@ import app.l2nx.highfive.henna.repository.HennaTable;
 import app.l2nx.highfive.henna.view.HennasShown;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerHennaAdd;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerHennaRemove;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
@@ -102,8 +103,8 @@ public class Hennas implements PlayerLifecycle {
         }
         slots[free] = henna.getDyeId();
         changed(player);
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_HENNA_REMOVE, player)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerHennaRemove(player, henna), player);
+        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_HENNA_ADD, player)) {
+            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerHennaAdd(player, henna), player);
         }
     }
 
