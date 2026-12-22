@@ -272,7 +272,6 @@ public class RecipeManager {
             updateMakeInfo(true);
             updateCurMp();
 
-            player.setCrafting(false);
             valid = true;
         }
 
@@ -385,7 +384,6 @@ public class RecipeManager {
 
             updateCurMp();
             activeMakers.remove(player.getObjectId());
-            player.setCrafting(false);
         }
 
         private void updateMakeInfo(boolean success) {
@@ -571,7 +569,6 @@ public class RecipeManager {
 
         private void abort() {
             updateMakeInfo(false);
-            player.setCrafting(false);
             activeMakers.remove(player.getObjectId());
         }
 

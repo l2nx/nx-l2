@@ -50,11 +50,6 @@ public class RequestRecipeItemMakeSelf extends ClientPacket {
             return;
         }
 
-        if (player.isCrafting()) {
-            player.sendMessage("You are currently in Craft Mode.");
-            return;
-        }
-
         RecipeManager.getInstance().requestMakeItem(player, id);
     }
 }

@@ -109,7 +109,7 @@ public class Fishing extends AbstractEffect {
             return;
         }
 
-        if (player.isCrafting() || PrivateStores.isOpen(player)) {
+        if (PrivateStores.isOpen(player)) {
             player.tell(MessageKey.YOU_CANNOT_FISH_WHILE_USING_A_RECIPE_BOOK_PRIVATE_MANUFACTURE_OR_PRIVATE_STORE);
             return;
         }

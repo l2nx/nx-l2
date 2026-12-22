@@ -261,7 +261,6 @@ public class RecipeData implements IXmlReader {
         final RecipeList recipeList = recipes.get(id);
         if ((recipeList == null) || (recipeList.getRecipes().length == 0)) {
             player.sendMessage(getClass().getSimpleName() + ": No recipe for: " + id);
-            player.setCrafting(false);
             return null;
         }
 
