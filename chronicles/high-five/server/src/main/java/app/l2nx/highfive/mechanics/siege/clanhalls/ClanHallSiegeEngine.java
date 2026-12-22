@@ -284,17 +284,21 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         return null;
     }
 
-    public void prepareOwner() {
+    /** It fights for its hall as one of the attackers, and has none until it has won. */
+    public void enlistOwner() {
         WorldPartition.assertOwner();
         if (hall.getOwnerId() > 0) {
-            final SiegeClan clan = new SiegeClan(hall.getOwnerId(), SiegeClanType.ATTACKER);
-            attackers.put(clan.getClanId(), new SiegeClan(clan.getClanId(), SiegeClanType.ATTACKER));
+            attackers.put(hall.getOwnerId(), new SiegeClan(hall.getOwnerId(), SiegeClanType.ATTACKER));
+            hall.free();
         }
+    }
 
-        hall.free();
+    public void prepareOwner() {
+        WorldPartition.assertOwner();
+        enlistOwner();
         hall.banishForeigners();
         final MessageShownBuilder msg = MessageShown.builder(MessageKey.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
-        msg.text(getName());
+        msg.text(hall.getName());
         World.broadcastToAllOnlinePlayers(msg.build());
         hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
 

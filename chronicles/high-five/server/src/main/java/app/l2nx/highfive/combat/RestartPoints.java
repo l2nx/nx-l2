@@ -237,7 +237,7 @@ public final class RestartPoints {
             return ofTheTerritory.getLocation();
         }
         final SiegableHall hall = CHSiegeManager.getInstance().getNearbyClanHall(player);
-        if ((hall == null) || (hall.getSiege() == null) || !hall.getSiege().checkIsAttacker(clan)) {
+        if ((hall == null) || !hall.isInSiege() || !hall.getSiege().checkIsAttacker(clan)) {
             return null;
         }
         return hasFlag(hall.getSiege(), clan)

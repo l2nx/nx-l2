@@ -32,7 +32,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
-import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -53,11 +52,7 @@ import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
-import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
 import app.l2nx.highfive.script.OldScriptEvents;
@@ -686,19 +681,13 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         spawnYetis();
     }
 
+    /** It keeps the hall until the siege has ended. */
     @Override
-    public void prepareOwner() {
+    public void enlistOwner() {
         WorldPartition.assertOwner();
         if (hall.getOwnerId() > 0) {
             registerClan(ClanTable.getInstance().getClan(hall.getOwnerId()), 10000, true);
         }
-
-        hall.banishForeigners();
-        final MessageShownBuilder msg = MessageShown.builder(MessageKey.THE_REGISTRATION_TERM_FOR_S1_HAS_ENDED);
-        msg.text(ClanHallTable.getInstance().getClanHallById(hall.getId()).getName());
-        World.broadcastToAllOnlinePlayers(msg.build());
-        hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
-        scheduleSiegeStart(3600000);
     }
 
     @Override
