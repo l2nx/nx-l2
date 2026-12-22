@@ -2833,7 +2833,7 @@ public abstract class Creature extends WorldObject {
 
         public boolean disregardingGeodata;
 
-        /** Nothing looked for a way at the start, as the goal is too far away or the keys lead, so every step asks. */
+        /** Nothing looked for a way at the start: too far, with the keys, or out of the water. So every step asks. */
         public boolean askingAtEveryStep;
 
         public int onGeodataPathIndex;
@@ -3030,13 +3030,15 @@ public abstract class Creature extends WorldObject {
         double dx = move.xDestination - move.xAccurate;
         double dy = move.yDestination - move.yAccurate;
         // The height of a goal nobody looked for a way to is what the client says: the ground leads instead.
-        final boolean onGround = move.askingAtEveryStep && Geo.covers(xPrev, yPrev);
+        final boolean swims = (this instanceof Player player) && Routes.swims(player);
+        final boolean onGround = move.askingAtEveryStep && !swims && Geo.covers(xPrev, yPrev);
         double dz = onGround ? 0 : move.zDestination - move.zAccurate;
 
         if (isPlayer() && !flying) {
             final GeoPoint ahead = Routes.ahead(this, dx, dy);
-            if (cursorKeyMovement || move.askingAtEveryStep) {
-                if (!Geo.canMove(xPrev, yPrev, zPrev, ahead.x(), ahead.y(), zPrev, getInstanceId())) {
+            final boolean attacks = hasAI() && (getAI().getIntention() == Intention.ATTACK);
+            if (cursorKeyMovement || move.askingAtEveryStep || (swims && !attacks)) {
+                if (!Routes.canStep(asPlayer(), ahead)) {
                     move.onGeodataPathIndex = -1;
                     if (cursorKeyMovement) {
                         // Stop at the current position, not lastServerPosition: snapping back while the client renders
@@ -3053,9 +3055,9 @@ public abstract class Creature extends WorldObject {
                     }
                     return true;
                 }
-            } else if (hasAI() && (getAI().getIntention() == Intention.ATTACK)) {
+            } else if (attacks) {
                 // Retail: players attacking move directly.
-                if (!Geo.canMove(xPrev, yPrev, zPrev, ahead.x(), ahead.y(), zPrev, getInstanceId())) {
+                if (!Routes.canStep(asPlayer(), ahead)) {
                     move.onGeodataPathIndex = -1;
                     Replication.emitMovement(this, MovementStopped.of(this));
                     return true;
@@ -3087,11 +3089,11 @@ public abstract class Creature extends WorldObject {
 
         // Not a step earlier: whoever clicks right ahead of its feet would be put there for nothing, again and again.
         final double walked = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
-        final boolean arrived = walked >= delta;
+        boolean arrived = walked >= delta;
+        final double part = arrived ? 1 : walked / delta;
         if (isSummon() && !flying) {
-            final double step = arrived ? 1 : walked / delta;
             final GeoPoint next =
-                    new GeoPoint((int) (move.xAccurate + (dx * step)), (int) (move.yAccurate + (dy * step)), zPrev);
+                    new GeoPoint((int) (move.xAccurate + (dx * part)), (int) (move.yAccurate + (dy * part)), zPrev);
             if (Routes.meetsADoor(this, next)) {
                 // The arrival decides again, as for a monster before a closed door.
                 move.onGeodataPathIndex = -1;
@@ -3099,19 +3101,34 @@ public abstract class Creature extends WorldObject {
                 return true;
             }
         }
-
+        if (swims) {
+            final int height = Routes.swim(
+                            asPlayer(),
+                            (int) (move.xAccurate + (dx * part)),
+                            (int) (move.yAccurate + (dy * part)),
+                            (int) Math.round(move.zAccurate + (dz * part)))
+                    .z();
+            // Straight above or below its goal the bottom or the surface can hold it for ever.
+            arrived |= (((dx * dx) + (dy * dy)) < 1) && (height == zPrev);
+            move.zAccurate = height;
+        }
         if (arrived) {
-            super.setXYZ(
-                    move.xDestination,
-                    move.yDestination,
-                    onGround ? Routes.comeDown(asPlayer(), move.xDestination, move.yDestination) : move.zDestination);
+            final int zEnd;
+            if (onGround) {
+                zEnd = Routes.comeDown(asPlayer(), move.xDestination, move.yDestination);
+            } else {
+                zEnd = swims ? (int) move.zAccurate : move.zDestination;
+            }
+            super.setXYZ(move.xDestination, move.yDestination, zEnd);
         } else {
             final double distFraction = walked / delta;
             move.xAccurate += dx * distFraction;
             move.yAccurate += dy * distFraction;
-            move.zAccurate = onGround
-                    ? Routes.comeDown(asPlayer(), (int) move.xAccurate, (int) move.yAccurate)
-                    : move.zAccurate + (dz * distFraction);
+            if (onGround) {
+                move.zAccurate = Routes.comeDown(asPlayer(), (int) move.xAccurate, (int) move.yAccurate);
+            } else if (!swims) {
+                move.zAccurate += dz * distFraction;
+            }
             final int newZ = (int) Math.round(move.zAccurate);
 
             // Prevent attackables teleporting to another ground layer while moving.
@@ -3429,8 +3446,7 @@ public abstract class Creature extends WorldObject {
         move.askingAtEveryStep = (this instanceof Player player)
                 && !player.isInVehicle()
                 && !flying
-                && !isInWater
-                && (cursorKeyMovement || (distance >= 3000));
+                && (cursorKeyMovement || isInWater || (distance >= 3000));
 
         if ((flying || isInWater) && !verticalMovementOnly) {
             distance = Math.sqrt((distance * distance) + (dz * dz));

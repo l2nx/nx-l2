@@ -56,6 +56,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
+import org.mockito.stubbing.Answer;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -315,5 +316,51 @@ class PlayerWalkTest {
 
         assertThat(WorldLoopExtension.callInPass(player::isMoving)).isFalse();
         verify(player).sendPacket(ActionFailed.STATIC_PACKET);
+    }
+
+    /** The swim ends at the bottom under the goal, which the client had put below it. */
+    @Test
+    void updatePosition_shouldEndADive_whereTheBottomHoldsIt() {
+        assertThat(swimTo(
+                        200,
+                        -500,
+                        call -> new GeoPoint(
+                                call.getArgument(3), call.getArgument(4), Math.max(-60, call.<Integer>getArgument(5)))))
+                .isEqualTo(new GeoPoint(200, 0, -60));
+    }
+
+    /** Out of the water nothing was asked but doors, 700 units a click. */
+    @Test
+    void updatePosition_shouldEndASwim_beforeAWall() {
+        final GeoPoint actual = swimTo(400, 0, call -> new GeoPoint(Math.min(250, call.<Integer>getArgument(3)), 0, 0));
+
+        assertThat(actual.x()).isBetween(200, 250);
+    }
+
+    private GeoPoint swimTo(int goalX, int goalZ, Answer<GeoPoint> swim) {
+        final GeoEngine geo = mock(GeoEngine.class);
+        when(geo.covers(anyInt(), anyInt())).thenReturn(true);
+        when(geo.swim(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenAnswer(swim);
+        doReturn(true).when(player).isInsideZone(ZoneId.WATER);
+        doNothing().when(player).stopMove(any());
+        ReflectionTestUtils.setField(player, "spawned", true);
+        doNothing().when(player).revalidateZone(anyBoolean());
+        try (MockedStatic<ZoneManager> zones = mockStatic(ZoneManager.class)) {
+            zones.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
+            WorldLoopExtension.runInPass(() -> {
+                Geo.bind(geo, null);
+                player.moveToLocation(goalX, 0, goalZ, 0);
+            });
+            boolean ended = false;
+            for (int tick = 0; (tick < 60) && !ended; tick++) {
+                ended = finishes();
+            }
+            assertThat(ended).as("the swim ends").isTrue();
+        } finally {
+            WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
+        }
+        final Location place = (Location) ReflectionTestUtils.getField(player, "location");
+        return new GeoPoint(place.getX(), place.getY(), place.getZ());
     }
 }

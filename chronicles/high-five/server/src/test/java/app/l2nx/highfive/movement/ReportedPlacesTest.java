@@ -59,10 +59,29 @@ class ReportedPlacesTest {
     private final ReportedPlaces places = new ReportedPlaces(registry);
     private final GeoEngine geo = mock(GeoEngine.class);
     private final RecordingPort port = new RecordingPort();
+    private final ZoneManager zones = mock(ZoneManager.class);
+    private final MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
     private final Player player = mock(Player.class);
     private int x = START;
     private int y;
     private int z;
+
+    @BeforeEach
+    void openWater() {
+        zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
+        when(geo.swim(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenAnswer(call -> new GeoPoint(
+                        call.getArgument(3),
+                        call.getArgument(4),
+                        Math.max(
+                                call.<Integer>getArgument(5),
+                                geo.height(call.getArgument(3), call.getArgument(4), call.getArgument(2)))));
+    }
+
+    @AfterEach
+    void closeZones() {
+        zoneManager.close();
+    }
 
     @BeforeEach
     void openGround() {
@@ -278,13 +297,9 @@ class ReportedPlacesTest {
         @Test
         void follow_shouldFloat_whenThePlayerWalksOffAPier() {
             reachable(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), -600));
-            final ZoneManager zones = mock(ZoneManager.class);
             when(zones.getZone(START + 40, 0, -50, WaterZone.class)).thenReturn(mock(WaterZone.class));
 
-            try (MockedStatic<ZoneManager> bridge = mockStatic(ZoneManager.class)) {
-                bridge.when(ZoneManager::getInstance).thenReturn(zones);
-                assertThat(reports(START + 40, 0, -50)).isTrue();
-            }
+            assertThat(reports(START + 40, 0, -50)).isTrue();
 
             assertThat(z).isEqualTo(-50);
         }
@@ -393,15 +408,28 @@ class ReportedPlacesTest {
             assertThat(refused(Reason.BLOCKED)).isEqualTo(1);
         }
 
+        /** A door, or the wall of a flooded room: with the keys a swimmer passed any wall. */
         @Test
-        void follow_shouldLeaveASwimmer_whenAClosedDoorLiesBetween() {
+        void follow_shouldLeaveASwimmer_whereTheSwimEndsEarlier() {
             when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
-            when(geo.obstructed(anyInt(), anyInt(), anyInt(), eq(START + 100), anyInt(), anyInt(), anyInt()))
-                    .thenReturn(true);
+            when(geo.swim(anyInt(), anyInt(), anyInt(), eq(START + 100), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(new GeoPoint(START, 0, 0));
 
             assertThat(reports(START + 100, 0, 0)).isFalse();
 
             assertThat(x).isEqualTo(START);
+        }
+
+        @Test
+        void follow_shouldNotLiftASwimmerOutOfTheWater() {
+            final WaterZone sea = mock(WaterZone.class);
+            when(sea.getWaterZ()).thenReturn(20);
+            when(zones.getZone(START, 0, 0, WaterZone.class)).thenReturn(sea);
+            when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
+
+            assertThat(reports(START + 40, 0, 140)).isTrue();
+
+            assertThat(z).isEqualTo(20);
         }
 
         @Test
