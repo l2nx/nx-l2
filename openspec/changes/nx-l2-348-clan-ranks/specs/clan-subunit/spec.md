@@ -6,7 +6,7 @@ Which subunit of a clan a member is in, and who of the clan looks after a member
 
 ### Requirement: Two members change places
 
-The server SHALL let a member with the right to manage ranks exchange two members between two subunits other than the academy. The leader of the clan stays where they are.
+The server SHALL let a member with the right to manage ranks exchange two members between two subunits other than the academy. The leader of the clan and the leaders of its subunits stay in the main unit.
 
 #### Scenario: Nobody to exchange with
 
