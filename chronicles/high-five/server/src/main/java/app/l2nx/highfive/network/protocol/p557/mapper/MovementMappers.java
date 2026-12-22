@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.movement.Destination;
+import app.l2nx.highfive.movement.view.Flown;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
@@ -25,6 +26,7 @@ import app.l2nx.protocol.game.p557.wire.SChairSit;
 import app.l2nx.protocol.game.p557.wire.SChangeMoveType;
 import app.l2nx.protocol.game.p557.wire.SChangeWaitType;
 import app.l2nx.protocol.game.p557.wire.SExRotation;
+import app.l2nx.protocol.game.p557.wire.SFlyToLocation;
 import app.l2nx.protocol.game.p557.wire.SMoveToPawn;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -35,6 +37,18 @@ final class MovementMappers implements P557Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(MovementStarted.class, MovementMappers::started),
+                shared(
+                        Flown.class,
+                        event -> SFlyToLocation.builder()
+                                .objectId(event.handle())
+                                .x(event.x())
+                                .y(event.y())
+                                .z(event.z())
+                                .fromX(event.fromX())
+                                .fromY(event.fromY())
+                                .fromZ(event.fromZ())
+                                .type(event.way().ordinal())
+                                .build()),
                 shared(
                         MovementStopped.class,
                         event -> SStopMove.builder()

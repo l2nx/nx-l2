@@ -62,7 +62,7 @@ import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
+import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -990,7 +990,7 @@ public class CrystalCaverns extends InstanceScript {
         final int y = effector.getY() - (int) (offset * sin);
         final int z = effected.getZ();
         final Location destination = Geo.reachable(effected, x, y, z);
-        effected.broadcastPacket(new FlyToLocation(effected, destination, FlyType.THROW_UP));
+        Flights.show(effected, destination, FlyType.THROW_UP);
 
         // maybe is need force set X,Y,Z
         effected.setXYZ(destination);
