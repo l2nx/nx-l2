@@ -236,7 +236,7 @@ public final class Antharas implements Script, BossFight {
         on.npc(HEART_OF_WARDING).firstTalk("13001.html").link("ENTER", this::enter);
         on.npc(TELEPORT_CUBE).link("EXIT", click -> putOut(click.player()));
         on.npc(ANTHARAS).attack(this::struck).castFinished(this::castFinished).kill(this::killed);
-        on.npc(BEHEMOTH).kill(this::minionDied);
+        on.npc(BEHEMOTH, TERASQUE).kill(this::minionDied);
         on.npc(BOMBER)
                 .attack(this::bomberStruck)
                 .aggroRange(this::bomberMet)
@@ -418,7 +418,7 @@ public final class Antharas implements Script, BossFight {
     }
 
     private void minionDied(Kill kill) {
-        if ((fight != null) && nest().isCharacterInZone(kill.player())) {
+        if (fight != null) {
             fight.minions--;
         }
     }

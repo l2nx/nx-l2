@@ -258,6 +258,25 @@ class AntharasTest {
     }
 
     @Test
+    void minions_shouldKeepComing_whenPlayersKillThemAll() {
+        final List<Attackable> wave = new ArrayList<>();
+        when(spawns.spawnNear(anyInt(), any())).thenAnswer(call -> {
+            wave.add(play.npc(call.getArgument(0)));
+            return wave.getLast();
+        });
+        fight();
+
+        for (int i = 0; i < 40; i++) {
+            wave.forEach(minion -> play.kill(player, minion));
+            wave.clear();
+            play.attack(player, boss, false);
+            play.pass(Duration.ofMinutes(5));
+        }
+
+        assertThat(wave).isNotEmpty();
+    }
+
+    @Test
     void death_shouldStoreTheReturn_andEmptyTheNestLater() {
         fight();
 
