@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRiftRoom;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -226,8 +227,7 @@ public class DimensionalRiftManager {
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             party.collectMembers(members);
             for (Player p : members) {
-                i = p.getInventory().getItemByItemId(DIMENSIONAL_FRAGMENT_ITEM_ID);
-                if (!p.destroyItem(ItemProcessType.FEE, i, count, null, false)) {
+                if (ItemTransfers.take(ItemProcessType.FEE, p, DIMENSIONAL_FRAGMENT_ITEM_ID, count, npc) != null) {
                     final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                     html.setFile(player, "data/html/seven_signs/rift/NoFragments.htm");
                     html.replace("%npc_name%", npc.getName());

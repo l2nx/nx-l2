@@ -274,7 +274,7 @@ class AuctionableHallTest {
             final int ownerId = 268_435_461;
             final int bidderId = 268_435_462;
             final Clan owner = mock(Clan.class);
-            items.warehouse(owner);
+            final ItemContainer ownerWarehouse = items.warehouse(owner);
             when(ClanTable.getInstance().getClan(ownerId)).thenReturn(owner);
             final Clan bidder = mock(Clan.class);
             final ItemContainer bidderWarehouse = mock(ItemContainer.class);

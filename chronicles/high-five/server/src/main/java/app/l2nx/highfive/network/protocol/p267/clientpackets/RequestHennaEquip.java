@@ -25,15 +25,16 @@ import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Henna;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.henna.Hennas;
 import app.l2nx.highfive.html.Talks;
-import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import java.util.List;
 
 /**
  * @author Zoey76
@@ -75,13 +76,11 @@ public class RequestHennaEquip extends ClientPacket {
             return;
         }
 
-        final long count = player.getInventory().getInventoryItemCount(henna.getDyeItemId(), -1);
+        final List<ItemHolder> price = List.of(
+                new ItemHolder(henna.getDyeItemId(), henna.getWearCount()),
+                new ItemHolder(Inventory.ADENA_ID, henna.getWearFee()));
         if (henna.isAllowedClass(player.getPlayerClass())
-                && (count >= henna.getWearCount())
-                && (player.getAdena() >= henna.getWearFee())) {
-            Items.charge(ItemProcessType.FEE, player, henna.getDyeItemId(), henna.getWearCount(), player);
-            ItemTransfers.take(
-                    ItemProcessType.FEE, player, Inventory.ADENA_ID, henna.getWearFee(), Talks.npcOf(player));
+                && Items.chargeAll(ItemProcessType.FEE, player, price, Talks.npcOf(player))) {
             Hennas.getInstance().draw(player, henna);
             player.tell(MessageKey.THE_SYMBOL_HAS_BEEN_ADDED);
         } else {

@@ -35,6 +35,8 @@ import app.l2nx.highfive.entity.item.enchant.EnchantSupportItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -45,6 +47,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.trade.PrivateStores;
+import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -128,32 +132,20 @@ public class RequestEnchantItem extends ClientPacket {
             return;
         }
 
-        // Attempting to destroy scroll.
-        final Item destroyedScrollItem =
-                player.getInventory().destroyItem(ItemProcessType.FEE, scroll.getObjectId(), 1, player, item);
-        if (destroyedScrollItem == null) {
+        final List<Transfer> price = new ArrayList<>(2);
+        price.add(Transfer.of(scroll, 1, player.getInventory(), null));
+        if (support != null) {
+            price.add(Transfer.of(support, 1, player.getInventory(), null));
+        }
+        if (ItemTransfers.transfer(ItemProcessType.FEE, price, player, item) != null) {
             player.tell(MessageKey.INCORRECT_ITEM_COUNT);
             PunishmentManager.handleIllegalPlayerAction(
-                    player, player + " tried to enchant with a scroll he doesn't have", GeneralConfig.DEFAULT_PUNISH);
+                    player,
+                    player + " tried to enchant with a scroll or a support item he doesn't have",
+                    GeneralConfig.DEFAULT_PUNISH);
             EnchantWindows.closeScroll(player);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
-        }
-
-        // Attempting to destroy support if exists.
-        if (support != null) {
-            final Item destroyedSupportItem =
-                    player.getInventory().destroyItem(ItemProcessType.FEE, support.getObjectId(), 1, player, item);
-            if (destroyedSupportItem == null) {
-                player.tell(MessageKey.INCORRECT_ITEM_COUNT);
-                PunishmentManager.handleIllegalPlayerAction(
-                        player,
-                        player + " tried to enchant with a support item he doesn't have",
-                        GeneralConfig.DEFAULT_PUNISH);
-                EnchantWindows.closeScroll(player);
-                player.sendPacket(new EnchantResult(2, 0, 0));
-                return;
-            }
         }
 
         // Last validation check.
@@ -603,9 +595,7 @@ public class RequestEnchantItem extends ClientPacket {
                         }
                     } else {
                         // Enchant failed, destroy item.
-                        final Item destroyedItem =
-                                player.getInventory().destroyItem(ItemProcessType.DESTROY, item, player, null);
-                        if (destroyedItem == null) {
+                        if (ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), null) != null) {
                             // Unable to destroy item, cheater?
                             PunishmentManager.handleIllegalPlayerAction(
                                     player,

@@ -24,11 +24,13 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationResult;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import java.util.List;
 
 /**
  * Format:(ch) dddd
@@ -102,19 +104,15 @@ public class RequestRefine extends AbstractRefinePacket {
 
         final int lifeStoneLevel = ls.getLevel();
 
-        // unequip item
+        final List<Transfer> price = List.of(
+                Transfer.of(refinerItem, 1, player.getInventory(), null),
+                Transfer.of(gemStoneItem, gemStoneCount, player.getInventory(), null));
+        if (ItemTransfers.transfer(ItemProcessType.FEE, price, player, targetItem) != null) {
+            return;
+        }
+
         if (targetItem.isEquipped()) {
             player.getInventory().takeOff(targetItem);
-        }
-
-        // consume the life stone
-        if (ItemTransfers.take(ItemProcessType.FEE, player, refinerItem, 1, null) != null) {
-            return;
-        }
-
-        // consume the gemstones
-        if (ItemTransfers.take(ItemProcessType.FEE, player, gemStoneItem, gemStoneCount, null) != null) {
-            return;
         }
 
         final Augmentation aug = AugmentationData.getInstance()

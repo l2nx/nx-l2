@@ -207,7 +207,7 @@ public class AvantGarde extends Script {
                                             .orElse(0);
                                     Item itemInstance = player.getInventory().getItemByObjectId(bookHandle);
                                     if (itemInstance != null) {
-                                        player.destroyItem(ItemProcessType.DESTROY, bookHandle, 1, player, false);
+                                        ItemTransfers.take(ItemProcessType.DESTROY, player, itemInstance, 1, npc);
                                     } else {
                                         itemInstance = player.getWarehouse().getItemByObjectId(bookHandle);
                                         if (itemInstance != null) {
@@ -220,7 +220,7 @@ public class AvantGarde extends Script {
                                                     itemInstance,
                                                     1,
                                                     player,
-                                                    false);
+                                                    npc);
                                         } else {
                                             log.warn("Somehow {} deleted a certification book!", player.getName());
                                         }

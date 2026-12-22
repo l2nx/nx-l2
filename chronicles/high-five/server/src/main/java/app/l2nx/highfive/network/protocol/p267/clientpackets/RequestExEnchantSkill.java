@@ -26,7 +26,7 @@ import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -40,6 +40,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoD
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.trade.BuffSales;
+import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -123,32 +125,18 @@ public class RequestExEnchantSkill extends ClientPacket {
         if (player.getSp() >= requiredSp) {
             // only first level requires book
             final boolean usesBook = (skillLevel % 100) == 1; // 101, 201, 301 ...
-            final int reqItemId = EnchantSkillGroupsData.NORMAL_ENCHANT_BOOK;
-            final Item spb = player.getInventory().getItemByItemId(reqItemId);
-            if (PlayerConfig.ES_SP_BOOK_NEEDED && usesBook && (spb == null)) // Haven't spellbook
-            {
-                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
-                return;
-            }
-
-            final int requiredAdena = (esd.getAdenaCost() * costMultiplier);
-            if (player.getInventory().getAdena() < requiredAdena) {
-                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
-                return;
-            }
-
-            boolean check = player.getStat().removeExpAndSp(0, requiredSp, false);
+            final List<ItemHolder> price = new ArrayList<>(2);
+            price.add(new ItemHolder(Inventory.ADENA_ID, (long) esd.getAdenaCost() * costMultiplier));
             if (PlayerConfig.ES_SP_BOOK_NEEDED && usesBook) {
-                check &= Items.charge(ItemProcessType.NONE, player, spb, 1, player);
+                price.add(new ItemHolder(EnchantSkillGroupsData.NORMAL_ENCHANT_BOOK, 1));
             }
-
-            check &= Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, requiredAdena, player);
-            if (!check) {
+            if (!Items.chargeAll(ItemProcessType.FEE, player, price, player)) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
                 return;
             }
 
-            // ok. Destroy ONE copy of the book
+            player.getStat().removeExpAndSp(0, requiredSp, false);
+
             final int rate = esd.getRate(player);
             if (ClockBridge.random().nextInt(100) < rate) {
                 if (GeneralConfig.LOG_SKILL_ENCHANTS) {
@@ -163,8 +151,6 @@ public class RequestExEnchantSkill extends ClientPacket {
                             .append(player.getIPAddress())
                             .append(", Skill:")
                             .append(skill)
-                            .append(", SPB:")
-                            .append(spb)
                             .append(", Rate:")
                             .append(rate)
                             .toString());
@@ -194,8 +180,6 @@ public class RequestExEnchantSkill extends ClientPacket {
                             .append(player.getIPAddress())
                             .append(", Skill:")
                             .append(skill)
-                            .append(", SPB:")
-                            .append(spb)
                             .append(", Rate:")
                             .append(rate)
                             .toString());

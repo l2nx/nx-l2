@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
 import app.l2nx.highfive.item.Items;
@@ -227,15 +228,11 @@ public class HomeBoard implements IParseBoardHandler {
             }
 
             final long price = (long) CommunityBoardConfig.COMMUNITYBOARD_BUFF_PRICE * buffs.size();
-            // Free buffs (the default price) destroy nothing: a zero count fails for every currency but adena.
-            if ((player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < price)
-                    || ((price > 0)
-                            && !Items.charge(
-                                    ItemProcessType.FEE,
-                                    player,
-                                    CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
-                                    price,
-                                    player))) {
+            if (!Items.chargeAll(
+                    ItemProcessType.FEE,
+                    player,
+                    List.of(new ItemHolder(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, price)),
+                    player)) {
                 player.sendMessage("Not enough currency!");
             } else {
                 final Summon pet = player.getSummon();

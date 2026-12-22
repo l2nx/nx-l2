@@ -517,15 +517,9 @@ public class SavingSanta extends LongTimeEvent {
                 return htmltext;
             } else if (event.equalsIgnoreCase("buyTree")) {
                 playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                for (ItemHolder item : TREE_REQUIRED_ITEMS) {
-                    if (player.getInventory().getInventoryItemCount(item.getId(), -1) < item.getCount()) {
-                        player.tell(MessageKey.INCORRECT_ITEM_COUNT);
-                        return null;
-                    }
-                }
-
-                for (ItemHolder item : TREE_REQUIRED_ITEMS) {
-                    Items.charge(ItemProcessType.FEE, player, item.getId(), item.getCount(), player);
+                if (!Items.chargeAll(ItemProcessType.FEE, player, TREE_REQUIRED_ITEMS, player)) {
+                    player.tell(MessageKey.INCORRECT_ITEM_COUNT);
+                    return null;
                 }
 
                 player.addItem(ItemProcessType.BUY, X_MAS_TREE1, 1, player, true);

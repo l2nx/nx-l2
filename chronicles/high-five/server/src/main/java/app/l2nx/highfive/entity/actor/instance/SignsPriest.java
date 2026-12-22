@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -818,26 +819,16 @@ public class SignsPriest extends Npc {
      */
     private OptionalLong contributeStones(Player player, long red, long green, long blue) {
         return WorldPartition.writeBehind().move(() -> {
-            final boolean taken = destroyStone(player, SevenSigns.SEAL_STONE_RED_ID, red)
-                    | destroyStone(player, SevenSigns.SEAL_STONE_GREEN_ID, green)
-                    | destroyStone(player, SevenSigns.SEAL_STONE_BLUE_ID, blue);
-            return taken
+            final boolean asksForAny = (Math.min(red, Math.min(green, blue)) >= 0) && ((red + green + blue) > 0);
+            final List<ItemHolder> stones = List.of(
+                    new ItemHolder(SevenSigns.SEAL_STONE_RED_ID, red),
+                    new ItemHolder(SevenSigns.SEAL_STONE_GREEN_ID, green),
+                    new ItemHolder(SevenSigns.SEAL_STONE_BLUE_ID, blue));
+            return asksForAny && Items.chargeAll(ItemProcessType.FEE, player, stones, this)
                     ? OptionalLong.of(
                             SevenSigns.getInstance().addPlayerStoneContrib(player.getObjectId(), blue, green, red))
                     : OptionalLong.empty();
         });
-    }
-
-    private boolean destroyStone(Player player, int stoneId, long count) {
-        if ((count <= 0) || ItemTransfers.take(ItemProcessType.FEE, player, stoneId, count, this) != null) {
-            return false;
-        }
-
-        final MessageShownBuilder msg = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
-        msg.item(stoneId);
-        msg.number(count);
-        player.tell(msg.build());
-        return true;
     }
 
     private void showChatWindow(Player player, int value, String suffix, boolean isDescription) {

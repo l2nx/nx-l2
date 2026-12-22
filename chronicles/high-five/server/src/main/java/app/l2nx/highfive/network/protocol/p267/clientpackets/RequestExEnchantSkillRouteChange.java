@@ -26,7 +26,7 @@ import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -39,6 +39,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -97,7 +99,6 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
             return;
         }
 
-        final int reqItemId = EnchantSkillGroupsData.CHANGE_ENCHANT_BOOK;
         final EnchantSkillLearn s = EnchantSkillGroupsData.getInstance().getSkillEnchantmentBySkillId(skillId);
         if (s == null) {
             return;
@@ -119,33 +120,18 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
 
         final EnchantSkillHolder esd = s.getEnchantSkillHolder(skillLevel);
         final int requiredSp = esd.getSpCost();
-        final int requireditems = esd.getAdenaCost();
         if (player.getSp() >= requiredSp) {
-            // only first level requires book
-            final Item spb = player.getInventory().getItemByItemId(reqItemId);
-
-            // does not have spellbook
-            if (PlayerConfig.ES_SP_BOOK_NEEDED && (spb == null)) {
+            final List<ItemHolder> price = new ArrayList<>(2);
+            price.add(new ItemHolder(Inventory.ADENA_ID, esd.getAdenaCost()));
+            if (PlayerConfig.ES_SP_BOOK_NEEDED) {
+                price.add(new ItemHolder(EnchantSkillGroupsData.CHANGE_ENCHANT_BOOK, 1));
+            }
+            if (!Items.chargeAll(ItemProcessType.FEE, player, price, player)) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_SKILL_ROUTE_CHANGE);
                 return;
             }
 
-            if (player.getInventory().getAdena() < requireditems) {
-                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
-                return;
-            }
-
-            boolean check;
-            check = player.getStat().removeExpAndSp(0, requiredSp, false);
-            if (PlayerConfig.ES_SP_BOOK_NEEDED) {
-                check &= Items.charge(ItemProcessType.NONE, player, spb, 1, player);
-            }
-
-            check &= Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, requireditems, player);
-            if (!check) {
-                player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
-                return;
-            }
+            player.getStat().removeExpAndSp(0, requiredSp, false);
 
             final int maxPenalty = Math.min(4, currentEnchantLevel);
             final int levelPenalty = maxPenalty > 0 ? ClockBridge.random().nextInt(maxPenalty) : 0;
@@ -158,13 +144,12 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
             if (skill != null) {
                 if (GeneralConfig.LOG_SKILL_ENCHANTS) {
                     ENCHANT_SKILLS_LOG.info(
-                            "Route Change:{} [{}] Account:{} IP:{}, Skill:{}, SPB:{}",
+                            "Route Change:{} [{}] Account:{} IP:{}, Skill:{}",
                             player.getName(),
                             player.getObjectId(),
                             player.getAccountName(),
                             player.getIPAddress(),
-                            skill,
-                            spb);
+                            skill);
                 }
 
                 player.addSkill(skill, true);

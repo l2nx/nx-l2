@@ -45,6 +45,7 @@ import app.l2nx.highfive.message.view.SoundPlayed;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
@@ -338,6 +339,26 @@ public class Items {
         // Read before: a used up item has no count any more.
         final int itemTemplateId = item.getId();
         return isPaid(player, itemTemplateId, count, ItemTransfers.take(process, player, item, count, reference));
+    }
+
+    /**
+     * Takes a price of several things, all of them or nothing. What the player reads when something is missing is up to
+     * the caller.
+     */
+    public static boolean chargeAll(
+            ItemProcessType process, Player player, Collection<ItemHolder> price, Object reference) {
+        final List<Transfer> deal = new ArrayList<>(price.size());
+        for (ItemHolder part : price) {
+            if (part.getCount() != 0) {
+                deal.add(Transfer.take(part.getId(), part.getCount(), player.getInventory()));
+            }
+        }
+
+        if (ItemTransfers.transfer(process, deal, player, reference) != null) {
+            return false;
+        }
+        tell(player, deal);
+        return true;
     }
 
     private static boolean isPaid(Player player, int itemTemplateId, long count, Refusal refusal) {

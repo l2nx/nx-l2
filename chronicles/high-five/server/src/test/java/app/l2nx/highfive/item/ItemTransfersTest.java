@@ -16,6 +16,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
@@ -409,6 +410,23 @@ class ItemTransfersTest {
                 assertThat(ItemTransfers.take(ItemProcessType.FEE, player, stack, 1, null))
                         .isEqualTo(Refusal.NOT_HELD);
                 assertThat(stack.getCount()).isEqualTo(5);
+            });
+        }
+
+        @ParameterizedTest(name = "{0} adena and {1} potions of 100 and 5")
+        @CsvSource({"100, 5, true", "100, 6, false", "101, 5, false", "0, 5, true", "0, 0, true"})
+        void chargeAll_shouldTakeTheWholePrice_orNothing(long adenaCount, long potions, boolean paid) {
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(bag, adena, 100);
+                items.hold(bag, potion, 5);
+                final List<ItemHolder> price = List.of(
+                        new ItemHolder(Inventory.ADENA_ID, adenaCount), new ItemHolder(potion.getId(), potions));
+
+                assertThat(Items.chargeAll(ItemProcessType.FEE, player, price, null))
+                        .isEqualTo(paid);
+
+                assertThat(bag.getAdena()).isEqualTo(paid ? 100 - adenaCount : 100);
+                assertThat(bag.getInventoryItemCount(potion.getId(), -1)).isEqualTo(paid ? 5 - potions : 5);
             });
         }
 
