@@ -637,6 +637,13 @@ Shortcuts and skills, for both protocols:
 - **The level of an enchanted skill** is one number in High Five, 100 a route, and two in the 557 client: the last level of the skill and the enchant, 1,000 a route.
   `P557SkillLevel` turns one into the other, for messages too.
 
+The inventory, for `p557` (the events are those of the slice `item`):
+
+- **`InventoryChanged`** becomes `S_INVENTORY_UPDATE`, **`InventoryShown`** the two parts of `S_ITEMLIST` and the two of `S_EX_QUEST_ITEMLIST`. After either follow
+  `S_EX_ADENA_INVEN_COUNT` (adena and used slots) and `S_EX_USER_INFO_INVENWEIGHT`: this client does not count them itself.
+- **Not shown,** since the client's item has no place for it: the options an enchant adds, and the second custom type (lottery and race tickets).
+- **A block of quest items is not told:** no recorded frame has one, so its layout is a guess. The game refuses the use of a blocked item anyway.
+
 The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot
 that reads only frame headers is planned for the largest runs. It has to run by the thousand, so its memory per bot and
 its threads are measured from delivery 1: 4.6 KB of heap per bot between 50 and 200 bots that hold a selected character
