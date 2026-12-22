@@ -38,8 +38,8 @@ public class MagicSkillLaunched extends ServerPacket {
         buffer.writeInt(event.skillId());
         buffer.writeInt(event.skillLevel());
         buffer.writeInt(event.targetHandles().size());
-        for (int target : event.targetHandles()) {
-            buffer.writeInt(target);
+        for (int i = 0; i < event.targetHandles().size(); i++) {
+            buffer.writeInt(event.targetHandles().getInt(i));
         }
     }
 }
