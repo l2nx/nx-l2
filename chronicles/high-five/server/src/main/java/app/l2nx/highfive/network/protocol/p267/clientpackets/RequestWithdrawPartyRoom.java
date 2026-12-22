@@ -49,7 +49,7 @@ public class RequestWithdrawPartyRoom extends ClientPacket {
         }
 
         final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(roomid);
-        if (room == null) {
+        if ((room == null) || !room.containsMember(player)) {
             return;
         }
 
