@@ -42,9 +42,11 @@ record QuestPlan(
                 .memoStates(sources.memoStates())
                 .levels(sources.levels())
                 .classes(sources.classes())
-                .items(Stream.ofNullable(quest.getRegisteredItemIds())
-                        .flatMapToInt(Arrays::stream)
-                        .boxed()
+                .items(Stream.concat(
+                                sources.items().stream(),
+                                Stream.ofNullable(quest.getRegisteredItemIds())
+                                        .flatMapToInt(Arrays::stream)
+                                        .boxed())
                         .collect(Collectors.toCollection(TreeSet::new)))
                 .talks(talks)
                 .firstTalks(npcIds(quest, EventType.ON_NPC_FIRST_TALK))

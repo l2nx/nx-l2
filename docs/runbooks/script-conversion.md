@@ -76,6 +76,10 @@ three to four minutes for a long one (23,000). One run per quest would pay the t
 
 ## 4. What the record does not see
 
+The run fails, and still records the other quests, when a quest takes longer than ten minutes, when it deals in items but no case gives or takes one, and when a rewritten
+quest comes without `-Pquest.plans`. Read "links and timers not reached" in `summary.txt` before the rewrite: a page there is either dead in the old script, no page links to
+it, or it needs a test.
+
 The record plays talks, links and kills. Everything else needs a test with `ScriptPlay` (`server`, test fixtures):
 
 | Part | Test |
