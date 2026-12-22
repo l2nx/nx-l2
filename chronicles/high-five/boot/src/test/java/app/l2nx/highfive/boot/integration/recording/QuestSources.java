@@ -67,7 +67,7 @@ record QuestSources(
     private static final Pattern ASKS_FOR_ITEMS = Pattern.compile("\\b(?:hasQuestItems|hasAtLeastOneQuestItem|hasItem"
             + "|hasAllItems|getQuestItemsCount|takeItems|takeItem|takeAllItems)\\(\\s*[\\w.()]+\\s*,([^;{]*)");
     private static final List<Pattern> ASKS_FOR_SKILL = List.of(
-            Pattern.compile("\\b(?:skill|getLastSkillCast\\(\\))\\.getId\\(\\)\\s*[=!]=\\s*(\\w+)"),
+            Pattern.compile("\\b(?:skill|lastSkillOf\\(\\w+\\))\\.getId\\(\\)\\s*[=!]=\\s*(\\w+)"),
             Pattern.compile("\\b([A-Z_]+)\\.contains\\(skill\\.getId\\(\\)\\)"));
     private static final Pattern NAME_OR_NUMBER = Pattern.compile("\\b(?:[A-Z][A-Z0-9_]+|\\d{2,5})\\b");
     private static final Pattern NUMBER = Pattern.compile("\\d+");
