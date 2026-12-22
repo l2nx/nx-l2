@@ -456,7 +456,9 @@ Lineage 2.
 | #   | A 557 client can                                                 | Needs                                                |
 | --- | ---------------------------------------------------------------- | ---------------------------------------------------- |
 | 1   | log in, list, create, delete, restore and select characters      | the commands and events below; the `p557` load bot is the first test |
-| 2   | stand in the world, walk, chat, see others, leave to the lobby and enter again | E8 view events of own state, spawn and movement; answers to the manor list and key mapping requests, without which the client does not send `EnterWorld` |
+| 2a  | enter the world and chat | the commands and events below, no E8 |
+| 2b  | stand in the world, walk, leave to the lobby and enter again | view events of own state, and of movement with the views `PlaceView` and `SpeedView` |
+| 2c  | see others | E8 view events of spawn, changed state and relation |
 | 3   | fight as `load-crowd-pvp` does                                   | view events of status, attack, cast, death           |
 | 4   | use each further feature                                         | its slice (E10)                                      |
 
@@ -479,9 +481,55 @@ Delivery 1 adds what the High Five lobby does not have or still serves by a lega
   server. The bot shares our records, so it proves that both sides agree, not that the stock client accepts the bytes.
   A layout never seen in a capture is marked so in its test name until a real 557 client confirms it.
 
+Delivery 2a:
+
+| Client packet                      | Command                        | View event                                                      |
+| ---------------------------------- | ------------------------------ | --------------------------------------------------------------- |
+| `C_EX_REQ_MANOR_LIST`              | `ListManorCastles`, new        | `ManorCastlesListed`, new: castle ids in order                  |
+| `C_EX_LOAD_UI_SETTING`             | `LoadKeyMapping`, new          | `KeyMappingLoaded`, new: the stored bytes or none               |
+| `C_EX_SAVE_UI_SETTING`             | `SaveKeyMapping`, new          | none                                                            |
+| `C_ENTER_WORLD`                    | `EnterWorld` (exists)          | `WorldEntered`, new: `S_EX_ENTER_WORLD` with the server's time  |
+| `C_SAY2`, `C_SNOOP_QUIT`           | `SendChat`, `StopSnooping`     | `ChatMessage`, `NpcSpoke`, `LineSnooped`, `MessageShown` (exist) |
+| `C_MOVE_TO_LOCATION`, `C_VALIDATE_POSITION`, `C_CAN_NOT_MOVE_ANYMORE` | `MoveTo`, `ReportPosition`, `MoveBlocked` | `PositionCorrected`, `Despawned` (exist) |
+
+- **The key mapping is answered before the client enters the world** in every recorded session, with an empty mapping
+  too, so it comes first. The manor list is not a condition: one recorded server never answers it and the client goes
+  on. It is answered because the client asks for it and its manor windows read it: from memory, and only
+  for a selected character, the state the client asks in.
+- **A key mapping is opaque bytes of one client.** The commands carry the id of the format they are in and the game
+  stores one mapping per format, so a player who changes clients loses neither. Rejected: one stored mapping for both,
+  the layouts differ and the client would read garbage. A mapping is a client's bytes in our database, so it is
+  bounded: at most 8 KiB, a longer one is refused, the upload and the request for it each cost ten of the rate limit,
+  and the bytes go into `character_key_mappings`, one row per format, which write-behind saves with the character,
+  never into a statement per packet. The table checks the same size. Rejected: a variable of the character, a store of
+  named strings that is being taken apart. The limit is ours: no recorded session uploads a mapping. The slice is
+  `shortcut`. The High Five client keeps its legacy packets and its player variable until `p267` is removed: moving
+  them would be work on code about to go.
+- **A chat channel the client has and the game has not** (the world channel) is counted as unsupported and dropped.
+  The handler closes the connection only for a channel no client of the protocol has, which is a forged packet.
+- **A whisper shows the level of its speaker and marks a friend, a clan or alliance member and a game master.** The
+  values travel in `ChatMessage`, filled for a whisper only, since they depend on the receiver. A game master is marked
+  only while the game lists them to players (`GmListTable`, not hidden); a hidden one looks like anybody else.
+- **System messages have a table of their own,** `MessageKey` to the id of the 557 client, each id checked against the
+  client's text. Rejected: the High Five ids as they are; most are equal, some name another message.
+- **The load bot enters the world in 2a:** it asks for the manor list and the key mapping as a stock client does,
+  waits for the key mapping, sends `EnterWorld` and takes `S_EX_ENTER_WORLD` for the answer. It counts as in the game
+  from 2b on, when its own state arrives, and then plays `load-roam`; until then the scenarios stop at the selected
+  character.
+- **An NPC line keeps its string id** where the 557 client has the same line under it, so the player reads it in the
+  language of the client. Under 309 of the 5,915 ids the client has another line or none; those go as the English text
+  with the parameters filled in. `MultilingualSupport` does not apply to this client.
+
+Delivery 2b, agreed with E8: `MovementStarted`, `MovementStopped` and `Teleported` carry the object's handle, the
+movement itself and read-only views. The client moves an object with the speed it knows, and no movement packet carries one, so a
+waiting change of speed or looks goes out before the movement that depends on it; a test pins the order. Running and
+walking is a change of its own, 13 bytes instead of the whole appearance. A component of the own state whose group has no view yet is sent as zeros, not left out: recorded sessions start with all of them, and whether
+the client takes less is not known.
+
 The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot
 that reads only frame headers is planned for the largest runs. It has to run by the thousand, so its memory per bot and
-its threads are measured from delivery 1. The `c621` login exchange moves into it, and `protocol-p267` depends on it
+its threads are measured from delivery 1: 4.6 KB of heap per bot between 50 and 200 bots that hold a selected character
+(heap after a full GC), 512 KB of direct memory and two event loop threads for either number. The `c621` login exchange moves into it, and `protocol-p267` depends on it
 until that module is deleted, so nothing has to move back.
 
 **Removal of `p267`,** in one piece, once a real 557 client plays and a baseline of `load-crowd-pvp` is taken with both
