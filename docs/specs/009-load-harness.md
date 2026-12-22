@@ -439,7 +439,7 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   of each stackable template there is as much as was seeded. Adena only falls, in each commit by the fee of what the commit adds: 1,000
   for a freight line and 100 plus 1,000 an item for a mail, exactly; at least 30 for a warehouse line and always a multiple of it, since a line put in and taken out between two
   saves leaves only its fee. Such fees without a line may add up to five lines in a run. A mail holds items
-  exactly until it is settled. In the first two rounds two goods change hands in stores only, for a fixed price, and adena only as a payment:
+  exactly until it is settled, and payment on delivery is in the commit that hands them over. In the first two rounds two goods change hands in stores only, for a fixed price, and adena only as a payment:
   then what a character holds in adena and goods is worth the same after each commit, a warehouse fee aside. This is what sees a sale that commits
   apart from its payment; the totals would not. No item
   has a place on the ground while somebody holds it. What a start removes from the ground on purpose leaves the seed as well.
@@ -453,7 +453,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   cancelled. They keep private stores that sell, sell as a package or buy, and trade in those of others. In each round three log out with an open store
   and their characters go on selling: one owner comes back before the kill, and the start puts the others back into the world, where they sell until
   their owners come. Warehouses open through the dialogs, as the server accepts no link it has not shown. Every item that does not stack has a template of its own, pet collars aside, so
-  the wire, the journal and the database know it by one number. A round in which one of these ways was never taken fails, the one with late answers aside.
+  the wire, the journal and the database know it by one number. A round in which one of these ways was never taken fails, the one with late answers aside; returned and cancelled mails, packages and stores
+  that buy count over the whole run. Every trader left in the database must be back after a start.
 - **Once with the ground not saved, once saved** (`SaveDroppedItem`). On a saved ground every dropped item must have its place in the same
   commit: the next start deletes a dropped item without one. Before the place became a part of the item
   ([#381](https://github.com/l2nx/nx-l2/issues/381)) one kill cost seven items this way.
