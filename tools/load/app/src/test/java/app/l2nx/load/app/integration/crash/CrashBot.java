@@ -43,8 +43,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
 /** All bots of a run share one event loop: {@link Journal} is not thread-safe. */
+@Slf4j
 final class CrashBot extends StoreClient {
     private static final int USE_ITEM = 0x19;
     private static final int TRADE_REQUEST = 0x1A;
@@ -1285,6 +1287,7 @@ final class CrashBot extends StoreClient {
 
     @Override
     protected void mailRefused(int message) {
+        log.info("The mail of {} with item {} was refused with message {}", account(), mailed, message);
         mailAnswer = message;
         mailUnanswered = false;
     }

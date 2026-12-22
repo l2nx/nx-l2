@@ -1976,7 +1976,7 @@ class CrashRunTest {
         final CrashBot receiver =
                 bots.stream().filter(bot -> bot != sender).findFirst().orElseThrow();
         LateCommits.delayMailOf(connection, sender.account());
-        loop.submit(() -> sender.mailTo(receiver, journal)).sync();
+        sendMail(loop, sender, receiver, journal, () -> LateCommits.isMailLate(connection));
         final int mailed = loop.submit(sender::mailed).get();
         receive(loop, receiver, mailed, journal);
         assertThat(loop.submit(sender::waitsForMail).get())
@@ -2036,10 +2036,35 @@ class CrashRunTest {
         final CrashBot receiver =
                 bots.stream().filter(bot -> bot != sender).findFirst().orElseThrow();
         final Journal journal = new Journal(InstantSource.system(), holders(connection));
-        loop.submit(() -> sender.mailTo(receiver, journal)).sync();
-        await(
-                "an answer to the last mail",
-                () -> !loop.submit(sender::waitsForMail).get());
+        sendMail(
+                loop,
+                sender,
+                receiver,
+                journal,
+                () -> loop.submit(sender::mailAnswer).get().equals(CrashBot.MAIL_ACCEPTED));
+    }
+
+    /**
+     * Of two bots that do not play. Sent once more while the sender is being saved, when the server refuses it.
+     *
+     * @param underWay whether the server has taken the mail
+     */
+    private static void sendMail(
+            EventLoop loop, CrashBot sender, CrashBot receiver, Journal journal, Callable<Boolean> underWay)
+            throws Exception {
+        untilAccepted(sender.account(), () -> {
+            loop.submit(() -> sender.mailTo(receiver, journal)).sync();
+            final Callable<Boolean> refused =
+                    () -> loop.submit(sender::mailAnswer).get() == MailClient.SENDER_BUSY;
+            await(
+                    "the mail of " + sender.account() + " is under way",
+                    () -> underWay.call() || refused.call()
+                            ? ""
+                            : "the last answer is "
+                                    + loop.submit(sender::mailAnswer).get(),
+                    String::isEmpty);
+            return !refused.call();
+        });
     }
 
     private static void assertMailShown(Connection connection, List<CrashBot> bots) throws Exception {
