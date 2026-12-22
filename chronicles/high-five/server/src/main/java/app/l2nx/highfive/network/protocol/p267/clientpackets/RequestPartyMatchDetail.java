@@ -28,6 +28,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMe
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 
 /**
  * @author Gnacik
@@ -71,7 +72,7 @@ public class RequestPartyMatchDetail extends ClientPacket {
             // Remove from waiting list
             PartyMatchWaitingList.getInstance().removePlayer(player);
 
-            player.setPartyRoom(roomid);
+            PartyMatchingRooms.enter(player, roomid);
 
             player.sendPacket(new PartyMatchDetail(room));
             player.sendPacket(new ExPartyRoomMember(room, 0));

@@ -58,6 +58,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDel
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -504,7 +505,7 @@ public class Party extends AbstractPlayerGroup {
                     broadcastToPartyMembersNewLeader();
                     handOverChannelLeadership(temp);
 
-                    if (player.isInPartyMatchRoom()) {
+                    if (PartyMatchingRooms.isInRoom(player)) {
                         // The room number on the player outlives a room deleted without clearing it.
                         final PartyMatchRoom room =
                                 PartyMatchRoomList.getInstance().getPlayerRoom(player);

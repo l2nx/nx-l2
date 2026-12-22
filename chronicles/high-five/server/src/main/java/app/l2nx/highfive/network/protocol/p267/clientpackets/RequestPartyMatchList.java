@@ -31,6 +31,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 
 /**
  * @author Gnacik
@@ -101,7 +102,7 @@ public class RequestPartyMatchList extends ClientPacket {
                             continue;
                         }
 
-                        ptmember.setPartyRoom(maxid);
+                        PartyMatchingRooms.enter(ptmember, maxid);
                         // ptmember.setPartyMatching(1);
                         room.addMember(ptmember);
                     }
@@ -112,7 +113,7 @@ public class RequestPartyMatchList extends ClientPacket {
             player.sendPacket(new ExPartyRoomMember(room, 1));
             player.sendPacket(SystemMessageId.YOU_HAVE_CREATED_A_PARTY_ROOM);
 
-            player.setPartyRoom(maxid);
+            PartyMatchingRooms.enter(player, maxid);
             // _activeChar.setPartyMatching(1);
             player.broadcastUserInfo();
         }

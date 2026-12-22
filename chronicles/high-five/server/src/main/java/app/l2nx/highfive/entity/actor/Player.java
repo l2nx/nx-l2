@@ -348,6 +348,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -693,8 +694,6 @@ public class Player extends Playable {
     private final Radar radar;
 
     private ScheduledFuture<?> taskWarnUserTakeBreak;
-
-    private int partyRoom = 0;
 
     private int clanId;
 
@@ -1523,16 +1522,6 @@ public class Player extends Playable {
     public Radar getRadar() {
         WorldPartition.assertOwner();
         return radar;
-    }
-
-    public int getPartyRoom() {
-        WorldPartition.assertOwner();
-        return partyRoom;
-    }
-
-    public void setPartyRoom(int partyRoom) {
-        WorldPartition.assertOwner();
-        this.partyRoom = partyRoom;
     }
 
     public int getClanId() {
@@ -5211,11 +5200,6 @@ public class Player extends Playable {
 
         setExpBeforeDeath(getExp());
         getStat().removeExp(lostExp);
-    }
-
-    public boolean isInPartyMatchRoom() {
-        WorldPartition.assertOwner();
-        return partyRoom > 0;
     }
 
     public void stopAllTimers() {
@@ -9266,11 +9250,9 @@ public class Player extends Playable {
 
         try {
             PartyMatchWaitingList.getInstance().removePlayer(this);
-            if (partyRoom != 0) {
-                final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(partyRoom);
-                if (room != null) {
-                    room.deleteMember(this);
-                }
+            final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(PartyMatchingRooms.roomOf(this));
+            if (room != null) {
+                room.deleteMember(this);
             }
         } catch (Exception e) {
             log.error("leaveWorld()", e);

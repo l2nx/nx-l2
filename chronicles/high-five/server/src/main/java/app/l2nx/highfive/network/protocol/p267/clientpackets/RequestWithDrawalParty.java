@@ -31,6 +31,7 @@ import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 
 /**
  * @version $Revision: 1.3.4.2 $ $Date: 2005/03/27 15:29:30 $
@@ -55,7 +56,7 @@ public class RequestWithDrawalParty extends ClientPacket {
                 player.sendMessage("You can't exit party when you are in Dimensional Rift.");
             } else {
                 party.removePartyMember(player, PartyMessageType.LEFT);
-                if (player.isInPartyMatchRoom()) {
+                if (PartyMatchingRooms.isInRoom(player)) {
                     final PartyMatchRoom room = PartyMatchRoomList.getInstance().getPlayerRoom(player);
                     if (room != null) {
                         player.sendPacket(new PartyMatchDetail(room));
@@ -64,7 +65,7 @@ public class RequestWithDrawalParty extends ClientPacket {
                         room.deleteMember(player);
                     }
 
-                    player.setPartyRoom(0);
+                    PartyMatchingRooms.leave(player);
                     // player.setPartyMatching(0);
                     player.broadcastUserInfo();
                 }

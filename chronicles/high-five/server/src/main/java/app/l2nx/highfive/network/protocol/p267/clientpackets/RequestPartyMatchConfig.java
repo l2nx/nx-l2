@@ -31,6 +31,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ListPartyWating;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 
 /**
  * @version $Revision: 1.1.4.2 $ $Date: 2005/03/27 15:29:30 $
@@ -54,7 +55,7 @@ public class RequestPartyMatchConfig extends ClientPacket {
             return;
         }
 
-        if (!player.isInPartyMatchRoom()
+        if (!PartyMatchingRooms.isInRoom(player)
                 && (player.getParty() != null)
                 && (player.getParty().getLeader() != player)) {
             player.sendPacket(
@@ -63,7 +64,7 @@ public class RequestPartyMatchConfig extends ClientPacket {
             return;
         }
 
-        if (player.isInPartyMatchRoom()) {
+        if (PartyMatchingRooms.isInRoom(player)) {
             // If Player is in Room show him room, not list
             final PartyMatchRoomList list = PartyMatchRoomList.getInstance();
             if (list == null) {
@@ -77,7 +78,7 @@ public class RequestPartyMatchConfig extends ClientPacket {
 
             player.sendPacket(new PartyMatchDetail(room));
             player.sendPacket(new ExPartyRoomMember(room, 2));
-            player.setPartyRoom(room.getId());
+            PartyMatchingRooms.enter(player, room.getId());
             // _activeChar.setPartyMatching(1);
             player.broadcastUserInfo();
         } else {

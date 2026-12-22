@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -75,7 +76,7 @@ class GroupChannels {
     @Bean
     ChatChannel matchRoomChannel() {
         return ofGroup(ChatType.PARTYMATCH_ROOM)
-                .refusal(silentUnless(speaker -> speaker.isInPartyMatchRoom()
+                .refusal(silentUnless(speaker -> PartyMatchingRooms.isInRoom(speaker)
                         && (PartyMatchRoomList.getInstance().getPlayerRoom(speaker) != null)))
                 .audience(speaker ->
                         PartyMatchRoomList.getInstance().getPlayerRoom(speaker).getPartyMembers())

@@ -1,0 +1,31 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.partymatchingroom;
+
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partymatchingroom.model.RoomMembership;
+
+/** Which party matching room a player is in. The room keeps the list of its members itself. */
+public final class PartyMatchingRooms {
+    private PartyMatchingRooms() {}
+
+    public static void enter(Player player, int room) {
+        RoomMembership.KEY.attach(player, new RoomMembership(room));
+    }
+
+    public static void leave(Player player) {
+        RoomMembership.KEY.detach(player);
+    }
+
+    public static boolean isInRoom(Player player) {
+        return RoomMembership.KEY.get(player) != null;
+    }
+
+    /** @return 0 when the player is in no room; no room has this id */
+    public static int roomOf(Player player) {
+        final RoomMembership membership = RoomMembership.KEY.get(player);
+        return membership == null ? 0 : membership.room();
+    }
+}
