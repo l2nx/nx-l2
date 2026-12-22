@@ -73,11 +73,6 @@ public class RequestRecipeShopMakeItem extends ClientPacket {
             return;
         }
 
-        if (player.isCrafting() || manufacturer.isCrafting()) {
-            player.sendMessage("You are currently in Craft Mode.");
-            return;
-        }
-
         if (LocationUtil.checkIfInRange(150, player, manufacturer, true)) {
             RecipeManager.getInstance().requestManufactureItem(manufacturer, recipeId, player, price);
         }
