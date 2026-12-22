@@ -136,7 +136,6 @@ public final class P267Messages {
                 MessageKey.BOOKMARK_FLAG_MISSING,
                 SystemMessageId.YOU_CANNOT_BOOKMARK_THIS_LOCATION_BECAUSE_YOU_DO_NOT_HAVE_A_MY_TELEPORT_FLAG);
         table.put(MessageKey.INCORRECT_ITEM_COUNT, SystemMessageId.INCORRECT_ITEM_COUNT_2);
-        table.put(MessageKey.ITEM_DISAPPEARED, SystemMessageId.S1_HAS_DISAPPEARED);
         for (MessageKey key : MessageKey.values()) {
             if (table.get(key) == null) {
                 throw new IllegalStateException("No High Five message for " + key);
