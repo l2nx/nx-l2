@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 
 /**
  * @author Gnacik
@@ -63,7 +64,7 @@ public class RequestWithdrawPartyRoom extends ClientPacket {
         } else {
             room.deleteMember(player);
 
-            player.setPartyRoom(0);
+            PartyMatchingRooms.leave(player);
             // _activeChar.setPartyMatching(0);
             player.sendPacket(new ExClosePartyRoom());
             player.sendPacket(SystemMessageId.YOU_HAVE_EXITED_THE_PARTY_ROOM);

@@ -30,6 +30,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMe
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 
 /**
  * Format: (ch) d
@@ -64,7 +65,7 @@ public class AnswerJoinPartyRoom extends ClientPacket {
 
         // If answer is positive, join the requester's PartyRoom.
         if ((answer == 1) && !partner.isRequestExpired()) {
-            final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(partner.getPartyRoom());
+            final PartyMatchRoom room = PartyMatchRoomList.getInstance().getRoom(PartyMatchingRooms.roomOf(partner));
             if (room == null) {
                 return;
             }
@@ -73,7 +74,7 @@ public class AnswerJoinPartyRoom extends ClientPacket {
                 // Remove from waiting list
                 PartyMatchWaitingList.getInstance().removePlayer(player);
 
-                player.setPartyRoom(partner.getPartyRoom());
+                PartyMatchingRooms.enter(player, room.getId());
 
                 player.sendPacket(new PartyMatchDetail(room));
                 player.sendPacket(new ExPartyRoomMember(room, 0));

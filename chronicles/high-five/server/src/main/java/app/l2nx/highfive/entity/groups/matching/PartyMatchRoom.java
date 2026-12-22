@@ -27,6 +27,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.List;
@@ -211,7 +212,7 @@ public class PartyMatchRoom {
         }
 
         final Player owner = partyMembers.get(0);
-        return (owner == null) || !owner.isOnline() || (owner.getPartyRoom() != id);
+        return (owner == null) || !owner.isOnline() || (PartyMatchingRooms.roomOf(owner) != id);
     }
 
     public int getMembers() {

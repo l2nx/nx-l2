@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.NpcInfo;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerOpcode;
@@ -39,8 +40,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class InfoHeadsTest {
     private static final int OBJECT_ID = 0x10000001;
     private static final int X = -71338;
@@ -216,25 +224,27 @@ class InfoHeadsTest {
     }
 
     private static String hex(ServerPacket packet) {
-        return written(out -> {
+        return written(out -> write(packet, out));
+    }
+
+    private static <T> T head(ServerPacket packet, GameServerOpcode opcode, Function<ByteBuf, T> reader) {
+        final ByteBuf frame = Unpooled.buffer();
+        try {
+            write(packet, frame);
+            assertThat(frame.readUnsignedByte()).isEqualTo((short) opcode.opcode());
+            return reader.apply(frame);
+        } finally {
+            frame.release();
+        }
+    }
+
+    private static void write(ServerPacket packet, ByteBuf out) {
+        WorldLoopExtension.runInPass(() -> {
             try {
                 packet.writeImpl(null, new PacketWriter(out));
             } catch (Exception e) {
                 throw new AssertionError(e);
             }
         });
-    }
-
-    private static <T> T head(ServerPacket packet, GameServerOpcode opcode, Function<ByteBuf, T> reader) {
-        final ByteBuf frame = Unpooled.buffer();
-        try {
-            packet.writeImpl(null, new PacketWriter(frame));
-            assertThat(frame.readUnsignedByte()).isEqualTo((short) opcode.opcode());
-            return reader.apply(frame);
-        } catch (Exception e) {
-            throw new AssertionError(e);
-        } finally {
-            frame.release();
-        }
     }
 }

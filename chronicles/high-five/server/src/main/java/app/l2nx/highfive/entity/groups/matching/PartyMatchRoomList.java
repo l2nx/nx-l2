@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -64,14 +65,14 @@ public class PartyMatchRoomList {
             room.collectMembers(members);
             for (Player member : members) {
                 // The owner of an abandoned room may have moved on to another room, which stays open for him.
-                if ((member == null) || (member.getPartyRoom() != id)) {
+                if ((member == null) || (PartyMatchingRooms.roomOf(member) != id)) {
                     continue;
                 }
 
                 member.sendPacket(new ExClosePartyRoom());
                 member.sendPacket(SystemMessageId.THE_PARTY_ROOM_HAS_BEEN_DISBANDED);
 
-                member.setPartyRoom(0);
+                PartyMatchingRooms.leave(member);
                 member.broadcastUserInfo();
             }
         }

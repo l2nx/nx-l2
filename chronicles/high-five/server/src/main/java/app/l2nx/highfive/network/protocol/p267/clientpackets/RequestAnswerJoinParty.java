@@ -31,6 +31,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.JoinParty;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 
 public class RequestAnswerJoinParty extends ClientPacket {
     private int response;
@@ -84,7 +85,7 @@ public class RequestAnswerJoinParty extends ClientPacket {
                     player.joinParty(requestor.getParty());
                 }
 
-                if (requestor.isInPartyMatchRoom() && player.isInPartyMatchRoom()) {
+                if (PartyMatchingRooms.isInRoom(requestor) && PartyMatchingRooms.isInRoom(player)) {
                     final PartyMatchRoomList list = PartyMatchRoomList.getInstance();
                     if ((list != null) && (list.getPlayerRoomId(requestor) == list.getPlayerRoomId(player))) {
                         final PartyMatchRoom room = list.getPlayerRoom(requestor);
@@ -97,7 +98,7 @@ public class RequestAnswerJoinParty extends ClientPacket {
                             }
                         }
                     }
-                } else if (requestor.isInPartyMatchRoom() && !player.isInPartyMatchRoom()) {
+                } else if (PartyMatchingRooms.isInRoom(requestor) && !PartyMatchingRooms.isInRoom(player)) {
                     final PartyMatchRoomList list = PartyMatchRoomList.getInstance();
                     if (list != null) {
                         final PartyMatchRoom room = list.getPlayerRoom(requestor);
@@ -110,7 +111,7 @@ public class RequestAnswerJoinParty extends ClientPacket {
                                 }
                             }
 
-                            player.setPartyRoom(room.getId());
+                            PartyMatchingRooms.enter(player, room.getId());
                             // player.setPartyMatching(1);
                             player.broadcastUserInfo();
                         }

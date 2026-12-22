@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -124,8 +125,8 @@ class PartyMatchRoomListTest {
         @Test
         void deleteRoom_shouldTakeEveryMemberOutOfTheRoom() {
             final Rooms rooms = twoRooms();
-            when(secondOwner.getPartyRoom()).thenReturn(2);
-            when(member.getPartyRoom()).thenReturn(2);
+            WorldLoopExtension.runInPass(() -> PartyMatchingRooms.enter(secondOwner, 2));
+            WorldLoopExtension.runInPass(() -> PartyMatchingRooms.enter(member, 2));
 
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
                 list.deleteRoom(rooms.second().getId());
@@ -135,16 +136,16 @@ class PartyMatchRoomListTest {
             });
 
             assertThat(actual).containsExactly(1, true);
-            verify(secondOwner).setPartyRoom(0);
-            verify(member).setPartyRoom(0);
+            assertThat(isInRoom(secondOwner)).isFalse();
+            assertThat(isInRoom(member)).isFalse();
         }
 
         @Test
         void deleteAbandonedRooms_shouldDeleteOnlyTheRoomsWhoseOwnerIsGone() {
             final Rooms rooms = twoRooms();
             when(firstOwner.isOnline()).thenReturn(true);
-            when(firstOwner.getPartyRoom()).thenReturn(1);
-            when(member.getPartyRoom()).thenReturn(2);
+            WorldLoopExtension.runInPass(() -> PartyMatchingRooms.enter(firstOwner, 1));
+            WorldLoopExtension.runInPass(() -> PartyMatchingRooms.enter(member, 2));
 
             final List<PartyMatchRoom> actual = WorldLoopExtension.callInPass(() -> {
                 list.deleteAbandonedRooms();
@@ -152,23 +153,23 @@ class PartyMatchRoomListTest {
             });
 
             assertThat(actual).containsExactly(rooms.first());
-            verify(member).setPartyRoom(0);
+            assertThat(isInRoom(member)).isFalse();
         }
 
         @Test
         void deleteAbandonedRooms_shouldLeaveTheOwner_whenHeMovedToAnotherRoom() {
             final Rooms rooms = twoRooms();
             when(firstOwner.isOnline()).thenReturn(true);
-            when(firstOwner.getPartyRoom()).thenReturn(1);
+            WorldLoopExtension.runInPass(() -> PartyMatchingRooms.enter(firstOwner, 1));
             when(secondOwner.isOnline()).thenReturn(true);
-            when(secondOwner.getPartyRoom()).thenReturn(1);
-            when(member.getPartyRoom()).thenReturn(2);
+            WorldLoopExtension.runInPass(() -> PartyMatchingRooms.enter(secondOwner, 1));
+            WorldLoopExtension.runInPass(() -> PartyMatchingRooms.enter(member, 2));
 
             WorldLoopExtension.runInPass(list::deleteAbandonedRooms);
 
-            verify(secondOwner, never()).setPartyRoom(0);
+            assertThat(isInRoom(secondOwner)).isTrue();
             verify(secondOwner, never()).sendPacket(isA(ExClosePartyRoom.class));
-            verify(member).setPartyRoom(0);
+            assertThat(isInRoom(member)).isFalse();
             verify(member).sendPacket(isA(ExClosePartyRoom.class));
         }
 
@@ -186,6 +187,7 @@ class PartyMatchRoomListTest {
         @Test
         void dismissRoom_shouldKeepTheRoom_whenAMemberWhoIsNotTheOwnerAsks() {
             final Rooms rooms = twoRooms();
+            WorldLoopExtension.runInPass(() -> PartyMatchingRooms.enter(member, 2));
 
             final List<Object> actual = WorldLoopExtension.callInPass(() -> List.of(
                     list.dismissRoom(member, rooms.second().getId()),
@@ -193,7 +195,7 @@ class PartyMatchRoomListTest {
                     list.getPartyMatchRoomCount()));
 
             assertThat(actual).containsExactly(false, false, 2);
-            verify(member, never()).setPartyRoom(0);
+            assertThat(isInRoom(member)).isTrue();
         }
 
         @Test
@@ -207,5 +209,9 @@ class PartyMatchRoomListTest {
 
             assertThat(actual).isEqualTo(2);
         }
+    }
+
+    private static boolean isInRoom(Player player) {
+        return WorldLoopExtension.callInPass(() -> PartyMatchingRooms.isInRoom(player));
     }
 }

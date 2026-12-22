@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -115,7 +116,7 @@ class PartyMatchRoomTest {
         void isAbandoned_shouldBeFalse_whenTheOwnerIsOnlineInThisRoom() {
             final PartyMatchRoom room = roomOfThree();
             when(owner.isOnline()).thenReturn(true);
-            when(owner.getPartyRoom()).thenReturn(7);
+            WorldLoopExtension.runInPass(() -> PartyMatchingRooms.enter(owner, 7));
 
             final boolean actual = WorldLoopExtension.callInPass(room::isAbandoned);
 
@@ -127,7 +128,9 @@ class PartyMatchRoomTest {
         void isAbandoned_shouldBeTrue_whenTheOwnerIsGoneOrInAnotherRoom(boolean online, int ownerRoom) {
             final PartyMatchRoom room = roomOfThree();
             when(owner.isOnline()).thenReturn(online);
-            when(owner.getPartyRoom()).thenReturn(ownerRoom);
+            if (ownerRoom != 0) {
+                WorldLoopExtension.runInPass(() -> PartyMatchingRooms.enter(owner, ownerRoom));
+            }
 
             final boolean actual = WorldLoopExtension.callInPass(room::isAbandoned);
 

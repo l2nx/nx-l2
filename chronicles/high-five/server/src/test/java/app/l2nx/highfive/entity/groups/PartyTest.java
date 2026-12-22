@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -237,9 +238,9 @@ class PartyTest {
         @Test
         void setLeader_shouldSwap_whenTheNewLeaderIsInAMatchRoomThatIsGone() {
             final Party party = partyOfThree();
-            when(third.isInPartyMatchRoom()).thenReturn(true);
 
             final List<Player> actual = WorldLoopExtension.callInPass(() -> {
+                PartyMatchingRooms.enter(third, 7);
                 party.setLeader(third);
                 return party.getMembers();
             });

@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ListPartyWating;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 
 /**
  * format (ch) d
@@ -64,7 +65,7 @@ public class RequestOustFromPartyRoom extends ClientPacket {
         } else {
             // Remove member from party room
             room.deleteMember(member);
-            member.setPartyRoom(0);
+            PartyMatchingRooms.leave(member);
 
             // Close the PartyRoom window
             member.sendPacket(new ExClosePartyRoom());

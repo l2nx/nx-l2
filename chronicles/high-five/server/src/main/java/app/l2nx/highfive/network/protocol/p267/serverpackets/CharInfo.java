@@ -33,6 +33,7 @@ import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
+import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 import app.l2nx.network.codec.PacketWriter;
 
 public class CharInfo extends ServerPacket {
@@ -187,7 +188,7 @@ public class CharInfo extends ServerPacket {
             buffer.writeShort(cubicId);
         }
 
-        buffer.writeByte(player.isInPartyMatchRoom());
+        buffer.writeByte(PartyMatchingRooms.isInRoom(player));
         buffer.writeInt(
                 gmSeeInvis
                         ? (player.getAbnormalVisualEffects() | AbnormalVisualEffect.STEALTH.getMask())
