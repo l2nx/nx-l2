@@ -1,0 +1,79 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.inventory;
+
+import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.creature.Race;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.type.ArmorType;
+import app.l2nx.highfive.entity.item.type.WeaponType;
+import app.l2nx.highfive.managers.FortSiegeManager;
+import app.l2nx.highfive.message.MessageKey;
+
+/** Whether a player may put an item on or take it off by using it. */
+public final class EquipChecks {
+    private static final int FORMAL_WEAR = 6_408;
+    private static final int COMBAT_FLAG = 9_819;
+
+    private EquipChecks() {}
+
+    /** Tells the player why not. */
+    public static boolean admits(Player player, Item item) {
+        if (player.isCastingNow() || player.isCastingSimultaneouslyNow()) {
+            player.tell(MessageKey.YOU_CANNOT_CHANGE_WEAPONS_DURING_AN_ATTACK);
+            player.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+        if (FortSiegeManager.getInstance().isCombat(item.getId())) {
+            player.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+        if (isBarred(player, item)) {
+            player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isBarred(Player player, Item item) {
+        if (player.isCombatFlagEquipped() || (player.isCursedWeaponEquipped() && (item.getId() == FORMAL_WEAR))) {
+            return true;
+        }
+        final ItemTemplate template = item.getTemplate();
+        return switch (template.getBodyPart()) {
+            case LR_HAND, L_HAND, R_HAND ->
+                areHandsBusy(player)
+                        || (!item.isEquipped()
+                                && !player.isGM()
+                                && (template instanceof Weapon weapon)
+                                && !mayWield(player.getRace(), weapon.getItemType()));
+            case CHEST, BACK, GLOVES, FEET, HEAD, FULL_ARMOR, LEGS ->
+                (player.getRace() == Race.KAMAEL)
+                        && ((template.getItemType() == ArmorType.HEAVY) || (template.getItemType() == ArmorType.MAGIC));
+            case DECO -> !item.isEquipped() && (player.getInventory().getTalismanSlots() == 0);
+            default -> false;
+        };
+    }
+
+    private static boolean areHandsBusy(Player player) {
+        final Weapon held = player.getActiveWeaponItem();
+        return ((held != null) && (held.getId() == COMBAT_FLAG))
+                || player.isMounted()
+                || player.isDisarmed()
+                || player.isCursedWeaponEquipped();
+    }
+
+    /** Shields have no weapon type, and a Kamael cannot use one. */
+    private static boolean mayWield(Race race, WeaponType type) {
+        return switch (type) {
+            case NONE -> race != Race.KAMAEL;
+            case RAPIER, CROSSBOW, ANCIENTSWORD -> race == Race.KAMAEL;
+            default -> true;
+        };
+    }
+}
