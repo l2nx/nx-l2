@@ -249,7 +249,7 @@ final class CharacterMappers implements P557Table {
                 .build();
     }
 
-    private static int waterOrFlight(SpeedView speed, LooksView looks) {
+    static int waterOrFlight(SpeedView speed, LooksView looks) {
         if (speed.inWater()) {
             return IN_WATER;
         }
