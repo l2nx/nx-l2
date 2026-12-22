@@ -294,6 +294,11 @@ public class SignsPriest extends Npc {
                     break;
                 }
                 case 21: {
+                    if (!SevenSigns.getInstance().isCompetitionPeriod()) {
+                        showChatWindow(player);
+                        return;
+                    }
+
                     final int contribStoneId = Integer.parseInt(command.substring(14, 18));
                     long score = SevenSigns.getInstance().getPlayerContribScore(player.getObjectId());
                     long contributionCount = 0;
@@ -361,6 +366,11 @@ public class SignsPriest extends Npc {
                 }
                 case 6: // Contribute Seal Stones
                 {
+                    if (!SevenSigns.getInstance().isCompetitionPeriod()) {
+                        showChatWindow(player);
+                        return;
+                    }
+
                     stoneType = Integer.parseInt(command.substring(13));
 
                     final Item blueStones = player.getInventory().getItemByItemId(SevenSigns.SEAL_STONE_BLUE_ID);
