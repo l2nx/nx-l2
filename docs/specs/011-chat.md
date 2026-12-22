@@ -2,7 +2,7 @@
 
 What players, NPCs and the server say, who hears it, and how a GM listens in. Slice `chat`
 ([wiring and layout §4](003-engine-core/wiring-layout.md#4-layout)), issue
-[#315](https://github.com/l2nx/nx-l2/issues/315).
+[#315](https://github.com/l2nx/nx-l2/issues/315), [#382](https://github.com/l2nx/nx-l2/issues/382).
 
 ## 1. Lines
 
@@ -64,14 +64,63 @@ Differences from the packets that were replaced, kept on purpose:
 - The calls of ferries and airships (`scripts/vehicles`): the client names the speaker by a system string. They move
   with the `vehicle` slice, and `CreatureSay` goes with them.
 
-## 5. Next delivery
+## 5. Channels
 
-The channels are still scripts in the shape of Mobius: fourteen classes that repeat the ban and jail checks and walk every
-player online. Modelled anew:
+Status: design, issue [#382](https://github.com/l2nx/nx-l2/issues/382).
 
-- **A channel is data:** who may speak, who hears, how often. The command checks ban, jail and level once, takes the
-  audience of the channel, filters ignore lists and factions once, delivers. A rule that fits no column is code next to
-  the channel, not one more column.
-- **A dot command is not a line of chat:** the text is taken apart before the channel is chosen, by one parser for dot
-  commands, dialog actions and admin commands.
-- **A regional channel costs its listeners, not the players online:** an index of players by map region.
+Today a channel is a script: fourteen classes that repeat the ban, jail and level checks, each a little differently, and
+send the line themselves. Shout, trade and the hero channel walk every player online for every line.
+
+```java
+/** One channel of the chat, as data. The module that owns its audience registers it. */
+@Builder(toBuilder = true)
+public record ChatChannel(
+        ChatType type,
+        /** What the speaker is told when the channel is not his; {@code null} lets him speak. */
+        Function<Player, ChatRefusal> entry,
+        IntSupplier minLevel,
+        ChatPace pace,
+        ChatAudience audience,
+        FactionRule factions) {}
+```
+
+- **D9. `SendChat` does everything channels have in common, once and in one order:** length and markup of the line, chat
+  ban, jail, `entry`, level, `pace`; then it takes the audience, drops who ignores the speaker, applies the faction rule
+  and delivers. A channel can neither skip a check nor deliver by itself.
+- **D10. The owner of the audience registers the channel** as a Spring bean: `party` its three party channels and the
+  match room, `clan` clan and alliance, `siege` the battlefield, `petition` its two. `chat` owns what belongs to nobody:
+  general, shout, trade, hero. Two beans for one type, or a type of the client without a bean, fail the start.
+- **D11. A whisper is no channel.** It has one named receiver and rules about him (refuses messages, is offline, sits in
+  jail). It is the second branch of the command, after the same checks of the speaker.
+- **D12. A dot command is taken out before the channel is chosen** by the shared parser `CommandLine`, whatever the
+  player's ban or jail, as today. Only general chat is searched for one.
+- **D13. A regional channel costs its listeners.** Shout and trade ask `World.forEachPlayerInMapRegion`. The method comes
+  with this delivery and may walk the players at first; the index behind it is a change of `World`.
+- **D14. A new chronicle or client adds a channel by a bean,** not by a branch in the command.
+
+| Channel | Who speaks | Who hears | Level | Pace | Factions |
+| --- | --- | --- | --- | --- | --- |
+| general | everybody | who sees the speaker within 1,250 | `MinimumChatLevel` | none | the other side gets scrambled text |
+| shout | everybody | the map region and instance, or the server | `MinimumChatLevel` | global, server-wide only | own |
+| trade | everybody | as shout | 20 | as shout | own |
+| hero | heroes, game masters | the server | none | hero, 10 s | own |
+| party, clan, alliance | members | members online | none | none | all |
+| command channel, two types | leader, party leaders | its members | none | none | all |
+| match room | members | members | none | none | own |
+| battlefield | a side while the channel is open | the same side | none | none | all |
+| petition, two types | the two of a consultation | the same two | none | none | all |
+
+**What players notice.** The scripts disagree on small things; one rule for all replaces them:
+
+- A jailed player cannot use the battlefield channel either; it was the only one without the check.
+- The match room and the battlefield respect the ignore list of the listener.
+- A shout reaches players the speaker himself ignores. Only shout held them back.
+
+**Rejected**
+
+- **An interface with one class per channel,** as today with less text in it: a class can again do more than it should.
+- **Channels in a config file:** the audience and the entry are code; the numbers that owners of a server change are
+  already in the configuration.
+
+**Cost.** General chat: the players around, as today. Shout and trade: the players of one region instead of all online.
+The hero channel reaches everybody by design, one line in 10 seconds per hero.
