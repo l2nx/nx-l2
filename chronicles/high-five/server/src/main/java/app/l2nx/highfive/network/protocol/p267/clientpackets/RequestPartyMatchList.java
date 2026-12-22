@@ -31,7 +31,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
-import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
+import app.l2nx.highfive.party.PartyMatchingRooms;
 
 /**
  * @author Gnacik

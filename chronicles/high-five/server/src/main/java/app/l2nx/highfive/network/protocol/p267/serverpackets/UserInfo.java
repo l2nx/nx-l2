@@ -33,7 +33,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
-import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
+import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.network.codec.PacketWriter;
 

@@ -31,7 +31,7 @@ import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
-import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
+import app.l2nx.highfive.party.PartyMatchingRooms;
 
 /**
  * @version $Revision: 1.3.4.2 $ $Date: 2005/03/27 15:29:30 $

@@ -51,7 +51,6 @@ public final class SliceLayoutRules {
             "couple",
             "duel",
             "party",
-            "partymatchingroom",
             "vitality",
             "chat",
             "manor",
