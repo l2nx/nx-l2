@@ -106,6 +106,11 @@ public class ItemSkillsTemplate implements IItemHandler {
                                 && itemSkill.isStatic())) {
                     playable.doSimultaneousCast(itemSkill);
                 } else {
+                    // While casting the skill would only be queued, and run later without the item being taken.
+                    if (playable.isCastingNow()) {
+                        return false;
+                    }
+
                     playable.getAI().setIntentionIdle();
                     if (!playable.useMagic(itemSkill, forceUse, false)) {
                         return false;

@@ -858,6 +858,32 @@ public class SkillTreeData implements IXmlReader {
     }
 
     /**
+     * What a trainer of these skills shows the player now. Both the window and the packet that learns go by this list: a
+     * skill that is only taught by a scroll, belongs to a castle or needs a higher clan is in the tree, but not here.
+     */
+    public Collection<SkillLearn> getOffered(AcquireSkillType skillType, Player player) {
+        final Clan clan = player.getClan();
+        return switch (skillType) {
+            case CLASS -> getAvailableSkills(player, player.getLearningClass(), false, false);
+            case FISHING -> getAvailableFishingSkills(player);
+            case COLLECT -> getAvailableCollectSkills(player);
+            case TRANSFER -> getAvailableTransferSkills(player);
+            case TRANSFORM -> getAvailableTransformSkills(player);
+            case SUBCLASS -> getAvailableSubClassSkills(player);
+            case PLEDGE -> clan == null ? List.of() : getAvailablePledgeSkills(clan);
+            case SUBPLEDGE -> clan == null ? List.of() : getAvailableSubPledgeSkills(clan);
+        };
+    }
+
+    /** @return {@code null} when a trainer of these skills does not offer this one now */
+    public SkillLearn findOffered(AcquireSkillType skillType, int id, int lvl, Player player) {
+        return getOffered(skillType, player).stream()
+                .filter(offered -> (offered.getSkillId() == id) && (offered.getSkillLevel() == lvl))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
      * Just a wrapper for all skill trees.
      * @param skillType the skill type
      * @param id the skill Id

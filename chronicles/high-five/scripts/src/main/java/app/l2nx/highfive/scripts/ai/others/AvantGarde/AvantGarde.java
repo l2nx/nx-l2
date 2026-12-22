@@ -45,7 +45,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.scripts.custom.Validators.SubClassSkills;
-import java.util.List;
+import java.util.Collection;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -254,7 +254,8 @@ public class AvantGarde extends Script {
     }
 
     public static void showSubClassSkillList(Player player) {
-        final List<SkillLearn> subClassSkills = SkillTreeData.getInstance().getAvailableSubClassSkills(player);
+        final Collection<SkillLearn> subClassSkills =
+                SkillTreeData.getInstance().getOffered(AcquireSkillType.SUBCLASS, player);
         final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.SUBCLASS);
         int count = 0;
 
@@ -273,7 +274,8 @@ public class AvantGarde extends Script {
     }
 
     public static void showTransformSkillList(Player player) {
-        final List<SkillLearn> skills = SkillTreeData.getInstance().getAvailableTransformSkills(player);
+        final Collection<SkillLearn> skills =
+                SkillTreeData.getInstance().getOffered(AcquireSkillType.TRANSFORM, player);
         final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.TRANSFORM);
         int counts = 0;
 

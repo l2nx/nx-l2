@@ -54,13 +54,14 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.List;
+import java.util.Collection;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 
@@ -147,26 +148,17 @@ public class RequestAcquireSkill extends ClientPacket {
             return;
         }
 
-        // Hack check. Doesn't apply to all Skill Types
-        final int prevSkillLevel = player.getSkillLevel(id);
-        if ((prevSkillLevel > 0)
-                && !((skillType == AcquireSkillType.TRANSFER) || (skillType == AcquireSkillType.SUBPLEDGE))) {
-            if (prevSkillLevel == level) {
-                return;
-            } else if (prevSkillLevel != (level - 1)) {
-                // The previous level skill has not been learned.
-                player.sendPacket(SystemMessageId.THE_PREVIOUS_LEVEL_SKILL_HAS_NOT_BEEN_LEARNED);
-                PunishmentManager.handleIllegalPlayerAction(
-                        player,
-                        player + " is requesting skill Id: " + id + " level " + level
-                                + " without knowing it's previous level!",
-                        IllegalActionPunishmentType.NONE);
-                return;
-            }
-        }
-
-        final SkillLearn s = SkillTreeData.getInstance().getSkillLearn(skillType, id, level, player);
+        final SkillLearn s = SkillTreeData.getInstance().findOffered(skillType, id, level, player);
         if (s == null) {
+            log.warn(
+                    "{} asked to learn {} skill {} of level {}, which no trainer offers now",
+                    player,
+                    skillType,
+                    id,
+                    level);
+            player.sendPacket(
+                    SystemMessageId.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+            player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 
@@ -323,18 +315,6 @@ public class RequestAcquireSkill extends ClientPacket {
                     return;
                 }
 
-                // Certification Skills - Exploit fix
-                if ((prevSkillLevel == -1) && (level > 1)) {
-                    // The previous level skill has not been learned.
-                    player.sendPacket(SystemMessageId.THE_PREVIOUS_LEVEL_SKILL_HAS_NOT_BEEN_LEARNED);
-                    PunishmentManager.handleIllegalPlayerAction(
-                            player,
-                            player + " is requesting skill Id: " + id + " level " + level
-                                    + " without knowing it's previous level!",
-                            IllegalActionPunishmentType.NONE);
-                    return;
-                }
-
                 QuestState qs = player.getQuestState("SubClassSkills");
                 if (qs == null) {
                     final Quest subClassSkilllsQuest =
@@ -403,7 +383,8 @@ public class RequestAcquireSkill extends ClientPacket {
     }
 
     public static void showSubUnitSkillList(Player player) {
-        final List<SkillLearn> skills = SkillTreeData.getInstance().getAvailableSubPledgeSkills(player.getClan());
+        final Collection<SkillLearn> skills =
+                SkillTreeData.getInstance().getOffered(AcquireSkillType.SUBPLEDGE, player);
         final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.SUBPLEDGE);
         int count = 0;
         for (SkillLearn s : skills) {
@@ -430,89 +411,85 @@ public class RequestAcquireSkill extends ClientPacket {
      * @return {@code true} if all requirements are meet, {@code false} otherwise.
      */
     private boolean checkPlayerSkill(Player player, Npc trainer, SkillLearn skillLearn) {
-        if ((skillLearn != null) && (skillLearn.getSkillId() == id) && (skillLearn.getSkillLevel() == level)) {
-            // Hack check.
-            if (skillLearn.getGetLevel() > player.getLevel()) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_SKILL_LEVEL_REQUIREMENTS);
-                PunishmentManager.handleIllegalPlayerAction(
-                        player,
-                        player + ", level " + player.getLevel() + " is requesting skill Id: " + id + " level " + level
-                                + " without having minimum required level, " + skillLearn.getGetLevel() + "!",
-                        IllegalActionPunishmentType.NONE);
-                return false;
-            }
+        // Hack check.
+        if (skillLearn.getGetLevel() > player.getLevel()) {
+            player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_SKILL_LEVEL_REQUIREMENTS);
+            PunishmentManager.handleIllegalPlayerAction(
+                    player,
+                    player + ", level " + player.getLevel() + " is requesting skill Id: " + id + " level " + level
+                            + " without having minimum required level, " + skillLearn.getGetLevel() + "!",
+                    IllegalActionPunishmentType.NONE);
+            return false;
+        }
 
-            // First it checks that the skill require SP and the player has enough SP to learn it.
-            final int levelUpSp = skillLearn.getCalculatedLevelUpSp(player.getPlayerClass(), player.getLearningClass());
-            if ((levelUpSp > 0) && (levelUpSp > player.getSp())) {
-                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_LEARN_THIS_SKILL);
-                showSkillList(trainer, player);
-                return false;
-            }
+        // First it checks that the skill require SP and the player has enough SP to learn it.
+        final int levelUpSp = skillLearn.getCalculatedLevelUpSp(player.getPlayerClass(), player.getLearningClass());
+        if ((levelUpSp > 0) && (levelUpSp > player.getSp())) {
+            player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_LEARN_THIS_SKILL);
+            showSkillList(trainer, player);
+            return false;
+        }
 
-            if (!PlayerConfig.DIVINE_SP_BOOK_NEEDED && (id == CommonSkill.DIVINE_INSPIRATION.getId())) {
-                return true;
-            }
-
-            // Check for required skills.
-            if (!skillLearn.getPreReqSkills().isEmpty()) {
-                for (SkillHolder skill : skillLearn.getPreReqSkills()) {
-                    if (player.getSkillLevel(skill.getSkillId()) < skill.getSkillLevel()) {
-                        if (skill.getSkillId() == CommonSkill.ONYX_BEAST_TRANSFORMATION.getId()) {
-                            player.sendPacket(
-                                    SystemMessageId
-                                            .YOU_MUST_LEARN_THE_ONYX_BEAST_SKILL_BEFORE_YOU_CAN_ACQUIRE_FURTHER_SKILLS);
-                        } else {
-                            player.sendPacket(
-                                    SystemMessageId
-                                            .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
-                        }
-
-                        return false;
-                    }
-                }
-            }
-
-            // Check for required items.
-            if (!skillLearn.getRequiredItems().isEmpty()) {
-                // Then checks that the player has all the items.
-                long reqItemCount = 0;
-                for (ItemHolder item : skillLearn.getRequiredItems()) {
-                    reqItemCount = player.getInventory().getInventoryItemCount(item.getId(), -1);
-                    if (reqItemCount < item.getCount()) {
-                        // Player doesn't have required item.
-                        player.sendPacket(
-                                SystemMessageId
-                                        .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
-                        showSkillList(trainer, player);
-                        return false;
-                    }
-                }
-
-                // If the player has all required items, they are consumed.
-                for (ItemHolder itemIdCount : skillLearn.getRequiredItems()) {
-                    if (!player.destroyItemByItemId(
-                            ItemProcessType.FEE, itemIdCount.getId(), itemIdCount.getCount(), trainer, true)) {
-                        PunishmentManager.handleIllegalPlayerAction(
-                                player,
-                                "Somehow " + player + ", level " + player.getLevel() + " lose required item Id: "
-                                        + itemIdCount.getId() + " to learn skill while learning skill Id: " + id
-                                        + " level " + level + "!",
-                                IllegalActionPunishmentType.NONE);
-                    }
-                }
-            }
-
-            // If the player has SP and all required items then consume SP.
-            if (levelUpSp > 0) {
-                player.setSp(player.getSp() - levelUpSp);
-                player.updateUserInfo();
-            }
-
+        if (!PlayerConfig.DIVINE_SP_BOOK_NEEDED && (id == CommonSkill.DIVINE_INSPIRATION.getId())) {
             return true;
         }
 
-        return false;
+        // Check for required skills.
+        if (!skillLearn.getPreReqSkills().isEmpty()) {
+            for (SkillHolder skill : skillLearn.getPreReqSkills()) {
+                if (player.getSkillLevel(skill.getSkillId()) < skill.getSkillLevel()) {
+                    if (skill.getSkillId() == CommonSkill.ONYX_BEAST_TRANSFORMATION.getId()) {
+                        player.sendPacket(
+                                SystemMessageId
+                                        .YOU_MUST_LEARN_THE_ONYX_BEAST_SKILL_BEFORE_YOU_CAN_ACQUIRE_FURTHER_SKILLS);
+                    } else {
+                        player.sendPacket(
+                                SystemMessageId
+                                        .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+                    }
+
+                    return false;
+                }
+            }
+        }
+
+        // Check for required items.
+        if (!skillLearn.getRequiredItems().isEmpty()) {
+            // Then checks that the player has all the items.
+            long reqItemCount = 0;
+            for (ItemHolder item : skillLearn.getRequiredItems()) {
+                reqItemCount = player.getInventory().getInventoryItemCount(item.getId(), -1);
+                if (reqItemCount < item.getCount()) {
+                    // Player doesn't have required item.
+                    player.sendPacket(
+                            SystemMessageId
+                                    .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+                    showSkillList(trainer, player);
+                    return false;
+                }
+            }
+
+            // If the player has all required items, they are consumed.
+            for (ItemHolder itemIdCount : skillLearn.getRequiredItems()) {
+                if (!player.destroyItemByItemId(
+                        ItemProcessType.FEE, itemIdCount.getId(), itemIdCount.getCount(), trainer, true)) {
+                    PunishmentManager.handleIllegalPlayerAction(
+                            player,
+                            "Somehow " + player + ", level " + player.getLevel() + " lose required item Id: "
+                                    + itemIdCount.getId() + " to learn skill while learning skill Id: " + id
+                                    + " level " + level + "!",
+                            IllegalActionPunishmentType.NONE);
+                }
+            }
+        }
+
+        // If the player has SP and all required items then consume SP.
+        if (levelUpSp > 0) {
+            player.setSp(player.getSp() - levelUpSp);
+            player.updateUserInfo();
+        }
+
+        return true;
     }
 
     /**
