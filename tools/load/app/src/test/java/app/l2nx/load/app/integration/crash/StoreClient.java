@@ -5,19 +5,24 @@
 package app.l2nx.load.app.integration.crash;
 
 import app.l2nx.load.app.integration.client.HeldItem;
+import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.StoreLine;
 import app.l2nx.load.app.integration.crash.model.StoreList;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** A client that keeps a private store and trades with those of others; used on the event loop. */
 class StoreClient extends MailClient {
     private static final int LOGOUT = 0x00;
+    private static final int USE_ACTION = 0x56;
+    private static final int SIT_OR_STAND = 0;
     private static final int SELL = 0x31;
     private static final int BUY = 0x9A;
     private static final int BUY_FROM_STORE = 0x83;
@@ -29,6 +34,8 @@ class StoreClient extends MailClient {
     /** You have purchased one item, or some of a stack, from somebody. */
     private static final Set<Integer> PURCHASED = Set.of(559, 561);
 
+    private static final int CHANGE_WAIT_TYPE = 0x29;
+    private static final int SITTING = 0;
     private static final int EXTENDED = 0xFE;
     private static final int PACKAGE_TITLE = 0x80;
     private static final int SELL_TITLE = 0xA2;
@@ -36,11 +43,18 @@ class StoreClient extends MailClient {
     private static final int SELL_LIST = 0xA1;
     private static final int BUY_LIST = 0xBE;
 
-    /** Who sits with a store in sight, by object id, whether somebody plays the character or not. */
-    private final Set<Integer> stores = new HashSet<>();
+    private static final int MISSES = 2;
+
+    /**
+     * Who sits with a store in sight, by object id, with the times it did not answer. Somebody may play the character or
+     * not.
+     */
+    private final Map<Integer, Integer> stores = new HashMap<>();
 
     private StoreList shown;
-    private int purchases;
+    private final Map<SaleKind, Integer> purchases = new EnumMap<>(SaleKind.class);
+    private SaleKind dealing = SaleKind.FROM_A_STORE;
+    private boolean seated;
 
     StoreClient(EventLoop loop, String account, CreateCharacter newCharacter, int slot) {
         super(loop, account, newCharacter, slot);
@@ -52,16 +66,30 @@ class StoreClient extends MailClient {
     }
 
     /** Lines the client was told it bought, in a store of others or in its own. */
-    int purchases() {
-        return purchases;
+    Map<SaleKind, Integer> purchases() {
+        return Map.copyOf(purchases);
+    }
+
+    /** After a store of its own has sold out the character stays seated, and then it cannot go to anybody. */
+    boolean isSeated() {
+        return seated;
+    }
+
+    void standUp() {
+        seated = false;
+        write(out ->
+                out.writeByte(USE_ACTION).writeIntLE(SIT_OR_STAND).writeIntLE(0).writeByte(0));
     }
 
     List<Integer> stores() {
-        return List.copyOf(stores);
+        return List.copyOf(stores.keySet());
     }
 
-    void forgetStore(int ownerObjectId) {
-        stores.remove(ownerObjectId);
+    /** Its title is not shown again, so one missing answer does not make it gone. */
+    void missedStore(int ownerObjectId) {
+        if (stores.merge(ownerObjectId, 1, Integer::sum) >= MISSES) {
+            stores.remove(ownerObjectId);
+        }
     }
 
     /** Two steps: the first click selects the owner, the second one opens the store. */
@@ -84,6 +112,7 @@ class StoreClient extends MailClient {
     }
 
     void openToBuy(List<StoreLine> lines) {
+        dealing = SaleKind.INTO_A_STORE;
         write(out -> {
             out.writeByte(BUY).writeIntLE(lines.size());
             for (StoreLine line : lines) {
@@ -104,7 +133,8 @@ class StoreClient extends MailClient {
         write(out -> out.writeByte(STOP_BUYING));
     }
 
-    void buy(int ownerObjectId, List<StoreLine> lines) {
+    void buy(int ownerObjectId, List<StoreLine> lines, boolean packaged) {
+        dealing = packaged ? SaleKind.FROM_A_STORE_AS_PACKAGE : SaleKind.FROM_A_STORE;
         write(out -> {
             out.writeByte(BUY_FROM_STORE).writeIntLE(ownerObjectId).writeIntLE(lines.size());
             for (StoreLine line : lines) {
@@ -131,11 +161,20 @@ class StoreClient extends MailClient {
         switch (opcode) {
             case SELL_LIST -> shown = readStore(own, true);
             case BUY_LIST -> shown = readStore(own, false);
-            case SYSTEM_MESSAGE -> purchases += PURCHASED.contains(own.readIntLE()) ? 1 : 0;
-            case SELL_TITLE, BUY_TITLE -> stores.add(own.readIntLE());
+            case SYSTEM_MESSAGE -> {
+                if (PURCHASED.contains(own.readIntLE())) {
+                    purchases.merge(dealing, 1, Integer::sum);
+                }
+            }
+            case CHANGE_WAIT_TYPE -> {
+                if (own.readIntLE() == objectId()) {
+                    seated = own.readIntLE() == SITTING;
+                }
+            }
+            case SELL_TITLE, BUY_TITLE -> stores.put(own.readIntLE(), 0);
             case EXTENDED -> {
                 if (own.readUnsignedShortLE() == PACKAGE_TITLE) {
-                    stores.add(own.readIntLE());
+                    stores.put(own.readIntLE(), 0);
                 }
             }
             default -> {}

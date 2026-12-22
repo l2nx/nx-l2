@@ -15,6 +15,7 @@ import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import app.l2nx.load.app.integration.crash.model.Letter;
 import app.l2nx.load.app.integration.crash.model.Round;
+import app.l2nx.load.app.integration.crash.model.SaleKind;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
 import app.l2nx.load.app.integration.server.LocalServers;
 import app.l2nx.load.bot.intent.CreateCharacter;
@@ -36,6 +37,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -45,6 +47,7 @@ import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -89,6 +92,9 @@ class CrashRunTest {
     /** Until the server has sent a character all of its items. */
     private static final Duration SETTLE = Duration.ofSeconds(3);
 
+    /** A bot finishes first what it waits for. */
+    private static final Duration LEAVE_TIMEOUT = Duration.ofSeconds(90);
+
     private static final Duration LATE_SALE_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration DIALOG_PAUSE = Duration.ofMillis(500);
     private static final Duration DIALOG_TIMEOUT = Duration.ofSeconds(10);
@@ -106,6 +112,7 @@ class CrashRunTest {
     private static final Pattern RESTORED = Pattern.compile("Loaded (\\d+) offline traders");
     private static final Pattern FAILED_SAVE =
             Pattern.compile(".*(Save of .* failed and was rolled back|Could not save .* on logout; it stays loaded).*");
+    private static final Pattern THREAD = Pattern.compile("\\[game-server] \\[([^]]+)]");
     private static final String LOST_ANSWER = " has an unknown outcome";
     /** A mail waits for the mailbox of a late one until the server gives up; it is sure not to have committed. */
     private static final Pattern FAILED_MAIL =
@@ -132,6 +139,7 @@ class CrashRunTest {
 
     private int restoredTraders;
     private int soldAfterARestore;
+    private final Map<SaleKind, Integer> sales = new EnumMap<>(SaleKind.class);
 
     @BeforeEach
     void prepare() throws Exception {
@@ -208,6 +216,10 @@ class CrashRunTest {
         assertThat(soldAfterARestore)
                 .as("traders the server put back and others bought from")
                 .isPositive();
+        assertThat(sales).as("sales by kind of store").containsOnlyKeys(SaleKind.values());
+        assertThat(valueTransactions(connection))
+                .as("everything that can become of a mail")
+                .contains("MAIL_SEND", "MAIL_RECEIVE", "MAIL_RETURN", "MAIL_CANCEL");
         final ItemLaws laws = assertItemLaws(connection);
         assertThat(laws.feesWithoutALine())
                 .as("warehouse fees nothing was put in for")
@@ -307,8 +319,12 @@ class CrashRunTest {
             options.add("--spring.datasource.hikari.data-source-properties.socketTimeout="
                     + LateCommits.PATIENCE.toSeconds());
         }
+        final int left = (int) count(connection, "SELECT count(*) FROM game.character_offline_trades");
         servers.startGame(round.name(), "load", options.toArray(String[]::new));
-        restoredTraders += restoredTraders(round.name());
+        assertThat(restoredTraders(round.name()))
+                .as("traders the server put back in %s", round.name())
+                .isEqualTo(left);
+        restoredTraders += left;
         CommitStream.mark(connection, StreamMark.STARTED);
         assertItemLaws(connection);
     }
@@ -334,7 +350,7 @@ class CrashRunTest {
         }
         TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 3);
         final Map<String, Map<Integer, Long>> asLeft = storedGoods(connection);
-        soldAfterARestore += (int) restored.stream()
+        soldAfterARestore += (int) awaited.stream()
                 .filter(name -> !asRestored.get(name).equals(asLeft.get(name)))
                 .count();
         leaveAsTraders(loop, bots);
@@ -350,6 +366,9 @@ class CrashRunTest {
                 .as("a bot the server threw out")
                 .noneMatch(bot -> bot.stopped().isDone());
         if (round.lateCommits()) {
+            assertThat(LateCommits.wereBothLate(connection))
+                    .as("a drop and a value transaction that committed late")
+                    .isTrue();
             // A start would delete what a late commit brought back, and nobody would miss what it took from a bag.
             LateCommits.stop(connection);
             loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
@@ -383,13 +402,14 @@ class CrashRunTest {
                         .get())
                 .as("mails neither sent nor refused")
                 .isZero();
-        log.info(
-                "Round {}: {}, {} lines sold in stores, traders {}",
-                round.name(),
-                moves,
-                loop.submit(() -> bots.stream().mapToInt(CrashBot::purchases).sum())
-                        .get(),
-                traders);
+        final Map<SaleKind, Integer> sold = loop.submit(() -> {
+                    final Map<SaleKind, Integer> sum = new EnumMap<>(SaleKind.class);
+                    bots.forEach(bot -> bot.purchases().forEach((kind, lines) -> sum.merge(kind, lines, Integer::sum)));
+                    return sum;
+                })
+                .get();
+        sold.forEach((kind, lines) -> sales.merge(kind, lines, Integer::sum));
+        log.info("Round {}: {}, sold in stores {}, traders {}", round.name(), moves, sold, traders);
         Files.write(
                 evidence.resolve("journal-" + round.name() + ".txt"),
                 loop.submit(journal::lines).get());
@@ -414,11 +434,7 @@ class CrashRunTest {
                             "CLAN_WAREHOUSE to BAG",
                             "BAG to MAIL",
                             "MAIL to BAG");
-            assertThat(loop.submit(() ->
-                                    bots.stream().mapToInt(CrashBot::purchases).sum())
-                            .get())
-                    .as("lines sold in private stores")
-                    .isPositive();
+            assertThat(sold).as("lines sold in private stores").isNotEmpty();
             assertThat(freightTold.values()).as("freight sent").anyMatch(count -> count > 0);
         }
     }
@@ -437,6 +453,13 @@ class CrashRunTest {
         final String kept = traders.stream().sorted().skip(1).findFirst().orElseThrow();
         loop.submit(() -> leaving.forEach(bot -> bot.leaveAsTrader(bot.account().equals(kept))))
                 .sync();
+        final Instant deadline = Instant.now().plus(LEAVE_TIMEOUT);
+        while (!leaving.stream().allMatch(bot -> bot.stopped().isDone())) {
+            assertThat(Instant.now())
+                    .as("%s log out with their stores", traders)
+                    .isBefore(deadline);
+            TimeUnit.MILLISECONDS.sleep(100);
+        }
     }
 
     /** The owner of a trader takes the character back, whatever the server is doing with it at the moment. */
@@ -714,17 +737,40 @@ class CrashRunTest {
                 .as("errors of the game server in %s", phase)
                 .allMatch(line -> Stream.of(FAILED_SAVE, FAILED_MAIL, LOST_CONNECTION)
                         .anyMatch(expected -> expected.matcher(line).matches()));
-        assertThat(count(errors.get(false), FAILED_MAIL))
+        assertThat(failedWithTheirConnectionIntact(errors.get(false)))
                 .as("mails that failed with their connection intact in %s", phase)
-                .isLessThanOrEqualTo(count(errors.get(false), LOST_CONNECTION));
+                .isEmpty();
         assertThat(evidence.resolve("game-" + phase + ".log"))
                 .content(StandardCharsets.ISO_8859_1)
                 .contains(LOST_ANSWER)
                 .doesNotContain("DuplicateKeyException");
     }
 
-    private static long count(List<String> lines, Pattern pattern) {
-        return lines.stream().filter(line -> pattern.matcher(line).matches()).count();
+    /** Spring reports the broken connection right before, on the same thread. */
+    private static List<String> failedWithTheirConnectionIntact(List<String> errors) {
+        final Map<String, String> lastOfThread = new HashMap<>();
+        final List<String> intact = new ArrayList<>();
+        for (String line : errors) {
+            final Matcher thread = THREAD.matcher(line);
+            assertThat(thread.find()).as("the thread of %s", line).isTrue();
+            final String before = lastOfThread.put(thread.group(1), line);
+            if (FAILED_MAIL.matcher(line).matches()
+                    && (before == null || !LOST_CONNECTION.matcher(before).matches())) {
+                intact.add(line);
+            }
+        }
+        return intact;
+    }
+
+    private static Set<String> valueTransactions(Connection connection) throws SQLException {
+        final Set<String> types = new HashSet<>();
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("SELECT DISTINCT type FROM game.value_transactions")) {
+            while (row.next()) {
+                types.add(row.getString(1));
+            }
+        }
+        return types;
     }
 
     private List<String> errors(String phase) throws IOException {

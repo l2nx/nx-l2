@@ -134,6 +134,45 @@ class ItemLawsTest {
             assertThat(laws.violation().isEmpty()).isEqualTo(lawful);
         }
 
+        @ParameterizedTest(name = "paid to the sender: {0}")
+        @ValueSource(booleans = {true, false})
+        void violation_shouldBeEmpty_onlyWhenAMailIsPaidOnDelivery(boolean paid) {
+            commit(
+                    change(
+                            "mails",
+                            Kind.INSERT,
+                            "id",
+                            "mail",
+                            "attachments",
+                            "RECEIVED",
+                            "cod_adena",
+                            "700",
+                            "receiver_id",
+                            "A",
+                            "sender_id",
+                            "B"),
+                    item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, 3),
+                    change("value_transactions", Kind.INSERT, "type", "MAIL_RECEIVE"),
+                    payment("A", -700),
+                    payment(paid ? "B" : "C", 700));
+
+            assertThat(laws.violation().isEmpty()).isEqualTo(paid);
+        }
+
+        private static RowChange payment(String characterId, long delta) {
+            return change(
+                    "value_ledger",
+                    Kind.INSERT,
+                    "holder_type",
+                    "INVENTORY",
+                    "holder_id",
+                    characterId,
+                    "item_template_id",
+                    String.valueOf(ADENA),
+                    "delta",
+                    String.valueOf(delta));
+        }
+
         @Test
         void violation_shouldBeFound_whenAnItemComesOutOfAMailForAFee() {
             commit(

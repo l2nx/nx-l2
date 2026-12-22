@@ -59,7 +59,8 @@ final class LateCommits {
                 END
                 $$;
                 CREATE CONSTRAINT TRIGGER late_sale AFTER UPDATE ON game.items
-                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (OLD.location = 'INVENTORY')
+                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                    WHEN (OLD.location = 'INVENTORY' AND OLD.item_template_id <> %3$d)
                     EXECUTE FUNCTION crash_test.wait_at_sale();
                 CREATE CONSTRAINT TRIGGER late_commit AFTER INSERT ON game.items
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.location = 'VOID')
@@ -67,7 +68,7 @@ final class LateCommits {
                 CREATE CONSTRAINT TRIGGER late_commit AFTER INSERT ON game.value_transactions
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
                     EXECUTE FUNCTION crash_test.wait_at_commit('crash_test.next_late_value_transaction')
-                """.formatted(BETWEEN.toSeconds(), COMMIT.toSeconds()));
+                """.formatted(BETWEEN.toSeconds(), COMMIT.toSeconds(), SeededItems.ADENA));
         }
         stop(connection);
     }
@@ -76,7 +77,20 @@ final class LateCommits {
         nextAt(connection, 1);
     }
 
-    /** The next commit that takes something from this character is late, once. */
+    /** Whether drops as well as value transactions were late since {@link #start}. */
+    static boolean wereBothLate(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT least(
+                        (SELECT last_value FROM crash_test.next_late_drop),
+                        (SELECT last_value FROM crash_test.next_late_value_transaction))
+                    """)) {
+            row.next();
+            return row.getLong(1) > 1;
+        }
+    }
+
+    /** The next commit that takes goods from this character is late, once; a payment it gets is none. */
     static void delaySaleOf(Connection connection, String character) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
             INSERT INTO crash_test.returning_trader SELECT id FROM game.characters WHERE name = ?

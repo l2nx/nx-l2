@@ -256,15 +256,38 @@ final class ItemLaws {
                 case "MAIL_SEND" -> MAIL_FEE + lines(commit, "MAIL") * ATTACHMENT_FEE;
                 default -> 0;
             };
-            return fee == price
-                    ? List.of()
-                    : List.of("%s took %d adena, not %d".formatted(transaction.get(), fee, price));
+            final List<String> broken = new ArrayList<>(unpaidMails(commit));
+            if (fee != price) {
+                broken.add("%s took %d adena, not %d".formatted(transaction.get(), fee, price));
+            }
+            return broken;
         }
         final long shown = (long) warehouseLines * WAREHOUSE_FEE;
         feesWithoutALine += fee - shown;
         return fee % WAREHOUSE_FEE == 0 && fee >= shown
                 ? List.of()
                 : List.of("%d warehouse lines took %d adena".formatted(warehouseLines, fee));
+    }
+
+    /** Payment on delivery goes from the receiver to the sender with the items. */
+    private List<String> unpaidMails(Commit commit) {
+        return commit.changes().stream()
+                .filter(change -> change.table().equals(MAILS))
+                .map(RowChange::columns)
+                .filter(mail -> "RECEIVED".equals(mail.get("attachments")) && mail.get("cod_adena") != null)
+                .filter(mail -> !hasLedgerLine(commit, mail.get("receiver_id"), "-" + mail.get("cod_adena"))
+                        || !hasLedgerLine(commit, mail.get("sender_id"), mail.get("cod_adena")))
+                .map(mail -> "mail %s was received without its payment".formatted(mail.get("id")))
+                .toList();
+    }
+
+    private boolean hasLedgerLine(Commit commit, String characterId, String adenaDelta) {
+        return commit.changes().stream()
+                .filter(change -> change.table().equals(LEDGER))
+                .map(RowChange::columns)
+                .anyMatch(line -> line.get("holder_id").equals(characterId)
+                        && line.get("item_template_id").equals(String.valueOf(adena))
+                        && line.get("delta").equals(adenaDelta));
     }
 
     private static boolean isValueTransaction(Commit commit) {

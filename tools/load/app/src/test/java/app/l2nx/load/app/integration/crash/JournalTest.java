@@ -66,6 +66,8 @@ class JournalTest {
         @Test
         void contradictions_shouldBeFound_whenAMoveIntoAMailIsLost_howeverRecent() {
             pass(10);
+            journal.requested(SWORD, FIRST);
+            pass(1);
             journal.moved(SWORD, FIRST, Holder.MAIL);
             pass(1);
 
@@ -77,6 +79,8 @@ class JournalTest {
         void contradictions_shouldBeFound_whenAMoveOutOfAMailIsLost_howeverRecent() {
             journal.moved(SWORD, FIRST, Holder.MAIL);
             pass(10);
+            journal.requested(SWORD, Holder.MAIL);
+            pass(1);
             journal.seen(SWORD, SECOND);
             pass(1);
 

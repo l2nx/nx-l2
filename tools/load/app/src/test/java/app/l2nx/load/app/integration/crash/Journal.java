@@ -89,16 +89,24 @@ final class Journal {
 
     private boolean isExplained(int templateId, Holder stored, Instant oldestLost) {
         final List<Entry> entries = seen.get(templateId);
+        Instant oldestRequest = oldestLost;
         for (int index = entries.size() - 1; index >= 0; index--) {
             if (entries.get(index).holder().equals(stored)) {
                 return true;
             }
-            if (index > 0 && (entries.get(index).at().isBefore(oldestLost) || isMailed(entries, index))) {
+            if (index > 0 && isMailed(entries, index)) {
+                // The request behind it was granted, so it explains nothing any more.
+                final Instant told = entries.get(index).at();
+                oldestRequest = told.isAfter(oldestLost) ? told : oldestLost;
+                break;
+            }
+            if (index > 0 && entries.get(index).at().isBefore(oldestLost)) {
                 break;
             }
         }
+        final Instant oldest = oldestRequest;
         return requested.getOrDefault(templateId, List.of()).stream()
-                .anyMatch(entry -> entry.holder().equals(stored) && !entry.at().isBefore(oldestLost));
+                .anyMatch(entry -> entry.holder().equals(stored) && !entry.at().isBefore(oldest));
     }
 
     /** What goes into a mail or comes out of one is committed before the client is told. */

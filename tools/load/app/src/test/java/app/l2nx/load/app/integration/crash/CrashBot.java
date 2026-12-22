@@ -107,10 +107,13 @@ final class CrashBot extends StoreClient {
 
     private boolean leavesAsTrader;
     private boolean wellStocked;
+    private boolean tradersStore;
     private boolean leftAsTrader;
     private Deposit deposit;
-    /** The template of the item in the mail being sent, 0 when none is. */
+    /** The template of the item in the last mail. */
     private int mailed;
+
+    private boolean mailUnanswered;
 
     private int unansweredTurns;
     private int mailsWithoutAnswer;
@@ -160,6 +163,8 @@ final class CrashBot extends StoreClient {
     void leaveAsTrader(boolean wellStocked) {
         leavesAsTrader = true;
         this.wellStocked = wellStocked;
+        // A store it keeps already closes first.
+        storeTurns = Math.min(storeTurns, 1);
     }
 
     /** Called on the event loop. */
@@ -177,15 +182,15 @@ final class CrashBot extends StoreClient {
     }
 
     private void turn() {
-        if (!playing || stopped().isDone()) {
+        if (!playing || leftAsTrader || stopped().isDone()) {
             return;
         }
-        if (deposit != null || mailed != 0) {
+        if (deposit != null || mailUnanswered) {
             unansweredTurns++;
             if (unansweredTurns > (takesBack ? LATE_ANSWER_TURNS : ANSWER_TURNS)) {
-                mailsWithoutAnswer += mailed == 0 ? 0 : 1;
+                mailsWithoutAnswer += mailUnanswered ? 1 : 0;
                 deposit = null;
-                mailed = 0;
+                mailUnanswered = false;
             }
         } else if (takeBack != null) {
             takeBack();
@@ -198,10 +203,13 @@ final class CrashBot extends StoreClient {
             write(out -> out.writeByte(ANSWER_TRADE_REQUEST).writeIntLE(answer));
         } else if (storeTurns > 0) {
             keepStore();
+        } else if (isSeated()) {
+            standUp();
         } else if (!errand.isEmpty()) {
             errand.poll().run();
         } else if (leavesAsTrader) {
             openToSell();
+            tradersStore = true;
             storeTurns = OPENING_TURNS;
         } else {
             switch (random.nextInt(takesBack ? 14 : 18)) {
@@ -414,7 +422,7 @@ final class CrashBot extends StoreClient {
         if (storeTurns > 0) {
             return;
         }
-        if (leavesAsTrader) {
+        if (tradersStore) {
             leftAsTrader = true;
             logOutWithStore();
         } else {
@@ -435,7 +443,7 @@ final class CrashBot extends StoreClient {
     private void deal(int owner) {
         final StoreList store = shownStore();
         if (store == null || store.ownerObjectId() != owner || store.lines().isEmpty()) {
-            forgetStore(owner);
+            missedStore(owner);
             return;
         }
         final StoreLine line = store.lines().get(random.nextInt(store.lines().size()));
@@ -449,7 +457,7 @@ final class CrashBot extends StoreClient {
                         .count(random.nextLong(Math.min(line.count(), MAX_OF_STACK)) + 1)
                         .build());
         wanted.forEach(bought -> requested(bought.templateId(), self));
-        buy(owner, wanted);
+        buy(owner, wanted, store.packaged());
     }
 
     private void sellTo(int owner, StoreLine line) {
@@ -510,6 +518,7 @@ final class CrashBot extends StoreClient {
         final boolean paid = random.nextBoolean();
         requested(item.templateId(), Holder.MAIL);
         mailed = item.templateId();
+        mailUnanswered = true;
         unansweredTurns = 0;
         sendMail(CExSendPost.builder()
                 .receiverName(others.get(random.nextInt(others.size())).account())
@@ -525,12 +534,12 @@ final class CrashBot extends StoreClient {
     protected void mailSent() {
         // When the answer is late, the receiver may have taken the item already.
         journal.moved(mailed, self, Holder.MAIL);
-        mailed = 0;
+        mailUnanswered = false;
     }
 
     @Override
     protected void mailRefused() {
-        mailed = 0;
+        mailUnanswered = false;
     }
 
     /** Called on the event loop. Mails the server neither sent nor refused, as far as the client was told. */
@@ -540,7 +549,7 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop. */
     boolean waitsForMail() {
-        return mailed != 0;
+        return mailUnanswered;
     }
 
     private void visitFreightMerchant() {
