@@ -20,6 +20,7 @@ import app.l2nx.engine.core.persistence.value.ValueTransactions;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.freight.repository.FreightSendTransaction;
 import app.l2nx.highfive.item.ItemReservations;
 import app.l2nx.highfive.item.ItemRows;
+import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -72,20 +74,18 @@ class WorldFreightTest {
     private WorldFreight freight;
 
     enum Outcome {
-        COMMITTED(
-                new ValueOutcome.Committed<>(new FreightSendTransaction.Sent(List.of(), List.of()), null),
-                FreightOutcome.SENT),
-        REFUSED(
-                new ValueOutcome.Refused<>(FreightSendTransaction.Refusal.FREIGHT_FULL, null),
-                FreightOutcome.FREIGHT_FULL),
-        FAILED(new ValueOutcome.Failed<>(new IllegalStateException("lost")), FreightOutcome.BUSY);
+        COMMITTED(FreightOutcome.SENT, 0, 90),
+        REFUSED(FreightOutcome.FREIGHT_FULL, 5, 100),
+        FAILED(FreightOutcome.BUSY, 5, 100);
 
-        private final ValueOutcome<FreightSendTransaction.Sent> outcome;
         private final FreightOutcome told;
+        private final long arrowsLeft;
+        private final long adenaLeft;
 
-        Outcome(ValueOutcome<FreightSendTransaction.Sent> outcome, FreightOutcome told) {
-            this.outcome = outcome;
+        Outcome(FreightOutcome told, long arrowsLeft, long adenaLeft) {
             this.told = told;
+            this.arrowsLeft = arrowsLeft;
+            this.adenaLeft = adenaLeft;
         }
     }
 
@@ -124,7 +124,7 @@ class WorldFreightTest {
                 .containsOnly(true);
 
         WorldLoopExtension.runInPass(() -> {
-            pending.getFirst().accept(outcome.outcome);
+            pending.getFirst().accept(answer(outcome, handles[0], handles[1]));
             World.removeObject(sender);
         });
 
@@ -133,6 +133,42 @@ class WorldFreightTest {
                 .as("after the outcome")
                 .containsOnly(false);
         assertThat(actual).containsExactly(outcome.told);
+        assertThat(WorldLoopExtension.callInPass(() -> List.of(count(handles[0]), count(handles[1]))))
+                .as("arrows and adena of the sender")
+                .containsExactly(outcome.arrowsLeft, outcome.adenaLeft);
+    }
+
+    private ValueOutcome<FreightSendTransaction.Sent> answer(Outcome outcome, int arrows, int adena) {
+        return switch (outcome) {
+            case COMMITTED -> {
+                final CommittedItem sent = row(arrows, ARROW_ID, 5)
+                        .ownerId(receiverId)
+                        .location(ItemLocation.FREIGHT)
+                        .build();
+                final CommittedItem paidFrom = row(adena, Inventory.ADENA_ID, 90)
+                        .ownerId(senderId)
+                        .location(ItemLocation.INVENTORY)
+                        .build();
+                yield new ValueOutcome.Committed<>(
+                        new FreightSendTransaction.Sent(List.of(paidFrom, sent), List.of(sent)), null);
+            }
+            case REFUSED -> new ValueOutcome.Refused<>(FreightSendTransaction.Refusal.FREIGHT_FULL, null);
+            case FAILED -> new ValueOutcome.Failed<>(new IllegalStateException("lost"));
+        };
+    }
+
+    private CommittedItem.CommittedItemBuilder row(int handle, int itemId, long count) {
+        return CommittedItem.builder()
+                .itemId(registry.idOf(handle))
+                .itemTemplateId(itemId)
+                .count(count)
+                .elementals(List.of())
+                .version(1);
+    }
+
+    private long count(int handle) {
+        final Item item = inventory.getItemByObjectId(handle);
+        return item == null ? 0 : item.getCount();
     }
 
     private Item held(int itemId, long count) {
