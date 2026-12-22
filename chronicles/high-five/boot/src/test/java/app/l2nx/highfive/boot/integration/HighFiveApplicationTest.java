@@ -133,8 +133,11 @@ import tools.jackson.databind.json.JsonMapper;
         webEnvironment = WebEnvironment.RANDOM_PORT,
         properties = {
             "l2nx.gslink.secret=high-five-application-test-secret",
-            // Port 1 refuses at once, so the GS-link only retries in the background; 9014 may be another session's.
-            "spring.grpc.client.channel.login.target=static://127.0.0.1:1"
+            // Port 1 refuses at once; 9014 may be another session's.
+            "spring.grpc.client.channel.login.target=static://127.0.0.1:1",
+            // No second try: a link that ends closes every client that waits for its login at that moment.
+            "l2nx.gslink.reconnect-delay.initial=1h",
+            "l2nx.gslink.reconnect-delay.max=1h"
         })
 // Imported explicitly: the nested test classes would not detect a configuration nested in the outer one.
 @Import(HighFiveApplicationTest.LifecycleOrder.class)
