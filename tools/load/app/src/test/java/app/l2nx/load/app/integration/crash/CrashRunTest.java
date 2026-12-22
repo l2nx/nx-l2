@@ -546,9 +546,9 @@ class CrashRunTest {
             return late;
         });
         final CrashBot bot = comeBack(loop, bots, keptTrader, journal, duties, round);
-        assertThat(Duration.ofNanos(bot.characterChosenAt() - notYetLate.get()))
-                .as("from the late sale to the choice of the character, which has to come before the sale commits")
-                .isLessThan(LateCommits.COMMIT);
+        assertThat(Duration.ofNanos(bot.gameEnteredAt() - notYetLate.get()))
+                .as("from the late sale to the login of its owner, which has to come before the sale commits")
+                .isBetween(Duration.ZERO, LateCommits.COMMIT);
     }
 
     /** What the bots do until it has happened; only a server or a bot that does not work runs into the timeout. */

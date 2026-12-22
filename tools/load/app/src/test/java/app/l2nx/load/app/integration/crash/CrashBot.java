@@ -116,7 +116,7 @@ final class CrashBot extends StoreClient {
     private boolean goodsOnlySold;
     private TakeBack takeBack;
     private boolean playing;
-    private volatile long characterChosenAt;
+    private volatile long gameEnteredAt;
     private volatile boolean petSummoned;
     private volatile int petObjectId;
     private volatile boolean petDead;
@@ -170,15 +170,18 @@ final class CrashBot extends StoreClient {
 
     @Override
     public void stateChanged(LoadBotState state) {
-        if (state == LoadBotState.CHARACTER_SELECT) {
-            characterChosenAt = System.nanoTime();
+        if (state == LoadBotState.GAME_CONNECT) {
+            gameEnteredAt = System.nanoTime();
         }
         super.stateChanged(state);
     }
 
-    /** By {@link System#nanoTime}, just before the client asks for its character. */
-    long characterChosenAt() {
-        return characterChosenAt;
+    /**
+     * By {@link System#nanoTime}, when the client turned to the game server. The list of characters that follows already
+     * waits for their last saves, and so may the load after it.
+     */
+    long gameEnteredAt() {
+        return gameEnteredAt;
     }
 
     /** Called on the event loop, once all bots are in the world. */
