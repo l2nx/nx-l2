@@ -34,7 +34,7 @@ class HennaMappersTest {
     void hennas_shouldBeTheSameBytesForEveryViewer() {
         final GameClient viewer = mock(GameClient.class);
 
-        assertThat(mappers.sharesFrames(EVENT)).isTrue();
+        assertThat(mappers.frameVariant(EVENT, null)).isNotNull();
         assertThat(bytes(viewer))
                 .isEqualTo(bytes(mock(GameClient.class)))
                 .isEqualTo("e5" + "010203040506" + "03000000" + "01000000" + "25000000" + "01000000");

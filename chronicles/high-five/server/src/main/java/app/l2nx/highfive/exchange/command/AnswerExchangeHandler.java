@@ -6,6 +6,7 @@ package app.l2nx.highfive.exchange.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.exchange.ExchangeRefusals;
@@ -35,7 +36,7 @@ class AnswerExchangeHandler implements ContextCommandHandler<Player, AnswerExcha
         player.setActiveRequester(null);
         asking.onTransactionResponse();
 
-        final MessageShown refusal = command.accepted() ? ExchangeRefusals.of(player, asking) : null;
+        final ViewEvent refusal = command.accepted() ? ExchangeRefusals.of(player, asking) : null;
         if (command.accepted() && (refusal == null)) {
             Exchanges.open(asking, player);
             return;
