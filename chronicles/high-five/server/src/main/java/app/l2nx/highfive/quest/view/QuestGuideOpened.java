@@ -7,6 +7,6 @@ package app.l2nx.highfive.quest.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 
 /** The client's own list of quests for the level of the player. */
-public enum QuestGuideOpened implements ViewEvent {
-    INSTANCE
+public record QuestGuideOpened() implements ViewEvent {
+    public static final QuestGuideOpened INSTANCE = new QuestGuideOpened();
 }
