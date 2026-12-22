@@ -143,9 +143,7 @@ final class QuestRecorder {
         final Recording recording = Recording.builder()
                 .quest(quest)
                 .pages(new QuestPages(pagesOf(quest), QuestCharacter.NAME))
-                .world(World.getVisibleObjects().stream()
-                        .map(WorldObject::getObjectId)
-                        .collect(Collectors.toCollection(HashSet::new)))
+                .world(worldWithout(heldItems()))
                 .lines(new TreeSet<>())
                 .followed(new HashSet<>())
                 .notes(new TreeSet<>())
@@ -473,18 +471,31 @@ final class QuestRecorder {
 
     /** What cases put into the world. Most put nothing, which the count tells without a walk through the world. */
     private List<WorldObject> arrived(Set<Integer> world) {
-        // The registry of the world holds the items of the characters too.
-        final Set<Integer> held = new HashSet<>();
-        characters
-                .values()
-                .forEach(character ->
-                        character.getPlayer().getInventory().getItems().forEach(item -> held.add(item.getObjectId())));
+        final Set<Integer> held = heldItems();
         if (World.getVisibleObjectsCount() == (world.size() + held.size())) {
             return List.of();
         }
         return World.getVisibleObjects().stream()
                 .filter(object -> !world.contains(object.getObjectId()) && !held.contains(object.getObjectId()))
                 .toList();
+    }
+
+    /** Without the items: those a character holds now are gone with the next case, and the count of objects would never fit again. */
+    private static Set<Integer> worldWithout(Set<Integer> held) {
+        return World.getVisibleObjects().stream()
+                .map(WorldObject::getObjectId)
+                .filter(handle -> !held.contains(handle))
+                .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    /** The registry of the world holds the items of the characters too. */
+    private Set<Integer> heldItems() {
+        final Set<Integer> held = new HashSet<>();
+        characters
+                .values()
+                .forEach(character ->
+                        character.getPlayer().getInventory().getItems().forEach(item -> held.add(item.getObjectId())));
+        return held;
     }
 
     private static SortedMap<Integer, Integer> npcsOf(List<WorldObject> objects) {
