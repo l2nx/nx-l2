@@ -22,15 +22,12 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10281_MutatedKaneusRune;
 
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Mutated Kaneus - Rune (10281)<br>
@@ -82,29 +79,16 @@ public class Q10281_MutatedKaneusRune extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        QuestState qs = getQuestState(killer, false);
-        if (qs == null) {
-            return;
+        final QuestState qs = getRandomPartyMemberState(killer, -1, 1, npc);
+        if (qs != null) {
+            giveItems(qs.getPlayer(), TISSUE_WA, 1);
+            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
+    }
 
-        if (killer.getParty() != null) {
-            final List<Player> partyMembers = new ArrayList<>();
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                killer.getParty().collectMembers(members);
-                for (Player member : members) {
-                    qs = getQuestState(member, false);
-                    if ((qs != null) && qs.isStarted() && !hasQuestItems(member, TISSUE_WA)) {
-                        partyMembers.add(member);
-                    }
-                }
-            }
-
-            if (!partyMembers.isEmpty()) {
-                rewardItem(getRandomEntry(partyMembers));
-            }
-        } else if (qs.isStarted() && !hasQuestItems(killer, TISSUE_WA)) {
-            rewardItem(killer);
-        }
+    @Override
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return !hasQuestItems(qs.getPlayer(), TISSUE_WA);
     }
 
     @Override
@@ -148,10 +132,5 @@ public class Q10281_MutatedKaneusRune extends Quest {
         }
 
         return htmltext;
-    }
-
-    private void rewardItem(Player player) {
-        giveItems(player, TISSUE_WA, 1);
-        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
     }
 }
