@@ -30,6 +30,8 @@ class MailClient extends TownClient {
     /** The sender trades, keeps a store, or is being saved. */
     static final int SENDER_BUSY = 2971;
 
+    private static final int RECEIVER_BUSY = 2977;
+
     /** System error, exchange in progress, item not to be mailed, not enough adena for the fee. */
     private static final Set<Integer> REFUSALS = Set.of(399, SENDER_BUSY, 2974, 2975);
 
@@ -84,6 +86,9 @@ class MailClient extends TownClient {
     /** Called on the event loop when the server says that a mail was returned or cancelled. */
     protected void mailSettled(Duty duty) {}
 
+    /** Called on the event loop when the server refuses the items of a mail to one who trades or is being saved. */
+    protected void receiverBusy() {}
+
     /** Called on the event loop when the server says that the mail is not sent. */
     protected void mailRefused(int message) {}
 
@@ -95,6 +100,8 @@ class MailClient extends TownClient {
             final int message = own.readIntLE();
             if (REFUSALS.contains(message)) {
                 mailRefused(message);
+            } else if (message == RECEIVER_BUSY) {
+                receiverBusy();
             } else if (SETTLED.containsKey(message)) {
                 mailSettled(SETTLED.get(message));
             }

@@ -137,6 +137,10 @@ final class CrashBot extends StoreClient {
     private int storeTurns;
 
     private boolean resting;
+    /** Whose request to trade a bot at rest accepts, by object id. */
+    private int awaitedPartner;
+
+    private boolean refusedAsBusy;
     private boolean leavesNow;
     private boolean leavesAfterExchange;
     private boolean leavesAfterPurchase;
@@ -221,7 +225,7 @@ final class CrashBot extends StoreClient {
         leave();
     }
 
-    /** Called on the event loop. It ends what it is doing and starts nothing new, but answers requests to trade. */
+    /** Called on the event loop. It ends what it is doing and starts nothing new, but goes through with a trade. */
     void rest() {
         resting = true;
     }
@@ -277,6 +281,7 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop of a bot that rests. */
     void requestTradeWith(CrashBot partner) {
+        partner.awaitedPartner = objectId();
         write(out -> out.writeByte(TRADE_REQUEST).writeIntLE(partner.objectId()));
     }
 
@@ -399,8 +404,9 @@ final class CrashBot extends StoreClient {
             trade();
         } else if (tradeRequester != 0) {
             // Unanswered, a request makes the server refuse every click.
+            final int requester = tradeRequester;
             tradeRequester = 0;
-            final int answer = errand.isEmpty() && storeTurns == 0 ? 1 : 0;
+            final int answer = errand.isEmpty() && storeTurns == 0 && (!resting || requester == awaitedPartner) ? 1 : 0;
             write(out -> out.writeByte(ANSWER_TRADE_REQUEST).writeIntLE(answer));
         } else if (storeTurns > 0) {
             keepStore();
@@ -883,10 +889,13 @@ final class CrashBot extends StoreClient {
     }
 
     private void sendMail() {
-        sendMail(random.nextBoolean(), random.nextBoolean() ? stack(bag()) : null);
+        sendMail(
+                others.get(random.nextInt(others.size())),
+                random.nextBoolean(),
+                random.nextBoolean() ? stack(bag()) : null);
     }
 
-    private void sendMail(boolean paid, HeldItem stack) {
+    private void sendMail(CrashBot receiver, boolean paid, HeldItem stack) {
         final HeldItem item = whole(bag());
         if (item == null) {
             return;
@@ -902,7 +911,7 @@ final class CrashBot extends StoreClient {
         mailAnswer = 0;
         unansweredTurns = 0;
         sendMail(CExSendPost.builder()
-                .receiverName(others.get(random.nextInt(others.size())).account())
+                .receiverName(receiver.account())
                 .cashOnDelivery(paid)
                 .subject(String.valueOf(item.templateId()))
                 .body("")
@@ -916,9 +925,32 @@ final class CrashBot extends StoreClient {
      * payment: a payment changes the sender too, and is refused while the server does not know that the mail was sent.
      */
     void mailTo(CrashBot receiver, Journal journal) {
-        others = List.of(receiver);
         this.journal = journal;
-        sendMail(false, null);
+        sendMail(receiver, false, null);
+    }
+
+    @Override
+    protected void receiverBusy() {
+        refusedAsBusy = true;
+    }
+
+    /** Called on the event loop. Whether the server refused what {@link #takeItemsOf} asked for, as it may at any moment. */
+    boolean isRefusedAsBusy() {
+        return refusedAsBusy;
+    }
+
+    /** Called on the event loop. What a bot that does not come to rest still waits for. */
+    String unfinished() {
+        return "%s: trade %s, requester %d, deposit %s, mail %s, store %d, seated %s, errand %d"
+                .formatted(
+                        account(),
+                        trade != null,
+                        tradeRequester,
+                        deposit != null,
+                        mailUnanswered,
+                        storeTurns,
+                        isSeated(),
+                        errand.size());
     }
 
     /** Called on the event loop. {@link #MAIL_ACCEPTED}, the message the server refused the last mail with, or 0 for none. */
@@ -933,6 +965,7 @@ final class CrashBot extends StoreClient {
 
     /** Called on the event loop of a bot that does not play, once the list it asked for has this letter. */
     void takeItemsOf(Letter letter, Journal journal) {
+        refusedAsBusy = false;
         this.journal = journal;
         requested(letter.templateId(), self);
         takeItems(letter);

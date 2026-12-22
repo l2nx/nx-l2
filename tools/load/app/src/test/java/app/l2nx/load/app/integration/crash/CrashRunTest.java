@@ -631,15 +631,19 @@ class CrashRunTest {
         final List<CrashBot> all = playing(loop, bots);
         loop.submit(() -> all.forEach(CrashBot::rest)).sync();
         awaitIdle(loop, all);
+        // A save locks its characters in the order of their keys. The late one holds the first key here, so another
+        // save
+        // of the group stops there and leaves the members free: what is saved apart from the group goes through and is
+        // seen.
+        final CrashBot partner = byLockKey(connection, all).getFirst();
         final CrashBot leaving = all.stream()
-                .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS)
+                .filter(bot -> bot != partner && names.indexOf(bot.account()) >= SeededItems.PET_OWNERS)
                 .findFirst()
                 .orElseThrow();
-        final List<CrashBot> staying =
-                all.stream().filter(bot -> bot != leaving).toList();
-        final CrashBot partner = staying.get(0);
-        final CrashBot firstMember = staying.get(1);
-        final CrashBot secondMember = staying.get(2);
+        final List<CrashBot> others =
+                all.stream().filter(bot -> bot != partner && bot != leaving).toList();
+        final CrashBot firstMember = others.get(0);
+        final CrashBot secondMember = others.get(1);
 
         final UUID characterId = characterId(connection, leaving.account());
         final long failedBefore = failedSaves(round.name(), characterId);
@@ -655,9 +659,9 @@ class CrashRunTest {
                 .isFalse();
         await("the save of the group is tried again", () -> LateCommits.isSaveWaiting(connection));
         final long waitingSince = System.nanoTime();
-        requestTrade(loop, firstMember, staying.get(3));
-        requestTrade(loop, secondMember, staying.get(4));
-        for (CrashBot member : List.of(firstMember, secondMember, staying.get(3), staying.get(4))) {
+        requestTrade(loop, firstMember, others.get(2));
+        requestTrade(loop, secondMember, others.get(3));
+        for (CrashBot member : List.of(firstMember, secondMember, others.get(2), others.get(3))) {
             await(
                     member.account() + " has exchanged",
                     () -> loop.submit(member::hasExchanged).get());
@@ -671,6 +675,7 @@ class CrashRunTest {
         assertThat(Duration.ofNanos(back.gameEnteredAt() - notYetLate))
                 .as("from the late exchange to the login of %s, which has to come before it commits", back.account())
                 .isBetween(Duration.ZERO, LateCommits.EXCHANGE_COMMIT);
+        assertItemLaws(connection);
         assertThat(failedSaves(round.name(), characterId) - failedBefore)
                 .as("saves of %s that failed before it was back", back.account())
                 .isGreaterThanOrEqualTo(3);
@@ -698,8 +703,22 @@ class CrashRunTest {
     private static void awaitIdle(EventLoop loop, List<CrashBot> bots) throws Exception {
         await(
                 "the bots come to rest",
-                () -> loop.submit(() -> bots.stream().allMatch(CrashBot::isIdle))
-                        .get());
+                () -> loop.submit(() -> bots.stream()
+                                .filter(bot -> !bot.isIdle())
+                                .map(CrashBot::unfinished)
+                                .toList())
+                        .get(),
+                List::isEmpty);
+    }
+
+    /** The order in which {@code AggregateWriter} locks them. */
+    private static List<CrashBot> byLockKey(Connection connection, List<CrashBot> bots) throws SQLException {
+        final Map<CrashBot, Long> keys = new HashMap<>();
+        for (CrashBot bot : bots) {
+            final UUID id = characterId(connection, bot.account());
+            keys.put(bot, id.getMostSignificantBits() ^ id.getLeastSignificantBits());
+        }
+        return bots.stream().sorted(Comparator.comparing(keys::get)).toList();
     }
 
     private static UUID characterId(Connection connection, String name) throws SQLException {
@@ -1004,8 +1023,8 @@ class CrashRunTest {
         playAgain(loop, bots, returnWithBag(connection, loop, depositor, () -> {}), journal, duties, round);
 
         beReplacedAfterExchange(connection, loop, bots, journal, duties, round);
-        untilAccepted(() -> sendMailToOneWhoLeaves(connection, loop, bots, journal, duties, round));
-        untilAccepted(() -> sendMailToOneWhoEnters(connection, loop, bots, journal, duties, round));
+        untilAccepted("the sender", () -> sendMailToOneWhoLeaves(connection, loop, bots, journal, duties, round));
+        untilAccepted("the sender", () -> sendMailToOneWhoEnters(connection, loop, bots, journal, duties, round));
         followFreight(connection, loop, bots, journal, duties, round);
     }
 
@@ -1065,13 +1084,13 @@ class CrashRunTest {
         return receiveAndPlay(loop, bots, sender, back, journal, duties, round);
     }
 
-    /** The server refuses the mail of one who is being saved, and then nothing has been shown yet. */
-    private static void untilAccepted(Callable<Boolean> mail) throws Exception {
+    /** The server refuses the mail of one who is being saved, as well as its items to one who is. */
+    private static void untilAccepted(String who, Callable<Boolean> mail) throws Exception {
         int refused = 0;
         while (!mail.call()) {
             refused++;
-            log.info("The sender was busy, {} in a row", refused);
-            assertThat(refused).as("mails refused in a row").isLessThan(MAX_REFUSALS);
+            log.info("{} was busy, {} in a row", who, refused);
+            assertThat(refused).as("refusals in a row for %s", who).isLessThan(MAX_REFUSALS);
         }
     }
 
@@ -1250,10 +1269,18 @@ class CrashRunTest {
             return letterOf(receiver, mailed).isPresent();
         });
         final Letter letter = letterOf(receiver, mailed).orElseThrow();
-        loop.submit(() -> receiver.takeItemsOf(letter, journal)).sync();
-        await(
-                receiver.account() + " has the item of the mail",
-                () -> receiver.bag().values().stream().anyMatch(item -> item.templateId() == mailed));
+        untilAccepted(receiver.account(), () -> {
+            loop.submit(() -> receiver.takeItemsOf(letter, journal)).sync();
+            await(
+                    receiver.account() + " has the item of the mail, or is busy",
+                    () -> has(receiver, mailed)
+                            || loop.submit(receiver::isRefusedAsBusy).get());
+            return has(receiver, mailed);
+        });
+    }
+
+    private static boolean has(CrashBot bot, int templateId) {
+        return bot.bag().values().stream().anyMatch(item -> item.templateId() == templateId);
     }
 
     private static Optional<Letter> letterOf(CrashBot receiver, int templateId) {
