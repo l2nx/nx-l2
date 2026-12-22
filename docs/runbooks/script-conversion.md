@@ -52,6 +52,7 @@ three to four minutes for a long one (23,000). One run per quest would pay the t
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.define(...)`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
 | `sendPacket(SystemMessageId.X)`, `new SystemMessage(SystemMessageId.X)` with `addInt`, `addItemName` … | `player.tell(MessageKey.X)`, `MessageShown.builder(MessageKey.X)` with `number`, `item` … and `build()` |
+| `player.sendMessage("…")` for a player | a key with its text in every language file: `player.tell(ServerText.X)`, `ServerTextShown.builder(ServerText.X)` with parameters |
 | `sendPacket(ActionFailed.STATIC_PACKET)` | `player.tell(ActionCancelled.INSTANCE)` |
 | `broadcastPacket(new PlaySound(file))` | `scenes.in(zone).sound(file)` |
 | the first number of `PlaySound` is 1: music | the event `MusicPlayed` |

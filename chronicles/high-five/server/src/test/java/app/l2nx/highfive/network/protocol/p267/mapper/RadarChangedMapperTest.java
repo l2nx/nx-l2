@@ -30,7 +30,7 @@ class RadarChangedMapperTest {
         final RadarChanged event =
                 RadarChanged.builder().change(change).x(7).y(8).z(9).build();
 
-        final ByteBuf frame = new P267Mappers(List.of(), List.of(new MessageMappers()))
+        final ByteBuf frame = new P267Mappers(List.of(), List.of(new MessageMappers(null, null)))
                 .serialize(event, mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT)
                 .getFirst();
         try {

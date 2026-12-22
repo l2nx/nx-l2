@@ -4,13 +4,14 @@
  */
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
-import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p557.P557SkillLevel;
+import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import app.l2nx.protocol.game.p557.serverpackets.SSystemMsg;
 import app.l2nx.protocol.game.p557.serverpackets.SystemMessageParam;
 import java.util.List;
@@ -25,34 +26,25 @@ final class MessageShownMapper {
     private static final int REELING_DAMAGE_PENALTY = 50;
 
     private final SkillData skills;
+    private final ServerTexts texts;
 
     SSystemMsg map(MessageShown event, GameClient viewer) {
         final int id = P557Messages.id(event.key());
-        final String own = P557Messages.ownText(event.key());
-        if (own != null) {
-            return new SSystemMsg(id, List.of(new SystemMessageParam.Text(filled(own, event.params(), viewer))));
+        if (P557Messages.isOwnText(event.key())) {
+            return plain(id, texts.text("p557", event.key().name(), event.params(), viewer.language()));
         }
         return new SSystemMsg(
                 id,
                 params(event.key(), event.params()).stream().map(this::param).toList());
     }
 
-    /** Translated before it is filled: the translations are kept by the text with its placeholders. */
-    private static String filled(String text, List<MessageParam> params, GameClient viewer) {
-        String filled = SendMessageLocalisationData.getLocalisation(viewer == null ? null : viewer.getPlayer(), text);
-        for (int i = 0; i < params.size(); i++) {
-            filled = filled.replace("$s" + (i + 1), plain(params.get(i)));
-        }
-        return filled;
+    SSystemMsg map(ServerTextShown event, GameClient viewer) {
+        return plain(
+                P557Messages.id(MessageKey.PLAIN_TEXT), texts.text(event.key(), event.params(), viewer.language()));
     }
 
-    private static String plain(MessageParam param) {
-        return switch (param) {
-            case MessageParam.Text(String text) -> text;
-            case MessageParam.PlayerName(String name) -> name;
-            case MessageParam.Numeric(long number) -> Long.toString(number);
-            default -> throw new IllegalArgumentException("No text of ours has a parameter like " + param);
-        };
+    private static SSystemMsg plain(int id, String text) {
+        return new SSystemMsg(id, List.of(new SystemMessageParam.Text(text)));
     }
 
     /** The parameters in the order and meaning of this client's text. */

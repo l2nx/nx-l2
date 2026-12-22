@@ -62,6 +62,7 @@ import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
+import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
@@ -918,8 +919,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         @Bean
         @Primary
-        WorldLoader recordingWorldLoader(ServerExit serverExit, MeterRegistry meterRegistry, ScriptLoader scripts) {
-            return new WorldLoader(serverExit, meterRegistry, scripts) {
+        WorldLoader recordingWorldLoader(
+                ServerExit serverExit, MeterRegistry meterRegistry, ScriptLoader scripts, TextFiles texts) {
+            return new WorldLoader(serverExit, meterRegistry, scripts, texts) {
                 @Override
                 public void load() {
                     super.load();

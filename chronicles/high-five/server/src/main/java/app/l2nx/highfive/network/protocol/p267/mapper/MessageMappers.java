@@ -4,26 +4,36 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
+import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.message.view.VoicePlayed;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
+import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class MessageMappers implements P267Table {
     private static final int EFFECT = 0;
     private static final int MUSIC = 1;
@@ -35,9 +45,13 @@ final class MessageMappers implements P267Table {
     private static final int REMOVE = 1;
     private static final int REMOVE_ALL = 2;
 
+    private final MessageShownMapper messages;
+    private final ServerTexts texts;
+
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                perViewer(ServerTextShown.class, this::text).sharedByLanguage(),
                 shared(CameraMoved.class, SpecialCamera::new),
                 shared(
                         EarthquakeFelt.class,
@@ -64,6 +78,11 @@ final class MessageMappers implements P267Table {
                 shared(
                         VoicePlayed.class,
                         event -> new PlaySound(VOICE, event.file(), 0, 0, event.x(), event.y(), event.z())));
+    }
+
+    private Object text(ServerTextShown event, GameClient viewer) {
+        final String text = texts.text(event.key(), event.params(), viewer.language());
+        return messages.map(MessageShown.of(MessageKey.PLAIN_TEXT, new MessageParam.Text(text)), viewer);
     }
 
     private static RadarControl radar(RadarChanged event) {

@@ -39,7 +39,7 @@ public class MultilingualSupportConfig {
     private static final String MULTILANGUAL_SUPPORT_CONFIG_FILE = "./config/Custom/MultilingualSupport.ini";
 
     // Constants
-    public static String MULTILANG_DEFAULT;
+    public static String MULTILANG_DEFAULT = "en";
     public static boolean MULTILANG_ENABLE;
     public static List<String> MULTILANG_ALLOWED = new ArrayList<>();
     public static boolean MULTILANG_VOICED_ALLOW;

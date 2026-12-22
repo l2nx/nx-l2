@@ -12,6 +12,7 @@ import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.boot.integration.recording.QuestRecorder.QuestRecord;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.Scripts;
@@ -173,8 +174,9 @@ class QuestRecordingTest extends BootSmokeTest {
     static class FreePort {
         @Bean
         @Primary
-        WorldLoader portChoosingWorldLoader(ServerExit serverExit, MeterRegistry meterRegistry, ScriptLoader scripts) {
-            return new WorldLoader(serverExit, meterRegistry, scripts) {
+        WorldLoader portChoosingWorldLoader(
+                ServerExit serverExit, MeterRegistry meterRegistry, ScriptLoader scripts, TextFiles texts) {
+            return new WorldLoader(serverExit, meterRegistry, scripts, texts) {
                 @Override
                 public void load() {
                     super.load();

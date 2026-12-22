@@ -13,6 +13,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -49,7 +50,7 @@ class SwitchAutoShotsHandler implements ContextCommandHandler<Player, SwitchAuto
             return;
         }
         if (!player.getInventory().canManipulateWithItemId(shots.getId())) {
-            player.sendMessage("Cannot use this item.");
+            player.tell(ServerText.CANNOT_USE_ITEM);
             return;
         }
         switch (kind) {

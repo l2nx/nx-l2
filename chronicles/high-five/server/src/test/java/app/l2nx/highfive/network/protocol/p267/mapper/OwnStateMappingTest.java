@@ -33,8 +33,8 @@ class OwnStateMappingTest {
                         .findFirst()
                         .orElseThrow();
 
-        assertThat(row.isShared()).isFalse();
         final OwnStateShown event = OwnStateShown.of(player);
+        assertThat(row.variant(event, viewer)).isNull();
         try (MockedStatic<TerritoryWarManager> territories = mockStatic(TerritoryWarManager.class)) {
             territories.when(TerritoryWarManager::getInstance).thenReturn(mock(TerritoryWarManager.class));
 

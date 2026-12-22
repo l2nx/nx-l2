@@ -7,13 +7,13 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.message.view.VoicePlayed;
@@ -60,7 +60,8 @@ final class MessageMappers implements P557Table {
                                 .seconds(Math.toIntExact(event.duration().toSeconds()))
                                 .build()),
                 perViewer(MessageShown.class, messages::map)
-                        .sharedWhen(() -> !MultilingualSupportConfig.MULTILANG_ENABLE),
+                        .sharedByLanguageWhen(event -> P557Messages.isOwnText(event.key())),
+                perViewer(ServerTextShown.class, messages::map).sharedByLanguage(),
                 shared(GestureShown.class, event -> new SSocialAction(event.handle(), event.gesture())),
                 shared(MusicPlayed.class, event -> SPlaySound.of(SPlaySound.MUSIC, event.file())),
                 shared(RadarChanged.class, MessageMappers::radar),

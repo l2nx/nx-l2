@@ -11,14 +11,23 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import app.l2nx.protocol.game.p557.serverpackets.SSystemMsg;
 import app.l2nx.protocol.game.p557.serverpackets.SystemMessageParam;
 import app.l2nx.protocol.game.p557.serverpackets.SystemMessageParam.ItemName;
 import app.l2nx.protocol.game.p557.serverpackets.SystemMessageParam.LongNumber;
 import app.l2nx.protocol.game.p557.serverpackets.SystemMessageParam.Text;
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Properties;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,7 +38,9 @@ class MessageShownMapperTest {
     private static final int TEXT_AS_IT_IS = 1983;
 
     private final SkillData skills = mock(SkillData.class);
-    private final MessageShownMapper mapper = new MessageShownMapper(skills);
+    private final ServerTexts texts = mock(ServerTexts.class);
+    private final GameClient viewer = mock(GameClient.class);
+    private final MessageShownMapper mapper = new MessageShownMapper(skills, texts);
 
     static Stream<Arguments> parameters() {
         return Stream.of(
@@ -121,13 +132,38 @@ class MessageShownMapperTest {
 
     @Test
     void map_shouldSendOurWordsFilledIn_whenTheClientHasNoTextForTheMessage() {
-        assertThat(mapper.map(
-                        MessageShown.builder(MessageKey.S1_HAS_DECLARED_A_CLAN_WAR)
-                                .text("Wolves")
-                                .build(),
-                        null))
-                .isEqualTo(
-                        new SSystemMsg(TEXT_AS_IT_IS, List.of(new Text("The clan Wolves has declared a clan war."))));
+        final MessageShown event = MessageShown.builder(MessageKey.S1_HAS_DECLARED_A_CLAN_WAR)
+                .text("Wolves")
+                .build();
+        when(viewer.language()).thenReturn("ru");
+        when(texts.text("p557", "S1_HAS_DECLARED_A_CLAN_WAR", event.params(), "ru"))
+                .thenReturn("Клан Wolves");
+
+        assertThat(mapper.map(event, viewer))
+                .isEqualTo(new SSystemMsg(TEXT_AS_IT_IS, List.of(new Text("Клан Wolves"))));
+    }
+
+    @Test
+    void map_shouldSendATextOfTheServerInTheLanguageOfTheViewer() {
+        when(viewer.language()).thenReturn("es");
+        when(texts.text(ServerText.TRADING_TOO_FAST, List.of(), "es")).thenReturn("Rápido");
+
+        assertThat(mapper.map(ServerTextShown.of(ServerText.TRADING_TOO_FAST), viewer))
+                .isEqualTo(new SSystemMsg(TEXT_AS_IT_IS, List.of(new Text("Rápido"))));
+    }
+
+    @Test
+    void ownTexts_shouldAllBeInTheLanguageFile() throws IOException {
+        final Properties english = new Properties();
+        try (Reader file = Files.newBufferedReader(Path.of("data/lang/p557_en.properties"))) {
+            english.load(file);
+        }
+
+        assertThat(english.stringPropertyNames())
+                .containsExactlyInAnyOrderElementsOf(Stream.of(MessageKey.values())
+                        .filter(P557Messages::isOwnText)
+                        .map(Enum::name)
+                        .toList());
     }
 
     @Test
@@ -136,7 +172,7 @@ class MessageShownMapperTest {
                 .filteredOn(key -> P557Messages.id(key) == TEXT_AS_IT_IS)
                 .containsExactlyInAnyOrderElementsOf(Stream.concat(
                                 Stream.of(MessageKey.PLAIN_TEXT),
-                                Stream.of(MessageKey.values()).filter(key -> P557Messages.ownText(key) != null))
+                                Stream.of(MessageKey.values()).filter(P557Messages::isOwnText))
                         .toList());
     }
 }

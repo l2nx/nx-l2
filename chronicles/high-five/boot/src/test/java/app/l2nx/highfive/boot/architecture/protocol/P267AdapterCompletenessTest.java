@@ -28,6 +28,7 @@ import app.l2nx.highfive.network.protocol.OpcodeTable.Route;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
+import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -111,6 +112,7 @@ class P267AdapterCompletenessTest {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
             context.register(ExperienceData.class, ItemData.class, NpcData.class, SkillData.class, P267Adapter.class);
             context.registerBean(MailSettings.class, MailSettings::defaults);
+            context.registerBean(ServerTexts.class, () -> new ServerTexts(null, null, null, null));
             context.scan(P267Mappers.class.getPackageName());
             context.refresh();
             return context.getBean(P267Adapter.class);

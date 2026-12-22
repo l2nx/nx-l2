@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -59,7 +60,7 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
             return;
         }
         if (player.isInsideZone(ZoneId.JAIL)) {
-            player.sendMessage("You cannot use items while jailed.");
+            player.tell(ServerText.CANNOT_USE_ITEMS_IN_JAIL);
             return;
         }
         final Item item = player.getInventory().getItemByObjectId(command.itemHandle());
@@ -224,10 +225,10 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
     private static void destroyOverEnchanted(Player player, Item item) {
         log.info("Over-enchanted (+{}) {} has been removed from {}", item.getEnchantLevel(), item, player);
         player.getInventory().destroyItem(ItemProcessType.DESTROY, item, player, null);
-        player.sendMessage("[Server]: You have over-enchanted items!");
+        player.tell(ServerText.OVER_ENCHANTED_ITEMS);
         player.tell(ScreenLineShown.of("You have over-enchanted items!", Duration.ofSeconds(6)));
         if (PlayerConfig.OVER_ENCHANT_PUNISHMENT != IllegalActionPunishmentType.NONE) {
-            player.sendMessage("[Server]: Respect our server rules.");
+            player.tell(ServerText.RESPECT_THE_RULES);
             PunishmentManager.handleIllegalPlayerAction(
                     player, player.getName() + " has over-enchanted items.", PlayerConfig.OVER_ENCHANT_PUNISHMENT);
         }

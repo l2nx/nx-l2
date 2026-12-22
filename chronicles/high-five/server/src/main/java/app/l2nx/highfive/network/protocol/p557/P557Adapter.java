@@ -92,8 +92,8 @@ public final class P557Adapter implements GameProtocolAdapter {
     }
 
     @Override
-    public boolean sharesFrames(ViewEvent event) {
-        return mappers.sharesFrames(event);
+    public Object frameVariant(ViewEvent event, GameClient viewer) {
+        return mappers.frameVariant(event, viewer);
     }
 
     public Set<Class<? extends ViewEvent>> mappedEvents() {

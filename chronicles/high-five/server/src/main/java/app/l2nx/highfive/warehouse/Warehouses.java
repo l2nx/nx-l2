@@ -18,6 +18,7 @@ import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.warehouse.view.DepositShown;
 import app.l2nx.highfive.warehouse.view.WithdrawalShown;
@@ -133,7 +134,7 @@ public final class Warehouses {
             return null;
         }
         if ((open.kind() != WarehouseKind.OWN) && !player.getAccessLevel().allowTransaction()) {
-            player.sendMessage("Transactions are disabled for your Access Level.");
+            player.tell(ServerText.TRANSACTIONS_DISABLED);
             return null;
         }
         // The item to enchant is not protected like the scroll and could leave the inventory.
@@ -142,7 +143,7 @@ public final class Warehouses {
             return null;
         }
         if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (player.getKarma() > 0)) {
-            player.sendMessage("You cannot use a warehouse while you are in a chaotic state.");
+            player.tell(ServerText.CANNOT_USE_WAREHOUSE_WHILE_CHAOTIC);
             return null;
         }
         return open.kind();
