@@ -78,13 +78,12 @@ public class PetInventory extends Inventory {
 
     public boolean validateCapacity(Item item) {
         WorldPartition.assertOwner();
-        int slots = 0;
-        if ((!item.isStackable() || (getItemByItemId(item.getId()) == null))
-                && !item.getTemplate().hasExImmediateEffect()) {
-            slots++;
+        // A herb acts at once and never enters the bag.
+        if (item.getTemplate().hasExImmediateEffect() || validateCapacity(1)) {
+            return true;
         }
-
-        return validateCapacity(slots);
+        final Item held = getItemByItemIdIncludingPending(item.getId());
+        return (held != null) && held.isStackable();
     }
 
     @Override
