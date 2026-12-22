@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
@@ -31,17 +32,13 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
  * @author -Wooden-
  */
 public class RequestDuelAnswerStart extends ClientPacket {
-    private int partyDuel;
-
-    @SuppressWarnings("unused")
-    private int unk1;
-
     private int response;
 
     @Override
     protected void readImpl() {
-        partyDuel = readInt();
-        unk1 = readInt();
+        // What kind of duel it is the challenge says, not the answer.
+        readInt();
+        readInt();
         response = readInt();
     }
 
@@ -52,7 +49,8 @@ public class RequestDuelAnswerStart extends ClientPacket {
             return;
         }
 
-        final Player requestor = player.getActiveRequester(RequestKind.DUEL);
+        final boolean partyDuel = player.getActiveRequester(RequestKind.PARTY_DUEL) != null;
+        final Player requestor = player.getActiveRequester(partyDuel ? RequestKind.PARTY_DUEL : RequestKind.DUEL);
         if (requestor == null) {
             return;
         }
@@ -65,12 +63,13 @@ public class RequestDuelAnswerStart extends ClientPacket {
                 msg1.addString(requestor.getName());
                 player.sendPacket(msg1);
                 return;
-            } else if (Duels.isInDuel(player)) {
+            } else if (Duels.isInDuel(player)
+                    || (partyDuel && !leadTwoParties(requestor, player))) {
                 player.sendPacket(SystemMessageId.YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
                 return;
             }
 
-            if (partyDuel == 1) {
+            if (partyDuel) {
                 msg1 = new SystemMessage(
                         SystemMessageId
                                 .YOU_HAVE_ACCEPTED_C1_S_CHALLENGE_TO_A_PARTY_DUEL_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS);
@@ -93,7 +92,7 @@ public class RequestDuelAnswerStart extends ClientPacket {
             player.sendPacket(msg1);
             requestor.sendPacket(msg2);
 
-            DuelManager.getInstance().addDuel(requestor, player, partyDuel);
+            DuelManager.getInstance().addDuel(requestor, player, partyDuel ? 1 : 0);
         } else if (response == -1) {
             final SystemMessage sm = new SystemMessage(
                     SystemMessageId.C1_IS_SET_TO_REFUSE_DUEL_REQUESTS_AND_CANNOT_RECEIVE_A_DUEL_REQUEST);
@@ -101,7 +100,7 @@ public class RequestDuelAnswerStart extends ClientPacket {
             requestor.sendPacket(sm);
         } else {
             SystemMessage msg = null;
-            if (partyDuel == 1) {
+            if (partyDuel) {
                 msg = new SystemMessage(SystemMessageId.THE_OPPOSING_PARTY_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL);
             } else {
                 msg = new SystemMessage(SystemMessageId.C1_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL);
@@ -113,5 +112,16 @@ public class RequestDuelAnswerStart extends ClientPacket {
 
         player.setActiveRequester(null);
         requestor.onTransactionResponse();
+    }
+
+    /** A party may have changed since the challenge. */
+    private static boolean leadTwoParties(Player requestor, Player player) {
+        final Party challengers = requestor.getParty();
+        final Party challenged = player.getParty();
+        return (challengers != null)
+                && (challenged != null)
+                && (challengers != challenged)
+                && challengers.isLeader(requestor)
+                && challenged.isLeader(player);
     }
 }

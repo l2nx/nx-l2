@@ -11,5 +11,6 @@ public enum RequestKind {
     PARTY_MATCHING_ROOM,
     COMMAND_CHANNEL,
     FRIEND,
-    DUEL
+    DUEL,
+    PARTY_DUEL
 }

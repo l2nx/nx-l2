@@ -133,7 +133,7 @@ public class RequestDuelStart extends ClientPacket {
             // Send request to targetChar's party leader.
             if (partyLeader != null) {
                 if (!partyLeader.isProcessingRequest()) {
-                    player.onTransactionRequest(partyLeader, RequestKind.DUEL);
+                    player.onTransactionRequest(partyLeader, RequestKind.PARTY_DUEL);
                     partyLeader.sendPacket(new ExDuelAskStart(player.getName(), partyDuel));
                     SystemMessage msg = new SystemMessage(SystemMessageId.C1_S_PARTY_HAS_BEEN_CHALLENGED_TO_A_DUEL);
                     msg.addString(partyLeader.getName());
