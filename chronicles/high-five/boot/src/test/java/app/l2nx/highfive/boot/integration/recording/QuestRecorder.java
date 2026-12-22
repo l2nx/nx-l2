@@ -29,7 +29,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
-import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.Scripts;
@@ -385,8 +384,7 @@ final class QuestRecorder {
     }
 
     private static void talkOld(Quest quest, Player player, Npc npc) {
-        final String refusal = QuestLog.has(player, quest.getName()) ? null : quest.getStartConditionHtml(player);
-        final String answer = refusal != null ? refusal : quest.onTalk(npc, player);
+        final String answer = quest.onTalk(npc, player);
         OldScriptEvents.turnTo(player, npc);
         quest.showResult(player, answer, npc);
     }

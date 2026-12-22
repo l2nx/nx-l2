@@ -26,9 +26,7 @@ package app.l2nx.highfive.mechanics.script;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -41,9 +39,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.TrapAction;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
 import app.l2nx.highfive.entity.actor.instance.Door;
@@ -82,11 +78,9 @@ import app.l2nx.highfive.mechanics.events.annotations.Ranges;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneExit;
-import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcCanBeSeen;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcEventReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
@@ -102,18 +96,15 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSkillLearn;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
-import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.events.holders.olympiad.OnOlympiadMatchResult;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
-import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeOwnerChange;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.AnnotationEventListener;
@@ -155,14 +146,10 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -190,8 +177,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     private final QuestListeners listeners = new QuestListeners();
 
     @Getter(AccessLevel.PRIVATE)
-    private final Map<Predicate<Player>, String> startConditions = new LinkedHashMap<>(1);
-
     private final QuestTimers questTimers = new QuestTimers(this);
 
     private final List<Runnable> handlers = new ArrayList<>();
@@ -468,12 +453,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     public void notifyTalk(Npc npc, Player player) {
         String res = null;
         try {
-            final String startConditionHtml = getStartConditionHtml(player);
-            if (!QuestLog.has(player, getName()) && (startConditionHtml != null)) {
-                res = startConditionHtml;
-            } else {
-                res = onTalk(npc, player);
-            }
+            res = onTalk(npc, player);
         } catch (Exception e) {
             showError(player, e);
             return;
@@ -586,21 +566,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         }
     }
 
-    /**
-     * @param npc
-     * @param player
-     * @return {@code true} if player can see this npc, {@code false} otherwise.
-     */
-    public boolean notifyOnCanSeeMe(Npc npc, Player player) {
-        try {
-            return onCanSeeMe(npc, player);
-        } catch (Exception e) {
-            log.warn("Exception on onCanSeeMe() in notifyOnCanSeeMe(): {}", e.getMessage(), e);
-        }
-
-        return false;
-    }
-
     // These are methods that java calls to invoke scripts.
 
     /**
@@ -699,28 +664,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     public String onFirstTalk(Npc npc, Player player) {
         return null;
     }
-
-    /**
-     * @param item
-     * @param player
-     * @param event
-     */
-    public void onItemEvent(Item item, Player player, String event) {}
-
-    /**
-     * This function is called whenever a player request a skill list.<br>
-     * @param npc this parameter contains a reference to the exact instance of the NPC that the player requested the skill list.
-     * @param player this parameter contains a reference to the exact instance of the player who requested the skill list.
-     */
-    public void onAcquireSkillList(Npc npc, Player player) {}
-
-    /**
-     * This function is called whenever a player request a skill info.
-     * @param npc this parameter contains a reference to the exact instance of the NPC that the player requested the skill info.
-     * @param player this parameter contains a reference to the exact instance of the player who requested the skill info.
-     * @param skill this parameter contains a reference to the skill that the player requested its info.
-     */
-    public void onAcquireSkillInfo(Npc npc, Player player, Skill skill) {}
 
     /**
      * This function is called whenever a player acquire a skill.<br>
@@ -884,15 +827,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     public void onSummonTalk(Summon summon) {}
 
     /**
-     * @param npc
-     * @param player
-     * @return {@code true} if player can see this npc, {@code false} otherwise.
-     */
-    public boolean onCanSeeMe(Npc npc, Player player) {
-        return false;
-    }
-
-    /**
      * Show an error message to the specified player.
      * @param player the player to whom to send the error (must be a GM)
      * @param t the {@link Throwable} to get the message/stacktrace from
@@ -1028,22 +962,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * Add the Item to the notify when player speaks with it.
      * @param itemIds the IDs of the Item to register
      */
-    public void addItemBypassEventId(int... itemIds) {
-        setItemBypassEvenId(event -> onItemEvent(event.item(), event.player(), event.event()), itemIds);
-    }
-
-    /**
-     * Add the Item to the notify when player speaks with it.
-     * @param itemIds the IDs of the Item to register
-     */
-    public void addItemBypassEventId(Collection<Integer> itemIds) {
-        setItemBypassEvenId(event -> onItemEvent(event.item(), event.player(), event.event()), itemIds);
-    }
-
-    /**
-     * Add the Item to the notify when player speaks with it.
-     * @param itemIds the IDs of the Item to register
-     */
     public void addItemTalkId(int... itemIds) {
         setItemTalkId(event -> notifyItemTalk(event.item(), event.player()), itemIds);
     }
@@ -1111,14 +1029,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param npcIds the IDs of the NPCs to register
      */
     public void addTeleportId(int... npcIds) {
-        setNpcTeleportId(event -> notifyTeleport(event.npc()), npcIds);
-    }
-
-    /**
-     * Add this quest to the list of quests that the passed npc will respond to for Teleport Events.
-     * @param npcIds the IDs of the NPCs to register
-     */
-    public void addTeleportId(Collection<Integer> npcIds) {
         setNpcTeleportId(event -> notifyTeleport(event.npc()), npcIds);
     }
 
@@ -1402,24 +1312,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public void addSummonTalkId(Collection<Integer> npcIds) {
         setPlayerSummonTalkId(event -> onSummonTalk(event.summon()), npcIds);
-    }
-
-    /**
-     * Registers onCanSeeMe trigger whenever an npc info must be sent to player.
-     * @param npcIds
-     */
-    public void addCanSeeMeId(int... npcIds) {
-        addNpcHateId(
-                event -> new TerminateReturn(!notifyOnCanSeeMe(event.npc(), event.player()), false, false), npcIds);
-    }
-
-    /**
-     * Registers onCanSeeMe trigger whenever an npc info must be sent to player.
-     * @param npcIds
-     */
-    public void addCanSeeMeId(Collection<Integer> npcIds) {
-        addNpcHateId(
-                event -> new TerminateReturn(!notifyOnCanSeeMe(event.npc(), event.player()), false, false), npcIds);
     }
 
     public void addOlympiadMatchFinishId() {
@@ -1825,144 +1717,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         }
     }
 
-    /**
-     * Verifies if the player meets all the start conditions.
-     * @param player the player
-     * @return {@code true} if all conditions are met
-     */
-    public boolean canStartQuest(Player player) {
-        for (Predicate<Player> cond : startConditions.keySet()) {
-            if (!cond.test(player)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Gets the HTML for the first starting condition not met.
-     * @param player the player
-     * @return the HTML
-     */
-    public String getStartConditionHtml(Player player) {
-        for (Entry<Predicate<Player>, String> startRequirement : startConditions.entrySet()) {
-            if (!startRequirement.getKey().test(player)) {
-                return startRequirement.getValue();
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Adds a predicate to the start conditions.
-     * @param questStartRequirement the predicate condition
-     * @param html the HTML to display if that condition is not met
-     */
-    public void addCondStart(Predicate<Player> questStartRequirement, String html) {
-        getStartConditions().put(questStartRequirement, html);
-    }
-
-    /**
-     * Adds a minimum/maximum level start condition to the quest.
-     * @param minLevel the minimum player's level to start the quest
-     * @param maxLevel the maximum player's level to start the quest
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondLevel(int minLevel, int maxLevel, String html) {
-        getStartConditions().put(p -> (p.getLevel() >= minLevel) && (p.getLevel() <= maxLevel), html);
-    }
-
-    /**
-     * Adds a minimum level start condition to the quest.
-     * @param minLevel the minimum player's level to start the quest
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondMinLevel(int minLevel, String html) {
-        getStartConditions().put(p -> p.getLevel() >= minLevel, html);
-    }
-
-    /**
-     * Adds a minimum/maximum level start condition to the quest.
-     * @param maxLevel the maximum player's level to start the quest
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondMaxLevel(int maxLevel, String html) {
-        getStartConditions().put(p -> p.getLevel() <= maxLevel, html);
-    }
-
-    /**
-     * Adds a race start condition to the quest.
-     * @param race the race
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondRace(Race race, String html) {
-        getStartConditions().put(p -> p.getRace() == race, html);
-    }
-
-    /**
-     * Adds a not-race start condition to the quest.
-     * @param race the race
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondNotRace(Race race, String html) {
-        getStartConditions().put(p -> p.getRace() != race, html);
-    }
-
-    /**
-     * Adds a quest completed start condition to the quest.
-     * @param name the quest name
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondCompletedQuest(String name, String html) {
-        getStartConditions()
-                .put(p -> QuestLog.has(p, name) && p.getQuestState(name).isCompleted(), html);
-    }
-
-    /**
-     * Adds a class ID start condition to the quest.
-     * @param playerClass the class identifier as a {@link PlayerClass} enum value
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondClassId(PlayerClass playerClass, String html) {
-        getStartConditions().put(p -> p.getPlayerClass() == playerClass, html);
-    }
-
-    /**
-     * Adds a not-class ID start condition to the quest.
-     * @param playerClass the class identifier as a {@link PlayerClass} enum value
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondNotClassId(PlayerClass playerClass, String html) {
-        getStartConditions().put(p -> p.getPlayerClass() != playerClass, html);
-    }
-
-    /**
-     * Adds a subclass active start condition to the quest.
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondIsSubClassActive(String html) {
-        getStartConditions().put(p -> p.isSubClassActive(), html);
-    }
-
-    /**
-     * Adds a not-subclass active start condition to the quest.
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondIsNotSubClassActive(String html) {
-        getStartConditions().put(p -> !p.isSubClassActive(), html);
-    }
-
-    /**
-     * Adds a category start condition to the quest.
-     * @param categoryType the category type
-     * @param html the HTML to display if the condition is not met
-     */
-    public void addCondInCategory(CategoryType categoryType, String html) {
-        getStartConditions().put(p -> p.isInCategory(categoryType), html);
-    }
-
     private void initializeAnnotationListeners() {
         final List<Integer> ids = new ArrayList<>();
         for (Method method : getClass().getMethods()) {
@@ -2107,8 +1861,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         }
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides callback operation when Attackable dies from a player.
      * @param callback
@@ -2141,42 +1893,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
         return registerConsumer(callback, EventType.ON_ATTACKABLE_KILL, ListenerRegisterType.NPC, npcIds);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
-
-    /**
-     * Provides instant callback operation when Attackable dies from a player with return type.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> addCreatureKillId(
-            Function<OnCreatureDeath, ? extends AbstractEventReturn> callback, int... npcIds) {
-        return registerFunction(callback, EventType.ON_CREATURE_DEATH, ListenerRegisterType.NPC, npcIds);
-    }
-
-    /**
-     * Provides instant callback operation when Attackable dies from a player.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> setCreatureKillId(Consumer<OnCreatureDeath> callback, int... npcIds) {
-        return registerConsumer(callback, EventType.ON_CREATURE_DEATH, ListenerRegisterType.NPC, npcIds);
-    }
-
-    /**
-     * Provides instant callback operation when {@link Attackable} dies from a {@link Player}.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> setCreatureKillId(
-            Consumer<OnCreatureDeath> callback, Collection<Integer> npcIds) {
-        return registerConsumer(callback, EventType.ON_CREATURE_DEATH, ListenerRegisterType.NPC, npcIds);
-    }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
 
     /**
      * Provides instant callback operation when {@link Player} talk to {@link Npc} for first time.
@@ -2211,8 +1927,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_NPC_FIRST_TALK, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when {@link Player} talk to {@link Npc}.
      * @param npcIds
@@ -2243,8 +1957,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerDummy(EventType.ON_NPC_TALK, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when teleport {@link Npc}.
      * @param callback
@@ -2265,8 +1977,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     protected List<AbstractEventListener> setNpcTeleportId(Consumer<OnNpcTeleport> callback, int... npcIds) {
         return registerConsumer(callback, EventType.ON_NPC_TELEPORT, ListenerRegisterType.NPC, npcIds);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
 
     /**
      * Provides instant callback operation when {@link Player} talk to {@link Npc} and must receive quest state.
@@ -2297,8 +2007,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
         return registerDummy(EventType.ON_NPC_QUEST_START, ListenerRegisterType.NPC, npcIds);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
 
     /**
      * Provides instant callback operation when Npc sees skill from a player.
@@ -2333,8 +2041,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_NPC_SKILL_SEE, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when Npc casts skill on a player.
      * @param callback
@@ -2368,8 +2074,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_NPC_SKILL_FINISHED, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when Npc is spawned.
      * @param callback
@@ -2402,8 +2106,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_NPC_SPAWN, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when {@link Npc} receives event from another {@link Npc}
      * @param callback
@@ -2425,8 +2127,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_NPC_EVENT_RECEIVED, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when {@link Npc} finishes to move.
      * @param callback
@@ -2447,8 +2147,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             Consumer<OnNpcMoveFinished> callback, Collection<Integer> npcIds) {
         return registerConsumer(callback, EventType.ON_NPC_MOVE_FINISHED, ListenerRegisterType.NPC, npcIds);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
 
     /**
      * Provides instant callback operation when {@link Npc} arrive to node of its route
@@ -2472,8 +2170,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_NPC_MOVE_NODE_ARRIVED, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when {@link Npc} finishes to move on its route.
      * @param callback
@@ -2494,29 +2190,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     protected List<AbstractEventListener> setNpcMoveRouteFinishedId(
             Consumer<OnNpcMoveRouteFinished> callback, Collection<Integer> npcIds) {
         return registerConsumer(callback, EventType.ON_NPC_MOVE_ROUTE_FINISHED, ListenerRegisterType.NPC, npcIds);
-    }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
-
-    /**
-     * Provides instant callback operation when {@link Npc} is about to hate and start attacking a creature.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> setNpcHateId(Consumer<OnAttackableHate> callback, int... npcIds) {
-        return registerConsumer(callback, EventType.ON_NPC_HATE, ListenerRegisterType.NPC, npcIds);
-    }
-
-    /**
-     * Provides instant callback operation when {@link Npc} is about to hate and start attacking a creature.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> setNpcHateId(
-            Consumer<OnAttackableHate> callback, Collection<Integer> npcIds) {
-        return registerConsumer(callback, EventType.ON_NPC_HATE, ListenerRegisterType.NPC, npcIds);
     }
 
     /**
@@ -2540,53 +2213,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             Function<OnAttackableHate, TerminateReturn> callback, Collection<Integer> npcIds) {
         return registerFunction(callback, EventType.ON_NPC_HATE, ListenerRegisterType.NPC, npcIds);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
-
-    /**
-     * Provides instant callback operation when {@link Npc} is about to hate and start attacking a creature.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> setNpcCanBeSeenId(Consumer<OnNpcCanBeSeen> callback, int... npcIds) {
-        return registerConsumer(callback, EventType.ON_NPC_CAN_BE_SEEN, ListenerRegisterType.NPC, npcIds);
-    }
-
-    /**
-     * Provides instant callback operation when {@link Npc} is about to hate and start attacking a creature.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> setNpcCanBeSeenId(
-            Consumer<OnNpcCanBeSeen> callback, Collection<Integer> npcIds) {
-        return registerConsumer(callback, EventType.ON_NPC_CAN_BE_SEEN, ListenerRegisterType.NPC, npcIds);
-    }
-
-    /**
-     * Provides instant callback operation when {@link Npc} is about to hate and start attacking a creature.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> setNpcCanBeSeenId(
-            Function<OnNpcCanBeSeen, TerminateReturn> callback, int... npcIds) {
-        return registerFunction(callback, EventType.ON_NPC_CAN_BE_SEEN, ListenerRegisterType.NPC, npcIds);
-    }
-
-    /**
-     * Provides instant callback operation when {@link Npc} is about to hate and start attacking a creature.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> setNpcCanBeSeenId(
-            Function<OnNpcCanBeSeen, TerminateReturn> callback, Collection<Integer> npcIds) {
-        return registerFunction(callback, EventType.ON_NPC_CAN_BE_SEEN, ListenerRegisterType.NPC, npcIds);
-    }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
 
     /**
      * Provides instant callback operation when {@link Creature} sees another creature.
@@ -2617,8 +2243,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_CREATURE_SEE, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when Attackable is under attack to other clan mates.
      * @param callback
@@ -2640,8 +2264,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             Consumer<OnAttackableFactionCall> callback, Collection<Integer> npcIds) {
         return registerConsumer(callback, EventType.ON_ATTACKABLE_FACTION_CALL, ListenerRegisterType.NPC, npcIds);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
 
     /**
      * Provides instant callback operation when Attackable is attacked from a player.
@@ -2676,8 +2298,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_ATTACKABLE_ATTACK, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when {@link Player} enters in {@link Attackable}'s aggressive range.
      * @param callback
@@ -2700,8 +2320,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_ATTACKABLE_AGGRO_RANGE_ENTER, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when {@link Player} learn's a {@link Skill}.
      * @param callback
@@ -2722,8 +2340,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             Consumer<OnPlayerSkillLearn> callback, Collection<Integer> npcIds) {
         return registerConsumer(callback, EventType.ON_PLAYER_SKILL_LEARN, ListenerRegisterType.NPC, npcIds);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
 
     /**
      * Provides instant callback operation when {@link Player} summons a servitor or a pet
@@ -2747,8 +2363,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_PLAYER_SUMMON_SPAWN, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when {@link Player} talk with a servitor or a pet
      * @param callback
@@ -2770,8 +2384,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_PLAYER_SUMMON_TALK, ListenerRegisterType.NPC, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when {@link Player} summons a servitor or a pet
      * @param callback
@@ -2780,19 +2392,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     protected List<AbstractEventListener> setPlayerLoginId(Consumer<OnPlayerLogin> callback) {
         return registerConsumer(callback, EventType.ON_PLAYER_LOGIN, ListenerRegisterType.GLOBAL);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
-
-    /**
-     * Provides instant callback operation when {@link Player} summons a servitor or a pet
-     * @param callback
-     * @return
-     */
-    protected List<AbstractEventListener> setPlayerLogoutId(Consumer<OnPlayerLogout> callback) {
-        return registerConsumer(callback, EventType.ON_PLAYER_LOGOUT, ListenerRegisterType.GLOBAL);
-    }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
 
     /**
      * Provides instant callback operation when {@link app.l2nx.highfive.entity.actor.Creature} Enters on a {@link ZoneType}.
@@ -2816,8 +2415,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_CREATURE_ZONE_ENTER, ListenerRegisterType.ZONE, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when {@link app.l2nx.highfive.entity.actor.Creature} Exits on a {@link ZoneType}.
      * @param callback
@@ -2839,8 +2436,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_CREATURE_ZONE_EXIT, ListenerRegisterType.ZONE, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when {@link app.l2nx.highfive.entity.actor.instance.Trap} acts.
      * @param callback
@@ -2860,31 +2455,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     protected List<AbstractEventListener> setTrapActionId(Consumer<OnTrapAction> callback, Collection<Integer> npcIds) {
         return registerConsumer(callback, EventType.ON_TRAP_ACTION, ListenerRegisterType.NPC, npcIds);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
-
-    /**
-     * Provides instant callback operation when {@link ItemTemplate} receives an event from {@link Player}.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> setItemBypassEvenId(Consumer<OnItemBypassEvent> callback, int... npcIds) {
-        return registerConsumer(callback, EventType.ON_ITEM_BYPASS_EVENT, ListenerRegisterType.ITEM, npcIds);
-    }
-
-    /**
-     * Provides instant callback operation when {@link ItemTemplate} receives an event from {@link Player}.
-     * @param callback
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> setItemBypassEvenId(
-            Consumer<OnItemBypassEvent> callback, Collection<Integer> npcIds) {
-        return registerConsumer(callback, EventType.ON_ITEM_BYPASS_EVENT, ListenerRegisterType.ITEM, npcIds);
-    }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
 
     /**
      * Provides instant callback operation when {@link Player} talk to {@link ItemTemplate}.
@@ -2906,8 +2476,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_ITEM_TALK, ListenerRegisterType.ITEM, npcIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when Olympiad match finishes.
      * @param callback
@@ -2916,8 +2484,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     protected List<AbstractEventListener> setOlympiadMatchResult(Consumer<OnOlympiadMatchResult> callback) {
         return registerConsumer(callback, EventType.ON_OLYMPIAD_MATCH_RESULT, ListenerRegisterType.OLYMPIAD);
     }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
 
     /**
      * Provides instant callback operation when castle siege begins
@@ -2941,34 +2507,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_CASTLE_SIEGE_START, ListenerRegisterType.CASTLE, castleIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
-    /**
-     * Provides instant callback operation when Castle owner has changed during a siege
-     * @param callback
-     * @param castleIds
-     * @return
-     */
-    protected List<AbstractEventListener> setCastleSiegeOwnerChangeId(
-            Consumer<OnCastleSiegeOwnerChange> callback, int... castleIds) {
-        return registerConsumer(
-                callback, EventType.ON_CASTLE_SIEGE_OWNER_CHANGE, ListenerRegisterType.CASTLE, castleIds);
-    }
-
-    /**
-     * Provides instant callback operation when Castle owner has changed during a siege
-     * @param callback
-     * @param castleIds
-     * @return
-     */
-    protected List<AbstractEventListener> setCastleSiegeOwnerChangeId(
-            Consumer<OnCastleSiegeOwnerChange> callback, Collection<Integer> castleIds) {
-        return registerConsumer(
-                callback, EventType.ON_CASTLE_SIEGE_OWNER_CHANGE, ListenerRegisterType.CASTLE, castleIds);
-    }
-
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when castle siege ends
      * @param callback
@@ -2991,8 +2529,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_CASTLE_SIEGE_FINISH, ListenerRegisterType.CASTLE, castleIds);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Provides instant callback operation when player's profession has change
      * @param callback
@@ -3011,10 +2547,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerConsumer(callback, EventType.ON_PLAYER_PROFESSION_CANCEL, ListenerRegisterType.GLOBAL);
     }
 
-    // --------------------------------------------------------------------------------------------------
     // --------------------------------Default listener register methods---------------------------------
-    // --------------------------------------------------------------------------------------------------
-
     /**
      * Method that registers Function type of listeners (Listeners that need parameters but doesn't return objects)
      * @param callback
@@ -3099,20 +2632,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param callback
      * @param type
      * @param registerType
-     * @param npcIds
-     * @return
-     */
-    protected List<AbstractEventListener> registerRunnable(
-            Runnable callback, EventType type, ListenerRegisterType registerType, Collection<Integer> npcIds) {
-        return registerListener(
-                container -> new RunnableEventListener(container, type, callback, this), registerType, npcIds);
-    }
-
-    /**
-     * Method that registers runnable type of listeners (Listeners that doesn't needs parameters or return objects)
-     * @param callback
-     * @param type
-     * @param registerType
      * @param priority
      * @param npcIds
      * @return
@@ -3170,10 +2689,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         return registerListener(container -> new DummyEventListener(container, type, this), registerType, npcIds);
     }
 
-    // --------------------------------------------------------------------------------------------------
     // --------------------------------------Register methods--------------------------------------------
-    // --------------------------------------------------------------------------------------------------
-
     /**
      * Generic listener register method
      * @param action
@@ -3366,20 +2882,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
     public List<AbstractEventListener> getListeners() {
         return listeners.getListeners();
-    }
-
-    /**
-     * -------------------------------------------------------------------------------------------------------
-     */
-
-    /**
-     * Show an on screen message to the player.
-     * @param player the player to display the message to
-     * @param text the message to display
-     * @param time the duration of the message in milliseconds
-     */
-    public static void showOnScreenMsg(Player player, String text, int time) {
-        player.sendPacket(new ExShowScreenMessage(text, time));
     }
 
     /**
@@ -3823,21 +3325,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * Get the enchantment level of an item in player's inventory.
-     * @param player the player whose item to check
-     * @param itemId the ID of the item whose enchantment level to get
-     * @return the enchantment level of the item or 0 if the item was not found
-     */
-    public static int getEnchantLevel(Player player, int itemId) {
-        final Item enchantedItem = player.getInventory().getItemByItemId(itemId);
-        if (enchantedItem == null) {
-            return 0;
-        }
-
-        return enchantedItem.getEnchantLevel();
-    }
-
-    /**
      * Give Adena to the player.
      * @param player the player to whom to give the Adena
      * @param count the amount of Adena to give
@@ -4146,13 +3633,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public static int getItemEquipped(Player player, int slot) {
         return player.getInventory().getPaperdollItemId(slot);
-    }
-
-    /**
-     * @return the number of ticks from the {@link GameTime}.
-     */
-    public static int getGameTicks() {
-        return GameTime.ticks();
     }
 
     /**
@@ -4546,10 +4026,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
     public void setNRFlagJournal(QuestState qs, int questId, int flagId) {
         qs.set("NRFlagJournal", String.valueOf(flagId));
-    }
-
-    public void setFlagJournal(QuestState qs, int flagId) {
-        qs.set("FlagJournal", String.valueOf(flagId));
     }
 
     public void setNRMemo(QuestState qs, int value) {

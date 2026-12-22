@@ -80,7 +80,7 @@ class QuestWindow {
             }
         }
 
-        if (quests.stream().noneMatch(quest -> quest.canStartQuest(player))) {
+        if (quests.isEmpty()) {
             showNoQuest(player, npc);
         } else if ((quests.size() > 1)
                 || (hasApprenticeOnline(player)

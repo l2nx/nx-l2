@@ -157,7 +157,6 @@ class QuestWindowTest {
         when(quest.getId()).thenReturn(number);
         when(quest.getNpcStringId()).thenReturn(number);
         when(quest.getName()).thenReturn(name);
-        when(quest.canStartQuest(player)).thenReturn(true);
         when(manager.getScript(name)).thenReturn(quest);
         starts.add(new DummyEventListener(null, EventType.ON_NPC_QUEST_START, quest));
         return quest;
