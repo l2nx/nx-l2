@@ -107,7 +107,7 @@ class SendMailWriteBehindTest extends RepositoryTest {
     private final Player player = mock(Player.class);
     private final PlayerInventory inventory = new PlayerInventory(player);
     private final PlayerWarehouse warehouse = new PlayerWarehouse(player);
-    private final ItemHolding holding = new ItemHolding(() -> characterId);
+    private final ItemHolding holding = new ItemHolding(() -> characterId, _ -> {});
     private final Map<Integer, ItemTemplate> templates = Map.of(
             SWORD_ID, template(SWORD_ID, Map.of()),
             ARROW_ID, template(ARROW_ID, Map.of("is_stackable", true)),

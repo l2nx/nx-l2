@@ -22,7 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -51,11 +51,11 @@ public class RequestSaveInventoryOrder extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player != null) {
-            final Inventory inventory = player.getInventory();
+            final PlayerInventory inventory = player.getInventory();
             for (InventoryOrder order : this.order) {
                 final Item item = inventory.getItemByObjectId(order.objectID);
                 if ((item != null) && (item.getItemLocation() == ItemLocation.INVENTORY)) {
-                    item.setItemLocation(ItemLocation.INVENTORY, order.order, false);
+                    inventory.arrange(item, order.order);
                 }
             }
         }

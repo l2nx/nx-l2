@@ -56,7 +56,7 @@ class PlayerRefundTest {
 
     private static Player owner() {
         final Player owner = mock(Player.class);
-        when(owner.getItemHolding()).thenReturn(new ItemHolding(() -> null));
+        when(owner.getItemHolding()).thenReturn(new ItemHolding(() -> null, _ -> {}));
         return owner;
     }
 

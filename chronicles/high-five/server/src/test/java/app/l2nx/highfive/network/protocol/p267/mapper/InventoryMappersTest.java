@@ -7,7 +7,6 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -16,7 +15,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -25,7 +23,6 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
@@ -35,9 +32,7 @@ import app.l2nx.highfive.item.view.InventoryTotals;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExQuestItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
@@ -49,7 +44,6 @@ import io.netty.buffer.UnpooledByteBufAllocator;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -158,7 +152,7 @@ class InventoryMappersTest {
     }
 
     @Test
-    void shown_shouldWriteTheBytesOfBothOldLists() {
+    void shown_shouldWriteTheItemsAndTheQuestItemsAsTwoLists() {
         WorldLoopExtension.runInPass(() -> {
             final Item seal = Item.restoreCommitted(PLAYER, row(QUEST_ITEM_ID), null, List.of());
             final Item mail = Item.restoreCommitted(
@@ -174,22 +168,6 @@ class InventoryMappersTest {
                             .value(60)
                             .build()));
             final List<Item> bag = List.of(seal, mail);
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            doAnswer(call -> {
-                        bag.stream()
-                                .filter(call.<Predicate<Item>>getArgument(1))
-                                .forEach(call.<List<Item>>getArgument(0)::add);
-                        return null;
-                    })
-                    .when(inventory)
-                    .collectItemsIncludingPending(any(), any());
-            when(inventory.hasInventoryBlock()).thenReturn(true);
-            when(inventory.getBlockItemCount()).thenReturn(1);
-            when(inventory.getBlockMode()).thenReturn(1);
-            when(inventory.getBlockItem(0)).thenReturn(MAIL_ID);
-            final Player player = mock(Player.class);
-            when(player.getInventory()).thenReturn(inventory);
-
             final List<String> actual = bytes(new InventoryShown(
                     PLAYER,
                     bag.stream().map(ItemViews::of).toList(),
@@ -197,7 +175,13 @@ class InventoryMappersTest {
                     true,
                     new InventoryShown.Block(true, List.of(MAIL_ID))));
 
-            assertThat(actual).containsExactly(old(new ItemList(player, true)), old(new ExQuestItemList(player)));
+            // As the packets of the two lists wrote them.
+            assertThat(actual)
+                    .containsExactly(
+                            "110100010001000010482d3101060000000100000000000000010000000100000000000000000000"
+                                    + "000000ffffffff4158a496feff000000000000000000003c000000000000000000010001482d3101",
+                            "fec600010001000010472d3101000000000100000000000000030000000000000000000000000000"
+                                    + "000000fffffffff1d8fffffeff0000000000000000000000000000000000000000010001482d3101");
         });
     }
 

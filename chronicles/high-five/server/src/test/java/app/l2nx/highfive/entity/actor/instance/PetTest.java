@@ -238,7 +238,7 @@ class PetTest {
             when(dropped.isSpawned()).thenReturn(true);
             when(dropped.getDropProtection()).thenReturn(protection);
             when(dropped.getTemplate()).thenReturn(mock(ItemTemplate.class));
-            when(dropped.getHolder()).thenReturn(new ItemHolding(() -> dropperId));
+            when(dropped.getHolder()).thenReturn(new ItemHolding(() -> dropperId, _ -> {}));
         }
 
         @AfterEach

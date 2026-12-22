@@ -233,7 +233,7 @@ class PlayerPickupTest {
                                 () -> Map.of("level", 2),
                                 new Recording(name),
                                 held -> Map.of())))));
-        return new ItemHolding(() -> characterId);
+        return new ItemHolding(() -> characterId, _ -> {});
     }
 
     private void install(String name, Object value) throws ReflectiveOperationException {

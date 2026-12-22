@@ -98,7 +98,7 @@ class WorldFreightTest {
         field.set(sender, inventory);
         when(sender.getObjectId()).thenReturn(registry.handleOf(senderId));
         when(sender.getInventory()).thenReturn(inventory);
-        when(sender.getItemHolding()).thenReturn(new ItemHolding(() -> senderId));
+        when(sender.getItemHolding()).thenReturn(new ItemHolding(() -> senderId, _ -> {}));
         freight = new WorldFreight(
                 registry,
                 new ItemReservations(registry),

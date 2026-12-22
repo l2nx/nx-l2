@@ -302,7 +302,7 @@ class LinkedMoveFlowsTest {
 
     private void holding(Player player) {
         final UUID characterId = EntityIds.next();
-        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId));
+        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
     }
 
     // Registered once stocked, so the saved rows are the stocked state and the flow alone makes the difference.
