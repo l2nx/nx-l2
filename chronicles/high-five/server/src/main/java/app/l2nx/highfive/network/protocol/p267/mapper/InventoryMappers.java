@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
-import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.data.xml.ItemData;
@@ -14,7 +13,6 @@ import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
 import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.item.view.ItemView;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryContent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
@@ -30,36 +28,33 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class InventoryMappers implements P267Table {
     private static final int IN_A_LIST = 0;
-    private static final int LIST_BYTES = 4_096;
 
     private final ItemData items;
 
     @Override
     public List<ViewMapping<?>> rows() {
-        return List.of(
-                perViewer(InventoryChanged.class, this::changed),
-                shared(InventoryShown.class, this::shown).sizeHint(LIST_BYTES));
+        return List.of(shared(InventoryChanged.class, this::changed), shared(InventoryShown.class, this::shown));
     }
 
-    private List<ServerPacket> changed(InventoryChanged event, GameClient viewer) {
+    private List<ServerPacket> changed(InventoryChanged event) {
         final List<ServerPacket> packets = new ArrayList<>(3);
         final List<ItemInfo> takenOff = event.changes().stream()
                 .filter(change ->
                         (change.kind() == Kind.REMOVED) && change.item().worn())
-                .map(change -> change.item().toBuilder().worn(false).slot(0).build())
-                .map(item -> info(item, code(Kind.MODIFIED)))
+                .map(change -> info(takenOff(change.item()), code(Kind.MODIFIED)))
                 .toList();
         if (!takenOff.isEmpty()) {
             packets.add(new InventoryUpdate(takenOff));
         }
-        if (!event.changes().isEmpty()) {
-            packets.add(
-                    new InventoryUpdate(event.changes().stream().map(this::info).toList()));
-        }
-        final StatusUpdate load = new StatusUpdate(viewer.getPlayer());
+        packets.add(new InventoryUpdate(event.changes().stream().map(this::info).toList()));
+        final StatusUpdate load = new StatusUpdate(event.player());
         load.addAttribute(StatusUpdate.CUR_LOAD, event.load());
         packets.add(load);
         return packets;
+    }
+
+    private static ItemView takenOff(ItemView item) {
+        return item.toBuilder().worn(false).slot(0).build();
     }
 
     private List<ServerPacket> shown(InventoryShown event) {
@@ -75,7 +70,8 @@ final class InventoryMappers implements P267Table {
     }
 
     private ItemInfo info(Change change) {
-        return info(change.item(), code(change.kind()));
+        final boolean gone = change.kind() == Kind.REMOVED;
+        return info(gone ? takenOff(change.item()) : change.item(), code(change.kind()));
     }
 
     private ItemInfo info(ItemView item, int change) {

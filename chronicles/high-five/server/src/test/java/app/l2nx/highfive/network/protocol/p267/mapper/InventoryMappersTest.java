@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -16,6 +17,7 @@ import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -23,6 +25,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
@@ -31,7 +34,10 @@ import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExQuestItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ItemList;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemRow;
@@ -42,6 +48,7 @@ import io.netty.buffer.UnpooledByteBufAllocator;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,12 +66,14 @@ class InventoryMappersTest {
 
     private static final int SWORD_ID = 20_000_070;
     private static final int QUEST_ITEM_ID = 20_000_071;
+    private static final int MAIL_ID = 20_000_072;
     private static final int PLAYER = 0x1000_0002;
     private static final int LOAD = 0x0304;
     private static final String LOAD_SHOWN = "18" + "02000010" + "01000000" + "0e000000" + "04030000";
 
     private final Map<Integer, ItemTemplate> templates = Map.of(
             SWORD_ID, new Weapon(new StatSet(Map.of("item_id", SWORD_ID, "name", "Sword"))),
+            MAIL_ID, new Armor(new StatSet(Map.of("item_id", MAIL_ID, "name", "Mail"))),
             QUEST_ITEM_ID,
                     new EtcItem(new StatSet(Map.of("item_id", QUEST_ITEM_ID, "name", "Seal", "is_questitem", true))));
     private final ItemData items = mock(ItemData.class);
@@ -85,9 +94,6 @@ class InventoryMappersTest {
         enchantOptionsData.when(EnchantItemOptionsData::getInstance).thenReturn(enchantOptions);
         optionData = mockStatic(OptionData.class);
         optionData.when(OptionData::getInstance).thenReturn(mock(OptionData.class));
-        final Player player = mock(Player.class);
-        when(player.getObjectId()).thenReturn(PLAYER);
-        when(viewer.getPlayer()).thenReturn(player);
     }
 
     @AfterEach
@@ -140,29 +146,52 @@ class InventoryMappersTest {
 
             assertThat(bytes(changed(new Change(Kind.REMOVED, worn))))
                     .containsExactly(
-                            old(new ItemInfo(inTheBag, sword, 2)), old(new ItemInfo(worn, sword, 3)), LOAD_SHOWN);
+                            old(new ItemInfo(inTheBag, sword, 2)), old(new ItemInfo(inTheBag, sword, 3)), LOAD_SHOWN);
         });
     }
 
     @Test
-    void shown_shouldKeepQuestItemsInAListOfTheirOwn() {
+    void shown_shouldWriteTheBytesOfBothOldLists() {
         WorldLoopExtension.runInPass(() -> {
-            final ItemView sword = ItemViews.of(Item.restoreCommitted(PLAYER, row(SWORD_ID), null, List.of()));
-            final ItemView seal = ItemViews.of(Item.restoreCommitted(PLAYER, row(QUEST_ITEM_ID), null, List.of()));
-            final InventoryShown shown =
-                    new InventoryShown(List.of(seal, sword), true, new InventoryShown.Block(true, List.of(SWORD_ID)));
+            final Item seal = Item.restoreCommitted(PLAYER, row(QUEST_ITEM_ID), null, List.of());
+            final Item mail = Item.restoreCommitted(
+                    PLAYER,
+                    row(MAIL_ID).toBuilder()
+                            .location(ItemLocation.PAPERDOLL)
+                            .locationSlot(6)
+                            .expiresAt(Instant.EPOCH.plusSeconds(1))
+                            .build(),
+                    null,
+                    List.of(ItemElemental.builder()
+                            .element(Elementals.HOLY)
+                            .value(60)
+                            .build()));
+            final List<Item> bag = List.of(seal, mail);
+            final PlayerInventory inventory = mock(PlayerInventory.class);
+            doAnswer(call -> {
+                        bag.stream()
+                                .filter(call.<Predicate<Item>>getArgument(1))
+                                .forEach(call.<List<Item>>getArgument(0)::add);
+                        return null;
+                    })
+                    .when(inventory)
+                    .collectItemsIncludingPending(any(), any());
+            when(inventory.hasInventoryBlock()).thenReturn(true);
+            when(inventory.getBlockItemCount()).thenReturn(1);
+            when(inventory.getBlockMode()).thenReturn(1);
+            when(inventory.getBlockItem(0)).thenReturn(MAIL_ID);
+            final Player player = mock(Player.class);
+            when(player.getInventory()).thenReturn(inventory);
 
-            final List<String> actual = bytes(shown);
+            final List<String> actual = bytes(new InventoryShown(
+                    bag.stream().map(ItemViews::of).toList(), true, new InventoryShown.Block(true, List.of(MAIL_ID))));
 
-            assertThat(actual).hasSize(2);
-            final String block = "0100" + "01" + "462d3101";
-            assertThat(actual.getFirst()).startsWith("11" + "0100" + "0100").endsWith(block);
-            assertThat(actual.getLast()).startsWith("fec600" + "0100").endsWith(block);
+            assertThat(actual).containsExactly(old(new ItemList(player, true)), old(new ExQuestItemList(player)));
         });
     }
 
     private static InventoryChanged changed(Change change) {
-        return new InventoryChanged(List.of(change), LOAD);
+        return new InventoryChanged(PLAYER, List.of(change), LOAD);
     }
 
     private static ItemRow row(int itemTemplateId) {
@@ -176,7 +205,11 @@ class InventoryMappersTest {
     }
 
     private String old(ItemInfo item) {
-        return hex(new InventoryUpdate(List.of(item)).serialize(viewer, UnpooledByteBufAllocator.DEFAULT));
+        return old(new InventoryUpdate(List.of(item)));
+    }
+
+    private String old(ServerPacket packet) {
+        return hex(packet.serialize(viewer, UnpooledByteBufAllocator.DEFAULT));
     }
 
     private List<String> bytes(ViewEvent event) {
