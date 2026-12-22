@@ -198,6 +198,10 @@ docker run --rm -v "$PWD/build:/b" --entrypoint /b/async-profiler/bin/jfrconv l2
   --threads -o html /b/load/<run>/wall-<time>.jfr /b/load/<run>/wall.html
 ```
 
+- **Always through this file, never with an own JFR option:** without `-XX:+DebugNonSafepoints` a sample lands on the nearest
+  safepoint, and the same build gave one method 5.5% in one run and 0.0% in the next.
+- **What to read from which:** the share of a method from async-profiler, confirmed by a second run of the same build; phases, pauses,
+  allocation and the sum of a whole call from either.
 - **Capabilities:** none. Wall-clock mode samples with signals, not with `perf_event_open`, so it runs under Docker's
   default seccomp profile as the non-root user of the image, on Docker Desktop too. `asprof` brings its own attach, so
   the JRE needs no `jcmd`, and `-XX:+EnableDynamicAgentLoading` only silences the JVM's warning about the attach.
