@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.actor.tasks.player;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.movement.SitAnimation;
 
 /**
  * Task dedicated to put player to stand up.
@@ -34,13 +35,12 @@ public class StandUpTask implements Runnable {
 
     @Override
     public void run() {
-        if (player == null) {
-            return;
-        }
-
         player.setParalyzed(false);
         player.setSitting(false);
-        player.setSittingProgress(false);
+        final boolean sitsAgain = SitAnimation.end(player);
         player.getAI().setIntentionIdle();
+        if (sitsAgain) {
+            player.sitDown();
+        }
     }
 }

@@ -316,6 +316,7 @@ public abstract class AbstractOlympiadGame {
 
             if (player.isDead()) {
                 player.setDead(false);
+                player.standUp();
             }
 
             player.stopAllEffectsExceptThoseThatLastThroughDeath();

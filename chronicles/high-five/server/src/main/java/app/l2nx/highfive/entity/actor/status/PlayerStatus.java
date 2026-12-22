@@ -102,7 +102,6 @@ public class PlayerStatus extends PlayableStatus {
 
             if (PrivateStores.isOpen(player)) {
                 PrivateStores.close(player);
-                player.standUp();
                 player.broadcastUserInfo();
             } else if (player.isSitting()) {
                 player.standUp();

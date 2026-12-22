@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.actor.tasks.player;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.movement.SitAnimation;
 
 /**
  * Task dedicated to put player to sit down.
@@ -34,9 +35,9 @@ public class SitDownTask implements Runnable {
 
     @Override
     public void run() {
-        if (player != null) {
-            player.setParalyzed(true);
-            player.setSittingProgress(false);
+        player.setParalyzed(true);
+        if (!SitAnimation.end(player)) {
+            player.standUp();
         }
     }
 }

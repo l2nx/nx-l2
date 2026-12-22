@@ -75,7 +75,6 @@ public class PrivateStoreWindows {
             // The sell button also closes a store that could not be opened here any more.
             if (PrivateStores.isOpen(player) && !player.isAlikeDead()) {
                 PrivateStores.close(player);
-                player.standUp();
                 return;
             }
             refuse(player);

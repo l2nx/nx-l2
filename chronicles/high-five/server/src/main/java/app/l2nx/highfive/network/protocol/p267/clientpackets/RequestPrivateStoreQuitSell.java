@@ -40,7 +40,6 @@ public class RequestPrivateStoreQuitSell extends ClientPacket {
         }
 
         PrivateStores.close(player);
-        player.standUp();
         player.broadcastUserInfo();
     }
 }

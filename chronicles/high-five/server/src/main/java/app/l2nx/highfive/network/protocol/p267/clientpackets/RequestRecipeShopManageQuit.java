@@ -41,6 +41,5 @@ public class RequestRecipeShopManageQuit extends ClientPacket {
 
         PrivateStores.close(player);
         player.broadcastUserInfo();
-        player.standUp();
     }
 }

@@ -131,7 +131,6 @@ public class SellBuffsManager implements IXmlReader {
 
     public void stopSellBuffs(Player player) {
         PrivateStores.close(player);
-        player.standUp();
         player.broadcastUserInfo();
         sendSellMenu(player);
     }

@@ -39,12 +39,17 @@ public final class PrivateStores {
     }
 
     /**
-     * Published also for a player without a store: a hit closes the work of a crafter too, who has none, and an offline
+     * The owner stands up, unless nobody is there to see it: a trader left behind keeps its seat.
+     *
+     * <p>Published also for a player without a store: a hit closes the work of a crafter too, who has none, and an offline
      * crafter leaves the world by this event like an offline seller.
      */
     public static void close(Player player) {
         BuffSales.close(player);
         PRIVATE_STORE.detach(player);
+        if (!player.isInOfflineMode()) {
+            player.standUp();
+        }
         DomainEvents.publish(new PrivateStoreClosed(player));
     }
 
