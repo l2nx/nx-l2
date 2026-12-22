@@ -15,12 +15,15 @@ import org.springframework.stereotype.Component;
 @Component
 class ReplicationWorldSystem implements WorldSystem {
     private final ReplicationProperties properties;
+    private final CrowdProperties crowd;
     private final ReplicationMetrics metrics;
     private final Clock clock;
     private final StateSender sender;
 
-    ReplicationWorldSystem(ReplicationProperties properties, MeterRegistry registry, StateSender sender) {
+    ReplicationWorldSystem(
+            ReplicationProperties properties, CrowdProperties crowd, MeterRegistry registry, StateSender sender) {
         this.properties = properties;
+        this.crowd = crowd;
         metrics = new ReplicationMetrics(registry);
         clock = registry.config().clock();
         this.sender = sender;
@@ -30,6 +33,7 @@ class ReplicationWorldSystem implements WorldSystem {
     public void install(Loop loop) {
         final StateReplication replication = new StateReplication(properties, metrics, clock::monotonicTime, sender);
         replication.install(loop);
+        new CrowdReplication(crowd, clock::monotonicTime).install(loop);
         Replication.bind(replication);
     }
 }

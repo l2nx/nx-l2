@@ -1,0 +1,137 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.replication.system;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.highfive.entity.Crowd;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.status.PlayerStatus;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+
+/** One near viewer is allowed; the shown player has two, one beside it and one far away. */
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class CrowdReplicationTest {
+    private static final Duration REFRESH = Duration.ofSeconds(2);
+
+    @RegisterExtension
+    static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
+
+    private final Crowd crowd = mock(Crowd.class);
+    private final List<List<Player>> choices = new ArrayList<>();
+    private final Player shown = player(1, 0);
+    private final Player near = player(2, 10);
+    private final Player far = player(3, 2_000);
+    private Crowd current;
+
+    @BeforeEach
+    void aCrowdSeesThePlayer(Loop world) {
+        when(crowd.isSeenBy(near)).thenReturn(true);
+        when(crowd.isSeenBy(far)).thenReturn(true);
+        doAnswer(call -> {
+                    final List<Player> choice = new ArrayList<>();
+                    call.<Iterable<Player>>getArgument(0).forEach(choice::add);
+                    return choices.add(choice);
+                })
+                .when(crowd)
+                .showWholeTo(any());
+        when(shown.viewerCount()).thenReturn(2);
+        when(shown.getStatus()).thenReturn(mock(PlayerStatus.class));
+        when(shown.crowd()).thenAnswer(_ -> current);
+        when(shown.becomeCrowd()).thenAnswer(_ -> current = crowd);
+        doAnswer(_ -> current = null).when(shown).endCrowd();
+        doAnswer(call -> {
+                    List.of(near, far).forEach(call.<Consumer<Player>>getArgument(0));
+                    return null;
+                })
+                .when(shown)
+                .forEachViewer(any());
+        final CrowdProperties properties =
+                CrowdProperties.builder().nearViewers(1).nearRefresh(REFRESH).build();
+        WorldLoopExtension.runInPass(() -> {
+            List.of(shown, near, far).forEach(World::addObject);
+            new CrowdReplication(properties, () -> 0).install(world);
+        });
+    }
+
+    @AfterEach
+    void leaveTheWorld() {
+        WorldLoopExtension.runInPass(() -> List.of(shown, near, far).forEach(World::removeObject));
+    }
+
+    @Test
+    void choose_shouldShowThePlayerWholeToTheNearest_andAgainAfterTheRefresh() {
+        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        WorldLoopExtension.passAfter(REFRESH);
+        assertThat(choices).containsExactly(List.of(near));
+
+        WorldLoopExtension.passAfter(REFRESH);
+
+        assertThat(choices).containsExactly(List.of(near), List.of(near));
+    }
+
+    @Test
+    void choose_shouldSendTheAppearance_onlyToAChosenViewerThatIsBehind() {
+        when(crowd.catchUp(any())).thenReturn(true);
+
+        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        WorldLoopExtension.passAfter(REFRESH);
+
+        verify(shown).sendInfo(near);
+        verify(shown, never()).sendInfo(far);
+    }
+
+    /** From then on everybody gets every change, so nobody may stay behind. */
+    @Test
+    void look_shouldBringEveryViewerUpToDate_whenTheCrowdIsOver() {
+        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        when(crowd.catchUp(far)).thenReturn(true);
+        when(shown.viewerCount()).thenReturn(1);
+
+        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+
+        assertThat(current).isNull();
+        verify(shown).sendInfo(far);
+        verify(shown, never()).sendInfo(near);
+    }
+
+    @Test
+    void look_shouldLeaveAPlayerAlone_whenNoMoreSeeItThanMayBeNear() {
+        when(shown.viewerCount()).thenReturn(1);
+
+        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+
+        verify(shown, never()).becomeCrowd();
+    }
+
+    private static Player player(int objectId, int x) {
+        final Player player = mock(Player.class);
+        when(player.getObjectId()).thenReturn(objectId);
+        when(player.isPlayer()).thenReturn(true);
+        when(player.controller()).thenReturn(player);
+        when(player.getX()).thenReturn(x);
+        return player;
+    }
+}

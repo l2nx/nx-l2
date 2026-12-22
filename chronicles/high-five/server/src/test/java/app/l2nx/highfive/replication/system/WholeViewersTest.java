@@ -10,7 +10,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.ClientView;
+import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -44,6 +45,7 @@ class WholeViewersTest {
     private final Player near = player(10);
     private final Player far = player(FAR);
     private final WholeViewers viewers = new WholeViewers(shown);
+    private final Set<Player> inView = new HashSet<>(Set.of(near, far));
     private Set<Creature> selecting = Set.of();
 
     @BeforeEach
@@ -140,8 +142,8 @@ class WholeViewersTest {
 
     @Test
     void choose_shouldLeaveOutWhoeverDoesNotHaveThePlayerInView() {
-        final ClientView empty = mock(ClientView.class);
-        when(far.clientView()).thenReturn(empty);
+        inView.remove(far);
+        when(far.isGM()).thenReturn(true);
         selecting = Set.of(far);
 
         assertThat(chosen(NOW)).containsExactly(near);
@@ -151,8 +153,10 @@ class WholeViewersTest {
         final Set<Player> chosen = new LinkedHashSet<>();
         WorldLoopExtension.runInPass(() -> {
             final CrowdGrid grid = new CrowdGrid();
+            final Crowd crowd = mock(Crowd.class);
+            when(crowd.isSeenBy(any())).thenAnswer(call -> inView.contains(call.<Player>getArgument(0)));
             grid.refill(List.of(shown, near, far));
-            viewers.choose(grid, 1, now, chosen);
+            viewers.choose(crowd, grid, 1, now, chosen);
         });
         return chosen;
     }
@@ -160,10 +164,6 @@ class WholeViewersTest {
     private Player player(int x) {
         final Player player = mock(Player.class);
         when(player.getX()).thenReturn(x);
-        final ClientView view = mock(ClientView.class);
-        // Everybody has the others in view, and nobody itself.
-        when(view.contains(any())).thenAnswer(call -> call.getArgument(0) != player);
-        when(player.clientView()).thenReturn(view);
         return player;
     }
 }

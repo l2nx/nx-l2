@@ -117,15 +117,7 @@ public class CrowdChoiceBenchmark {
         grid.refill(players);
     }
 
-    @Benchmark
-    public Collection<Player> choose() {
-        final Player shown = nextShown();
-        chosen.clear();
-        new WholeViewers(shown).choose(grid, NEAR, 0, chosen);
-        return chosen;
-    }
-
-    /** What {@link #choose} asks the views of the candidates, asked of a bit at the shown player instead. */
+    /** What {@code Crowd} does: a bit at the shown player. */
     @Benchmark
     public Collection<Player> nearestByBit() {
         final Player shown = nextShown();
@@ -139,6 +131,7 @@ public class CrowdChoiceBenchmark {
         return chosen;
     }
 
+    /** Rejected: a question to the view of each viewer. */
     @Benchmark
     public Collection<Player> nearestByView() {
         final Player shown = nextShown();

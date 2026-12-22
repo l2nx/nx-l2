@@ -17,9 +17,12 @@ public final class Crowd {
     // Both by the number of a viewer.
     private final BitSet viewers = new BitSet();
     private final BitSet upToDate = new BitSet();
-    private Viewers whole = new Viewers();
+    private final Viewers all;
+    // Null until the first choice: everybody.
+    private Viewers whole;
 
     Crowd(Viewers all) {
+        this.all = all;
         // Until now everybody got everything.
         all.forEach(this::add);
     }
@@ -34,12 +37,15 @@ public final class Crowd {
         final int number = viewer.clientView().number();
         viewers.clear(number);
         upToDate.clear(number);
-        whole.remove(viewer, viewer.clientView().lane());
+        if (whole != null) {
+            whole.remove(viewer, viewer.clientView().lane());
+        }
     }
 
     public boolean isSeenBy(Player viewer) {
         WorldPartition.assertOwner();
-        return viewers.get(viewer.clientView().number());
+        final int number = viewer.clientView().number();
+        return number >= 0 && viewers.get(number);
     }
 
     /** @param chosen viewers only, each once */
@@ -53,12 +59,15 @@ public final class Crowd {
 
     public void forEachWholePort(Consumer<ClientPort> action) {
         WorldPartition.assertOwner();
-        whole.forEachPort(action);
+        (whole == null ? all : whole).forEachPort(action);
     }
 
     /** The appearance has changed, and those who see the player whole are being told. */
     public void appearanceSentToWhole() {
         WorldPartition.assertOwner();
+        if (whole == null) {
+            return;
+        }
         upToDate.clear();
         whole.forEach(viewer -> upToDate.set(viewer.clientView().number()));
     }

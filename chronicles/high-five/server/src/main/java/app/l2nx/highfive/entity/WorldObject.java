@@ -165,6 +165,29 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         return (last == null) || last.isEmpty() ? null : last;
     }
 
+    public int viewerCount() {
+        WorldPartition.assertOwner();
+        return viewers == null ? 0 : viewers.size();
+    }
+
+    /** {@code null} while every viewer sees the object whole. */
+    public Crowd crowd() {
+        WorldPartition.assertOwner();
+        return viewers == null ? null : viewers.crowd();
+    }
+
+    /** Only for an object that has viewers. */
+    public Crowd becomeCrowd() {
+        WorldPartition.assertOwner();
+        viewers.becomeCrowd();
+        return viewers.crowd();
+    }
+
+    public void endCrowd() {
+        WorldPartition.assertOwner();
+        viewers.endCrowd();
+    }
+
     public ChangedState changedState(Receivers receivers) {
         WorldPartition.assertOwner();
         if (changedState == null) {

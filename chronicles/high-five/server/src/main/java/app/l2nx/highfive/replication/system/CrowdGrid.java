@@ -39,10 +39,16 @@ final class CrowdGrid {
         }
     }
 
-    void refill(Iterable<Player> players) {
+    /** Without it the grid would hold on to players who have left the world. */
+    void clear() {
         WorldPartition.assertOwner();
         cells.clear();
         watchers.clear();
+    }
+
+    void refill(Iterable<Player> players) {
+        WorldPartition.assertOwner();
+        clear();
         for (Player player : players) {
             if (player.isInOfflineMode()) {
                 continue;
