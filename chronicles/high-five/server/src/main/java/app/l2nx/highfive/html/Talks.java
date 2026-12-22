@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.html;
 
-import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.NpcRef;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.model.LastTalk;
@@ -17,21 +17,12 @@ public final class Talks {
     private Talks() {}
 
     public static void turnTo(Player player, Npc npc) {
-        LastTalk.KEY.attach(
-                player,
-                LastTalk.builder()
-                        .npcHandle(npc.getObjectId())
-                        .npcId(npc.getId())
-                        .build());
+        LastTalk.KEY.attach(player, new LastTalk(NpcRef.of(npc)));
     }
 
     /** @return {@code null} when the player turned to none yet, or it left the world */
     public static Npc npcOf(Player player) {
         final LastTalk last = LastTalk.KEY.get(player);
-        return (last != null)
-                        && (World.findObject(last.npcHandle()) instanceof Npc npc)
-                        && (npc.getId() == last.npcId())
-                ? npc
-                : null;
+        return last == null ? null : last.npc().find();
     }
 }

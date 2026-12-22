@@ -131,6 +131,26 @@ Setting and changing the password take the same way, and a change needs the old 
 *Before:* the count was written after the check, so cutting the connection gave free attempts, and the password was an
 unsalted SHA-1.
 
+### 3.8 A service is done only at the NPC that opened it
+
+Some windows of the client are answered by a packet that names no NPC: draw this symbol, cancel that augmentation, send these items. The client
+is not asked where the player stands, so the server remembers it.
+
+- **An NPC opens a service** (`NpcServices.open`), and the server keeps the service with its NPC in the component `OpenServices`. Each service has an NPC of
+  its own: a player may have two windows open, and the second does not take the first away.
+- **Each packet of a service asks `NpcServices.admits`** before it touches anything. The service has to be open, its NPC has to be in the world and
+  able to serve the player (in reach, the same instance, the player alive, no store), and the player may not be in a trade. Which NPC the player clicked last does
+  not count: that can be a monster.
+- **What the packet names has to be what this NPC offers:** a bid goes to the auction of the auctioneer who opened the window, not to the one the packet names.
+- **A service stays open after it is used,** since a player uses it many times. A teleport and leaving the world end it.
+- **A game master needs no NPC.** That exception exists in this one place.
+- A refusal is one line in the log with the service, and the player is told to talk to the NPC again. The packets are under the flood limit of transactions, asked first.
+- **No number means "do not check".** A way to a service that has no NPC gets a name of its own, as the shops of the community board have (`BoardAccess`, [016](016-community-board.md) D7).
+- `NpcServiceArchitectureTest` lists every packet the NPCs and the handlers of their links send: a new window there is not accepted without its service, and a service not without a packet
+  that asks for it. Elsewhere a class may not name a packet it did not name before (`LegacyRouteRules`).
+
+Rejected: checking the NPC the player turned to last (`Talks`), which any click changes; one open service per player, which breaks two windows open at once.
+
 ## 4. Known limit
 
 A purchase names an item by handle, count and price. An owner who closes the store, spoils the item and

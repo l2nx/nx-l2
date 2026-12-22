@@ -26,6 +26,8 @@ import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 
 public class RequestWithDrawPremiumItem extends ClientPacket {
     private int itemNum;
@@ -45,6 +47,11 @@ public class RequestWithDrawPremiumItem extends ClientPacket {
         if (player == null) {
             return;
         } else if (itemCount < 1) {
+            return;
+        } else if (!getClient().getFloodProtectors().canPerformTransaction()) {
+            player.sendMessage("You are doing that too fast.");
+            return;
+        } else if (!NpcServices.admits(player, NpcService.PREMIUM_ITEMS)) {
             return;
         } else if (player.getObjectId() != charId) {
             PunishmentManager.handleIllegalPlayerAction(

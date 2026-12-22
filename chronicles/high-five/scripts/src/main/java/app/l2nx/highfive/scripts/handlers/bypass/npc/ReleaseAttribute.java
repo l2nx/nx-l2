@@ -23,19 +23,23 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowBaseAttributeCancelWindow;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
 
 public class ReleaseAttribute implements IBypassHandler {
     private static final String[] COMMANDS = {"ReleaseAttribute"};
 
     @Override
     public boolean onCommand(String command, Player player, Creature target) {
-        if (!target.isNpc()) {
+        if (!(target instanceof Npc npc)) {
             return false;
         }
 
+        NpcServices.open(player, NpcService.ATTRIBUTE_RELEASE, npc);
         player.sendPacket(new ExShowBaseAttributeCancelWindow(player));
         return true;
     }
