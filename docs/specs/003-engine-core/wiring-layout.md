@@ -119,8 +119,8 @@ app.l2nx.highfive
   henna       the hennas of all classes of a player, their rows and what they add to the base stats; the static data is still in `data/xml`
   minigame    what a player keeps for the lottery, the monster race, Block Checker, Kratei's Cube and the Underground Coliseum; the
               games themselves are still in `managers` and `mechanics`
-  party       the loot sharing a player offers with an invitation; the party itself is still in `entity/groups`
-  partymatchingroom  which party matching room a player is in; the rooms are still in `entity/groups/matching`
+  party       the loot sharing a player offers with an invitation, which matching room a player is in; parties and rooms are still in
+              `entity/groups`
   vitality    the vitality points of a player, their use by kills and their recovery
   couple      the engagement and the marriage of two players, the stored couples
   duel        the part of a player in a duel; the duels are still in `managers` and `entity/actor/holders`

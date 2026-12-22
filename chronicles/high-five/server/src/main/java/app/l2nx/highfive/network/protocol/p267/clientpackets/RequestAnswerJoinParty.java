@@ -32,7 +32,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMe
 import app.l2nx.highfive.network.protocol.p267.serverpackets.JoinParty;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.party.PartyInvitations;
-import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
+import app.l2nx.highfive.party.PartyMatchingRooms;
 
 public class RequestAnswerJoinParty extends ClientPacket {
     private int response;
