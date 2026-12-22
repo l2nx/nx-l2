@@ -64,13 +64,19 @@ The server SHALL choose the near viewers of a player again every 2 seconds, by d
 
 ### Requirement: A far viewer is not shown the fight of strangers
 
-The server SHALL NOT send a far viewer the hits of the shown player, the start and launch of its casts, its turning on the spot, and its selecting or leaving a target. What
-the client draws as a cast counts as one: soulshots and spiritshots, potions, the skills of a cubic, the taking of souls.
+The server SHALL NOT send a far viewer the hits of the shown player, the start and launch of its casts, its turning on the spot, and its selecting or leaving a target. Nor
+SHALL it send a far viewer the picture of a skill that nobody casts: soulshots and spiritshots, potions, the skills of a cubic, the taking of souls. A picture that an NPC shows is
+seen by all its viewers, as everything about an NPC.
 
 #### Scenario: Strangers fight far away
 
 - **WHEN** a player far from the viewer turns to another player, hits it and casts at it
 - **THEN** the viewer gets neither the turn, nor the hit, nor the cast
+
+#### Scenario: A stranger drinks a potion
+
+- **WHEN** a player far from the viewer drinks a potion
+- **THEN** the viewer is not shown it
 
 ### Requirement: A far viewer learns a new appearance later
 

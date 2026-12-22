@@ -931,7 +931,6 @@ public final class RebirthManager {
                     player,
                     SkillAnimationPlayed.of(
                             player,
-                            player,
                             RebirthConfig.REBIRTH_FINISH_EFFECT_SKILL_ID,
                             RebirthConfig.REBIRTH_FINISH_EFFECT_SKILL_LVL,
                             1));
@@ -974,7 +973,6 @@ public final class RebirthManager {
             Replication.emit(
                     player,
                     SkillAnimationPlayed.of(
-                            player,
                             player,
                             RebirthConfig.REBIRTH_SELECT_EFFECT_SKILL_ID,
                             RebirthConfig.REBIRTH_SELECT_EFFECT_SKILL_LVL,

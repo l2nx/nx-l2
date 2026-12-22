@@ -107,8 +107,8 @@ public class Wedding extends Script {
                     partner.tell(ScriptText.MARRIED);
 
                     // Wedding march
-                    Replication.emit(player, SkillAnimationPlayed.of(player, player, 2230, 1, 1));
-                    Replication.emit(partner, SkillAnimationPlayed.of(partner, partner, 2230, 1, 1));
+                    Replication.emit(player, SkillAnimationPlayed.of(player, 2230, 1, 1));
+                    Replication.emit(partner, SkillAnimationPlayed.of(partner, 2230, 1, 1));
 
                     // Fireworks
                     final Skill skill = CommonSkill.LARGE_FIREWORK.getSkill();

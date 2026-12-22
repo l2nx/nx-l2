@@ -370,7 +370,7 @@ public class Wedding implements IVoicedCommandHandler {
         activeChar.setTarget(activeChar);
         activeChar.disableAllSkills();
 
-        Replication.emit(activeChar, SkillAnimationPlayed.of(activeChar, activeChar, 1050, 1, teleportTimer));
+        Replication.emit(activeChar, SkillAnimationPlayed.of(activeChar, 1050, 1, teleportTimer));
         activeChar.tell(GaugeShown.full(activeChar, Gauge.CAST, teleportTimer));
 
         final EscapeFinalizer ef = new EscapeFinalizer(activeChar, partner.getLocation(), partner.isIn7sDungeon());

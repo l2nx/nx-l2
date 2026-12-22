@@ -1930,10 +1930,10 @@ public class SevenSignsFestival implements CharacterRowHolder {
             }
 
             // Make it appear as though the Witch has apparated there.
-            Replication.emit(witchInst, SkillAnimationPlayed.of(witchInst, witchInst, 2003, 1, 1));
+            Replication.emit(witchInst, SkillAnimationPlayed.of(witchInst, 2003, 1, 1));
 
             // And another one...:D
-            Replication.emit(witchInst, SkillAnimationPlayed.of(witchInst, witchInst, 2133, 1, 1));
+            Replication.emit(witchInst, SkillAnimationPlayed.of(witchInst, 2133, 1, 1));
 
             // Send a message to all participants from the witch.
             sendMessageToParticipants(NpcStringId.THE_MAIN_EVENT_WILL_START_IN_2_MINUTES_PLEASE_REGISTER_NOW);
