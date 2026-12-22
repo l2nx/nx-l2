@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
@@ -318,6 +319,39 @@ class RestartPointsTest {
             verify(player, never()).teleToLocation(any(Location.class), anyBoolean());
 
             inTheWorldAfter(Duration.ofSeconds(30));
+            verify(player).teleToLocation(FLAG, true);
+        }
+
+        @Test
+        void choose_shouldWaitOnceAndTakeTheLastChoice_whenAnAttackerChoosesAHundredTimes() {
+            attackTheCastle(30_000);
+
+            inTheWorld(() -> {
+                RestartPoints.offer(player);
+                for (int i = 0; i < 99; i++) {
+                    RestartPoints.choose(player, RestartPoint.TOWN);
+                }
+            });
+            inTheWorldAfter(Duration.ofSeconds(20));
+            inTheWorld(() -> RestartPoints.choose(player, RestartPoint.SIEGE_HQ));
+            inTheWorldAfter(Duration.ofSeconds(10));
+
+            verify(player).teleToLocation(FLAG, true);
+            verify(player, never()).teleToLocation(TOWN, true);
+            verify(player).tell(any(ServerTextShown.class));
+        }
+
+        @Test
+        void choose_shouldBeginTheDelayAnew_whenAnAttackerDiesAgain() {
+            attackTheCastle(30_000);
+
+            offerAndChoose(RestartPoint.SIEGE_HQ);
+            inTheWorldAfter(Duration.ofSeconds(20));
+            offerAndChoose(RestartPoint.SIEGE_HQ);
+            inTheWorldAfter(Duration.ofSeconds(20));
+            verify(player, never()).teleToLocation(any(Location.class), anyBoolean());
+
+            inTheWorldAfter(Duration.ofSeconds(10));
             verify(player).teleToLocation(FLAG, true);
         }
 

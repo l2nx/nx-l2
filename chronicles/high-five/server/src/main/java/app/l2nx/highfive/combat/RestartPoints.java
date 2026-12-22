@@ -46,6 +46,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class RestartPoints {
     private static final ComponentKey<Offer> OFFER = ComponentKey.of(Offer.class);
+    private static final ComponentKey<Choice> CHOICE = ComponentKey.of(Choice.class);
     private static final Location JAIL = new Location(-114356, -249645, -2984);
     /** Feathers of blessing and the like, in the order they are spent. */
     private static final int[] REVIVING_ITEMS = {10_649, 13_300, 13_128};
@@ -55,8 +56,24 @@ public final class RestartPoints {
     /** What the last death of a player has offered. */
     private record Offer(Set<RestartPoint> points) {}
 
+    /** What an attacker of a castle has chosen last. It waits for the delay of the siege, once for a death. */
+    private static final class Choice {
+        private RestartPoint point;
+
+        private Choice(RestartPoint point) {
+            this.point = point;
+        }
+    }
+
     /** The death as it is shown now. A player may choose among the points in it. */
     public static DeathShown offer(Creature dead) {
+        if (dead instanceof Player player) {
+            CHOICE.detach(player);
+        }
+        return show(dead);
+    }
+
+    private static DeathShown show(Creature dead) {
         final Set<RestartPoint> points = openTo(dead);
         if (dead instanceof Player player) {
             OFFER.attach(player, new Offer(points));
@@ -94,21 +111,31 @@ public final class RestartPoints {
             go(player, point);
             return;
         }
+        final Choice earlier = CHOICE.get(player);
+        if (earlier != null) {
+            earlier.point = point;
+            return;
+        }
+        final Choice choice = new Choice(point);
+        CHOICE.attach(player, choice);
         final int delay = castle.getSiege().getAttackerRespawnDelay();
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            // Several requests wait at once, and the player may have been resurrected meanwhile.
-                            if (waits(player)) {
-                                go(player, point);
-                            }
-                        },
-                        delay,
-                        TimeUnit.MILLISECONDS);
+        WorldPartition.loop().schedule(() -> goAfterTheDelay(player, choice), delay, TimeUnit.MILLISECONDS);
         if (delay > 0) {
             player.tell(ServerTextShown.builder(ServerText.RESPAWN_IN_SECONDS)
                     .number(delay / 1000)
                     .build());
+        }
+    }
+
+    private static void goAfterTheDelay(Player player, Choice choice) {
+        // Another death, or a new place, has begun a choice of its own.
+        if (CHOICE.get(player) != choice) {
+            return;
+        }
+        CHOICE.detach(player);
+        // Somebody may have resurrected the player meanwhile.
+        if (waits(player)) {
+            go(player, choice.point);
         }
     }
 
@@ -239,7 +266,7 @@ public final class RestartPoints {
     private static void go(Player player, RestartPoint point) {
         if (!mayGo(player, point)) {
             // The window has closed with the choice.
-            player.getPort().emit(offer(player));
+            player.getPort().emit(show(player));
         } else if (player.isJailed()) {
             leaveFor(JAIL, 0, player);
         } else if (hasOnePlaceOnly(player, point)) {

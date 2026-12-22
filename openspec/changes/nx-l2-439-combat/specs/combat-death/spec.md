@@ -43,6 +43,11 @@ The server SHALL offer a dead character the restart points it may use, and SHALL
 - **WHEN** a dead attacker of a castle under siege chooses a point
 - **THEN** it gets up after the delay of the siege, and only if it is still dead then
 
+#### Scenario: An attacker changes its mind
+
+- **WHEN** a dead attacker who waits already chooses another point
+- **THEN** it gets up at that point, when the delay of the first choice is over
+
 ### Requirement: A resurrection needs the consent of the dead
 
 The server SHALL resurrect a character by the skill or item of another one only when its player agrees, and SHALL keep at most one such offer open.
