@@ -94,6 +94,21 @@ class StoreOwnerSeatTest {
                 .isFalse();
     }
 
+    // The stand is asked for, but refused as long as the window of the next store is open.
+    @Test
+    void owner_shouldLookSeated_whenTheyFillTheNextListFromTheirSeat() {
+        opensAStore();
+        closesTheStore();
+        WorldLoopExtension.runInPass(() -> PrivateStores.open(owner, PrivateStoreType.SELL_MANAGE));
+        assertThat(WorldLoopExtension.callInPass(() -> SitAnimation.looksSeated(owner)))
+                .isTrue();
+        WorldLoopExtension.passAfter(SEATED);
+
+        assertThat(WorldLoopExtension.callInPass(() -> SitAnimation.looksSeated(owner)))
+                .isTrue();
+        assertSits(true);
+    }
+
     private void assertSits(boolean sits) {
         assertThat(WorldLoopExtension.callInPass(owner::isSitting)).isEqualTo(sits);
         assertThat(WorldLoopExtension.callInPass(owner::isParalyzed)).isEqualTo(sits);

@@ -15,21 +15,22 @@ public final class SitAnimation {
 
     /** @return {@code false} when none is running, so that the player can begin at once */
     public static boolean deferWhileRunning(Player player, boolean sit) {
-        if (RUNNING.get(player) == null) {
+        final Running running = RUNNING.get(player);
+        if (running == null) {
             return false;
         }
-        RUNNING.attach(player, new Running(sit));
+        RUNNING.attach(player, new Running(running.sitsDown(), sit));
         return true;
     }
 
-    /** For who begins to see the player now: nobody will tell them that a player about to stand has stood up. */
+    /** What the viewers were told last. Who begins to see the player now gets only the changes after it. */
     public static boolean looksSeated(Player player) {
         final Running running = RUNNING.get(player);
-        return player.isSitting() && ((running == null) || running.sitsAfterIt());
+        return running == null ? player.isSitting() : running.sitsDown();
     }
 
     public static void begin(Player player, boolean sit) {
-        RUNNING.attach(player, new Running(sit));
+        RUNNING.attach(player, new Running(sit, sit));
     }
 
     /** @return whether the player sits after it: what was asked for last */
@@ -39,5 +40,5 @@ public final class SitAnimation {
         return ended.sitsAfterIt();
     }
 
-    private record Running(boolean sitsAfterIt) {}
+    private record Running(boolean sitsDown, boolean sitsAfterIt) {}
 }
