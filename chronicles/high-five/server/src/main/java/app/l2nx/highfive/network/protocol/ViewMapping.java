@@ -7,7 +7,6 @@ package app.l2nx.highfive.network.protocol;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
 import java.util.function.BiFunction;
-import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.AccessLevel;
@@ -27,10 +26,7 @@ public final class ViewMapping<E extends ViewEvent> {
     private final BiFunction<? super E, GameClient, ?> variant;
     private final int sizeHint;
 
-    /**
-     * Every viewer gets the same bytes: mapped and serialized once for all of them, so never a {@code ServerPacket} that
-     * depends on its receiver.
-     */
+    /** Every viewer gets the same bytes: mapped and serialized once for all of them. */
     public static <E extends ViewEvent> ViewMapping<E> shared(Class<E> event, Function<? super E, ?> packet) {
         return new ViewMapping<>(
                 event, (shown, viewer) -> packet.apply(shown), (_, _) -> SAME_FOR_ALL, DEFAULT_SIZE_HINT);
@@ -40,11 +36,6 @@ public final class ViewMapping<E extends ViewEvent> {
     public static <E extends ViewEvent> ViewMapping<E> perViewer(
             Class<E> event, BiFunction<? super E, GameClient, ?> packet) {
         return new ViewMapping<>(event, packet, (_, _) -> null, DEFAULT_SIZE_HINT);
-    }
-
-    /** For bytes that depend on the viewer only as the server is configured now. */
-    public ViewMapping<E> sharedWhen(BooleanSupplier condition) {
-        return new ViewMapping<>(event, packet, (_, _) -> condition.getAsBoolean() ? SAME_FOR_ALL : null, sizeHint);
     }
 
     /** For bytes that depend on the viewer only by its language. */

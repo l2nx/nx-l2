@@ -23,16 +23,10 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
-import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.NpcInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject;
-import app.l2nx.highfive.partition.WorldPartition;
 import java.util.StringTokenizer;
-import java.util.concurrent.TimeUnit;
 
 public class Lang implements IVoicedCommandHandler {
     private static final String[] VOICED_COMMANDS = {"lang"};
@@ -63,22 +57,6 @@ public class Lang implements IVoicedCommandHandler {
             if (activeChar.setLang(lang)) {
                 msg.setFile(activeChar, "data/html/mods/Lang/Ok.htm");
                 activeChar.showHtml(msg);
-                for (WorldObject obj : activeChar.clientView().objects()) {
-                    if (obj.isNpc() && NpcNameLocalisationData.getInstance().hasLocalisation(obj.getId())) {
-                        activeChar.sendPacket(new DeleteObject(obj));
-                        WorldPartition.loop()
-                                .schedule(
-                                        () -> {
-                                            if (activeChar.clientView().contains(obj)) {
-                                                activeChar.sendPacket(new NpcInfo(obj.asNpc(), activeChar));
-                                            }
-                                        },
-                                        1000,
-                                        TimeUnit.MILLISECONDS);
-                    }
-                }
-
-                activeChar.setTarget(null);
                 return true;
             }
 

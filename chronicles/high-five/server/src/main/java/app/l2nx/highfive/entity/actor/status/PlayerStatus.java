@@ -26,9 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
-import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -218,16 +216,7 @@ public class PlayerStatus extends PlayableStatus {
                 MessageShownBuilder smsg = MessageShown.builder(MessageKey.C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2);
                 smsg.text(player.getName());
 
-                String targetName = attacker.getName();
-                if (MultilingualSupportConfig.MULTILANG_ENABLE && attacker.isNpc()) {
-                    final String[] localisation =
-                            NpcNameLocalisationData.getInstance().getLocalisation(player.getLang(), attacker.getId());
-                    if (localisation != null) {
-                        targetName = localisation[0];
-                    }
-                }
-
-                smsg.text(targetName);
+                smsg.text(attacker.getName());
                 smsg.number(fullValue);
                 player.tell(smsg.build());
 

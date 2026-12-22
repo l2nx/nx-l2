@@ -26,10 +26,7 @@
  */
 package app.l2nx.highfive.quest;
 
-import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.NpcStringId.NSLocalisation;
 import app.l2nx.highfive.clan.ClanMemberships;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -43,7 +40,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.script.Scripts;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -166,13 +162,6 @@ class QuestWindow {
         }
 
         final String text = quest.getNpcStringId() + (started ? "02" : completed ? "03" : "01");
-        if (MultilingualSupportConfig.MULTILANG_ENABLE) {
-            final NpcStringId known = NpcStringId.getNpcStringId(Integer.parseInt(text));
-            final NSLocalisation translated = (known == null) ? null : known.getLocalisation(player.getLang());
-            if (translated != null) {
-                return translated.getLocalisation(Collections.emptyList());
-            }
-        }
         return "<fstring>" + text + "</fstring>";
     }
 

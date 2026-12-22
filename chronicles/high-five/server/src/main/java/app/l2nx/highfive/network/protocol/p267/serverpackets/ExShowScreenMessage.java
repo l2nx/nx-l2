@@ -20,10 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.chat.NpcLine;
-import app.l2nx.highfive.chat.NpcStringId.NSLocalisation;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 import lombok.RequiredArgsConstructor;
@@ -41,11 +38,6 @@ public class ExShowScreenMessage extends ServerPacket {
     private static final int UNKNOWN = 0;
 
     private final ScreenLineShown event;
-
-    @Override
-    protected boolean receiverDependent() {
-        return MultilingualSupportConfig.MULTILANG_ENABLE;
-    }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
@@ -66,27 +58,10 @@ public class ExShowScreenMessage extends ServerPacket {
                 buffer.writeInt(NO_STRING);
                 buffer.writeString(text);
             }
-            case NpcLine.Localized line -> writeString(line, client.getPlayer(), buffer);
+            case NpcLine.Localized line -> {
+                buffer.writeInt(line.string().getId());
+                line.parameters().forEach(buffer::writeString);
+            }
         }
-    }
-
-    private static void writeString(NpcLine.Localized line, Player viewer, PacketWriter buffer) {
-        final NSLocalisation translation = translationFor(line, viewer);
-        if (translation != null) {
-            buffer.writeInt(NO_STRING);
-            buffer.writeString(translation.getLocalisation(line.parameters().toArray()));
-            return;
-        }
-        buffer.writeInt(line.string().getId());
-        line.parameters().forEach(buffer::writeString);
-    }
-
-    /** @return {@code null} when the client's own string is to be shown */
-    private static NSLocalisation translationFor(NpcLine.Localized line, Player viewer) {
-        if (!MultilingualSupportConfig.MULTILANG_ENABLE || viewer == null) {
-            return null;
-        }
-        final String language = viewer.getLang();
-        return language == null || language.equals("en") ? null : line.string().getLocalisation(language);
     }
 }

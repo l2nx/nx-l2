@@ -22,29 +22,19 @@
  */
 package app.l2nx.highfive.network;
 
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
-import app.l2nx.highfive.mechanics.clientstrings.Builder;
 import app.l2nx.highfive.message.ClientString;
-import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.w3c.dom.Document;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
 
 @Slf4j
 public class SystemMessageId {
 
-    private static final SMLocalisation[] EMPTY_SML_ARRAY = new SMLocalisation[0];
     private static final Map<Integer, SystemMessageId> VALUES = new HashMap<>();
 
     @ClientString(id = 0, message = "You have been disconnected from the server.")
@@ -12071,79 +12061,6 @@ public class SystemMessageId {
         }
     }
 
-    public static void loadLocalisations() {
-        for (SystemMessageId smId : VALUES.values()) {
-            if (smId != null) {
-                smId.removeAllLocalisations();
-            }
-        }
-
-        if (!MultilingualSupportConfig.MULTILANG_ENABLE) {
-            log.info("MultiLanguage disabled.");
-            return;
-        }
-
-        final List<String> languages = MultilingualSupportConfig.MULTILANG_ALLOWED;
-        final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setValidating(false);
-        factory.setIgnoringComments(true);
-
-        File file;
-        Node node;
-        Document document;
-        NamedNodeMap nnmb;
-        SystemMessageId smId;
-        String text;
-        for (String lang : languages) {
-            file = new File("data/lang/" + lang + "/SystemMessageLocalisation.xml");
-            if (!file.isFile()) {
-                continue;
-            }
-
-            try {
-                document = factory.newDocumentBuilder().parse(file);
-                for (Node na = document.getFirstChild(); na != null; na = na.getNextSibling()) {
-                    if ("list".equals(na.getNodeName())) {
-                        for (Node nb = na.getFirstChild(); nb != null; nb = nb.getNextSibling()) {
-                            if ("localisation".equals(nb.getNodeName())) {
-                                nnmb = nb.getAttributes();
-                                node = nnmb.getNamedItem("id");
-                                if (node != null) {
-                                    smId = getSystemMessageId(Integer.parseInt(node.getNodeValue()));
-                                    if (smId == null) {
-                                        log.warn("Unknown SMID '{}', lang '{}'.", node.getNodeValue(), lang);
-                                        continue;
-                                    }
-
-                                    node = nnmb.getNamedItem("translation");
-                                    if (node == null) {
-                                        log.warn("No text defined for SMID '{}', lang '{}'.", smId, lang);
-                                        continue;
-                                    }
-
-                                    text = node.getNodeValue();
-                                    if (text.isEmpty() || (text.length() > 255)) {
-                                        log.warn(
-                                                "Invalid text defined for SMID '{}' (to long or empty), lang '{}'.",
-                                                smId,
-                                                lang);
-                                        continue;
-                                    }
-
-                                    smId.attachLocalizedText(lang, text);
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                log.error("Failed loading '{}'", file, e);
-            }
-
-            log.info("Loaded localisations for [{}].", lang);
-        }
-    }
-
     @Getter
     private final int id;
 
@@ -12152,11 +12069,9 @@ public class SystemMessageId {
     private String name;
 
     private byte paramCount;
-    private SMLocalisation[] localisations;
 
     private SystemMessageId(int id) {
         this.id = id;
-        localisations = EMPTY_SML_ARRAY;
     }
 
     public int getParamCount() {
@@ -12177,51 +12092,8 @@ public class SystemMessageId {
         paramCount = (byte) params;
     }
 
-    public SMLocalisation getLocalisation(String lang) {
-        if (localisations == null) {
-            return null;
-        }
-
-        SMLocalisation sml;
-        for (int i = localisations.length; i-- > 0; ) {
-            sml = localisations[i];
-            if (sml.getLanguage().hashCode() == lang.hashCode()) {
-                return sml;
-            }
-        }
-
-        return null;
-    }
-
-    public void attachLocalizedText(String lang, String text) {
-        final int length = this.localisations.length;
-        final SMLocalisation[] localisations = Arrays.copyOf(this.localisations, length + 1);
-        localisations[length] = new SMLocalisation(lang, text);
-        this.localisations = localisations;
-    }
-
-    public void removeAllLocalisations() {
-        localisations = EMPTY_SML_ARRAY;
-    }
-
     @Override
     public String toString() {
         return "SM[" + getId() + ":" + getName() + "]";
-    }
-
-    public static class SMLocalisation {
-        @Getter
-        private final String language;
-
-        private final Builder builder;
-
-        public SMLocalisation(String lang, String text) {
-            language = lang;
-            builder = Builder.newBuilder(text);
-        }
-
-        public String getLocalisation(Object... params) {
-            return builder.toString(params);
-        }
     }
 }

@@ -32,7 +32,7 @@ class ServerPacketTest {
     class Serialize {
         @Test
         void sendTo_shouldSerializeOnce_forEveryReceiver() {
-            final Probe packet = new Probe(false);
+            final Probe packet = new Probe();
 
             final List<Integer> actual = sharedReferences(packet, 3);
 
@@ -41,18 +41,8 @@ class ServerPacketTest {
         }
 
         @Test
-        void sendTo_shouldSerializeForEachReceiver_whenThePacketIsReceiverDependent() {
-            final Probe packet = new Probe(true);
-
-            final List<Integer> actual = sharedReferences(packet, 2);
-
-            assertThat(packet.writes).isEqualTo(2);
-            assertThat(actual).containsOnly(0);
-        }
-
-        @Test
         void sendTo_shouldFreeTheFrame_whenAReceiverFails() {
-            final Probe packet = new Probe(false);
+            final Probe packet = new Probe();
             final List<ByteBuf> frames = new ArrayList<>();
 
             assertThatThrownBy(() -> packet.<WorldObject>sendTo(send -> {
@@ -135,17 +125,7 @@ class ServerPacketTest {
     }
 
     private static final class Probe extends ServerPacket {
-        private final boolean dependent;
         private int writes;
-
-        Probe(boolean dependent) {
-            this.dependent = dependent;
-        }
-
-        @Override
-        protected boolean receiverDependent() {
-            return dependent;
-        }
 
         @Override
         protected void writeImpl(GameClient client, PacketWriter buffer) {
