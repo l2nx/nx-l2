@@ -16,6 +16,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,6 +35,8 @@ import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.model.WalkAllowance;
 import app.l2nx.highfive.movement.system.MovementSystems;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.List;
@@ -284,5 +287,32 @@ class PlayerWalkTest {
         assertThat(WorldLoopExtension.callInPass(player::updatePosition)).isTrue();
 
         verify(player).stopMove(null);
+    }
+
+    @Test
+    void updatePosition_shouldEndTheWalk_onceTheVehicleCarriesThePlayer() {
+        final Vehicle boat = mock(Vehicle.class);
+        ReflectionTestUtils.setField(player, "vehicle", boat);
+        ReflectionTestUtils.setField(player, "spawned", true);
+        WorldLoopExtension.runInPass(() -> player.moveToLocation(1_500, 0, 0, 0));
+        when(boat.isMoving()).thenReturn(true);
+
+        assertThat(finishes()).isTrue();
+
+        assertThat(WorldLoopExtension.callInPass(player::isMoving)).isFalse();
+        verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void moveToLocation_shouldLeadNobodyOffAnAirship() {
+        final Vehicle ship = mock(Vehicle.class);
+        when(ship.isAirShip()).thenReturn(true);
+        ReflectionTestUtils.setField(player, "vehicle", ship);
+        doNothing().when(player).sendPacket(any(ServerPacket.class));
+
+        WorldLoopExtension.runInPass(() -> player.moveToLocation(500, 0, 0, 0));
+
+        assertThat(WorldLoopExtension.callInPass(player::isMoving)).isFalse();
+        verify(player).sendPacket(ActionFailed.STATIC_PACKET);
     }
 }
