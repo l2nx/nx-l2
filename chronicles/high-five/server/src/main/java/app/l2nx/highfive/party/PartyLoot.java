@@ -27,7 +27,7 @@ public final class PartyLoot {
     public static List<Share> shares(
             Party party, Player finder, int itemTemplateId, long count, boolean spoil, WorldObject at) {
         if (itemTemplateId == Inventory.ADENA_ID) {
-            return sharesOfAdena(party, count, at);
+            return sharesOfAdena(party, finder, count, at);
         }
         final Player chosen = chosen(party, itemTemplateId, spoil, at);
         return List.of(new Share(chosen == null ? finder : chosen, count));
@@ -56,12 +56,12 @@ public final class PartyLoot {
         party.broadcastToPartyMembers(share.player(), message.build());
     }
 
-    private static List<Share> sharesOfAdena(Party party, long count, WorldObject at) {
+    private static List<Share> sharesOfAdena(Party party, Player finder, long count, WorldObject at) {
         final List<Player> near = new ArrayList<>(party.getMemberCount());
         party.collectMembers(near);
         near.removeIf(member -> !isNear(member, at));
         if (near.isEmpty()) {
-            return List.of();
+            return List.of(new Share(finder, count));
         }
 
         final long base = count / near.size();
