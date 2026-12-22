@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.serverpackets.SActionFail;
 import org.springframework.stereotype.Component;
 
@@ -19,7 +18,7 @@ public final class ActionCancelledMapper implements OutboundMapper<ActionCancell
     }
 
     @Override
-    public Object map(ActionCancelled event, GameClient viewer) {
+    public Object map(ActionCancelled event) {
         return NO_CAST;
     }
 }

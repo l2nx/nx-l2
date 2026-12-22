@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.character.view.CharacterCreated;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.wire.SCharacterCreateSuccess;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +16,7 @@ public final class CharacterCreatedMapper implements OutboundMapper<CharacterCre
     }
 
     @Override
-    public Object map(CharacterCreated event, GameClient viewer) {
+    public Object map(CharacterCreated event) {
         return SCharacterCreateSuccess.INSTANCE;
     }
 }

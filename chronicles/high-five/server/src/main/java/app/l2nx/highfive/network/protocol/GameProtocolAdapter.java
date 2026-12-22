@@ -34,8 +34,11 @@ public interface GameProtocolAdapter {
      */
     OpcodeTable.Entry lookup(ByteBuf frame);
 
-    /** {@code null} when the event is dropped for this client. */
-    ByteBuf serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc);
+    /** In sending order; empty when this client gets nothing for the event. */
+    List<ByteBuf> serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc);
+
+    /** Whether every client of this protocol gets the same frames for the event. */
+    boolean sharesFrames(ViewEvent event);
 
     ByteBuf serializeLegacy(LegacyPacket packet, GameClient viewer, ByteBufAllocator alloc);
 

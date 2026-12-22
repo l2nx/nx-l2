@@ -75,15 +75,23 @@ public final class ClientView {
 
     void hide(WorldObject object) {
         WorldPartition.assertOwner();
+        if (forget(object)) {
+            object.sendDespawn(send -> send.accept(viewer.getPort()));
+        }
+    }
+
+    /** Without telling the client; false when the object was not in the view. */
+    boolean forget(WorldObject object) {
+        WorldPartition.assertOwner();
         if (!objects.remove(object)) {
-            return;
+            return false;
         }
 
         object.removeViewer(viewer);
         if (object.isPlayer()) {
             object.asPlayer().removeKnownRelation(viewer.getObjectId());
         }
-        object.sendDespawn(viewer);
+        return true;
     }
 
     void hideUnseen() {

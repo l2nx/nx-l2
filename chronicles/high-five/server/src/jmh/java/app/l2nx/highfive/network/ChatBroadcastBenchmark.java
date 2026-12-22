@@ -110,7 +110,7 @@ public class ChatBroadcastBenchmark {
 
     @Benchmark
     public void broadcast() {
-        Audience.emit(message, ports);
+        Audience.emit(message, ports::forEach);
         for (EmbeddedChannel channel : channels) {
             channel.runPendingTasks();
             channel.releaseOutbound();
@@ -120,7 +120,7 @@ public class ChatBroadcastBenchmark {
     // Each client must decrypt exactly the frame a sole viewer would get, so the score covers a working broadcast.
     private void verifyOneFramePerChannel(List<byte[]> keys) {
         final byte[] expected = plainPayload();
-        Audience.emit(message, ports);
+        Audience.emit(message, ports::forEach);
         for (int i = 0; i < channels.size(); i++) {
             final EmbeddedChannel channel = channels.get(i);
             channel.runPendingTasks();
@@ -147,7 +147,10 @@ public class ChatBroadcastBenchmark {
 
     private byte[] plainPayload() {
         final GameConnection connection = Objects.requireNonNull(GameConnection.of(channels.getFirst()));
-        final ByteBuf frame = connection.adapter().serialize(message, connection.client(), connection.alloc());
+        final ByteBuf frame = connection
+                .adapter()
+                .serialize(message, connection.client(), connection.alloc())
+                .getFirst();
         try {
             return ByteBufUtil.getBytes(
                     frame, frame.readerIndex() + Frames.HEADER, frame.readableBytes() - Frames.HEADER);

@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcLine;
@@ -1643,17 +1644,19 @@ public class Npc extends Creature {
 
     private void say(ChatType type, NpcLine line) {
         final NpcSpoke speech = speech(type, line);
-        forEachViewer(player -> player.getPort().emit(speech));
+        Audience.emit(speech, send -> forEachViewer(player -> send.accept(player.getPort())));
     }
 
     public void sayInRange(int range, ChatType type, NpcLine line) {
         WorldPartition.assertOwner();
         final NpcSpoke speech = speech(type, line);
-        forEachViewer(player -> {
-            if (isInsideRadius3D(player, range)) {
-                player.getPort().emit(speech);
-            }
-        });
+        Audience.emit(
+                speech,
+                send -> forEachViewer(player -> {
+                    if (isInsideRadius3D(player, range)) {
+                        send.accept(player.getPort());
+                    }
+                }));
     }
 
     public void sayTo(Player player, ChatType type, NpcStringId string, String... parameters) {

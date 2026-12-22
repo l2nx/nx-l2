@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
+import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -35,6 +36,11 @@ public final class MessageShownMapper implements OutboundMapper<MessageShown> {
     @Override
     public Class<MessageShown> eventType() {
         return MessageShown.class;
+    }
+
+    @Override
+    public boolean sharesFrames() {
+        return !MultilingualSupportConfig.MULTILANG_ENABLE;
     }
 
     @Override

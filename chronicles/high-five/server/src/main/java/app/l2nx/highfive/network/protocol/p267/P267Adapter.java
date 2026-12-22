@@ -83,8 +83,13 @@ public final class P267Adapter implements GameProtocolAdapter {
     }
 
     @Override
-    public ByteBuf serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
+    public List<ByteBuf> serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
         return mappers.serialize(event, viewer, alloc);
+    }
+
+    @Override
+    public boolean sharesFrames(ViewEvent event) {
+        return mappers.sharesFrames(event);
     }
 
     @Override

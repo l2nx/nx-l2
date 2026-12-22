@@ -4401,16 +4401,6 @@ public class Player extends Playable {
         return clientView;
     }
 
-    public List<ClientPort> viewerPorts(boolean includeSelf) {
-        WorldPartition.assertOwner();
-        final List<ClientPort> ports = new ArrayList<>();
-        if (includeSelf) {
-            ports.add(getPort());
-        }
-        forEachViewer(player -> ports.add(player.getPort()));
-        return ports;
-    }
-
     @Override
     public int getAllyId() {
         WorldPartition.assertOwner();

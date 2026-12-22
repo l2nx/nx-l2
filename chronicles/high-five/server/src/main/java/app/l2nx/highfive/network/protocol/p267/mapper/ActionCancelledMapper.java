@@ -5,20 +5,19 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SActionFail;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class ActionCancelledMapper implements OutboundMapper<ActionCancelled> {
+public final class ActionCancelledMapper implements SharedMapper<ActionCancelled> {
     @Override
     public Class<ActionCancelled> eventType() {
         return ActionCancelled.class;
     }
 
     @Override
-    public GameServerPacket map(ActionCancelled event, GameClient viewer) {
+    public GameServerPacket map(ActionCancelled event) {
         return SActionFail.INSTANCE;
     }
 

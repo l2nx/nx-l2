@@ -5,14 +5,13 @@
 package app.l2nx.highfive.network.protocol.p267.mapper.mail;
 
 import app.l2nx.engine.mail.view.MailSent;
-import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
+import app.l2nx.highfive.network.protocol.p267.mapper.SharedMapper;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SExReplyWritePost;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class MailSentMapper implements OutboundMapper<MailSent> {
+public final class MailSentMapper implements SharedMapper<MailSent> {
     private static final SExReplyWritePost SENT = new SExReplyWritePost(true);
 
     @Override
@@ -21,7 +20,7 @@ public final class MailSentMapper implements OutboundMapper<MailSent> {
     }
 
     @Override
-    public GameServerPacket map(MailSent event, GameClient viewer) {
+    public GameServerPacket map(MailSent event) {
         return SENT;
     }
 }

@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.character.view.CharacterDeleted;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.wire.SCharacterDeleteSuccess;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +16,7 @@ public final class CharacterDeletedMapper implements OutboundMapper<CharacterDel
     }
 
     @Override
-    public Object map(CharacterDeleted event, GameClient viewer) {
+    public Object map(CharacterDeleted event) {
         return SCharacterDeleteSuccess.INSTANCE;
     }
 }

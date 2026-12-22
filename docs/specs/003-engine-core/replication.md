@@ -48,9 +48,8 @@ knows, plus the routing of events to the clients that know the object.
   the same order until their family moves.
 
 - **One packet for many is serialized once.** `ServerPacket.sendTo` is the only way to share a frame, so no sender can
-  forget it; a packet whose content depends on the receiver says so itself (`receiverDependent`). View events still
-  serialize per receiver (`Audience.emit`), until they share a frame per protocol adapter; attacks and movement move to
-  events only after that.
+  forget it; a packet whose content depends on the receiver says so itself (`receiverDependent`). View events share
+  frames the same way through `Audience.emit` ([spec 008 §6](../008-network.md#6-outbound-path)).
 
 **Not routed by viewers,** because the receivers are chosen by something else than sight:
 
@@ -162,7 +161,7 @@ came from one serialization per broadcast ([#194](https://github.com/l2nx/nx-l2/
 
 - **The hand-off wakes per event loop, not per connection:** drains queued during the pass wait in their event
   loops' queues without a wake-up, and the flush phase wakes each such event loop once; a send from a thread other
-  than the world loop wakes at once ([#194](https://github.com/l2nx/nx-l2/issues/194)). Serialization per session,
+  than the world loop wakes at once ([#194](https://github.com/l2nx/nx-l2/issues/194)). Serialization,
   encryption on the IO thread, the drain batch and buffer ownership are
   [spec 008 §6](../008-network.md#6-outbound-path).
 

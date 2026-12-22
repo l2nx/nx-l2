@@ -38,13 +38,14 @@ class MovementMappersTest {
     class PositionCorrectedMapping {
         @Test
         void map_shouldBeTheValidateLocationOfTheObject() {
-            assertThat(new PositionCorrectedMapper().map(EVENT, null)).isEqualTo(EXPECTED);
+            assertThat(new PositionCorrectedMapper().map(EVENT)).isEqualTo(EXPECTED);
         }
 
         @Test
         void serialize_shouldWriteTheRecordThroughTheAdapterTable() {
             final ByteBuf frame = new P267Mappers(List.of(new PositionCorrectedMapper()))
-                    .serialize(EVENT, null, UnpooledByteBufAllocator.DEFAULT);
+                    .serialize(EVENT, null, UnpooledByteBufAllocator.DEFAULT)
+                    .getFirst();
             try {
                 final String actual = HexFormat.of()
                         .formatHex(ByteBufUtil.getBytes(frame, Frames.HEADER, frame.readableBytes() - Frames.HEADER));

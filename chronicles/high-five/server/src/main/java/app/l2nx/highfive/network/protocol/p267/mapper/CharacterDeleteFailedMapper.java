@@ -5,21 +5,20 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.character.view.CharacterDeleteFailed;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SCharacterDeleteFail;
 import app.l2nx.protocol.game.p267.serverpackets.reason.CharDeleteFailReason;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class CharacterDeleteFailedMapper implements OutboundMapper<CharacterDeleteFailed> {
+public final class CharacterDeleteFailedMapper implements SharedMapper<CharacterDeleteFailed> {
     @Override
     public Class<CharacterDeleteFailed> eventType() {
         return CharacterDeleteFailed.class;
     }
 
     @Override
-    public GameServerPacket map(CharacterDeleteFailed event, GameClient viewer) {
+    public GameServerPacket map(CharacterDeleteFailed event) {
         return new SCharacterDeleteFail(
                 switch (event.reason()) {
                     case CLAN_MEMBER -> CharDeleteFailReason.REASON_YOU_MAY_NOT_DELETE_CLAN_MEMBER;

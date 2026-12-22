@@ -5,21 +5,20 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.chat.view.LineSnooped;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
 import app.l2nx.highfive.network.protocol.p267.wire.SSnoop;
 import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class LineSnoopedMapper implements OutboundMapper<LineSnooped> {
+public final class LineSnoopedMapper implements SharedMapper<LineSnooped> {
     @Override
     public Class<LineSnooped> eventType() {
         return LineSnooped.class;
     }
 
     @Override
-    public WirePacket map(LineSnooped event, GameClient viewer) {
+    public WirePacket map(LineSnooped event) {
         return SSnoop.builder()
                 .snoopedId(event.snoopedHandle())
                 .snoopedName(event.snoopedName())

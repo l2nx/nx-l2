@@ -7,9 +7,11 @@ package app.l2nx.highfive.chat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.entity.actor.Player;
 import java.util.List;
@@ -67,8 +69,8 @@ class ChatServiceTest {
         void deliverAll_shouldEmitAndSnoopForEachReceiverInTurn() {
             final Player first = mock(Player.class);
             final Player second = mock(Player.class);
-            final ClientPort firstPort = mock(ClientPort.class);
-            final ClientPort secondPort = mock(ClientPort.class);
+            final ClientPort firstPort = spy(new RecordingPort());
+            final ClientPort secondPort = spy(new RecordingPort());
             when(first.getPort()).thenReturn(firstPort);
             when(second.getPort()).thenReturn(secondPort);
 

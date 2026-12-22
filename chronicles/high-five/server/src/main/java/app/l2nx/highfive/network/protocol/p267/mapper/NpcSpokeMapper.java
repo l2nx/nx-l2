@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId.NSLocalisation;
 import app.l2nx.highfive.chat.view.NpcSpoke;
+import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -21,6 +22,11 @@ public final class NpcSpokeMapper implements OutboundMapper<NpcSpoke> {
     @Override
     public Class<NpcSpoke> eventType() {
         return NpcSpoke.class;
+    }
+
+    @Override
+    public boolean sharesFrames() {
+        return !MultilingualSupportConfig.MULTILANG_ENABLE;
     }
 
     @Override

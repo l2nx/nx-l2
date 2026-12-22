@@ -638,9 +638,7 @@ public class KrateiArena {
 
             final ExPVPMatchCCRecord p = new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, getParticipants());
             try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
-                for (Player pl : participants) {
-                    pl.sendPacket(p);
-                }
+                p.sendToAll(participants);
             }
         }
     }

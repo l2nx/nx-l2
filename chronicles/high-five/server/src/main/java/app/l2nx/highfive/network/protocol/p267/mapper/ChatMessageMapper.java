@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.chat.view.ChatMessage;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SSay2;
@@ -14,7 +13,7 @@ import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class ChatMessageMapper implements OutboundMapper<ChatMessage> {
+public final class ChatMessageMapper implements SharedMapper<ChatMessage> {
     private static final String ECHO_PREFIX = "->";
 
     @Override
@@ -23,7 +22,7 @@ public final class ChatMessageMapper implements OutboundMapper<ChatMessage> {
     }
 
     @Override
-    public GameServerPacket map(ChatMessage event, GameClient viewer) {
+    public GameServerPacket map(ChatMessage event) {
         return SSay2.builder()
                 .senderId(event.senderHandle())
                 .channel(P267ChatTypes.channel(event.type()))

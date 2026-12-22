@@ -5,14 +5,13 @@
 package app.l2nx.highfive.network.protocol.p267.mapper.mail;
 
 import app.l2nx.engine.mail.view.MailArrived;
-import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
+import app.l2nx.highfive.network.protocol.p267.mapper.SharedMapper;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SExNoticePostArrived;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class MailArrivedMapper implements OutboundMapper<MailArrived> {
+public final class MailArrivedMapper implements SharedMapper<MailArrived> {
     private static final SExNoticePostArrived FRESH = new SExNoticePostArrived(true);
     private static final SExNoticePostArrived WAITING = new SExNoticePostArrived(false);
 
@@ -22,7 +21,7 @@ public final class MailArrivedMapper implements OutboundMapper<MailArrived> {
     }
 
     @Override
-    public GameServerPacket map(MailArrived event, GameClient viewer) {
+    public GameServerPacket map(MailArrived event) {
         return event.fresh() ? FRESH : WAITING;
     }
 }

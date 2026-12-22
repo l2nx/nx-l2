@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.character.view.CharacterSelected;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.wire.SCharacterSelected;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -18,7 +17,7 @@ public final class CharacterSelectedMapper implements OutboundMapper<CharacterSe
     }
 
     @Override
-    public Object map(CharacterSelected event, GameClient viewer) {
+    public Object map(CharacterSelected event) {
         return SCharacterSelected.builder()
                 .name(event.name())
                 .objectId(event.playerHandle())

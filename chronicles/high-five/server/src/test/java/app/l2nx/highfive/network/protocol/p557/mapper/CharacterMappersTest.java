@@ -82,7 +82,8 @@ class CharacterMappersTest {
     @ParameterizedTest(name = "{0} -> {1}")
     @MethodSource("fixedPackets")
     void serialize_shouldWriteTheAnswerOfTheEvent(ViewEvent event, String expected) {
-        final ByteBuf frame = MAPPERS.serialize(event, null, UnpooledByteBufAllocator.DEFAULT);
+        final ByteBuf frame =
+                MAPPERS.serialize(event, null, UnpooledByteBufAllocator.DEFAULT).getFirst();
         try {
             assertThat(ByteBufUtil.hexDump(frame, 2, frame.readableBytes() - 2)).isEqualTo(expected);
         } finally {
@@ -134,7 +135,7 @@ class CharacterMappersTest {
                 .build();
 
         final SCharacterSelectionInfo actual =
-                (SCharacterSelectionInfo) new CharacterListShownMapper(experience).map(event, null);
+                (SCharacterSelectionInfo) new CharacterListShownMapper(experience).map(event);
 
         final SCharacterSelectionInfo.Slot slot = actual.slots().getFirst();
         // Item ids are 100 + the High Five slot; under, ear, weapon twice (one and two hands), talismans and belt.
@@ -158,17 +159,15 @@ class CharacterMappersTest {
     @Test
     void selected_shouldShowKarmaAsNegativeReputation_andABlankTitleAsNone() {
         final SCharacterSelected actual = (SCharacterSelected) new CharacterSelectedMapper()
-                .map(
-                        CharacterSelected.builder()
-                                .name("Alice")
-                                .title("")
-                                .race(Race.ELF)
-                                .female(true)
-                                .sp(5_000_000_000L)
-                                .karma(240)
-                                .gameMinute(615)
-                                .build(),
-                        null);
+                .map(CharacterSelected.builder()
+                        .name("Alice")
+                        .title("")
+                        .race(Race.ELF)
+                        .female(true)
+                        .sp(5_000_000_000L)
+                        .karma(240)
+                        .gameMinute(615)
+                        .build());
 
         assertThat(actual.title()).isNull();
         assertThat(actual.sex()).isEqualTo(1);
@@ -191,7 +190,7 @@ class CharacterMappersTest {
                 .mentality(6)
                 .build()));
 
-        assertThat(new StartingClassesShownMapper().map(event, null))
+        assertThat(new StartingClassesShownMapper().map(event))
                 .isEqualTo(new SNewCharacterSuccess(List.of(SNewCharacterSuccess.Template.builder()
                         .race(1)
                         .classId(18)
@@ -214,7 +213,7 @@ class CharacterMappersTest {
         final P557Adapter adapter = new P557Adapter(MAPPERS);
 
         assertThat(adapter.serialize(new Unmapped(), viewer, UnpooledByteBufAllocator.DEFAULT))
-                .isNull();
+                .isEmpty();
         assertThat(adapter.serializeLegacy(new Legacy(), viewer, UnpooledByteBufAllocator.DEFAULT))
                 .isNull();
         assertThat(meters.find("l2nx.network.unsupported")
@@ -232,12 +231,10 @@ class CharacterMappersTest {
         try {
             final SCharacterSelectionInfo actual =
                     (SCharacterSelectionInfo) new CharacterListShownMapper(mock(ExperienceData.class))
-                            .map(
-                                    CharacterListShown.builder()
-                                            .login("alice")
-                                            .characters(Collections.nCopies(count, summary()))
-                                            .build(),
-                                    null);
+                            .map(CharacterListShown.builder()
+                                    .login("alice")
+                                    .characters(Collections.nCopies(count, summary()))
+                                    .build());
 
             assertThat(actual.maxCharacters()).isEqualTo(shown);
             assertThat(actual.creationBlocked()).isEqualTo(blocked);

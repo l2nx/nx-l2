@@ -16,8 +16,7 @@ class ReplicationMappersTest {
     class DespawnedMapping {
         @Test
         void map_shouldBeTheDeleteObjectOfTheHandle() {
-            assertThat(new DespawnedMapper().map(new Despawned(0x10000001), null))
-                    .isEqualTo(new SDeleteObject(0x10000001));
+            assertThat(new DespawnedMapper().map(new Despawned(0x10000001))).isEqualTo(new SDeleteObject(0x10000001));
         }
     }
 }

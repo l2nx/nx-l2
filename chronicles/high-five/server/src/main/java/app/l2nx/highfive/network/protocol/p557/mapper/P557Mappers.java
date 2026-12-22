@@ -12,6 +12,7 @@ import app.l2nx.protocol.game.p557.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p557.wire.WirePacket;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -27,14 +28,26 @@ public final class P557Mappers {
     }
 
     @SuppressWarnings("unchecked")
-    public ByteBuf serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
+    public List<ByteBuf> serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
         final OutboundMapper<ViewEvent> mapper = (OutboundMapper<ViewEvent>) byType.get(event.getClass());
-        final Object packet = (mapper == null) ? null : mapper.map(event, viewer);
+        final Object packet = (mapper == null) ? null : mapper.map(event);
         if (packet == null) {
             viewer.connection().metrics().unsupportedOutbound(P557Adapter.ID, event.getClass());
-            return null;
+            return List.of();
         }
-        return Frames.write(alloc, mapper.sizeHint(), frame -> {
+        final List<?> packets = packet instanceof List<?> several ? several : List.of(packet);
+        final List<ByteBuf> frames = new ArrayList<>(packets.size());
+        try {
+            packets.forEach(one -> frames.add(frame(one, mapper.sizeHint(), alloc)));
+        } catch (RuntimeException e) {
+            frames.forEach(ByteBuf::release);
+            throw e;
+        }
+        return frames;
+    }
+
+    private static ByteBuf frame(Object packet, int sizeHint, ByteBufAllocator alloc) {
+        return Frames.write(alloc, sizeHint, frame -> {
             switch (packet) {
                 case GameServerPacket known -> known.write(frame);
                 case WirePacket missing -> missing.write(frame);

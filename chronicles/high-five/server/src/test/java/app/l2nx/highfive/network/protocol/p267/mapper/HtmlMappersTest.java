@@ -42,7 +42,7 @@ class HtmlMappersTest {
         @ParameterizedTest
         @MethodSource("dialogs")
         void map_shouldBeThePacketOfTheWindow(HtmlDialog dialog, WirePacket expected) {
-            assertThat(mapper.map(dialog.shown(), null)).isEqualTo(expected);
+            assertThat(mapper.map(dialog.shown())).isEqualTo(expected);
         }
 
         static Stream<Arguments> dialogs() {
@@ -62,7 +62,8 @@ class HtmlMappersTest {
         @Test
         void serialize_shouldWriteAServerSideRecordThroughTheAdapterTable() {
             final ByteBuf frame = new P267Mappers(List.of(mapper))
-                    .serialize(new HtmlDialog(NPC, HTML).shown(), null, UnpooledByteBufAllocator.DEFAULT);
+                    .serialize(new HtmlDialog(NPC, HTML).shown(), null, UnpooledByteBufAllocator.DEFAULT)
+                    .getFirst();
             try {
                 assertThat(GoldenBytes.hex(
                                 ByteBufUtil.getBytes(frame, Frames.HEADER, frame.readableBytes() - Frames.HEADER)))
@@ -75,14 +76,13 @@ class HtmlMappersTest {
 
     @Test
     void map_shouldCloseTheTutorialWindow() {
-        assertThat(new TutorialClosedMapper().map(TutorialClosed.INSTANCE, null))
-                .isSameAs(STutorialCloseHtml.INSTANCE);
+        assertThat(new TutorialClosedMapper().map(TutorialClosed.INSTANCE)).isSameAs(STutorialCloseHtml.INSTANCE);
     }
 
     @ParameterizedTest(name = "{0}")
     @CsvSource({"NORMAL, 256", "DUSK, 257", "DAWN, 258"})
     void map_shouldColourTheSky(SevenSignsSky sky, int expected) {
-        assertThat(new SevenSignsSkyShownMapper().map(new SevenSignsSkyShown(sky), null))
+        assertThat(new SevenSignsSkyShownMapper().map(new SevenSignsSkyShown(sky)))
                 .isEqualTo(new SSsqInfo(expected));
     }
 }

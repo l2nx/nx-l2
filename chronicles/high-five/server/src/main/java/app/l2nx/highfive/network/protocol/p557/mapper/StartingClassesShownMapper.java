@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.character.view.StartingClassesShown;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.wire.SNewCharacterSuccess;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +16,7 @@ public final class StartingClassesShownMapper implements OutboundMapper<Starting
     }
 
     @Override
-    public Object map(StartingClassesShown event, GameClient viewer) {
+    public Object map(StartingClassesShown event) {
         return new SNewCharacterSuccess(event.classes().stream()
                 .map(start -> SNewCharacterSuccess.Template.builder()
                         .race(start.race().ordinal())

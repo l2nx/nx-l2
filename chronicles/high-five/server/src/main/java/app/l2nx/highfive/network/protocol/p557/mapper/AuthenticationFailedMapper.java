@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.login.view.AuthenticationFailed;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.wire.SLoginResult;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +16,7 @@ public final class AuthenticationFailedMapper implements OutboundMapper<Authenti
     }
 
     @Override
-    public Object map(AuthenticationFailed event, GameClient viewer) {
+    public Object map(AuthenticationFailed event) {
         return SLoginResult.SYSTEM_ERROR_LOGIN_LATER;
     }
 }

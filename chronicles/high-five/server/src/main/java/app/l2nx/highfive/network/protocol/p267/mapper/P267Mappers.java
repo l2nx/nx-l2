@@ -43,30 +43,36 @@ public final class P267Mappers {
         return DROPPED;
     }
 
+    public boolean sharesFrames(ViewEvent event) {
+        final OutboundMapper<?> mapper = byType.get(event.getClass());
+        return (mapper != null) && mapper.sharesFrames();
+    }
+
     @SuppressWarnings("unchecked")
-    public ByteBuf serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
+    public List<ByteBuf> serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
         final OutboundMapper<ViewEvent> mapper = (OutboundMapper<ViewEvent>) byType.get(event.getClass());
         if (mapper == null) {
             if (!DROPPED.contains(event.getClass())) {
                 viewer.connection().metrics().unsupportedOutbound(P267Adapter.ID, event.getClass());
             }
-            return null;
+            return List.of();
         }
         // Mapped before allocating, so a viewer whose client gets nothing costs no buffer.
         final Object packet = mapper.map(event, viewer);
         if (packet == null) {
-            return null;
+            return List.of();
         }
         if (packet instanceof ServerPacket existing) {
-            return existing.serialize(viewer, alloc);
+            final ByteBuf frame = existing.serialize(viewer, alloc);
+            return frame == null ? List.of() : List.of(frame);
         }
-        return Frames.write(alloc, mapper.sizeHint(), frame -> {
+        return List.of(Frames.write(alloc, mapper.sizeHint(), frame -> {
             switch (packet) {
                 case GameServerPacket record -> record.write(frame);
                 case WirePacket record -> record.write(frame);
                 default -> throw new IllegalStateException(mapper.getClass().getName() + " returned " + packet);
             }
             return true;
-        });
+        }));
     }
 }

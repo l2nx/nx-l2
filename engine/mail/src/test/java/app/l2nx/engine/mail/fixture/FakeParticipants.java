@@ -6,6 +6,7 @@ package app.l2nx.engine.mail.fixture;
 
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.engine.mail.MailActor;
 import app.l2nx.engine.mail.MailParticipants;
 import app.l2nx.engine.mail.ParticipantState;

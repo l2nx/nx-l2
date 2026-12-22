@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
-import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -711,7 +711,7 @@ class ClanHallAuctionTest {
 
         private final ClanTable clans = mock(ClanTable.class);
         private final ClanHallData hallData = mock(ClanHallData.class);
-        private final ClientPort memberPort = mock(ClientPort.class);
+        private final RecordingPort memberPort = new RecordingPort();
 
         @BeforeEach
         void bindBridges() {
@@ -790,8 +790,9 @@ class ClanHallAuctionTest {
                     .cancelWithFullRefunds());
 
             verify(bidderWarehouse).addItem(ItemProcessType.REFUND, ADENA_ID, BID, null, null);
-            verify(memberPort)
-                    .emit(MessageShown.of(MessageKey.CLAN_HALL_AUCTION_ENDED, new MessageParam.Text(HALL_NAME)));
+            assertThat(memberPort.events())
+                    .containsExactly(
+                            MessageShown.of(MessageKey.CLAN_HALL_AUCTION_ENDED, new MessageParam.Text(HALL_NAME)));
             verify(bidding, never()).getLeader();
         }
 

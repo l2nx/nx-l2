@@ -5,20 +5,19 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.character.view.CharacterDeleted;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SCharacterDeleteSuccess;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class CharacterDeletedMapper implements OutboundMapper<CharacterDeleted> {
+public final class CharacterDeletedMapper implements SharedMapper<CharacterDeleted> {
     @Override
     public Class<CharacterDeleted> eventType() {
         return CharacterDeleted.class;
     }
 
     @Override
-    public GameServerPacket map(CharacterDeleted event, GameClient viewer) {
+    public GameServerPacket map(CharacterDeleted event) {
         return SCharacterDeleteSuccess.INSTANCE;
     }
 

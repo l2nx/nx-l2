@@ -21,6 +21,10 @@ public interface ClientPort {
 
     void emit(ViewEvent event);
 
+    default void emitShared(Broadcast broadcast) {
+        emit(broadcast.event());
+    }
+
     void emitAndClose(ViewEvent event);
 
     void legacy(LegacyPacket packet);

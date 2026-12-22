@@ -13,6 +13,9 @@ import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.wire.SNpcSay;
@@ -20,6 +23,8 @@ import app.l2nx.protocol.game.p267.ChatChannel;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @Isolated("toggles MultilingualSupportConfig.MULTILANG_ENABLE")
 class NpcSpokeMapperTest {
@@ -72,6 +77,21 @@ class NpcSpokeMapperTest {
         try {
             assertThat(mapper.map(event, viewer))
                     .isEqualTo(PACKET.toBuilder().text("Привет, Bob").build());
+        } finally {
+            MultilingualSupportConfig.MULTILANG_ENABLE = multilang;
+        }
+    }
+
+    @ParameterizedTest(name = "multilang {0}")
+    @ValueSource(booleans = {true, false})
+    void sharesFrames_shouldBeTrueOnlyWhileEverybodyReadsOneLanguage(boolean enabled) {
+        final MessageShownMapper messages =
+                new MessageShownMapper(mock(NpcData.class), mock(SkillData.class), mock(ItemData.class));
+        final boolean multilang = MultilingualSupportConfig.MULTILANG_ENABLE;
+        MultilingualSupportConfig.MULTILANG_ENABLE = enabled;
+        try {
+            assertThat(mapper.sharesFrames()).isEqualTo(!enabled);
+            assertThat(messages.sharesFrames()).isEqualTo(!enabled);
         } finally {
             MultilingualSupportConfig.MULTILANG_ENABLE = multilang;
         }

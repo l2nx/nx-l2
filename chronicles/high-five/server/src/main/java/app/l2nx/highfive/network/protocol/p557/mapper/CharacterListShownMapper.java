@@ -10,7 +10,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.wire.SCharacterSelectionInfo;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -67,7 +66,7 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
     }
 
     @Override
-    public Object map(CharacterListShown event, GameClient viewer) {
+    public Object map(CharacterListShown event) {
         final List<CharacterSummary> characters = event.characters();
         final long now = ClockBridge.wallMillis();
         final List<SCharacterSelectionInfo.Slot> slots = new ArrayList<>(characters.size());

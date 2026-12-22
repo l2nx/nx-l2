@@ -10,7 +10,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
@@ -22,7 +21,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public final class CharacterListShownMapper implements OutboundMapper<CharacterListShown> {
+public final class CharacterListShownMapper implements SharedMapper<CharacterListShown> {
     private static final int[] PAPERDOLL_ORDER = ServerPacket.paperdollOrder();
     // The client draws no enchant glow above this value.
     private static final int MAX_ENCHANT_EFFECT = 127;
@@ -36,7 +35,7 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
     }
 
     @Override
-    public GameServerPacket map(CharacterListShown event, GameClient viewer) {
+    public GameServerPacket map(CharacterListShown event) {
         final List<CharacterSummary> characters = event.characters();
         final long now = ClockBridge.wallMillis();
         final List<SCharacterSelectionInfo.Slot> slots = new ArrayList<>(characters.size());

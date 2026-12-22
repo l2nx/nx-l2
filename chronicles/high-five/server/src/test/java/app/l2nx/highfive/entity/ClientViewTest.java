@@ -8,8 +8,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -22,6 +25,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.Despawned;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -80,6 +84,7 @@ class ClientViewTest {
         when(viewer.getWorldRegion()).thenReturn(region);
         when(viewer.getPort()).thenReturn(port);
         doAnswer(call -> sent.add(call.<ViewEvent>getArgument(0))).when(port).emit(any());
+        doCallRealMethod().when(port).emitShared(any());
         region.addVisibleObject(viewer);
         return viewer;
     }
@@ -247,6 +252,24 @@ class ClientViewTest {
             });
 
             assertThat(sent).containsExactly(new Despawned(OBJECT_ID));
+        }
+
+        @Test
+        void setInvisible_shouldTellEveryViewerButTheGm() {
+            final List<Player> players = new ArrayList<>();
+            final AtomicReference<Player> gm = new AtomicReference<>();
+            inWorld(() -> {
+                gm.set(viewerIn(near));
+                when(gm.get().isGM()).thenReturn(true);
+                players.addAll(List.of(viewerIn(near), viewerIn(near)));
+                final Seen object = spawnedIn(near);
+
+                object.setInvisible(true);
+            });
+
+            final Despawned despawned = new Despawned(OBJECT_ID);
+            assertThat(players).allSatisfy(player -> verify(player.getPort()).emit(despawned));
+            verify(gm.get().getPort(), never()).emit(despawned);
         }
 
         @Test

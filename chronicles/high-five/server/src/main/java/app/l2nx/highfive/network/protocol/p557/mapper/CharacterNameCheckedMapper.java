@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.character.view.CharacterNameChecked;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p557.wire.SExCheckCharName;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +16,7 @@ public final class CharacterNameCheckedMapper implements OutboundMapper<Characte
     }
 
     @Override
-    public Object map(CharacterNameChecked event, GameClient viewer) {
+    public Object map(CharacterNameChecked event) {
         return new SExCheckCharName(
                 event.refusal() == null ? SExCheckCharName.FREE : CreateFailures.reason(event.refusal()));
     }

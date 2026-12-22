@@ -5,20 +5,19 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.movement.view.PositionCorrected;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SValidateLocation;
 import org.springframework.stereotype.Component;
 
 @Component
-public final class PositionCorrectedMapper implements OutboundMapper<PositionCorrected> {
+public final class PositionCorrectedMapper implements SharedMapper<PositionCorrected> {
     @Override
     public Class<PositionCorrected> eventType() {
         return PositionCorrected.class;
     }
 
     @Override
-    public GameServerPacket map(PositionCorrected event, GameClient viewer) {
+    public GameServerPacket map(PositionCorrected event) {
         return SValidateLocation.builder()
                 .objectId(event.handle())
                 .x(event.x())

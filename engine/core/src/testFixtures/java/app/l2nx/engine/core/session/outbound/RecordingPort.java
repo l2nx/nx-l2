@@ -2,11 +2,8 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.engine.mail.fixture;
+package app.l2nx.engine.core.session.outbound;
 
-import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -29,11 +26,11 @@ public final class RecordingPort implements ClientPort {
 
     @Override
     public void legacy(LegacyPacket packet) {
-        throw new UnsupportedOperationException("Mail sends no legacy packets");
+        throw new UnsupportedOperationException("Expected a view event, got " + packet);
     }
 
     @Override
     public void legacyAndClose(LegacyPacket packet) {
-        throw new UnsupportedOperationException("Mail sends no legacy packets");
+        throw new UnsupportedOperationException("Expected a view event, got " + packet);
     }
 }

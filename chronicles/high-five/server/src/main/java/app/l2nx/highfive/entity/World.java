@@ -23,6 +23,8 @@
 package app.l2nx.highfive.entity;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
@@ -306,18 +308,26 @@ public class World {
     }
 
     static void hideUnseen(WorldObject object) {
-        object.forEachViewer(viewer -> {
-            if (!viewer.clientView().mayShow(object)) {
-                viewer.clientView().hide(object);
-            }
-        });
+        hideFrom(object, viewer -> !viewer.clientView().mayShow(object));
         if (object.isPlayer()) {
             object.asPlayer().clientView().hideUnseen();
         }
     }
 
+    private static void hideFrom(WorldObject object, Predicate<Player> viewers) {
+        final List<ClientPort> ports = new ArrayList<>();
+        object.forEachViewer(viewer -> {
+            if (viewers.test(viewer) && viewer.clientView().forget(object)) {
+                ports.add(viewer.getPort());
+            }
+        });
+        if (!ports.isEmpty()) {
+            object.sendDespawn(ports::forEach);
+        }
+    }
+
     private static void leaveViews(WorldObject object) {
-        object.forEachViewer(viewer -> viewer.clientView().hide(object));
+        hideFrom(object, _ -> true);
         if (object.isPlayer()) {
             object.asPlayer().clientView().clear();
         }
@@ -972,12 +982,14 @@ public class World {
     public static void broadcastToAllOnlinePlayers(ViewEvent event) {
         WorldPartition.checkOwner();
         try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.snapshot(allPlayers.values())) {
-            for (int i = 0; i < players.size(); i++) {
-                final Player player = players.get(i);
-                if (player.isOnline()) {
-                    player.getPort().emit(event);
+            Audience.emit(event, send -> {
+                for (int i = 0; i < players.size(); i++) {
+                    final Player player = players.get(i);
+                    if (player.isOnline()) {
+                        send.accept(player.getPort());
+                    }
                 }
-            }
+            });
         }
     }
 

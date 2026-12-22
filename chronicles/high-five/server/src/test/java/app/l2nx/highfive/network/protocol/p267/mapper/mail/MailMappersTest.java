@@ -200,7 +200,8 @@ class MailMappersTest {
         void serialize_shouldWriteTheRecordThroughTheAdapterTable() {
             final ReceivedMailList event = new ReceivedMailList(List.of(SUMMARY));
 
-            assertThat(payload(mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)))
+            assertThat(payload(mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)
+                            .getFirst()))
                     .isEqualTo(GoldenBytes.written(new SExShowReceivedPostList(SERVER_TIME, List.of(MAIL))::write));
         }
     }
@@ -244,7 +245,8 @@ class MailMappersTest {
         void serialize_shouldFitAFullReceivedBoxInOneFrame_whenEverySubjectIsAtItsLimit(int size) {
             final ReceivedMailList event = new ReceivedMailList(fullBox(size));
 
-            assertThat(frameBytes(mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)))
+            assertThat(frameBytes(mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)
+                            .getFirst()))
                     .isLessThanOrEqualTo(MAX_FRAME);
         }
 
@@ -253,7 +255,8 @@ class MailMappersTest {
         void serialize_shouldFitAFullSentBoxInOneFrame_whenEverySubjectIsAtItsLimit(int size) {
             final SentMailList event = new SentMailList(fullBox(size));
 
-            assertThat(frameBytes(mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)))
+            assertThat(frameBytes(mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)
+                            .getFirst()))
                     .isLessThanOrEqualTo(MAX_FRAME);
         }
 
@@ -490,13 +493,12 @@ class MailMappersTest {
         @ParameterizedTest(name = "fresh {0}")
         @CsvSource({"true", "false"})
         void map_shouldAnimateOnlyAFreshArrival(boolean fresh) {
-            assertThat(new MailArrivedMapper().map(new MailArrived(fresh), viewer))
-                    .isEqualTo(new SExNoticePostArrived(fresh));
+            assertThat(new MailArrivedMapper().map(new MailArrived(fresh))).isEqualTo(new SExNoticePostArrived(fresh));
         }
 
         @Test
         void map_shouldAnimateTheSend() {
-            assertThat(new MailSentMapper().map(MailSent.INSTANCE, viewer)).isEqualTo(new SExReplyWritePost(true));
+            assertThat(new MailSentMapper().map(MailSent.INSTANCE)).isEqualTo(new SExReplyWritePost(true));
         }
     }
 

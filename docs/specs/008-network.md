@@ -203,12 +203,14 @@ included, since selecting, creating and entering load and create world objects
     which delays the second of two passes that happen to be close even for an idle connection. Rejected: one flush tick
     per event loop, which delays a lone frame and writes all its connections in one burst. Rejected: holding the drain
     back instead of the flush, which keeps every shared frame alive for the wait.
-- **Serialized per session.** Each session's port serializes a view event for its own client; sharing one frame
-  across an audience measured no gain for chat (`ChatBroadcastBenchmark`: one shout line to N p267 connections from
-  `Audience.emit` through the production encoder, JDK 25 in `eclipse-temurin:25-jdk`, Ryzen 5 5600X, two runs of
-  2 forks, 5×1 s warmup, 10×1 s measurement; shared vs per-session, µs/op per run: 200 viewers × 105 characters
-  402/397 vs 361/360, 50 × 16 47.2/44.5 vs 43.7/42.4, 1 × 16 1.20/1.17 vs 1.08/1.09; at 200 viewers shared allocated
-  about 49 KB/op, per-session 15–36 KB/op), and E8 replication decides again with its own benchmark.
+- **An event for many is serialized once per protocol.** `Audience.emit` is the one way to emit to more than one client: the first
+  viewer of a protocol has the event mapped and serialized, the others queue a share of the same frames. Every connection copies the
+  frame anyway ([#341](https://github.com/l2nx/nx-l2/issues/341)), so a private one would only add its serialization.
+  - **A mapper whose bytes are the same for all is a `SharedMapper`:** its `map(event)` does not see the viewer; a
+    `ServerPacket` it returns must not depend on its receiver either. A plain `OutboundMapper` is called for each viewer
+    (mail numbers) unless its `sharesFrames` says that the server is configured without the difference (messages by language).
+  - **An event gives 0 to n frames,** sent in order: own state takes up to five packets in 557, and each frame is encrypted on
+    its own, so they cannot be one buffer.
 - **A legacy broadcast serializes once:** a packet sent to an audience serializes for its first recipient, every
   recipient queues a share of that frame (`Frames.share`), and the broadcaster releases it after the fan-out. A packet
   whose bytes depend on the recipient (`NpcInfo`, `ExShowScreenMessage` and `SystemMessage` with multilang
@@ -431,7 +433,7 @@ what the newer client can show and High Five does not have stays empty.
 - **Each adapter has its own `OutboundMapper` interface,** so Spring's
   collection injection hands each adapter its own mappers. Rejected: one shared generic interface, which lives only as
   long as two adapters do. A mapper returns an `Object`, a record of the library or of `libs/protocol-p557`: the packet
-  interface of the library is sealed, so the two share no type until the release.
+  interface of the library is sealed, so the two share no type until the release. A 557 mapper may return a `List` of them.
 - **Mappers of one event have the same simple name in both adapters;** beans are named by the full class name
   ([wiring-layout §1](003-engine-core/wiring-layout.md#1-beans-and-plain-objects)), so they do not clash.
 - **Refusal of an unknown version** is the refusal of the target protocol, sent by the handshake.

@@ -41,14 +41,15 @@ class MessageMappersTest {
     class ActionCancelledMapping {
         @Test
         void map_shouldBeActionFailed() {
-            assertThat(new ActionCancelledMapper().map(ActionCancelled.INSTANCE, null))
+            assertThat(new ActionCancelledMapper().map(ActionCancelled.INSTANCE))
                     .isSameAs(SActionFail.INSTANCE);
         }
 
         @Test
         void serialize_shouldWriteTheActionFailedOpcode() {
             assertThat(payload(new P267Mappers(List.of(new ActionCancelledMapper()))
-                            .serialize(ActionCancelled.INSTANCE, null, UnpooledByteBufAllocator.DEFAULT)))
+                            .serialize(ActionCancelled.INSTANCE, null, UnpooledByteBufAllocator.DEFAULT)
+                            .getFirst()))
                     .isEqualTo("1f");
         }
     }
@@ -99,7 +100,8 @@ class MessageMappersTest {
                     .serialize(
                             MessageShown.of(MessageKey.CANNOT_RESTART_IN_COMBAT),
                             null,
-                            UnpooledByteBufAllocator.DEFAULT);
+                            UnpooledByteBufAllocator.DEFAULT)
+                    .getFirst();
 
             assertThat(payload(frame))
                     .isEqualTo("62" + littleEndian(SystemMessageId.YOU_CANNOT_RESTART_WHILE_IN_COMBAT.getId())

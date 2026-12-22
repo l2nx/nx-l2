@@ -5,7 +5,9 @@
 package app.l2nx.highfive.movement.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -14,12 +16,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.session.GameContexts;
-import java.util.List;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -88,15 +91,24 @@ class ReportPositionHandlerTest {
 
         @Test
         void handle_shouldFollowAKeyboardMoveAndShowItToThePlayerAndItsObservers() {
-            final ClientPort observer = mock(ClientPort.class);
+            final RecordingPort own = new RecordingPort();
+            final RecordingPort seen = new RecordingPort();
+            final Player observer = mock(Player.class);
             when(player.isCursorKeyMovement()).thenReturn(true);
-            when(player.viewerPorts(true)).thenReturn(List.of(port, observer));
+            when(player.getPort()).thenReturn(own);
+            when(observer.getPort()).thenReturn(seen);
+            doAnswer(call -> {
+                        call.<Consumer<Player>>getArgument(0).accept(observer);
+                        return null;
+                    })
+                    .when(player)
+                    .forEachViewer(any());
 
             handle(ReportPosition.builder().x(REAL_X + 10).y(20).z(30).build());
 
             verify(player).setSyncedXYZ(REAL_X + 10, 20, 30);
-            verify(port).emit(PositionCorrected.of(player));
-            verify(observer).emit(PositionCorrected.of(player));
+            assertThat(own.events()).containsExactly(PositionCorrected.of(player));
+            assertThat(seen.events()).containsExactly(PositionCorrected.of(player));
         }
     }
 
