@@ -13,6 +13,11 @@ The server SHALL let a member with the right to manage ranks exchange two member
 - **WHEN** the other member is not in the subunit the first one is to go to
 - **THEN** both stay where they are
 
+#### Scenario: Killed in between
+
+- **WHEN** the server dies at any moment after an exchange or a new sponsor
+- **THEN** both members are changed after the start, or neither is
+
 ### Requirement: A sponsor looks after one member of the academy
 
 The server SHALL link a member of the academy with one sponsor from outside it, for a member with the right to it, when neither of them has a link. It SHALL end a link only when the two named are the ones it joins.

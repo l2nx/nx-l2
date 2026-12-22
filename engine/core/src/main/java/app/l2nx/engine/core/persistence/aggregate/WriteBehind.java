@@ -660,7 +660,11 @@ public final class WriteBehind implements AggregateHolds {
         request(gather(group, members, unheld));
     }
 
-    private void reconcileNext(UUID aggregateId) {
+    /**
+     * The next save diffs against the rows the database holds: a statement beside the saves has changed them, or a
+     * failure hides whether a save has. Nothing for an unregistered aggregate, which has no memory to compare.
+     */
+    public void reconcileNext(UUID aggregateId) {
         final Registration registration = registered.get(aggregateId);
         if (registration != null) {
             registration.reconcile = true;
