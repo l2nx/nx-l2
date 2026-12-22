@@ -1451,6 +1451,11 @@ class CrashRunTest {
         final CrashBot invited = picked.get(1);
         final CrashBot staying = picked.get(2);
         final CrashBot partner = picked.get(3);
+        // In play they have asked each other for exchanges, and the server counts all requests together.
+        await(
+                "they may ask each other again",
+                () -> loop.submit(() -> picked.stream().allMatch(CrashBot::mayAskAnybody))
+                        .get());
 
         Instant invitedAt = Instant.now();
         invite(loop, inviting, staying);
