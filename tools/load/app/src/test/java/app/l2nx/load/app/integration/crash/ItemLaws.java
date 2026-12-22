@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -71,6 +72,7 @@ final class ItemLaws {
     private String crafter;
 
     private boolean starting;
+    private int collarsToGo;
     private boolean groundSaved;
     private boolean goodsOnlySold;
     private String violation;
@@ -89,6 +91,7 @@ final class ItemLaws {
 
     void accept(Commit commit) {
         final List<StoredItem> removedByStart = starting ? removedFromGround(commit) : List.of();
+        final List<StoredItem> goneCollars = goneCollars(commit);
         boolean itemsChanged = false;
         int warehouseLines = 0;
         final Map<String, Long> worth = new HashMap<>();
@@ -124,6 +127,9 @@ final class ItemLaws {
         if (commit.marks().contains(StreamMark.GOODS_ONLY_SOLD)) {
             goodsOnlySold = true;
         }
+        if (commit.marks().contains(StreamMark.COLLAR_GOES)) {
+            collarsToGo++;
+        }
         if (commit.marks().contains(StreamMark.GROUND_SAVED)) {
             groundSaved = true;
         }
@@ -132,6 +138,8 @@ final class ItemLaws {
         }
         checked++;
         removedByStart.forEach(this::forget);
+        goneCollars.forEach(this::forget);
+        collarsToGo -= goneCollars.size();
         removedByStarts += removedByStart.size();
         final List<String> broken = new ArrayList<>();
         if (itemsChanged) {
@@ -233,6 +241,20 @@ final class ItemLaws {
                 .map(tables.get(ITEMS)::get)
                 .filter(row -> row != null && row.get("location").equals("VOID"))
                 .map(this::item)
+                .toList();
+    }
+
+    /** As many as may go; read before the commit is applied, while the pet still has its row. */
+    private List<StoredItem> goneCollars(Commit commit) {
+        return commit.changes().stream()
+                .filter(change ->
+                        change.kind() == RowChange.Kind.DELETE && change.table().equals(ITEMS))
+                .map(ItemLaws::key)
+                .filter(tables.get(PETS)::containsKey)
+                .map(tables.get(ITEMS)::get)
+                .filter(Objects::nonNull)
+                .map(this::item)
+                .limit(collarsToGo)
                 .toList();
     }
 

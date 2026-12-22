@@ -14,6 +14,8 @@ public enum StreamMark {
     GROUND_SAVED,
     /** Until the next start {@link app.l2nx.load.app.integration.crash.SeededItems} of the stores are only sold, for their price. */
     GOODS_ONLY_SOLD,
+    /** One pet dies whose master will not be there when the body goes: its collar goes with the body, and nothing else. */
+    COLLAR_GOES,
     /** The server has loaded the world and nobody has logged in yet. */
     STARTED
 }

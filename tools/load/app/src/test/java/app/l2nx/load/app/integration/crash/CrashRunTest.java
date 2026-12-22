@@ -706,7 +706,8 @@ class CrashRunTest {
 
     /**
      * Two pets die with items and their owners log out. One owner is back before the body goes, empties the pet, has it
-     * raised and calls it again; the other one comes when the body is gone. Both end with what they had before.
+     * raised and calls it again; the other one comes when the body is gone. Both end with what they had before, the second
+     * one without the collar.
      */
     private void leaveDeadPets(Connection connection, EventLoop loop, List<CrashBot> bots) throws Exception {
         final Journal journal = new Journal(InstantSource.system(), holders(connection));
@@ -717,6 +718,7 @@ class CrashRunTest {
         final List<CrashBot> owners = List.of(bots.get(0), bots.get(1));
         final List<Map<Integer, Long>> before =
                 owners.stream().map(owner -> counts(owner.bag())).toList();
+        CommitStream.mark(connection, StreamMark.COLLAR_GOES);
         final List<Integer> bodies = new ArrayList<>();
         for (CrashBot owner : owners) {
             callPet(loop, owner);
@@ -748,11 +750,12 @@ class CrashRunTest {
 
         await("the body of the other pet is gone", () -> gameMaster.isGone(bodies.getLast()));
         final CrashBot late = join(loop, owners.getLast().account());
-        callPet(loop, late);
-        unloadPet(loop, late, journal);
-        // It comes dead, and would stay so for the whole run.
-        gameMaster.resurrect(late.petObjectId());
-        sendPetBack(loop, late);
+        // The collar went with the body, and no other one calls a pet: what the pet carried is in the bag at once.
+        before.getLast().remove(SeededItems.PET_COLLAR);
+        await(
+                late.account() + " has what the pet carried, and no collar",
+                () -> counts(late.bag()),
+                before.getLast()::equals);
 
         final List<CrashBot> back = List.of(early, late);
         for (int index = 0; index < back.size(); index++) {
@@ -766,6 +769,9 @@ class CrashRunTest {
         TimeUnit.MILLISECONDS.sleep(SAVE_WINDOW.multipliedBy(2).toMillis());
         assertItemLaws(connection);
         assertBagsStored(connection, back);
+        assertThat(storedCounts(connection, "PET", "PET_EQUIP"))
+                .as("what is stored for the pets")
+                .isEmpty();
     }
 
     private static void callPet(EventLoop loop, CrashBot owner) throws Exception {

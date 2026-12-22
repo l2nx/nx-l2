@@ -29,6 +29,7 @@ class ItemLawsTest {
     private static final int ADENA = 57;
     private static final int UNSEEDED = 1835;
     private static final int ORE = 1869;
+    private static final int COLLAR = 2375;
     private static final int BOLT = 9632;
 
     private final ItemLaws laws = new ItemLaws(
@@ -455,6 +456,46 @@ class ItemLawsTest {
             final Map<String, String> columns = new HashMap<>(item.columns());
             columns.put("owner_id", owner);
             return item.toBuilder().columns(columns).build();
+        }
+    }
+
+    @Nested
+    class Collars {
+        @BeforeEach
+        void seedAgain() {
+            commit(
+                    StreamMark.SEEDED,
+                    item(Kind.INSERT, "collar", "INVENTORY", COLLAR, 1, 1),
+                    child("pets", Kind.INSERT, "collar", "pet_level", "1"),
+                    item(Kind.INSERT, "other collar", "INVENTORY", COLLAR, 1, 1),
+                    child("pets", Kind.INSERT, "other collar", "pet_level", "1"));
+        }
+
+        @Test
+        void violation_shouldBeEmpty_whenTheCollarOfADeadPetGoes() {
+            commit(StreamMark.COLLAR_GOES);
+            commit(delete("items", "collar"));
+
+            assertThat(laws.violation()).isEmpty();
+        }
+
+        @Test
+        void violation_shouldBeFound_whenASecondCollarGoes() {
+            commit(StreamMark.COLLAR_GOES);
+            commit(delete("items", "collar"));
+            commit(delete("items", "other collar"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("lost StoredItem[templateId=2375"));
+        }
+
+        @Test
+        void violation_shouldBeFound_whenAnotherItemGoesInstead() {
+            commit(StreamMark.COLLAR_GOES);
+            commit(delete("items", "sword"));
+
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("lost StoredItem[templateId=2,"));
         }
     }
 
