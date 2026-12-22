@@ -10,11 +10,13 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
+import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import java.util.function.Consumer;
@@ -159,5 +161,22 @@ class BlockListTest {
         final Player owner = owner(objectId);
         owner.getBlockList().restore(blocked);
         return owner;
+    }
+
+    @Test
+    void addToBlockList_shouldRefuse_whenTheListIsFull() {
+        final Player listOwner = mock(Player.class);
+        final BlockList list = new BlockList(listOwner);
+        when(listOwner.getBlockList()).thenReturn(list);
+
+        final int actual = WorldLoopExtension.callInPass(() -> {
+            for (int id = 1; id <= 129; id++) {
+                BlockList.addToBlockList(listOwner, id);
+            }
+            return list.handles().size();
+        });
+
+        assertThat(actual).isEqualTo(128);
+        verify(listOwner).sendPacket(SystemMessageId.YOU_CAN_ONLY_ENTER_UP_TO_128_NAMES_IN_YOUR_BLOCK_LIST);
     }
 }
