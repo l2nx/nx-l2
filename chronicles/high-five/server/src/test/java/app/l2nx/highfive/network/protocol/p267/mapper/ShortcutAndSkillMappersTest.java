@@ -11,6 +11,9 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.Rows;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.MacroType;
@@ -19,12 +22,17 @@ import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.CastPoint;
+import app.l2nx.highfive.skill.view.CastCancelled;
+import app.l2nx.highfive.skill.view.CastLaunched;
+import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse;
+import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse.GroundLocation;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
@@ -168,6 +176,67 @@ class ShortcutAndSkillMappersTest {
         assertThat(ByteBufUtil.hexDump(frame))
                 .endsWith("02000000" + "03000000660000002c0100003d000000" + "04000000010000000a00000001000000");
         frame.release();
+    }
+
+    @Test
+    void cast_shouldNameItsTimeAndCooldown_andItsPointOnTheGround() {
+        final SMagicSkillUse expected = SMagicSkillUse.builder()
+                .objectId(7)
+                .targetObjectId(8)
+                .skillId(3)
+                .skillLevel(102)
+                .hitTime(1_500)
+                .reuseDelay(6_000)
+                .x(1)
+                .y(-2)
+                .z(3)
+                .groundLocations(List.of())
+                .targetX(4)
+                .targetY(5)
+                .targetZ(-6)
+                .build();
+
+        assertThat(Rows.packet(new SkillMappers().rows(), cast().build())).isEqualTo(expected);
+        assertThat(Rows.packet(
+                        new SkillMappers().rows(),
+                        cast().point(new CastPoint(10, -11, 12)).build()))
+                .isEqualTo(expected.toBuilder()
+                        .groundLocations(List.of(new GroundLocation(10, -11, 12)))
+                        .build());
+    }
+
+    @Test
+    void launch_shouldNameEveryTarget() {
+        assertThat(hex(new MagicSkillLaunched(new CastLaunched(7, 3, 102, List.of(8, 9)))))
+                .endsWith("54" + "07000000" + "03000000" + "66000000" + "02000000" + "08000000" + "09000000");
+    }
+
+    @Test
+    void cancel_shouldNameTheCaster() {
+        assertThat(hex(new MagicSkillCanceled(new CastCancelled(7)))).endsWith("49" + "07000000");
+    }
+
+    private static String hex(ServerPacket packet) {
+        final ByteBuf frame = packet.serialize(mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT);
+        try {
+            return ByteBufUtil.hexDump(frame);
+        } finally {
+            frame.release();
+        }
+    }
+
+    private static CastStarted.CastStartedBuilder cast() {
+        final PlaceView here = place(1, -2, 3);
+        final PlaceView there = place(4, 5, -6);
+        return CastStarted.builder()
+                .handle(7)
+                .place(here)
+                .targetHandle(8)
+                .targetPlace(there)
+                .skillId(3)
+                .skillLevel(102)
+                .time(Duration.ofMillis(1_500))
+                .cooldown(Duration.ofSeconds(6));
     }
 
     private static PlaceView place(int x, int y, int z) {

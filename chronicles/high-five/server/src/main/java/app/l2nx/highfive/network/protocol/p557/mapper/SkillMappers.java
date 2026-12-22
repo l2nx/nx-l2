@@ -10,7 +10,11 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p557.P557SkillLevel;
 import app.l2nx.highfive.network.protocol.p557.P557SkillTrees;
+import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.view.CastCancelled;
+import app.l2nx.highfive.skill.view.CastLaunched;
+import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.skill.view.ClanSkillsShown;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -21,6 +25,8 @@ import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
 import app.l2nx.highfive.world.view.PlaceView;
+import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillCanceled;
+import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillLaunched;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillUse;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillDone;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillInfo;
@@ -38,12 +44,16 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class SkillMappers implements P557Table {
     private static final int NO_GROUP = -1;
+    private static final int ON_THE_GROUND = 0xFFFF;
 
     private final SkillData skills;
 
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(CastStarted.class, this::started),
+                shared(CastLaunched.class, this::launched),
+                shared(CastCancelled.class, event -> new SMagicSkillCanceled(event.handle())),
                 shared(SkillAnimationPlayed.class, this::animation),
                 shared(ClanSkillsShown.class, this::clanSkills),
                 shared(SkillLearned.class, _ -> new SAcquireSkillDone()),
@@ -125,6 +135,34 @@ final class SkillMappers implements P557Table {
                 .wholeSeconds((int) skill.whole().toSeconds())
                 // As for High Five: zero would show the skill as ready.
                 .leftSeconds((int) Math.max(1, skill.left().toSeconds()))
+                .build();
+    }
+
+    private Object started(CastStarted event) {
+        final CastPoint point = event.point();
+        return SMagicSkillUse.builder()
+                .objectId(event.handle())
+                .targetId(event.targetHandle())
+                .skillId(event.skillId())
+                .skillLevel(P557SkillLevel.of(event.skillId(), event.skillLevel(), skills)
+                        .level())
+                .hitTime((int) event.time().toMillis())
+                .reuseGroup(NO_GROUP)
+                .reuseDelay((int) event.cooldown().toMillis())
+                .position(point(event.place()))
+                .groundTarget(point == null ? 0 : ON_THE_GROUND)
+                .groundPoint(point == null ? null : new SMagicSkillUse.Point(point.x(), point.y(), point.z()))
+                .targetPosition(point(event.targetPlace()))
+                .build();
+    }
+
+    private Object launched(CastLaunched event) {
+        return SMagicSkillLaunched.builder()
+                .objectId(event.handle())
+                .skillId(event.skillId())
+                .skillLevel(P557SkillLevel.of(event.skillId(), event.skillLevel(), skills)
+                        .packed())
+                .targetIds(event.targetHandles())
                 .build();
     }
 

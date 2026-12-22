@@ -22,54 +22,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
-import java.util.Collections;
+import lombok.RequiredArgsConstructor;
 
-public class MagicSkillLaunched extends ServerPacket implements CrowdEvent {
-    private final int objectId;
-    private final int skillId;
-    private final int skillLevel;
-    private final Collection<WorldObject> targets;
-
-    public MagicSkillLaunched(Creature creature, int skillId, int skillLevel, Collection<WorldObject> targets) {
-        objectId = creature.getObjectId();
-        this.skillId = skillId;
-        this.skillLevel = skillLevel;
-        if (targets == null) {
-            this.targets = Collections.singletonList(creature);
-            return;
-        }
-
-        this.targets = targets;
-    }
-
-    public MagicSkillLaunched(Creature creature, int skillId, int skillLevel, WorldObject target) {
-        this(creature, skillId, skillLevel, Collections.singletonList(target == null ? creature : target));
-    }
-
-    public MagicSkillLaunched(Creature creature, int skillId, int skillLevel) {
-        this(creature, skillId, skillLevel, Collections.singletonList(creature));
-    }
+@RequiredArgsConstructor
+public class MagicSkillLaunched extends ServerPacket {
+    private final CastLaunched event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.MAGIC_SKILL_LAUNCHED.writeId(this, buffer);
-        buffer.writeInt(objectId);
-        buffer.writeInt(skillId);
-        buffer.writeInt(skillLevel);
-        buffer.writeInt(targets.size());
-        for (WorldObject target : targets) {
-            buffer.writeInt(target.getObjectId());
+        buffer.writeInt(event.handle());
+        buffer.writeInt(event.skillId());
+        buffer.writeInt(event.skillLevel());
+        buffer.writeInt(event.targetHandles().size());
+        for (int target : event.targetHandles()) {
+            buffer.writeInt(target);
         }
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.CAST;
     }
 }

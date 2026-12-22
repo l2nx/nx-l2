@@ -49,7 +49,7 @@ No class over 600 lines.
 | `DeathShown` | creature, can be swept, set of restart points | viewers | LIFE |
 | `Revived` | creature | viewers | LIFE |
 | `QuestionAsked` | question, message, asking character, time | the player | - |
-| `CastStarted` | caster, target, both places, skill, level, cast time, cooldown and the group that shares it, ground point or null | viewers, targets | CAST |
+| `CastStarted` | caster, target, both places, skill, level, cast time, cooldown, ground point or null | viewers, targets | CAST |
 | `CastLaunched` | caster, skill, level, targets | viewers, targets | CAST |
 | `CastCancelled` | caster | viewers | END |
 | `SkillAnimationPlayed` | creature, target, both places, skill, level, time | viewers | ANIMATION, new, far viewers as CAST |
@@ -57,7 +57,7 @@ No class over 600 lines.
 | `CooldownsShown` | skill, level, whole and remaining time | the player | - |
 | `AbnormalsShown` | skill, level, abnormal type, remaining time | the player | - |
 
-Times are durations. The blows of an `AttackStarted` are never empty. Fields nobody in the game uses yet (attack without moving, the button of the action bar) are not carried.
+Times are durations. The blows of an `AttackStarted` are never empty. Fields nobody in the game uses yet (attack without moving, the button of the action bar, the group of a cooldown) are not carried. A skill that a blow sets off is a `SkillAnimationPlayed` and a `CastLaunched`.
 
 Commands: `AttackTarget`, `ReturnToRestartPoint`, `AnswerQuestion`, `UseSkill` (with a ground point or without), `DispelAbnormal`.
 

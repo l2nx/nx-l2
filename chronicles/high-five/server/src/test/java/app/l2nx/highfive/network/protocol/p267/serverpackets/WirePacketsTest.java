@@ -10,9 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate.Attribute;
@@ -57,32 +55,6 @@ class WirePacketsTest {
             assertThat(attack.hasHits()).isFalse();
             attack.addHit(target, 120, false, false, (byte) 0);
             assertThat(attack.hasHits()).isTrue();
-        }
-    }
-
-    @Nested
-    class MagicSkillUsePacket {
-        @Test
-        void writeImpl_shouldKeepThePositionsOfTheStartOfTheCast() {
-            final MagicSkillUse packet = new MagicSkillUse(attacker, target, 1177, 3, 1500, 6000);
-            when(attacker.getX()).thenReturn(9);
-
-            assertThat(hex(packet))
-                    .isEqualTo("48" + d(ID) + d(TARGET_ID) + d(1177) + d(3) + d(1500) + d(6000) + d(1) + d(-2) + d(3)
-                            + "0000" + "0000" + d(4) + d(-5) + d(6));
-        }
-
-        @Test
-        void writeImpl_shouldWriteTheGroundLocation_whenThePlayerHasOne() {
-            final Player player = mock(Player.class);
-            when(player.isPlayer()).thenReturn(true);
-            when(player.controller()).thenReturn(player);
-            when(player.getObjectId()).thenReturn(ID);
-            when(player.getCurrentSkillWorldPosition()).thenReturn(new Location(10, -11, 12));
-
-            assertThat(hex(new MagicSkillUse(player, target, 1177, 3, 1500, 6000)))
-                    .isEqualTo("48" + d(ID) + d(TARGET_ID) + d(1177) + d(3) + d(1500) + d(6000) + d(0) + d(0) + d(0)
-                            + "0000" + "0100" + d(10) + d(-11) + d(12) + d(4) + d(-5) + d(6));
         }
     }
 
