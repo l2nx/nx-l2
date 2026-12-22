@@ -490,7 +490,7 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **Once with the ground not saved, once saved** (`SaveDroppedItem`). On a saved ground every dropped item must have its place in the same
   commit: the next start deletes a dropped item without one. Before the place became a part of the item
   ([#381](https://github.com/l2nx/nx-l2/issues/381)) one kill cost seven items this way.
-- **One round with answers that do not come** ([#350](https://github.com/l2nx/nx-l2/issues/350)): every 12 s the commit of a dropped part of a stack takes 6 s, and so does one of a value transaction, while the
+- **One round with answers that do not come** ([#350](https://github.com/l2nx/nx-l2/issues/350)): again and again the commit of a dropped part of a stack takes 6 s, or one of a value transaction, while the
   server waits 3 s for an answer (`socketTimeout`). It takes the save for failed and goes on, and the database commits it later; the outcome of a mail is unknown
   until its key is looked up. A mail to a mailbox that a late one still locks fails and is refused.
   In the same round one sale of a restored trader commits late, and its owner logs in at that moment: the load has to wait for the last save. Once the commit of an exchange lasts so long that two more saves of both fail as well, and one of the two leaves and is back meanwhile. While that save fails, two others of its group each exchange with somebody else: all of it has to commit together. No owner who comes back in this round may wait longer than
@@ -499,7 +499,7 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   but cannot make the commit last, and lasting is what brings used-up items back. The bots of this round stand still, drop a part of
   a stack and take it back: their character is as it was, so the save tried again has nothing to write and only the fix makes it wait.
   Before this kill they stop, and once all is saved every bag must equal its rows.
-  A craft, of the crafter for itself or to order, an exchange with an NPC and a lesson are late too, each at most every 12 s. The first late lesson is one for a book, and it lasts so long that two more saves fail: a lesson
+  A craft, of the crafter for itself or to order, an exchange with an NPC and a lesson are late too. The first of each kind is late at once. After that at most one commit in 12 s is, whatever it stores, and each kind at most once in a minute. The first late lesson is one for a book, and it lasts so long that two more saves fail: a lesson
   for the clan joins them, and the player and the clan have to be tried again together. The learner leaves meanwhile and is back at once with every lesson it was told.
 - **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. `-Pcrash.round=late-commits` plays only the round of that name, to work on one step. A failed run
   keeps the commits, the server logs and the journal as the artifact `crash-run`.

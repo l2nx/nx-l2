@@ -21,10 +21,7 @@ import java.util.List;
 final class LateCommits {
     static final Duration PATIENCE = Duration.ofSeconds(3);
 
-    /**
-     * Must end after the retry has started (patience plus first pause) and before the patience of the retry ends. A commit
-     * that is late for two reasons lasts twice as long, and there it is the second retry.
-     */
+    /** Must end after the retry has started (patience plus first pause) and before the patience of the retry ends. */
     static final Duration COMMIT = PATIENCE.plusSeconds(3);
 
     /**
@@ -43,8 +40,14 @@ final class LateCommits {
     static final Duration EXCHANGE_COMMIT =
             PATIENCE.multipliedBy(3).plusSeconds(1 + 2).plusSeconds(2);
 
-    /** Leaves the server time to save what piled up; without it every retry would fail. */
+    /**
+     * From one late commit to the next, whatever they store, but for the first of each kind. It leaves the server time to
+     * save what piled up; without it every retry would fail.
+     */
     private static final Duration BETWEEN = Duration.ofSeconds(12);
+
+    /** From one late commit of a kind to the next of that kind: all five kinds have their turn. */
+    private static final Duration BETWEEN_TWO_OF_A_KIND = BETWEEN.multipliedBy(5);
 
     private LateCommits() {}
 
@@ -53,6 +56,7 @@ final class LateCommits {
             // A sequence, because its value changes at once and for all, not with the transaction.
             statement.execute("""
                 CREATE SCHEMA crash_test;
+                CREATE SEQUENCE crash_test.next_late;
                 CREATE SEQUENCE crash_test.next_late_drop;
                 CREATE SEQUENCE crash_test.next_late_value_transaction;
                 CREATE SEQUENCE crash_test.next_late_craft;
@@ -63,8 +67,12 @@ final class LateCommits {
                     moment bigint := extract(epoch FROM clock_timestamp());
                     due regclass := TG_ARGV[0];
                 BEGIN
-                    IF moment >= coalesce(pg_sequence_last_value(due), 1) THEN
-                        PERFORM setval(due, moment + %1$d);
+                    -- The first of a kind waits for no other: a rare one might not come again in the round.
+                    IF pg_sequence_last_value(due) = 1
+                            OR (moment >= pg_sequence_last_value(due)
+                                AND moment >= pg_sequence_last_value('crash_test.next_late')) THEN
+                        PERFORM setval('crash_test.next_late', moment + %1$d);
+                        PERFORM setval(due, moment + %8$d);
                         PERFORM pg_sleep(%2$d);
                     END IF;
                     RETURN NULL;
@@ -161,7 +169,8 @@ final class LateCommits {
                             BigDecimal.valueOf(MAIL_COMMIT.toMillis(), 3),
                             EXCHANGE_COMMIT.toSeconds(),
                             SeededItems.ARROWS.counter(),
-                            SeededItems.SCROLL.counter()));
+                            SeededItems.SCROLL.counter(),
+                            BETWEEN_TWO_OF_A_KIND.toSeconds()));
         }
         stop(connection);
     }
