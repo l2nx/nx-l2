@@ -448,6 +448,12 @@ public class ItemAuction {
             return false;
         }
 
+        // The bid waits here until the player can take it back in full.
+        if (!player.getInventory().hasRoomForAdena(bid.getLastBid())) {
+            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+            return true;
+        }
+
         WorldPartition.writeBehind().move(() -> {
             increaseItemCount(player, bid.getLastBid());
             bid.cancelBid();
