@@ -15,6 +15,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.Clan.SubPledge;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -86,13 +88,19 @@ public final class ClanWindows {
         final List<ClanMember> members = List.copyOf(CHANGED_MEMBERS);
         CHANGED.clear();
         CHANGED_MEMBERS.clear();
-        clans.forEach(clan -> clan.broadcastToOnlineMembers(new ClanChanged(ClanDetails.of(clan))));
+        for (Clan clan : clans) {
+            MassWork.run(Kind.CROWD, () -> clan.broadcastToOnlineMembers(new ClanChanged(ClanDetails.of(clan))));
+        }
         for (ClanMember member : members) {
-            final Clan clan = member.getClan();
-            // For whoever has left since, the client would add a new line.
-            if (clan.getClanMember(member.getObjectId()) == member) {
-                clan.broadcastToOnlineMembers(new ClanMemberChanged(ClanMemberView.of(member)));
-            }
+            MassWork.run(Kind.CROWD, () -> tellChanged(member));
+        }
+    }
+
+    private static void tellChanged(ClanMember member) {
+        final Clan clan = member.getClan();
+        // For whoever has left since, the client would add a new line.
+        if (clan.getClanMember(member.getObjectId()) == member) {
+            clan.broadcastToOnlineMembers(new ClanMemberChanged(ClanMemberView.of(member)));
         }
     }
 }
