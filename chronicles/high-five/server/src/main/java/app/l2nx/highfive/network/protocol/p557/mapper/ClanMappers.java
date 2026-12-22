@@ -15,18 +15,24 @@ import app.l2nx.highfive.clan.view.ClanMemberChanged;
 import app.l2nx.highfive.clan.view.ClanMemberJoined;
 import app.l2nx.highfive.clan.view.ClanMemberLeft;
 import app.l2nx.highfive.clan.view.ClanMemberView;
+import app.l2nx.highfive.clan.view.ClanNamed;
 import app.l2nx.highfive.clan.view.ClanShown;
+import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.PledgeState;
+import app.l2nx.protocol.game.p557.wire.SAllianceCrest;
 import app.l2nx.protocol.game.p557.wire.SAskJoinPledge;
 import app.l2nx.protocol.game.p557.wire.SJoinPledge;
+import app.l2nx.protocol.game.p557.wire.SPledgeCrest;
+import app.l2nx.protocol.game.p557.wire.SPledgeInfo;
 import app.l2nx.protocol.game.p557.wire.SPledgeShowInfoUpdate;
 import app.l2nx.protocol.game.p557.wire.SPledgeShowMemberListAdd;
 import app.l2nx.protocol.game.p557.wire.SPledgeShowMemberListAll;
 import app.l2nx.protocol.game.p557.wire.SPledgeShowMemberListDelete;
 import app.l2nx.protocol.game.p557.wire.SPledgeShowMemberListDeleteAll;
 import app.l2nx.protocol.game.p557.wire.SPledgeShowMemberListUpdate;
+import app.l2nx.protocol.game.p557.wire.WirePacket;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -45,7 +51,21 @@ final class ClanMappers implements P557Table {
                 shared(ClanMemberChanged.class, event -> changed(event.member())),
                 shared(ClanMemberLeft.class, event -> new SPledgeShowMemberListDelete(event.memberName())),
                 shared(ClanClosed.class, _ -> new SPledgeShowMemberListDeleteAll()),
-                shared(ClanInvited.class, ClanMappers::invited));
+                shared(ClanInvited.class, ClanMappers::invited),
+                shared(
+                        ClanNamed.class,
+                        event -> new SPledgeInfo(
+                                ServerConfig.SERVER_ID, event.clanHandle(), event.name(), event.allianceName())),
+                shared(CrestShown.class, ClanMappers::crest));
+    }
+
+    private static WirePacket crest(CrestShown event) {
+        return switch (event.type()) {
+            case PLEDGE -> new SPledgeCrest(event.clanHandle(), event.crestId(), event.picture());
+            case ALLY -> new SAllianceCrest(event.crestId(), event.clanHandle(), event.picture());
+            // Another picture in this client (#535).
+            case PLEDGE_LARGE -> null;
+        };
     }
 
     private static List<Object> window(ClanShown event) {

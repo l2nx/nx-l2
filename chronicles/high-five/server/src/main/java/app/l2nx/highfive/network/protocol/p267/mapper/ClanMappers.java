@@ -13,10 +13,16 @@ import app.l2nx.highfive.clan.view.ClanJoined;
 import app.l2nx.highfive.clan.view.ClanMemberChanged;
 import app.l2nx.highfive.clan.view.ClanMemberJoined;
 import app.l2nx.highfive.clan.view.ClanMemberLeft;
+import app.l2nx.highfive.clan.view.ClanNamed;
 import app.l2nx.highfive.clan.view.ClanShown;
+import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.AllyCrest;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinPledge;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPledgeEmblem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.JoinPledge;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeReceiveSubPledgeCreated;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAdd;
@@ -43,7 +49,17 @@ final class ClanMappers implements P267Table {
                 shared(ClanMemberChanged.class, event -> new PledgeShowMemberListUpdate(event.member())),
                 shared(ClanMemberLeft.class, event -> new PledgeShowMemberListDelete(event.memberName())),
                 shared(ClanClosed.class, _ -> PledgeShowMemberListDeleteAll.STATIC_PACKET),
-                shared(ClanInvited.class, AskJoinPledge::new));
+                shared(ClanInvited.class, AskJoinPledge::new),
+                shared(ClanNamed.class, PledgeInfo::new),
+                shared(CrestShown.class, ClanMappers::crest));
+    }
+
+    private static ServerPacket crest(CrestShown event) {
+        return switch (event.type()) {
+            case PLEDGE -> new PledgeCrest(event.crestId(), event.picture());
+            case ALLY -> new AllyCrest(event.crestId(), event.picture());
+            case PLEDGE_LARGE -> new ExPledgeEmblem(event.crestId(), event.picture());
+        };
     }
 
     private static List<ServerPacket> window(ClanShown event) {

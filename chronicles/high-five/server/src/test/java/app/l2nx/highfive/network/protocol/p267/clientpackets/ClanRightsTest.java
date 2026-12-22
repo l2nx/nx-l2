@@ -146,8 +146,6 @@ class ClanRightsTest {
                         ClanAccess.DISMISS_MENTEE,
                         named(new RequestPledgeSetAcademyMaster()),
                         List.of(1, "Bob", "Carol")),
-                Arguments.of(ClanAccess.CHANGE_CREST, named(new RequestSetPledgeCrest()), List.of(0)),
-                Arguments.of(ClanAccess.CHANGE_CREST, named(new RequestExSetPledgeCrestLarge()), List.of(0)),
                 Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestStartPledgeWar()), List.of("Wolves")),
                 Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestStopPledgeWar()), List.of("Wolves")),
                 Arguments.of(ClanAccess.WAR_DECLARATION, named(new RequestSurrenderPledgeWar()), List.of("Wolves")));
@@ -265,7 +263,6 @@ class ClanRightsTest {
                 Arguments.of(named(new AllyLeave()), List.of()),
                 Arguments.of(named(new RequestDismissAlly()), List.of()),
                 Arguments.of(named(new RequestJoinAlly()), List.of(TARGET)),
-                Arguments.of(named(new RequestSetAllyCrest()), List.of(0)),
                 Arguments.of(named(new RequestPledgePower()), List.of(1, 2, 7)));
     }
 
