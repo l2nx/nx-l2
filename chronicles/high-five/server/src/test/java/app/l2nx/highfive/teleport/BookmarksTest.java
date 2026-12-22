@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.teleport.repository.BookmarkTable;
@@ -233,10 +232,18 @@ class BookmarksTest {
 
             with(3, List.of(row(1, "Gate")), () -> Bookmarks.teleport(player, 1));
 
-            verify(player).destroyItem(ItemProcessType.NONE, scroll, 1, null, false);
+            verify(player).destroyItem(ItemProcessType.NONE, scroll, 1, null, true);
             verify(player).teleToLocation(new Location(10, 20, 30), false);
-            assertThat(shown())
-                    .contains(MessageShown.of(MessageKey.ITEM_DISAPPEARED, new MessageParam.ItemTemplate(SCROLL)));
+        }
+
+        @Test
+        void teleport_shouldTakeNothing_andOnlyShowTheList_whenTheBookmarkIsMissing() {
+            carried(SCROLL);
+
+            with(3, List.of(row(1, "Gate")), () -> Bookmarks.teleport(player, 2));
+
+            verify(player, never()).destroyItem(any(), any(Item.class), anyLong(), any(), anyBoolean());
+            assertThat(shown()).containsExactly(new BookmarksShown(3, List.of(bookmark(1, "Gate"))));
         }
 
         @Test
