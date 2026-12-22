@@ -3638,7 +3638,8 @@ public class Player extends Playable {
     }
 
     @Override
-    protected void reduceArrowCount(boolean bolts) {
+    public void reduceArrowCount(boolean bolts) {
+        WorldPartition.assertOwner();
         final Item arrows = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
         if ((arrows != null)
                 && ItemTransfers.take(ItemProcessType.NONE, this, arrows, 1, null)
@@ -3656,7 +3657,8 @@ public class Player extends Playable {
     }
 
     @Override
-    protected boolean checkAndEquipArrows() {
+    public boolean checkAndEquipArrows() {
+        WorldPartition.assertOwner();
         if (inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND) == null) {
             arrowItem = inventory.findArrowForBow(getActiveWeaponItem());
             if (arrowItem != null) {
@@ -3672,7 +3674,8 @@ public class Player extends Playable {
     }
 
     @Override
-    protected boolean checkAndEquipBolts() {
+    public boolean checkAndEquipBolts() {
+        WorldPartition.assertOwner();
         if (inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND) == null) {
             boltItem = inventory.findBoltForCrossBow(getActiveWeaponItem());
             if (boltItem != null) {

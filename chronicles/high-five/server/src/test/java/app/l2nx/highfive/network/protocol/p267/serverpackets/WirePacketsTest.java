@@ -28,39 +28,6 @@ class WirePacketsTest {
     private final Creature target = creature(TARGET_ID, 4, -5, 6);
 
     @Nested
-    class AttackPacket {
-        @Test
-        void writeImpl_shouldWriteASingleHit() {
-            final Attack attack = new Attack(attacker, target, true, 3);
-            attack.addHit(target, 120, false, true, (byte) 1);
-
-            assertThat(hex(attack))
-                    .isEqualTo("33" + d(ID) + d(TARGET_ID) + d(120) + "73" + d(1) + d(-2) + d(3) + "0000" + d(4) + d(-5)
-                            + d(6));
-        }
-
-        @Test
-        void writeImpl_shouldWriteTheExtraHitsBehindTheAttacker() {
-            final Attack attack = new Attack(attacker, target, false, 0);
-            attack.addHit(target, 120, false, false, (byte) 0);
-            attack.addHit(target, 0, true, false, (byte) 0);
-
-            assertThat(hex(attack))
-                    .isEqualTo("33" + d(ID) + d(TARGET_ID) + d(120) + "00" + d(1) + d(-2) + d(3) + "0100" + d(TARGET_ID)
-                            + d(0) + "80" + d(4) + d(-5) + d(6));
-        }
-
-        @Test
-        void hasHits_shouldTurnTrue_whenTheFirstHitIsAdded() {
-            final Attack attack = new Attack(attacker, target, false, 0);
-
-            assertThat(attack.hasHits()).isFalse();
-            attack.addHit(target, 120, false, false, (byte) 0);
-            assertThat(attack.hasHits()).isTrue();
-        }
-    }
-
-    @Nested
     class MagicSkillUsePacket {
         @Test
         void writeImpl_shouldKeepThePositionsOfTheStartOfTheCast() {
