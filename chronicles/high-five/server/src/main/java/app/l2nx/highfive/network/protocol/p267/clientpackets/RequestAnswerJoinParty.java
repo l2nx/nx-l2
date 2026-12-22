@@ -31,6 +31,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExManagePartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.JoinParty;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.party.PartyInvitations;
 import app.l2nx.highfive.partymatchingroom.PartyMatchingRooms;
 
 public class RequestAnswerJoinParty extends ClientPacket {
@@ -81,7 +82,7 @@ public class RequestAnswerJoinParty extends ClientPacket {
 
                     player.joinParty(requestor.getParty());
                 } else {
-                    requestor.setParty(new Party(requestor, requestor.getPartyDistributionType()));
+                    requestor.setParty(new Party(requestor, PartyInvitations.offeredBy(requestor)));
                     player.joinParty(requestor.getParty());
                 }
 

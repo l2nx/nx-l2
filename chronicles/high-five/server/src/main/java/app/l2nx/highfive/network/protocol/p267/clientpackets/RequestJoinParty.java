@@ -33,6 +33,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinParty;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.party.PartyInvitations;
 
 /**
  * sample 29 42 00 00 10 01 00 00 00 format cdd
@@ -229,7 +230,7 @@ public class RequestJoinParty extends ClientPacket {
         if (!target.isProcessingRequest()) {
             target.sendPacket(new AskJoinParty(requestor.getName(), partyDistributionType));
             requestor.onTransactionRequest(target, RequestKind.PARTY);
-            requestor.setPartyDistributionType(partyDistributionType);
+            PartyInvitations.offer(requestor, partyDistributionType);
         } else {
             requestor.sendPacket(SystemMessageId.WAITING_FOR_ANOTHER_REPLY);
         }
