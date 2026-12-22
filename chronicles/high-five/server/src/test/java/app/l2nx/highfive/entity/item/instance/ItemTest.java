@@ -165,9 +165,10 @@ class ItemTest {
         void isAvailable_shouldKeepBackWhatACastUsesUp_onlyWhileItGoesOn(boolean casting) {
             final Skill skill = mock(Skill.class);
             when(skill.getItemConsumeId()).thenReturn(ITEM_ID);
+            final SkillUseHolder cast = new SkillUseHolder(skill, false, false);
             final Player player = mock(Player.class);
             when(player.isCastingNow()).thenReturn(casting);
-            when(player.getCurrentSkill()).thenReturn(new SkillUseHolder(skill, false, false));
+            when(player.getCurrentSkill()).thenReturn(cast);
 
             final boolean available = WorldLoopExtension.callInPass(
                     () -> new Item(registry.allocateTransient(), template).isAvailable(player, false, true));
