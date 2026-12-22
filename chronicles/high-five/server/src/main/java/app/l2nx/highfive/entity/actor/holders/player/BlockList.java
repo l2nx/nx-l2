@@ -41,6 +41,7 @@ import java.util.Collection;
 
 @SingleWriter
 public class BlockList {
+    private static final int MAX_BLOCKED = 128;
 
     private final Player owner;
 
@@ -161,6 +162,11 @@ public class BlockList {
 
         if (listOwner.getBlockList().blockList.contains(targetId)) {
             listOwner.sendMessage("Already in ignore list.");
+            return;
+        }
+
+        if (listOwner.getBlockList().blockList.size() >= MAX_BLOCKED) {
+            listOwner.sendPacket(SystemMessageId.YOU_CAN_ONLY_ENTER_UP_TO_128_NAMES_IN_YOUR_BLOCK_LIST);
             return;
         }
 

@@ -5,6 +5,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.atLeast;
@@ -22,6 +23,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.FloodProtectors;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
@@ -63,6 +65,9 @@ class RequestBlockTest {
         doReturn(OWNER).when(player).getObjectId();
         doReturn(null).when(player).getName();
         when(client.getPlayer()).thenReturn(player);
+        final FloodProtectors floodProtectors = mock(FloodProtectors.class);
+        when(floodProtectors.admits(any())).thenReturn(true);
+        when(client.getFloodProtectors()).thenReturn(floodProtectors);
 
         namesInstance = mockStatic(CharInfoTable.class);
         namesInstance.when(CharInfoTable::getInstance).thenReturn(names);
