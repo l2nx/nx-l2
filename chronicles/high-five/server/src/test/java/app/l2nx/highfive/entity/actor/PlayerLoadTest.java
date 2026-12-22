@@ -28,6 +28,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -1896,6 +1897,7 @@ class PlayerLoadTest {
         singletons.put(ItemData.class, items);
         singletons.put(SkillData.class, skills);
         singletons.put(HennaData.class, hennas);
+        singletons.put(ChatService.class, mock(ChatService.class));
         singletons.put(
                 AccountVariablesManager.class,
                 new AccountVariablesManager(
