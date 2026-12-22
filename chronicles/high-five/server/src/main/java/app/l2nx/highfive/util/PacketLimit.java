@@ -21,8 +21,10 @@ public enum PacketLimit {
     TITLE(5, 1, 1),
     /** Opens a window in front of another player. */
     QUESTION(3, 1, 3),
-    /** A line of the general, shout and trade chat. */
+    /** A line of the general, shout and trade chat, or to a whole side of a territory war. */
     CHAT(5, 2, 1),
+    /** A whisper or a line to a party or a clan; the 12 commands of a macro may all be lines. */
+    GROUP_CHAT(12, 3, 1),
     /** A war, a rank, a subunit, an expelled member: the whole clan gets its member list again. */
     CLAN_ACTION(2, 1, 1),
     /** Stored, and every member of the clan or the alliance shows it to everybody around. */
