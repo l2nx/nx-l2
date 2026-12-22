@@ -184,9 +184,9 @@ class RecipeManagerTest {
         when(maker.getSkillLevel(anyInt())).thenReturn(10);
         when(maker.getCurrentMp()).thenReturn(1_000_000.0);
         when(maker.getCurrentHp()).thenReturn(1_000_000.0);
-        items.template(recipe.getItemId());
+        items.template(recipe.getItemId(), "is_stackable", true);
         if (recipe.hasRareProduct()) {
-            items.template(recipe.getRareItemId());
+            items.template(recipe.getRareItemId(), "is_stackable", true);
         }
         for (RecipeHolder material : recipe.getRecipes()) {
             final EtcItem template = items.template(material.itemId(), "is_stackable", true);
