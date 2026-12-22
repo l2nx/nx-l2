@@ -26,7 +26,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -114,7 +116,7 @@ public class TerritoryManagers extends Script {
                     // Possessor of a Precious Soul - 4 (247)
                     processNoblesseQuest(player, 247, null);
 
-                    player.addItem(ItemProcessType.REWARD, 7694, 1, npc, true);
+                    Items.grant(ItemProcessType.REWARD, player, 7694, 1, npc);
 
                     player.setNoble(true);
                     player.updateUserInfo();
@@ -198,8 +200,8 @@ public class TerritoryManagers extends Script {
                     html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-0a.html");
                 } else {
                     html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-2.html");
-                    player.addItem(ItemProcessType.REWARD, badgeId, reward[1], npc, true);
-                    player.addAdena(ItemProcessType.REWARD, reward[1] * 5000, npc, true);
+                    Items.grant(ItemProcessType.REWARD, player, badgeId, reward[1], npc);
+                    Items.grant(ItemProcessType.REWARD, player, Inventory.ADENA_ID, reward[1] * 5000, npc);
                     TerritoryWarManager.getInstance().resetReward(player);
                 }
 

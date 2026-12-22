@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList;
@@ -84,7 +85,7 @@ public class RequestWithDrawPremiumItem extends ClientPacket {
         }
 
         final long itemsLeft = (item.getCount() - itemCount);
-        player.addItem(ItemProcessType.TRANSFER, item.getItemId(), itemCount, player.getTarget(), true);
+        Items.grant(ItemProcessType.TRANSFER, player, item.getItemId(), itemCount, player.getTarget());
         if (itemsLeft > 0) {
             player.updatePremiumItem(itemNum, itemsLeft);
         } else {

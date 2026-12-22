@@ -30,6 +30,9 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ExtractableProductItem;
 import app.l2nx.highfive.entity.item.holders.RestorationItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -116,7 +119,14 @@ public class RestorationRandom extends AbstractEffect {
             }
 
             final long itemCount = (long) (createdItem.count() * RatesConfig.RATE_EXTRACTABLE);
-            final Item newItem = player.addItem(ItemProcessType.REWARD, createdItem.id(), itemCount, effector, false);
+            if (createdItem.id() == Inventory.ADENA_ID) {
+                // Tells what fits under the limit.
+                Items.grant(ItemProcessType.REWARD, player, Inventory.ADENA_ID, itemCount, effector);
+                continue;
+            }
+
+            final Item newItem =
+                    ItemTransfers.give(ItemProcessType.REWARD, player, createdItem.id(), itemCount, effector);
             if (newItem == null) {
                 // A rate below 1 leaves nothing of a small count.
                 continue;

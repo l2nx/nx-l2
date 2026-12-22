@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
@@ -236,7 +237,7 @@ public class StakatoNest extends Script {
     }
 
     private void giveCocoon(Player player, Npc npc) {
-        player.addItem(ItemProcessType.REWARD, ((getRandom(100) > 80) ? LARGE_COCOON : SMALL_COCOON), 1, npc, true);
+        Items.grant(ItemProcessType.REWARD, player, ((getRandom(100) > 80) ? LARGE_COCOON : SMALL_COCOON), 1, npc);
     }
 
     public static void main(String[] args) {

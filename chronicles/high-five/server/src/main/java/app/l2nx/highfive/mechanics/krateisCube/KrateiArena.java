@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.KrateisMatchManager;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.games.KrateisCubeManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -608,13 +609,12 @@ public class KrateiArena {
                                         pl.getPlayer().tell(sm.build());
                                         pl.getPlayer().updateUserInfo();
                                     } else if (reward.id() > 0) {
-                                        pl.getPlayer()
-                                                .addItem(
-                                                        ItemProcessType.REWARD,
-                                                        reward.id(),
-                                                        amount,
-                                                        pl.getPlayer(),
-                                                        true);
+                                        Items.grant(
+                                                ItemProcessType.REWARD,
+                                                pl.getPlayer(),
+                                                reward.id(),
+                                                amount,
+                                                pl.getPlayer());
                                     }
                                 }
                             }

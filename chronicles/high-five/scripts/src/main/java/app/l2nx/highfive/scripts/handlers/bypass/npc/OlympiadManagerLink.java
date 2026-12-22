@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
@@ -218,12 +219,12 @@ public class OlympiadManagerLink implements IBypassHandler {
                         final int passes = player.getVariables().getInt(Olympiad.UNCLAIMED_OLYMPIAD_PASSES_VAR, 0);
                         if (passes > 0) {
                             player.getVariables().remove(Olympiad.UNCLAIMED_OLYMPIAD_PASSES_VAR);
-                            player.addItem(
+                            Items.grant(
                                     ItemProcessType.REWARD,
+                                    player,
                                     GATE_PASS,
                                     passes * OlympiadConfig.OLYMPIAD_GP_PER_POINT,
-                                    player,
-                                    true);
+                                    player);
                         }
                         break;
                     }

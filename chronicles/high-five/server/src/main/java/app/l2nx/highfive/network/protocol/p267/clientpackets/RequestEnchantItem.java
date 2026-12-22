@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -725,13 +726,7 @@ public class RequestEnchantItem extends ClientPacket {
                             int count = item.getCrystalCount()
                                     - ((item.getTemplate().getCrystalCount() + 1) / 2);
                             count = count < 1 ? 1 : count;
-                            player.getInventory().addItem(ItemProcessType.COMPENSATE, crystalId, count, player, item);
-
-                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.ITEMS_EARNED);
-                            sm.item(crystalId);
-                            sm.number(count);
-                            player.tell(sm.build());
-
+                            Items.grant(ItemProcessType.COMPENSATE, player, crystalId, count, item);
                             player.sendPacket(new EnchantResult(1, crystalId, count));
                         } else {
                             player.sendPacket(new EnchantResult(4, 0, 0));

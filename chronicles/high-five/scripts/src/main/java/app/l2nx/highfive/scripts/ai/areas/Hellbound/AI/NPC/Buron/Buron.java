@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Buron;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
@@ -54,11 +55,11 @@ public class Buron extends Script {
                 if (getQuestItemsCount(player, DARION_BADGE) >= 10) {
                     takeItems(player, DARION_BADGE, 10);
                     if (event.equalsIgnoreCase("Tunic")) {
-                        player.addItem(ItemProcessType.QUEST, TUNIC, 1, npc, true);
+                        Items.grant(ItemProcessType.QUEST, player, TUNIC, 1, npc);
                     } else if (event.equalsIgnoreCase("Helmet")) {
-                        player.addItem(ItemProcessType.QUEST, HELMET, 1, npc, true);
+                        Items.grant(ItemProcessType.QUEST, player, HELMET, 1, npc);
                     } else if (event.equalsIgnoreCase("Pants")) {
-                        player.addItem(ItemProcessType.QUEST, PANTS, 1, npc, true);
+                        Items.grant(ItemProcessType.QUEST, player, PANTS, 1, npc);
                     }
 
                     htmltext = null;

@@ -106,7 +106,8 @@ public class Items {
         if (template == null) {
             return null;
         }
-        return add(player, itemId, atRate(template, count));
+        // Of nothing left by a rate below 1 the player hears nothing.
+        return grant(ItemProcessType.QUEST, player, itemId, atRate(template, count), player.getTarget());
     }
 
     /** Gives with the sound of a quest item found. */
@@ -119,7 +120,7 @@ public class Items {
     public void reward(Player player, int itemId, long count) {
         final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
         if (template != null) {
-            add(player, itemId, atRewardRate(template, count));
+            grant(ItemProcessType.QUEST, player, itemId, atRewardRate(template, count), player.getTarget());
         }
     }
 
@@ -127,17 +128,31 @@ public class Items {
         reward(player, Inventory.ADENA_ID, count);
     }
 
-    /** Of nothing left by a rate below 1 the player hears nothing. */
-    private static Item add(Player player, int itemId, long count) {
-        if (count <= 0) {
-            return null;
+    /**
+     * Gives a reward, which is never refused, and the player reads what they got.
+     *
+     * @return the item that holds it, {@code null} for a count of 0 and for an item that does not exist
+     */
+    public static Item grant(ItemProcessType process, Player player, int itemTemplateId, long count, Object reference) {
+        final boolean adena = itemTemplateId == Inventory.ADENA_ID;
+        final long given = adena ? Math.min(count, player.getInventory().adenaRoom()) : count;
+        final Item item = ItemTransfers.give(process, player, itemTemplateId, count, reference);
+        if ((item != null) && (given > 0)) {
+            player.getPort().emit(earned(itemTemplateId, given));
         }
-        final Item item =
-                player.getInventory().addItem(ItemProcessType.QUEST, itemId, count, player, player.getTarget());
-        if (item != null) {
-            player.getPort().emit(earned(itemId, count));
+
+        if (given < count) {
+            player.getPort().emit(MessageShown.of(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT));
+        } else if ((item != null) && !adena && tookTheLastSlot(player, item, count)) {
+            player.getPort().emit(MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));
         }
         return item;
+    }
+
+    // What joins a stack takes no slot.
+    private static boolean tookTheLastSlot(Player player, Item item, long count) {
+        return (!item.isStackable() || (item.getCount() == count))
+                && !player.getInventory().validateCapacity(1, item.isQuestItem());
     }
 
     public static MessageShown earned(int itemId, long count) {
@@ -225,7 +240,7 @@ public class Items {
         }
 
         final long given = limit > 0 ? Math.min(found, limit - held) : found;
-        if (player.addItem(ItemProcessType.QUEST, itemId, given, from, true) == null) {
+        if (grant(ItemProcessType.QUEST, player, itemId, given, from) == null) {
             return false;
         }
 

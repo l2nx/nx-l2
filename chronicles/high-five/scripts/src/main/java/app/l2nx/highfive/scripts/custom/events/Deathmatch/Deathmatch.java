@@ -42,6 +42,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -372,7 +373,7 @@ public class Deathmatch extends Event {
                 if (!PLAYER_SCORES.isEmpty()) {
                     final Player winner = Collections.max(PLAYER_SCORES.entrySet(), Map.Entry.comparingByValue())
                             .getKey();
-                    winner.addItem(ItemProcessType.REWARD, REWARD, player, true);
+                    Items.grant(ItemProcessType.REWARD, winner, REWARD.getId(), REWARD.getCount(), player);
                 }
 
                 startQuestTimer("ScoreBoard", 3500, null, null);

@@ -53,7 +53,9 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -1467,9 +1469,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
                     bonus += claimShare(festivalDat, player.getCharacterId());
                 }
             }
-            if (bonus > 0) {
-                player.addAncientAdena(ItemProcessType.REWARD, bonus, guide, true);
-            }
+            Items.grant(ItemProcessType.REWARD, player, Inventory.ANCIENT_ADENA_ID, bonus, guide);
             return bonus;
         });
     }

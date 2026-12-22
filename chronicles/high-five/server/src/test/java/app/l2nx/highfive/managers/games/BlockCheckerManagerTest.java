@@ -5,23 +5,22 @@
 package app.l2nx.highfive.managers.games;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,10 +38,25 @@ class BlockCheckerManagerTest {
     private static final int RED = 0;
     private static final int BLUE = 1;
 
-    private final Player scorer = mock(Player.class);
-    private final Player idler = mock(Player.class);
-    private final Player blue = mock(Player.class);
+    private final HeldItems items = new HeldItems();
+    private final Player scorer = items.player(80, 20, 1_000);
+    private final Player idler = items.player(80, 20, 1_000);
+    private final Player blue = items.player(80, 20, 1_000);
     private final ArenaParticipantsHolder holder = mock(ArenaParticipantsHolder.class);
+
+    @BeforeEach
+    void coins() {
+        items.template(COIN, "is_stackable", true);
+    }
+
+    @AfterEach
+    void releaseTheItems() {
+        items.close();
+    }
+
+    private static long coinsOf(Player player) {
+        return WorldLoopExtension.callInPass(() -> player.getInventory().getInventoryItemCount(COIN, -1));
+    }
 
     @Nested
     class EndEvent {
@@ -67,16 +81,17 @@ class BlockCheckerManagerTest {
                 });
             }
 
-            verify(scorer).addItem(ItemProcessType.QUEST, COIN, 2, scorer, true);
-            verify(scorer).addItem(ItemProcessType.QUEST, COIN, 8, scorer, true);
-            verify(idler, never()).addItem(any(ItemProcessType.class), anyInt(), anyLong(), any(), anyBoolean());
-            verify(blue, never()).addItem(any(ItemProcessType.class), eq(COIN), anyLong(), any(), anyBoolean());
+            assertThat(coinsOf(scorer)).as("as a winner and as the first").isEqualTo(2 + 8);
+            assertThat(coinsOf(idler)).isZero();
+            assertThat(coinsOf(blue)).isZero();
         }
 
         @Test
         void run_shouldRewardOnlyTheLosersOfTheEnd_whenAPlayerJoinsTheLosingTeamDuringTheReward() {
-            final Player blueIdler = mock(Player.class);
-            final Player newcomer = mock(Player.class);
+            final Player blueIdler = items.player(80, 20, 1_000);
+            final Player newcomer = items.player(80, 20, 1_000);
+            final PlayerInventory blueBag = spy(blue.getInventory());
+            when(blue.getInventory()).thenReturn(blueBag);
             when(holder.getRedPlayers()).thenReturn(List.of(scorer));
             when(holder.getBluePlayers()).thenReturn(List.of(blue, blueIdler));
             when(holder.getAllPlayers()).thenReturn(List.of());
@@ -92,19 +107,20 @@ class BlockCheckerManagerTest {
                     for (int i = 0; i < 21; i++) {
                         event.increasePlayerPoints(scorer, RED);
                     }
-                    when(blue.addItem(ItemProcessType.QUEST, COIN, 2, blue, true))
-                            .thenAnswer(_ -> {
+                    doAnswer(call -> {
                                 for (int i = 0; i < 10; i++) {
                                     event.increasePlayerPoints(newcomer, BLUE);
                                 }
-                                return null;
-                            });
+                                return call.callRealMethod();
+                            })
+                            .when(blueBag)
+                            .addItem(ItemProcessType.QUEST, COIN, 2, blue, blue);
                     event.new EndEvent().run();
                 });
             }
 
-            verify(blue).addItem(ItemProcessType.QUEST, COIN, 2, blue, true);
-            verify(newcomer, never()).addItem(any(ItemProcessType.class), anyInt(), anyLong(), any(), anyBoolean());
+            assertThat(coinsOf(blue)).isEqualTo(2);
+            assertThat(coinsOf(newcomer)).isZero();
         }
     }
 

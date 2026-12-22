@@ -134,10 +134,7 @@ public class SkillTransfer extends Script {
             }
 
             // SkillTransfer or HolyPomander missing
-            if (count > 0) {
-                player.getInventory()
-                        .addItem(ItemProcessType.COMPENSATE, PORMANDERS[index].getId(), count, player, null);
-            }
+            ItemTransfers.give(ItemProcessType.COMPENSATE, player, PORMANDERS[index].getId(), count, null);
         }
     }
 

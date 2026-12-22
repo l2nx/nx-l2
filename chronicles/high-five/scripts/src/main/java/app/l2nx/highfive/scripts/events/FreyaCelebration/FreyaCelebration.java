@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -116,7 +117,7 @@ public class FreyaCelebration extends LongTimeEvent {
                                 .DEAR_S1_THINK_OF_THIS_AS_MY_APPRECIATION_FOR_THE_GIFT_TAKE_THIS_WITH_YOU_THERE_S_NOTHING_STRANGE_ABOUT_IT_IT_S_JUST_A_BIT_OF_MY_CAPRICIOUSNESS,
                         caster.getName());
 
-                caster.addItem(ItemProcessType.REWARD, FREYA_GIFT, 1, npc, true);
+                Items.grant(ItemProcessType.REWARD, caster, FREYA_GIFT, 1, npc);
             } else if (getRandom(10) < 2) {
                 npc.say(ChatType.NPC_GENERAL, getRandomEntry(FREYA_TEXT));
             }

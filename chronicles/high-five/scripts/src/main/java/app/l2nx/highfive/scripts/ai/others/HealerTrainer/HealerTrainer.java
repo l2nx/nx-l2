@@ -151,7 +151,7 @@ public class HealerTrainer extends Script {
                         if (skill != null) {
                             player.removeSkill(skill);
                             for (ItemHolder item : skillLearn.getRequiredItems()) {
-                                player.addItem(ItemProcessType.REFUND, item.getId(), item.getCount(), npc, true);
+                                Items.grant(ItemProcessType.REFUND, player, item.getId(), item.getCount(), npc);
                             }
                         }
                     }
