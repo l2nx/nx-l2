@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -113,12 +114,11 @@ public class ConvertItem extends AbstractEffect {
             return;
         }
 
-        final Item destroyItem = player.getInventory().destroyItem(ItemProcessType.TRANSFER, wpn, player, null);
-        if (destroyItem == null) {
+        if (!ItemTransfers.take(ItemProcessType.TRANSFER, player, wpn, 1, null)) {
             return;
         }
 
-        final Item newItem = player.getInventory().addItem(ItemProcessType.TRANSFER, newItemId, 1, player, destroyItem);
+        final Item newItem = ItemTransfers.give(ItemProcessType.TRANSFER, player, newItemId, 1, wpn);
         if (newItem == null) {
             return;
         }

@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
@@ -62,7 +63,7 @@ public class PetFood implements IItemHandler {
         if (skill != null) {
             if (activeChar.isPet()) {
                 final Pet pet = activeChar.asPet();
-                if (pet.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false)) {
+                if (pet.useUp(ItemProcessType.NONE, item, 1)) {
                     pet.broadcastSkillPacket(new MagicSkillUse(pet, pet, skillId, skillLevel, 0, 0), pet);
                     pet.setCurrentFed(pet.getCurrentFed() + (skill.getFeed() * RatesConfig.PET_FOOD_RATE));
                     pet.broadcastStatusUpdate();
@@ -79,7 +80,7 @@ public class PetFood implements IItemHandler {
                             .getPetData(player.getMountNpcId())
                             .getFood();
                     if (foodIds.contains(item.getId())
-                            && player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false)) {
+                            && ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null)) {
                         player.broadcastSkillPacket(
                                 new MagicSkillUse(player, player, skillId, skillLevel, 0, 0), player);
                         player.setCurrentFeed(player.getCurrentFeed() + skill.getFeed());

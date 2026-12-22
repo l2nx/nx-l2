@@ -275,15 +275,13 @@ public class Items {
                 return false;
             }
         }
-        take(player, plan);
+        plan.forEach((item, count) -> take(player, item, count));
         return true;
     }
 
     /** Takes this one and no other of its kind, off the player when they wear it. */
     public void take(Player player, Item item) {
-        final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
-        plan.put(item, item.getCount());
-        take(player, plan);
+        take(player, item, item.getCount());
     }
 
     /** Takes every item of these kinds the player has; none is fine. */
@@ -293,16 +291,9 @@ public class Items {
         }
     }
 
-    private static void take(Player player, Reference2LongMap<Item> plan) {
-        for (Reference2LongMap.Entry<Item> taken : plan.reference2LongEntrySet()) {
-            final Item item = taken.getKey();
-            if (item.isEquipped()) {
-                player.getInventory().takeOff(item);
-            }
-
-            if (!player.destroyItem(ItemProcessType.QUEST, item, taken.getLongValue(), player, true)) {
-                throw new IllegalStateException("The inventory refused a planned take of " + item);
-            }
+    private static void take(Player player, Item item, long count) {
+        if (!charge(ItemProcessType.QUEST, player, item, count, player)) {
+            throw new IllegalStateException("The inventory refused a planned take of " + item);
         }
     }
 

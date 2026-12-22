@@ -403,22 +403,6 @@ class ItemContainerTest {
             assertThat(actual).isEqualTo(10);
         }
 
-        @ParameterizedTest(name = "count {0}")
-        @ValueSource(longs = {0, -1})
-        void destroyItem_shouldKeepTheItem_whenTheCountIsNotPositiveForAnObjectId(long count) {
-            final Bag bag = new Bag();
-            final Item[] destroyed = new Item[1];
-            final long actual = WorldLoopExtension.callInPass(() -> {
-                final Item arrows = stack(10);
-                bag.put(arrows);
-                destroyed[0] = bag.destroyItem(ItemProcessType.NONE, arrows.getObjectId(), count, null, null);
-                return bag.getInventoryItemCount(ARROW_ID, -1);
-            });
-
-            assertThat(destroyed[0]).isNull();
-            assertThat(actual).isEqualTo(10);
-        }
-
         @Test
         void destroyItem_shouldReturnNull_whenTheContainerDoesNotHoldTheItem() {
             final Bag bag = new Bag();
@@ -665,9 +649,6 @@ class ItemContainerTest {
                     Named.of(
                             "destroyItem part",
                             (bag, item) -> bag.destroyItem(ItemProcessType.NONE, item, 4, null, null)),
-                    Named.of(
-                            "destroyItem by object id",
-                            (bag, item) -> bag.destroyItem(ItemProcessType.NONE, item.getObjectId(), 4, null, null)),
                     Named.of(
                             "destroyItemByItemId",
                             (bag, item) -> bag.destroyItemByItemId(ItemProcessType.NONE, ARROW_ID, 4, null, null)),

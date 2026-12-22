@@ -30,6 +30,10 @@ import app.l2nx.highfive.entity.actor.stat.PlayableStat;
 import app.l2nx.highfive.entity.actor.status.PlayableStatus;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
@@ -268,6 +272,19 @@ public abstract class Playable extends Creature {
     public Player getTransferingDamageTo() {
         WorldPartition.assertOwner();
         return transferDmgTo;
+    }
+
+    /** Takes it from whom it belongs to: the master pays for a servitor. */
+    public boolean useUp(ItemProcessType process, Item item, long count) {
+        WorldPartition.assertOwner();
+        return ItemTransfers.take(process, controller(), item, count, null);
+    }
+
+    /** The items a cast uses up; the player reads what is gone or missing. */
+    public boolean useUpFor(Skill skill) {
+        WorldPartition.assertOwner();
+        return Items.charge(
+                ItemProcessType.NONE, controller(), skill.getItemConsumeId(), skill.getItemConsumeCount(), null);
     }
 
     public abstract void doPickupItem(WorldObject object);

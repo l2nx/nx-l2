@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
+import java.util.List;
 
 /**
  * @author Zoey76
@@ -89,19 +90,13 @@ public class TerritoryManagers extends Script {
                 break;
             }
             case "MakeMeNoble": {
-                if (player.getInventory().getInventoryItemCount(itemId, -1)
-                        < TerritoryWarManager.getInstance().getMinTwBadgeForNobless()) {
-                    htmltext = "36490-02.html";
-                } else if (player.isNoble()) {
+                final List<ItemHolder> badges = List.of(
+                        new ItemHolder(itemId, TerritoryWarManager.getInstance().getMinTwBadgeForNobless()));
+                if (player.isNoble()) {
                     htmltext = "36490-05.html";
                 } else if (player.getLevel() < 75) {
                     htmltext = "36490-06.html";
-                } else if (!player.destroyItemByItemId(
-                        ItemProcessType.FEE,
-                        itemId,
-                        TerritoryWarManager.getInstance().getMinTwBadgeForNobless(),
-                        npc,
-                        true)) {
+                } else if (!Items.chargeAll(ItemProcessType.FEE, player, badges, npc)) {
                     htmltext = "36490-02.html";
                 } else {
                     // Possessor of a Precious Soul - 1 (241)
@@ -244,10 +239,8 @@ public class TerritoryManagers extends Script {
     }
 
     private void deleteIfExist(Player player, int itemId, Npc npc) {
-        final Item item = player.getInventory().getItemByItemId(itemId);
-        if (item != null) {
-            player.destroyItem(ItemProcessType.DESTROY, item, npc, true);
-        }
+        final long held = player.getInventory().getInventoryItemCount(itemId, -1);
+        Items.charge(ItemProcessType.DESTROY, player, itemId, held, npc);
     }
 
     public static void main(String[] args) {
