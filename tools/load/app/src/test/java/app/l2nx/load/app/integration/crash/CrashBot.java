@@ -87,6 +87,9 @@ final class CrashBot extends StoreClient {
     /** Until what a bot asked out of a mail has come, a lost answer included; nobody would see it come afterwards. */
     private static final long LETTER_NANOS = TimeUnit.SECONDS.toNanos(15);
 
+    /** Longer than a freight takes to commit. */
+    private static final long FREIGHT_NANOS = TimeUnit.SECONDS.toNanos(3);
+
     private static final int MAX_PAYMENT = 1_000;
 
     private static final int MAX_PRICE = 1_000;
@@ -187,6 +190,7 @@ final class CrashBot extends StoreClient {
     private int mailsWithoutAnswer;
     private int freightReceiver;
     private long freightAsked;
+    private long freightAskedAt;
     private long freightTold;
 
     /** @param crafter whether its own store is always a workshop */
@@ -223,14 +227,14 @@ final class CrashBot extends StoreClient {
         return gameEnteredAt;
     }
 
-    /** Called on the event loop. It drops what it was about to do; only what the server still has to answer is waited for. */
+    /**
+     * Called on the event loop. It drops what it was about to do and is gone with its next turn: until then its client sees
+     * what the server did last, and the save of it is still to come.
+     */
     void leaveNow() {
         leavesNow = true;
         errand.clear();
         storeTurns = Math.min(storeTurns, 1);
-        if (isFree()) {
-            goOut();
-        }
     }
 
     private void goOut() {
@@ -262,11 +266,17 @@ final class CrashBot extends StoreClient {
         return resting && isFree();
     }
 
+    /** A refused freight has no answer. */
+    private boolean isFreightUnderway() {
+        return freightAsked > 0 && System.nanoTime() - freightAskedAt < FREIGHT_NANOS;
+    }
+
     private boolean isFree() {
         return trade == null
                 && tradeRequester == 0
                 && deposit == null
                 && !mailUnanswered
+                && !isFreightUnderway()
                 && takeBack == null
                 && storeTurns == 0
                 && !isSeated()
@@ -446,15 +456,18 @@ final class CrashBot extends StoreClient {
             // Unanswered, a request makes the server refuse every click.
             final int requester = tradeRequester;
             tradeRequester = 0;
-            final int answer = errand.isEmpty() && storeTurns == 0 && (!resting || requester == awaitedPartner) ? 1 : 0;
+            final boolean free = errand.isEmpty() && storeTurns == 0 && !leavesNow;
+            final int answer = free && (!resting || requester == awaitedPartner) ? 1 : 0;
             write(out -> out.writeByte(ANSWER_TRADE_REQUEST).writeIntLE(answer));
         } else if (storeTurns > 0) {
             keepStore();
         } else if (isSeated()) {
             standUp();
         } else if (leavesNow) {
-            goOut();
-            return;
+            if (!isFreightUnderway()) {
+                goOut();
+                return;
+            }
         } else if (!errand.isEmpty()) {
             errand.poll().run();
         } else if (leavesAsTrader && System.nanoTime() - letterAskedAt >= LETTER_NANOS) {
@@ -1089,6 +1102,7 @@ final class CrashBot extends StoreClient {
             final HeldItem goods = oneOf(bag(), Set.of(SeededItems.FREIGHT));
             if (goods != null && freightReceiver != 0) {
                 freightAsked = someOf(goods);
+                freightAskedAt = System.nanoTime();
                 write(out -> out.writeByte(SEND_FREIGHT)
                         .writeIntLE(freightReceiver)
                         .writeIntLE(1)
