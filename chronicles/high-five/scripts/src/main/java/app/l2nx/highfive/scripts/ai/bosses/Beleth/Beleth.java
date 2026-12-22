@@ -268,7 +268,7 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN17": {
-                zone().tell(SkillAnimationPlayed.of(beleth, beleth, 5532, 1, 2000));
+                zone().tell(SkillAnimationPlayed.of(beleth, 5532, 1, 2000));
                 startQuestTimer("SPAWN18", 2000, null, null);
                 break;
             }
@@ -305,7 +305,7 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN23": {
-                zone().tell(SkillAnimationPlayed.of(beleth, beleth, 5533, 1, 2000));
+                zone().tell(SkillAnimationPlayed.of(beleth, 5533, 1, 2000));
                 startQuestTimer("SPAWN24", 6800, null, null);
                 break;
             }

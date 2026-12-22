@@ -353,8 +353,7 @@ public class PailakaDevilsLegacy extends InstanceScript {
         if (npc.isScriptValue(1)) {
             npc.setScriptValue(2);
             Replication.emit(
-                    npc,
-                    SkillAnimationPlayed.of(npc, npc, AV_TELEPORT.getSkillId(), AV_TELEPORT.getSkillLevel(), 2000));
+                    npc, SkillAnimationPlayed.of(npc, AV_TELEPORT.getSkillId(), AV_TELEPORT.getSkillLevel(), 2000));
             startQuestTimer("LEMATAN_TELEPORT", 2000, npc, null);
         }
     }

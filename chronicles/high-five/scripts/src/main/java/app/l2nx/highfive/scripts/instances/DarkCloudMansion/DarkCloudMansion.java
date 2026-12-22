@@ -661,7 +661,7 @@ public class DarkCloudMansion extends InstanceScript {
                 order[i] = 1;
                 npcObj.status = 1;
                 npcObj.dead = true;
-                Replication.emit(npc, SkillAnimationPlayed.of(npc, npc, 5441, 1, 1));
+                Replication.emit(npc, SkillAnimationPlayed.of(npc, 5441, 1, 1));
                 return;
             }
         }

@@ -177,7 +177,7 @@ public class SavingSanta extends LongTimeEvent {
     @Override
     public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
         if (waitingForPlayerSkill && (skill.getId() > 21013) && (skill.getId() < 21017)) {
-            Replication.emit(caster, SkillAnimationPlayed.of(caster, caster, 23019, skill.getId() - 21013, 3000));
+            Replication.emit(caster, SkillAnimationPlayed.of(caster, 23019, skill.getId() - 21013, 3000));
             SkillData.getInstance().getSkill(23019, skill.getId() - 21013).applyEffects(caster, caster);
         }
     }
@@ -211,7 +211,7 @@ public class SavingSanta extends LongTimeEvent {
                     // Now!! Those of you who lost, go away!
                     // What a bunch of losers.
                     npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[6 + getRandom(2)]);
-                    Replication.emit(pl, SkillAnimationPlayed.of(pl, pl, 23023, 1, 3000));
+                    Replication.emit(pl, SkillAnimationPlayed.of(pl, 23023, 1, 3000));
                     pl.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, 23022);
                 } else if ((result == 1) || (result == -2)) {
                     final int level = (pl.isAffectedBySkill(23022)
@@ -221,7 +221,7 @@ public class SavingSanta extends LongTimeEvent {
                                             .getLevel()
                                     + 1)
                             : 1);
-                    Replication.emit(pl, SkillAnimationPlayed.of(pl, pl, 23022, level, 3000));
+                    Replication.emit(pl, SkillAnimationPlayed.of(pl, 23022, level, 3000));
                     SkillData.getInstance().getSkill(23022, level).applyEffects(pl, pl);
 
                     if ((level == 1) || (level == 2)) {

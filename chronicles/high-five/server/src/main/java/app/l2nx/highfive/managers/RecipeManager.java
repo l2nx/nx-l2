@@ -319,7 +319,7 @@ public class RecipeManager {
                             * GameTime.TICKS_PER_SECOND
                             * GameTime.MILLIS_IN_TICK);
 
-                    Replication.emit(player, SkillAnimationPlayed.of(player, player, skillId, skillLevel, delay));
+                    Replication.emit(player, SkillAnimationPlayed.of(player, skillId, skillLevel, delay));
                     player.tell(GaugeShown.full(player, Gauge.CAST, delay));
                     WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
                 } else {

@@ -311,8 +311,7 @@ public class RequestEnchantItem extends ClientPacket {
                     if (skill != null) {
                         Replication.emit(
                                 player,
-                                SkillAnimationPlayed.of(
-                                        player, player, skill.getId(), skill.getLevel(), skill.getHitTime()));
+                                SkillAnimationPlayed.of(player, skill.getId(), skill.getLevel(), skill.getHitTime()));
                     }
                 }
 
