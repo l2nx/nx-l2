@@ -64,8 +64,10 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSubPledgeSkillAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeReceiveSubPledgeCreated;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
@@ -1437,14 +1439,14 @@ public class Clan {
             if (pledgeTypeValue == SUBUNIT_ACADEMY) {
                 player.tell(MessageKey.YOUR_CLAN_HAS_ALREADY_ESTABLISHED_A_CLAN_ACADEMY);
             } else {
-                player.sendMessage("You can't create any more sub-units of this type");
+                player.tell(ServerText.SUBPLEDGES_FULL);
             }
 
             return null;
         }
 
         if (leader.getObjectId() == leaderId) {
-            player.sendMessage("Leader is not correct");
+            player.tell(ServerText.CLAN_LEADER_NOT_CORRECT);
             return null;
         }
 
@@ -1850,7 +1852,9 @@ public class Clan {
         player.updateUserInfo();
 
         // TODO: replace with the system message when its id is known
-        player.sendMessage("Alliance " + allyName + " has been created.");
+        player.tell(ServerTextShown.builder(ServerText.ALLIANCE_CREATED)
+                .text(allyName)
+                .build());
     }
 
     public void dissolveAlly(Player player) {

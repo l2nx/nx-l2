@@ -59,6 +59,7 @@ import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
@@ -235,12 +236,12 @@ public class ClanHallAuction {
         }
 
         if (!SALE_DURATIONS.contains(duration)) {
-            player.sendMessage("Invalid auction duration!");
+            player.tell(ServerText.INVALID_AUCTION_DURATION);
             return null;
         }
 
         if ((startingBid <= 0) || (startingBid > PlayerConfig.MAX_ADENA)) {
-            player.sendMessage("Invalid bid!");
+            player.tell(ServerText.INVALID_BID);
             return null;
         }
 
@@ -542,7 +543,7 @@ public class ClanHallAuction {
             final Player outbidLeader =
                     outbid == null ? null : outbid.getLeader().getPlayer();
             if (outbidLeader != null) {
-                outbidLeader.sendMessage("You have been out bidded");
+                outbidLeader.tell(ServerText.CLAN_HALL_OUTBID);
             }
         }
 
@@ -649,7 +650,7 @@ public class ClanHallAuction {
             ClanHallTable.getInstance().setOwner(id, clan);
             final Player leader = clan.getLeader().getPlayer();
             if (leader != null) {
-                leader.sendMessage("Congratulation you have won ClanHall!");
+                leader.tell(ServerText.CLAN_HALL_WON);
             }
         } else {
             endTask = WorldPartition.loop().schedule(new AutoEndTask(), 3000, TimeUnit.MILLISECONDS);
@@ -664,7 +665,7 @@ public class ClanHallAuction {
 
         final Bidder own = bidders.get(player.getClanId());
         if ((own != null) && !player.getClan().getWarehouse().hasRoomForAdena(withoutPenalty(own.getBid()))) {
-            player.sendMessage("The clan warehouse cannot hold that much adena.");
+            player.tell(ServerText.CLAN_WAREHOUSE_ADENA_LIMIT);
             return;
         }
 
@@ -712,7 +713,7 @@ public class ClanHallAuction {
             deleteAuctionFromDB();
             removeBids();
         });
-        player.sendMessage("Your auction has been canceled");
+        player.tell(ServerText.CLAN_HALL_AUCTION_CANCELLED);
     }
 
     private void stopEnd() {
@@ -747,7 +748,7 @@ public class ClanHallAuction {
 
         final ClanHallAuctionManager manager = ClanHallAuctionManager.getInstance();
         if (manager.getAuction(id) != null) {
-            player.sendMessage("Invalid auction");
+            player.tell(ServerText.INVALID_AUCTION);
             return;
         }
 

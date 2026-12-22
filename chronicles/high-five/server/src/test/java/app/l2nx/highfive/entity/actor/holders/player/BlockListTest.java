@@ -17,6 +17,8 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import java.util.function.Consumer;
@@ -143,9 +145,21 @@ class BlockListTest {
             });
 
             final InOrder order = inOrder(owner);
-            order.verify(owner).sendMessage("1. Player30");
-            order.verify(owner).sendMessage("2. Player10");
-            order.verify(owner).sendMessage("3. Player20");
+            order.verify(owner)
+                    .tell(ServerTextShown.builder(ServerText.BLOCK_LIST_ENTRY)
+                            .number(1)
+                            .text("Player30")
+                            .build());
+            order.verify(owner)
+                    .tell(ServerTextShown.builder(ServerText.BLOCK_LIST_ENTRY)
+                            .number(2)
+                            .text("Player10")
+                            .build());
+            order.verify(owner)
+                    .tell(ServerTextShown.builder(ServerText.BLOCK_LIST_ENTRY)
+                            .number(3)
+                            .text("Player20")
+                            .build());
         }
     }
 

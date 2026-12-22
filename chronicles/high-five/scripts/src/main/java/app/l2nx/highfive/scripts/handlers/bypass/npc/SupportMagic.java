@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.scripts.ScriptText;
 
 public class SupportMagic implements IBypassHandler {
     private static final String[] COMMANDS = {"supportmagicservitor", "supportmagic"};
@@ -102,8 +103,7 @@ public class SupportMagic implements IBypassHandler {
             npc.showChatWindow(player, "data/html/default/SupportMagicLowLevel.htm");
             return;
         } else if (player.getPlayerClass().level() == 3) {
-            player.sendMessage(
-                    "Only adventurers who have not completed their 3rd class transfer may receive these buffs."); // Custom message
+            player.tell(ScriptText.SUPPORT_MAGIC_BEFORE_THIRD_CLASS); // Custom message
             return;
         }
 

@@ -8,8 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -27,7 +27,9 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
 import app.l2nx.highfive.util.LocationUtil;
@@ -120,23 +122,33 @@ class SellBuffBypassHandlerTest {
     @Nested
     class Price {
         @ParameterizedTest(name = "{0}")
-        @CsvSource({"-1, Too small price", "99, Too small price", "1001, Too big price", "99999999999, Too big price"})
-        void changePrice_shouldKeepThePrice_whenTheNewOneIsOutsideTheLimits(String price, String answer) {
+        @CsvSource({
+            "-1, BUFF_PRICE_TOO_LOW",
+            "99, BUFF_PRICE_TOO_LOW",
+            "1001, BUFF_PRICE_TOO_HIGH",
+            "99999999999, BUFF_PRICE_TOO_HIGH"
+        })
+        void changePrice_shouldKeepThePrice_whenTheNewOneIsOutsideTheLimits(String price, ScriptText answer) {
             WorldLoopExtension.runInPass(() -> BuffSales.setOffer(seller, SKILL_ID, PRICE));
 
             say(seller, "sellbuffchangeprice " + SKILL_ID + " " + price);
 
             assertThat(offers()).containsExactly(new BuffOffer(SKILL_ID, PRICE));
-            verify(seller).sendMessage(startsWith(answer));
+            verify(seller).tell(argThat((ServerTextShown text) -> text.key() == answer));
         }
 
         @ParameterizedTest(name = "{0}")
-        @CsvSource({"-1, Too small price", "99, Too small price", "1001, Too big price", "99999999999, Too big price"})
-        void addSkill_shouldOfferNothing_whenThePriceIsOutsideTheLimits(String price, String answer) {
+        @CsvSource({
+            "-1, BUFF_PRICE_TOO_LOW",
+            "99, BUFF_PRICE_TOO_LOW",
+            "1001, BUFF_PRICE_TOO_HIGH",
+            "99999999999, BUFF_PRICE_TOO_HIGH"
+        })
+        void addSkill_shouldOfferNothing_whenThePriceIsOutsideTheLimits(String price, ScriptText answer) {
             say(seller, "sellbuffaddskill " + SKILL_ID + " " + price);
 
             assertThat(offers()).isEmpty();
-            verify(seller).sendMessage(startsWith(answer));
+            verify(seller).tell(argThat((ServerTextShown text) -> text.key() == answer));
         }
     }
 

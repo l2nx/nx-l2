@@ -5,12 +5,12 @@
 package app.l2nx.highfive.communityboard;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.ArrayDeque;
@@ -71,7 +71,7 @@ class OwnerQueriesTest {
         runQueries();
 
         assertThat(answers).containsExactly("second");
-        verify(alice).sendMessage(anyString());
+        verify(alice).tell(ServerText.BOARD_DOES_NOT_ANSWER);
     }
 
     @Test
@@ -102,7 +102,7 @@ class OwnerQueriesTest {
         }
 
         assertThat(answers).containsExactly("0", "1", "2", "3", "4", "5");
-        verify(alice).sendMessage(anyString());
+        verify(alice).tell(ServerText.BOARD_DOES_NOT_ANSWER);
     }
 
     private void runQueries() {

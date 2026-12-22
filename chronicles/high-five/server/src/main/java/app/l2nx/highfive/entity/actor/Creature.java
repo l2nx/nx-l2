@@ -47,7 +47,6 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.FenceData;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -133,9 +132,11 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Route;
@@ -758,13 +759,7 @@ public abstract class Creature extends WorldObject {
         WorldPartition.assertOwner();
         if (PlayerConfig.DISCONNECT_AFTER_DEATH && (this instanceof Player player)) {
             if (player.isOnline()) {
-                Disconnection.of(player)
-                        .storeAndCloseWith(MessageShown.builder(MessageKey.PLAIN_TEXT)
-                                .text(SendMessageLocalisationData.getLocalisation(
-                                        player,
-                                        "60 min. have passed after the death of your character, so you were"
-                                                + " disconnected from the game."))
-                                .build());
+                Disconnection.of(player).storeAndCloseWith(ServerTextShown.of(ServerText.DISCONNECTED_AFTER_DEATH));
             }
         } else {
             decayMe();

@@ -31,6 +31,7 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
@@ -138,7 +139,7 @@ public class HandysBlockCheckerManager {
         }
 
         if (player.isRegisteredOnEvent() || player.isInOlympiadMode()) {
-            player.sendMessage("Could not register you due other event participation.");
+            player.tell(ServerText.CANNOT_REGISTER_IN_OTHER_EVENT);
             return false;
         }
 
@@ -191,10 +192,10 @@ public class HandysBlockCheckerManager {
         final boolean isFromRed = holder.getRedPlayers().contains(player);
 
         if (isFromRed && (holder.getBlueTeamSize() == 6)) {
-            player.sendMessage("The team is full");
+            player.tell(ServerText.TEAM_FULL);
             return;
         } else if (!isFromRed && (holder.getRedTeamSize() == 6)) {
-            player.sendMessage("The team is full");
+            player.tell(ServerText.TEAM_FULL);
             return;
         }
 

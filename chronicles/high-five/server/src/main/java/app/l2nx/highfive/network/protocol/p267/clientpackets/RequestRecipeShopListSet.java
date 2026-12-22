@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.recipe.WorkshopOffer;
@@ -80,7 +81,7 @@ public class RequestRecipeShopListSet extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are opening a store too fast.");
+            player.tell(ServerText.OPENING_STORE_TOO_FAST);
             return;
         }
 
@@ -127,7 +128,7 @@ public class RequestRecipeShopListSet extends ClientPacket {
         if (!offers.stream()
                 .allMatch(offer ->
                         RecipeBooks.hasSkillFor(player, RecipeData.getInstance().getRecipeList(offer.recipeId())))) {
-            player.sendMessage("Your workshop can only offer what you are able to craft now.");
+            player.tell(ServerText.WORKSHOP_ONLY_WHAT_YOU_CAN_CRAFT);
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

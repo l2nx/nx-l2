@@ -6,13 +6,14 @@ package app.l2nx.highfive.party;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 
 /** Who may be in one party. Asked for the invitation and again for the answer: much can happen between the two. */
 public final class PartyRules {
@@ -28,7 +29,7 @@ public final class PartyRules {
             return MessageShown.of(MessageKey.YOU_HAVE_INVITED_THE_WRONG_TARGET);
         }
         if (invited.isInOfflineMode() || inviter.isInOfflineMode()) {
-            return text(inviter, "Player is in offline mode.");
+            return ServerTextShown.of(ServerText.PLAYER_IN_OFFLINE_MODE);
         }
         if (inviter.isPartyBanned()) {
             return MessageShown.of(
@@ -48,7 +49,7 @@ public final class PartyRules {
             return MessageShown.of(MessageKey.INVALID_TARGET);
         }
         if (invited.isJailed() || inviter.isJailed()) {
-            return text(inviter, "You cannot invite a player while is in Jail.");
+            return ServerTextShown.of(ServerText.CANNOT_INVITE_JAILED);
         }
         final ViewEvent inAGame = refusalInAGame(inviter, invited);
         return inAGame == null ? refusalOfTheParty(inviter) : inAGame;
@@ -60,10 +61,10 @@ public final class PartyRules {
                     || (inviter.getInstanceId() != invited.getInstanceId())
                     || !inviter.isRegisteredOnEvent()
                     || !invited.isRegisteredOnEvent()) {
-                return text(inviter, "Event paticipants cannot be invited to parties.");
+                return ServerTextShown.of(ServerText.CANNOT_INVITE_EVENT_PARTICIPANT);
             }
             if (inviter.getTeam() != invited.getTeam()) {
-                return text(inviter, "You cannot be invited to a party of another team.");
+                return ServerTextShown.of(ServerText.CANNOT_INVITE_OTHER_TEAM);
             }
         }
         if ((inviter.isInOlympiadMode() || invited.isInOlympiadMode())
@@ -91,18 +92,12 @@ public final class PartyRules {
             return MessageShown.of(MessageKey.ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS);
         }
         if (party.isInDimensionalRift()) {
-            return text(inviter, "You cannot invite a player when you are in the Dimensional Rift.");
+            return ServerTextShown.of(ServerText.CANNOT_INVITE_IN_RIFT);
         }
         return party.getMemberCount() >= MOST_MEMBERS ? FULL : null;
     }
 
     private static MessageShown about(MessageKey key, Player player) {
         return MessageShown.of(key, new MessageParam.Text(player.getName()));
-    }
-
-    private static MessageShown text(Player reader, String line) {
-        return MessageShown.of(
-                MessageKey.PLAIN_TEXT,
-                new MessageParam.Text(SendMessageLocalisationData.getLocalisation(reader, line)));
     }
 }

@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -50,7 +51,6 @@ public class DuelManager {
             return;
         }
 
-        final String engagedInPvP = "The duel was canceled because a duelist engaged in PvP combat.";
         if (partyDuel == 1) {
             boolean playerInPvP = false;
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -79,22 +79,22 @@ public class DuelManager {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     playerA.getParty().collectMembers(members);
                     for (Player temp : members) {
-                        temp.sendMessage(engagedInPvP);
+                        temp.tell(ServerText.DUEL_CANCELLED_BY_PVP);
                     }
                 }
 
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     playerB.getParty().collectMembers(members);
                     for (Player temp : members) {
-                        temp.sendMessage(engagedInPvP);
+                        temp.tell(ServerText.DUEL_CANCELLED_BY_PVP);
                     }
                 }
                 return;
             }
         } else {
             if ((playerA.getPvpFlag() != 0) || (playerB.getPvpFlag() != 0)) {
-                playerA.sendMessage(engagedInPvP);
-                playerB.sendMessage(engagedInPvP);
+                playerA.tell(ServerText.DUEL_CANCELLED_BY_PVP);
+                playerB.tell(ServerText.DUEL_CANCELLED_BY_PVP);
                 return;
             }
         }

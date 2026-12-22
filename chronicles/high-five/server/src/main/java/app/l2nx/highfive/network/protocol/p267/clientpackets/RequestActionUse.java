@@ -53,6 +53,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -413,7 +414,7 @@ public class RequestActionUse extends ClientPacket {
                 if (GeneralConfig.BOTREPORT_ENABLE) {
                     BotReportTable.getInstance().reportBot(player);
                 } else {
-                    player.sendMessage("This feature is disabled.");
+                    player.tell(ServerText.FEATURE_DISABLED);
                 }
                 break;
             }
@@ -1426,7 +1427,7 @@ public class RequestActionUse extends ClientPacket {
 
         // The question opens a window on the other side.
         if (!getClient().getFloodProtectors().admits(PacketLimit.QUESTION)) {
-            player.sendMessage("You are doing that too fast.");
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
             return;
         }
 

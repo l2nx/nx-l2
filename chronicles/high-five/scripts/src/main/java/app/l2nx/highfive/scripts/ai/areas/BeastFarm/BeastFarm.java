@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.quests.Q00020_BringUpWithLove.Q00020_BringUpWithLove;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.util.ArrayUtil;
@@ -356,7 +357,7 @@ public class BeastFarm extends Script {
 
             spawnNext(npc, caster, newNpcId, food);
         } else {
-            caster.sendMessage("The beast spit out the feed instead of eating it.");
+            caster.tell(ScriptText.BEAST_SPAT_OUT_FEED);
             npc.dropItem(caster, food, 1);
         }
     }

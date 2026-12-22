@@ -30,6 +30,8 @@ import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -70,7 +72,9 @@ public class Time implements IUserCommandHandler {
 
         player.tell(sm.build());
         if (ServerTimeConfig.DISPLAY_SERVER_TIME) {
-            player.sendMessage("Server time is " + SDF.format(LocalDateTime.now(ClockBridge.wallClock())));
+            player.tell(ServerTextShown.builder(ScriptText.SERVER_TIME)
+                    .text(SDF.format(LocalDateTime.now(ClockBridge.wallClock())))
+                    .build());
         }
 
         return true;

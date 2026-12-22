@@ -5,9 +5,9 @@
 package app.l2nx.highfive.npcservice;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.exchange.ExchangeTestObjects;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -118,7 +119,7 @@ class NpcServicesTest {
         doNothing().when(traveller).checkItemRestriction();
         doNothing().when(traveller).setTeleportProtection(anyBoolean());
         doNothing().when(traveller).broadcastInfo();
-        doNothing().when(traveller).sendMessage(anyString());
+        doNothing().when(traveller).tell(any(TextKey.class));
         when(symbolMaker.canInteract(traveller)).thenReturn(true);
 
         WorldLoopExtension.runInPass(() -> {

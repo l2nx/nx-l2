@@ -24,6 +24,7 @@ import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -131,7 +132,7 @@ class SellBuffsManagerTest {
             when(stances.hasAttackStanceTask(seller)).thenReturn(true);
 
             assertThat(canStart()).isFalse();
-            verify(seller).sendMessage("You can't sell buffs in combat!");
+            verify(seller).tell(ServerText.CANNOT_SELL_BUFFS_IN_COMBAT);
         }
 
         @Test
@@ -139,7 +140,7 @@ class SellBuffsManagerTest {
             when(seller.isCastingNow()).thenReturn(true);
 
             assertThat(canStart()).isFalse();
-            verify(seller).sendMessage("You can't sell buffs while casting!");
+            verify(seller).tell(ServerText.CANNOT_SELL_BUFFS_WHILE_CASTING);
         }
 
         @Test

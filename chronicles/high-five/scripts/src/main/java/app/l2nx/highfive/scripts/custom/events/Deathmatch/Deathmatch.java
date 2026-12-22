@@ -58,6 +58,7 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -487,7 +488,7 @@ public class Deathmatch extends Event {
                 player.setOnEvent(false);
                 player.setOnSoloEvent(false);
                 removeListeners(player);
-                player.sendMessage("You have been kicked for been inactive.");
+                player.tell(ScriptText.EVENT_KICKED_INACTIVE);
                 if (PVP_WORLD != null) {
                     broadcastScreenMessageWithEffect(
                             "Player " + player.getName() + " was kicked for been inactive!", 7);
@@ -544,79 +545,79 @@ public class Deathmatch extends Event {
 
     private boolean canRegister(Player player) {
         if (PLAYER_LIST.contains(player)) {
-            player.sendMessage("You are already registered on this event.");
+            player.tell(ScriptText.EVENT_REGISTERED);
             return false;
         }
 
         if (player.getLevel() < MINIMUM_PARTICIPANT_LEVEL) {
-            player.sendMessage("Your level is too low to participate.");
+            player.tell(ScriptText.EVENT_LEVEL_TOO_LOW);
             return false;
         }
 
         if (player.getLevel() > MAXIMUM_PARTICIPANT_LEVEL) {
-            player.sendMessage("Your level is too high to participate.");
+            player.tell(ScriptText.EVENT_LEVEL_TOO_HIGH);
             return false;
         }
 
         if (player.isRegisteredOnEvent() || BlockChecker.isPlaying(player)) {
-            player.sendMessage("You are already registered on an event.");
+            player.tell(ScriptText.EVENT_OTHER_REGISTERED);
             return false;
         }
 
         if (PLAYER_LIST.size() >= MAXIMUM_PARTICIPANT_COUNT) {
-            player.sendMessage("There are too many players registered on the event.");
+            player.tell(ScriptText.EVENT_FULL);
             return false;
         }
 
         if (player.isFlyingMounted()) {
-            player.sendMessage("You cannot register on the event while flying.");
+            player.tell(ScriptText.EVENT_FLYING);
             return false;
         }
 
         if (player.isTransformed()) {
-            player.sendMessage("You cannot register on the event while on a transformed state.");
+            player.tell(ScriptText.EVENT_TRANSFORMED);
             return false;
         }
 
         if (!player.isInventoryUnder80(false)) {
-            player.sendMessage("There are too many items in your inventory.");
-            player.sendMessage("Try removing some items.");
+            player.tell(ScriptText.EVENT_INVENTORY_SLOTS);
+            player.tell(ScriptText.EVENT_REMOVE_ITEMS);
             return false;
         }
 
         if ((player.getWeightPenalty() != 0)) {
-            player.sendMessage("Your invetory weight has exceeded the normal limit.");
-            player.sendMessage("Try removing some items.");
+            player.tell(ScriptText.EVENT_INVENTORY_WEIGHT);
+            player.tell(ScriptText.EVENT_REMOVE_ITEMS);
             return false;
         }
 
         if (player.isCursedWeaponEquipped() || (player.getKarma() > 0)) {
-            player.sendMessage("People with bad reputation can't register.");
+            player.tell(ScriptText.EVENT_CHAOTIC);
             return false;
         }
 
         if (Duels.isInDuel(player)) {
-            player.sendMessage("You cannot register while on a duel.");
+            player.tell(ScriptText.EVENT_IN_DUEL);
             return false;
         }
 
         if (player.isInOlympiadMode() || OlympiadManager.getInstance().isRegistered(player)) {
-            player.sendMessage("You cannot participate while registered on the Olympiad.");
+            player.tell(ScriptText.EVENT_IN_OLYMPIAD);
             return false;
         }
 
         if (player.isInInstance()) {
-            player.sendMessage("You cannot register while in an instance.");
+            player.tell(ScriptText.EVENT_IN_REFLECTION);
             return false;
         }
 
         if (player.isInSiege() || player.isInsideZone(ZoneId.SIEGE)) {
-            player.sendMessage("You cannot register while on a siege.");
+            player.tell(ScriptText.EVENT_IN_SIEGE);
             return false;
         }
 
         if (Angling.isFishing(player)) {
-            player.sendMessage("You cannot register while fishing.");
+            player.tell(ScriptText.EVENT_FISHING);
             return false;
         }
 

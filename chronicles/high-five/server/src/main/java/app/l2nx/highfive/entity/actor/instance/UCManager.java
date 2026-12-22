@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.undergroundColiseum.UCArena;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCBestTeam;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCWaiting;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.StringTokenizer;
@@ -101,7 +102,7 @@ public class UCManager extends Folk {
                 final int val = Integer.parseInt(token.nextToken());
                 final UCArena arena = UndergroundColiseumManager.getInstance().getArena(val);
                 if (arena == null) {
-                    player.sendMessage("This arena is temporarly unavailable.");
+                    player.tell(ServerText.ARENA_UNAVAILABLE);
                     return;
                 }
 
@@ -204,7 +205,7 @@ public class UCManager extends Folk {
             final int val = Integer.parseInt(token.nextToken());
             final UCArena arena = UndergroundColiseumManager.getInstance().getArena(val);
             if (arena == null) {
-                player.sendMessage("This arena is temporarly unavailable.");
+                player.tell(ServerText.ARENA_UNAVAILABLE);
                 return;
             }
 

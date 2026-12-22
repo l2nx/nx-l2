@@ -33,6 +33,8 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -175,7 +177,7 @@ public class TeleportHolder {
                 player.showHtml(msg);
                 return;
             } else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK && (player.getKarma() > 0)) {
-                player.sendMessage("Go away, you're not welcome here.");
+                player.tell(ServerText.NOT_WELCOME_HERE);
                 return;
             } else if (player.isCombatFlagEquipped()) {
                 player.tell(MessageKey.YOU_CANNOT_TELEPORT_WHILE_IN_POSSESSION_OF_A_WARD);
@@ -193,7 +195,9 @@ public class TeleportHolder {
             if (loc.getFeeId() == Inventory.ADENA_ID) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             } else {
-                player.sendMessage("You do not have enough " + getItemName(loc.getFeeId()) + ".");
+                player.tell(ServerTextShown.builder(ServerText.NOT_ENOUGH_OF_ITEM)
+                        .text(getItemName(loc.getFeeId()))
+                        .build());
             }
             return;
         }

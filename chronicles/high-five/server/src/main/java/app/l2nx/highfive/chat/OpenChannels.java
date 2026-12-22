@@ -29,6 +29,9 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.TextKey;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -47,8 +50,9 @@ class OpenChannels {
         return ChatChannel.builder()
                 .type(ChatType.GENERAL)
                 .refusal(speaker -> isBelowMinimum(speaker)
-                        ? ChatRefusal.of(
-                                "Players can use general chat after Lv. " + GeneralConfig.MINIMUM_CHAT_LEVEL + ".")
+                        ? ChatRefusal.of(ServerTextShown.builder(ServerText.GENERAL_CHAT_LEVEL)
+                                .number(GeneralConfig.MINIMUM_CHAT_LEVEL)
+                                .build())
                         : refusedTooOften(speaker))
                 .audience(OpenChannels::whoSees)
                 .factions(Factions.SCRAMBLED)
@@ -60,8 +64,10 @@ class OpenChannels {
         return ChatChannel.builder()
                 .type(ChatType.SHOUT)
                 .refusal(speaker -> isBelowMinimum(speaker)
-                        ? ChatRefusal.of("Players can Shout after Lv. " + GeneralConfig.MINIMUM_CHAT_LEVEL + ".")
-                        : refusedBy(GeneralConfig.DEFAULT_GLOBAL_CHAT, speaker, "Do not spam shout channel."))
+                        ? ChatRefusal.of(ServerTextShown.builder(ServerText.SHOUT_LEVEL)
+                                .number(GeneralConfig.MINIMUM_CHAT_LEVEL)
+                                .build())
+                        : refusedBy(GeneralConfig.DEFAULT_GLOBAL_CHAT, speaker, ServerText.SHOUT_TOO_OFTEN))
                 .audience(speaker -> reachedBy(GeneralConfig.DEFAULT_GLOBAL_CHAT, speaker))
                 .factions(Factions.OWN)
                 .build();
@@ -72,8 +78,10 @@ class OpenChannels {
         return ChatChannel.builder()
                 .type(ChatType.TRADE)
                 .refusal(speaker -> speaker.getLevel() < TRADE_LEVEL
-                        ? ChatRefusal.of("Players can use Trade chat after Lv. " + TRADE_LEVEL + ".")
-                        : refusedBy(GeneralConfig.DEFAULT_TRADE_CHAT, speaker, "Do not spam trade channel."))
+                        ? ChatRefusal.of(ServerTextShown.builder(ServerText.TRADE_CHAT_LEVEL)
+                                .number(TRADE_LEVEL)
+                                .build())
+                        : refusedBy(GeneralConfig.DEFAULT_TRADE_CHAT, speaker, ServerText.TRADE_CHAT_TOO_OFTEN))
                 .audience(speaker -> reachedBy(GeneralConfig.DEFAULT_TRADE_CHAT, speaker))
                 .factions(Factions.OWN)
                 .build();
@@ -95,16 +103,15 @@ class OpenChannels {
 
     private static ChatRefusal refusedByHeroes(Player speaker) {
         if (!speaker.isHero() && !speaker.isGM()) {
-            return ChatRefusal.of("Only Heroes can enter the Hero channel.");
+            return ChatRefusal.of(ServerText.HERO_CHANNEL_ONLY_HEROES);
         }
 
         return speaker.getClient().getFloodProtectors().canUseHeroVoice()
                 ? null
-                : ChatRefusal.of(
-                        "Action failed. Heroes are only able to speak in the global channel once every 10 seconds.");
+                : ChatRefusal.of(ServerText.HERO_CHANNEL_TOO_OFTEN);
     }
 
-    private static ChatRefusal refusedBy(ChatBroadcastType reach, Player speaker, String tooOften) {
+    private static ChatRefusal refusedBy(ChatBroadcastType reach, Player speaker, TextKey tooOften) {
         if (speaker.isCursedWeaponEquipped()) {
             return ChatRefusal.of(MessageKey.CANNOT_SHOUT_WITH_CURSED_WEAPON);
         }
@@ -123,7 +130,7 @@ class OpenChannels {
     private static ChatRefusal refusedTooOften(Player speaker) {
         return speaker.isGM() || speaker.getClient().getFloodProtectors().admits(PacketLimit.CHAT)
                 ? null
-                : ChatRefusal.of("You are talking too fast.");
+                : ChatRefusal.of(ServerText.TALKING_TOO_FAST);
     }
 
     private static Collection<Player> whoSees(Player speaker) {

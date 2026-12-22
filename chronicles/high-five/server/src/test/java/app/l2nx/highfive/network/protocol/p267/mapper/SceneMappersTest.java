@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 
 class SceneMappersTest {
     private static final P267Mappers MAPPERS =
-            new P267Mappers(List.of(), List.of(new ChatMappers(), new MessageMappers(null, null)));
+            new P267Mappers(List.of(), List.of(new ChatMappers(null), new MessageMappers(null, null)));
 
     @Test
     void camera_shouldHoldThePlaceBeforeTheTimes() {

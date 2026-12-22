@@ -25,6 +25,8 @@ import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 
 /**
  * Party Info user command.
@@ -71,7 +73,9 @@ public class PartyInfo implements IUserCommandHandler {
                 player.tell(sm.build());
             }
 
-            player.sendMessage("Members: " + party.getMemberCount() + "/9"); // TODO: Custom?
+            player.tell(ServerTextShown.builder(ScriptText.PARTY_MEMBERS)
+                    .number(party.getMemberCount())
+                    .build()); // TODO: Custom?
         }
 
         player.tell(MessageKey.EMPTY_3);

@@ -51,6 +51,8 @@ import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -689,7 +691,7 @@ class ClanHallAuctionTest {
                     () -> ClanHallAuction.prepare(seller, Duration.ofDays(days), STARTING_BID));
 
             assertThat(actual).isNull();
-            verify(seller).sendMessage("Invalid auction duration!");
+            verify(seller).tell(ServerText.INVALID_AUCTION_DURATION);
         }
 
         @ParameterizedTest
@@ -699,7 +701,7 @@ class ClanHallAuctionTest {
                     WorldLoopExtension.callInPass(() -> ClanHallAuction.prepare(seller, WEEK, startingBid));
 
             assertThat(actual).isNull();
-            verify(seller).sendMessage("Invalid bid!");
+            verify(seller).tell(ServerText.INVALID_BID);
         }
 
         @Test
@@ -915,8 +917,8 @@ class ClanHallAuctionTest {
                     .endAuction());
 
             verify(losingWarehouse).addItem(ItemProcessType.REFUND, ADENA_ID, BID * 9 / 10, null, null);
-            verify(winner).sendMessage("Congratulation you have won ClanHall!");
-            verify(loser, never()).sendMessage(any());
+            verify(winner).tell(ServerText.CLAN_HALL_WON);
+            verify(loser, never()).tell(any(TextKey.class));
         }
 
         @Test

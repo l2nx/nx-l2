@@ -47,6 +47,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessio
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -362,7 +363,7 @@ public class ClassMaster extends Script implements IXmlReader {
                         }
 
                         if (!Items.chargeAll(ItemProcessType.FEE, player, data.getItemsRequired(), npc)) {
-                            player.sendMessage("You do not have enough items.");
+                            player.tell(ScriptText.NOT_ENOUGH_ITEMS);
                             return null;
                         }
 
@@ -665,7 +666,7 @@ public class ClassMaster extends Script implements IXmlReader {
 
             if (data != null) {
                 if (!Items.chargeAll(ItemProcessType.FEE, player, data.getItemsRequired(), player)) {
-                    player.sendMessage("You do not have enough items.");
+                    player.tell(ScriptText.NOT_ENOUGH_ITEMS);
                     return false;
                 }
 

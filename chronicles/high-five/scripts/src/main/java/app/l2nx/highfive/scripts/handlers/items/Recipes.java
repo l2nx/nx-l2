@@ -32,6 +32,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.recipe.RecipeBooks;
+import app.l2nx.highfive.scripts.ScriptText;
 
 /**
  * @author Zoey76
@@ -45,7 +46,7 @@ public class Recipes implements IItemHandler {
         }
 
         if (!PlayerConfig.IS_CRAFTING_ENABLED) {
-            playable.sendMessage("Crafting is disabled, you cannot register this recipe.");
+            playable.tell(ScriptText.CRAFT_DISABLED_FOR_RECIPES);
             return false;
         }
 

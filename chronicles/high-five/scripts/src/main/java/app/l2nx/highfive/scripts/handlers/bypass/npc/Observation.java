@@ -34,6 +34,7 @@ import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.scripts.ScriptText;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -100,7 +101,7 @@ public class Observation implements IBypassHandler {
         }
 
         if (player.isRegisteredOnEvent()) {
-            player.sendMessage("Cannot use while registered on an event");
+            player.tell(ScriptText.CANNOT_USE_IN_EVENT);
             return false;
         }
 

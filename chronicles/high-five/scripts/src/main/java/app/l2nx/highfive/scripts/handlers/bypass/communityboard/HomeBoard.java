@@ -48,11 +48,14 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.TextKey;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.BuyList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -101,9 +104,9 @@ public class HomeBoard implements IParseBoardHandler {
 
     @Override
     public boolean onCommand(String command, Player player) {
-        final String refusal = BoardAccess.refusal(player, isService(command));
+        final TextKey refusal = BoardAccess.refusal(player, isService(command));
         if (refusal != null) {
-            player.sendMessage(refusal);
+            player.tell(refusal);
             return false;
         }
 
@@ -262,13 +265,13 @@ public class HomeBoard implements IParseBoardHandler {
                 }
 
                 player.updateUserInfo();
-                player.sendMessage("You used heal!");
+                player.tell(ScriptText.HEALED);
             }
 
             returnHtml = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/" + page + ".html");
         } else if (command.equals("_bbsdelevel")) {
             if (player.getLevel() == 1) {
-                player.sendMessage("You are at minimum level!");
+                player.tell(ScriptText.AT_MINIMUM_LEVEL);
             } else if (pay(player, CommunityBoardConfig.COMMUNITYBOARD_DELEVEL_PRICE)) {
                 final int newLevel = player.getLevel() - 1;
                 player.setExp(ExperienceData.getInstance().getExpForLevel(newLevel));
@@ -315,7 +318,7 @@ public class HomeBoard implements IParseBoardHandler {
             return true;
         }
 
-        player.sendMessage("Not enough currency!");
+        player.tell(ScriptText.NOT_ENOUGH_CURRENCY);
         return false;
     }
 
@@ -332,10 +335,10 @@ public class HomeBoard implements IParseBoardHandler {
                             player.getObjectId(),
                             days,
                             TimeUnit.DAYS,
-                            endsAt -> player.sendMessage("You will now have premium status until "
-                                    + PREMIUM_FORMAT.format(Instant.ofEpochMilli(endsAt)
-                                            .atZone(ClockBridge.wallClock().getZone()))
-                                    + "."));
+                            endsAt -> player.tell(ServerTextShown.builder(ScriptText.PREMIUM_UNTIL)
+                                    .text(PREMIUM_FORMAT.format(Instant.ofEpochMilli(endsAt)
+                                            .atZone(ClockBridge.wallClock().getZone())))
+                                    .build()));
             return true;
         });
     }

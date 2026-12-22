@@ -6,7 +6,6 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,6 +13,8 @@ import static org.mockito.Mockito.verify;
 import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.captcha.ImageData;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.BackgroundTasksExtension;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -125,7 +126,10 @@ class CaptchaManagerTest {
             WorldLoopExtension.runInPass(() -> manager.answer(player, code));
 
             assertThat(pending).hasSize(1);
-            verify(player).sendMessage("Incorrect code. You have 2 more attempt(s) left.");
+            verify(player)
+                    .tell(ServerTextShown.builder(ServerText.CAPTCHA_WRONG_CODE)
+                            .number(2)
+                            .build());
             verify(player).showHtml(any());
         }
 
@@ -134,7 +138,7 @@ class CaptchaManagerTest {
             WorldLoopExtension.runInPass(() -> manager.open(player));
 
             assertThat(pending.get(player.getObjectId()).firstWindow).isFalse();
-            verify(player, never()).sendMessage(anyString());
+            verify(player, never()).tell(any(ServerTextShown.class));
         }
     }
 

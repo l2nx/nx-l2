@@ -28,6 +28,7 @@ import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.scripts.ScriptText;
 
 public class CastleHandler implements IVoicedCommandHandler {
     private static final String[] VOICED_COMMANDS = {"opendoors", "closedoors", "ridewyvern"};
@@ -37,7 +38,7 @@ public class CastleHandler implements IVoicedCommandHandler {
         switch (command) {
             case "opendoors": {
                 if (!params.equals("castle")) {
-                    activeChar.sendMessage("Only Castle doors can be open.");
+                    activeChar.tell(ScriptText.ONLY_CASTLE_DOORS_OPEN);
                     return false;
                 }
 
@@ -55,7 +56,7 @@ public class CastleHandler implements IVoicedCommandHandler {
                 final Castle castle = CastleManager.getInstance()
                         .getCastleById(activeChar.getClan().getCastleId());
                 if (castle == null) {
-                    activeChar.sendMessage("Your clan does not own a castle.");
+                    activeChar.tell(ScriptText.CLAN_WITHOUT_CASTLE);
                     return false;
                 }
 
@@ -72,7 +73,7 @@ public class CastleHandler implements IVoicedCommandHandler {
             }
             case "closedoors": {
                 if (!params.equals("castle")) {
-                    activeChar.sendMessage("Only Castle doors can be closed.");
+                    activeChar.tell(ScriptText.ONLY_CASTLE_DOORS_CLOSE);
                     return false;
                 }
 
@@ -90,7 +91,7 @@ public class CastleHandler implements IVoicedCommandHandler {
                 final Castle castle = CastleManager.getInstance()
                         .getCastleById(activeChar.getClan().getCastleId());
                 if (castle == null) {
-                    activeChar.sendMessage("Your clan does not own a castle.");
+                    activeChar.tell(ScriptText.CLAN_WITHOUT_CASTLE);
                     return false;
                 }
 
@@ -100,7 +101,7 @@ public class CastleHandler implements IVoicedCommandHandler {
                 }
 
                 if (castle.checkIfInZone(door.getX(), door.getY(), door.getZ())) {
-                    activeChar.sendMessage("The gate is being closed.");
+                    activeChar.tell(ScriptText.GATE_CLOSING);
                     door.closeMe();
                 }
                 break;

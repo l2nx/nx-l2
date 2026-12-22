@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.PacketLimit;
@@ -51,7 +52,7 @@ public class RequestSurrenderPledgeWar extends ClientPacket {
 
         // The end and the start of a war resend the member list to both clans.
         if (!getClient().getFloodProtectors().admits(PacketLimit.CLAN_ACTION)) {
-            player.sendMessage("You are doing that too fast.");
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
             return;
         }
 
@@ -68,14 +69,14 @@ public class RequestSurrenderPledgeWar extends ClientPacket {
 
         final Clan clan = ClanTable.getInstance().getClanByName(pledgeName);
         if (clan == null) {
-            player.sendMessage("No such clan.");
+            player.tell(ServerText.NO_SUCH_CLAN);
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         log.info("RequestSurrenderPledgeWar by {} with {}", player.getClan().getName(), pledgeName);
         if (!playerClan.isAtWarWith(clan.getId())) {
-            player.sendMessage("You aren't at war with this clan.");
+            player.tell(ServerText.NOT_AT_WAR_WITH_CLAN);
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

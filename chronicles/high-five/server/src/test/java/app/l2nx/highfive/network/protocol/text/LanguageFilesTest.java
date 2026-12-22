@@ -27,7 +27,17 @@ class LanguageFilesTest {
     private static final Pattern PARAMETER = Pattern.compile("\\$s\\d+");
 
     @ParameterizedTest(name = "{0} in {1}")
-    @CsvSource({"server, ru", "server, uk", "server, es", "p557, ru", "p557, uk", "p557, es"})
+    @CsvSource({
+        "server, ru",
+        "scripts, ru",
+        "scripts, uk",
+        "scripts, es",
+        "server, uk",
+        "server, es",
+        "p557, ru",
+        "p557, uk",
+        "p557, es"
+    })
     void language_shouldHaveTheTextsAndTheParametersOfTheEnglishFile(String bundle, String language)
             throws IOException {
         assertThat(parameters(bundle, language)).isEqualTo(parameters(bundle, "en"));

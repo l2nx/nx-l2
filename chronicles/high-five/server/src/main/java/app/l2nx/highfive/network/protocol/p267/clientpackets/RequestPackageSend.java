@@ -32,6 +32,7 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.freight.WorldFreight;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import java.util.List;
@@ -75,7 +76,7 @@ public class RequestPackageSend extends ClientPacket {
         }
 
         if (!getClient().getFloodProtectors().canPerformTransaction()) {
-            player.sendMessage("You are sending freight packages too fast.");
+            player.tell(ServerText.SENDING_FREIGHT_TOO_FAST);
             return;
         }
 

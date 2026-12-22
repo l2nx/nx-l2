@@ -31,6 +31,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.scripts.ScriptText;
 
 /**
  * @author Mobius
@@ -87,13 +89,11 @@ public class FactionSystem extends Script {
                 appearance.setNameColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
                 appearance.setTitleColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
                 player.setTitle(FactionSystemConfig.FACTION_GOOD_TEAM_NAME);
-                player.sendMessage(
-                        "You are now fighting for the " + FactionSystemConfig.FACTION_GOOD_TEAM_NAME + " faction.");
+                player.tell(ServerTextShown.builder(ScriptText.FIGHTING_FOR_FACTION)
+                        .text(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)
+                        .build());
                 player.teleToLocation(FactionSystemConfig.FACTION_GOOD_BASE_LOCATION);
-                broadcastMessageToFaction(
-                        FactionSystemConfig.FACTION_GOOD_TEAM_NAME,
-                        FactionSystemConfig.FACTION_GOOD_TEAM_NAME + " faction grows stronger with the arrival of "
-                                + player.getName() + ".");
+                tellFactionOfArrival(FactionSystemConfig.FACTION_GOOD_TEAM_NAME, player);
                 World.addFactionPlayerToWorld(player);
                 break;
             }
@@ -121,13 +121,11 @@ public class FactionSystem extends Script {
                 appearance.setNameColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
                 appearance.setTitleColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
                 player.setTitle(FactionSystemConfig.FACTION_EVIL_TEAM_NAME);
-                player.sendMessage(
-                        "You are now fighting for the " + FactionSystemConfig.FACTION_EVIL_TEAM_NAME + " faction.");
+                player.tell(ServerTextShown.builder(ScriptText.FIGHTING_FOR_FACTION)
+                        .text(FactionSystemConfig.FACTION_EVIL_TEAM_NAME)
+                        .build());
                 player.teleToLocation(FactionSystemConfig.FACTION_EVIL_BASE_LOCATION);
-                broadcastMessageToFaction(
-                        FactionSystemConfig.FACTION_EVIL_TEAM_NAME,
-                        FactionSystemConfig.FACTION_EVIL_TEAM_NAME + " faction grows stronger with the arrival of "
-                                + player.getName() + ".");
+                tellFactionOfArrival(FactionSystemConfig.FACTION_EVIL_TEAM_NAME, player);
                 World.addFactionPlayerToWorld(player);
                 break;
             }
@@ -161,14 +159,18 @@ public class FactionSystem extends Script {
         }
     }
 
-    private void broadcastMessageToFaction(String factionName, String message) {
+    private void tellFactionOfArrival(String factionName, Player arrived) {
+        final ServerTextShown text = ServerTextShown.builder(ScriptText.FACTION_GROWS)
+                .text(factionName)
+                .player(arrived.getName())
+                .build();
         if (factionName.equals(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)) {
             for (Player player : World.getAllGoodPlayers()) {
-                player.sendMessage(message);
+                player.tell(text);
             }
         } else {
             for (Player player : World.getAllEvilPlayers()) {
-                player.sendMessage(message);
+                player.tell(text);
             }
         }
     }

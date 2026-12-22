@@ -24,8 +24,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -100,11 +98,6 @@ public abstract class AbstractPlayerGroup {
             collectMembers(members);
             packet.sendToAll(members);
         }
-    }
-
-    public final void broadcastString(String text) {
-        WorldPartition.assertOwner();
-        tell(MessageShown.builder(MessageKey.PLAIN_TEXT).text(text).build());
     }
 
     public abstract boolean containsPlayer(Player player);
