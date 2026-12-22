@@ -636,10 +636,10 @@ class SendMailHandlerTest {
             assertThat(scheduler.delays())
                     .containsExactly(
                             Duration.ofSeconds(1),
+                            Duration.ofSeconds(2),
+                            Duration.ofSeconds(4),
                             Duration.ofSeconds(5),
-                            Duration.ofSeconds(25),
-                            Duration.ofSeconds(60),
-                            Duration.ofSeconds(60));
+                            Duration.ofSeconds(5));
 
             scheduler.runDue();
 

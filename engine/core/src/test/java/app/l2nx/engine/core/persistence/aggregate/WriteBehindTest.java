@@ -865,6 +865,49 @@ class WriteBehindTest {
         }
 
         @Test
+        void link_shouldLetGoOfEveryMember_whenWaitingWorkLinksOneOfThemAfterTheFailure() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            registerChanged(THIRD);
+            failing = true;
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            runPass();
+            inFlight.whenIdle(FIRST, () -> writeBehind.link(List.of(FIRST, THIRD), List.of()));
+            runWrites();
+            assertThat(inFlight.aggregates()).isEmpty();
+
+            failing = false;
+            tickAt(1_000);
+
+            assertThat(transactions).containsExactly(List.of(), List.of(FIRST, SECOND, THIRD));
+        }
+
+        /** Whoever trades with a member of the failed group waits with it. */
+        @Test
+        void link_shouldSaveEverybodyWithinFiveSeconds_whenTheDatabaseAnswersAgain() {
+            final int outage = 32_000;
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            registerChanged(THIRD);
+            failing = true;
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            for (int millis = 0; millis <= outage; millis += 500) {
+                if (millis == 10_000) {
+                    writeBehind.link(List.of(SECOND, THIRD), List.of());
+                }
+                tickAt(millis);
+            }
+            assertThat(written).isEmpty();
+
+            failing = false;
+            for (int millis = outage + 500; millis <= outage + 5_000; millis += 500) {
+                tickAt(millis);
+            }
+
+            assertThat(written).containsExactlyInAnyOrder(FIRST, SECOND, THIRD);
+        }
+
+        @Test
         void window_shouldNotStartAFailedGroup_beforeItsPauseEnds() {
             registerChanged(FIRST);
             registerChanged(SECOND);

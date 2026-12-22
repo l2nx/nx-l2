@@ -155,7 +155,7 @@ concurrent duplicate blocks on the first and then replays it.
 
 **Resolving `Unknown`.** The lookup claims the key itself under a short lock timeout: it blocks on a transaction still
 committing, conflicts if it committed (`Replayed`), otherwise succeeds and is rolled back, which fences the original
-(`Failed`). A timeout is `Unknown` again; lookups back off 1, 5, 25, then 60 s. Marks stay until resolved, so a save
+(`Failed`). A timeout is `Unknown` again; lookups back off 1, 2, 4, then 5 s. Marks stay until resolved, so a save
 cannot overwrite moved rows.
 
 Isolation is `READ COMMITTED`: a conditional update racing a committed one re-evaluates the row instead of failing to

@@ -557,6 +557,8 @@ public final class WriteBehind implements AggregateHolds {
     private void finishLinked(Linked group, List<LinkedMember> members, AggregateWriter.Written written) {
         final List<Runnable> afterWrite = List.copyOf(group.afterWrite);
         group.afterWrite.clear();
+        // A failed group takes new members from the work that waited for the first one it lets go.
+        final List<UUID> writtenMembers = List.copyOf(group.members);
         try {
             // Taken first: a failed group may merge into another, which must not hand them this outcome again.
             final List<Consumer<SaveOutcome>> waiters = List.copyOf(group.waiters);
@@ -574,7 +576,7 @@ public final class WriteBehind implements AggregateHolds {
             }
             waiters.forEach(waiter -> waiter.accept(written.outcome()));
         } finally {
-            group.members.forEach(inFlight::end);
+            writtenMembers.forEach(inFlight::end);
             afterWrite.forEach(Runnable::run);
         }
     }

@@ -18,8 +18,9 @@ import org.springframework.util.backoff.ExponentialBackOff;
 @Slf4j
 public final class ScheduledRetry {
     static final Duration INITIAL_PAUSE = Duration.ofSeconds(1);
-    static final double PAUSE_MULTIPLIER = 5;
-    static final Duration MAX_PAUSE = Duration.ofSeconds(60);
+    static final double PAUSE_MULTIPLIER = 2;
+    // Short: what is tried again often holds characters, who are neither saved nor let in until it is done.
+    static final Duration MAX_PAUSE = Duration.ofSeconds(5);
 
     private final TaskScheduler scheduler;
     private final String work;

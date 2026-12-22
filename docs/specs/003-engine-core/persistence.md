@@ -101,7 +101,8 @@ one save point.
   `READ COMMITTED`, so a conditional `UPDATE` racing a committed one re-reads the row instead of failing to serialize;
   no own executor or pool. Meter `l2nx.value.transaction` (timer, tags `type`, `outcome`). Every retry after a pause
   (resolving `Unknown`, `runUntilAnswered`, a consumer's deferral) takes its pauses from spring-core `BackOff`
-  (`ExponentialBackOff`) through one helper of this package.
+  (`ExponentialBackOff`) through one helper of this package: 1 s, doubled up to 5 s and no more. What waits holds
+  characters, and a failed group keeps everybody they traded with: neither saved nor let in until it commits.
 - **Background queries:** `BackgroundQueries` runs database work that moves no value on the same executor and hands
   the result to a loop. `run(query, resultLoop, onResult)` logs a failure and delivers nothing, for a caller that
   holds nothing until the answer; `run(query, resultLoop, onResult, onFailure)` delivers the failure (a query error or
@@ -707,7 +708,7 @@ rolled-back operation. Mechanism: [spec 013 §6](../013-l2nx-adapter.md#6-events
     no live instance the snapshot becomes it. No other code creates account variables;
   - **detach:** releasing a player from memory (`Disconnection`, or a build that fails) saves the instance and drops
     the player from it; the instance leaves memory when no player holds it, no load pins it and it is saved. A failed
-    save keeps it and is retried every minute, so the next load takes it instead of the older row;
+    save keeps it and is retried every 5 s at most, so the next load takes it instead of the older row;
   - **pin:** a character load pins its account from `startLoading` until `loadEnded`. The load reads its snapshot off
     the loop, so a character of the account released meanwhile saves after that read; the pin keeps the released
     instance, and the build attaches it instead of the stale snapshot. Loads read on the loop at start-up (offline

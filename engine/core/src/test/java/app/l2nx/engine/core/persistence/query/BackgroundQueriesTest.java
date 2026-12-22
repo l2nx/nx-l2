@@ -183,9 +183,9 @@ class BackgroundQueriesTest {
             assertThat(starts)
                     .containsExactly(
                             Instant.EPOCH.plus(Duration.ofSeconds(1)),
-                            Instant.EPOCH.plus(Duration.ofSeconds(5)),
-                            Instant.EPOCH.plus(Duration.ofSeconds(25)),
-                            Instant.EPOCH.plus(Duration.ofSeconds(60)));
+                            Instant.EPOCH.plus(Duration.ofSeconds(2)),
+                            Instant.EPOCH.plus(Duration.ofSeconds(4)),
+                            Instant.EPOCH.plus(Duration.ofSeconds(5)));
         }
 
         @Test
@@ -255,7 +255,7 @@ class BackgroundQueriesTest {
             assertThat(delivered).containsExactly("committed");
             assertThat(starts)
                     .containsExactly(
-                            Instant.EPOCH.plus(Duration.ofSeconds(1)), Instant.EPOCH.plus(Duration.ofSeconds(5)));
+                            Instant.EPOCH.plus(Duration.ofSeconds(1)), Instant.EPOCH.plus(Duration.ofSeconds(2)));
         }
 
         @ParameterizedTest(name = "{0}")

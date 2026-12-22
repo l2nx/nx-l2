@@ -311,6 +311,33 @@ class DisconnectionTest {
             verify(player).deleteMe();
         }
 
+        /** A login of the character waits for the release. */
+        @Test
+        void storeAndDelete_shouldReleaseThePlayerWithTheFirstSaveOfItsMoveThatCommits() {
+            final UUID traderId = EntityIds.next();
+            registerChanged();
+            registerChanged(traderId, mock(Player.class), 3);
+            writeFailures = 3;
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.loadedCharacters().loaded(characterId, player);
+                WorldPartition.writeBehind().link(List.of(characterId, traderId), List.of());
+                Disconnection.of(player).storeAndDelete();
+            });
+            WorldLoopExtension.runInPass(() -> {});
+            for (int pause : List.of(1, 2)) {
+                WorldLoopExtension.passAfter(Duration.ofSeconds(pause));
+                WorldLoopExtension.runInPass(() -> {});
+            }
+            assertThat(writeFailures).isZero();
+            assertThat(loaded()).isTrue();
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(4));
+            WorldLoopExtension.runInPass(() -> {});
+
+            assertThat(written).containsExactlyInAnyOrder(2, 3);
+            assertThat(loaded()).isFalse();
+        }
+
         @Test
         void storeAndDelete_shouldWaitForTheValueTransactionInFlight() {
             registerChanged();
