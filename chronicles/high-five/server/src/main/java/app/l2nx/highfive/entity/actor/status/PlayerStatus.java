@@ -43,6 +43,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -234,7 +235,7 @@ public class PlayerStatus extends PlayableStatus {
             amount = getCurrentHp() - amount;
             if (amount <= 0) {
                 if (Duels.isInDuel(player)) {
-                    player.disableAllSkills();
+                    Cooldowns.turnSkillsOff(player);
                     stopHpMpRegeneration();
                     if (attacker != null) {
                         attacker.getAI().setIntentionActive();

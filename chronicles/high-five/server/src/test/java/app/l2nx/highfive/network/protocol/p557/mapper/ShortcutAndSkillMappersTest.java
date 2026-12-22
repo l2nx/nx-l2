@@ -19,6 +19,7 @@ import app.l2nx.highfive.shortcut.view.MacroDeleted;
 import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
@@ -27,6 +28,7 @@ import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillUse;
 import app.l2nx.protocol.game.p557.wire.SMacroList;
 import app.l2nx.protocol.game.p557.wire.SShortcutInit;
 import app.l2nx.protocol.game.p557.wire.SShortcutRegister;
+import app.l2nx.protocol.game.p557.wire.SSkillCoolTime;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
 import app.l2nx.protocol.game.p557.wire.Shortcut;
 import java.time.Duration;
@@ -35,6 +37,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ShortcutAndSkillMappersTest {
+    private static final CooldownsShown COOLDOWNS = new CooldownsShown(List.of(
+            CooldownsShown.Entry.builder()
+                    .skillId(3)
+                    .skillLevel(102)
+                    .whole(Duration.ofSeconds(300))
+                    .left(Duration.ofMillis(61_900))
+                    .build(),
+            CooldownsShown.Entry.builder()
+                    .skillId(4)
+                    .skillLevel(1)
+                    .whole(Duration.ofSeconds(10))
+                    .left(Duration.ofMillis(300))
+                    .build()));
+
     private static final ShownShortcut ITEM = ShownShortcut.builder()
             .position(1)
             .type(ShortcutType.ITEM)
@@ -155,6 +171,13 @@ class ShortcutAndSkillMappersTest {
                         .position(new SMagicSkillUse.Point(1, -2, 3))
                         .targetPosition(new SMagicSkillUse.Point(4, 5, -6))
                         .build());
+    }
+
+    @Test
+    void cooldowns_shouldBeToldInSeconds_neverZero() {
+        assertThat(Rows.packet(new SkillMappers(skills).rows(), COOLDOWNS))
+                .isEqualTo(new SSkillCoolTime(
+                        List.of(new SSkillCoolTime.Entry(3, 37, 300, 61), new SSkillCoolTime.Entry(4, 1, 10, 1))));
     }
 
     private static PlaceView place(int x, int y, int z) {

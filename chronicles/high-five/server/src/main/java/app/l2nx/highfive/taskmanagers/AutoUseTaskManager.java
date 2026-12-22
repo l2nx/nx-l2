@@ -44,6 +44,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.ArrayList;
@@ -143,7 +144,7 @@ public class AutoUseTaskManager {
                                         }
 
                                         if (player.isAffectedBySkill(skill.getId())
-                                                || player.hasSkillReuse(skill.getReuseHashCode())
+                                                || Cooldowns.leftMillis(player, skill) > 0
                                                 || !skill.checkCondition(player, player, false)) {
                                             continue ITEMS;
                                         }
@@ -151,13 +152,13 @@ public class AutoUseTaskManager {
                                 }
 
                                 final int reuseDelay = item.getReuseDelay();
-                                if ((reuseDelay <= 0) || (player.getItemRemainingReuseTime(item.getObjectId()) <= 0)) {
+                                if ((reuseDelay <= 0) || (Cooldowns.leftMillis(player, item) <= 0)) {
                                     final IItemHandler handler =
                                             ItemHandler.getInstance().getHandler(item.getEtcItem());
                                     if ((handler != null)
                                             && handler.onItemUse(player, item, false)
                                             && (reuseDelay > 0)) {
-                                        player.addTimeStampItem(item, reuseDelay);
+                                        Cooldowns.start(player, item, reuseDelay);
                                     }
                                 }
                             }
@@ -177,14 +178,14 @@ public class AutoUseTaskManager {
                                 }
                             } else {
                                 final int reuseDelay = item.getReuseDelay();
-                                if ((reuseDelay <= 0) || (player.getItemRemainingReuseTime(item.getObjectId()) <= 0)) {
+                                if ((reuseDelay <= 0) || (Cooldowns.leftMillis(player, item) <= 0)) {
                                     final EtcItem etcItem = item.getEtcItem();
                                     final IItemHandler handler =
                                             ItemHandler.getInstance().getHandler(etcItem);
                                     if ((handler != null)
                                             && handler.onItemUse(player, item, false)
                                             && (reuseDelay > 0)) {
-                                        player.addTimeStampItem(item, reuseDelay);
+                                        Cooldowns.start(player, item, reuseDelay);
                                     }
                                 }
                             }

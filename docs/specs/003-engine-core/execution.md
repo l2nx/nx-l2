@@ -461,7 +461,7 @@ class, each step a change of its own and in this order: `World` and `WorldRegion
 and `Player` share); `WorldObject` with every subclass below the migrated ones (the `instance` package, `Tower`,
 `Vehicle`, the subclasses in scripts), since an override in a class that is not migrated runs unchecked, and with its
 event listener base `ListenersContainer`, which templates, zones, residences, the olympiad and the global event
-containers share, so their listener API is loop-only too; `EffectList` with its entries `BuffInfo`, `TimeStamp` and
+containers share, so their listener API is loop-only too; `EffectList` with its entries `BuffInfo` and
 `InvulSkillHolder`, state of the creature they sit on; `Item` with its `DropProtection` and the item containers
 (`ItemContainer`, `Inventory`, `PlayerInventory`, `PetInventory`, `Warehouse`, `PlayerWarehouse`, `ClanWarehouse`,
 `PlayerFreight`, `PlayerRefund`); `Player` with `PlayerWorldEntry`, the holders of a player's own state (shortcuts,
@@ -484,7 +484,7 @@ task managers and scripts that keep their own collections are the next scope (§
 migrated when its methods carry the ownership check, runs show no violation, and its `synchronized` methods and
 blocks, `Lock` fields, concurrent collections and atomics are gone (plain fastutil or JDK collections in their
 place). Done: `World`, `WorldRegion`, `Creature`, `Npc`, `Attackable`, `Playable`, `Summon`, `WorldObject` with
-`ListenersContainer`, `Vehicle`, `Tower`, the `instance` package, `EffectList` with `BuffInfo`, `TimeStamp` and
+`ListenersContainer`, `Vehicle`, `Tower`, the `instance` package, `EffectList` with `BuffInfo` and
 `InvulSkillHolder`, `Item` with `DropProtection` and the item containers, and `Player` with `PlayerWorldEntry`, its
 holders, the stat and status hierarchies and the variables family, the player groups with the party matching lists,
 the clan, and the rest of `entity/` listed above. Their runs were the tests, client runs on the live

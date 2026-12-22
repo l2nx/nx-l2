@@ -28,6 +28,7 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ExClientPackets;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.highfive.session.GameContext;
+import app.l2nx.highfive.skill.command.ShowCooldowns;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;
@@ -78,6 +79,7 @@ class P267InboundRoutesTest {
                     pinned("ATTACK_REQUEST", 0x32, Route.NO_EX_OPCODE, RouteKind.LEGACY, null),
                     pinned("REQUEST_ITEM_LIST", 0x14, Route.NO_EX_OPCODE, RouteKind.COMMAND, ShowInventory.class),
                     pinned("REQUEST_BUY_PROCURE", 0xCF, Route.NO_EX_OPCODE, RouteKind.IGNORE, null),
+                    pinned("REQUEST_SKILL_COOL_TIME", 0xA6, Route.NO_EX_OPCODE, RouteKind.COMMAND, ShowCooldowns.class),
                     pinned("SAY2", 0x49, Route.NO_EX_OPCODE, RouteKind.COMMAND, SendChat.class),
                     pinned("NET_PING answer", NET_PING_ANSWER, Route.NO_EX_OPCODE, RouteKind.CONNECTION, null),
                     pinned("REQUEST_MANOR_LIST", P267Inbound.EX_PREFIX, 0x01, RouteKind.LEGACY, null),
@@ -236,8 +238,7 @@ class P267InboundRoutesTest {
                             Map.entry("REQUEST_EX_2ND_PASSWORD_REQ", GameContext.LOBBY),
                             Map.entry("REQUEST_KEY_MAPPING", GameContext.CHARACTER),
                             Map.entry("REQUEST_MANOR_LIST", GameContext.CHARACTER),
-                            Map.entry("REQUEST_ALL_FORTRESS_INFO", GameContext.CHARACTER),
-                            Map.entry("REQUEST_SKILL_COOL_TIME", GameContext.CHARACTER)));
+                            Map.entry("REQUEST_ALL_FORTRESS_INFO", GameContext.CHARACTER)));
         }
     }
 

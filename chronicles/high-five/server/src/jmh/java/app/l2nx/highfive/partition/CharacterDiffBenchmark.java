@@ -111,6 +111,7 @@ import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.repository.CharacterMacro;
 import app.l2nx.highfive.shortcut.repository.CharacterMacroRepository;
 import app.l2nx.highfive.shortcut.repository.MacroTable;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -336,10 +337,10 @@ public class CharacterDiffBenchmark {
         player.restoreEffects();
         player.getStat().setMaxBuffCount(MAX_BUFFS);
         buffs.forEach(buff -> player.getEffectList().add(new BuffInfo(player, player, buff)));
-        reused.forEach(skill -> player.addTimeStamp(skill, 600_000));
+        reused.forEach(skill -> Cooldowns.start(player, skill, 600_000));
         final List<Item> held = player.getInventory().getItems().stream().toList();
         for (int i = 0; i < ITEM_REUSES; i++) {
-            player.addTimeStampItem(held.get(i), 600_000);
+            Cooldowns.start(player, held.get(i), 600_000);
         }
 
         QuestLog.open(player);

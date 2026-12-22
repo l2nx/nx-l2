@@ -81,6 +81,7 @@ import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -131,6 +132,7 @@ import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.OfflineStores;
@@ -487,7 +489,7 @@ class PlayerLoadTest {
             final List<CharacterItemReuse> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 final Item adena = player.getInventory().getAdenaInstance();
-                player.addTimeStampItem(adena, 60_000);
+                Cooldowns.start(player, adena, 60_000);
                 registry.release(adena.getObjectId());
                 return player.itemReuseRows();
             });
@@ -499,12 +501,13 @@ class PlayerLoadTest {
         void itemReuseRows_shouldCarryTheRunningReusesOfTheItemsHeld() {
             final Item notHeld = mock(Item.class);
             when(notHeld.getObjectId()).thenReturn(Integer.MAX_VALUE);
+            when(notHeld.getPersistentId()).thenReturn(UUID.randomUUID());
             when(notHeld.getId()).thenReturn(1061);
 
             final List<CharacterItemReuse> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                player.addTimeStampItem(player.getInventory().getAdenaInstance(), 60_000);
-                player.addTimeStampItem(notHeld, 60_000);
+                Cooldowns.start(player, player.getInventory().getAdenaInstance(), 60_000);
+                Cooldowns.start(player, notHeld, 60_000);
                 return player.itemReuseRows();
             });
 
@@ -521,6 +524,21 @@ class PlayerLoadTest {
                             Inventory.ADENA_ID,
                             60_000L));
         }
+
+        @Test
+        void itemReuseRows_shouldLeaveOutAUsedUpItem_whenAnotherOneGotItsHandle() {
+            final List<CharacterItemReuse> actual = inWorld(() -> {
+                final Player player = Player.load(stored(null));
+                final Item usedUp = mock(Item.class);
+                when(usedUp.getObjectId())
+                        .thenReturn(player.getInventory().getAdenaInstance().getObjectId());
+                when(usedUp.getPersistentId()).thenReturn(UUID.randomUUID());
+                Cooldowns.start(player, usedUp, 60_000);
+                return player.itemReuseRows();
+            });
+
+            assertThat(actual).isEmpty();
+        }
     }
 
     @Nested
@@ -535,8 +553,8 @@ class PlayerLoadTest {
                 final List<List<List<?>>> actual = inWorld(() -> {
                     final Player player = Player.load(stored(null));
                     player.restoreEffects();
-                    player.addTimeStamp(skill, 60_000);
-                    player.addTimeStampItem(player.getInventory().getAdenaInstance(), 60_000);
+                    Cooldowns.start(player, skill, 60_000);
+                    Cooldowns.start(player, player.getInventory().getAdenaInstance(), 60_000);
                     final List<List<?>> first = List.of(player.skillSaveRows(), player.itemReuseRows());
                     clock.advanceWall(Duration.ofMillis(1));
                     return List.of(first, List.of(player.skillSaveRows(), player.itemReuseRows()));
@@ -1158,6 +1176,57 @@ class PlayerLoadTest {
             } finally {
                 PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
                 PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME = subclassStoreSkillCooltime;
+            }
+        }
+
+        @Test
+        @ResourceLock("PlayerConfig")
+        void setActiveClass_shouldLeaveTheCooldownsWithTheirClass_butKeepWhatTheNewSkillsHoldBack() {
+            final Skill used = skill(3, 1);
+            final Skill heldBack = skill(4, 1);
+            final Skill ofTheClan = skill(5, 1);
+            when(skills.getSkill(3, 1)).thenReturn(used);
+            final boolean storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
+            PlayerConfig.STORE_SKILL_COOLTIME = true;
+            final SiegeManager sieges = mock(SiegeManager.class);
+            when(sieges.getSiegeClanMinLevel()).thenReturn(5);
+            try (MockedStatic<SiegeManager> manager = mockStatic(SiegeManager.class)) {
+                manager.when(SiegeManager::getInstance).thenReturn(sieges);
+                inWorld(() -> {
+                    final Player player = Player.load(stored(null).toBuilder()
+                            .subclasses(List.of(CharacterSubclass.builder()
+                                    .id(new CharacterSubclass.Key(characterId, 1))
+                                    .classId(PlayerClass.KNIGHT.getId())
+                                    .level(40)
+                                    .build()))
+                            .build());
+                    player.restoreEffects();
+                    final Clan clan = mock(Clan.class);
+                    when(clan.isMember(player.getObjectId())).thenReturn(true);
+                    doAnswer(_ -> {
+                                Cooldowns.holdBack(player, ofTheClan);
+                                return null;
+                            })
+                            .when(clan)
+                            .addSkillEffects(player);
+                    player.setClan(clan);
+                    Cooldowns.start(player, used, 600_000);
+                    Cooldowns.holdBack(player, heldBack);
+                    final Instant end = Cooldowns.of(player, used).endsAt();
+
+                    player.setActiveClass(1);
+
+                    assertThat(Cooldowns.isReady(player, used)).isTrue();
+                    assertThat(Cooldowns.isReady(player, heldBack)).isTrue();
+                    assertThat(Cooldowns.isReady(player, ofTheClan)).isFalse();
+
+                    player.setActiveClass(0);
+
+                    assertThat(Cooldowns.of(player, used).endsAt()).isEqualTo(end);
+                    return null;
+                });
+            } finally {
+                PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
             }
         }
 

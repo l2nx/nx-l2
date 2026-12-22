@@ -91,6 +91,7 @@ import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.skill.command.AskSkillToLearn;
 import app.l2nx.highfive.skill.command.LearnSkill;
+import app.l2nx.highfive.skill.command.ShowCooldowns;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
 import app.l2nx.highfive.trade.command.OpenBuyStore;
@@ -207,6 +208,10 @@ final class P557Inbound {
         table.command(
                 GameClientOpcode.RESTART_POINT.opcode(), ReturnToRestartPoint.class, CombatDecoders::restartPoint);
         table.command(QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
+        table.command(
+                GameClientOpcode.REQUEST_SKILL_COOL_TIME.opcode(),
+                ShowCooldowns.class,
+                (frame, connection) -> ShowCooldowns.INSTANCE);
         table.command(CDestroyQuest.OPCODE, AbandonQuest.class, QuestDecoders::destroy);
         table.command(CShortcutReg.OPCODE, PlaceShortcut.class, ShortcutDecoders::register);
         table.command(CDelShortcut.OPCODE, RemoveShortcut.class, ShortcutDecoders::remove);

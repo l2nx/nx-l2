@@ -31,6 +31,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
+import app.l2nx.highfive.skill.Cooldowns;
 
 public class RequestPetUseItem extends ClientPacket {
     private int objectId;
@@ -77,7 +78,7 @@ public class RequestPetUseItem extends ClientPacket {
         // Message from reuse delay must come from item.
         final int reuseDelay = item.getReuseDelay();
         if (reuseDelay > 0) {
-            final long reuse = pet.getItemRemainingReuseTime(item.getObjectId());
+            final long reuse = Cooldowns.leftMillis(pet, item);
             if (reuse > 0) {
                 return;
             }
@@ -117,7 +118,7 @@ public class RequestPetUseItem extends ClientPacket {
                 if (handler.onItemUse(pet, item, false)) {
                     final int reuseDelay = item.getReuseDelay();
                     if (reuseDelay > 0) {
-                        pet.addTimeStampItem(item, reuseDelay);
+                        Cooldowns.start(pet, item, reuseDelay);
                     }
 
                     pet.updateAndBroadcastStatus();

@@ -15,7 +15,6 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -27,11 +26,13 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.LearnPrice;
 import app.l2nx.highfive.skill.SkillLearning;
+import app.l2nx.highfive.skill.SkillTaught;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.view.ClanSkillsShown;
 import app.l2nx.highfive.skill.view.SkillLearned;
@@ -50,8 +51,6 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
     private static final String[] CERTIFICATES = {
         "EmergentAbility65-", "EmergentAbility70-", "ClassAbility75-", "ClassAbility80-"
     };
-    private static final int FIRST_STORAGE_SKILL = 1368;
-    private static final int LAST_STORAGE_SKILL = 1372;
 
     private final SkillLearning learning;
     private final SkillData skills;
@@ -239,9 +238,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
         Shortcuts.changeSkillLevel(player, skill.getId(), skill.getLevel());
         learning.show(player, kind);
 
-        if ((skill.getId() >= FIRST_STORAGE_SKILL) && (skill.getId() <= LAST_STORAGE_SKILL)) {
-            player.tell(StorageLimitsShown.of(player));
-        }
+        DomainEvents.publish(new SkillTaught(player, skill));
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SKILL_LEARN, trainer)) {
             EventDispatcher.getInstance()

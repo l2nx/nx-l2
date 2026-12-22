@@ -68,6 +68,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -454,12 +455,12 @@ public class TvT extends Event {
                 for (Player participant : PLAYER_LIST) {
                     participant.setInvul(true);
                     participant.setImmobilized(true);
-                    participant.disableAllSkills();
+                    Cooldowns.turnSkillsOff(participant);
                     final Summon summon = participant.getSummon();
                     if (summon != null) {
                         summon.setInvul(true);
                         summon.setImmobilized(true);
-                        summon.disableAllSkills();
+                        Cooldowns.turnSkillsOff(summon);
                     }
                 }
 
@@ -562,12 +563,12 @@ public class TvT extends Event {
                 for (Player participant : PLAYER_LIST) {
                     participant.setInvul(false);
                     participant.setImmobilized(false);
-                    participant.enableAllSkills();
+                    Cooldowns.turnSkillsOn(participant);
                     final Summon summon = participant.getSummon();
                     if (summon != null) {
                         summon.setInvul(false);
                         summon.setImmobilized(false);
-                        summon.enableAllSkills();
+                        Cooldowns.turnSkillsOn(summon);
                     }
                 }
 
@@ -1005,12 +1006,12 @@ public class TvT extends Event {
             participant.setOnEvent(false);
             participant.setInvul(false);
             participant.setImmobilized(false);
-            participant.enableAllSkills();
+            Cooldowns.turnSkillsOn(participant);
             final Summon summon = participant.getSummon();
             if (summon != null) {
                 summon.setInvul(false);
                 summon.setImmobilized(false);
-                summon.enableAllSkills();
+                Cooldowns.turnSkillsOn(summon);
             }
 
             if (IS_STARTED()) {

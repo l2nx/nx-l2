@@ -22,39 +22,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.creature.TimeStamp;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Skill Cool Time server packet implementation.
- * @author Mobius
- */
+@RequiredArgsConstructor
 public class SkillCoolTime extends ServerPacket {
-    private final List<TimeStamp> reuseTimestamps = new ArrayList<>();
-
-    public SkillCoolTime(Player player) {
-        for (TimeStamp ts : player.getSkillReuseTimeStamps().values()) {
-            if (ts.hasNotPassed()) {
-                reuseTimestamps.add(ts);
-            }
-        }
-    }
+    private final CooldownsShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SKILL_COOL_TIME.writeId(this, buffer);
-        buffer.writeInt(reuseTimestamps.size());
-        for (TimeStamp ts : reuseTimestamps) {
-            final long reuse = ts.getReuse();
-            final long remaining = ts.getRemaining();
-            buffer.writeInt(ts.getSkillId());
-            buffer.writeInt(ts.getSkillLevel());
-            buffer.writeInt((int) (reuse > 0 ? reuse : remaining) / 1000);
-            buffer.writeInt(Math.max(1, (int) remaining / 1000));
+        buffer.writeInt(event.skills().size());
+        for (CooldownsShown.Entry skill : event.skills()) {
+            buffer.writeInt(skill.skillId());
+            buffer.writeInt(skill.skillLevel());
+            buffer.writeInt((int) skill.whole().toSeconds());
+            // Zero would show the skill as ready.
+            buffer.writeInt((int) Math.max(1, skill.left().toSeconds()));
         }
     }
 }

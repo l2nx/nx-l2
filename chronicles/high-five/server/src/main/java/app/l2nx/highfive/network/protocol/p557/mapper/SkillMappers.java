@@ -12,6 +12,7 @@ import app.l2nx.highfive.network.protocol.p557.P557SkillLevel;
 import app.l2nx.highfive.network.protocol.p557.P557SkillTrees;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.view.ClanSkillsShown;
+import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.skill.view.SkillToLearnShown;
@@ -25,6 +26,7 @@ import app.l2nx.protocol.game.p557.wire.SAcquireSkillDone;
 import app.l2nx.protocol.game.p557.wire.SAcquireSkillInfo;
 import app.l2nx.protocol.game.p557.wire.SExAcquirableSkillListByClass;
 import app.l2nx.protocol.game.p557.wire.SExPledgeSkillList;
+import app.l2nx.protocol.game.p557.wire.SSkillCoolTime;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
 import java.util.Comparator;
 import java.util.List;
@@ -47,6 +49,10 @@ final class SkillMappers implements P557Table {
                 shared(SkillLearned.class, _ -> new SAcquireSkillDone()),
                 shared(SkillToLearnShown.class, SkillMappers::toLearn),
                 shared(SkillsToLearnShown.class, SkillMappers::offers),
+                shared(
+                        CooldownsShown.class,
+                        event -> new SSkillCoolTime(
+                                event.skills().stream().map(this::cooldown).toList())),
                 shared(
                                 SkillsShown.class,
                                 event -> new SSkillList(
@@ -108,6 +114,17 @@ final class SkillMappers implements P557Table {
                 .passive(skill.passive())
                 .disabled(skill.disabled())
                 .enchantable(skill.enchantable())
+                .build();
+    }
+
+    private SSkillCoolTime.Entry cooldown(CooldownsShown.Entry skill) {
+        return SSkillCoolTime.Entry.builder()
+                .id(skill.skillId())
+                .level(P557SkillLevel.of(skill.skillId(), skill.skillLevel(), skills)
+                        .level())
+                .wholeSeconds((int) skill.whole().toSeconds())
+                // As for High Five: zero would show the skill as ready.
+                .leftSeconds((int) Math.max(1, skill.left().toSeconds()))
                 .build();
     }
 
