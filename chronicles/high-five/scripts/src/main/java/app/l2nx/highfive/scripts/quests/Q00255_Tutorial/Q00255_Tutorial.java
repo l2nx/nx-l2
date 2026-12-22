@@ -722,6 +722,14 @@ public class Q00255_Tutorial extends Quest {
                     talker.closeTutorialHtml();
                     break;
                 }
+                case 13: {
+                    showTutorialHTML(talker, "tutorial-07a.html");
+                    break;
+                }
+                case 14: {
+                    showTutorialHTML(talker, "tutorial-07b.html");
+                    break;
+                }
             }
             return;
         }
@@ -1375,14 +1383,6 @@ public class Q00255_Tutorial extends Quest {
             }
             case 28: {
                 showTutorialHTML(talker, "tutorial-28.html");
-                break;
-            }
-            case 29: {
-                showTutorialHTML(talker, "tutorial-07a.html");
-                break;
-            }
-            case 30: {
-                showTutorialHTML(talker, "tutorial-07b.html");
                 break;
             }
             case 31: {
