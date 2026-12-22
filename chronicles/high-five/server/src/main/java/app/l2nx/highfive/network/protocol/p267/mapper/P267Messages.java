@@ -93,6 +93,32 @@ public final class P267Messages {
                 MessageKey.REELING_HEALS_FISH,
                 SystemMessageId.YOU_FAILED_TO_REEL_THAT_FISH_IN_FURTHER_AND_IT_REGAINS_S1_HP);
         table.put(MessageKey.REELING_PENALTY, SystemMessageId.YOUR_REELING_WAS_SUCCESSFUL_MASTERY_PENALTY_S1);
+        table.put(MessageKey.BOOKMARK_IN_BATTLE, SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_DURING_A_BATTLE);
+        table.put(
+                MessageKey.BOOKMARK_IN_SIEGE,
+                SystemMessageId
+                        .YOU_CANNOT_USE_MY_TELEPORTS_WHILE_PARTICIPATING_A_LARGE_SCALE_BATTLE_SUCH_AS_A_CASTLE_SIEGE_FORTRESS_SIEGE_OR_HIDEOUT_SIEGE);
+        table.put(MessageKey.BOOKMARK_IN_DUEL, SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_DURING_A_DUEL);
+        table.put(MessageKey.BOOKMARK_WHILE_FLYING, SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_WHILE_FLYING);
+        table.put(
+                MessageKey.BOOKMARK_IN_THE_OLYMPIAD,
+                SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_WHILE_PARTICIPATING_IN_AN_OLYMPIAD_MATCH);
+        table.put(
+                MessageKey.BOOKMARK_WHILE_PARALYZED,
+                SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_WHILE_YOU_ARE_IN_A_PETRIFIED_OR_PARALYZED_STATE);
+        table.put(MessageKey.BOOKMARK_WHILE_DEAD, SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_WHILE_YOU_ARE_DEAD);
+        table.put(MessageKey.BOOKMARK_UNDER_WATER, SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_UNDERWATER);
+        table.put(MessageKey.BOOKMARK_NO_TELEPORT_FROM_HERE, SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_IN_THIS_AREA);
+        table.put(MessageKey.BOOKMARK_NO_SAVING_HERE, SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_TO_REACH_THIS_AREA);
+        table.put(MessageKey.BOOKMARKS_FULL, SystemMessageId.YOU_HAVE_NO_SPACE_TO_SAVE_THE_TELEPORT_LOCATION);
+        table.put(
+                MessageKey.BOOKMARK_TELEPORT_ITEM_MISSING,
+                SystemMessageId.YOU_CANNOT_TELEPORT_BECAUSE_YOU_DO_NOT_HAVE_A_TELEPORT_ITEM);
+        table.put(
+                MessageKey.BOOKMARK_FLAG_MISSING,
+                SystemMessageId.YOU_CANNOT_BOOKMARK_THIS_LOCATION_BECAUSE_YOU_DO_NOT_HAVE_A_MY_TELEPORT_FLAG);
+        table.put(MessageKey.INCORRECT_ITEM_COUNT, SystemMessageId.INCORRECT_ITEM_COUNT_2);
+        table.put(MessageKey.ITEM_DISAPPEARED, SystemMessageId.S1_HAS_DISAPPEARED);
         for (MessageKey key : MessageKey.values()) {
             if (table.get(key) == null) {
                 throw new IllegalStateException("No High Five message for " + key);

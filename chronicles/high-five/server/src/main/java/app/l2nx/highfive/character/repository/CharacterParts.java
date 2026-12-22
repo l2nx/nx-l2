@@ -64,8 +64,6 @@ import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmark;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmarkRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -94,7 +92,6 @@ public class CharacterParts {
     private final CharacterMacroRepository macros;
     private final CharacterRecipeRepository recipes;
     private final CharacterRecipeShopRepository recipeShop;
-    private final CharacterTeleportBookmarkRepository bookmarks;
     private final CharacterQuestRepository quests;
     private final CharacterVariableRepository variables;
     private final CharacterContactRepository contacts;
@@ -158,12 +155,6 @@ public class CharacterParts {
                         player::recipeShopRows,
                         CharacterRecipeShopItem::id,
                         () -> recipeShop.findAllByCharacterId(characterId)),
-                part(
-                        "character_teleport_bookmarks",
-                        stored.bookmarks(),
-                        player::bookmarkRows,
-                        CharacterTeleportBookmark::id,
-                        () -> bookmarks.findAllByCharacterId(characterId)),
                 part(
                         "character_quests",
                         concat(worldEntry.questStates(), worldEntry.questVariables()),

@@ -20,6 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.teleport.Bookmarks;
 
 /**
  * @author ShanSoft
@@ -44,6 +45,6 @@ public class RequestSaveBookMarkSlot extends ClientPacket {
             return;
         }
 
-        player.teleportBookmarkAdd(player.getX(), player.getY(), player.getZ(), icon, tag, name);
+        Bookmarks.save(player, icon, tag, name);
     }
 }

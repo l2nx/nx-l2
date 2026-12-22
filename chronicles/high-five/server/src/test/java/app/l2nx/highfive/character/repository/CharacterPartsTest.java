@@ -77,8 +77,6 @@ import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmark;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmarkRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -131,7 +129,6 @@ class CharacterPartsTest {
             mock(CharacterMacroRepository.class),
             mock(CharacterRecipeRepository.class),
             mock(CharacterRecipeShopRepository.class),
-            mock(CharacterTeleportBookmarkRepository.class),
             mock(CharacterQuestRepository.class),
             mock(CharacterVariableRepository.class),
             mock(CharacterContactRepository.class),
@@ -189,7 +186,6 @@ class CharacterPartsTest {
                 .macros(List.of())
                 .recipes(List.of())
                 .recipeShop(List.of())
-                .bookmarks(List.of())
                 .premiumItems(List.of())
                 .friends(List.of())
                 .blocked(List.of())
@@ -236,7 +232,6 @@ class CharacterPartsTest {
                             "character_macros",
                             "character_recipes",
                             "character_recipe_shop_items",
-                            "character_teleport_bookmarks",
                             "character_quests",
                             "character_variables",
                             "character_contacts",
@@ -444,8 +439,6 @@ class CharacterPartsTest {
             final CharacterRecipe recipeAdded = recipe(0, 11);
             final CharacterRecipeShopItem shopGone = shopItem(10);
             final CharacterRecipeShopItem shopAdded = shopItem(11);
-            final CharacterTeleportBookmark bookmarkGone = bookmark(1);
-            final CharacterTeleportBookmark bookmarkAdded = bookmark(2);
             final CharacterQuestVariable questGone = quest("Q00255_Tutorial");
             final CharacterQuestVariable questAdded = quest("Q00257_TheGuardIsBusy");
             final CharacterVariable variableAdded = variable("NEW", "2");
@@ -516,14 +509,6 @@ class CharacterPartsTest {
                                     player -> when(player.recipeShopRows()).thenReturn(List.of(shopAdded)),
                             shopGone,
                             shopAdded),
-                    Arguments.of(
-                            "character_teleport_bookmarks",
-                            (Consumer<StoredCharacter.StoredCharacterBuilder>)
-                                    stored -> stored.bookmarks(List.of(bookmarkGone)),
-                            (Consumer<Player>)
-                                    player -> when(player.bookmarkRows()).thenReturn(List.of(bookmarkAdded)),
-                            bookmarkGone,
-                            bookmarkAdded),
                     Arguments.of(
                             "character_quests",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
@@ -771,13 +756,6 @@ class CharacterPartsTest {
                     .id(new CharacterRecipeShopItem.Key(CHARACTER_ID, recipeId))
                     .price(100)
                     .sortOrder(1)
-                    .build();
-        }
-
-        private static CharacterTeleportBookmark bookmark(int bookmarkId) {
-            return CharacterTeleportBookmark.builder()
-                    .id(new CharacterTeleportBookmark.Key(CHARACTER_ID, bookmarkId))
-                    .name("Gate")
                     .build();
         }
     }

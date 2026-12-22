@@ -122,8 +122,12 @@ import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
+import app.l2nx.highfive.teleport.Bookmarks;
+import app.l2nx.highfive.teleport.model.SavedBookmarks;
+import app.l2nx.highfive.teleport.repository.BookmarkTable;
 import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmark;
 import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmarkRepository;
+import app.l2nx.highfive.teleport.view.Bookmark;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import app.l2nx.highfive.vitality.repository.CharacterRecommendation;
@@ -223,7 +227,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 macroRows,
                 recipeRows,
                 recipeShopRows,
-                bookmarkRows,
                 questRows,
                 variableRows,
                 contactRows,
@@ -329,7 +332,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             when(player.skillSaveRows()).thenReturn(saves);
             when(player.recipeRows()).thenReturn(recipes);
             when(player.recipeShopRows()).thenReturn(shop);
-            when(player.bookmarkRows()).thenReturn(bookmarks);
             final WriteBehind writeBehind = new WriteBehind(
                     new AggregateWriter(
                             JDBC_TEMPLATE,
@@ -352,7 +354,12 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 held.setLeftToGive(9);
                 held.setBonusMillisLeft(1_800_000);
                 Recommendation.KEY.attach(player, held);
-                writeBehind.register(parts(new HennaTable(hennaRows), new RecommendationTable(recommendationRows))
+                Bookmarks.startWith(player, 3);
+                SavedBookmarks.KEY.get(player).getById().put(1, new Bookmark(1, 1, 2, 3, 4, null, "Gate"));
+                writeBehind.register(parts(
+                                new HennaTable(hennaRows),
+                                new RecommendationTable(recommendationRows),
+                                new BookmarkTable(bookmarkRows))
                         .aggregate(stored, player));
                 macros.registerMacro(new Macro(1000, 2, "Heal", "Heals", "HL", List.of()));
                 writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
@@ -1160,7 +1167,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 .macros(List.of())
                 .recipes(List.of())
                 .recipeShop(List.of())
-                .bookmarks(List.of())
                 .premiumItems(List.of())
                 .petItems(List.of())
                 .friends(List.of())

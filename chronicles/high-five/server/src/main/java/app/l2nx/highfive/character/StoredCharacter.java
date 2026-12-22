@@ -23,7 +23,6 @@ import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
 import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
-import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmark;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +52,6 @@ public record StoredCharacter(
         List<CharacterMacro> macros,
         Map<Integer, List<CharacterShortcut>> shortcuts,
         SavedRows ofSlices,
-        List<CharacterTeleportBookmark> bookmarks,
         List<CharacterRecipe> recipes,
         List<CharacterRecipeShopItem> recipeShop,
         List<CharacterPremiumItem> premiumItems,
