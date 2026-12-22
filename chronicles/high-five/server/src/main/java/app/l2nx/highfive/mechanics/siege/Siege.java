@@ -102,6 +102,8 @@ public class Siege implements Siegable {
     boolean inProgress = false;
     // Those inside are on their way out.
     private boolean beginning;
+    private long calledAt;
+    private int sentAway;
     // By a game master, before it has begun: it ends as soon as it has.
     private boolean stopped;
     private boolean ending;
@@ -535,6 +537,8 @@ public class Siege implements Siegable {
             normalSide = true; // Atk is now atk.
             inProgress = true; // Flag so that same siege instance cannot be started again.
             beginning = true;
+            calledAt = ClockBridge.gameMillis();
+            sentAway = 0;
             loadSiegeClan();
             updatePlayerSiegeStateFlags(false);
             teleportPlayer(SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN); // Teleport to the closest town.
@@ -550,7 +554,9 @@ public class Siege implements Siegable {
 
     /** Whoever stayed inside, or walked in while the others were sent away, would have a start over them. */
     private void beginWithoutEnemies(int rounds) {
-        if (rounds > 0 && teleportPlayer(SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN)) {
+        final int sent = rounds == 0 ? 0 : teleportPlayer(SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN);
+        sentAway += sent;
+        if (sent > 0) {
             MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(rounds - 1));
         } else {
             begin();
@@ -587,6 +593,12 @@ public class Siege implements Siegable {
         final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_STARTED);
         sm.residence(castle.getResidenceId());
         World.broadcastToAllOnlinePlayers(sm.build());
+
+        log.info(
+                "Siege of {} opened {} ms after its call, once {} players were sent out.",
+                castle.getName(),
+                ClockBridge.gameMillis() - calledAt,
+                sentAway);
 
         // Notify to scripts.
         if (EventDispatcher.getInstance().hasListener(EventType.ON_CASTLE_SIEGE_START, castle)) {
@@ -1052,8 +1064,8 @@ public class Siege implements Siegable {
      * @param teleportWho
      * @param teleportWhere
      */
-    /** @return whether there is anybody to send away */
-    public boolean teleportPlayer(SiegeTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
+    /** @return how many are sent away */
+    public int teleportPlayer(SiegeTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
         WorldPartition.assertOwner();
         final List<Player> players;
         switch (teleportWho) {
@@ -1087,8 +1099,10 @@ public class Siege implements Siegable {
                 && !player.isGM()
                 && !player.isJailed()
                 && !player.inObserverMode();
+        // Before they go: without a crowd they are out when this returns.
+        final int sent = (int) players.stream().filter(isSentAway).count();
         MassWork.forEach(players, isSentAway, player -> player.teleToLocation(teleportWhere));
-        return players.stream().anyMatch(isSentAway);
+        return sent;
     }
 
     /**
