@@ -1226,6 +1226,8 @@ class CrashRunTest {
     /** @param whenChoosingCharacter run while the server loads the character */
     private CrashBot returnWithBag(Connection connection, EventLoop loop, CrashBot left, Runnable whenChoosingCharacter)
             throws Exception {
+        // Throws when it ended by an error of its own.
+        left.stopped().get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         final CrashBot back = join(loop, left.account(), whenChoosingCharacter);
         assertSameBag(connection, left, back);
         return back;
@@ -1286,7 +1288,6 @@ class CrashRunTest {
         return picked;
     }
 
-    /** Not the owners of pets, whose pet would go with them, nor the crafter. */
     /** The first of them has an item to give away: a bot that is picked by chance may have none left. */
     private List<CrashBot> atRestWithAnItem(EventLoop loop, List<CrashBot> bots, int count) throws Exception {
         final List<CrashBot> all = mayLeave(loop, bots);
@@ -1311,6 +1312,7 @@ class CrashRunTest {
         return picked;
     }
 
+    /** Not the owners of pets, whose pet would go with them, nor the crafter. */
     private List<CrashBot> mayLeave(EventLoop loop, List<CrashBot> bots) throws Exception {
         return new ArrayList<>(playing(loop, bots).stream()
                 .filter(bot -> names.indexOf(bot.account()) >= SeededItems.PET_OWNERS && !isCrafter(bot.account()))

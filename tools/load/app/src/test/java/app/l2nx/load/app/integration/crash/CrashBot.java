@@ -237,7 +237,7 @@ final class CrashBot extends StoreClient {
 
     /**
      * Called on the event loop. It drops what it was about to do and is gone at once, for the server saves a deal in the
-     * moment it is made; only what it asked for and has not got yet it waits for.
+     * moment it is made. It waits only for the end of a trade, a deposit, a mail it sent or freight.
      */
     void leaveNow() {
         leavesNow = true;
@@ -452,7 +452,12 @@ final class CrashBot extends StoreClient {
         final int pause = resting && storeTurns == 0
                 ? random.nextInt(MIN_REST_PAUSE_MS, MIN_PAUSE_MS)
                 : random.nextInt(MIN_PAUSE_MS, MAX_PAUSE_MS);
-        loop.schedule(this::turn, pause, TimeUnit.MILLISECONDS);
+        // A scheduled task keeps its exception to itself, and the bot would only fall silent.
+        loop.schedule(this::turn, pause, TimeUnit.MILLISECONDS).addListener(turn -> {
+            if (!turn.isSuccess()) {
+                failed(turn.cause());
+            }
+        });
     }
 
     private void turn() {
