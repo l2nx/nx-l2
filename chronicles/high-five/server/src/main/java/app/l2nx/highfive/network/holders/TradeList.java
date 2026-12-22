@@ -51,15 +51,11 @@ public class TradeList {
 
     private final Player owner;
 
-    private Player partner;
-
     private final Set<TradeItem> items = new LinkedHashSet<>();
 
     private String title;
 
     private boolean packaged;
-
-    private boolean confirmed = false;
 
     private boolean locked = false;
 
@@ -70,23 +66,6 @@ public class TradeList {
     public Player getOwner() {
         WorldPartition.assertOwner();
         return owner;
-    }
-
-    public Player getPartner() {
-        WorldPartition.assertOwner();
-        return partner;
-    }
-
-    /** The partner's list of this very trade, {@code null} when the partner has none or trades with somebody else. */
-    public TradeList getCounterpart() {
-        WorldPartition.assertOwner();
-        final TradeList list = (partner == null) ? null : partner.getActiveTradeList();
-        return ((list != null) && (list.partner == owner)) ? list : null;
-    }
-
-    public void setPartner(Player partner) {
-        WorldPartition.assertOwner();
-        this.partner = partner;
     }
 
     public String getTitle() {
@@ -107,16 +86,6 @@ public class TradeList {
     public void setPackaged(boolean packaged) {
         WorldPartition.assertOwner();
         this.packaged = packaged;
-    }
-
-    public boolean isConfirmed() {
-        WorldPartition.assertOwner();
-        return confirmed;
-    }
-
-    public boolean isLocked() {
-        WorldPartition.assertOwner();
-        return locked;
     }
 
     /**
@@ -231,8 +200,6 @@ public class TradeList {
         final TradeItem titem = new TradeItem(item, count, price);
         items.add(titem);
 
-        // If Player has already confirmed this trade, invalidate the confirmation.
-        invalidateConfirmation();
         return titem;
     }
 
@@ -273,8 +240,6 @@ public class TradeList {
         final TradeItem titem = new TradeItem(item, count, price);
         items.add(titem);
 
-        // If Player has already confirmed this trade, invalidate the confirmation.
-        invalidateConfirmation();
         return titem;
     }
 
@@ -341,52 +306,6 @@ public class TradeList {
     }
 
     /**
-     * Confirms TradeList
-     * @return : boolean
-     */
-    public boolean confirm() {
-        WorldPartition.assertOwner();
-        if (confirmed) {
-            return true; // Already confirmed
-        }
-
-        // If Partner has already confirmed this trade, proceed exchange.
-        if (partner != null) {
-            final TradeList partnerList = getCounterpart();
-            if (partnerList == null) {
-                log.warn("{}: Trading partner ({}) is invalid in this trade!", partner.getName(), partner.getName());
-                return false;
-            }
-
-            confirmed = true;
-            if (partnerList.isConfirmed()) {
-                partnerList.lock();
-                lock();
-                if (!partnerList.validate() || !validate()) {
-                    // Both lists are locked by now, and a locked one cannot be cancelled by its player.
-                    owner.cancelActiveTrade();
-                    return false;
-                }
-
-                WorldPartition.writeBehind().move(() -> doExchange(partnerList));
-            } else {
-                partner.onTradeConfirm(owner);
-            }
-        } else {
-            confirmed = true;
-        }
-
-        return confirmed;
-    }
-
-    /**
-     * Cancels TradeList confirmation
-     */
-    private void invalidateConfirmation() {
-        confirmed = false;
-    }
-
-    /**
      * Validates TradeList with owner inventory
      * @return
      */
@@ -406,118 +325,6 @@ public class TradeList {
             }
         }
 
-        return true;
-    }
-
-    /** Up to the first item that does not move. */
-    private void transferItems(Player partner) {
-        for (TradeItem titem : items) {
-            if (owner.getInventory()
-                            .transferItem(
-                                    ItemProcessType.TRANSFER,
-                                    titem.getObjectId(),
-                                    titem.getCount(),
-                                    partner.getInventory(),
-                                    owner,
-                                    this.partner)
-                    == null) {
-                return;
-            }
-        }
-    }
-
-    /**
-     * @param partner
-     * @return items slots count
-     */
-    private int countItemsSlots(Player partner) {
-        int slots = 0;
-        for (TradeItem item : items) {
-            if (item == null) {
-                continue;
-            }
-
-            final ItemTemplate template =
-                    ItemData.getInstance().getTemplate(item.getItem().getId());
-            if (template == null) {
-                continue;
-            }
-
-            if (!template.isStackable()) {
-                slots += item.getCount();
-            } else if (partner.getInventory().getItemByItemId(item.getItem().getId()) == null) {
-                slots++;
-            }
-        }
-
-        return slots;
-    }
-
-    /**
-     * @return the weight of items in tradeList
-     */
-    private int calcItemsWeight() {
-        long weight = 0;
-        for (TradeItem item : items) {
-            if (item == null) {
-                continue;
-            }
-
-            final ItemTemplate template =
-                    ItemData.getInstance().getTemplate(item.getItem().getId());
-            if (template == null) {
-                continue;
-            }
-
-            weight += item.getCount() * template.getWeight();
-        }
-
-        return (int) Math.min(weight, Integer.MAX_VALUE);
-    }
-
-    /**
-     * Proceeds with trade
-     * @param partnerList
-     */
-    private void doExchange(TradeList partnerList) {
-        boolean success = false;
-
-        // Check weight and slots.
-        if (!getOwner().getInventory().validateWeight(partnerList.calcItemsWeight())
-                || !partnerList.getOwner().getInventory().validateWeight(calcItemsWeight())) {
-            partnerList.getOwner().sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
-            owner.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
-        } else if (!getOwner().getInventory().validateCapacity(partnerList.countItemsSlots(getOwner()))
-                || !partnerList.getOwner().getInventory().validateCapacity(countItemsSlots(partnerList.getOwner()))) {
-            partnerList.getOwner().sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
-            owner.sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
-        } else if (canTakeAdena(owner, partnerList) && canTakeAdena(partnerList.getOwner(), this)) {
-
-            // Transfer items
-            partnerList.transferItems(owner);
-            transferItems(partnerList.getOwner());
-
-            // The client drops part of the update when the trade window closes, so the full list is sent as well.
-            owner.getInventory().showLater();
-            partner.getInventory().showLater();
-
-            success = true;
-        }
-
-        // Finish the trade
-        partnerList.getOwner().onTradeFinish(success);
-        owner.onTradeFinish(success);
-    }
-
-    private static boolean canTakeAdena(Player receiver, TradeList offer) {
-        for (TradeItem offered : offer.items) {
-            if ((offered.getItem().getId() == Inventory.ADENA_ID)
-                    && !receiver.getInventory().hasRoomForAdena(offered.getCount())) {
-                receiver.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
-                offer.owner.sendMessage(receiver.getName() + " cannot hold that much adena.");
-                return false;
-            }
-        }
         return true;
     }
 

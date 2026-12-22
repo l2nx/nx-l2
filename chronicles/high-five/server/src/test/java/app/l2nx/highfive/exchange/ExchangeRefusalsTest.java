@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -33,7 +34,9 @@ class ExchangeRefusalsTest {
 
     @BeforeEach
     void nothingStandsAgainstIt() {
-        when(partner.getName()).thenReturn("Partner");
+        final PlayerAppearance appearance = mock(PlayerAppearance.class);
+        when(appearance.getVisibleName()).thenReturn("Partner");
+        when(partner.getAppearance()).thenReturn(appearance);
         rules.when(() -> ExchangeRules.areTogether(player, partner)).thenReturn(true);
         texts.when(() -> SendMessageLocalisationData.getLocalisation(any(), anyString()))
                 .thenAnswer(call -> call.getArgument(1));

@@ -191,10 +191,6 @@ class P267InboundRoutesTest {
 
         static Stream<Arguments> costs() {
             final Stream<Arguments> costly = Stream.of(
-                            "TRADE_REQUEST",
-                            "ADD_TRADE_ITEM",
-                            "TRADE_DONE",
-                            "ANSWER_TRADE_REQUEST",
                             "REQUEST_PRIVATE_STORE_MANAGE_SELL",
                             "SET_PRIVATE_STORE_LIST_SELL",
                             "REQUEST_PRIVATE_STORE_BUY",
@@ -213,6 +209,10 @@ class P267InboundRoutesTest {
                     Stream.of(
                             Arguments.of("SAY2", new int[] {0x49}, 3),
                             Arguments.of("BYPASS", new int[] {0x23}, 3),
+                            Arguments.of("TRADE_REQUEST", new int[] {0x1A}, 3),
+                            Arguments.of("ADD_TRADE_ITEM", new int[] {0x1B}, 3),
+                            Arguments.of("TRADE_DONE", new int[] {0x1C}, 3),
+                            Arguments.of("ANSWER_TRADE_REQUEST", new int[] {0x55}, 3),
                             Arguments.of(
                                     "SET_PRIVATE_STORE_WHOLE_MSG",
                                     new int[] {

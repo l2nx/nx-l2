@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.CrystalType;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -367,7 +368,7 @@ public abstract class AbstractRefinePacket extends ClientPacket {
             return false;
         }
 
-        if (player.getActiveTradeList() != null) {
+        if (Exchanges.isOpen(player)) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_AUGMENT_ITEMS_WHILE_ENGAGED_IN_TRADE_ACTIVITIES);
             return false;
         }
@@ -396,7 +397,7 @@ public abstract class AbstractRefinePacket extends ClientPacket {
             return false;
         }
 
-        if (EnchantWindows.isEnchanting(player) || player.isProcessingTransaction()) {
+        if (EnchantWindows.isEnchanting(player) || Exchanges.isBusy(player)) {
             return false;
         }
 

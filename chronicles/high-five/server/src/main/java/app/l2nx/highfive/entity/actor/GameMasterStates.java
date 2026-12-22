@@ -9,6 +9,7 @@ import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -33,7 +34,7 @@ enum GameMasterStates {
     SILENCE(player -> player.setSilenceMode(false), "admin_silence", "admin_hide"),
     MOVE_BY_CLICK(player -> player.setTeleMode(0), "admin_teleto", "admin_instant_move", "admin_zone_build_toggle"),
     DIET(GameMasterStates::endDiet, "admin_diet"),
-    TRADE_REFUSAL(player -> player.setTradeRefusal(false), "admin_tradeoff"),
+    TRADE_REFUSAL(player -> Exchanges.refuse(player, false), "admin_tradeoff"),
     SUPER_HASTE(GameMasterStates::endSuperHaste, "admin_superhaste", "admin_speed", "admin_gmspeed"),
     RUN_SPEED(player -> player.getStat().setGmSpeedMultiplier(1), "admin_gmspeed"),
     PETITION(player -> PetitionManager.getInstance().leaveConsultation(player), "admin_accept_petition");

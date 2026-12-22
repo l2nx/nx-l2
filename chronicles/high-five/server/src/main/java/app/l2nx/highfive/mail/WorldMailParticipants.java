@@ -16,6 +16,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -69,7 +70,7 @@ class WorldMailParticipants implements MailParticipants {
                 .inCombat(player.isInCombat()
                         || AttackStanceTaskManager.getInstance().hasAttackStanceTask(player))
                 .dead(player.isAlikeDead())
-                .busy((player.getActiveTradeList() != null)
+                .busy(Exchanges.isOpen(player)
                         || PrivateStores.isOpen(player)
                         || EnchantWindows.isEnchanting(player)
                         || player.isInventoryDisabled())
