@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.itemcontainer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -72,6 +73,7 @@ class InventoryEventsTest {
             new StatSet(Map.of("item_id", 20_000_080, "name", "Potion", "is_stackable", true, "weight", 5)));
     private final EtcItem ring = new EtcItem(new StatSet(Map.of("item_id", 20_000_081, "name", "Ring", "weight", 7)));
 
+    private final EnchantItemOptionsData options = mock(EnchantItemOptionsData.class);
     private MockedStatic<EnchantItemOptionsData> enchantOptions;
     private MockedStatic<ItemData> itemData;
 
@@ -80,7 +82,7 @@ class InventoryEventsTest {
         new IdManager(registry);
         new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
         enchantOptions = mockStatic(EnchantItemOptionsData.class);
-        enchantOptions.when(EnchantItemOptionsData::getInstance).thenReturn(mock(EnchantItemOptionsData.class));
+        enchantOptions.when(EnchantItemOptionsData::getInstance).thenReturn(options);
         final ItemData data = mock(ItemData.class);
         when(data.getTemplate(potion.getId())).thenReturn(potion);
         when(data.getTemplate(ring.getId())).thenReturn(ring);
@@ -100,6 +102,8 @@ class InventoryEventsTest {
         private final Player player = mock(Player.class);
         private final PlayerInventory inventory = new PlayerInventory(player);
         private final Map<Integer, ItemView> shown = new HashMap<>();
+        // A full list nobody asked for hides a change that could not be told.
+        private boolean asked = true;
 
         private Side() {
             final UUID characterId = EntityIds.next();
@@ -124,6 +128,7 @@ class InventoryEventsTest {
                     changed.changes().forEach(this::apply);
                 }
                 case InventoryShown all -> {
+                    assertThat(asked).as("somebody asked for the full list").isTrue();
                     shown.clear();
                     all.items().forEach(item -> shown.put(item.handle(), item));
                 }
@@ -164,6 +169,7 @@ class InventoryEventsTest {
                     for (Side told : sides) {
                         told.inventory.tellClient();
                         told.assertShown(when);
+                        told.asked = false;
                     }
                 });
             }
@@ -174,7 +180,7 @@ class InventoryEventsTest {
         final PlayerInventory inventory = side.inventory;
         final List<Item> held = inventory.getItems();
         final Item item = held.isEmpty() ? null : held.get(random.nextInt(held.size()));
-        final int kind = item == null ? 0 : random.nextInt(8);
+        final int kind = item == null ? 0 : random.nextInt(9);
         switch (kind) {
             case 0, 1 -> {
                 final Item found = item(random.nextBoolean() ? potion : ring);
@@ -195,12 +201,40 @@ class InventoryEventsTest {
                 }
             }
             case 6 -> item.setEnchantLevel(random.nextInt(5));
-            default -> inventory.show(random.nextBoolean());
+            case 7 -> {
+                final Item arrow = item(ring);
+                inventory.addItem(ItemProcessType.NONE, arrow, null, null);
+                inventory.setPaperdollItem(SLOTS[random.nextInt(SLOTS.length)], arrow);
+                inventory.destroyItem(ItemProcessType.NONE, arrow, null, null);
+            }
+            default -> {
+                side.asked = true;
+                inventory.show(random.nextBoolean());
+            }
         }
     }
 
     private static long part(SplittableRandom random, Item item) {
         return random.nextBoolean() ? item.getCount() : 1 + random.nextLong(item.getCount());
+    }
+
+    @Test
+    void tellClient_shouldShowEverything_whenOneItemCannotBeShown() {
+        final Side side = new Side();
+        WorldLoopExtension.runInPass(() -> {
+            side.inventory.tellClient();
+            when(options.getOptions(anyInt(), anyInt()))
+                    .thenThrow(new IllegalStateException("broken"))
+                    .thenReturn(null);
+            side.inventory.addItem(ItemProcessType.NONE, item(ring), null, null);
+
+            side.inventory.tellClient();
+            side.assertShown("at once");
+
+            side.inventory.addItem(ItemProcessType.NONE, item(ring), null, null);
+            side.inventory.tellClient();
+            side.assertShown("and the next change");
+        });
     }
 
     /** The only arrow of an archer: picked up, put on and shot before the client was told of it. */
