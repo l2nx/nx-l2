@@ -6,17 +6,29 @@ package app.l2nx.highfive.entity.actor.holders.player;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.DuelResult;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
@@ -29,6 +41,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
+import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -95,6 +108,72 @@ class DuelTest {
                     Named.of("restoreCondition", Duel.PlayerCondition::restoreCondition),
                     Named.of("registerDebuff", condition -> condition.registerDebuff(null)),
                     Named.of("teleportBack", Duel.PlayerCondition::teleportBack));
+        }
+    }
+
+    @Nested
+    class Start {
+        private final Player memberA = mock(Player.class, "memberA");
+        private final Player memberB = mock(Player.class, "memberB");
+        private final List<Player> teamA = new ArrayList<>(List.of(playerA, memberA));
+        private final List<Player> teamB = new ArrayList<>(List.of(playerB, memberB));
+
+        private void joinParties() {
+            int id = 1;
+            for (Player player : List.of(playerA, memberA, playerB, memberB)) {
+                when(player.getObjectId()).thenReturn(id++);
+            }
+            final Party partyA = party(teamA);
+            final Party partyB = party(teamB);
+            when(playerA.getParty()).thenReturn(partyA);
+            when(playerB.getParty()).thenReturn(partyB);
+        }
+
+        private static Party party(List<Player> members) {
+            final Party party = mock(Party.class);
+            doAnswer(call -> call.<List<Player>>getArgument(0).addAll(members))
+                    .when(party)
+                    .collectMembers(any());
+            return party;
+        }
+
+        private static List<Boolean> engaged(Player... players) {
+            return WorldLoopExtension.callInPass(
+                    () -> Stream.of(players).map(Duels::isEngaged).toList());
+        }
+
+        @Test
+        void duel_shouldReleaseEverybody_whenAPartyFallsApartBeforeTheStart() {
+            joinParties();
+            WorldLoopExtension.runInPass(() -> new Duel(playerA, playerB, 1, 1));
+            assertThat(engaged(playerA, memberA, playerB, memberB)).containsOnly(true);
+            when(playerA.getParty()).thenReturn(null);
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(3));
+
+            assertThat(engaged(playerA, memberA, playerB, memberB)).containsOnly(false);
+        }
+
+        @Test
+        void startDuel_shouldReleaseTheMember_whoLeftThePartySinceTheAgreement() {
+            joinParties();
+            final InstanceManager instances = mock(InstanceManager.class);
+            when(instances.getInstance(anyInt())).thenReturn(mock(Instance.class));
+
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<InstanceManager> manager = mockStatic(InstanceManager.class)) {
+                    manager.when(InstanceManager::getInstance).thenReturn(instances);
+                    final Duel duel = new Duel(playerA, playerB, 1, 1);
+                    duel.savePlayerConditions();
+                    teamA.remove(memberA);
+
+                    duel.startDuel();
+                }
+            });
+
+            assertThat(engaged(playerA, playerB, memberB)).containsOnly(true);
+            assertThat(engaged(memberA)).containsOnly(false);
+            verify(memberA).teleToLocation(anyInt(), anyInt(), anyInt());
         }
     }
 

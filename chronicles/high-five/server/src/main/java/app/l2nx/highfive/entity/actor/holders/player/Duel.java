@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.DuelResult;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.managers.DuelManager;
@@ -53,6 +54,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
@@ -81,29 +83,26 @@ public class Duel {
 
     private int dueldInstanceId;
 
+    // Everybody who waits for the start; some may leave their party until then.
+    private final List<Player> agreed = new ArrayList<>();
+    private final Party partyA;
+    private final Party partyB;
+
     public Duel(Player playerA, Player playerB, int partyDuel, int duelId) {
         id = duelId;
         this.playerA = playerA;
         this.playerB = playerB;
         this.partyDuel = partyDuel == 1;
+        partyA = this.partyDuel ? playerA.getParty() : null;
+        partyB = this.partyDuel ? playerB.getParty() : null;
         if (this.partyDuel) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                this.playerA.getParty().collectMembers(members);
-                for (Player member : members) {
-                    Duels.agree(member);
-                }
-            }
-
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                this.playerB.getParty().collectMembers(members);
-                for (Player member : members) {
-                    Duels.agree(member);
-                }
-            }
+            partyA.collectMembers(agreed);
+            partyB.collectMembers(agreed);
         } else {
-            Duels.agree(this.playerA);
-            Duels.agree(this.playerB);
+            agreed.add(playerA);
+            agreed.add(playerB);
         }
+        agreed.forEach(Duels::agree);
 
         duelEndTime =
                 ClockBridge.gameMillis() + ((this.partyDuel ? PARTY_DUEL_DURATION : PLAYER_DUEL_DURATION) * 1000L);
@@ -275,6 +274,11 @@ public class Duel {
 
         @Override
         public void run() {
+            if (!duel.isReady()) {
+                duel.callOff();
+                return;
+            }
+
             try {
                 final int count = duel.countdown();
                 if (count == 4) {
@@ -290,7 +294,8 @@ public class Duel {
                     duel.startDuel();
                 }
             } catch (Exception e) {
-                log.error("", e);
+                log.error("Duel {} could not start", duel.getId(), e);
+                duel.callOff();
             }
         }
     }
@@ -400,11 +405,33 @@ public class Duel {
         return false;
     }
 
+    /** Both parties are still the ones that agreed. */
+    private boolean isReady() {
+        return !partyDuel || ((playerA.getParty() == partyA) && (playerB.getParty() == partyB));
+    }
+
+    private void callOff() {
+        agreed.forEach(this::release);
+        agreed.forEach(player -> player.sendMessage("The duel does not take place."));
+        playerConditions.clear();
+        if (dueldInstanceId != 0) {
+            InstanceManager.getInstance().destroyInstance(dueldInstanceId);
+        }
+        DuelManager.getInstance().removeDuel(this);
+    }
+
+    private void release(Player player) {
+        Duels.end(player, id);
+        final PlayerCondition condition = playerConditions.remove(player.getObjectId());
+        if (condition != null) {
+            condition.teleportBack();
+        }
+    }
+
     public void startDuel() {
         WorldPartition.assertOwner();
-        if ((playerA == null) || (playerB == null) || Duels.isInDuel(playerA) || Duels.isInDuel(playerB)) {
-            playerConditions.clear();
-            DuelManager.getInstance().removeDuel(this);
+        if (Duels.isInDuel(playerA) || Duels.isInDuel(playerB)) {
+            callOff();
             return;
         }
 
@@ -460,6 +487,9 @@ public class Duel {
             playerB.broadcastUserInfo();
         }
 
+        // Who left the party since the agreement does not fight.
+        agreed.stream().filter(player -> !Duels.isInDuel(player)).forEach(this::release);
+
         broadcastToTeam1(B04_S01);
         broadcastToTeam2(B04_S01);
 
@@ -494,7 +524,7 @@ public class Duel {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerA.getParty().collectMembers(members);
                 for (Player temp : members) {
-                    Duels.end(temp);
+                    Duels.end(temp, id);
                     temp.setTeam(Team.NONE);
                     temp.broadcastUserInfo();
                 }
@@ -503,16 +533,16 @@ public class Duel {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerB.getParty().collectMembers(members);
                 for (Player temp : members) {
-                    Duels.end(temp);
+                    Duels.end(temp, id);
                     temp.setTeam(Team.NONE);
                     temp.broadcastUserInfo();
                 }
             }
         } else {
-            Duels.end(playerA);
+            Duels.end(playerA, id);
             playerA.setTeam(Team.NONE);
             playerA.broadcastUserInfo();
-            Duels.end(playerB);
+            Duels.end(playerB, id);
             playerB.setTeam(Team.NONE);
             playerB.broadcastUserInfo();
         }
@@ -899,7 +929,7 @@ public class Duel {
             try (ScratchBuffers.Snapshot<PlayerCondition> saved = ScratchBuffers.snapshot(playerConditions.values())) {
                 for (PlayerCondition cond : saved) {
                     cond.teleportBack();
-                    Duels.end(cond.getPlayer());
+                    Duels.end(cond.getPlayer(), id);
                 }
             }
 
@@ -911,7 +941,7 @@ public class Duel {
                 cond.teleportBack();
             }
 
-            Duels.end(player);
+            Duels.end(player, id);
         }
     }
 
