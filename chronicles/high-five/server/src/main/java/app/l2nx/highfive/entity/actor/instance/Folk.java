@@ -23,8 +23,6 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -32,19 +30,10 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.status.FolkStatus;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
-import app.l2nx.highfive.npcservice.NpcService;
-import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 
 @SingleWriter
 public class Folk extends Npc {
@@ -76,34 +65,7 @@ public class Folk extends Npc {
         final int npcId = npc.getTemplate().getId();
         if (npcId == 32611) // Tolonis (Officer)
         {
-            NpcServices.open(player, NpcService.COLLECT_SKILLS, npc);
-            final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(SkillTreeKind.COLLECT, player);
-            final AcquireSkillList asl = new AcquireSkillList(SkillTreeKind.COLLECT);
-            int counts = 0;
-            for (SkillLearn s : skills) {
-                final Skill sk = SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel());
-                if (sk != null) {
-                    counts++;
-                    asl.addSkill(s.getSkillId(), s.getSkillLevel(), s.getSkillLevel(), 0, 1);
-                }
-            }
-
-            if (counts == 0) {
-                final int minLevel = SkillTreeData.getInstance()
-                        .getMinLevelForNewSkill(
-                                player, SkillTreeData.getInstance().getCollectSkillTree());
-                if (minLevel > 0) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey
-                                    .YOU_DO_NOT_HAVE_ANY_FURTHER_SKILLS_TO_LEARN_COME_BACK_WHEN_YOU_HAVE_REACHED_LEVEL_S1);
-                    sm.number(minLevel);
-                    player.tell(sm.build());
-                } else {
-                    player.tell(MessageKey.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
-                }
-            } else {
-                player.sendPacket(asl);
-            }
+            SkillLearning.getInstance().open(player, SkillTreeKind.COLLECT, npc);
             return;
         }
 
@@ -123,46 +85,7 @@ public class Folk extends Npc {
             return;
         }
 
-        NpcServices.open(player, NpcService.CLASS_SKILLS, npc);
-        // Normal skills, No LearnedByFS, no AutoGet skills.
         player.setLearningClass(playerClass);
-        final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(SkillTreeKind.CLASS, player);
-        final AcquireSkillList asl = new AcquireSkillList(SkillTreeKind.CLASS);
-        int count = 0;
-        for (SkillLearn s : skills) {
-            if (SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel()) != null) {
-                asl.addSkill(
-                        s.getSkillId(),
-                        s.getSkillLevel(),
-                        s.getSkillLevel(),
-                        s.getCalculatedLevelUpSp(player.getPlayerClass(), playerClass),
-                        0);
-                count++;
-            }
-        }
-
-        if (count == 0) {
-            final Map<Integer, SkillLearn> skillTree =
-                    SkillTreeData.getInstance().getCompleteClassSkillTree(playerClass);
-            final int minLevel = SkillTreeData.getInstance().getMinLevelForNewSkill(player, skillTree);
-            if (minLevel > 0) {
-                final MessageShownBuilder sm = MessageShown.builder(
-                        MessageKey
-                                .YOU_DO_NOT_HAVE_ANY_FURTHER_SKILLS_TO_LEARN_COME_BACK_WHEN_YOU_HAVE_REACHED_LEVEL_S1);
-                sm.number(minLevel);
-                player.tell(sm.build());
-            } else {
-                if (player.getPlayerClass().level() == 1) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN_PLEASE_COME_BACK_AFTER_S1ND_CLASS_CHANGE);
-                    sm.number(2);
-                    player.tell(sm.build());
-                } else {
-                    player.tell(MessageKey.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
-                }
-            }
-        } else {
-            player.sendPacket(asl);
-        }
+        SkillLearning.getInstance().open(player, SkillTreeKind.CLASS, npc);
     }
 }

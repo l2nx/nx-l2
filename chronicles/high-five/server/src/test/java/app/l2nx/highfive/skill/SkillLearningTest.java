@@ -1,0 +1,271 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.skill;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.enums.player.SocialClass;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.skill.view.SkillsToLearnShown;
+import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.MockedStatic;
+
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
+class SkillLearningTest {
+    private static final int SKILL_ID = 257;
+
+    private final Player player = mock(Player.class);
+    private final Clan clan = mock(Clan.class);
+    private final Npc trainer = mock(Npc.class);
+    private final NpcTemplate template = mock(NpcTemplate.class);
+    private final SkillLearn learn = mock(SkillLearn.class);
+    private final SkillTreeData trees = mock(SkillTreeData.class);
+    private final SkillData skills = mock(SkillData.class);
+    private final SkillLearning learning = new SkillLearning(skills);
+    private final boolean transformWithoutQuest = PlayerConfig.ALLOW_TRANSFORM_WITHOUT_QUEST;
+    private final boolean lifeCrystalNeeded = PlayerConfig.LIFE_CRYSTAL_NEEDED;
+    private final boolean bookNeeded = PlayerConfig.DIVINE_SP_BOOK_NEEDED;
+    private MockedStatic<NpcServices> services;
+    private MockedStatic<SkillTreeData> treeBridge;
+
+    @BeforeEach
+    void leadAClanAtATrainer() {
+        services = mockStatic(NpcServices.class);
+        services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
+        services.when(() -> NpcServices.npcOf(any(), any())).thenReturn(trainer);
+        treeBridge = mockStatic(SkillTreeData.class);
+        treeBridge.when(SkillTreeData::getInstance).thenReturn(trees);
+        when(trainer.getTemplate()).thenReturn(template);
+        when(template.canTeach(PlayerClass.DUELIST)).thenReturn(true);
+        when(player.getPlayerClass()).thenReturn(PlayerClass.DUELIST);
+        when(player.getLearningClass()).thenReturn(PlayerClass.DUELIST);
+        when(player.isClanLeader()).thenReturn(true);
+        when(player.getClan()).thenReturn(clan);
+        when(clan.getCastleId()).thenReturn(1);
+        when(skills.getSkill(anyInt(), anyInt())).thenReturn(mock(Skill.class));
+        when(learn.getSkillId()).thenReturn(SKILL_ID);
+        when(learn.getSkillLevel()).thenReturn(2);
+        when(learn.getGetLevel()).thenReturn(20);
+        when(learn.getLevelUpSp()).thenReturn(3_700);
+        when(learn.getCalculatedLevelUpSp(PlayerClass.DUELIST, PlayerClass.DUELIST))
+                .thenReturn(7_400);
+        when(learn.getRequiredItems()).thenReturn(Set.of(new ItemHolder(8, 1)));
+        when(learn.getSocialClass()).thenReturn(SocialClass.KNIGHT);
+        PlayerConfig.ALLOW_TRANSFORM_WITHOUT_QUEST = false;
+    }
+
+    @AfterEach
+    void restore() {
+        treeBridge.close();
+        services.close();
+        PlayerConfig.ALLOW_TRANSFORM_WITHOUT_QUEST = transformWithoutQuest;
+        PlayerConfig.LIFE_CRYSTAL_NEEDED = lifeCrystalNeeded;
+        PlayerConfig.DIVINE_SP_BOOK_NEEDED = bookNeeded;
+    }
+
+    @Nested
+    class Trainer {
+        @Test
+        void trainerOf_shouldAnswer_whenNoNpcServesThePlayer() {
+            services.when(() -> NpcServices.admits(any(), any())).thenReturn(false);
+
+            assertThat(learning.trainerOf(player, SkillTreeKind.CLASS)).isNull();
+
+            verify(player).tell(ActionCancelled.INSTANCE);
+        }
+
+        @Test
+        void trainerOf_shouldAskWhetherTheTrainerTeachesTheClassNow() {
+            assertThat(learning.trainerOf(player, SkillTreeKind.CLASS)).isSameAs(trainer);
+
+            when(player.getLearningClass()).thenReturn(PlayerClass.ARCHMAGE);
+
+            assertThat(learning.trainerOf(player, SkillTreeKind.CLASS)).isNull();
+            verify(player).tell(ActionCancelled.INSTANCE);
+        }
+
+        @ParameterizedTest
+        @EnumSource(names = {"PLEDGE", "SUBPLEDGE"})
+        void trainerOf_shouldTeachTheClan_onlyForItsLeader(SkillTreeKind kind) {
+            assertThat(learning.trainerOf(player, kind)).isSameAs(trainer);
+
+            when(player.isClanLeader()).thenReturn(false);
+
+            assertRefused(kind, MessageKey.ONLY_THE_CLAN_LEADER_IS_ENABLED);
+        }
+
+        @Test
+        void trainerOf_shouldTeachSquads_onlyWithACastleOrAFort() {
+            when(clan.getCastleId()).thenReturn(0);
+            when(clan.getFortId()).thenReturn(101);
+            assertThat(learning.trainerOf(player, SkillTreeKind.SUBPLEDGE)).isSameAs(trainer);
+
+            when(clan.getFortId()).thenReturn(0);
+
+            assertRefused(SkillTreeKind.SUBPLEDGE, MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+        }
+
+        @Test
+        void trainerOf_shouldTeachNoTransformation_beforeTheQuest() {
+            assertRefused(
+                    SkillTreeKind.TRANSFORM,
+                    MessageKey.YOU_HAVE_NOT_COMPLETED_THE_NECESSARY_QUEST_FOR_SKILL_ACQUISITION);
+        }
+
+        @Test
+        void trainerOf_shouldTeachNoCertificateSkill_inASubclass() {
+            when(player.isSubClassActive()).thenReturn(true);
+
+            assertRefused(
+                    SkillTreeKind.SUBCLASS,
+                    MessageKey
+                            .THIS_SKILL_CANNOT_BE_LEARNED_WHILE_IN_THE_SUB_CLASS_STATE_PLEASE_TRY_AGAIN_AFTER_CHANGING_TO_THE_MAIN_CLASS);
+        }
+
+        private void assertRefused(SkillTreeKind kind, MessageKey reason) {
+            assertThat(learning.trainerOf(player, kind)).isNull();
+            verify(player).tell(MessageShown.of(reason));
+            verify(player).tell(ActionCancelled.INSTANCE);
+        }
+    }
+
+    @Nested
+    class Offered {
+        @Test
+        void offered_shouldBeOnlyWhatATrainerOffersNow() {
+            when(trees.getSkillLearn(any(), anyInt(), anyInt(), any())).thenReturn(learn);
+
+            assertThat(learning.offered(player, SkillTreeKind.CLASS, SKILL_ID, 2))
+                    .isNull();
+
+            when(trees.findOffered(SkillTreeKind.CLASS, SKILL_ID, 2, player)).thenReturn(learn);
+
+            assertThat(learning.offered(player, SkillTreeKind.CLASS, SKILL_ID, 2))
+                    .isSameAs(learn);
+        }
+    }
+
+    @Nested
+    class Price {
+        @ParameterizedTest
+        @EnumSource(SkillTreeKind.class)
+        void show_shouldNameThePriceThatIsPaid(SkillTreeKind kind) {
+            when(trees.getOffered(kind, player)).thenReturn(List.of(learn));
+
+            learning.show(player, kind);
+
+            final int expected = kind == SkillTreeKind.CLASS ? 7_400 : 3_700;
+            assertThat(LearnPrice.of(player, kind, learn).points()).isEqualTo(expected);
+            verify(player)
+                    .tell(new SkillsToLearnShown(
+                            kind,
+                            List.of(Offer.builder()
+                                    .skillId(SKILL_ID)
+                                    .level(2)
+                                    .points(expected)
+                                    .characterLevel(20)
+                                    .condition(conditionOf(kind))
+                                    .build())));
+        }
+
+        private static int conditionOf(SkillTreeKind kind) {
+            return switch (kind) {
+                case PLEDGE -> SocialClass.KNIGHT.ordinal();
+                case FISHING, COLLECT -> 1;
+                case CLASS, SUBPLEDGE, TRANSFORM, TRANSFER, SUBCLASS -> 0;
+            };
+        }
+
+        @Test
+        void of_shouldAskForNoItems_whenTheServerNeedsNone() {
+            PlayerConfig.LIFE_CRYSTAL_NEEDED = false;
+            PlayerConfig.DIVINE_SP_BOOK_NEEDED = false;
+
+            assertThat(LearnPrice.of(player, SkillTreeKind.PLEDGE, learn).items())
+                    .isEmpty();
+            assertThat(LearnPrice.of(player, SkillTreeKind.CLASS, learn).items())
+                    .hasSize(1);
+
+            when(learn.getSkillId()).thenReturn(CommonSkill.DIVINE_INSPIRATION.getId());
+
+            assertThat(LearnPrice.of(player, SkillTreeKind.CLASS, learn).items())
+                    .isEmpty();
+        }
+    }
+
+    @Nested
+    class NothingToLearn {
+        @ParameterizedTest(name = "clan level {0}: come back at {1}")
+        @CsvSource({"0, 5", "4, 5", "5, 6", "7, 8"})
+        void show_shouldTellTheClanWhenThereIsMore(int level, int expected) {
+            when(clan.getLevel()).thenReturn(level);
+
+            learning.show(player, SkillTreeKind.PLEDGE);
+
+            verify(player).tell(comeBackAt(expected));
+        }
+
+        @Test
+        void show_shouldTellThePlayerWhenThereIsMore() {
+            when(trees.getCompleteClassSkillTree(PlayerClass.DUELIST)).thenReturn(Map.of(1, learn));
+            when(trees.getMinLevelForNewSkill(any(), any())).thenReturn(77);
+
+            learning.show(player, SkillTreeKind.CLASS);
+
+            verify(player).tell(comeBackAt(77));
+        }
+
+        @ParameterizedTest
+        @EnumSource(names = {"SUBPLEDGE", "TRANSFER", "SUBCLASS"})
+        void show_shouldSayThereIsNothingElse(SkillTreeKind kind) {
+            learning.show(player, kind);
+
+            verify(player).tell(MessageKey.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
+        }
+
+        private static MessageShown comeBackAt(int level) {
+            return MessageShown.builder(
+                            MessageKey
+                                    .YOU_DO_NOT_HAVE_ANY_FURTHER_SKILLS_TO_LEARN_COME_BACK_WHEN_YOU_HAVE_REACHED_LEVEL_S1)
+                    .number(level)
+                    .build();
+        }
+    }
+}

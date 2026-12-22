@@ -9,11 +9,21 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p557.P557SkillLevel;
+import app.l2nx.highfive.network.protocol.p557.P557SkillTrees;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.view.ClanSkillsShown;
+import app.l2nx.highfive.skill.view.SkillLearned;
+import app.l2nx.highfive.skill.view.SkillToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
+import app.l2nx.highfive.skill.view.SkillsToLearnShown;
+import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
+import app.l2nx.protocol.game.p557.wire.SAcquireSkillDone;
+import app.l2nx.protocol.game.p557.wire.SAcquireSkillInfo;
+import app.l2nx.protocol.game.p557.wire.SExAcquirableSkillListByClass;
 import app.l2nx.protocol.game.p557.wire.SExPledgeSkillList;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
+import java.util.Comparator;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -28,11 +38,43 @@ final class SkillMappers implements P557Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(ClanSkillsShown.class, this::clanSkills),
+                shared(SkillLearned.class, _ -> new SAcquireSkillDone()),
+                shared(SkillToLearnShown.class, SkillMappers::toLearn),
+                shared(SkillsToLearnShown.class, SkillMappers::offers),
                 shared(
                                 SkillsShown.class,
                                 event -> new SSkillList(
                                         event.skills().stream().map(this::skill).toList()))
                         .sizeHint(1_024));
+    }
+
+    private static SAcquireSkillInfo toLearn(SkillToLearnShown event) {
+        return SAcquireSkillInfo.builder()
+                .skillId(event.skillId())
+                .level(event.level())
+                .points(event.points())
+                .kind(P557SkillTrees.numberOf(event.kind()))
+                .items(event.items().stream()
+                        .map(item -> new SAcquireSkillInfo.Item(item.itemTemplateId(), item.count()))
+                        .toList())
+                .build();
+    }
+
+    /** The reference server sends them by the level they are taught from. */
+    private static SExAcquirableSkillListByClass offers(SkillsToLearnShown event) {
+        return new SExAcquirableSkillListByClass(
+                P557SkillTrees.numberOf(event.kind()),
+                event.kind() == SkillTreeKind.SUBPLEDGE,
+                event.offers().stream()
+                        .sorted(Comparator.comparingInt(Offer::characterLevel))
+                        .map(offer -> SExAcquirableSkillListByClass.Offer.builder()
+                                .skillId(offer.skillId())
+                                .level(offer.level())
+                                .characterLevel(offer.characterLevel())
+                                .points(offer.points())
+                                .condition(offer.condition())
+                                .build())
+                        .toList());
     }
 
     private SExPledgeSkillList clanSkills(ClanSkillsShown event) {

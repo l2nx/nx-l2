@@ -32,17 +32,6 @@ class NpcServiceArchitectureTest {
     private static final String PACKETS = "app.l2nx.highfive.network.protocol.p267.serverpackets";
 
     private static final Map<String, Set<NpcService>> SERVICES = Map.ofEntries(
-            Map.entry(
-                    "AcquireSkillList",
-                    Set.of(
-                            NpcService.CLASS_SKILLS,
-                            NpcService.FISHING_SKILLS,
-                            NpcService.COLLECT_SKILLS,
-                            NpcService.TRANSFER_SKILLS,
-                            NpcService.TRANSFORM_SKILLS,
-                            NpcService.SUBCLASS_SKILLS,
-                            NpcService.CLAN_SKILLS,
-                            NpcService.SUBUNIT_SKILLS)),
             Map.entry("ShopPreviewList", Set.of(NpcService.EQUIPMENT_PREVIEW)),
             Map.entry("HennaEquipList", Set.of(NpcService.HENNA_DRAW)),
             Map.entry("HennaRemoveList", Set.of(NpcService.HENNA_ERASE)),

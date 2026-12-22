@@ -22,103 +22,34 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.skill.CommonSkill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.view.SkillToLearnShown;
+import app.l2nx.highfive.skill.view.SkillToLearnShown.RequiredItem;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
 
-/**
- * Sample: <code>
- * a4
- * 4d000000 01000000 98030000 			Attack Aura, level 1, sp cost
- * 01000000 							number of requirements
- * 05000000 47040000 0100000 000000000	   1 x spellbook advanced ATTACK                                                 .
- * </code> <br>
- * format dddd d (ddQd)
- * @version 1.5
- */
 public class AcquireSkillInfo extends ServerPacket {
-    private final SkillTreeKind type;
-    private final int id;
-    private final int level;
-    private final int spCost;
-    private final List<Req> reqs;
+    private static final int REQUIRED_ITEM = 99;
+    private static final int ITEM_TAIL = 50;
 
-    /**
-     * Private class containing learning skill requisites.
-     */
-    private static class Req {
-        public int itemId;
-        public long count;
-        public int type;
-        public int unk;
+    private final SkillToLearnShown event;
 
-        public Req(int pType, int pItemId, long itemCount, int pUnk) {
-            itemId = pItemId;
-            type = pType;
-            count = itemCount;
-            unk = pUnk;
-        }
-    }
-
-    /**
-     * Constructor for the acquire skill info object.
-     * @param skillType the skill learning type.
-     * @param skillLearn the skill learn.
-     */
-    public AcquireSkillInfo(SkillTreeKind skillType, SkillLearn skillLearn) {
-        id = skillLearn.getSkillId();
-        level = skillLearn.getSkillLevel();
-        spCost = skillLearn.getLevelUpSp();
-        type = skillType;
-        reqs = new ArrayList<>();
-        if ((skillType != SkillTreeKind.PLEDGE) || PlayerConfig.LIFE_CRYSTAL_NEEDED) {
-            for (ItemHolder item : skillLearn.getRequiredItems()) {
-                if (!PlayerConfig.DIVINE_SP_BOOK_NEEDED && (id == CommonSkill.DIVINE_INSPIRATION.getId())) {
-                    continue;
-                }
-
-                reqs.add(new Req(99, item.getId(), item.getCount(), 50));
-            }
-        }
-    }
-
-    /**
-     * Special constructor for Alternate Skill Learning system.<br>
-     * Sets a custom amount of SP.
-     * @param skillType the skill learning type.
-     * @param skillLearn the skill learn.
-     * @param sp the custom SP amount.
-     */
-    public AcquireSkillInfo(SkillTreeKind skillType, SkillLearn skillLearn, int sp) {
-        id = skillLearn.getSkillId();
-        level = skillLearn.getSkillLevel();
-        spCost = sp;
-        type = skillType;
-        reqs = new ArrayList<>();
-        for (ItemHolder item : skillLearn.getRequiredItems()) {
-            reqs.add(new Req(99, item.getId(), item.getCount(), 50));
-        }
+    public AcquireSkillInfo(SkillToLearnShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.ACQUIRE_SKILL_INFO.writeId(this, buffer);
-        buffer.writeInt(id);
-        buffer.writeInt(level);
-        buffer.writeInt(spCost);
-        buffer.writeInt(type.ordinal());
-        buffer.writeInt(reqs.size());
-        for (Req temp : reqs) {
-            buffer.writeInt(temp.type);
-            buffer.writeInt(temp.itemId);
-            buffer.writeLong(temp.count);
-            buffer.writeInt(temp.unk);
+        buffer.writeInt(event.skillId());
+        buffer.writeInt(event.level());
+        buffer.writeInt(event.points());
+        buffer.writeInt(event.kind().number());
+        buffer.writeInt(event.items().size());
+        for (RequiredItem item : event.items()) {
+            buffer.writeInt(REQUIRED_ITEM);
+            buffer.writeInt(item.itemTemplateId());
+            buffer.writeLong(item.count());
+            buffer.writeInt(ITEM_TAIL);
         }
     }
 }

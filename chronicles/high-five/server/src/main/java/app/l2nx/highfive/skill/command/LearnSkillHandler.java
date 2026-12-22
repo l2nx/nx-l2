@@ -1,0 +1,268 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.skill.command;
+
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.inventory.view.StorageLimitsShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSkillLearn;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.LearnPrice;
+import app.l2nx.highfive.skill.SkillLearning;
+import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.view.ClanSkillsShown;
+import app.l2nx.highfive.skill.view.SkillLearned;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
+
+/** Everything is asked anew: the window the player answers may be old. The price and the skill are saved together. */
+@Slf4j
+@Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
+    private static final String[] CERTIFICATES = {
+        "EmergentAbility65-", "EmergentAbility70-", "ClassAbility75-", "ClassAbility80-"
+    };
+    private static final int FIRST_STORAGE_SKILL = 1368;
+    private static final int LAST_STORAGE_SKILL = 1372;
+
+    private final SkillLearning learning;
+    private final SkillData skills;
+
+    @Override
+    public ContextResolver<Player> context() {
+        return GameContexts.WORLD;
+    }
+
+    @Override
+    public void handle(Player player, LearnSkill command) {
+        WorldPartition.writeBehind().move(() -> learn(player, command));
+    }
+
+    private void learn(Player player, LearnSkill command) {
+        final SkillTreeKind kind = command.kind();
+        if (player.isTransformed() || player.isMounted()) {
+            refuse(
+                    player,
+                    MessageKey
+                            .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_IN_THIS_CLASS_YOU_CAN_USE_THE_SKILL_ENHANCING_FUNCTION_UNDER_OFF_BATTLE_STATUS_AND_CANNOT_USE_THE_FUNCTION_WHILE_TRANSFORMING_BATTLING_AND_ON_BOARD);
+            return;
+        }
+
+        if (!player.getClient().getFloodProtectors().canPerformPlayerAction()) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+
+        final Npc trainer = learning.trainerOf(player, kind);
+        if (trainer == null) {
+            return;
+        }
+
+        final SkillLearn learn = learning.offered(player, kind, command.skillId(), command.level());
+        if (learn == null) {
+            log.warn("{} asked for a skill no trainer offers them now: {}", player, command);
+            refuse(player, MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+            return;
+        }
+
+        final Skill skill = skills.getSkill(command.skillId(), command.level());
+        final LearnPrice price = LearnPrice.of(player, kind, learn);
+        switch (kind) {
+            case PLEDGE -> teachClan(player, trainer, skill, null, price);
+            case SUBPLEDGE -> teachSquad(player, trainer, skill, command.subunit(), price);
+            case SUBCLASS -> teachByCertificate(player, trainer, learn, skill, price);
+            case CLASS, FISHING, COLLECT, TRANSFORM, TRANSFER -> {
+                if (pay(player, trainer, kind, learn, price)) {
+                    teach(player, trainer, kind, skill);
+                }
+            }
+        }
+    }
+
+    private void teachSquad(Player leader, Npc trainer, Skill skill, int subunit, LearnPrice price) {
+        if (leader.getClan().isLearnableSubPledgeSkill(skill, subunit)) {
+            teachClan(leader, trainer, skill, subunit, price);
+        } else {
+            refuse(leader, MessageKey.THIS_SQUAD_SKILL_HAS_ALREADY_BEEN_ACQUIRED);
+        }
+    }
+
+    /** @param subunit {@code null} for a skill of the whole clan */
+    private void teachClan(Player leader, Npc trainer, Skill skill, @Nullable Integer subunit, LearnPrice price) {
+        final SkillTreeKind kind = subunit == null ? SkillTreeKind.PLEDGE : SkillTreeKind.SUBPLEDGE;
+        final Clan clan = leader.getClan();
+        if (clan.getReputationScore() < price.points()) {
+            refuseAndShow(
+                    leader,
+                    kind,
+                    MessageKey
+                            .THE_ATTEMPT_TO_ACQUIRE_THE_SKILL_HAS_FAILED_BECAUSE_OF_AN_INSUFFICIENT_CLAN_REPUTATION_SCORE);
+            return;
+        }
+
+        if (!Items.chargeAll(ItemProcessType.FEE, leader, price.items(), trainer)) {
+            refuseAndShow(
+                    leader,
+                    kind,
+                    MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+            return;
+        }
+
+        if (price.points() > 0) {
+            clan.takeReputationScore(price.points());
+        }
+        if (subunit == null) {
+            clan.addNewSkill(skill);
+        } else {
+            clan.addNewSkill(skill, subunit);
+        }
+
+        if (price.points() > 0) {
+            leader.tell(MessageShown.builder(MessageKey.S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_THE_CLAN_S_REPUTATION_SCORE)
+                    .number(price.points())
+                    .build());
+        }
+        clan.broadcastToOnlineMembers(ClanSkillsShown.of(clan));
+        leader.tell(SkillLearned.INSTANCE);
+        learning.show(leader, kind);
+    }
+
+    /** Each certificate of a subclass is one book, and the variable that named the book names the skill afterwards. */
+    private void teachByCertificate(Player player, Npc trainer, SkillLearn learn, Skill skill, LearnPrice price) {
+        final String certificate = certificateFor(player, price);
+        if (certificate == null) {
+            refuse(player, MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+        } else if (pay(player, trainer, SkillTreeKind.SUBCLASS, learn, price)) {
+            player.getVariables().set(certificate, skill.getId() + ";");
+            teach(player, trainer, SkillTreeKind.SUBCLASS, skill);
+        }
+    }
+
+    /** @return the variable of the book that pays; {@code null} when the player holds none for this skill */
+    private static @Nullable String certificateFor(Player player, LearnPrice price) {
+        for (String certificate : CERTIFICATES) {
+            for (int subclass = 1; subclass <= PlayerConfig.MAX_SUBCLASS; subclass++) {
+                final String variable = certificate + subclass;
+                final String book = player.getVariables().getString(variable, "0");
+                if (book.equals("0") || book.endsWith(";")) {
+                    continue;
+                }
+
+                final Item held = player.getInventory()
+                        .getItemByObjectId(IdManager.getInstance()
+                                .findHandle(UUID.fromString(book))
+                                .orElse(0));
+                if (held == null) {
+                    log.warn("{} no longer holds the book {} of {}", player, book, variable);
+                } else if (price.items().stream().mapToInt(ItemHolder::getId).anyMatch(id -> id == held.getId())) {
+                    return variable;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean pay(Player player, Npc trainer, SkillTreeKind kind, SkillLearn learn, LearnPrice price) {
+        if (learn.getGetLevel() > player.getLevel()) {
+            refuse(player, MessageKey.YOU_DO_NOT_MEET_THE_SKILL_LEVEL_REQUIREMENTS);
+            return false;
+        }
+
+        if (price.points() > player.getSp()) {
+            refuseAndShow(player, kind, MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_LEARN_THIS_SKILL);
+            return false;
+        }
+
+        for (SkillHolder needed : learn.getPreReqSkills()) {
+            if (player.getSkillLevel(needed.getSkillId()) < needed.getSkillLevel()) {
+                refuse(
+                        player,
+                        needed.getSkillId() == CommonSkill.ONYX_BEAST_TRANSFORMATION.getId()
+                                ? MessageKey.YOU_MUST_LEARN_THE_ONYX_BEAST_SKILL_BEFORE_YOU_CAN_ACQUIRE_FURTHER_SKILLS
+                                : MessageKey
+                                        .YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+                return false;
+            }
+        }
+
+        if (!Items.chargeAll(ItemProcessType.FEE, player, price.items(), trainer)) {
+            refuseAndShow(
+                    player,
+                    kind,
+                    MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+            return false;
+        }
+
+        if (price.points() > 0) {
+            player.setSp(player.getSp() - price.points());
+            player.updateUserInfo();
+        }
+        return true;
+    }
+
+    private void teach(Player player, Npc trainer, SkillTreeKind kind, Skill skill) {
+        // First of all: nothing told here may cost the player what is paid.
+        player.addSkill(skill, true);
+        player.tell(MessageShown.builder(MessageKey.YOU_HAVE_EARNED_S1_2)
+                .skill(skill.getId(), skill.getLevel())
+                .build());
+        player.tell(SkillLearned.INSTANCE);
+        player.sendSkillList();
+        Shortcuts.changeSkillLevel(player, skill.getId(), skill.getLevel());
+        learning.show(player, kind);
+
+        if ((skill.getId() >= FIRST_STORAGE_SKILL) && (skill.getId() <= LAST_STORAGE_SKILL)) {
+            player.tell(StorageLimitsShown.of(player));
+        }
+
+        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SKILL_LEARN, trainer)) {
+            EventDispatcher.getInstance()
+                    .notifyEventAsync(
+                            OnPlayerSkillLearn.builder()
+                                    .trainer(trainer)
+                                    .player(player)
+                                    .skill(skill)
+                                    .acquireType(kind)
+                                    .build(),
+                            trainer);
+        }
+    }
+
+    private void refuseAndShow(Player player, SkillTreeKind kind, MessageKey reason) {
+        refuse(player, reason);
+        learning.show(player, kind);
+    }
+
+    private static void refuse(Player player, MessageKey reason) {
+        player.tell(reason);
+        player.tell(ActionCancelled.INSTANCE);
+    }
+}

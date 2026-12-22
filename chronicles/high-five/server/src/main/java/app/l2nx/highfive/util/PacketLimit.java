@@ -33,6 +33,8 @@ public enum PacketLimit {
     SURROUNDINGS(1, 1, 3),
     /** The whole inventory, each time its window opens. */
     INVENTORY(10, 4, 1),
+    /** A look at one skill of a trainer: the server goes through all he teaches. */
+    SKILL_TO_LEARN(20, 10, 1),
     /** A query to the database, or a list of everybody. */
     COSTLY_READ(5, 1, 1);
 

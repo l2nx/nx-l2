@@ -67,6 +67,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.PartyDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.QuestDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShopDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ShortcutDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.SkillDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
@@ -88,6 +89,8 @@ import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
+import app.l2nx.highfive.skill.command.AskSkillToLearn;
+import app.l2nx.highfive.skill.command.LearnSkill;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
 import app.l2nx.highfive.trade.command.OpenBuyStore;
@@ -98,6 +101,7 @@ import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientOpcode;
+import app.l2nx.protocol.game.p557.wire.CAcquireSkillInfo;
 import app.l2nx.protocol.game.p557.wire.CAnswerJoinParty;
 import app.l2nx.protocol.game.p557.wire.CBuyList;
 import app.l2nx.protocol.game.p557.wire.CCanNotMoveAnymore;
@@ -131,6 +135,7 @@ import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSend;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyListSet;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreListSet;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreSetMsg;
+import app.l2nx.protocol.game.p557.wire.CReqAcquireSkill;
 import app.l2nx.protocol.game.p557.wire.CRestart;
 import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
 import app.l2nx.protocol.game.p557.wire.CSay2;
@@ -213,6 +218,7 @@ final class P557Inbound {
         table.command(CTutorialPassCmdToServer.OPCODE, FollowTutorialLink.class, HtmlDecoders::tutorialPassCmdToServer);
         mail(table);
         party(table);
+        skills(table);
         deals(table);
         inventory(table);
         store(table);
@@ -277,6 +283,11 @@ final class P557Inbound {
                 CExPartyLootingModifyAgreement.EX_OPCODE,
                 AnswerPartyDistribution.class,
                 PartyDecoders::answerDistribution);
+    }
+
+    private static void skills(OpcodeTable.Builder table) {
+        table.command(CAcquireSkillInfo.OPCODE, AskSkillToLearn.class, SkillDecoders::askToLearn);
+        table.command(CReqAcquireSkill.OPCODE, LearnSkill.class, SkillDecoders::learn);
     }
 
     private static void deals(OpcodeTable.Builder table) {

@@ -19,6 +19,8 @@
  */
 package app.l2nx.highfive.skill;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * The kinds of skill trees, each with trainers of its own.
  * @author Zoey76
@@ -33,7 +35,13 @@ public enum SkillTreeKind {
     SUBCLASS,
     COLLECT;
 
-    public static SkillTreeKind getAcquireSkillType(int id) {
-        return values()[id];
+    /** @return {@code null} for a number the High Five client has no tree for */
+    public static @Nullable SkillTreeKind findByNumber(int number) {
+        return (number >= 0) && (number < values().length) ? values()[number] : null;
+    }
+
+    /** The number the High Five client knows the tree by. */
+    public int number() {
+        return ordinal();
     }
 }

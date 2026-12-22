@@ -63,7 +63,7 @@ import org.mockito.MockedStatic;
 /**
  * The packets of a right over a clan, an alliance, a party or a command channel, each sent twice: without the right it
  * changes nothing, and with the right, which is the only difference, it does. Left out are the answers to an invitation,
- * leaving a clan, and clan skills, which {@link RequestAcquireSkillTest} covers.
+ * leaving a clan, and clan skills, which {@code LearnSkillHandlerTest} covers.
  */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)

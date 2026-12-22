@@ -20,7 +20,6 @@
 package app.l2nx.highfive.scripts.ai.others.HealerTrainer;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -32,9 +31,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
-import app.l2nx.highfive.npcservice.NpcService;
-import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import java.util.Collection;
 
@@ -88,26 +85,7 @@ public class HealerTrainer extends Script {
                     break;
                 }
 
-                final AcquireSkillList asl = new AcquireSkillList(SkillTreeKind.TRANSFER);
-                int count = 0;
-                for (SkillLearn skillLearn : SkillTreeData.getInstance().getOffered(SkillTreeKind.TRANSFER, player)) {
-                    if (SkillData.getInstance().getSkill(skillLearn.getSkillId(), skillLearn.getSkillLevel()) != null) {
-                        count++;
-                        asl.addSkill(
-                                skillLearn.getSkillId(),
-                                skillLearn.getSkillLevel(),
-                                skillLearn.getSkillLevel(),
-                                skillLearn.getLevelUpSp(),
-                                0);
-                    }
-                }
-
-                if (count > 0) {
-                    NpcServices.open(player, NpcService.TRANSFER_SKILLS, npc);
-                    player.sendPacket(asl);
-                } else {
-                    player.tell(MessageKey.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
-                }
+                SkillLearning.getInstance().open(player, SkillTreeKind.TRANSFER, npc);
                 break;
             }
             case "SkillTransferCleanse": {

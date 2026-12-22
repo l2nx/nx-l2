@@ -26,7 +26,6 @@ package app.l2nx.highfive.scripts.ai.others.AvantGarde;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -39,17 +38,9 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestAcquireSkill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
-import app.l2nx.highfive.npcservice.NpcService;
-import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.scripts.custom.Validators.SubClassSkills;
+import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
-import java.util.Collection;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -75,21 +66,6 @@ public class AvantGarde extends Script {
         addStartNpc(AVANT_GARDE);
         addTalkId(AVANT_GARDE);
         addFirstTalkId(AVANT_GARDE);
-        addAcquireSkillId(AVANT_GARDE);
-    }
-
-    @Override
-    public void onAcquireSkill(Npc npc, Player player, Skill skill, SkillTreeKind type) {
-        switch (type) {
-            case TRANSFORM: {
-                showTransformSkillList(player);
-                break;
-            }
-            case SUBCLASS: {
-                showSubClassSkillList(player);
-                break;
-            }
-        }
     }
 
     @Override
@@ -109,16 +85,15 @@ public class AvantGarde extends Script {
                 break;
             }
             case "LearnTransformationSkill": {
-                if (RequestAcquireSkill.canTransform(player)) {
-                    NpcServices.open(player, NpcService.TRANSFORM_SKILLS, npc);
-                    showTransformSkillList(player);
+                if (SkillLearning.mayTransform(player)) {
+                    SkillLearning.getInstance().open(player, SkillTreeKind.TRANSFORM, npc);
                 } else {
                     htmltext = "32323-03.html";
                 }
                 break;
             }
             case "BuyTransformationItems": {
-                if (RequestAcquireSkill.canTransform(player)) {
+                if (SkillLearning.mayTransform(player)) {
                     MultisellData.getInstance().separateAndSend(32323001, player, npc, false);
                 } else {
                     htmltext = "32323-04.html";
@@ -126,7 +101,7 @@ public class AvantGarde extends Script {
                 break;
             }
             case "LearnSubClassSkill": {
-                if (!RequestAcquireSkill.canTransform(player)) {
+                if (!SkillLearning.mayTransform(player)) {
                     htmltext = "32323-04.html";
                 }
 
@@ -142,8 +117,7 @@ public class AvantGarde extends Script {
                     }
 
                     if (hasItems) {
-                        NpcServices.open(player, NpcService.SUBCLASS_SKILLS, npc);
-                        showSubClassSkillList(player);
+                        SkillLearning.getInstance().open(player, SkillTreeKind.SUBCLASS, npc);
                     } else {
                         htmltext = "32323-08.html";
                     }
@@ -263,55 +237,6 @@ public class AvantGarde extends Script {
     @Override
     public String onTalk(Npc npc, Player talker) {
         return "32323-01.html";
-    }
-
-    public static void showSubClassSkillList(Player player) {
-        final Collection<SkillLearn> subClassSkills =
-                SkillTreeData.getInstance().getOffered(SkillTreeKind.SUBCLASS, player);
-        final AcquireSkillList asl = new AcquireSkillList(SkillTreeKind.SUBCLASS);
-        int count = 0;
-
-        for (SkillLearn s : subClassSkills) {
-            if (SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel()) != null) {
-                count++;
-                asl.addSkill(s.getSkillId(), s.getSkillLevel(), s.getSkillLevel(), 0, 0);
-            }
-        }
-
-        if (count > 0) {
-            player.sendPacket(asl);
-        } else {
-            player.tell(MessageKey.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
-        }
-    }
-
-    public static void showTransformSkillList(Player player) {
-        final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(SkillTreeKind.TRANSFORM, player);
-        final AcquireSkillList asl = new AcquireSkillList(SkillTreeKind.TRANSFORM);
-        int counts = 0;
-
-        for (SkillLearn s : skills) {
-            if (SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel()) != null) {
-                counts++;
-                asl.addSkill(s.getSkillId(), s.getSkillLevel(), s.getSkillLevel(), s.getLevelUpSp(), 0);
-            }
-        }
-
-        if (counts == 0) {
-            final int minlevel = SkillTreeData.getInstance()
-                    .getMinLevelForNewSkill(player, SkillTreeData.getInstance().getTransformSkillTree());
-            if (minlevel > 0) {
-                final MessageShownBuilder sm = MessageShown.builder(
-                        MessageKey
-                                .YOU_DO_NOT_HAVE_ANY_FURTHER_SKILLS_TO_LEARN_COME_BACK_WHEN_YOU_HAVE_REACHED_LEVEL_S1);
-                sm.number(minlevel);
-                player.tell(sm.build());
-            } else {
-                player.tell(MessageKey.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
-            }
-        } else {
-            player.sendPacket(asl);
-        }
     }
 
     public static void main(String[] args) {

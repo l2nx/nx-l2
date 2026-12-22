@@ -24,62 +24,31 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.view.SkillsToLearnShown;
+import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
 
-/**
- * Acquire Skill List server packet implementation.
- */
 public class AcquireSkillList extends ServerPacket {
-    private final List<Skill> skills;
-    private final SkillTreeKind skillType;
+    private final SkillsToLearnShown event;
 
-    /**
-     * Private class containing learning skill information.
-     */
-    private static class Skill {
-        public int id;
-        public int nextLevel;
-        public int maxLevel;
-        public int spCost;
-        public int requirements;
-
-        public Skill(int pId, int pNextLevel, int pMaxLevel, int pSpCost, int pRequirements) {
-            id = pId;
-            nextLevel = pNextLevel;
-            maxLevel = pMaxLevel;
-            spCost = pSpCost;
-            requirements = pRequirements;
-        }
-    }
-
-    public AcquireSkillList(SkillTreeKind type) {
-        skillType = type;
-        skills = new ArrayList<>();
-    }
-
-    public void addSkill(int id, int nextLevel, int maxLevel, int spCost, int requirements) {
-        skills.add(new Skill(id, nextLevel, maxLevel, spCost, requirements));
+    public AcquireSkillList(SkillsToLearnShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
-        if (skills.isEmpty()) {
-            return;
-        }
-
         ServerPackets.ACQUIRE_SKILL_LIST.writeId(this, buffer);
-        buffer.writeInt(skillType.ordinal());
-        buffer.writeInt(skills.size());
-        for (Skill temp : skills) {
-            buffer.writeInt(temp.id);
-            buffer.writeInt(temp.nextLevel);
-            buffer.writeInt(temp.maxLevel);
-            buffer.writeInt(temp.spCost);
-            buffer.writeInt(temp.requirements);
-            if (skillType == SkillTreeKind.SUBPLEDGE) {
-                buffer.writeInt(0); // TODO: ?
+        buffer.writeInt(event.kind().number());
+        buffer.writeInt(event.offers().size());
+        for (Offer offer : event.offers()) {
+            buffer.writeInt(offer.skillId());
+            buffer.writeInt(offer.level());
+            // The highest level on offer: a trainer teaches one level at a time.
+            buffer.writeInt(offer.level());
+            buffer.writeInt(offer.points());
+            buffer.writeInt(offer.condition());
+            if (event.kind() == SkillTreeKind.SUBPLEDGE) {
+                buffer.writeInt(0);
             }
         }
     }

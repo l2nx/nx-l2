@@ -1,0 +1,415 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.skill.command;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.inventory.view.StorageLimitsShown;
+import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
+import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.SkillLearning;
+import app.l2nx.highfive.skill.SkillTreeKind;
+import app.l2nx.highfive.skill.view.SkillLearned;
+import app.l2nx.highfive.util.FloodProtectors;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.MockedStatic;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
+@ResourceLock(WorldLoopExtension.LOCK)
+class LearnSkillHandlerTest {
+    private static final int SKILL_ID = 370;
+    private static final int BOOK_ID = 8;
+    private static final int POINTS = 100;
+
+    private final HeldItems items = new HeldItems();
+    private final Player player = items.player(80, 20, 1_000);
+    private final FloodProtectors floodProtectors = mock(FloodProtectors.class);
+    private final Npc trainer = mock(Npc.class);
+    private final Clan clan = mock(Clan.class);
+    private final Skill skill = mock(Skill.class);
+    private final SkillLearn learn = mock(SkillLearn.class);
+    private final SkillLearning learning = mock(SkillLearning.class);
+    private final SkillData skills = mock(SkillData.class);
+    private final LearnSkillHandler handler = new LearnSkillHandler(learning, skills);
+    private boolean lifeCrystalNeeded;
+
+    @BeforeEach
+    void faceATrainer() {
+        final GameClient client = mock(GameClient.class);
+        when(player.getClient()).thenReturn(client);
+        when(client.getFloodProtectors()).thenReturn(floodProtectors);
+        when(floodProtectors.canPerformPlayerAction()).thenReturn(true);
+        when(player.getLevel()).thenReturn(76);
+        when(player.getSp()).thenReturn((long) POINTS);
+        when(player.getClan()).thenReturn(clan);
+        when(clan.getReputationScore()).thenReturn(POINTS);
+        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), items.template(BOOK_ID), 1));
+
+        when(skill.getId()).thenReturn(SKILL_ID);
+        when(skill.getLevel()).thenReturn(1);
+        when(skills.getSkill(SKILL_ID, 1)).thenReturn(skill);
+        when(learn.getSkillId()).thenReturn(SKILL_ID);
+        when(learn.getSkillLevel()).thenReturn(1);
+        when(learn.getLevelUpSp()).thenReturn(POINTS);
+        when(learn.getCalculatedLevelUpSp(any(), any())).thenReturn(POINTS);
+        when(learn.getRequiredItems()).thenReturn(Set.of(new ItemHolder(BOOK_ID, 1)));
+        when(learn.getPreReqSkills()).thenReturn(Set.of());
+        when(learning.trainerOf(eq(player), any())).thenReturn(trainer);
+        when(learning.offered(eq(player), any(), eq(SKILL_ID), eq(1))).thenReturn(learn);
+
+        lifeCrystalNeeded = PlayerConfig.LIFE_CRYSTAL_NEEDED;
+        PlayerConfig.LIFE_CRYSTAL_NEEDED = true;
+    }
+
+    @AfterEach
+    void tearDown() {
+        PlayerConfig.LIFE_CRYSTAL_NEEDED = lifeCrystalNeeded;
+        items.close();
+    }
+
+    @Nested
+    class OfThePlayer {
+        @Test
+        void handle_shouldTakeThePriceAndTeach_inOneMove() {
+            final List<String> actual = new ArrayList<>();
+            noteTheBookTaken(actual);
+            doAnswer(_ -> actual.add(
+                            "sp taken, moving " + WorldPartition.writeBehind().isMoving()))
+                    .when(player)
+                    .setSp(0);
+            when(player.addSkill(skill, true)).thenAnswer(_ -> {
+                actual.add(
+                        "skill learned, moving " + WorldPartition.writeBehind().isMoving());
+                return null;
+            });
+
+            learn(SkillTreeKind.CLASS, null);
+
+            assertThat(actual)
+                    .containsExactly("items taken, moving true", "sp taken, moving true", "skill learned, moving true");
+            verify(player).tell(SkillLearned.INSTANCE);
+            verify(learning).show(player, SkillTreeKind.CLASS);
+        }
+
+        @Test
+        void handle_shouldTakeNothing_whenTheSpAreShort() {
+            when(player.getSp()).thenReturn(POINTS - 1L);
+
+            learn(SkillTreeKind.CLASS, null);
+
+            assertRefused(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_LEARN_THIS_SKILL);
+            verify(learning).show(player, SkillTreeKind.CLASS);
+        }
+
+        @Test
+        void handle_shouldTakeNoSp_whenTheBookIsMissing() {
+            when(learn.getRequiredItems()).thenReturn(Set.of(new ItemHolder(BOOK_ID, 2)));
+
+            learn(SkillTreeKind.CLASS, null);
+
+            assertRefused(MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+        }
+
+        /** Some scripts used to do it for their trainers, and one did not. */
+        @ParameterizedTest
+        @EnumSource(names = {"CLASS", "FISHING", "COLLECT", "TRANSFORM", "TRANSFER"})
+        void handle_shouldShowTheListAgain(SkillTreeKind kind) {
+            learn(kind, null);
+
+            verify(player).addSkill(skill, true);
+            verify(learning).show(player, kind);
+        }
+
+        @Test
+        void handle_shouldKeepTheSkill_whenItCannotBeTold() {
+            doThrow(new IllegalStateException("no mapper")).when(player).tell(SkillLearned.INSTANCE);
+
+            assertThatThrownBy(() -> learn(SkillTreeKind.CLASS, null)).hasStackTraceContaining("no mapper");
+
+            verify(player).setSp(0);
+            verify(player).addSkill(skill, true);
+        }
+
+        @ParameterizedTest(name = "the skill {0}: {1}")
+        @CsvSource({"1367, false", "1368, true", "1372, true", "1373, false"})
+        void handle_shouldTellTheLimitsOfTheBag_afterASkillThatRaisesThem(int skillId, boolean expected) {
+            when(skill.getId()).thenReturn(skillId);
+
+            try (MockedStatic<StorageLimitsShown> limits = mockStatic(StorageLimitsShown.class)) {
+                learn(SkillTreeKind.CLASS, null);
+
+                limits.verify(() -> StorageLimitsShown.of(player), times(expected ? 1 : 0));
+            }
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "617, YOU_MUST_LEARN_THE_ONYX_BEAST_SKILL_BEFORE_YOU_CAN_ACQUIRE_FURTHER_SKILLS",
+            "257, YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL"
+        })
+        void handle_shouldTakeNothing_whenAnEarlierSkillIsMissing(int neededSkill, MessageKey reason) {
+            when(learn.getPreReqSkills()).thenReturn(Set.of(new SkillHolder(neededSkill, 1)));
+
+            learn(SkillTreeKind.TRANSFORM, null);
+
+            assertRefused(reason);
+        }
+
+        @Test
+        void handle_shouldTakeNothing_whenThePlayerIsTooYoung() {
+            when(learn.getGetLevel()).thenReturn(77);
+
+            learn(SkillTreeKind.CLASS, null);
+
+            assertRefused(MessageKey.YOU_DO_NOT_MEET_THE_SKILL_LEVEL_REQUIREMENTS);
+        }
+    }
+
+    @Nested
+    class Refusal {
+        @ParameterizedTest
+        @EnumSource(SkillTreeKind.class)
+        void handle_shouldTakeNothing_whenNobodyTeachesThePlayerNow(SkillTreeKind kind) {
+            when(learning.trainerOf(player, kind)).thenReturn(null);
+            when(clan.isLearnableSubPledgeSkill(skill, 0)).thenReturn(true);
+
+            learn(kind, subunitOf(kind));
+
+            assertNothingTaken();
+        }
+
+        @ParameterizedTest
+        @EnumSource(SkillTreeKind.class)
+        void handle_shouldTakeNothingAndAnswer_whenTheSkillIsNotOfferedNow(SkillTreeKind kind) {
+            when(learning.offered(player, kind, SKILL_ID, 1)).thenReturn(null);
+
+            learn(kind, subunitOf(kind));
+
+            assertRefused(MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+        }
+
+        @Test
+        void handle_shouldTakeNothing_whenThePlayerIsTransformed() {
+            when(player.isTransformed()).thenReturn(true);
+
+            learn(SkillTreeKind.CLASS, null);
+
+            verify(player).tell(ActionCancelled.INSTANCE);
+            assertNothingTaken();
+        }
+
+        @Test
+        void handle_shouldAnswer_whenThePlayerAsksTooFast() {
+            when(floodProtectors.canPerformPlayerAction()).thenReturn(false);
+
+            learn(SkillTreeKind.CLASS, null);
+
+            verify(player).tell(ActionCancelled.INSTANCE);
+            assertNothingTaken();
+        }
+
+        private Integer subunitOf(SkillTreeKind kind) {
+            return kind == SkillTreeKind.SUBPLEDGE ? 0 : null;
+        }
+    }
+
+    @Nested
+    class OfTheClan {
+        @Test
+        void handle_shouldTakeItemsAndReputationAndTeachTheClan_inOneMove() {
+            final List<String> actual = new ArrayList<>();
+            noteTheBookTaken(actual);
+            doAnswer(_ -> actual.add("reputation taken, moving "
+                            + WorldPartition.writeBehind().isMoving()))
+                    .when(clan)
+                    .takeReputationScore(POINTS);
+            when(clan.addNewSkill(skill)).thenAnswer(_ -> {
+                actual.add(
+                        "skill learned, moving " + WorldPartition.writeBehind().isMoving());
+                return null;
+            });
+
+            learn(SkillTreeKind.PLEDGE, null);
+
+            assertThat(actual)
+                    .containsExactly(
+                            "items taken, moving true", "reputation taken, moving true", "skill learned, moving true");
+            verify(learning).show(player, SkillTreeKind.PLEDGE);
+        }
+
+        @Test
+        void handle_shouldTakeNothing_whenTheReputationIsShort() {
+            when(clan.getReputationScore()).thenReturn(POINTS - 1);
+
+            learn(SkillTreeKind.PLEDGE, null);
+
+            assertRefused(
+                    MessageKey
+                            .THE_ATTEMPT_TO_ACQUIRE_THE_SKILL_HAS_FAILED_BECAUSE_OF_AN_INSUFFICIENT_CLAN_REPUTATION_SCORE);
+        }
+
+        /** The leader has the squad skills of the main clan, and another subunit may still need the same one. */
+        @Test
+        void handle_shouldTeachASubunit_whatTheLeaderAlreadyKnows() {
+            when(player.getSkillLevel(SKILL_ID)).thenReturn(1);
+            when(clan.isLearnableSubPledgeSkill(skill, 100)).thenReturn(true);
+
+            learn(SkillTreeKind.SUBPLEDGE, 100);
+
+            verify(clan).addNewSkill(skill, 100);
+            verify(learning).show(player, SkillTreeKind.SUBPLEDGE);
+        }
+
+        @Test
+        void handle_shouldTakeNothing_whenTheSubunitHasTheSkillOrIsNone() {
+            learn(SkillTreeKind.SUBPLEDGE, 100);
+
+            assertRefused(MessageKey.THIS_SQUAD_SKILL_HAS_ALREADY_BEEN_ACQUIRED);
+        }
+    }
+
+    @Nested
+    class OfACertificate {
+        private static final String BOOK_VARIABLE = "EmergentAbility65-1";
+
+        private final UUID bookId = UUID.randomUUID();
+        private byte subclasses;
+        private MockedStatic<IdManager> ids;
+
+        @BeforeEach
+        void holdACertificate() {
+            subclasses = PlayerConfig.MAX_SUBCLASS;
+            PlayerConfig.MAX_SUBCLASS = 1;
+            final int book = WorldLoopExtension.callInPass(
+                    () -> player.getInventory().getItemByItemId(BOOK_ID).getObjectId());
+            final IdManager manager = mock(IdManager.class);
+            when(manager.findHandle(bookId)).thenReturn(OptionalInt.of(book));
+            ids = mockStatic(IdManager.class);
+            ids.when(IdManager::getInstance).thenReturn(manager);
+            when(learn.getLevelUpSp()).thenReturn(0);
+        }
+
+        @AfterEach
+        void restore() {
+            ids.close();
+            PlayerConfig.MAX_SUBCLASS = subclasses;
+        }
+
+        @Test
+        void handle_shouldTeachTheSkillOfTheBook_andNoteItInItsPlace() {
+            final PlayerVariables variables = variables(bookId.toString());
+            final List<String> noted = new ArrayList<>();
+            doAnswer(_ -> noted.add(variables.getString(BOOK_VARIABLE)))
+                    .when(player)
+                    .tell(SkillLearned.INSTANCE);
+
+            learn(SkillTreeKind.SUBCLASS, null);
+
+            assertThat(noted).as("noted before anything is told").containsExactly(SKILL_ID + ";");
+            verify(player).addSkill(skill, true);
+            verify(learning).show(player, SkillTreeKind.SUBCLASS);
+            assertThat(WorldLoopExtension.callInPass(() -> variables.getString(BOOK_VARIABLE)))
+                    .isEqualTo(SKILL_ID + ";");
+        }
+
+        @Test
+        void handle_shouldTakeNothing_whenTheCertificateIsUsed() {
+            variables("641;");
+
+            learn(SkillTreeKind.SUBCLASS, null);
+
+            assertRefused(MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
+        }
+
+        private PlayerVariables variables(String book) {
+            final PlayerVariables variables = WorldLoopExtension.callInPass(
+                    () -> new PlayerVariables(UUID.randomUUID(), Map.of(BOOK_VARIABLE, book)));
+            when(player.getVariables()).thenReturn(variables);
+            return variables;
+        }
+    }
+
+    private void learn(SkillTreeKind kind, Integer subunit) {
+        WorldLoopExtension.runInPass(() -> handler.handle(player, new LearnSkill(kind, SKILL_ID, 1, subunit)));
+    }
+
+    private void noteTheBookTaken(List<String> notes) {
+        final PlayerInventory bag = spy(player.getInventory());
+        when(player.getInventory()).thenReturn(bag);
+        doAnswer(call -> {
+                    notes.add("items taken, moving "
+                            + WorldPartition.writeBehind().isMoving());
+                    return call.callRealMethod();
+                })
+                .when(bag)
+                .destroyItem(any(), any(Item.class), eq(1L), eq(player), eq(trainer));
+    }
+
+    private void assertRefused(MessageKey reason) {
+        verify(player).tell(reason);
+        verify(player).tell(ActionCancelled.INSTANCE);
+        assertNothingTaken();
+    }
+
+    private void assertNothingTaken() {
+        assertThat(WorldLoopExtension.<Long>callInPass(
+                        () -> player.getInventory().getInventoryItemCount(BOOK_ID, -1)))
+                .isEqualTo(1);
+        verify(player, never()).setSp(anyLong());
+        verify(player, never()).addSkill(any(), eq(true));
+        verify(clan, never()).takeReputationScore(anyInt());
+        verify(clan, never()).addNewSkill(any());
+        verify(clan, never()).addNewSkill(any(), anyInt());
+    }
+}

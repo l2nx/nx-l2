@@ -31,7 +31,6 @@ import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.ClassListData;
-import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -51,20 +50,16 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.npcservice.NpcService;
-import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.util.Names;
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Iterator;
@@ -279,8 +274,14 @@ public class VillageMaster extends Folk {
                 player.broadcastSkillPacket(new MagicSkillLaunched(player, 5103, 1), player);
             }
         } else if (actualCommand.equalsIgnoreCase("learn_clan_skills")) {
-            NpcServices.open(player, NpcService.CLAN_SKILLS, this);
-            showPledgeSkillList(player);
+            if (player.isClanLeader()) {
+                SkillLearning.getInstance().open(player, SkillTreeKind.PLEDGE, this);
+            } else {
+                final HtmlDialog page = new HtmlDialog();
+                page.setFile(player, "data/html/villagemaster/NotClanLeader.htm");
+                player.showHtml(page);
+            }
+            player.tell(ActionCancelled.INSTANCE);
         } else if (command.startsWith("Subclass")) {
             if (player.isCastingNow() || player.isAllSkillsDisabled()) {
                 player.tell(MessageKey.SUBCLASSES_MAY_NOT_BE_CREATED_OR_CHANGED_WHILE_A_SKILL_IS_IN_USE);
@@ -1048,54 +1049,6 @@ public class VillageMaster extends Folk {
         sm.text(leaderName);
         sm.text(clanName);
         clan.broadcastToOnlineMembers(sm.build());
-    }
-
-    public static void showPledgeSkillList(Player player) {
-        WorldPartition.assertOwner();
-        if (!player.isClanLeader()) {
-            final HtmlDialog html = new HtmlDialog();
-            html.setFile(player, "data/html/villagemaster/NotClanLeader.htm");
-            player.showHtml(html);
-            player.tell(ActionCancelled.INSTANCE);
-            return;
-        }
-
-        final Clan clan = player.getClan();
-        final Collection<SkillLearn> skills = SkillTreeData.getInstance().getOffered(SkillTreeKind.PLEDGE, player);
-        final AcquireSkillList asl = new AcquireSkillList(SkillTreeKind.PLEDGE);
-        int counts = 0;
-        for (SkillLearn s : skills) {
-            asl.addSkill(
-                    s.getSkillId(),
-                    s.getSkillLevel(),
-                    s.getSkillLevel(),
-                    s.getLevelUpSp(),
-                    s.getSocialClass().ordinal());
-            counts++;
-        }
-
-        if (counts == 0) {
-            if (clan.getLevel() < 8) {
-                final MessageShownBuilder sm = MessageShown.builder(
-                        MessageKey
-                                .YOU_DO_NOT_HAVE_ANY_FURTHER_SKILLS_TO_LEARN_COME_BACK_WHEN_YOU_HAVE_REACHED_LEVEL_S1);
-                if (clan.getLevel() < 5) {
-                    sm.number(5);
-                } else {
-                    sm.number(clan.getLevel() + 1);
-                }
-
-                player.tell(sm.build());
-            } else {
-                final HtmlDialog html = new HtmlDialog();
-                html.setFile(player, "data/html/villagemaster/NoMoreSkills.htm");
-                player.showHtml(html);
-            }
-        } else {
-            player.sendPacket(asl);
-        }
-
-        player.tell(ActionCancelled.INSTANCE);
     }
 
     private static boolean isValidName(String name) {
