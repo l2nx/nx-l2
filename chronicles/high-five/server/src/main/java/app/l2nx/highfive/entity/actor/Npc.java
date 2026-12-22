@@ -41,7 +41,6 @@ import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
@@ -129,7 +128,6 @@ import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
@@ -749,19 +747,8 @@ public class Npc extends Creature {
         }
 
         final String temp = "data/html/default/" + pom + ".htm";
-        if (GeneralConfig.HTM_CACHE) {
-            // If not running lazy cache the file must be in the cache or it does not exist.
-            if (HtmCache.getInstance().contains(temp)) {
-                return temp;
-            }
-        } else {
-            final File file = new File(ServerConfig.DATAPACK_ROOT, temp);
-            if (file.isFile()) {
-                final String lowerCaseName = file.getName().toLowerCase();
-                if (lowerCaseName.endsWith(".htm") || lowerCaseName.endsWith(".html")) {
-                    return temp;
-                }
-            }
+        if (HtmCache.getInstance().contains(temp)) {
+            return temp;
         }
 
         return "data/html/npcdefault.htm";
