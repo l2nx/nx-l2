@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
@@ -246,14 +247,9 @@ public class HandysBlockCheckerManager {
 
             final PlayerInventory inv = player.getInventory();
 
-            if (inv.getItemByItemId(13787) != null) {
-                final long count = inv.getInventoryItemCount(13787, 0);
-                inv.destroyItemByItemId(ItemProcessType.DESTROY, 13787, count, player, player);
-            }
-
-            if (inv.getItemByItemId(13788) != null) {
-                final long count = inv.getInventoryItemCount(13788, 0);
-                inv.destroyItemByItemId(ItemProcessType.DESTROY, 13788, count, player, player);
+            for (int itemId : new int[] {13787, 13788}) {
+                ItemTransfers.take(
+                        ItemProcessType.DESTROY, player, itemId, inv.getInventoryItemCount(itemId, 0), player);
             }
 
             player.setInsideZone(ZoneId.PVP, false);

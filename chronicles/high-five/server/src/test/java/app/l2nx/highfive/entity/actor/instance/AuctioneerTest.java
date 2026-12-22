@@ -6,8 +6,6 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -27,7 +25,6 @@ import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
@@ -92,8 +89,6 @@ class AuctioneerTest {
         when(member.getClanId()).thenReturn(CLAN_ID);
         when(member.hasAccess(ClanAccess.HALL_AUCTION)).thenReturn(true);
         when(clan.getWarehouse()).thenReturn(warehouse);
-        when(warehouse.destroyItemByItemId(any(), anyInt(), anyLong(), any(), any()))
-                .thenReturn(mock(Item.class));
         when(hall.getId()).thenReturn(HALL);
         when(hall.getOwnerId()).thenReturn(CLAN_ID);
 

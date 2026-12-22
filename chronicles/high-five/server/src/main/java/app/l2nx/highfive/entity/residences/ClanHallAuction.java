@@ -52,6 +52,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
@@ -431,7 +432,7 @@ public class ClanHallAuction {
         final Clan clan = bidder.getClan();
         final Bidder recorded = bidders.get(bidder.getClanId());
         final long due = recorded == null ? bid : bid - recorded.bid;
-        if (clan.getWarehouse().destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, due, bidder, bidder) == null) {
+        if (!ItemTransfers.take(ItemProcessType.BUY, clan.getWarehouse(), ADENA_ID, due, bidder, bidder)) {
             bidder.tell(MessageKey.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
             return;
         }
@@ -755,12 +756,8 @@ public class ClanHallAuction {
         final long deposit =
                 ClanHallTable.getInstance().getAuctionableHallById(id).getLease();
         WorldPartition.writeBehind().move(() -> {
-            // The data may set no lease; a warehouse refuses to take zero.
-            if ((deposit > 0)
-                    && player.getClan()
-                                    .getWarehouse()
-                                    .destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, deposit, null, null)
-                            == null) {
+            if (!ItemTransfers.take(
+                    ItemProcessType.FEE, player.getClan().getWarehouse(), ADENA_ID, deposit, null, null)) {
                 player.tell(MessageKey.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
                 return;
             }

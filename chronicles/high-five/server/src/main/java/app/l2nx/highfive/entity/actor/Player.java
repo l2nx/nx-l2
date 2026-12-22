@@ -195,6 +195,8 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -3665,9 +3667,7 @@ public class Player extends Playable {
                     if (fort != null) {
                         FortSiegeManager.getInstance().dropCombatFlag(this, fort.getResidenceId());
                     } else {
-                        final BodyPart bodyPart = BodyPart.fromItem(inventory.getItemByItemId(9819));
-                        inventory.unEquipItemInBodySlot(bodyPart);
-                        destroyItem(ItemProcessType.DESTROY, inventory.getItemByItemId(9819), null, true);
+                        Items.charge(ItemProcessType.DESTROY, this, 9819, 1, null);
                     }
                 }
             } else {
@@ -4207,33 +4207,19 @@ public class Player extends Playable {
     @Override
     protected void reduceArrowCount(boolean bolts) {
         final Item arrows = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
-        if (arrows == null) {
-            inventory.unEquipItemInSlot(Inventory.PAPERDOLL_LHAND);
-            if (bolts) {
-                boltItem = null;
-            } else {
-                arrowItem = null;
-            }
-
-            inventory.show(false);
+        if ((arrows != null)
+                && ItemTransfers.take(ItemProcessType.NONE, this, arrows, 1, null)
+                && (arrows.getCount() > 0)) {
             return;
         }
 
-        if (arrows.getCount() > 1) {
-            arrows.changeCount(null, -1, this, null);
-            inventory.refreshWeight();
+        inventory.unEquipItemInSlot(Inventory.PAPERDOLL_LHAND);
+        if (bolts) {
+            boltItem = null;
         } else {
-            inventory.destroyItem(ItemProcessType.NONE, arrows, this, null);
-            inventory.unEquipItemInSlot(Inventory.PAPERDOLL_LHAND);
-            if (bolts) {
-                boltItem = null;
-            } else {
-                arrowItem = null;
-            }
-
-            inventory.show(false);
-            return;
+            arrowItem = null;
         }
+        inventory.show(false);
     }
 
     @Override
@@ -7652,9 +7638,7 @@ public class Player extends Playable {
                 if (fort != null) {
                     FortSiegeManager.getInstance().dropCombatFlag(this, fort.getResidenceId());
                 } else {
-                    final BodyPart bodyPart = BodyPart.fromItem(inventory.getItemByItemId(9819));
-                    inventory.unEquipItemInBodySlot(bodyPart);
-                    destroyItem(ItemProcessType.DESTROY, inventory.getItemByItemId(9819), null, true);
+                    Items.charge(ItemProcessType.DESTROY, this, 9819, 1, null);
                 }
             } else if (combatFlagEquipped) {
                 TerritoryWarManager.getInstance().dropCombatFlag(this, false, false);

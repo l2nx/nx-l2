@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
@@ -360,17 +361,9 @@ public class ClassMaster extends Script implements IXmlReader {
                             return null;
                         }
 
-                        if (!data.getItemsRequired().isEmpty()) {
-                            for (ItemHolder ri : data.getItemsRequired()) {
-                                if (player.getInventory().getInventoryItemCount(ri.getId(), -1) < ri.getCount()) {
-                                    player.sendMessage("You do not have enough items.");
-                                    return null;
-                                }
-                            }
-
-                            for (ItemHolder ri : data.getItemsRequired()) {
-                                player.destroyItemByItemId(ItemProcessType.FEE, ri.getId(), ri.getCount(), npc, true);
-                            }
+                        if (!Items.chargeAll(ItemProcessType.FEE, player, data.getItemsRequired(), npc)) {
+                            player.sendMessage("You do not have enough items.");
+                            return null;
                         }
 
                         if (!data.getItemsRewarded().isEmpty()) {
@@ -671,17 +664,9 @@ public class ClassMaster extends Script implements IXmlReader {
             }
 
             if (data != null) {
-                if (!data.getItemsRequired().isEmpty()) {
-                    for (ItemHolder ri : data.getItemsRequired()) {
-                        if (player.getInventory().getInventoryItemCount(ri.getId(), -1) < ri.getCount()) {
-                            player.sendMessage("You do not have enough items.");
-                            return false;
-                        }
-                    }
-
-                    for (ItemHolder ri : data.getItemsRequired()) {
-                        player.destroyItemByItemId(ItemProcessType.FEE, ri.getId(), ri.getCount(), player, true);
-                    }
+                if (!Items.chargeAll(ItemProcessType.FEE, player, data.getItemsRequired(), player)) {
+                    player.sendMessage("You do not have enough items.");
+                    return false;
                 }
 
                 if (!data.getItemsRewarded().isEmpty()) {

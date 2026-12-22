@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.zone.type.FishingZone;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -176,7 +177,7 @@ public class Fishing extends AbstractEffect {
             }
         }
 
-        if (!player.destroyItem(ItemProcessType.NONE, equipedLeftHand, 1, null, false)) {
+        if (!ItemTransfers.take(ItemProcessType.NONE, player, equipedLeftHand, 1, null)) {
             player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_BAIT);
             return;
         }

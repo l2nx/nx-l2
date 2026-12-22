@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
@@ -379,7 +380,7 @@ public class TamedBeast extends FeedableBeast {
             Item item = null;
             if (tamedBeast.freyaBeast) {
                 item = owner.getInventory().getItemByItemId(foodTypeSkillId);
-                if ((item != null) && owner.destroyItem(ItemProcessType.DESTROY, item, 1, tamedBeast, true)) {
+                if ((item != null) && Items.charge(ItemProcessType.DESTROY, owner, item, 1, tamedBeast)) {
                     tamedBeast.broadcastPacket(new SocialAction(tamedBeast.getObjectId(), 3));
                 } else {
                     tamedBeast.deleteMe();

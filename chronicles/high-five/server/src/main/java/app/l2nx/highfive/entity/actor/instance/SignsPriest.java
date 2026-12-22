@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -107,8 +108,12 @@ public class SignsPriest extends Npc {
                         break;
                     }
 
-                    if (!player.reduceAdena(ItemProcessType.FEE, SevenSigns.RECORD_SEVEN_SIGNS_COST, this, true)) {
-                        player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                    if (!Items.charge(
+                            ItemProcessType.FEE,
+                            player,
+                            Inventory.ADENA_ID,
+                            SevenSigns.RECORD_SEVEN_SIGNS_COST,
+                            this)) {
                         break;
                     }
 
@@ -713,8 +718,7 @@ public class SignsPriest extends Npc {
                                 }
                             }
 
-                            if (player.destroyItemByItemId(
-                                    ItemProcessType.FEE, convertStoneId, convertCount, this, true)) {
+                            if (Items.charge(ItemProcessType.FEE, player, convertStoneId, convertCount, this)) {
                                 player.addAncientAdena(ItemProcessType.REWARD, ancientAdenaReward, this, true);
                                 if (this instanceof DawnPriest) {
                                     showChatWindow(player, 18, "dawn", false);
@@ -789,7 +793,7 @@ public class SignsPriest extends Npc {
     }
 
     private long takeStones(Player player, int stoneId, long count) {
-        return (count > 0) && player.destroyItemByItemId(ItemProcessType.FEE, stoneId, count, this, true) ? count : 0;
+        return (count > 0) && Items.charge(ItemProcessType.FEE, player, stoneId, count, this) ? count : 0;
     }
 
     /** The fee applies only after the second class transfer, and not to a castle owner (retail). */
@@ -802,8 +806,9 @@ public class SignsPriest extends Npc {
 
         final Clan clan = player.getClan();
         return ((clan != null) && (clan.getCastleId() > 0))
-                || player.destroyItemByItemId(ItemProcessType.FEE, FeatureConfig.SSQ_MANORS_AGREEMENT_ID, 1, this, true)
-                || player.reduceAdena(ItemProcessType.FEE, FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE, this, true);
+                || Items.charge(ItemProcessType.FEE, player, FeatureConfig.SSQ_MANORS_AGREEMENT_ID, 1, this)
+                || Items.charge(
+                        ItemProcessType.FEE, player, Inventory.ADENA_ID, FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE, this);
     }
 
     /**
@@ -813,26 +818,16 @@ public class SignsPriest extends Npc {
      */
     private OptionalLong contributeStones(Player player, long red, long green, long blue) {
         return WorldPartition.writeBehind().move(() -> {
-            final boolean taken = destroyStone(player, SevenSigns.SEAL_STONE_RED_ID, red)
-                    | destroyStone(player, SevenSigns.SEAL_STONE_GREEN_ID, green)
-                    | destroyStone(player, SevenSigns.SEAL_STONE_BLUE_ID, blue);
-            return taken
+            final boolean asksForAny = (Math.min(red, Math.min(green, blue)) >= 0) && ((red + green + blue) > 0);
+            final List<ItemHolder> stones = List.of(
+                    new ItemHolder(SevenSigns.SEAL_STONE_RED_ID, red),
+                    new ItemHolder(SevenSigns.SEAL_STONE_GREEN_ID, green),
+                    new ItemHolder(SevenSigns.SEAL_STONE_BLUE_ID, blue));
+            return asksForAny && Items.chargeAll(ItemProcessType.FEE, player, stones, this)
                     ? OptionalLong.of(
                             SevenSigns.getInstance().addPlayerStoneContrib(player.getObjectId(), blue, green, red))
                     : OptionalLong.empty();
         });
-    }
-
-    private boolean destroyStone(Player player, int stoneId, long count) {
-        if ((count <= 0) || !player.destroyItemByItemId(ItemProcessType.FEE, stoneId, count, this, false)) {
-            return false;
-        }
-
-        final MessageShownBuilder msg = MessageShown.builder(MessageKey.S2_S1_HAS_DISAPPEARED);
-        msg.item(stoneId);
-        msg.number(count);
-        player.tell(msg.build());
-        return true;
     }
 
     private void showChatWindow(Player player, int value, String suffix, boolean isDescription) {

@@ -29,7 +29,9 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.BroadcastingTower;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.message.MessageKey;
 import lombok.extern.slf4j.Slf4j;
@@ -145,7 +147,7 @@ public class Observation implements IBypassHandler {
     }
 
     private void doObserve(Player player, Npc npc, Location pos, long cost) {
-        if (player.reduceAdena(ItemProcessType.FEE, cost, npc, true)) {
+        if (Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, cost, npc)) {
             // enter mode
             player.enterObserverMode(pos);
             player.getInventory().show(false);

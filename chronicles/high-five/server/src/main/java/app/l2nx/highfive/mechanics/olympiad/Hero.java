@@ -51,6 +51,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -769,7 +770,7 @@ public class Hero implements CharacterRowHolder {
 
         for (Item item : player.getInventory().getItems()) {
             if ((item != null) && item.isHeroItem()) {
-                player.destroyItem(ItemProcessType.DESTROY, item, null, true);
+                Items.charge(ItemProcessType.DESTROY, player, item, item.getCount(), null);
             }
         }
 

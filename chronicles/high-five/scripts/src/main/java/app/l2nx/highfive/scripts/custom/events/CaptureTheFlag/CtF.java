@@ -50,6 +50,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -1047,7 +1048,7 @@ public class CtF extends Event {
                         && (RED_TEAM_CARRIER != null)
                         && (!RED_TEAM_CARRIER.isOnline()
                                 || (RED_TEAM_CARRIER.getInstanceId() != PVP_WORLD.getInstanceId())))) {
-            player.destroyItemByItemId(ItemProcessType.DESTROY, getEnemyTeamFlagId(player), 1, player, false);
+            ItemTransfers.take(ItemProcessType.DESTROY, player, getEnemyTeamFlagId(player), 1, player);
             return null;
         }
 
@@ -1065,7 +1066,7 @@ public class CtF extends Event {
                         && (BLUE_TEAM_CARRIER != null)
                         && (!BLUE_TEAM_CARRIER.isOnline()
                                 || (BLUE_TEAM_CARRIER.getInstanceId() != PVP_WORLD.getInstanceId())))) {
-            player.destroyItemByItemId(ItemProcessType.DESTROY, getEnemyTeamFlagId(player), 1, player, false);
+            ItemTransfers.take(ItemProcessType.DESTROY, player, getEnemyTeamFlagId(player), 1, player);
             return null;
         }
 
@@ -1094,7 +1095,7 @@ public class CtF extends Event {
     private static void removeFlagCarrier(Player player) {
         // Un-equip - destroy flag.
         player.getInventory().unEquipItemInSlot(Inventory.PAPERDOLL_RHAND);
-        player.destroyItemByItemId(ItemProcessType.DESTROY, getEnemyTeamFlagId(player), 1, player, false);
+        ItemTransfers.take(ItemProcessType.DESTROY, player, getEnemyTeamFlagId(player), 1, player);
 
         // Unblock inventory.
         player.getInventory().unblock();

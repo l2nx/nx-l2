@@ -29,7 +29,6 @@ class StoreItemsTest {
 
     @AfterEach
     void tearDown() {
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
     }
 

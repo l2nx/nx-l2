@@ -12,19 +12,25 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -38,6 +44,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
@@ -52,29 +59,42 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ItemAuctionTest {
     private static final int AUCTION = 7;
     private static final int INSTANCE = 32_320;
     private static final long INIT_BID = 100;
+    private static final long HELD = 1_000;
     private static final long START = ClockBridgeExtension.WALL_START.toEpochMilli();
     private static final long END = START + 86_400_000L;
 
+    private final HeldItems items = new HeldItems();
     private final AuctionItem item = mock(AuctionItem.class);
     private final ItemAuctionRepository repository = mock(ItemAuctionRepository.class);
     private final Player first = player(0x7ffe_3001);
     private final Player second = player(0x7ffe_3002);
 
+    private final long maxAdena = PlayerConfig.MAX_ADENA;
+
     @BeforeEach
     void bindManager() {
+        PlayerConfig.MAX_ADENA = 1_000_000;
         new ItemAuctionManager(repository, mock(BackgroundQueries.class));
         when(item.createNewItemInstance()).thenReturn(mock(Item.class));
         when(item.getAuctionInitBid()).thenReturn(INIT_BID);
+        final EtcItem adena = items.adena();
         for (Player player : List.of(first, second)) {
-            when(player.reduceAdena(eq(ItemProcessType.FEE), anyLong(), eq(player), anyBoolean()))
-                    .thenReturn(true);
+            items.giveBag(player, 80, 20, 1_000);
+            WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), adena, HELD));
         }
+    }
+
+    @AfterEach
+    void releaseTheItems() {
+        PlayerConfig.MAX_ADENA = maxAdena;
+        items.close();
     }
 
     private ItemAuction startedAuction() {
@@ -219,8 +239,14 @@ class ItemAuctionTest {
         @Test
         void registerBid_shouldHoldTheBidThePaymentPays_inOneMove() {
             final List<Boolean> paidInMove = new ArrayList<>();
-            when(first.reduceAdena(eq(ItemProcessType.FEE), anyLong(), eq(first), anyBoolean()))
-                    .thenAnswer(_ -> paidInMove.add(WorldPartition.writeBehind().isMoving()));
+            final PlayerInventory purse = spy(first.getInventory());
+            when(first.getInventory()).thenReturn(purse);
+            doAnswer(call -> {
+                        paidInMove.add(WorldPartition.writeBehind().isMoving());
+                        return call.callRealMethod();
+                    })
+                    .when(purse)
+                    .destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, 200, first, first);
 
             final List<BidOfAuction> actual = inWorld(() -> {
                 startedAuction().registerBid(first, 200);
@@ -247,20 +273,13 @@ class ItemAuctionTest {
             });
 
             assertThat(actual).isNull();
-            verify(first, never()).reduceAdena(eq(ItemProcessType.FEE), anyLong(), eq(first), anyBoolean());
+            assertThat(WorldLoopExtension.callInPass(first.getInventory()::getAdena))
+                    .isEqualTo(HELD);
         }
     }
 
     @Nested
     class CancelBid {
-        private final PlayerInventory purse = mock(PlayerInventory.class);
-
-        @BeforeEach
-        void thePlayerHasRoom() {
-            when(purse.hasRoomForAdena(anyLong())).thenReturn(true);
-            when(first.getInventory()).thenReturn(purse);
-        }
-
         @Test
         void cancelBid_shouldRefundTheBid_whenItIsNotTheHighest() {
             final List<Object> actual = inWorld(() -> {
@@ -278,7 +297,9 @@ class ItemAuctionTest {
 
         @Test
         void cancelBid_shouldKeepTheBid_whenThePlayerCannotTakeAllOfItBack() {
-            when(purse.hasRoomForAdena(200)).thenReturn(false);
+            final PlayerInventory purse = spy(first.getInventory());
+            when(first.getInventory()).thenReturn(purse);
+            doReturn(false).when(purse).hasRoomForAdena(200);
             final List<Object> actual = inWorld(() -> {
                 final ItemAuction auction = startedAuction();
                 auction.registerBid(first, 200);

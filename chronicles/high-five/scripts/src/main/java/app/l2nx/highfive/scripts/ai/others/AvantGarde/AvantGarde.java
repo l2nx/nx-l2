@@ -31,6 +31,9 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -174,8 +177,12 @@ public class AvantGarde extends Script {
 
                     if (activeCertifications == 0) {
                         htmltext = "32323-10no.html";
-                    } else if (!player.reduceAdena(
-                            ItemProcessType.FEE, PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS, npc, true)) {
+                    } else if (!Items.charge(
+                            ItemProcessType.FEE,
+                            player,
+                            Inventory.ADENA_ID,
+                            PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS,
+                            npc)) {
                         htmltext = "32323-08no.html";
                     } else {
                         for (String varName : QUEST_VAR_NAMES) {
@@ -200,16 +207,20 @@ public class AvantGarde extends Script {
                                             .orElse(0);
                                     Item itemInstance = player.getInventory().getItemByObjectId(bookHandle);
                                     if (itemInstance != null) {
-                                        player.destroyItem(ItemProcessType.DESTROY, bookHandle, 1, player, false);
+                                        ItemTransfers.take(ItemProcessType.DESTROY, player, itemInstance, 1, npc);
                                     } else {
                                         itemInstance = player.getWarehouse().getItemByObjectId(bookHandle);
                                         if (itemInstance != null) {
                                             log.warn(
                                                     "Somehow {} put a certification book into warehouse!",
                                                     player.getName());
-                                            player.getWarehouse()
-                                                    .destroyItem(
-                                                            ItemProcessType.DESTROY, itemInstance, 1, player, false);
+                                            ItemTransfers.take(
+                                                    ItemProcessType.DESTROY,
+                                                    player.getWarehouse(),
+                                                    itemInstance,
+                                                    1,
+                                                    player,
+                                                    npc);
                                         } else {
                                             log.warn("Somehow {} deleted a certification book!", player.getName());
                                         }
@@ -233,7 +244,7 @@ public class AvantGarde extends Script {
                                             + " certifications!",
                                     getClass().getName(),
                                     player);
-                            player.destroyItem(ItemProcessType.DESTROY, item, npc, false);
+                            ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), npc);
                         }
                     }
                 }

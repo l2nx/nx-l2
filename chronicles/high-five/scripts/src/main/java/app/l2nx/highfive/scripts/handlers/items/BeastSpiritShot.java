@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
@@ -65,22 +66,12 @@ public class BeastSpiritShot implements IItemHandler {
         final boolean isBlessed = ((itemId == 6647) || (itemId == 20334)); // TODO: Unhardcode these!
         final short shotConsumption = activeOwner.getSummon().getSpiritShotsPerHit();
 
-        final long shotCount = item.getCount();
-        if (shotCount < shotConsumption) {
-            // Not enough SpiritShots to use.
-            if (!activeOwner.disableAutoShot(itemId)) {
-                activeOwner.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SPIRITSHOTS_NEEDED_FOR_A_PET_SERVITOR);
-            }
-
-            return false;
-        }
-
         if (activeOwner.getSummon().isChargedShot(isBlessed ? ShotType.BLESSED_SPIRITSHOTS : ShotType.SPIRITSHOTS)) {
             // shots are already active.
             return false;
         }
 
-        if (!activeOwner.destroyItem(ItemProcessType.NONE, item.getObjectId(), shotConsumption, null, false)) {
+        if (!ItemTransfers.take(ItemProcessType.NONE, activeOwner, item, shotConsumption, null)) {
             if (!activeOwner.disableAutoShot(itemId)) {
                 activeOwner.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SPIRITSHOTS_NEEDED_FOR_A_PET_SERVITOR);
             }

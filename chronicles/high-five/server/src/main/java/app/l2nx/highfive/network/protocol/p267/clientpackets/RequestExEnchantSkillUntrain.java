@@ -25,8 +25,9 @@ import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
@@ -37,6 +38,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoDetail;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -104,35 +107,19 @@ public class RequestExEnchantSkillUntrain extends ClientPacket {
             return;
         }
 
-        final int reqItemId = EnchantSkillGroupsData.UNTRAIN_ENCHANT_BOOK;
         final int beforeUntrainSkillLevel = player.getSkillLevel(skillId);
         if (((beforeUntrainSkillLevel - 1) != skillLevel)
                 && (((beforeUntrainSkillLevel % 100) != 1) || (skillLevel != s.getBaseLevel()))) {
             return;
         }
 
-        final Item spb = player.getInventory().getItemByItemId(reqItemId);
-        // does not have spellbook
-        if (PlayerConfig.ES_SP_BOOK_NEEDED && (spb == null)) {
-            player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
-            return;
-        }
-
         final EnchantSkillHolder esd = s.getEnchantSkillHolder(beforeUntrainSkillLevel);
-        final int requireditems = esd.getAdenaCost();
-
-        if (player.getInventory().getAdena() < requireditems) {
-            player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
-            return;
-        }
-
-        boolean check = true;
+        final List<ItemHolder> price = new ArrayList<>(2);
+        price.add(new ItemHolder(Inventory.ADENA_ID, esd.getAdenaCost()));
         if (PlayerConfig.ES_SP_BOOK_NEEDED) {
-            check &= player.destroyItem(ItemProcessType.NONE, spb.getObjectId(), 1, player, true);
+            price.add(new ItemHolder(EnchantSkillGroupsData.UNTRAIN_ENCHANT_BOOK, 1));
         }
-
-        check &= player.destroyItemByItemId(null, Inventory.ADENA_ID, requireditems, player, true);
-        if (!check) {
+        if (!Items.chargeAll(ItemProcessType.FEE, player, price, player)) {
             player.tell(MessageKey.YOU_DO_NOT_HAVE_ALL_OF_THE_ITEMS_NEEDED_TO_ENCHANT_THAT_SKILL);
             return;
         }
@@ -140,13 +127,12 @@ public class RequestExEnchantSkillUntrain extends ClientPacket {
         player.getStat().addSp((int) (esd.getSpCost() * 0.8));
         if (GeneralConfig.LOG_SKILL_ENCHANTS) {
             ENCHANT_SKILLS_LOG.info(
-                    "Untrain:{} [{}] Account:{} IP:{}, Skill:{}, SPB:{}",
+                    "Untrain:{} [{}] Account:{} IP:{}, Skill:{}",
                     player.getName(),
                     player.getObjectId(),
                     player.getAccountName(),
                     player.getIPAddress(),
-                    skill,
-                    spb);
+                    skill);
         }
 
         player.addSkill(skill, true);

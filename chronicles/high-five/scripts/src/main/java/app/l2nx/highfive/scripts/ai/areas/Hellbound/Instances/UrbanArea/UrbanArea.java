@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -136,7 +137,7 @@ public class UrbanArea extends InstanceScript {
                         }
                     }
 
-                    if (player.destroyItemByItemId(ItemProcessType.QUEST, KEY, 1, npc, true)) {
+                    if (Items.charge(ItemProcessType.QUEST, player, KEY, 1, npc)) {
                         npc.setBusy(true);
 
                         // destroy instance after 5 min

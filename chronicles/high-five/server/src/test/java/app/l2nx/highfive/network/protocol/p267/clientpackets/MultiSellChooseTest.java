@@ -100,7 +100,7 @@ class MultiSellChooseTest {
         items = new HeldItems();
         player = items.player(80, 80, 100_000);
         inventory = player.getInventory();
-        items.template(Inventory.ADENA_ID, "is_stackable", true);
+        items.adena();
         final EtcItem token = items.template(TOKEN_ID, "is_stackable", true, "weight", 5_000);
         sword = items.template(SWORD_ID);
         when(player.isOnline()).thenReturn(true);
@@ -128,7 +128,6 @@ class MultiSellChooseTest {
 
     @AfterEach
     void restoreLimit() {
-        WorldLoopExtension.runInPass(items::forgetTheItems);
         items.close();
         GeneralConfig.MULTISELL_AMOUNT_LIMIT = amountLimit;
     }

@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -475,7 +476,7 @@ public class HallOfErosionAttack extends Script {
                     world.addDeadTumors(victim);
                 }
 
-                if (!player.destroyItemByItemId(ItemProcessType.FEE, 13797, 1, player, true)) {
+                if (!Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
                     return null;
                 }
 
