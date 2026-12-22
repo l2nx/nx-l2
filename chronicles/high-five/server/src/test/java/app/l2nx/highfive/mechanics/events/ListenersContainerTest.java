@@ -113,6 +113,24 @@ class ListenersContainerTest {
         }
     }
 
+    @Nested
+    class RemoveListener {
+        @Test
+        void removeListener_shouldLeaveTheOthersRegistered_whenTheListenerWasRemovedBefore() {
+            final List<AbstractEventListener> actual = WorldLoopExtension.callInPass(() -> {
+                final ListenersContainer container = new ListenersContainer();
+                final AbstractEventListener removed = container.addListener(listener(container, 0, null));
+                removed.unregisterMe();
+                removed.unregisterMe();
+                container.addListener(listener(container, 0, null));
+                removed.unregisterMe();
+                return container.getListeners(EventType.ON_DAILY_RESET);
+            });
+
+            assertThat(actual).hasSize(1);
+        }
+    }
+
     private static AbstractEventListener listener(ListenersContainer container, int priority, Runnable onEvent) {
         return new AbstractEventListener(container, EventType.ON_DAILY_RESET, null, priority) {
             @Override

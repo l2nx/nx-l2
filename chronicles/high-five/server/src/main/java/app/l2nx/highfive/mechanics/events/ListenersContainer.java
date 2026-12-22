@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -64,28 +68,19 @@ public class ListenersContainer {
         return listener;
     }
 
-    public AbstractEventListener removeListener(AbstractEventListener listener) {
+    /** A listener that is not registered here any more is left alone: two owners may both end it. */
+    public void removeListener(AbstractEventListener listener) {
         WorldPartition.assertOwner();
-        if (listener == null) {
-            throw new NullPointerException("Listener cannot be null!");
-        }
-
-        if (listeners == null) {
-            throw new NullPointerException("Listeners container is not initialized!");
-        }
-
-        final EventType type = listener.getType();
-        final ObjectArrayList<AbstractEventListener> registered = listeners.get(type);
+        final ObjectArrayList<AbstractEventListener> registered =
+                listeners == null ? null : listeners.get(listener.getType());
         if (registered == null) {
-            throw new IllegalAccessError("Listeners container doesn't had " + type + " event type added!");
+            return;
         }
 
         registered.remove(listener);
         if (registered.isEmpty()) {
-            listeners.remove(type);
+            listeners.remove(listener.getType());
         }
-
-        return listener;
     }
 
     public void removeListenerIf(EventType type, Predicate<? super AbstractEventListener> filter) {
