@@ -545,6 +545,23 @@ class PartyTest {
             assertThat(actual).isEqualTo(PartyDistributionType.FINDERS_KEEPERS);
         }
 
+        // The last one has not been asked for real: another one has agreed for them and left.
+        @Test
+        void answerLootChangeRequest_shouldKeepTheDistribution_whenAMemberWhoAgreedHasLeft() {
+            final Party party = partyOfThree();
+
+            final PartyDistributionType actual = WorldLoopExtension.callInPass(() -> {
+                party.addPartyMember(player(268_200_004, "Fourth"));
+                party.requestLootChange(PartyDistributionType.RANDOM);
+                party.answerLootChangeRequest(second, true);
+                party.removePartyMember(second, PartyMessageType.LEFT);
+                party.answerLootChangeRequest(third, true);
+                return party.getDistributionType();
+            });
+
+            assertThat(actual).isEqualTo(PartyDistributionType.FINDERS_KEEPERS);
+        }
+
         @Test
         void answerLootChangeRequest_shouldKeepTheDistribution_whenAMemberRefuses() {
             final Party party = partyOfThree();
