@@ -20,6 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.network.codec.PacketWriter;
@@ -28,19 +29,26 @@ import app.l2nx.network.codec.PacketWriter;
  * @author daemon
  */
 public class TradeUpdate extends AbstractItemPacket {
-    private final TradeItem item;
-    private final long newCount;
+    private final ItemInfo item;
+    private final long left;
 
     public TradeUpdate(Player player, TradeItem item) {
+        this(
+                new ItemInfo(item),
+                player.getInventory().getItemByObjectId(item.getObjectId()).getCount() - item.getCount());
+    }
+
+    /** @param left how many of the item the player keeps */
+    public TradeUpdate(ItemInfo item, long left) {
         this.item = item;
-        newCount = player.getInventory().getItemByObjectId(item.getObjectId()).getCount() - item.getCount();
+        this.left = left;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.TRADE_UPDATE.writeId(this, buffer);
         buffer.writeShort(1);
-        buffer.writeShort((newCount > 0) && item.getItem().isStackable() ? 3 : 2);
+        buffer.writeShort((left > 0) && item.getItem().isStackable() ? 3 : 2);
         writeTradeItem(item, buffer);
     }
 }
