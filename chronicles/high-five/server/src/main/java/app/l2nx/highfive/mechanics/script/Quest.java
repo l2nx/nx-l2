@@ -29,7 +29,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
@@ -57,21 +56,17 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.handler.IHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.interfaces.IPositionable;
-import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -153,15 +148,11 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
-import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -171,6 +162,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -188,6 +180,8 @@ import org.slf4j.LoggerFactory;
  */
 @Slf4j
 public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String> {
+    // The rules are in the service; the methods here are the names old scripts call them by.
+    private static final Items ITEMS = new Items();
 
     private static final String DEFAULT_NO_QUEST_MSG =
             "<html><body>You are either not on a quest that involves this NPC, or you don't meet this NPC's minimum"
@@ -3759,7 +3753,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return the amount of the specified item in player's inventory
      */
     public static long getQuestItemsCount(Player player, int itemId) {
-        return player.getInventory().getInventoryItemCount(itemId, -1);
+        return ITEMS.count(player, itemId);
     }
 
     /**
@@ -3842,7 +3836,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return {@code true} if the item exists in player's inventory, {@code false} otherwise
      */
     public static boolean hasQuestItems(Player player, int itemId) {
-        return player.getInventory().getItemByItemId(itemId) != null;
+        return ITEMS.has(player, itemId);
     }
 
     /**
@@ -3852,18 +3846,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return {@code true} if all items exist in player's inventory, {@code false} otherwise
      */
     public static boolean hasQuestItems(Player player, int... itemIds) {
-        if ((itemIds == null) || (itemIds.length == 0)) {
-            return false;
-        }
-
-        final PlayerInventory inv = player.getInventory();
-        for (int itemId : itemIds) {
-            if (inv.getItemByItemId(itemId) == null) {
-                return false;
-            }
-        }
-
-        return true;
+        return (itemIds != null) && ITEMS.hasAll(player, itemIds);
     }
 
     /**
@@ -3873,62 +3856,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return {@code true} if at least one items exist in player's inventory, {@code false} otherwise
      */
     public boolean hasAtLeastOneQuestItem(Player player, int... itemIds) {
-        final PlayerInventory inv = player.getInventory();
-        for (int itemId : itemIds) {
-            if (inv.getItemByItemId(itemId) != null) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Extensive player ownership check for single or multiple items in the world: inventory, warehouse and summon. The
-     * mail attachments live in the database and are asked with {@link #hasMailAttachment}.
-     * @param player the player to check for quest items
-     * @param itemIds a list of item IDs to check for
-     * @return {@code true} if player holds at least one items, {@code false} otherwise.
-     */
-    public static boolean holdsAtLeastOneItem(Player player, int... itemIds) {
-        // Inventory.
-        final PlayerInventory inventory = player.getInventory();
-        for (int itemId : itemIds) {
-            if (inventory.getItemByItemId(itemId) != null) {
-                return true;
-            }
-        }
-
-        // Warehouse.
-        final PlayerWarehouse warehouse = player.getWarehouse();
-        for (int itemId : itemIds) {
-            if (warehouse.getItemByItemId(itemId) != null) {
-                return true;
-            }
-        }
-
-        // Summon.
-        if (player.hasSummon()) {
-            final PetInventory petInventory = player.getSummon().getInventory();
-            if (petInventory != null) {
-                for (int itemId : itemIds) {
-                    if (petInventory.getItemByItemId(itemId) != null) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Asks whether a mail the player sent or received still holds one of the items as an attachment.
-     * @param result on a later pass of the world loop; never called when the player left the world meanwhile
-     * @param itemIds a list of item IDs to check for
-     */
-    public void hasMailAttachment(Player player, Consumer<Boolean> result, int... itemIds) {
-        WorldMail.getInstance().hasAttached(player, itemIds, result);
+        return Arrays.stream(itemIds).anyMatch(itemId -> ITEMS.has(player, itemId));
     }
 
     /**
@@ -3976,93 +3904,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param countValue the amount of items to give
      */
     public static void rewardItems(Player player, int itemId, long countValue) {
-        if (countValue <= 0) {
-            return;
-        }
-
-        final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
-        if (item == null) {
-            return;
-        }
-
-        long count = countValue;
-        try {
-            if (itemId == Inventory.ADENA_ID) {
-                count *= RatesConfig.RATE_QUEST_REWARD_ADENA;
-            } else if (RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS) {
-                if (item instanceof EtcItem) {
-                    switch (((EtcItem) item).getItemType()) {
-                        case POTION: {
-                            count *= RatesConfig.RATE_QUEST_REWARD_POTION;
-                            break;
-                        }
-                        case SCRL_ENCHANT_WP:
-                        case SCRL_ENCHANT_AM:
-                        case SCROLL: {
-                            count *= RatesConfig.RATE_QUEST_REWARD_SCROLL;
-                            break;
-                        }
-                        case RECIPE: {
-                            count *= RatesConfig.RATE_QUEST_REWARD_RECIPE;
-                            break;
-                        }
-                        case MATERIAL: {
-                            count *= RatesConfig.RATE_QUEST_REWARD_MATERIAL;
-                            break;
-                        }
-                        default: {
-                            count *= RatesConfig.RATE_QUEST_REWARD;
-                        }
-                    }
-                }
-            } else {
-                count *= RatesConfig.RATE_QUEST_REWARD;
-            }
-        } catch (Exception e) {
-            count = Long.MAX_VALUE;
-        }
-
-        // Add items to player's inventory.
-        final Item itemInstance =
-                player.getInventory().addItem(ItemProcessType.QUEST, itemId, count, player, player.getTarget());
-        if (itemInstance == null) {
-            return;
-        }
-
-        sendItemGetMessage(player, itemInstance, count);
-    }
-
-    /**
-     * Send the system message and the status update packets to the player.
-     * @param player the player that has got the item
-     * @param item the item obtain by the player
-     * @param count the item count
-     */
-    private static void sendItemGetMessage(Player player, Item item, long count) {
-        // If item for reward is gold, send message of gold reward to client.
-        if (item.getId() == Inventory.ADENA_ID) {
-            final SystemMessage smsg = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1_ADENA);
-            smsg.addLong(count);
-            player.sendPacket(smsg);
-        }
-        // Otherwise, send message of object reward to client.
-        else {
-            if (count > 1) {
-                final SystemMessage smsg = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
-                smsg.addItemName(item);
-                smsg.addLong(count);
-                player.sendPacket(smsg);
-            } else {
-                final SystemMessage smsg = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
-                smsg.addItemName(item);
-                player.sendPacket(smsg);
-            }
-        }
-
-        // send packets
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
+        ITEMS.reward(player, itemId, countValue);
     }
 
     /**
@@ -4072,7 +3914,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param count
      */
     public static void giveItems(Player player, int itemId, long count) {
-        giveItems(player, itemId, count, 0);
+        ITEMS.give(player, itemId, count);
     }
 
     /**
@@ -4091,34 +3933,10 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param enchantlevel
      */
     public static void giveItems(Player player, int itemId, long count, int enchantlevel) {
-        if (count <= 0) {
-            return;
-        }
-
-        final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
-        if (template == null) {
-            return;
-        }
-
-        // Apply quest item drop amount multiplier configuration.
-        long finalCount = count;
-        if (template.isQuestItem()) {
-            finalCount = (long) (count * RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER);
-        }
-
-        // Add items to player's inventory.
-        final Item item =
-                player.getInventory().addItem(ItemProcessType.QUEST, itemId, finalCount, player, player.getTarget());
-        if (item == null) {
-            return;
-        }
-
-        // Set enchant level for item if that item is not adena.
-        if ((enchantlevel > 0) && (itemId != Inventory.ADENA_ID)) {
+        final Item item = ITEMS.give(player, itemId, count);
+        if ((item != null) && (enchantlevel > 0) && (itemId != Inventory.ADENA_ID)) {
             item.setEnchantLevel(enchantlevel);
         }
-
-        sendItemGetMessage(player, item, finalCount);
     }
 
     /**
@@ -4129,41 +3947,18 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param attributeLevel
      */
     public static void giveItems(Player player, int itemId, long count, byte attributeId, int attributeLevel) {
-        if (count <= 0) {
+        final Item item = ITEMS.give(player, itemId, count);
+        if ((item == null) || (attributeId < 0) || (attributeLevel <= 0)) {
             return;
         }
 
-        final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
-        if (template == null) {
-            return;
+        item.setElementAttr(attributeId, attributeLevel);
+        if (item.isEquipped()) {
+            item.updateElementAttrBonus(player);
         }
-
-        // Apply quest item drop amount multiplier configuration.
-        long finalCount = count;
-        if (template.isQuestItem()) {
-            finalCount = (long) (count * RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER);
-        }
-
-        // Add items to player's inventory.
-        final Item item =
-                player.getInventory().addItem(ItemProcessType.QUEST, itemId, finalCount, player, player.getTarget());
-        if (item == null) {
-            return;
-        }
-
-        // Set value for given attribute type.
-        if ((attributeId >= 0) && (attributeLevel > 0)) {
-            item.setElementAttr(attributeId, attributeLevel);
-            if (item.isEquipped()) {
-                item.updateElementAttrBonus(player);
-            }
-
-            final InventoryUpdate iu = new InventoryUpdate();
-            iu.addModifiedItem(item);
-            player.sendInventoryUpdate(iu);
-        }
-
-        sendItemGetMessage(player, item, finalCount);
+        final InventoryUpdate iu = new InventoryUpdate();
+        iu.addModifiedItem(item);
+        player.sendInventoryUpdate(iu);
     }
 
     /**
@@ -4221,60 +4016,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             long limit,
             double dropChance,
             boolean playSound) {
-        final long currentCount = getQuestItemsCount(player, itemId);
-        if ((limit > 0) && (currentCount >= limit)) {
-            return true;
-        }
-
-        long minAmountWithBonus = (long) (minAmount * RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER);
-        long maxAmountWithBonus = (long) (maxAmount * RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER);
-        double dropChanceWithBonus = dropChance;
-        if ((npc != null) && ChampionMonstersConfig.CHAMPION_ENABLE && npc.isChampion()) {
-            if ((itemId == Inventory.ADENA_ID) || (itemId == Inventory.ANCIENT_ADENA_ID)) {
-                dropChanceWithBonus *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE;
-                minAmountWithBonus *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT;
-                maxAmountWithBonus *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT;
-            } else {
-                dropChanceWithBonus *= ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE;
-                minAmountWithBonus *= ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT;
-                maxAmountWithBonus *= ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT;
-            }
-        }
-
-        long amountToGive = getRandom(minAmountWithBonus, maxAmountWithBonus);
-        final double random = ClockBridge.random().nextDouble();
-
-        // Inventory slot check (almost useless for non-stacking items).
-        if ((dropChanceWithBonus >= random)
-                && (amountToGive > 0)
-                && player.getInventory().validateCapacityByItemId(itemId)) {
-            if ((limit > 0) && ((currentCount + amountToGive) > limit)) {
-                amountToGive = limit - currentCount;
-            }
-
-            // Give the item to player.
-            if (player.addItem(ItemProcessType.QUEST, itemId, amountToGive, npc, true) != null) {
-                // Limit reached (if there is no limit, this block doesn't execute).
-                if ((currentCount + amountToGive) == limit) {
-                    if (playSound) {
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-
-                    return true;
-                }
-
-                if (playSound) {
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-
-                // If there is no limit, return true every time an item is given.
-                if (limit <= 0) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return ITEMS.collect(player, npc, itemId, minAmount, maxAmount, limit, dropChance, playSound);
     }
 
     /**
@@ -4285,42 +4027,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return {@code true} if the whole amount was taken; nothing is taken when the player holds less
      */
     public static boolean takeItems(Player player, int itemId, long amount) {
-        final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
-        if (player.getInventory().planTake(itemId, amount, true, plan) > 0) {
-            return false;
-        }
-
-        takePlanned(player, plan);
-        return true;
-    }
-
-    /** Takes the whole of this item, off the player when they wear it. */
-    public static void takeItem(Player player, Item item) {
-        final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
-        plan.put(item, item.getCount());
-        takePlanned(player, plan);
-    }
-
-    private static void takePlanned(Player player, Reference2LongMap<Item> plan) {
-        for (Reference2LongMap.Entry<Item> taken : plan.reference2LongEntrySet()) {
-            final Item item = taken.getKey();
-            if (item.isEquipped()) {
-                final InventoryUpdate iu = new InventoryUpdate();
-                for (Item itm : player.getInventory().unEquipItemInSlotAndRecord(item.getLocationSlot())) {
-                    iu.addModifiedItem(itm);
-                }
-
-                // Sent on its own, the removal of the same item would replace the unequip and leave it shown as
-                // equipped.
-                player.flushInventoryUpdate();
-                player.sendPacket(iu);
-                player.broadcastUserInfo();
-            }
-
-            if (!player.destroyItem(ItemProcessType.QUEST, item, taken.getLongValue(), player, true)) {
-                throw new IllegalStateException("The inventory refused a planned take of " + item);
-            }
-        }
+        return ITEMS.takeAll(player, List.of(new ItemHolder(itemId, amount)));
     }
 
     /**
@@ -4340,20 +4047,10 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return {@code true} if all items were taken, {@code false} otherwise
      */
     protected static boolean takeAllItems(Player player, ItemHolder... itemList) {
-        if ((itemList == null) || (itemList.length == 0)) {
-            return false;
-        }
-
-        // Planned as one take, so the list is taken whole or not at all, even when it names a template twice.
-        final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
-        for (ItemHolder item : itemList) {
-            if ((item == null) || (player.getInventory().planTake(item.getId(), item.getCount(), true, plan) > 0)) {
-                return false;
-            }
-        }
-
-        takePlanned(player, plan);
-        return true;
+        return (itemList != null)
+                && (itemList.length > 0)
+                && Arrays.stream(itemList).noneMatch(Objects::isNull)
+                && ITEMS.takeAll(player, List.of(itemList));
     }
 
     /**

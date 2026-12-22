@@ -30,6 +30,8 @@ final class P557Messages {
             case PLAYER_NOT_ONLINE -> 145;
             case NOT_IN_PETITION_CHAT -> 745;
             case CLAN_HALL_AUCTION_ENDED -> 2_173;
+            case ADENA_EARNED -> 52;
+            case ITEM_EARNED -> 54;
             case ITEMS_EARNED -> 53;
             case HENNA_ERASED -> 878;
             case VITALITY_DECREASED -> 2_316;

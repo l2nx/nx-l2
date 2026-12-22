@@ -49,8 +49,9 @@ public final class Bag extends Items {
     }
 
     @Override
-    public void give(Player player, int itemId, long count) {
+    public Item give(Player player, int itemId, long count) {
         with(itemId, count);
+        return null;
     }
 
     @Override

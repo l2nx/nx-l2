@@ -27,6 +27,11 @@ public enum MessageKey {
     PLAYER_NOT_ONLINE,
     NOT_IN_PETITION_CHAT,
     CLAN_HALL_AUCTION_ENDED,
+    /** {@code Numeric}: how much. */
+    ADENA_EARNED,
+    /** {@code ItemTemplate}. */
+    ITEM_EARNED,
+    /** {@code ItemTemplate}, {@code Numeric}: how many. */
     ITEMS_EARNED,
     HENNA_ERASED,
     VITALITY_DECREASED,

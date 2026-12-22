@@ -53,6 +53,8 @@ public final class P267Messages {
         table.put(MessageKey.PLAYER_NOT_ONLINE, SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);
         table.put(MessageKey.NOT_IN_PETITION_CHAT, SystemMessageId.YOU_ARE_CURRENTLY_NOT_IN_A_PETITION_CHAT);
         table.put(MessageKey.CLAN_HALL_AUCTION_ENDED, SystemMessageId.S1_S_AUCTION_HAS_ENDED);
+        table.put(MessageKey.ADENA_EARNED, SystemMessageId.YOU_HAVE_EARNED_S1_ADENA);
+        table.put(MessageKey.ITEM_EARNED, SystemMessageId.YOU_HAVE_EARNED_S1);
         table.put(MessageKey.ITEMS_EARNED, SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
         table.put(MessageKey.HENNA_ERASED, SystemMessageId.THE_SYMBOL_HAS_BEEN_DELETED);
         table.put(MessageKey.VITALITY_DECREASED, SystemMessageId.YOUR_VITALITY_HAS_DECREASED);

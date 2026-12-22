@@ -738,6 +738,20 @@ public class PlayerInventory extends Inventory {
         setInventoryBlock(new int[] {(ItemData.getInstance().getArraySize() + 2)}, 1);
     }
 
+    /** Takes a worn item off and shows that at once. */
+    public void takeOff(Item worn) {
+        WorldPartition.assertOwner();
+        final InventoryUpdate takenOff = new InventoryUpdate();
+        for (Item item : unEquipItemInSlotAndRecord(worn.getLocationSlot())) {
+            takenOff.addModifiedItem(item);
+        }
+
+        // Sent on its own: a removal of the same item in one update would replace this and leave it shown as worn.
+        owner.flushInventoryUpdate();
+        owner.sendPacket(takenOff);
+        owner.broadcastUserInfo();
+    }
+
     public boolean canManipulateWithItemId(int itemId) {
         WorldPartition.assertOwner();
         return ((blockMode != 0) || !ArrayUtil.contains(blockItems, itemId))

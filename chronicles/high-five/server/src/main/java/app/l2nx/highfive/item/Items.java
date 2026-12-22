@@ -1,21 +1,61 @@
 /*
  * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
+ */
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * Copyright (c) 2013 L2jMobius
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package app.l2nx.highfive.item;
 
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2LongMap;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
+/** What a script does with the items of a player. The player reads what they got and what they lost. */
 @Component
 public class Items {
+    private static final String ITEM_FOUND = "ItemSound.quest_itemget";
+    private static final String ALL_FOUND = "ItemSound.quest_middle";
+    private static final int ANY_ENCHANT = -1;
+    private static final int EVERYTHING = -1;
+
     public static ItemHolder adena(long count) {
         return new ItemHolder(Inventory.ADENA_ID, count);
     }
@@ -25,7 +65,7 @@ public class Items {
     }
 
     public long count(Player player, int itemId) {
-        return Quest.getQuestItemsCount(player, itemId);
+        return player.getInventory().getInventoryItemCount(itemId, ANY_ENCHANT);
     }
 
     public boolean has(Player player, int itemId) {
@@ -33,22 +73,87 @@ public class Items {
     }
 
     public boolean hasAll(Player player, int... itemIds) {
-        return Quest.hasQuestItems(player, itemIds);
+        return (itemIds.length > 0) && Arrays.stream(itemIds).allMatch(itemId -> has(player, itemId));
     }
 
     /** In the inventory, the warehouse or with the servitor. What waits in the mail only {@code WorldMail} knows. */
     public boolean owns(Player player, int itemId) {
-        return Quest.holdsAtLeastOneItem(player, itemId);
+        if (has(player, itemId) || (player.getWarehouse().getItemByItemId(itemId) != null)) {
+            return true;
+        }
+        final Inventory carried = player.hasSummon() ? player.getSummon().getInventory() : null;
+        return (carried != null) && (carried.getItemByItemId(itemId) != null);
     }
 
-    public void give(Player player, int itemId, long count) {
-        Quest.giveItems(player, itemId, count);
+    /**
+     * With the rates of quest items.
+     *
+     * @return the item it went into, {@code null} when nothing was given
+     */
+    public Item give(Player player, int itemId, long count) {
+        final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
+        if ((count <= 0) || (template == null)) {
+            return null;
+        }
+        return add(player, itemId, template.isQuestItem() ? atQuestItemRate(count) : count);
     }
 
     /** Gives with the sound of a quest item found. */
     public void giveQuestItem(Player player, int itemId, long count) {
-        Quest.giveItems(player, itemId, count);
-        Quest.playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        give(player, itemId, count);
+        player.getPort().emit(new SoundPlayed(ITEM_FOUND));
+    }
+
+    /** Gives with the rates of quest rewards. */
+    public void reward(Player player, int itemId, long count) {
+        final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
+        if ((count > 0) && (template != null)) {
+            add(player, itemId, atRewardRate(template, count));
+        }
+    }
+
+    private static Item add(Player player, int itemId, long count) {
+        final Item item =
+                player.getInventory().addItem(ItemProcessType.QUEST, itemId, count, player, player.getTarget());
+        if (item != null) {
+            player.getPort().emit(earned(itemId, count));
+        }
+        return item;
+    }
+
+    private static MessageShown earned(int itemId, long count) {
+        final MessageParam number = new MessageParam.Numeric(count);
+        if (itemId == Inventory.ADENA_ID) {
+            return MessageShown.of(MessageKey.ADENA_EARNED, number);
+        }
+        final MessageParam item = new MessageParam.ItemTemplate(itemId);
+        return count > 1
+                ? MessageShown.of(MessageKey.ITEMS_EARNED, item, number)
+                : MessageShown.of(MessageKey.ITEM_EARNED, item);
+    }
+
+    private static long atQuestItemRate(long count) {
+        return (long) (count * RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER);
+    }
+
+    private static long atRewardRate(ItemTemplate template, long count) {
+        if (template.getId() == Inventory.ADENA_ID) {
+            return (long) (count * RatesConfig.RATE_QUEST_REWARD_ADENA);
+        }
+        if (!RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS) {
+            return (long) (count * RatesConfig.RATE_QUEST_REWARD);
+        }
+        if (!(template instanceof EtcItem goods)) {
+            return count;
+        }
+        return (long) (count
+                * switch (goods.getItemType()) {
+                    case POTION -> RatesConfig.RATE_QUEST_REWARD_POTION;
+                    case SCRL_ENCHANT_WP, SCRL_ENCHANT_AM, SCROLL -> RatesConfig.RATE_QUEST_REWARD_SCROLL;
+                    case RECIPE -> RatesConfig.RATE_QUEST_REWARD_RECIPE;
+                    case MATERIAL -> RatesConfig.RATE_QUEST_REWARD_MATERIAL;
+                    default -> RatesConfig.RATE_QUEST_REWARD;
+                });
     }
 
     /**
@@ -57,7 +162,70 @@ public class Items {
      * @return whether the player has as many as the limit now
      */
     public boolean collect(Player player, Npc from, int itemId, int count, int limit) {
-        return Quest.giveItemRandomly(player, from, itemId, count, limit, 1, true);
+        return collect(player, from, itemId, count, count, limit, 1, true);
+    }
+
+    /**
+     * @param from {@code null} when no NPC gives it
+     * @param limit 0 for none
+     * @return whether the player has as many as the limit now; without a limit, whether something was given
+     */
+    public boolean collect(
+            Player player, Npc from, int itemId, long min, long max, long limit, double chance, boolean withSound) {
+        final long held = count(player, itemId);
+        if ((limit > 0) && (held >= limit)) {
+            return true;
+        }
+
+        final boolean fromChampion = (from != null) && ChampionMonstersConfig.CHAMPION_ENABLE && from.isChampion();
+        final long found = random(
+                atChampionAmount(atQuestItemRate(min), itemId, fromChampion),
+                atChampionAmount(atQuestItemRate(max), itemId, fromChampion));
+        final double roll = ClockBridge.random().nextDouble();
+        if ((atChampionChance(chance, itemId, fromChampion) < roll)
+                || (found <= 0)
+                || !player.getInventory().validateCapacityByItemId(itemId)) {
+            return false;
+        }
+
+        final long given = limit > 0 ? Math.min(found, limit - held) : found;
+        if (player.addItem(ItemProcessType.QUEST, itemId, given, from, true) == null) {
+            return false;
+        }
+
+        final boolean reached = (held + given) == limit;
+        if (withSound) {
+            player.getPort().emit(new SoundPlayed(reached ? ALL_FOUND : ITEM_FOUND));
+        }
+        return reached || (limit <= 0);
+    }
+
+    private static long atChampionAmount(long amount, int itemId, boolean fromChampion) {
+        if (!fromChampion) {
+            return amount;
+        }
+        return (long) (amount
+                * (isMoney(itemId)
+                        ? ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT
+                        : ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT));
+    }
+
+    private static double atChampionChance(double chance, int itemId, boolean fromChampion) {
+        if (!fromChampion) {
+            return chance;
+        }
+        return chance
+                * (isMoney(itemId)
+                        ? ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE
+                        : ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE);
+    }
+
+    private static boolean isMoney(int itemId) {
+        return (itemId == Inventory.ADENA_ID) || (itemId == Inventory.ANCIENT_ADENA_ID);
+    }
+
+    private static long random(long min, long max) {
+        return min >= max ? min : ClockBridge.random().nextLong(min, max == Long.MAX_VALUE ? max : max + 1);
     }
 
     /**
@@ -69,18 +237,49 @@ public class Items {
         if (count <= 0) {
             throw new IllegalArgumentException("A take of " + count + " of the item " + itemId);
         }
-        return Quest.takeItems(player, itemId, count);
+        return takeAll(player, List.of(new ItemHolder(itemId, count)));
+    }
+
+    /**
+     * Takes the whole list or nothing, also when it names a kind twice.
+     *
+     * @return whether it was taken
+     */
+    public boolean takeAll(Player player, List<ItemHolder> items) {
+        final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
+        for (ItemHolder item : items) {
+            if (player.getInventory().planTake(item.getId(), item.getCount(), true, plan) > 0) {
+                return false;
+            }
+        }
+        take(player, plan);
+        return true;
     }
 
     /** Takes this one and no other of its kind, off the player when they wear it. */
     public void take(Player player, Item item) {
-        Quest.takeItem(player, item);
+        final Reference2LongMap<Item> plan = new Reference2LongLinkedOpenHashMap<>();
+        plan.put(item, item.getCount());
+        take(player, plan);
     }
 
     /** Takes every item of these kinds the player has. */
     public void takeAll(Player player, int... itemIds) {
         for (int itemId : itemIds) {
-            Quest.takeItems(player, itemId, -1);
+            takeAll(player, List.of(new ItemHolder(itemId, EVERYTHING)));
+        }
+    }
+
+    private static void take(Player player, Reference2LongMap<Item> plan) {
+        for (Reference2LongMap.Entry<Item> taken : plan.reference2LongEntrySet()) {
+            final Item item = taken.getKey();
+            if (item.isEquipped()) {
+                player.getInventory().takeOff(item);
+            }
+
+            if (!player.destroyItem(ItemProcessType.QUEST, item, taken.getLongValue(), player, true)) {
+                throw new IllegalStateException("The inventory refused a planned take of " + item);
+            }
         }
     }
 
