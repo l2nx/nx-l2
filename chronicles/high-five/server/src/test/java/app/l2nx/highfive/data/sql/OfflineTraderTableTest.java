@@ -19,6 +19,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
@@ -143,6 +144,7 @@ class OfflineTraderTableTest {
             try (MockedStatic<OlympiadManager> olympiad = mockStatic(OlympiadManager.class)) {
                 olympiad.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
                 actual = WorldLoopExtension.callInPass(() -> {
+                    PlayTimes.startWith(trader, 0);
                     WorldTestObjects.show(trader, neighbour);
                     final boolean before = trader.clientView().contains(neighbour);
                     table.enteredOfflineMode(trader);

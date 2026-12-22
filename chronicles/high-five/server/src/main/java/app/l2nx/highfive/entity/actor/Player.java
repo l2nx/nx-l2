@@ -5692,8 +5692,7 @@ public class Player extends Playable {
                 .pkKills(pkKills)
                 // Persists the character's own level, not the server-wide EverybodyHasAdminRights override.
                 .accessLevel(accessLevel == null ? 0 : accessLevel.getLevel())
-                .onlineTimeSeconds(
-                        offlineStartTime > 0 ? PlayTimes.storedSecondsOf(this) : PlayTimes.secondsOf(this, savedAt))
+                .onlineTimeSeconds(PlayTimes.secondsOf(this, savedAt))
                 .newbie(newbie)
                 .noble(noble)
                 .inSevenSignsDungeon(in7sDungeon)
