@@ -16,6 +16,9 @@ import app.l2nx.highfive.exchange.view.ExchangeOpened;
 import app.l2nx.highfive.exchange.view.ItemOffered;
 import app.l2nx.highfive.exchange.view.PartnerConfirmed;
 import app.l2nx.highfive.exchange.view.PartnerOfferedItem;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.message.MessageKey;
@@ -24,7 +27,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
@@ -37,7 +39,7 @@ import org.springframework.stereotype.Component;
 public class Exchanges implements PlayerLifecycle {
     static final ComponentKey<Exchange> EXCHANGE = ComponentKey.of(Exchange.class);
 
-    private static final ComponentKey<Refusal> REFUSAL = ComponentKey.of(Refusal.class);
+    private static final ComponentKey<NoRequests> NO_REQUESTS = ComponentKey.of(NoRequests.class);
 
     private static final int CHECK_SECONDS = 1;
 
@@ -51,14 +53,14 @@ public class Exchanges implements PlayerLifecycle {
     }
 
     public static boolean isRefusing(Player player) {
-        return REFUSAL.get(player) != null;
+        return NO_REQUESTS.get(player) != null;
     }
 
     public static void refuse(Player player, boolean refusing) {
         if (refusing) {
-            REFUSAL.attach(player, new Refusal());
+            NO_REQUESTS.attach(player, new NoRequests());
         } else {
-            REFUSAL.detach(player);
+            NO_REQUESTS.detach(player);
         }
     }
 
@@ -182,34 +184,28 @@ public class Exchanges implements PlayerLifecycle {
     private static void settle(Exchange exchange, Player player, Player partner) {
         final List<ItemView> given = exchange.sideOf(player.getObjectId()).getOffers();
         final List<ItemView> received = exchange.sideOf(partner.getObjectId()).getOffers();
-        final MessageKey refusal = Optional.ofNullable(ExchangeRoom.refusalOf(player, received))
-                .orElseGet(() -> ExchangeRoom.refusalOf(partner, given));
+        final List<Transfer> deal = new ArrayList<>(given.size() + received.size());
+        addTo(deal, given, player, partner);
+        addTo(deal, received, partner, player);
+        final Refusal refusal = ItemTransfers.transfer(ItemProcessType.TRANSFER, deal, player, partner);
         if (refusal == null) {
-            // Both directions are saved in one commit.
-            WorldPartition.writeBehind().move(() -> {
-                give(player, partner, given);
-                give(partner, player, received);
-            });
             // The client loses a part of the changes when the window closes.
             player.getInventory().showLater();
             partner.getInventory().showLater();
         }
         close(exchange, refusal == null);
-        final MessageKey outcome = refusal == null ? MessageKey.YOUR_TRADE_WAS_SUCCESSFUL : refusal;
+        final MessageKey outcome = refusal == null ? MessageKey.YOUR_TRADE_WAS_SUCCESSFUL : refusal.message();
         tell(player, outcome);
         tell(partner, outcome);
     }
 
-    private static void give(Player giver, Player receiver, List<ItemView> items) {
+    private static void addTo(List<Transfer> deal, List<ItemView> items, Player giver, Player receiver) {
         for (ItemView item : items) {
-            giver.getInventory()
-                    .transferItem(
-                            ItemProcessType.TRANSFER,
-                            item.handle(),
-                            item.count(),
-                            receiver.getInventory(),
-                            giver,
-                            receiver);
+            deal.add(Transfer.of(
+                    giver.getInventory().getItemByObjectId(item.handle()),
+                    item.count(),
+                    giver.getInventory(),
+                    receiver.getInventory()));
         }
     }
 
@@ -245,7 +241,7 @@ public class Exchanges implements PlayerLifecycle {
     }
 
     /** The player wants no requests. */
-    private record Refusal() {}
+    private record NoRequests() {}
 
     /** Both players are in the world while it is open: a player who leaves ends it. */
     @Getter

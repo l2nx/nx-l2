@@ -291,7 +291,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
@@ -2921,33 +2920,6 @@ public class Player extends Playable {
         }
 
         return true;
-    }
-
-    public Item transferItem(
-            ItemProcessType process, int objectId, long count, Inventory target, WorldObject reference) {
-        WorldPartition.assertOwner();
-        final Item oldItem = checkItemManipulation(objectId, count, "transfer");
-        if (oldItem == null) {
-            return null;
-        }
-
-        final Item newItem = inventory.transferItem(process, objectId, count, target, this, reference);
-        if (newItem == null) {
-            return null;
-        }
-
-        if (target instanceof PetInventory) {
-            final PetInventoryUpdate petIU = new PetInventoryUpdate();
-            if (newItem.getCount() > count) {
-                petIU.addModifiedItem(newItem);
-            } else {
-                petIU.addNewItem(newItem);
-            }
-
-            ((PetInventory) target).getOwner().sendPacket(petIU);
-        }
-
-        return newItem;
     }
 
     public boolean dropItem(
