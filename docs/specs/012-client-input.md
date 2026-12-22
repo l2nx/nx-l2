@@ -176,11 +176,15 @@ a list to a whole clan.
 - `PacketCostArchitectureTest` refuses a packet that shows something to others without a limit. The packets that cannot be repeated at will are listed there.
 - **A packet reports a broken client through `ClientPacket.warn`,** once in ten seconds for a client and a kind of packet: one client neither fills the log nor hides the others.
 
-## 4. Known limit
+## 4. Known limits
 
-A purchase names an item by handle, count and price. An owner who closes the store, spoils the item and
+**A sold item listed again.** A purchase names an item by handle, count and price. An owner who closes the store, spoils the item and
 lists it again at the same price still sells it to a customer whose old window is open. The `trade` slice closes this by
 tying a purchase to the list that was shown.
+
+**Input held while the old body fights.** A player who selects a character that still fights waits up to 15 seconds, and
+the session keeps what the client sends meanwhile: about 1.2 MB at the network's byte limit, for at most
+`connections-per-ip` connections of one address. Accepted, so that an honest player enters without a second click.
 
 ## 5. Rejected
 
