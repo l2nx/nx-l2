@@ -16,6 +16,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Pet;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -274,7 +275,7 @@ public final class FightScenes {
             dieByTheMonster(fight);
             fight.require(
                     "the sword lies on the ground",
-                    () -> World.getVisibleObjects(hero(fight), Item.class).stream()
+                    () -> World.getVisibleObjects(hero(fight), GroundItem.class).stream()
                             .anyMatch(item -> item.getId() == SWORD));
         } finally {
             RatesConfig.PLAYER_RATE_DROP = chance;

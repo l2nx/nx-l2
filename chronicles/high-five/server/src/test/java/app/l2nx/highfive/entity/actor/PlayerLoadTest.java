@@ -209,6 +209,12 @@ class PlayerLoadTest {
     private final UUID accountId = EntityIds.next();
     private final SkillData skills = mock(SkillData.class);
 
+    // The world is static, and each test gives the same handles again.
+    @AfterEach
+    void forgetTheWorld() {
+        WorldLoopExtension.runInPass(() -> World.getVisibleObjects().forEach(World::removeObject));
+    }
+
     @Nested
     class Load {
         @Test

@@ -528,7 +528,7 @@ class ExchangesTest {
             return Stream.of(
                     Arguments.of("used up in part", (Consumer<Item>) item -> item.setCount(4)),
                     Arguments.of("enchanted", (Consumer<Item>) item -> item.setEnchantLevel(1)),
-                    Arguments.of("gone from the world", (Consumer<Item>) World::removeObject));
+                    Arguments.of("no longer the player's", (Consumer<Item>) item -> item.setOwnerId(0)));
         }
 
         @ParameterizedTest(name = "{0}")

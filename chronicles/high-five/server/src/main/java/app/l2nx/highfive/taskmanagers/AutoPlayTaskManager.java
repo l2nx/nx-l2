@@ -36,7 +36,7 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.loot.GroundItems;
@@ -221,17 +221,17 @@ public class AutoPlayTaskManager {
                     idleCounts.removeInt(player);
 
                     if (player.getAutoPlaySettings().doPickup() && player.isInventoryUnder90(false)) {
-                        final Item droppedItem = World.getFirstVisibleObjectInRange(player, Item.class, 200, item -> {
-                            if (!item.isSpawned()
-                                    || AutoPlayConfig.IGNORED_AUTO_PICK_ITEMS.contains(item.getId())
-                                    || !Geo.canMove(player, item)) {
-                                return false;
-                            }
-                            if (player.calculateDistance2D(item) > 70) {
-                                return true;
-                            }
-                            return !item.isProtected() || (item.getOwnerId() == player.getObjectId());
-                        });
+                        final GroundItem droppedItem =
+                                World.getFirstVisibleObjectInRange(player, GroundItem.class, 200, item -> {
+                                    if (AutoPlayConfig.IGNORED_AUTO_PICK_ITEMS.contains(item.getId())
+                                            || !Geo.canMove(player, item)) {
+                                        return false;
+                                    }
+                                    if (player.calculateDistance2D(item) > 70) {
+                                        return true;
+                                    }
+                                    return !item.isSparedByAutoDestroy() || (item.lootOwner() == player.getObjectId());
+                                });
 
                         if (droppedItem != null) {
                             if (player.calculateDistance2D(droppedItem) > 70) {
