@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.exchange.view.ExchangeClosed;
+import app.l2nx.highfive.exchange.view.ExchangeConfirmed;
 import app.l2nx.highfive.exchange.view.ExchangeOpened;
 import app.l2nx.highfive.exchange.view.ItemOffered;
 import app.l2nx.highfive.exchange.view.PartnerConfirmed;
@@ -87,6 +88,7 @@ import org.mockito.MockedStatic;
 class ExchangesTest {
     private static final int SWORD_ID = 20_000_060;
     private static final int ARROW_ID = 20_000_061;
+    private static final int LEVEL = 85;
     private static final Duration UNTIL_THE_CHECK = Duration.ofMillis(1_001);
 
     private final IdentityRegistry registry =
@@ -112,6 +114,7 @@ class ExchangesTest {
             when(player.getObjectId()).thenReturn(handle);
             when(player.getName()).thenReturn(name);
             when(player.isPlayer()).thenReturn(true);
+            when(player.getLevel()).thenReturn(LEVEL);
             when(player.isOnline()).thenReturn(true);
             when(player.asPlayer()).thenReturn(player);
             when(player.controller()).thenReturn(player);
@@ -212,18 +215,50 @@ class ExchangesTest {
                 new MessageParam.PlayerName(other.player.getAppearance().getVisibleName()));
     }
 
+    private static ExchangeOpened.Partner stranger(Trader trader) {
+        return ExchangeOpened.Partner.builder()
+                .handle(trader.player.getObjectId())
+                .level(LEVEL)
+                .build();
+    }
+
     @Nested
     class Open {
+        @Test
+        void open_shouldTellWhatThePartnerIsToTheViewer() {
+            when(seller.player.isFriend(buyer.player.getObjectId())).thenReturn(true);
+            for (Trader trader : List.of(seller, buyer)) {
+                when(trader.player.getClanId()).thenReturn(5);
+                when(trader.player.getAllyId()).thenReturn(6);
+            }
+            WorldLoopExtension.runInPass(() -> {
+                Exchanges.cancel(seller.player);
+                Exchanges.open(seller.player, buyer.player);
+            });
+
+            final ExchangeOpened.Partner ofTheClan =
+                    stranger(buyer).toBuilder().clanMate(true).ally(true).build();
+            assertThat(seller.shown)
+                    .endsWith(new ExchangeOpened(
+                            ofTheClan.toBuilder().friend(true).build(), List.of()));
+            assertThat(buyer.shown)
+                    .endsWith(new ExchangeOpened(
+                            ofTheClan.toBuilder()
+                                    .handle(seller.player.getObjectId())
+                                    .build(),
+                            List.of()));
+        }
+
         @Test
         void open_shouldShowEachTheOtherOne() {
             assertThat(seller.shown)
                     .containsExactly(
                             about(MessageKey.YOU_BEGIN_TRADING_WITH_C1, buyer),
-                            new ExchangeOpened(buyer.player.getObjectId(), List.of()));
+                            new ExchangeOpened(stranger(buyer), List.of()));
             assertThat(buyer.shown)
                     .containsExactly(
                             about(MessageKey.YOU_BEGIN_TRADING_WITH_C1, seller),
-                            new ExchangeOpened(seller.player.getObjectId(), List.of()));
+                            new ExchangeOpened(stranger(seller), List.of()));
         }
     }
 
@@ -345,6 +380,7 @@ class ExchangesTest {
 
             assertThat(buyer.shown)
                     .endsWith(about(MessageKey.C1_HAS_CONFIRMED_THE_TRADE, seller), new PartnerConfirmed());
+            assertThat(seller.shown).endsWith(new ExchangeConfirmed());
             assertThat(seller.closings()).isEmpty();
         }
 
@@ -356,6 +392,7 @@ class ExchangesTest {
             });
 
             assertThat(buyer.shown).containsOnlyOnce(new PartnerConfirmed());
+            assertThat(seller.shown).containsOnlyOnce(new ExchangeConfirmed());
             assertThat(seller.closings()).isEmpty();
         }
 
