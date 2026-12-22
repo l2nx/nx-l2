@@ -45,6 +45,8 @@ class P557AdapterCompletenessTest {
             "FishFought",
             "FishHooked",
             "HennasShown",
+            "InventoryChanged",
+            "InventoryShown",
             "LineCast",
             "LineReeledIn",
             "MusicPlayed",
