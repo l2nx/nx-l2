@@ -64,6 +64,7 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
@@ -953,7 +954,7 @@ public class CtF extends Event {
             return false;
         }
 
-        if (player.isRegisteredOnEvent() || (player.getBlockCheckerArena() > -1)) {
+        if (player.isRegisteredOnEvent() || BlockChecker.isPlaying(player)) {
             player.sendMessage("You are already registered on an event.");
             return false;
         }

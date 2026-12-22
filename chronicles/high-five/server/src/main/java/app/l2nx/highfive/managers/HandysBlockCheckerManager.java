@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
+import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameAddPlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangeTeam;
@@ -218,7 +219,7 @@ public class HandysBlockCheckerManager {
 
     public void onDisconnect(Player player) {
         WorldPartition.assertOwner();
-        final int arena = player.getBlockCheckerArena();
+        final int arena = BlockChecker.arenaOf(player);
         final int team = getHolder(arena).getPlayerTeam(player);
         getInstance().removePlayer(player, arena, team);
         if (player.getTeam() != Team.NONE) {

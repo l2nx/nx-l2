@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.PetItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.SystemMessageId;
 
 /**
@@ -44,7 +45,7 @@ public class SummonItems extends ItemSkillsTemplate {
 
         final Player player = playable.asPlayer();
         if (!player.getClient().getFloodProtectors().canUsePetSummonItem()
-                || (player.getBlockCheckerArena() != -1)
+                || BlockChecker.isPlaying(player)
                 || player.inObserverMode()
                 || player.isAllSkillsDisabled()
                 || player.isCastingNow()) {

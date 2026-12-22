@@ -130,6 +130,7 @@ import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
+import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Route;
 import app.l2nx.highfive.movement.Routes;
@@ -3783,7 +3784,7 @@ public abstract class Creature extends WorldObject {
             return;
         }
 
-        if (player.getBlockCheckerArena() != -1) {
+        if (BlockChecker.isPlaying(player)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
