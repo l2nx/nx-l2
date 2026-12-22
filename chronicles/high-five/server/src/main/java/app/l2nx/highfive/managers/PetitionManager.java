@@ -117,6 +117,15 @@ public class PetitionManager {
                 isPetitioner(petition, player) ? PetitionState.PETITIONER_CANCEL : PetitionState.RESPONDER_CANCEL);
     }
 
+    /** The game master may answer petitions no more. */
+    public void leaveConsultation(Player responder) {
+        WorldPartition.assertOwner();
+        final Petition petition = findPending(p -> isResponder(p, responder));
+        if (petition != null) {
+            petition.endPetitionConsultation(PetitionState.RESPONDER_CANCEL);
+        }
+    }
+
     public void checkPetitionMessages(Player petitioner) {
         WorldPartition.assertOwner();
         if (petitioner == null) {

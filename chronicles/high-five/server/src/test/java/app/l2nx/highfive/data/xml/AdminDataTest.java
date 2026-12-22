@@ -6,6 +6,7 @@ package app.l2nx.highfive.data.xml;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,6 +16,30 @@ class AdminDataTest {
     private static final int UNDEFINED_LEVEL = 12_345;
 
     private final AdminData levels = new AdminData();
+
+    @Nested
+    class Load {
+        @Test
+        void load_shouldKeepTheRights_whenTheFilesGiveNone() {
+            final AtomicBoolean broken = new AtomicBoolean();
+            final AdminData reloaded = new AdminData() {
+                @Override
+                void parseFiles() {
+                    if (broken.get()) {
+                        return;
+                    }
+                    super.parseFiles();
+                }
+            };
+
+            broken.set(true);
+            reloaded.load();
+
+            assertThat(reloaded.isGm(100)).isTrue();
+            assertThat(reloaded.hasAccess("admin_snoop", reloaded.getMasterAccessLevel()))
+                    .isTrue();
+        }
+    }
 
     @Nested
     class GetAccessLevel {

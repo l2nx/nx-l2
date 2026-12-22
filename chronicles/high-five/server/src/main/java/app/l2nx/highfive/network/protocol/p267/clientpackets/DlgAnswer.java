@@ -23,6 +23,7 @@ import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
+import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.entity.actor.holders.creature.DoorRequestHolder;
@@ -155,7 +156,9 @@ public class DlgAnswer extends ClientPacket {
             }
 
             if (player.removeAction(PlayerAction.ADMIN_SAVE_ZONE)) {
-                if (answer == 0) {
+                if ((answer == 0)
+                        || !player.isGM()
+                        || !AdminData.getInstance().hasAccess("admin_zone_build_save", player.getAccessLevel())) {
                     return;
                 }
 

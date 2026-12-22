@@ -27,6 +27,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.GmListTable;
+import app.l2nx.highfive.data.sql.CharacterAccessTable;
 import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.ArmorSetData;
@@ -128,6 +129,7 @@ public class AdminReload implements IAdminCommandHandler {
             switch (type.toLowerCase()) {
                 case "access": {
                     AdminData.getInstance().load();
+                    CharacterAccessTable.getInstance().refreshOnline();
                     GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Access.");
                     break;
                 }

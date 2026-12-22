@@ -41,7 +41,11 @@ public class Snooping {
     public void forget(Player player) {
         WorldPartition.assertOwner();
         snoopers.remove(player);
-        snoopers.values().removeIf(listeners -> listeners.remove(player) && listeners.isEmpty());
+        stopAll(player);
+    }
+
+    void stopAll(Player snooper) {
+        snoopers.values().removeIf(listeners -> listeners.remove(snooper) && listeners.isEmpty());
     }
 
     void forward(Player snooped, ChatMessage message) {
