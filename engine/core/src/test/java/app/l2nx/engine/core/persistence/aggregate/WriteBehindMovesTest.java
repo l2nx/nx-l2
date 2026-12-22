@@ -60,6 +60,7 @@ class WriteBehindMovesTest {
 
             assertThat(bank.torn).isEmpty();
             assertThat(bank.stored).isEqualTo(bank.memory);
+            assertThat(bank.stopped).isEqualTo(bank.stopping);
         }
 
         @Provide
@@ -77,8 +78,19 @@ class WriteBehindMovesTest {
                     .map(character -> new Step("relog " + character, bank -> bank.relog(character)));
             final Arbitrary<Step> pauses = Arbitraries.of(100, 1_000, 5_000, 30_000)
                     .map(millis -> new Step("pass " + millis, bank -> bank.pass(millis)));
+            final Arbitrary<Integer> characters = Arbitraries.integers().between(0, Bank.CHARACTERS - 1);
+            final Arbitrary<Step> values = Combinators.combine(
+                            characters, characters, Arbitraries.integers().between(1, 9))
+                    .as((from, to, sum) ->
+                            new Step("mail " + sum + " from " + from + " to " + to, bank -> bank.mail(from, to, sum)));
+            final Arbitrary<Step> stops = Arbitraries.just(new Step("stop the server", Bank::stop));
             return Arbitraries.frequencyOf(
-                            Tuple.of(6, moves), Tuple.of(4, writes), Tuple.of(1, relogs), Tuple.of(2, pauses))
+                            Tuple.of(24, moves),
+                            Tuple.of(20, writes),
+                            Tuple.of(4, relogs),
+                            Tuple.of(8, pauses),
+                            Tuple.of(4, values),
+                            Tuple.of(1, stops))
                     .list()
                     .ofMaxSize(60);
         }
@@ -123,6 +135,9 @@ class WriteBehindMovesTest {
         private final Map<UUID, Integer> transaction = new HashMap<>();
         // Their last save runs: they are out of the game, but still in memory.
         private final Collection<UUID> leaving = new TreeSet<>();
+        private final Map<UUID, AggregatePart<UUID, Integer>> parts = new HashMap<>();
+        private boolean stopping;
+        private boolean stopped;
         // What a crash would show; collected, for the writer takes an exception of a commit for a failed save.
         private final List<String> torn = new ArrayList<>();
         private Answer answer;
@@ -143,18 +158,18 @@ class WriteBehindMovesTest {
         }
 
         private void register(UUID id) {
-            writeBehind.register(new Account(
-                    id,
-                    List.of(new AggregatePart<>(
-                            "accounts",
-                            Map.of(id, stored.get(id)),
-                            () -> Map.of(id, memory.get(id)),
-                            new AccountWriter(id),
-                            _ -> Map.of(id, transaction.getOrDefault(id, stored.get(id)))))));
+            final AggregatePart<UUID, Integer> part = new AggregatePart<>(
+                    "accounts",
+                    Map.of(id, stored.get(id)),
+                    () -> Map.of(id, memory.get(id)),
+                    new AccountWriter(id),
+                    _ -> Map.of(id, transaction.getOrDefault(id, stored.get(id))));
+            parts.put(id, part);
+            writeBehind.register(new Account(id, List.of(part)));
         }
 
         private void move(int from, int to, int sum) {
-            if ((from == to) || leaving.contains(id(from)) || leaving.contains(id(to))) {
+            if (stopped || (from == to) || leaving.contains(id(from)) || leaving.contains(id(to))) {
                 return;
             }
             memory.merge(id(from), -sum, Integer::sum);
@@ -169,6 +184,50 @@ class WriteBehindMovesTest {
                 }
             }
             writeBehind.link(characters, rows);
+            pass(0);
+        }
+
+        /** A value transaction: it writes the rows itself, as memory has them when it asks for the hold. */
+        private void mail(int from, int to, int sum) {
+            if (stopping || (from == to) || leaving.contains(id(from)) || leaving.contains(id(to))) {
+                return;
+            }
+            final Map<UUID, Integer> rows =
+                    Map.of(id(from), memory.get(id(from)) - sum, id(to), memory.get(id(to)) + sum);
+            writeBehind.hold(
+                    rows.keySet(),
+                    () -> executor.add(() -> {
+                        // An answer that is lost is looked up until it is known.
+                        final boolean committed = answer != Answer.FAILED;
+                        if (committed) {
+                            store(rows);
+                        }
+                        loop.execute(() -> mailed(rows, committed, id(from), id(to), sum));
+                    }),
+                    () -> {});
+            pass(0);
+        }
+
+        private void mailed(Map<UUID, Integer> rows, boolean committed, UUID from, UUID to, int sum) {
+            if (committed) {
+                memory.merge(from, -sum, Integer::sum);
+                memory.merge(to, sum, Integer::sum);
+                rows.forEach((id, row) -> parts.get(id).committedElsewhere(Map.of(id, row), List.of()));
+            }
+            writeBehind.end(rows.keySet());
+        }
+
+        private void stop() {
+            if (stopping) {
+                return;
+            }
+            stopping = true;
+            writeBehind.saveAll(() -> {
+                stopped = true;
+                if (!stored.equals(memory)) {
+                    torn.add("the server stopped with " + stored + " in the database and " + memory + " in memory");
+                }
+            });
             pass(0);
         }
 
@@ -227,15 +286,18 @@ class WriteBehindMovesTest {
         @Override
         public void commit(TransactionStatus status) {
             if (answer != Answer.FAILED) {
-                stored.putAll(transaction);
-                final int sum =
-                        stored.values().stream().mapToInt(Integer::intValue).sum();
-                if (sum != ACCOUNTS * START) {
-                    torn.add(sum + " in the database after a commit of " + transaction.keySet());
-                }
+                store(transaction);
             }
             if (answer != Answer.COMMITTED) {
                 throw new TransactionSystemException("no answer to the commit");
+            }
+        }
+
+        private void store(Map<UUID, Integer> rows) {
+            stored.putAll(rows);
+            final int sum = stored.values().stream().mapToInt(Integer::intValue).sum();
+            if (sum != ACCOUNTS * START) {
+                torn.add(sum + " in the database after a commit of " + rows.keySet());
             }
         }
 
