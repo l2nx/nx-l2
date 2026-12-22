@@ -283,6 +283,7 @@ final class QuestRecorder {
         final Quest quest = recording.quest();
         final Player player = character.getPlayer();
         character.getClient().takePages();
+        character.getClient().takeMessages();
         final SortedMap<Integer, Long> items = character.items();
         final long exp = player.getExp();
         final long sp = player.getSp();
@@ -309,6 +310,7 @@ final class QuestRecorder {
         shown.addAll(character.getClient().takePages());
         final List<String> parts = new ArrayList<>();
         shown.forEach(page -> parts.add("page " + recording.pages().nameOf(page)));
+        character.getClient().takeMessages().forEach((message, times) -> parts.add("told " + message + " x" + times));
         addItems(parts, items, character.items());
         addChange(parts, "exp", player.getExp() - exp);
         addChange(parts, "sp", player.getSp() - sp);
