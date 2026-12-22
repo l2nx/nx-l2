@@ -14,6 +14,9 @@ import lombok.Builder;
  * One item as its owner sees it.
  *
  * @param slot of the paperdoll while it is worn, else of the inventory
+ * @param customType1 its meaning depends on the item: the round of a lottery ticket, the lane of a race ticket, else 0
+ * @param customType2 as the first: a part of the numbers of a lottery ticket, the bet of a race ticket in hundreds of
+ *     adena, 1 on the collar of a pet with a name, else 0
  * @param manaLeft {@code null} for an item without mana
  * @param expiresAt {@code null} for an item without a time limit
  * @param augmentation {@code null} for an item without one
