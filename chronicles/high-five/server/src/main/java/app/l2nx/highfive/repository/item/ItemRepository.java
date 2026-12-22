@@ -8,7 +8,7 @@ import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.repository.item.model.GroundItem;
+import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
@@ -382,7 +382,7 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                         .content(rs.getString("content"))
                         .build());
         final Map<UUID, PetEntity> petsByItem = pets.findByItems(itemIds);
-        final Map<UUID, GroundItem> places = places(items);
+        final Map<UUID, GroundPlace> places = places(items);
         return items.stream()
                 .map(item -> item.toBuilder()
                         .augmentation(augmentations.get(item.id()))
@@ -395,16 +395,16 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     }
 
     // Next to no owner's items lie on the ground, so most loads need no query here.
-    private Map<UUID, GroundItem> places(List<ItemEntity> items) {
+    private Map<UUID, GroundPlace> places(List<ItemEntity> items) {
         final List<UUID> dropped = items.stream()
                 .filter(item -> item.location() == ItemLocation.VOID)
                 .map(ItemEntity::id)
                 .toList();
-        final Map<UUID, GroundItem> places = new HashMap<>();
+        final Map<UUID, GroundPlace> places = new HashMap<>();
         if (!dropped.isEmpty()) {
             jdbcClient.sql(SELECT_PLACES).param("items", dropped).query((RowCallbackHandler) rs -> places.put(
                     rs.getObject("item_id", UUID.class),
-                    GroundItem.builder()
+                    GroundPlace.builder()
                             .x(rs.getInt("x"))
                             .y(rs.getInt("y"))
                             .z(rs.getInt("z"))

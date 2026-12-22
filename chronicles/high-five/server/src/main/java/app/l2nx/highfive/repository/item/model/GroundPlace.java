@@ -16,7 +16,7 @@ import org.springframework.data.relational.core.mapping.Table;
  */
 @Table("ground_items")
 @Builder(toBuilder = true)
-public record GroundItem(
+public record GroundPlace(
         int x,
         int y,
         int z,
