@@ -204,6 +204,12 @@ public class MultiSellChoose extends ClientPacket {
             return;
         }
 
+        for (Ingredient product : entry.getProducts()) {
+            if (!MultisellData.hasRoomForSpecialProduct(product.getItemId(), player)) {
+                return;
+            }
+        }
+
         final Reference2LongMap<Item> taken = new Reference2LongLinkedOpenHashMap<>();
         for (Ingredient ingredient : entry.getIngredients()) {
             if (!take(player, list, entry, ingredient, taken)) {

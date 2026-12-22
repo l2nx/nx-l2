@@ -108,6 +108,7 @@ import org.apache.commons.lang3.StringUtils;
 @Slf4j
 @SingleWriter
 public class Clan {
+    public static final int MAX_REPUTATION_SCORE = 100_000_000;
 
     public static final int PENALTY_TYPE_CLAN_LEAVED = 1;
     public static final int PENALTY_TYPE_CLAN_DISMISSED = 2;
@@ -1593,12 +1594,12 @@ public class Clan {
         }
 
         reputationScore = value;
-        if (reputationScore > 100000000) {
-            reputationScore = 100000000;
+        if (reputationScore > MAX_REPUTATION_SCORE) {
+            reputationScore = MAX_REPUTATION_SCORE;
         }
 
-        if (reputationScore < -100000000) {
-            reputationScore = -100000000;
+        if (reputationScore < -MAX_REPUTATION_SCORE) {
+            reputationScore = -MAX_REPUTATION_SCORE;
         }
 
         broadcastToOnlineMembers(new PledgeShowInfoUpdate(this));

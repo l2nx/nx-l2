@@ -142,6 +142,7 @@ public enum ServerText implements TextKey {
     NO_FISH_HERE,
     NO_PARTY_FOR_COMMAND_CHANNEL,
     NO_PET,
+    NO_ROOM_FOR_POINTS,
     NO_SKILLS_IN_CATEGORY,
     NO_SUBCLASSES,
     NO_SUCH_CLAN,

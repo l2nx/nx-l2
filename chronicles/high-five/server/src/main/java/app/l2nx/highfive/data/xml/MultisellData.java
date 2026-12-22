@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -24,6 +28,8 @@ package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -33,6 +39,7 @@ import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.ListContainer;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
@@ -362,19 +369,36 @@ public class MultisellData implements IXmlReader {
         }
     }
 
+    /** Whether at least one of the points can be had; a player who can have none is told so. */
+    public static boolean hasRoomForSpecialProduct(int id, Player player) {
+        final boolean room = switch (id) {
+            case PC_CAFE_POINTS -> player.getPcCafePoints() < PremiumSystemConfig.PC_CAFE_MAX_POINTS;
+            case CLAN_REPUTATION ->
+                (player.getClan() != null) && (player.getClan().getReputationScore() < Clan.MAX_REPUTATION_SCORE);
+            case FAME -> player.getFame() < PlayerConfig.MAX_PERSONAL_FAME_POINTS;
+            default -> true;
+        };
+        if (!room) {
+            player.tell(ServerText.NO_ROOM_FOR_POINTS);
+        }
+        return room;
+    }
+
+    /** What does not fit is lost. */
     public static void giveSpecialProduct(int id, long amount, Player player) {
         switch (id) {
             case PC_CAFE_POINTS: {
-                player.setPcCafePoints((int) (player.getPcCafePoints() + amount));
+                player.setPcCafePoints(
+                        (int) Math.min(PremiumSystemConfig.PC_CAFE_MAX_POINTS, player.getPcCafePoints() + amount));
                 player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), (int) amount, 0));
                 break;
             }
             case CLAN_REPUTATION: {
-                player.getClan().addReputationScore((int) amount);
+                player.getClan().addReputationScore((int) Math.min(Clan.MAX_REPUTATION_SCORE, amount));
                 break;
             }
             case FAME: {
-                player.setFame((int) (player.getFame() + amount));
+                player.setFame((int) Math.min(PlayerConfig.MAX_PERSONAL_FAME_POINTS, player.getFame() + amount));
                 player.updateUserInfo();
                 break;
             }
