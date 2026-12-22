@@ -48,6 +48,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -756,6 +757,7 @@ public final class RebirthManager {
         player.setRebirthCount(newCount);
 
         try {
+            MassWork.finish(player);
             final long currentExp = player.getExp();
             final long targetExp = ExperienceData.getInstance().getExpForLevel(1);
             if (currentExp > targetExp) {

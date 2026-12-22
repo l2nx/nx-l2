@@ -43,6 +43,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyMatchingRooms;
 import app.l2nx.highfive.party.PartyWindows;
@@ -57,8 +58,10 @@ import app.l2nx.highfive.vitality.Vitality;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -511,32 +514,44 @@ public class Party extends AbstractPlayerGroup {
         final float vitalityPoints =
                 (target.getVitalityPoints(averagePartyMemberLevel, partyDmg, targetMaxHp) * RatesConfig.RATE_PARTY_XP)
                         / validMembers.size();
+        final Set<Player> valid = new ReferenceOpenHashSet<>(validMembers);
         for (Player member : rewardedMembers) {
             if (member.isDead()) {
                 continue;
             }
 
-            if (validMembers.contains(member)) {
+            if (valid.contains(member)) {
                 final float penalty =
                         member.hasServitor() ? member.getSummon().asServitor().getExpMultiplier() : 1;
                 final double sqLevel = member.getLevel() * member.getLevel();
                 final double preCalculation = (sqLevel / sqLevelSum) * penalty;
 
-                double addexp = Math.round(member.calcStat(Stat.EXPSP_RATE, xpReward * preCalculation, null, null));
-                final double addsp = member.calcStat(Stat.EXPSP_RATE, spReward * preCalculation, null, null);
-                addexp = calculateExpSpPartyCutoff(member.controller(), topLvl, addexp, addsp, useVitalityRate);
-                if (addexp > 0) {
-                    Vitality.applyKill(member, vitalityPoints);
-                    PcCafePointsManager.getInstance().givePcCafePoint(member, addexp);
-                }
+                final int levelDiff = topLvl - member.getLevel();
+                final double xpShare = xpReward * preCalculation;
+                final double spShare = spReward * preCalculation;
+                MassWork.run(
+                        MassWork.Kind.LOOT,
+                        member,
+                        () -> payShare(member, levelDiff, xpShare, spShare, vitalityPoints, useVitalityRate));
             } else {
-                member.addExpAndSp(0, 0);
+                MassWork.run(MassWork.Kind.LOOT, member, () -> member.addExpAndSp(0, 0));
             }
         }
     }
 
+    private void payShare(
+            Player member, int levelDiff, double xp, double sp, float vitalityPoints, boolean useVitalityRate) {
+        double addexp = Math.round(member.calcStat(Stat.EXPSP_RATE, xp, null, null));
+        final double addsp = member.calcStat(Stat.EXPSP_RATE, sp, null, null);
+        addexp = calculateExpSpPartyCutoff(member.controller(), levelDiff, addexp, addsp, useVitalityRate);
+        if (addexp > 0) {
+            Vitality.applyKill(member, vitalityPoints);
+            PcCafePointsManager.getInstance().givePcCafePoint(member, addexp);
+        }
+    }
+
     private double calculateExpSpPartyCutoff(
-            Player player, int topLvl, double addExpValue, double addSpValue, boolean vit) {
+            Player player, int levelDiff, double addExpValue, double addSpValue, boolean vit) {
         double addExp = addExpValue
                 * ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS[
                         player.getPlayerClass().getId()];
@@ -553,7 +568,6 @@ public class Party extends AbstractPlayerGroup {
         double sp = addSp;
         if (PlayerConfig.PARTY_XP_CUTOFF_METHOD == PartyExpType.HIGHFIVE) {
             int i = 0;
-            final int levelDiff = topLvl - player.getLevel();
             for (int[] gap : PlayerConfig.PARTY_XP_CUTOFF_GAPS) {
                 if ((levelDiff >= gap[0]) && (levelDiff <= gap[1])) {
                     xp = (addExp * PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS[i]) / 100;

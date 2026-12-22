@@ -76,6 +76,7 @@ import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.party.view.PartySummonChanged;
@@ -448,6 +449,8 @@ public abstract class Summon extends Playable {
 
     public void unSummon(Player owner) {
         WorldPartition.assertOwner();
+        // A pet has its part of the owner's experience.
+        MassWork.finish(owner);
         if (isSpawned() && !isDead()) {
             getAI().stopFollow();
             if (owner != null) {

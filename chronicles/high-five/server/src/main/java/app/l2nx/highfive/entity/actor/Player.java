@@ -282,6 +282,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.quest.QuestLog;
@@ -5670,6 +5671,7 @@ public class Player extends Playable {
     /** On an exception the player is reverted to the base class. */
     public boolean modifySubClass(int classIndex, int newClassId) {
         WorldPartition.assertOwner();
+        MassWork.finish(this);
         final SubClassHolder subClass = subClasses.get(classIndex);
         if (subClass == null) {
             return false;
@@ -5740,6 +5742,8 @@ public class Player extends Playable {
         changingClass = true;
 
         try {
+            // Its experience was earned by the class that is active still.
+            MassWork.finish(this);
             if (transformation != null) {
                 return false;
             }
@@ -6341,6 +6345,7 @@ public class Player extends Playable {
                 EventDispatcher.getInstance().notifyEventAsync(new OnPlayerLogout(this), this);
             }
         });
+        MassWork.finish(this);
         PlayerLifecycles.current().leaving(this);
         PlayerLifecycles.guarded("zones told of the logout", this, () -> {
             for (ZoneType zone : ZoneManager.getInstance().getZones(this)) {

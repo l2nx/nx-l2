@@ -138,6 +138,7 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.DomainEvents;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
@@ -1074,6 +1075,10 @@ public abstract class Creature extends WorldObject {
      */
     public final boolean doDie(Creature killer) {
         WorldPartition.assertOwner();
+        if (isPlayable()) {
+            // The penalty of this death would take the experience of an earlier kill.
+            MassWork.finish(controller());
+        }
         return die(killer);
     }
 
