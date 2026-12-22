@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,15 +23,15 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nottingale;
 
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
+import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -39,17 +43,14 @@ public class Nottingale extends Script {
     private static final int NOTTINGALE = 32627;
 
     // Misc
-    private static final Map<Integer, RadarControl> RADARS = new HashMap<>();
-
-    static {
-        RADARS.put(2, new RadarControl(0, -184545, 243120, 1581, 2));
-        RADARS.put(5, new RadarControl(0, -192361, 254528, 3598, 1));
-        RADARS.put(6, new RadarControl(0, -174600, 219711, 4424, 1));
-        RADARS.put(7, new RadarControl(0, -181989, 208968, 4424, 1));
-        RADARS.put(8, new RadarControl(0, -252898, 235845, 5343, 1));
-        RADARS.put(9, new RadarControl(0, -212819, 209813, 4288, 1));
-        RADARS.put(10, new RadarControl(0, -246899, 251918, 4352, 1));
-    }
+    private static final Location GOOD_DAY_TO_FLY = new Location(-184545, 243120, 1581);
+    private static final Map<String, Location> PLACES = Map.of(
+            "32627-05.html", new Location(-192361, 254528, 3598),
+            "32627-06.html", new Location(-174600, 219711, 4424),
+            "32627-07.html", new Location(-181989, 208968, 4424),
+            "32627-08.html", new Location(-252898, 235845, 5343),
+            "32627-09.html", new Location(-212819, 209813, 4288),
+            "32627-10.html", new Location(-246899, 251918, 4352));
 
     public Nottingale() {
         addStartNpc(NOTTINGALE);
@@ -74,7 +75,7 @@ public class Nottingale extends Script {
                         if ((qs != null) && qs.isCompleted()) {
                             htmltext = event;
                         } else {
-                            player.sendPacket(RADARS.get(2));
+                            Radar.flag(player, GOOD_DAY_TO_FLY.getX(), GOOD_DAY_TO_FLY.getY(), GOOD_DAY_TO_FLY.getZ());
                             htmltext = "32627-01.html";
                         }
                     }
@@ -83,7 +84,7 @@ public class Nottingale extends Script {
                     if ((qs != null) && qs.isCompleted()) {
                         htmltext = event;
                     } else {
-                        player.sendPacket(RADARS.get(2));
+                        Radar.flag(player, GOOD_DAY_TO_FLY.getX(), GOOD_DAY_TO_FLY.getY(), GOOD_DAY_TO_FLY.getZ());
                         htmltext = "32627-01.html";
                     }
                 }
@@ -95,7 +96,8 @@ public class Nottingale extends Script {
             case "32627-08.html":
             case "32627-09.html":
             case "32627-10.html": {
-                player.sendPacket(RADARS.get(Integer.parseInt(event.substring(6, 8))));
+                final Location place = PLACES.get(event);
+                Radar.mark(player, place.getX(), place.getY(), place.getZ());
                 htmltext = event;
                 break;
             }
