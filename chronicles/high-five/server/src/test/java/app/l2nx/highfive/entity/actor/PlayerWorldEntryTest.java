@@ -6,7 +6,9 @@ package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -14,6 +16,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.LoadedCharacters;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -85,6 +88,19 @@ class PlayerWorldEntryTest {
 
             assertThat(actual).as("busy until the logout releases it").isTrue();
             verify(player).clearStoredWorldEntry();
+        }
+    }
+
+    @Nested
+    class NotifyClanMembers {
+        @Test
+        void notifyClanMembers_shouldTellNobody_whenThePlayerWasDismissedMeanwhile() {
+            final Clan clan = mock(Clan.class);
+            when(player.getClan()).thenReturn(clan);
+
+            WorldLoopExtension.runInPass(() -> PlayerWorldEntry.notifyClanMembers(player));
+
+            verify(clan, never()).broadcastToOtherOnlineMembers(any(), any());
         }
     }
 }
