@@ -64,7 +64,6 @@ import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
 import app.l2nx.highfive.config.custom.PvpRewardItemConfig;
 import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
-import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -1908,61 +1907,6 @@ public class Player extends Playable {
         this.servitorShare = servitorShare;
     }
 
-    public boolean isMarried() {
-        WorldPartition.assertOwner();
-        return married;
-    }
-
-    public void setMarried(boolean married) {
-        WorldPartition.assertOwner();
-        this.married = married;
-    }
-
-    public int getPartnerId() {
-        WorldPartition.assertOwner();
-        return partnerId;
-    }
-
-    public void setPartnerId(int partnerId) {
-        WorldPartition.assertOwner();
-        this.partnerId = partnerId;
-    }
-
-    public long getCoupleId() {
-        WorldPartition.assertOwner();
-        return coupleId;
-    }
-
-    public void setCoupleId(long coupleId) {
-        WorldPartition.assertOwner();
-        this.coupleId = coupleId;
-    }
-
-    public boolean isEngageRequest() {
-        WorldPartition.assertOwner();
-        return engageRequest;
-    }
-
-    public boolean isMarryRequest() {
-        WorldPartition.assertOwner();
-        return marryRequest;
-    }
-
-    public void setMarryRequest(boolean marryRequest) {
-        WorldPartition.assertOwner();
-        this.marryRequest = marryRequest;
-    }
-
-    public boolean isMarryAccepted() {
-        WorldPartition.assertOwner();
-        return marryAccepted;
-    }
-
-    public void setMarryAccepted(boolean marryAccepted) {
-        WorldPartition.assertOwner();
-        this.marryAccepted = marryAccepted;
-    }
-
     public int getLastPetitionGmId() {
         WorldPartition.assertOwner();
         return lastPetitionGmId;
@@ -1999,20 +1943,6 @@ public class Player extends Playable {
         stopPvpRegTask();
         updatePvPFlag(0);
     }
-
-    private boolean married = false;
-
-    private int partnerId = 0;
-
-    private long coupleId = 0;
-
-    private boolean engageRequest = false;
-
-    private int engageId = 0;
-
-    private boolean marryRequest = false;
-
-    private boolean marryAccepted = false;
 
     private static final String GAME_POINTS_VAR = "PRIME_POINTS"; // Keep compatibility with later clients.
 
@@ -4602,30 +4532,6 @@ public class Player extends Playable {
     public Item getLegsArmorInstance() {
         WorldPartition.assertOwner();
         return inventory.getPaperdollItem(Inventory.PAPERDOLL_LEGS);
-    }
-
-    public void setEngageRequest(boolean state, int playerid) {
-        WorldPartition.assertOwner();
-        engageRequest = state;
-        engageId = playerid;
-    }
-
-    public void engageAnswer(int answer) {
-        WorldPartition.assertOwner();
-        if (!engageRequest || (engageId == 0)) {
-            return;
-        }
-
-        final Player ptarget = World.getPlayer(engageId);
-        setEngageRequest(false, 0);
-        if (ptarget != null) {
-            if (answer == 1) {
-                CoupleManager.getInstance().createCouple(ptarget, Player.this);
-                ptarget.sendMessage("Request to Engage has been >ACCEPTED<");
-            } else {
-                ptarget.sendMessage("Request to Engage has been >DENIED<!");
-            }
-        }
     }
 
     @Override

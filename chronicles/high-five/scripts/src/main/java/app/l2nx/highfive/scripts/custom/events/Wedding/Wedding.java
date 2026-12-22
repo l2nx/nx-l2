@@ -20,8 +20,7 @@
 package app.l2nx.highfive.scripts.custom.events.Wedding;
 
 import app.l2nx.highfive.config.custom.WeddingConfig;
-import app.l2nx.highfive.couple.Couple;
-import app.l2nx.highfive.couple.CoupleManager;
+import app.l2nx.highfive.couple.Couples;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -52,30 +51,29 @@ public class Wedding extends Script {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        if (player.getPartnerId() == 0) {
+        if (!Couples.isInCouple(player)) {
             return "NoPartner.html";
         }
 
-        final Player partner = World.getPlayer(player.getPartnerId());
+        final Player partner = World.getPlayer(Couples.partnerOf(player));
         if ((partner == null) || !partner.isOnline()) {
             return "NotFound.html";
         }
 
-        if (player.isMarried()) {
+        if (Couples.isMarried(player)) {
             return "Already.html";
         }
 
-        if (player.isMarryAccepted()) {
+        if (Couples.hasGivenVow(player)) {
             return "WaitForPartner.html";
         }
 
         String htmltext = null;
-        if (player.isMarryRequest()) {
+        if (Couples.isAskedToMarry(player)) {
             if (!isWearingFormalWear(player) || !isWearingFormalWear(partner)) {
                 htmltext = sendHtml(partner, "NoFormal.html", null, null);
             } else {
-                player.setMarryRequest(false);
-                partner.setMarryRequest(false);
+                Couples.openQuestion(player);
                 htmltext = getHtm(player, "Ask.html");
                 htmltext = htmltext.replace("%player%", partner.getName());
             }
@@ -88,8 +86,7 @@ public class Wedding extends Script {
                 if (!isWearingFormalWear(player) || !isWearingFormalWear(partner)) {
                     htmltext = sendHtml(partner, "NoFormal.html", null, null);
                 } else {
-                    player.setMarryAccepted(true);
-                    partner.setMarryRequest(true);
+                    Couples.askToMarry(player, partner);
 
                     sendHtml(partner, "Ask.html", "%player%", player.getName());
                     htmltext = getHtm(player, "Requested.html");
@@ -98,7 +95,7 @@ public class Wedding extends Script {
                 break;
             }
             case "accept": {
-                if (!partner.isMarryAccepted()) {
+                if (!Couples.hasGivenVow(partner)) {
                     player.sendMessage("Your partner has to ask you again.");
                     return null;
                 }
@@ -116,18 +113,9 @@ public class Wedding extends Script {
                     player.addAdena(ItemProcessType.REFUND, WeddingConfig.WEDDING_PRICE, player.getLastFolkNPC(), true);
                     htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
                 } else {
-                    // Accept the wedding request.
-                    player.setMarryAccepted(true);
-                    final Couple couple = CoupleManager.getInstance().getCouple(player.getCoupleId());
-                    couple.marry();
-
-                    // Messages to the couple
+                    Couples.marry(player, partner);
                     player.sendMessage("Congratulations you are married!");
-                    player.setMarried(true);
-                    player.setMarryRequest(false);
                     partner.sendMessage("Congratulations you are married!");
-                    partner.setMarried(true);
-                    partner.setMarryRequest(false);
 
                     // Wedding march
                     player.broadcastPacket(new MagicSkillUse(player, player, 2230, 1, 1, 0));
@@ -147,10 +135,7 @@ public class Wedding extends Script {
                 break;
             }
             case "decline": {
-                player.setMarryRequest(false);
-                partner.setMarryRequest(false);
-                player.setMarryAccepted(false);
-                partner.setMarryAccepted(false);
+                Couples.refuseToMarry(player, partner);
 
                 player.sendMessage("You declined your partner's marriage request.");
                 partner.sendMessage("Your partner declined your marriage request.");
