@@ -113,12 +113,12 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.NpcShown;
+import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -1230,7 +1230,7 @@ public class Npc extends Creature {
         WorldPartition.assertOwner();
         if (isVisibleFor(player)) {
             if (fakePlayer) {
-                player.sendPacket(new FakePlayerInfo(this));
+                player.tell(PlayerShown.of(this));
 
                 final FakePlayerHolder fakePlayerInfo = getTemplate().getFakePlayerInfo();
                 final int storeType = fakePlayerInfo.getPrivateStoreType();
@@ -1257,7 +1257,7 @@ public class Npc extends Creature {
     public void broadcastInfo() {
         WorldPartition.assertOwner();
         if (fakePlayer) {
-            super.broadcastInfo();
+            Audience.emit(PlayerShown.of(this), this::forEachViewerPort);
             return;
         }
         final List<Player> attackers = new ArrayList<>();
