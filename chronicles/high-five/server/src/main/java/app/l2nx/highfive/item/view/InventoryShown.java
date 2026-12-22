@@ -10,10 +10,12 @@ import java.util.List;
 /**
  * The whole inventory of a player, quest items included.
  *
+ * @param player the handle of the player
  * @param opens whether the window opens, or only its content is new
  * @param block {@code null} when every item may be used
  */
-public record InventoryShown(List<ItemView> items, boolean opens, Block block) implements ViewEvent {
+public record InventoryShown(int player, List<ItemView> items, InventoryTotals totals, boolean opens, Block block)
+        implements ViewEvent {
     public InventoryShown {
         items = List.copyOf(items);
     }
