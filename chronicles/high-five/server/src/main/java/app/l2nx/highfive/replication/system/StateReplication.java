@@ -71,15 +71,19 @@ public final class StateReplication {
     public void sendStatus(Creature creature) {
         WorldPartition.assertOwner();
         // A door shows its HP to every viewer.
-        final StateChange status = creature.isDoor() ? StateChange.APPEARANCE : StateChange.STATUS;
-        final ChangedState state = creature.changedState(status.receivers());
-        if (!state.take(status, WorldPartition.loop().gameNow())) {
+        sendNow(creature, creature.isDoor() ? StateChange.APPEARANCE : StateChange.STATUS);
+    }
+
+    public void sendNow(Creature creature, StateChange change) {
+        WorldPartition.assertOwner();
+        final ChangedState state = creature.changedState(change.receivers());
+        if (!state.take(change, WorldPartition.loop().gameNow())) {
             return;
         }
         if (state.isEmpty()) {
-            lane(status).waiting.remove(creature);
+            lane(change).waiting.remove(creature);
         }
-        send(creature, Set.of(status));
+        send(creature, Set.of(change));
     }
 
     private Lane lane(StateChange change) {

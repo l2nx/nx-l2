@@ -81,6 +81,9 @@ public class PlayerInventory extends Inventory {
 
     private final InventoryChanges changes = new InventoryChanges();
 
+    // Since the entry into the world, which shows everything.
+    private boolean watched;
+
     // The next time the client is told, it gets everything, and with "opens" its window opens.
     private boolean shows;
     private boolean opens;
@@ -577,9 +580,9 @@ public class PlayerInventory extends Inventory {
     /** What is stored of the item changes: the client is told in the replication phase. */
     public void willDiffer(Item item) {
         WorldPartition.assertOwner();
-        if (hasClient() && holds(item)) {
+        if (watched && holds(item)) {
             changes.willDiffer(item);
-            Replication.markChanged(owner, StateChange.INVENTORY);
+            mark();
         }
     }
 
@@ -598,6 +601,11 @@ public class PlayerInventory extends Inventory {
         WorldPartition.assertOwner();
         shows = true;
         opens |= opensWindow;
+        watched = true;
+        mark();
+    }
+
+    private void mark() {
         Replication.markChanged(owner, StateChange.INVENTORY);
     }
 
@@ -643,16 +651,11 @@ public class PlayerInventory extends Inventory {
                 : null;
     }
 
-    // Without one, as while a character loads or trades offline, everything is shown when one comes.
-    private boolean hasClient() {
-        return owner.getClient() != null;
-    }
-
     @Override
     protected void addItem(Item item) {
-        if (hasClient() && !holds(item)) {
+        if (watched && !holds(item)) {
             changes.comes(item);
-            Replication.markChanged(owner, StateChange.INVENTORY);
+            mark();
         }
 
         // A re-added item replaces its own entry, so it must not count twice.
@@ -670,9 +673,9 @@ public class PlayerInventory extends Inventory {
 
     @Override
     protected boolean removeItem(Item item) {
-        if (hasClient() && holds(item)) {
+        if (watched && holds(item)) {
             changes.leaves(item);
-            Replication.markChanged(owner, StateChange.INVENTORY);
+            mark();
         }
 
         owner.removeItemFromShortcut(item.getObjectId());

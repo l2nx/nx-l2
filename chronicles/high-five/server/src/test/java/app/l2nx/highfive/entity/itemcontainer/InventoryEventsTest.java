@@ -34,7 +34,6 @@ import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.StatSet;
@@ -97,7 +96,6 @@ class InventoryEventsTest {
             final UUID characterId = EntityIds.next();
             final int handle = registry.handleOf(characterId);
             when(player.getObjectId()).thenReturn(handle);
-            when(player.getClient()).thenReturn(mock(GameClient.class));
             when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, inventory::willDiffer));
             when(player.getPort()).thenReturn(port);
             doAnswer(call -> {
@@ -106,6 +104,7 @@ class InventoryEventsTest {
                     })
                     .when(port)
                     .emit(any());
+            WorldLoopExtension.runInPass(() -> inventory.show(false));
         }
 
         private void show(ViewEvent event) {
@@ -197,8 +196,8 @@ class InventoryEventsTest {
     /** The client did it itself and shows it already. */
     @Test
     void arrange_shouldTellTheClientNothing() {
+        final Side side = new Side();
         WorldLoopExtension.runInPass(() -> {
-            final Side side = new Side();
             final Item held = item(ring);
             side.inventory.addItem(ItemProcessType.NONE, held, null, null);
             side.inventory.tellClient();
@@ -214,8 +213,8 @@ class InventoryEventsTest {
 
     @Test
     void tellClient_shouldShowEverything_afterAFailure() {
+        final Side side = new Side();
         WorldLoopExtension.runInPass(() -> {
-            final Side side = new Side();
             side.inventory.addItem(ItemProcessType.NONE, item(ring), null, null);
             final ClientPort broken = mock(ClientPort.class);
             doThrow(new IllegalStateException("broken")).when(broken).emit(any());
