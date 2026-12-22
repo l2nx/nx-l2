@@ -18,7 +18,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -112,7 +111,6 @@ class RequestDuelAnswerStartTest {
 
     private void accept(boolean partyDuel, int answered) {
         RequestingPlayers.asksWithoutALimit(challenger);
-        when(challenged.getBlockList()).thenReturn(new BlockList(challenged));
         WorldLoopExtension.runInPass(() -> {
             World.addObject(challenger);
             World.addObject(challenged);

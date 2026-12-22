@@ -44,6 +44,7 @@ public final class SliceLayoutRules {
             "partition",
             "message",
             "action",
+            "block",
             "character",
             "combat",
             "enchant",

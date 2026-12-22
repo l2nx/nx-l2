@@ -17,6 +17,7 @@ import app.l2nx.engine.mail.command.ReturnMail;
 import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
+import app.l2nx.highfive.block.command.UseBlockList;
 import app.l2nx.highfive.character.CharacterAction;
 import app.l2nx.highfive.character.command.AnswerCoupleGesture;
 import app.l2nx.highfive.character.command.CreateCharacter;
@@ -69,6 +70,7 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestModifyBookMa
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestSaveBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBookMark;
 import app.l2nx.highfive.network.protocol.p267.decoder.ActionDecoders;
+import app.l2nx.highfive.network.protocol.p267.decoder.BlockDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.CombatDecoders;
@@ -143,6 +145,7 @@ public final class P267Inbound {
     private static final int REQUEST_ACQUIRE_SKILL_INFO = 0x73;
     private static final int REQUEST_ACQUIRE_SKILL = 0x7C;
     private static final int REQUEST_SEND_FRIEND_MSG = 0x6B;
+    private static final int REQUEST_BLOCK = 0xA9;
     private static final int REQUEST_FRIEND_INVITE = 0x77;
     private static final int REQUEST_ANSWER_FRIEND_INVITE = 0x78;
     private static final int REQUEST_FRIEND_LIST = 0x79;
@@ -332,6 +335,7 @@ public final class P267Inbound {
         table.exCommand(REQUEST_EX_MAGIC_SKILL_USE_GROUND, UseSkill.class, SkillDecoders::useOnTheGround);
         table.command(REQUEST_ACQUIRE_SKILL_INFO, AskSkillToLearn.class, SkillDecoders::askToLearn);
         table.command(REQUEST_ACQUIRE_SKILL, LearnSkill.class, SkillDecoders::learn);
+        table.command(REQUEST_BLOCK, UseBlockList.class, BlockDecoders::block);
         table.command(REQUEST_FRIEND_INVITE, InviteFriend.class, FriendDecoders::invite);
         table.command(REQUEST_ANSWER_FRIEND_INVITE, AnswerFriendInvitation.class, FriendDecoders::answer);
         table.command(REQUEST_FRIEND_DEL, EndFriendship.class, FriendDecoders::end);

@@ -12,13 +12,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
@@ -89,8 +89,8 @@ class WhispersTest {
                         receiver -> when(receiver.getClient().isDetached()).thenReturn(true)),
                 Named.of(
                         "ignores the speaker",
-                        receiver -> WorldLoopExtension.runInPass(
-                                () -> receiver.getBlockList().restore(List.of(SPEAKER)))));
+                        receiver ->
+                                WorldLoopExtension.runInPass(() -> BlockLists.restore(receiver, List.of(SPEAKER)))));
     }
 
     @ParameterizedTest(name = "the receiver {0}")
@@ -132,13 +132,11 @@ class WhispersTest {
 
     private static Player player(int handle, String name) {
         final Player player = mock(Player.class);
-        final BlockList ignored = new BlockList(player);
         final GameClient client = mock(GameClient.class);
         when(player.getObjectId()).thenReturn(handle);
         when(player.getName()).thenReturn(name);
         when(player.getPort()).thenReturn(mock(ClientPort.class));
         when(player.getClient()).thenReturn(client);
-        when(player.getBlockList()).thenReturn(ignored);
         return player;
     }
 }

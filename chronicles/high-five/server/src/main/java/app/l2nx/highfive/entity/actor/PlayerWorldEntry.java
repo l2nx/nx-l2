@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.action.view.ActionsListed;
+import app.l2nx.highfive.block.Blocks;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.view.OwnStateShown;
@@ -436,6 +437,7 @@ public final class PlayerWorldEntry {
 
         player.tell(StorageLimitsShown.of(player));
         Friendships.getInstance().show(player);
+        Blocks.getInstance().show(player);
         MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_FRIEND_S1_JUST_LOGGED_IN);
         sm.text(player.getName());
         for (int id : FriendLists.of(player)) {

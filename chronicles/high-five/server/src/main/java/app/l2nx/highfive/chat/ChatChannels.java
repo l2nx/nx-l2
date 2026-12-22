@@ -4,9 +4,9 @@
  */
 package app.l2nx.highfive.chat;
 
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -57,7 +57,7 @@ public class ChatChannels {
         for (Player player : audience) {
             if (player == speaker) {
                 receivers.add(player);
-            } else if (channel.heardByWhoIgnores() || !BlockList.isBlocked(player, speaker)) {
+            } else if (channel.heardByWhoIgnores() || !BlockLists.isBlocked(player, speaker)) {
                 switch (channel.factions()) {
                     case ANY -> receivers.add(player);
                     case OWN -> {

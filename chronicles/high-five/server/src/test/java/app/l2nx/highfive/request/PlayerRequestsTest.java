@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -119,7 +120,7 @@ class PlayerRequestsTest {
 
     @Test
     void blockedPlayer_shouldBeTurnedAway_andKeepNobodyBusy() {
-        WorldLoopExtension.runInPass(() -> bob.getBlockList().restore(List.of(ann.getObjectId())));
+        WorldLoopExtension.runInPass(() -> BlockLists.restore(bob, List.of(ann.getObjectId())));
 
         assertThat(asks(ann, bob)).isFalse();
         assertThat(busy()).containsExactly(false, false, false);
