@@ -79,7 +79,11 @@ class CrashRunTest {
     private static final int ALL_CLAN_PRIVILEGES = (1 << 24) - 2;
     /** A saved ground comes last: a round that does not save it would leave those items in the database, not the game. */
     private static final List<Round> ROUNDS = List.of(
-            Round.builder().name("ground-not-saved").goodsOnlySold(true).build(),
+            Round.builder()
+                    .name("ground-not-saved")
+                    .goodsOnlySold(true)
+                    .petsDie(true)
+                    .build(),
             Round.builder()
                     .name("late-commits")
                     .lateCommits(true)
@@ -103,6 +107,11 @@ class CrashRunTest {
 
     /** Many times longer than anything the bots work towards takes. */
     private static final Duration EVENT_TIMEOUT = Duration.ofSeconds(120);
+
+    /** Long enough to come back, empty the pet and raise it; a day in the game. */
+    private static final Duration PET_CORPSE = Duration.ofSeconds(60);
+    /** The server refuses to call a pet again sooner. */
+    private static final Duration PET_PAUSE = Duration.ofSeconds(2);
 
     private static final Duration DIALOG_PAUSE = Duration.ofMillis(500);
     private static final Duration DIALOG_TIMEOUT = Duration.ofSeconds(10);
@@ -174,6 +183,7 @@ class CrashRunTest {
                         "AltWeightLimit", "10",
                         "PlayerSpawnProtection", "0",
                         "AltMembersCanWithdrawFromClanWH", "True"));
+        servers.shortenPetCorpses(SeededItems.PET_NPC_FILE, PET_CORPSE);
     }
 
     @AfterEach
@@ -247,6 +257,18 @@ class CrashRunTest {
                 leave(client);
             }
         }
+        final GameClient gameMaster = new GameClient(
+                loop,
+                GameMaster.NAME,
+                GameMaster.NAME,
+                CreateCharacter.builder()
+                        .name(GameMaster.NAME)
+                        .race(0)
+                        .classId(0)
+                        .build(),
+                0);
+        gameMaster.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        leave(gameMaster);
         killGame(connection);
 
         commits.open(connection);
@@ -254,6 +276,10 @@ class CrashRunTest {
         items.store(connection, names);
         // In a village: nothing there attacks, and everybody is within reach of everybody.
         execute(connection, "UPDATE game.characters SET access_level = 0, " + TownClient.PLACE);
+        execute(
+                connection,
+                "UPDATE game.characters SET access_level = %d WHERE name = '%s'"
+                        .formatted(GameMaster.ACCESS_LEVEL, GameMaster.NAME));
         storeClans(connection);
         CommitStream.mark(connection, StreamMark.SEEDED);
         connection.commit();
@@ -334,6 +360,9 @@ class CrashRunTest {
         final Duties duties = new Duties(round.lateCommits() ? Set.of() : EnumSet.allOf(Duty.class));
         final Journal journal = new Journal(InstantSource.system(), holders(connection), duties::moved);
         final Map<String, Long> freightBefore = storedFreight(connection);
+        if (round.petsDie()) {
+            leaveDeadPets(connection, loop, bots, journal);
+        }
         if (round.lateCommits()) {
             receiveBeforeTheSenderIsTold(connection, loop, bots, journal);
         }
@@ -620,6 +649,84 @@ class CrashRunTest {
                         .anyMatch(item -> items.wholeTemplates().contains(item.templateId())))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    /**
+     * Two pets die with items and their owners log out. One owner is back before the body goes, empties the pet, has it
+     * raised and calls it again; the other one comes when the body is gone. Both end with what they had before.
+     */
+    private void leaveDeadPets(Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal)
+            throws Exception {
+        final GameMaster gameMaster = new GameMaster(loop);
+        gameMaster
+                .enter(protocol(servers.loginPort(), servers.serverId()))
+                .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        final List<CrashBot> owners = List.of(bots.get(0), bots.get(1));
+        final List<Map<Integer, Long>> before =
+                owners.stream().map(owner -> counts(owner.bag())).toList();
+        final List<Integer> bodies = new ArrayList<>();
+        for (CrashBot owner : owners) {
+            callPet(loop, owner);
+            loop.submit(() -> owner.loadPet(journal)).sync();
+            await(
+                    "the pet of " + owner.account() + " carries two items",
+                    () -> owner.petBag().size() == 2);
+            bodies.add(owner.petObjectId());
+        }
+        for (CrashBot owner : owners) {
+            gameMaster.kill(owner.petObjectId());
+            await("the pet of " + owner.account() + " is dead", owner::isPetDead);
+        }
+        final Map<Integer, Long> carried = counts(owners.getFirst().petBag());
+        // Both at once: a body that goes while its owner is there takes the collar with it.
+        for (CrashBot owner : owners) {
+            leave(owner);
+        }
+
+        final CrashBot early = join(loop, owners.getFirst().account());
+        await(early.account() + " sees what the dead pet carries", () -> counts(early.petBag()), carried::equals);
+        unloadPet(loop, early, journal);
+        gameMaster.resurrect(early.petObjectId());
+        await("the pet of " + early.account() + " is sent back", () -> {
+            loop.submit(early::sendPetBack).sync();
+            TimeUnit.MILLISECONDS.sleep(PET_PAUSE.toMillis());
+            return !early.isPetSummoned();
+        });
+
+        await("the body of the other pet is gone", () -> gameMaster.isGone(bodies.getLast()));
+        final CrashBot late = join(loop, owners.getLast().account());
+        final List<CrashBot> back = List.of(early, late);
+        for (int index = 0; index < back.size(); index++) {
+            final CrashBot owner = back.get(index);
+            callPet(loop, owner);
+            unloadPet(loop, owner, journal);
+            assertThat(counts(owner.bag()))
+                    .as("the bag of %s after the pet died", owner.account())
+                    .isEqualTo(before.get(index));
+            bots.set(index, owner);
+        }
+        leave(gameMaster);
+        TimeUnit.MILLISECONDS.sleep(SAVE_WINDOW.multipliedBy(2).toMillis());
+        assertItemLaws(connection);
+        assertBagsStored(connection, back);
+    }
+
+    private static void callPet(EventLoop loop, CrashBot owner) throws Exception {
+        await("the pet of " + owner.account() + " comes", () -> {
+            loop.submit(owner::callPet).sync();
+            TimeUnit.MILLISECONDS.sleep(PET_PAUSE.toMillis());
+            return owner.isPetSummoned();
+        });
+        // Until the server has sent what it carries.
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+    }
+
+    private static void unloadPet(EventLoop loop, CrashBot owner, Journal journal) throws Exception {
+        await("the pet of " + owner.account() + " is empty", () -> {
+            loop.submit(() -> owner.unloadPet(journal)).sync();
+            TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
+            return owner.petBag().isEmpty();
+        });
     }
 
     /** For the server both hold the item then, until it learns that the mail was sent; the saves of the round follow. */

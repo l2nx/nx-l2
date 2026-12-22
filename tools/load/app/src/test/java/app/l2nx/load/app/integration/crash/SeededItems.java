@@ -25,6 +25,7 @@ import java.util.stream.Stream;
  */
 final class SeededItems {
     static final int PET_COLLAR = 2375;
+    static final String PET_NPC_FILE = "12000-12099.xml";
     /** Fresh milk, one of the few stackable items a freight merchant takes. */
     static final int FREIGHT = 14739;
 

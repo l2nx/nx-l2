@@ -56,6 +56,21 @@ public final class LocalServers implements AutoCloseable {
         configureGame("Server.ini", Map.of("GameserverPort", "0", "GameserverHostname", "127.0.0.1"));
     }
 
+    /** Of the pets in this file of the datapack, which lie for a day. Takes effect at the next start. */
+    public void shortenPetCorpses(String npcFile, Duration corpseTime) throws IOException {
+        final Path file = gameDistribution
+                .resolve("data")
+                .resolve("stats")
+                .resolve("npcs")
+                .resolve(npcFile);
+        Files.writeString(
+                file,
+                Files.readString(file)
+                        .replaceAll(
+                                "<corpseTime>\\d+</corpseTime>",
+                                "<corpseTime>" + corpseTime.toSeconds() + "</corpseTime>"));
+    }
+
     /** Takes effect at the next start. */
     public void configureGame(String fileName, Map<String, String> values) throws IOException {
         final Path file = gameDistribution.resolve("config").resolve(fileName);

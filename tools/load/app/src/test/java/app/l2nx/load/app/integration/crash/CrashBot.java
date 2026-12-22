@@ -21,6 +21,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashSet;
@@ -49,6 +50,10 @@ final class CrashBot extends StoreClient {
     private static final int WITHDRAW = 0x3C;
     private static final int SEND_FREIGHT = 0xA8;
 
+    private static final int USE_ACTION = 0x56;
+    private static final int SEND_PET_BACK = 19;
+
+    private static final int DIE = 0x00;
     private static final int DROP_ITEM = 0x16;
     private static final int TRADE_REQUESTED = 0x70;
     private static final int TRADE_STARTED = 0x14;
@@ -61,6 +66,7 @@ final class CrashBot extends StoreClient {
     private static final int PET_INFO = 0xB2;
     private static final int PET_ITEM_LIST = 0xB3;
     private static final int PET_INVENTORY_UPDATE = 0xB4;
+    private static final int PET_DELETE = 0xB7;
 
     private static final int MIN_PAUSE_MS = 100;
     private static final int MAX_PAUSE_MS = 300;
@@ -111,7 +117,9 @@ final class CrashBot extends StoreClient {
     private TakeBack takeBack;
     private boolean playing;
     private volatile long characterChosenAt;
-    private boolean petSummoned;
+    private volatile boolean petSummoned;
+    private volatile int petObjectId;
+    private volatile boolean petDead;
     private int tradeRequester;
     private Trade trade;
     /** What the partner put into the last trade and has not arrived. */
@@ -826,11 +834,60 @@ final class CrashBot extends StoreClient {
         giveToPet(random.nextInt(4) == 0 ? stack(bag()) : whole(bag()));
     }
 
+    boolean isPetSummoned() {
+        return petSummoned;
+    }
+
+    boolean isPetDead() {
+        return petDead;
+    }
+
+    int petObjectId() {
+        return petObjectId;
+    }
+
+    /** By object id. */
+    Map<Integer, HeldItem> petBag() {
+        return Collections.unmodifiableMap(petBag);
+    }
+
+    /** Called on the event loop of a bot that does not play. The server refuses it for a while after the last time. */
+    void callPet() {
+        if (!petSummoned) {
+            usePet();
+        }
+    }
+
+    /** Called on the event loop of a bot that does not play. An item that does not stack, and some adena. */
+    void loadPet(Journal journal) {
+        this.journal = journal;
+        giveToPet(whole(bag()));
+        giveToPet(oneOf(bag(), Set.of(SeededItems.ADENA)));
+    }
+
+    /** Called on the event loop of a bot that does not play. */
+    void unloadPet(Journal journal) {
+        this.journal = journal;
+        petBag.values().forEach(carried -> takeFromPet(carried, carried.count()));
+    }
+
+    /** Called on the event loop. */
+    void sendPetBack() {
+        write(out -> out.writeByte(USE_ACTION)
+                .writeIntLE(SEND_PET_BACK)
+                .writeIntLE(0)
+                .writeByte(0));
+    }
+
     private void takeFromPet(HeldItem carried) {
+        takeFromPet(carried, someOf(carried));
+    }
+
+    private void takeFromPet(HeldItem carried, long count) {
         requested(carried.templateId(), self);
         write(out -> out.writeByte(GET_ITEM_FROM_PET)
                 .writeIntLE(carried.objectId())
-                .writeLongLE(someOf(carried))
+                .writeLongLE(count)
                 .writeIntLE(0));
     }
 
@@ -912,7 +969,17 @@ final class CrashBot extends StoreClient {
                 exchangedOrReceived();
             }
             case FREIGHT_RECEIVERS -> freightReceiver = own.readIntLE() > 0 ? own.readIntLE() : 0;
-            case PET_INFO -> petSummoned = true;
+            case PET_INFO -> {
+                own.skipBytes(Integer.BYTES); // kind of summon
+                petObjectId = own.readIntLE();
+                petSummoned = true;
+            }
+            case PET_DELETE -> {
+                petSummoned = false;
+                petDead = false;
+                petBag.clear();
+            }
+            case DIE -> petDead |= own.readIntLE() == petObjectId;
             case PET_ITEM_LIST -> petBagChanged(() -> replace(petBag, own));
             case PET_INVENTORY_UPDATE -> petBagChanged(() -> update(petBag, own));
             default -> {}

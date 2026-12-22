@@ -457,6 +457,9 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   whether: a round keeps the list of what has not happened yet (`Duties`), a bot with nothing to do takes one of these every other time, and the kill waits until
   the list is empty. The round with late answers has no list; it waits for a drop and a value transaction that commit late. It starts with one mail that
   commits so late that the receiver takes its item while the server still does not know that it was sent. Every trader left in the database must be back after a start.
+- **Two pets die with items** before the bots of the first round begin: a game master, a client of its own, kills them, and their owners log out at once. One
+  owner is back while the body lies there, empties the pet, has it raised and calls it again; the other one comes when the body is gone. Both must have
+  exactly what they had before, on the client and in the database. A body lies for a minute instead of a day. Not covered: a body that goes while its owner is there.
 - **Once with the ground not saved, once saved** (`SaveDroppedItem`). On a saved ground every dropped item must have its place in the same
   commit: the next start deletes a dropped item without one. Before the place became a part of the item
   ([#381](https://github.com/l2nx/nx-l2/issues/381)) one kill cost seven items this way.

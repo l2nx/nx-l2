@@ -1,0 +1,56 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.integration.crash;
+
+import app.l2nx.load.app.integration.client.GameClient;
+import app.l2nx.load.bot.observation.ObjectGone;
+import app.l2nx.load.bot.observation.Observation;
+import app.l2nx.protocol.codec.Wire;
+import io.netty.channel.EventLoop;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Does to a pet what the bots cannot. */
+final class GameMaster extends GameClient {
+    static final String NAME = "crashgm";
+    static final int ACCESS_LEVEL = 100;
+
+    private static final int COMMAND = 0x74;
+
+    private final Set<Integer> gone = ConcurrentHashMap.newKeySet();
+
+    GameMaster(EventLoop loop) {
+        super(loop, NAME, NAME, null, 0);
+    }
+
+    void kill(int objectId) {
+        command("kill", objectId);
+    }
+
+    void resurrect(int objectId) {
+        command("res", objectId);
+    }
+
+    /** Whether the object has left the world this client sees. */
+    boolean isGone(int objectId) {
+        return gone.contains(objectId);
+    }
+
+    private void command(String command, int targetObjectId) {
+        click(targetObjectId);
+        write(out -> {
+            out.writeByte(COMMAND);
+            Wire.writeString(out, command);
+        });
+    }
+
+    @Override
+    public void observed(Observation observation) {
+        super.observed(observation);
+        if (observation instanceof ObjectGone left) {
+            gone.add(left.objectId());
+        }
+    }
+}
