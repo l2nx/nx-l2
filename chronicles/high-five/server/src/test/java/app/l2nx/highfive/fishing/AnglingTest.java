@@ -16,6 +16,7 @@ import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -38,6 +39,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
+import app.l2nx.highfive.world.combat.CreatureDied;
+import app.l2nx.highfive.world.movement.TeleportStarted;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -219,6 +222,41 @@ class AnglingTest {
                             new LineReeledIn(player.getObjectId(), false),
                             MessageShown.of(MessageKey.FISHING_LINE_REELED_IN));
             verify(player).setImmobilized(false);
+        }
+    }
+
+    @Nested
+    class On {
+        @Test
+        void on_shouldReelTheLineIn_whenThePlayerDies() {
+            cast(lure(false, Map.of(SWIFT, 1)), NOVICE, false, false);
+
+            WorldLoopExtension.runInPass(() -> angling.on(new CreatureDied(player, null)));
+
+            assertThat(isFishing()).isFalse();
+            assertThat(shown()).contains(new LineReeledIn(player.getObjectId(), false));
+            verify(player).setImmobilized(false);
+        }
+
+        @Test
+        void on_shouldReelTheLineIn_whenThePlayerIsTeleported() {
+            cast(lure(false, Map.of(SWIFT, 1)), NOVICE, false, false);
+
+            WorldLoopExtension.runInPass(() -> angling.on(new TeleportStarted(player)));
+
+            assertThat(isFishing()).isFalse();
+            assertThat(shown()).contains(new LineReeledIn(player.getObjectId(), false));
+        }
+
+        @Test
+        void on_shouldDoNothing_whenThePlayerIsNotFishing() {
+            WorldLoopExtension.runInPass(() -> {
+                angling.on(new CreatureDied(player, null));
+                angling.on(new TeleportStarted(player));
+            });
+
+            assertThat(shown()).isEmpty();
+            verify(player, never()).setImmobilized(false);
         }
     }
 

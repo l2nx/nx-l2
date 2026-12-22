@@ -12,6 +12,7 @@ import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.world.combat.CreatureDied;
@@ -66,7 +67,12 @@ public class DomainEventBenchmark {
 
         context = new AnnotationConfigApplicationContext();
         context.registerBean(SimpleMeterRegistry.class);
-        context.register(DomainEventMulticaster.class, DomainEvents.class, KrateiCube.class, UndergroundColiseum.class);
+        context.register(
+                DomainEventMulticaster.class,
+                DomainEvents.class,
+                KrateiCube.class,
+                UndergroundColiseum.class,
+                Angling.class);
         context.refresh();
 
         creature = dead == Dead.PLAYER ? allocate(Player.class) : allocate(Monster.class);

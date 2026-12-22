@@ -151,7 +151,7 @@ these systems need the creature: as separate slices they would form a cycle, whi
   kind as a parameter, which is why `kind` stands apart: it knows components only, and a component knows no kind.
 - **An effect that deals damage does not turn `effects` against `combat`:** the package keeps the list and calls the handler of the effect, which lives above the core and
   asks the damage system.
-- **Facts go up, rules are asked.** The core never names a feature module. It publishes what happened (`CreatureDied`), and it asks rules
+- **Facts go up, rules are asked.** The core never names a feature module. It publishes what happened (`CreatureDied`, `TeleportStarted`), and it asks rules
   through interfaces it owns: hostility and damage reduction, answered by siege, duel or olympiad, and what an attack or a cast consumes, answered by `item`. `ai` learns the same way that an attack
   ended, a creature arrived or was hit.
 - **Items are above the core,** and so is `GroundItem`: it extends `WorldObject` in the module `item`, and the core knows only the parent. The module `item` hands the core one value with the facts of what is worn: weapon type, bonuses, granted skills.
