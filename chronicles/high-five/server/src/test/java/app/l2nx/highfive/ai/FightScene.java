@@ -77,6 +77,7 @@ final class FightScene {
     private int life = 100;
     private int mana = 100;
     private boolean seen = true;
+    private boolean untouchable;
     private boolean skillChance = true;
     private final List<Skill> own = new ArrayList<>();
     private int home;
@@ -110,6 +111,12 @@ final class FightScene {
 
     FightScene below(int height) {
         when(enemy.getZ()).thenReturn(-height);
+        return this;
+    }
+
+    /** As on the ground of a peace zone. */
+    FightScene untouchable() {
+        untouchable = true;
         return this;
     }
 
@@ -339,7 +346,9 @@ final class FightScene {
                 MockedStatic<Hostility> hostility = mockStatic(Hostility.class)) {
             world.when(() -> World.getFirstVisibleObjectInRange(any(), any(), anyInt(), any()))
                     .thenAnswer(call -> firstOf(call.getArgument(1), call.getArgument(2), call.getArgument(3)));
-            hostility.when(() -> Hostility.attacksOnClick(any(), any())).thenReturn(true);
+            hostility
+                    .when(() -> Hostility.attacksOnClick(any(), any()))
+                    .thenAnswer(call -> !untouchable || (call.getArgument(1) != enemy));
             WorldLoopExtension.runInPass(() -> {
                 Geo.bind(geo, null);
                 try {
@@ -386,6 +395,9 @@ final class FightScene {
         when(npc.hasSkillChance()).thenReturn(skillChance);
         when(npc.isInCombat()).thenReturn(true);
         when(npc.isInSurroundingRegion(any())).thenReturn(true);
+        doAnswer(call -> distance(npc, call.getArgument(0)) <= call.<Integer>getArgument(1))
+                .when(npc)
+                .isInsideRadius2D(any(ILocational.class), anyInt());
         when(npc.getRunSpeed()).thenReturn(120.0);
         when(npc.getWalkSpeed()).thenReturn(60.0);
         when(npc.getAllSkills()).thenReturn(own);

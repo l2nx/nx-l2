@@ -287,9 +287,25 @@ class MonsterFightTest {
                         s -> s.enemyAt(610).rooted().has(AISkillScope.ATTACK, s.skill("bolt", 600)),
                         ""),
                 scene(
-                        "rooted, it does not turn to another attacker (#474)",
+                        "rooted, it hits another attacker within its reach",
                         s -> s.enemyAt(800).rooted().otherAttackerAt(FightScene.REACH),
-                        ""));
+                        "attack other, turn to other"),
+                scene(
+                        "rooted, it does not hit one it has forgotten",
+                        s -> s.enemyAt(800).rooted().otherAttackerAt(FightScene.REACH, 0),
+                        ""),
+                scene(
+                        "rooted, it reaches neither",
+                        s -> s.enemyAt(800).rooted().otherAttackerAt(FightScene.REACH + 1),
+                        ""),
+                scene(
+                        "an enemy it may not fight and another attacker within its reach",
+                        s -> s.enemyAt(700).untouchable().otherAttackerAt(50),
+                        "attack other, turn to other"),
+                scene(
+                        "an enemy it may not fight and another attacker out of its reach",
+                        s -> s.enemyAt(700).untouchable().otherAttackerAt(500),
+                        "walk to other up to " + FightScene.REACH + ", turn to other"));
     }
 
     @ParameterizedTest(name = "{0}")

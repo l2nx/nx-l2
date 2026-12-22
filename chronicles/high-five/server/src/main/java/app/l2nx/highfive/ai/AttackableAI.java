@@ -949,12 +949,7 @@ public class AttackableAI extends CreatureAI {
             range = 850 + combinedCollision; // Base bow range for NPCs.
         }
 
-        if (npc.calculateDistance2D(mostHate) > range) {
-            if (checkTarget(mostHate)) {
-                moveToPawn(mostHate, range);
-                return;
-            }
-
+        if ((npc.calculateDistance2D(mostHate) > range) && !checkTarget(mostHate)) {
             mostHate = targetReconsider(false);
             if (mostHate == null) {
                 return;
@@ -962,6 +957,11 @@ public class AttackableAI extends CreatureAI {
 
             setAttackTarget(mostHate);
             setTarget(mostHate);
+        }
+
+        if (npc.calculateDistance2D(mostHate) > range) {
+            moveToPawn(mostHate, range);
+            return;
         }
 
         // Attacks target
@@ -1024,16 +1024,11 @@ public class AttackableAI extends CreatureAI {
             }
         }
 
-        final Creature creature = npc.getMostHatedAttacker(this::checkTarget);
-        if ((creature == null) && npc.isAggressive()) {
-            final Creature match = World.getFirstVisibleObjectInRange(
-                    npc, Creature.class, npc.getAggroRange(), nearby -> checkTarget(nearby));
-            if (match != null) {
-                return match;
-            }
+        final Creature attacker = npc.getMostHatedAttacker(hated -> (npc.getHating(hated) > 0) && checkTarget(hated));
+        if ((attacker != null) || !npc.isAggressive()) {
+            return attacker;
         }
-
-        return null;
+        return World.getFirstVisibleObjectInRange(npc, Creature.class, npc.getAggroRange(), this::checkTarget);
     }
 
     private void movementDisable() {
@@ -1060,8 +1055,13 @@ public class AttackableAI extends CreatureAI {
             return;
         }
 
-        // If cannot cast nor attack, find a new target.
-        targetReconsider();
+        // The hate stays as it is: free again, it goes on with the first one.
+        final Creature within = targetReconsider(false);
+        if (within != null) {
+            setAttackTarget(within);
+            setTarget(within);
+            actor.doAttack(within);
+        }
     }
 
     /** @param order {@code null} for none */
@@ -1081,74 +1081,6 @@ public class AttackableAI extends CreatureAI {
             }
         }
         return true;
-    }
-
-    private void targetReconsider() {
-        double dist = 0;
-        double dist2 = 0;
-        int range = 0;
-        final Attackable actor = getActiveChar();
-        final Creature mostHate = actor.getMostHated();
-        if (actor.getHateList() != null) {
-            for (Creature obj : actor.getHateList()) {
-                if ((obj == null) || !Geo.canSee(actor, obj) || obj.isDead() || (obj != mostHate) || (obj == actor)) {
-                    continue;
-                }
-
-                try {
-                    dist = actor.calculateDistance2D(obj);
-                    dist2 = dist - actor.getTemplate().getCollisionRadius();
-                    range = actor.getPhysicalAttackRange()
-                            + actor.getTemplate().getCollisionRadius()
-                            + obj.getTemplate().getCollisionRadius();
-                    if (obj.isMoving()) {
-                        dist2 -= 70;
-                    }
-                } catch (NullPointerException e) {
-                    continue;
-                }
-
-                if (dist2 <= range) {
-                    actor.addDamageHate(obj, 0, mostHate != null ? actor.getHating(mostHate) : 2000);
-                    actor.setTarget(obj);
-                    setAttackTarget(obj);
-                    return;
-                }
-            }
-        }
-
-        if (!(actor instanceof Guard)) {
-            World.forEachVisibleObject(actor, Creature.class, obj -> {
-                if ((obj == null)
-                        || !Geo.canSee(actor, obj)
-                        || obj.isDead()
-                        || (obj != mostHate)
-                        || (obj == actor)
-                        || (obj == getAttackTarget())) {
-                    return;
-                }
-
-                if (obj.isPlayer()) {
-                    actor.addDamageHate(obj, 0, mostHate != null ? actor.getHating(mostHate) : 2000);
-                    actor.setTarget(obj);
-                    setAttackTarget(obj);
-                } else if (obj.isAttackable()) {
-                    if (actor.isChaos()) {
-                        if (obj.asAttackable().isInMyClan(actor)) {
-                            return;
-                        }
-
-                        actor.addDamageHate(obj, 0, mostHate != null ? actor.getHating(mostHate) : 2000);
-                        actor.setTarget(obj);
-                        setAttackTarget(obj);
-                    }
-                } else if (obj.isSummon()) {
-                    actor.addDamageHate(obj, 0, mostHate != null ? actor.getHating(mostHate) : 2000);
-                    actor.setTarget(obj);
-                    setAttackTarget(obj);
-                }
-            });
-        }
     }
 
     /**
