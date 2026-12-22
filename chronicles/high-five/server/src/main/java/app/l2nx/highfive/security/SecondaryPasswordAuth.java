@@ -31,6 +31,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordAck;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordCheck;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordVerify;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
+import app.l2nx.highfive.security.SecondaryPasswords.SecondaryPasswordCheck;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.Getter;

@@ -49,7 +49,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
-import app.l2nx.highfive.html.FollowedLink;
+import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.html.view.TutorialClosed;

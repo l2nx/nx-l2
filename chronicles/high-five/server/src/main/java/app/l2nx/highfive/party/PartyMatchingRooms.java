@@ -4,23 +4,25 @@
  */
 package app.l2nx.highfive.party;
 
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
-import app.l2nx.highfive.party.model.RoomMembership;
 import org.springframework.stereotype.Component;
 
 /** Which party matching room a player is in. The room keeps the list of its members itself. */
 @Component
 public class PartyMatchingRooms implements PlayerLifecycle {
+    private static final ComponentKey<RoomMembership> ROOM_MEMBERSHIP = ComponentKey.of(RoomMembership.class);
+
     public static void enter(Player player, int room) {
-        RoomMembership.KEY.attach(player, new RoomMembership(room));
+        ROOM_MEMBERSHIP.attach(player, new RoomMembership(room));
     }
 
     public static void leave(Player player) {
-        RoomMembership.KEY.detach(player);
+        ROOM_MEMBERSHIP.detach(player);
     }
 
     /** @return why the player may not enter the room; {@code null} when they may */
@@ -43,12 +45,12 @@ public class PartyMatchingRooms implements PlayerLifecycle {
     }
 
     public static boolean isInRoom(Player player) {
-        return RoomMembership.KEY.get(player) != null;
+        return ROOM_MEMBERSHIP.get(player) != null;
     }
 
     /** @return 0 when the player is in no room; no room has this id */
     public static int roomOf(Player player) {
-        final RoomMembership membership = RoomMembership.KEY.get(player);
+        final RoomMembership membership = ROOM_MEMBERSHIP.get(player);
         return membership == null ? 0 : membership.room();
     }
 
@@ -59,5 +61,15 @@ public class PartyMatchingRooms implements PlayerLifecycle {
         if (room != null) {
             room.deleteMember(player);
         }
+    }
+
+    /** The player is in a party matching room. It may outlive a room that is gone. */
+    private record RoomMembership(int room) {}
+
+    /** Why a player may not enter a matching room. */
+    public enum RoomRefusal {
+        IN_A_ROOM,
+        LEVEL,
+        FULL
     }
 }

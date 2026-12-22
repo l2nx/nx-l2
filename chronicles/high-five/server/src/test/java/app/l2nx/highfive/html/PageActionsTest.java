@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.HtmlUtil;
