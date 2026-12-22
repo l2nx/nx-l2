@@ -47,10 +47,18 @@ class BattleBehaviourTest {
             final List<Intent> actual = slots(behaviour(FIGHTER, BattleRates.NORMAL), 4 * MINUTE);
 
             assertThat(count(actual, MoveTo.class)).isBetween(50, 60);
-            assertThat(actual).filteredOn(new UseSkill(FIGHTER.skillId())::equals).hasSizeBetween(50, 60);
-            assertThat(actual).filteredOn(new UseSkill(FIGHTER.selfBuffSkillId())::equals).hasSizeBetween(7, 8);
-            assertThat(actual).filteredOn(new UseItem(CharacterKit.LEATHER_BOOTS)::equals).hasSizeBetween(3, 4);
-            assertThat(actual).filteredOn(new UseItem(CharacterKit.HASTE_POTION)::equals).hasSizeBetween(3, 4);
+            assertThat(actual)
+                    .filteredOn(new UseSkill(FIGHTER.skillId())::equals)
+                    .hasSizeBetween(50, 60);
+            assertThat(actual)
+                    .filteredOn(new UseSkill(FIGHTER.selfBuffSkillId())::equals)
+                    .hasSizeBetween(7, 8);
+            assertThat(actual)
+                    .filteredOn(new UseItem(CharacterKit.LEATHER_BOOTS)::equals)
+                    .hasSizeBetween(3, 4);
+            assertThat(actual)
+                    .filteredOn(new UseItem(CharacterKit.HASTE_POTION)::equals)
+                    .hasSizeBetween(3, 4);
         }
 
         @Test
@@ -103,8 +111,13 @@ class BattleBehaviourTest {
             bot.see(enemy(1, 40));
             bot.see(enemy(2, 80));
 
-            final List<Intent> actual =
-                    slots(behaviour(FIGHTER, BattleRates.HEAVY.toBuilder().walk(BattleRates.NEVER).build()), MINUTE);
+            final List<Intent> actual = slots(
+                    behaviour(
+                            FIGHTER,
+                            BattleRates.HEAVY.toBuilder()
+                                    .walk(BattleRates.NEVER)
+                                    .build()),
+                    MINUTE);
 
             assertThat(actual).contains(new Attack(1), new Attack(2));
         }
@@ -121,7 +134,8 @@ class BattleBehaviourTest {
         void next_shouldDrinkMana_whenTheManaIsLow() {
             bot.mp = BattleBehaviour.LOW_MP - 1;
 
-            assertThat(slots(behaviour(MAGE, BattleRates.HEAVY), MINUTE)).contains(new UseItem(CharacterKit.MANA_POTION));
+            assertThat(slots(behaviour(MAGE, BattleRates.HEAVY), MINUTE))
+                    .contains(new UseItem(CharacterKit.MANA_POTION));
         }
     }
 
@@ -143,15 +157,16 @@ class BattleBehaviourTest {
             assertThat(slots(behaviour, BattleBehaviour.LEAVE_WAIT)).isEmpty();
             assertThat(behaviour.next(bot, random)).isEqualTo(new LeaveWorld());
             bot.waiting.add(IntentKind.LEAVE_WORLD);
-            assertThat(behaviour.next(bot, random)).as("not up before it has left").isNull();
+            assertThat(behaviour.next(bot, random))
+                    .as("not up before it has left")
+                    .isNull();
             bot.waiting.clear();
             assertThat(behaviour.next(bot, random)).as("back in the world").isEqualTo(new ResurrectInPlace());
         }
     }
 
     private static BattleBehaviour behaviour(CharacterKit kit, BattleRates rates) {
-        return new BattleBehaviour(
-                CENTER, RADIUS, kit, rates, seen -> seen.kind() == ObjectSeen.Kind.CHARACTER);
+        return new BattleBehaviour(CENTER, RADIUS, kit, rates, seen -> seen.kind() == ObjectSeen.Kind.CHARACTER);
     }
 
     private List<Intent> slots(BattleBehaviour behaviour, int slots) {

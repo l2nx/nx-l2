@@ -24,9 +24,9 @@ import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.CastStarted;
 import app.l2nx.load.bot.observation.Died;
+import app.l2nx.load.bot.observation.Entered;
 import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
-import app.l2nx.load.bot.observation.Entered;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.StatusChanged;
@@ -840,16 +840,19 @@ class LoadBotTest {
         void entered_shouldForgetWhatWasSeen_whenTheLoadBotComesBack() {
             final Harness harness = new Harness();
             final LoadBot bot = harness.start(new ScriptedScenario(), Duration.ofMillis(500));
-            harness.session().emit(ObjectSeen.builder()
-                    .objectId(77)
-                    .kind(ObjectSeen.Kind.MONSTER)
-                    .position(Position.builder().build())
-                    .build());
+            harness.runFor(Duration.ofMillis(150));
+            harness.session()
+                    .emit(ObjectSeen.builder()
+                            .objectId(77)
+                            .kind(ObjectSeen.Kind.MONSTER)
+                            .position(Position.builder().build())
+                            .build());
 
-            harness.session().emit(Entered.builder()
-                    .selfObjectId(1)
-                    .position(Position.builder().build())
-                    .build());
+            harness.session()
+                    .emit(Entered.builder()
+                            .selfObjectId(1)
+                            .position(Position.builder().build())
+                            .build());
 
             assertThat(bot.visibleObjects()).isEmpty();
         }

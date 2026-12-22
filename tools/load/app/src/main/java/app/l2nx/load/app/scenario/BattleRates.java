@@ -15,15 +15,7 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 record BattleRates(
-        int walk,
-        int retarget,
-        int skill,
-        boolean area,
-        int selfBuff,
-        int slow,
-        int haste,
-        int boots,
-        int leave) {
+        int walk, int retarget, int skill, boolean area, int selfBuff, int slow, int haste, int boots, int leave) {
     static final int NEVER = Integer.MAX_VALUE;
 
     static final BattleRates NORMAL = BattleRates.builder()

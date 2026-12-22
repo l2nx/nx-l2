@@ -16,8 +16,8 @@ import app.l2nx.load.bot.intent.UseItem;
 import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.ObjectSeen;
-import app.l2nx.load.scenario.ActionSchedule;
 import app.l2nx.load.scenario.LoadBehaviour;
+import app.l2nx.load.scenario.model.ActionSchedule;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -79,7 +79,8 @@ final class BattleBehaviour implements LoadBehaviour {
         skill = new Periodic(rates.skill());
         selfBuff = new Periodic(rates.selfBuff());
         // Only every second load bot has the skill, so it casts twice as often.
-        slow = new Periodic(kit.slowSkillId() == null || rates.slow() == BattleRates.NEVER ? BattleRates.NEVER : rates.slow() / 2);
+        slow = new Periodic(
+                kit.slowSkillId() == null || rates.slow() == BattleRates.NEVER ? BattleRates.NEVER : rates.slow() / 2);
         haste = new Periodic(rates.haste());
         boots = new Periodic(rates.boots());
         leave = new Periodic(rates.leave());
