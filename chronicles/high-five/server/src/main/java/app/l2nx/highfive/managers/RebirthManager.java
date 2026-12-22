@@ -27,6 +27,8 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -39,7 +41,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -49,7 +50,9 @@ import it.unimi.dsi.fastutil.ints.Int2IntMaps;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.io.File;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -232,38 +235,11 @@ public final class RebirthManager {
         return false;
     }
 
-    private int getScreenMessagePosition(String position) {
-        if (position == null) {
-            return 2;
-        }
-
-        switch (position) {
-            case "TOP_LEFT": {
-                return 1;
-            }
-            case "TOP_RIGHT": {
-                return 3;
-            }
-            case "MIDDLE_LEFT": {
-                return 4;
-            }
-            case "MIDDLE_CENTER": {
-                return 5;
-            }
-            case "MIDDLE_RIGHT": {
-                return 6;
-            }
-            case "BOTTOM_CENTER": {
-                return 7;
-            }
-            case "BOTTOM_RIGHT": {
-                return 8;
-            }
-            case "TOP_CENTER":
-            default: {
-                return 2;
-            }
-        }
+    private static Position getScreenMessagePosition(String position) {
+        return Arrays.stream(Position.values())
+                .filter(value -> value.name().equals(position))
+                .findFirst()
+                .orElse(Position.TOP_CENTER);
     }
 
     private String buildAcquiredSkillsHtml(
@@ -960,10 +936,8 @@ public final class RebirthManager {
                 .replace("%max_rebirth%", String.valueOf(RebirthConfig.REBIRTH_MAX_COUNT));
 
         if (RebirthConfig.REBIRTH_SCREEN_MESSAGE_ENABLED) {
-            player.sendPacket(new ExShowScreenMessage(
-                    screenMessage,
-                    getScreenMessagePosition(RebirthConfig.REBIRTH_SCREEN_MESSAGE_POSITION),
-                    RebirthConfig.REBIRTH_SCREEN_MESSAGE_TIME));
+            player.tell(ScreenLineShown.of(screenMessage, Duration.ofMillis(RebirthConfig.REBIRTH_SCREEN_MESSAGE_TIME))
+                    .at(getScreenMessagePosition(RebirthConfig.REBIRTH_SCREEN_MESSAGE_POSITION)));
         }
         if (RebirthConfig.REBIRTH_GLOBAL_ANNOUNCEMENT_ENABLED) {
             World.broadcastToAllOnlinePlayers(globalAnnouncement, RebirthConfig.REBIRTH_GLOBAL_ANNOUNCEMENT_CRITICAL);

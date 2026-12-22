@@ -12,6 +12,8 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
@@ -23,7 +25,10 @@ import org.springframework.stereotype.Component;
 
 @Component
 final class MessageMappers implements P267Table {
+    private static final int EFFECT = 0;
     private static final int MUSIC = 1;
+    private static final int VOICE = 2;
+    private static final int FROM_OBJECT = 1;
     private static final int ARROW = 1;
     private static final int FLAG = 2;
     private static final int SHOW = 0;
@@ -45,7 +50,20 @@ final class MessageMappers implements P267Table {
                 shared(GestureShown.class, event -> new SocialAction(event.handle(), event.gesture())),
                 shared(MusicPlayed.class, event -> new PlaySound(MUSIC, event.file(), 0, 0, 0, 0, 0)),
                 shared(RadarChanged.class, MessageMappers::radar),
-                shared(SoundPlayed.class, event -> new PlaySound(event.file())));
+                shared(SoundPlayed.class, event -> new PlaySound(event.file())),
+                shared(
+                        SoundPlayedAt.class,
+                        event -> new PlaySound(
+                                event.music() ? MUSIC : EFFECT,
+                                event.file(),
+                                FROM_OBJECT,
+                                event.source(),
+                                event.x(),
+                                event.y(),
+                                event.z())),
+                shared(
+                        VoicePlayed.class,
+                        event -> new PlaySound(VOICE, event.file(), 0, 0, event.x(), event.y(), event.z())));
     }
 
     private static RadarControl radar(RadarChanged event) {

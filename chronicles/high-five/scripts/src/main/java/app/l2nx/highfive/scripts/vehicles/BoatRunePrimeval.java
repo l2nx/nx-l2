@@ -25,8 +25,8 @@ import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -79,8 +79,8 @@ public class BoatRunePrimeval extends Script implements Runnable {
     private final CreatureSay LEAVING_PRIMEVAL;
     private final CreatureSay BUSY_RUNE;
 
-    private PlaySound runeSound;
-    private PlaySound primevalSound;
+    private SoundPlayedAt runeSound;
+    private SoundPlayedAt primevalSound;
 
     public BoatRunePrimeval() {
 
@@ -104,22 +104,8 @@ public class BoatRunePrimeval extends Script implements Runnable {
     public void onActivate() {
         boat = BoatManager.getInstance().getNewBoat(5, 34381, -37680, -3610, 40785);
         if (boat != null) {
-            runeSound = new PlaySound(
-                    0,
-                    "itemsound.ship_arrival_departure",
-                    1,
-                    boat.getObjectId(),
-                    RUNE_DOCK[0].getX(),
-                    RUNE_DOCK[0].getY(),
-                    RUNE_DOCK[0].getZ());
-            primevalSound = new PlaySound(
-                    0,
-                    "itemsound.ship_arrival_departure",
-                    1,
-                    boat.getObjectId(),
-                    PRIMEVAL_DOCK.getX(),
-                    PRIMEVAL_DOCK.getY(),
-                    PRIMEVAL_DOCK.getZ());
+            runeSound = SoundPlayedAt.effectFrom(boat, RUNE_DOCK[0], "itemsound.ship_arrival_departure");
+            primevalSound = SoundPlayedAt.effectFrom(boat, PRIMEVAL_DOCK, "itemsound.ship_arrival_departure");
             boat.registerEngine(this);
             boat.runEngine(180000);
             BoatManager.getInstance().holdDock(boat, BoatManager.RUNE_HARBOR);
@@ -132,25 +118,22 @@ public class BoatRunePrimeval extends Script implements Runnable {
             switch (cycle) {
                 case 0: {
                     BoatManager.getInstance().releaseDock(boat);
-                    BoatManager.getInstance().broadcastPackets(RUNE_DOCK[0], PRIMEVAL_DOCK, LEAVING_RUNE, runeSound);
+                    BoatManager.getInstance().broadcastPackets(RUNE_DOCK[0], PRIMEVAL_DOCK, LEAVING_RUNE);
+                    BoatManager.getInstance().tell(RUNE_DOCK[0], PRIMEVAL_DOCK, runeSound);
                     boat.payForRide(8925, 1, 34513, -38009, -3640);
                     boat.executePath(RUNE_TO_PRIMEVAL);
                     break;
                 }
                 case 1: {
                     BoatManager.getInstance()
-                            .broadcastPackets(
-                                    PRIMEVAL_DOCK,
-                                    RUNE_DOCK[0],
-                                    ARRIVED_AT_PRIMEVAL,
-                                    ARRIVED_AT_PRIMEVAL_2,
-                                    primevalSound);
+                            .broadcastPackets(PRIMEVAL_DOCK, RUNE_DOCK[0], ARRIVED_AT_PRIMEVAL, ARRIVED_AT_PRIMEVAL_2);
+                    BoatManager.getInstance().tell(PRIMEVAL_DOCK, RUNE_DOCK[0], primevalSound);
                     boat.runEngine(180000);
                     break;
                 }
                 case 2: {
-                    BoatManager.getInstance()
-                            .broadcastPackets(PRIMEVAL_DOCK, RUNE_DOCK[0], LEAVING_PRIMEVAL, primevalSound);
+                    BoatManager.getInstance().broadcastPackets(PRIMEVAL_DOCK, RUNE_DOCK[0], LEAVING_PRIMEVAL);
+                    BoatManager.getInstance().tell(PRIMEVAL_DOCK, RUNE_DOCK[0], primevalSound);
                     boat.payForRide(8924, 1, 10447, -24982, -3664);
                     boat.executePath(PRIMEVAL_TO_RUNE);
                     break;
@@ -176,8 +159,8 @@ public class BoatRunePrimeval extends Script implements Runnable {
                 case 4: {
                     BoatManager.getInstance().holdDock(boat, BoatManager.RUNE_HARBOR);
                     BoatManager.getInstance()
-                            .broadcastPackets(
-                                    RUNE_DOCK[0], PRIMEVAL_DOCK, ARRIVED_AT_RUNE, ARRIVED_AT_RUNE_2, runeSound);
+                            .broadcastPackets(RUNE_DOCK[0], PRIMEVAL_DOCK, ARRIVED_AT_RUNE, ARRIVED_AT_RUNE_2);
+                    BoatManager.getInstance().tell(RUNE_DOCK[0], PRIMEVAL_DOCK, runeSound);
                     boat.runEngine(180000);
                     break;
                 }

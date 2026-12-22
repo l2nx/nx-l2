@@ -37,6 +37,8 @@ class P557AdapterCompletenessTest {
             "PartnerConfirmed",
             "PartnerOfferedItem",
             "ScrollEnchantCancelled",
+            "SoundPlayedAt",
+            "VoicePlayed",
             "WithdrawalShown");
 
     @ArchTest

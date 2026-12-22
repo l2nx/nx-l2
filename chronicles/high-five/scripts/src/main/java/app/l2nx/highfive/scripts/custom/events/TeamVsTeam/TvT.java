@@ -25,6 +25,8 @@ package app.l2nx.highfive.scripts.custom.events.TeamVsTeam;
 import static java.util.concurrent.TimeUnit.MINUTES;
 
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.duel.Duels;
@@ -63,10 +65,10 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -823,28 +825,23 @@ public class TvT extends Event {
     }
 
     private void sendScreenMessage(Player player, String message, int duration) {
-        player.sendPacket(
-                new ExShowScreenMessage(message, ExShowScreenMessage.TOP_CENTER, duration * 1000, 0, true, false));
+        player.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration)).fading());
     }
 
     private void broadcastScreenMessage(String message, int duration) {
-        PVP_WORLD.broadcastPacket(
-                new ExShowScreenMessage(message, ExShowScreenMessage.TOP_CENTER, duration * 1000, 0, true, false));
+        PVP_WORLD.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration)).fading());
     }
 
     private void broadcastScreenMessageWithEffect(String message, int duration) {
-        PVP_WORLD.broadcastPacket(
-                new ExShowScreenMessage(message, ExShowScreenMessage.TOP_CENTER, duration * 1000, 0, true, true));
+        PVP_WORLD.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration))
+                .fading()
+                .withEffect());
     }
 
     private void broadcastScoreMessage() {
-        PVP_WORLD.broadcastPacket(new ExShowScreenMessage(
-                "Blue: " + BLUE_SCORE + " - Red: " + RED_SCORE,
-                ExShowScreenMessage.BOTTOM_RIGHT,
-                15000,
-                0,
-                true,
-                false));
+        PVP_WORLD.tell(ScreenLineShown.of("Blue: " + BLUE_SCORE + " - Red: " + RED_SCORE, Duration.ofSeconds(15))
+                .at(Position.BOTTOM_RIGHT)
+                .fading());
     }
 
     private void addLogoutListener(Player player) {

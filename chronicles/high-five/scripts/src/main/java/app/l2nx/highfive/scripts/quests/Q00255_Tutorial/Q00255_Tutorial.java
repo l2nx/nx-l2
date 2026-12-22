@@ -40,7 +40,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialEnableClientEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
 import org.apache.commons.lang3.StringUtils;
@@ -2914,7 +2914,7 @@ public class Q00255_Tutorial extends Quest {
     }
 
     public void playTutorialVoice(Player player, String voice) {
-        player.sendPacket(new PlaySound(2, voice, 0, 0, player.getX(), player.getY(), player.getZ()));
+        player.tell(new VoicePlayed(voice, player.getX(), player.getY(), player.getZ()));
     }
 
     private void showTutorialHTML(Player player, String fileName) {

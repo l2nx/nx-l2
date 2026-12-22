@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.html.view.TutorialClosed;
@@ -124,13 +123,12 @@ class SceneAndVitalityMappersTest {
                 .isEqualTo(new SExShowScreenMessage(4_000, ofBoth.getId(), List.of("A")));
         assertThat(Rows.packet(ROWS, line(otherInClient)))
                 .isEqualTo(new SExShowScreenMessage(4_000, -1, List.of("An old battlefield")));
+        assertThat(Rows.packet(ROWS, ScreenLineShown.of("A", Duration.ofSeconds(4))))
+                .isEqualTo(new SExShowScreenMessage(4_000, -1, List.of("A")));
     }
 
     private static ScreenLineShown line(NpcStringId string, String... parameters) {
-        return ScreenLineShown.builder()
-                .line(new NpcLine.Localized(string, List.of(parameters)))
-                .duration(Duration.ofSeconds(4))
-                .build();
+        return ScreenLineShown.of(string, Duration.ofSeconds(4), parameters);
     }
 
     private static RecommendationsShown recommendations(BonusTime time) {

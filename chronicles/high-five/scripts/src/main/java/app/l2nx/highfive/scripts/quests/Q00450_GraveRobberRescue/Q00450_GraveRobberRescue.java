@@ -21,6 +21,8 @@ package app.l2nx.highfive.scripts.quests.Q00450_GraveRobberRescue;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -30,7 +32,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
+import java.time.Duration;
 
 /**
  * Grave Robber Rescue (450)
@@ -153,10 +155,11 @@ public class Q00450_GraveRobberRescue extends Quest {
                 monster.setRunning();
                 monster.addDamageHate(player, 0, 999);
                 monster.getAI().setIntentionAttack(player);
-                player.sendPacket(new ExShowScreenMessage(
-                        NpcStringId.THE_GRAVE_ROBBER_WARRIOR_HAS_BEEN_FILLED_WITH_DARK_ENERGY_AND_IS_ATTACKING_YOU,
-                        5,
-                        5000));
+                player.tell(ScreenLineShown.of(
+                                NpcStringId
+                                        .THE_GRAVE_ROBBER_WARRIOR_HAS_BEEN_FILLED_WITH_DARK_ENERGY_AND_IS_ATTACKING_YOU,
+                                Duration.ofSeconds(5))
+                        .at(Position.MIDDLE_CENTER));
             }
         }
 

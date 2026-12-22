@@ -60,9 +60,9 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -1951,8 +1951,7 @@ public class CrystalCaverns extends InstanceScript {
             } else if (npc.getId() == BAYLOR) {
                 world.setStatus(31);
                 world.setBaylor(null);
-                npc.broadcastPacket(
-                        new PlaySound(1, "BS01_D", 1, npc.getObjectId(), npc.getX(), npc.getY(), npc.getZ()));
+                Replication.emit(npc, SoundPlayedAt.musicFrom(npc, "BS01_D"));
                 final Instance baylorInstance = InstanceManager.getInstance().getInstance(npc.getInstanceId());
                 baylorInstance.setDuration(300000);
                 startQuestTimer("spawn_oracle", 1000, npc, null);

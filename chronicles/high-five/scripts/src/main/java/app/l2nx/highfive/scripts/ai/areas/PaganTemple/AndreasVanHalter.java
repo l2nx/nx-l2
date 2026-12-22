@@ -33,7 +33,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import java.util.ArrayList;
@@ -212,8 +212,7 @@ public class AndreasVanHalter extends Script {
                 boss.setTarget(ritualVictim);
                 boss.doCast(RITUAL_SKILL.getSkill());
                 boss.setImmobilized(true);
-                broadcastCinematic(
-                        new PlaySound(0, "BS04_A", 1, boss.getObjectId(), boss.getX(), boss.getY(), boss.getZ()));
+                broadcastCinematic(SoundPlayedAt.effectFrom(boss, boss.getLocation(), "BS04_A"));
 
                 if (camera != null) {
                     broadcastCinematic(

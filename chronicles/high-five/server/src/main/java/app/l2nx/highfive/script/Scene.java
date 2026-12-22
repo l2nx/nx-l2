@@ -6,7 +6,6 @@ package app.l2nx.highfive.script;
 
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.Location;
@@ -18,7 +17,6 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import java.time.Duration;
 import java.util.Collection;
-import java.util.List;
 import java.util.function.Supplier;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -53,10 +51,7 @@ public final class Scene {
     }
 
     public void screenLine(NpcStringId line, Duration duration, String... parameters) {
-        show(ScreenLineShown.builder()
-                .line(new NpcLine.Localized(line, List.of(parameters)))
-                .duration(duration)
-                .build());
+        show(ScreenLineShown.of(line, duration, parameters));
     }
 
     public void earthquake(Location center, int intensity, Duration duration) {

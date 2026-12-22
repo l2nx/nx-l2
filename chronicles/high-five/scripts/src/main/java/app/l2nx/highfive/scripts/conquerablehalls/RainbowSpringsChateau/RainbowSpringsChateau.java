@@ -29,6 +29,7 @@ package app.l2nx.highfive.scripts.conquerablehalls.RainbowSpringsChateau;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -55,12 +56,12 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -1094,12 +1095,12 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         public void run() {
             generated = getRandom(WORLD_LIST.length);
             final Word word = WORLD_LIST[generated];
-            final ExShowScreenMessage msg = new ExShowScreenMessage(word.getName(), 5000);
+            final ScreenLineShown line = ScreenLineShown.of(word.getName(), Duration.ofSeconds(5));
             final int region = MapRegionData.getInstance().getMapRegionLocId(npc.getX(), npc.getY());
             for (Player player : World.getPlayers()) {
                 if ((region == MapRegionData.getInstance().getMapRegionLocId(player.getX(), player.getY()))
                         && LocationUtil.checkIfInRange(750, npc, player, false)) {
-                    player.sendPacket(msg);
+                    player.tell(line);
                 }
             }
         }

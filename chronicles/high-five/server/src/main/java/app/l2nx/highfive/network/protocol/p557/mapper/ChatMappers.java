@@ -20,12 +20,19 @@ final class ChatMappers implements P557Table {
         return List.of(shared(ScreenLineShown.class, ChatMappers::screenLine));
     }
 
+    // TODO: the position, the fading and the effect (#384).
     private static SExShowScreenMessage screenLine(ScreenLineShown event) {
-        final NpcLine.Localized line = event.line();
         final int millis = Math.toIntExact(event.duration().toMillis());
-        return P557NpcStrings.has(line.string().getId())
-                ? new SExShowScreenMessage(millis, line.string().getId(), line.parameters())
-                : new SExShowScreenMessage(
-                        millis, SExShowScreenMessage.NO_STRING, List.of(P557NpcStrings.english(line)));
+        return switch (event.line()) {
+            case NpcLine.Text(String text) -> ownText(millis, text);
+            case NpcLine.Localized line
+            when P557NpcStrings.has(line.string().getId()) ->
+                new SExShowScreenMessage(millis, line.string().getId(), line.parameters());
+            case NpcLine.Localized line -> ownText(millis, P557NpcStrings.english(line));
+        };
+    }
+
+    private static SExShowScreenMessage ownText(int millis, String text) {
+        return new SExShowScreenMessage(millis, SExShowScreenMessage.NO_STRING, List.of(text));
     }
 }

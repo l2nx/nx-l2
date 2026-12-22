@@ -38,7 +38,8 @@ import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -214,7 +215,7 @@ public class Core extends Script {
         }
 
         GrandBossManager.getInstance().addBoss(npc);
-        npc.broadcastPacket(new PlaySound(1, "BS01_A", 1, npc.getObjectId(), npc.getX(), npc.getY(), npc.getZ()));
+        Replication.emit(npc, SoundPlayedAt.musicFrom(npc, "BS01_A"));
 
         for (Entry<Integer, List<Location>> spawnEntry : MINION_SPAWN_POINTS.entrySet()) {
             final int minionId = spawnEntry.getKey();
@@ -337,7 +338,7 @@ public class Core extends Script {
         final int npcId = npc.getId();
         if (npcId == CORE_NPC_ID) {
             final int objectId = npc.getObjectId();
-            npc.broadcastPacket(new PlaySound(1, "BS02_D", 1, objectId, npc.getX(), npc.getY(), npc.getZ()));
+            Replication.emit(npc, SoundPlayedAt.musicFrom(npc, "BS02_D"));
             npc.say(ChatType.NPC_GENERAL, NpcStringId.A_FATAL_ERROR_HAS_OCCURRED);
             npc.say(ChatType.NPC_GENERAL, NpcStringId.SYSTEM_IS_BEING_SHUT_DOWN);
             npc.say(ChatType.NPC_GENERAL, NpcStringId.EMPTY);

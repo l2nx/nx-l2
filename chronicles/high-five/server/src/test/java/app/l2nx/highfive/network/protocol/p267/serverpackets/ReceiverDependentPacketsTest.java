@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
 import app.l2nx.highfive.entity.WorldObject;
@@ -27,6 +28,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
@@ -67,8 +69,8 @@ class ReceiverDependentPacketsTest {
         static Stream<Arguments> packets() {
             final Stream<Arguments> packets = Stream.of(
                     Arguments.of("NpcInfo", (Supplier<ServerPacket>) () -> new NpcInfo(npc(), mock(Player.class))),
-                    Arguments.of(
-                            "ExShowScreenMessage", (Supplier<ServerPacket>) () -> new ExShowScreenMessage("hi", 1000)),
+                    Arguments.of("ExShowScreenMessage", (Supplier<ServerPacket>)
+                            () -> new ExShowScreenMessage(ScreenLineShown.of("hi", Duration.ofSeconds(1)))),
                     Arguments.of(
                             "SystemMessage", (Supplier<ServerPacket>) () -> new SystemMessage(SystemMessageId.S1_2)));
             return packets.flatMap(packet ->

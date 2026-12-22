@@ -34,6 +34,7 @@ import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -104,7 +105,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
@@ -125,6 +125,7 @@ import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
 import java.net.Inet4Address;
+import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -388,20 +389,20 @@ public final class PlayerWorldEntry {
                 appearance.setTitleColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
                 player.sendMessage("Welcome " + player.getName() + ", you are fighting for the "
                         + FactionSystemConfig.FACTION_GOOD_TEAM_NAME + " faction.");
-                player.sendPacket(new ExShowScreenMessage(
+                player.tell(ScreenLineShown.of(
                         "Welcome " + player.getName() + ", you are fighting for the "
                                 + FactionSystemConfig.FACTION_GOOD_TEAM_NAME + " faction.",
-                        10000));
+                        Duration.ofSeconds(10)));
                 player.updateUserInfo(); // for seeing self name color
             } else if (player.isEvil()) {
                 appearance.setNameColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
                 appearance.setTitleColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
                 player.sendMessage("Welcome " + player.getName() + ", you are fighting for the "
                         + FactionSystemConfig.FACTION_EVIL_TEAM_NAME + " faction.");
-                player.sendPacket(new ExShowScreenMessage(
+                player.tell(ScreenLineShown.of(
                         "Welcome " + player.getName() + ", you are fighting for the "
                                 + FactionSystemConfig.FACTION_EVIL_TEAM_NAME + " faction.",
-                        10000));
+                        Duration.ofSeconds(10)));
                 player.updateUserInfo(); // for seeing self name color
             }
         }
@@ -549,7 +550,7 @@ public final class PlayerWorldEntry {
             if (punish && (PlayerConfig.OVER_ENCHANT_PUNISHMENT != IllegalActionPunishmentType.NONE)) {
                 player.sendMessage("[Server]: You have over-enchanted items!");
                 player.sendMessage("[Server]: Respect our server rules.");
-                player.sendPacket(new ExShowScreenMessage("You have over-enchanted items!", 6000));
+                player.tell(ScreenLineShown.of("You have over-enchanted items!", Duration.ofSeconds(6)));
                 PunishmentManager.handleIllegalPlayerAction(
                         player, player.getName() + " has over-enchanted items.", PlayerConfig.OVER_ENCHANT_PUNISHMENT);
             }
@@ -566,8 +567,9 @@ public final class PlayerWorldEntry {
         WorldMail.getInstance().onWorldEntered(player);
 
         if (ScreenWelcomeMessageConfig.WELCOME_MESSAGE_ENABLED) {
-            player.sendPacket(new ExShowScreenMessage(
-                    ScreenWelcomeMessageConfig.WELCOME_MESSAGE_TEXT, ScreenWelcomeMessageConfig.WELCOME_MESSAGE_TIME));
+            player.tell(ScreenLineShown.of(
+                    ScreenWelcomeMessageConfig.WELCOME_MESSAGE_TEXT,
+                    Duration.ofMillis(ScreenWelcomeMessageConfig.WELCOME_MESSAGE_TIME)));
         }
 
         final int birthday = player.checkBirthDay();

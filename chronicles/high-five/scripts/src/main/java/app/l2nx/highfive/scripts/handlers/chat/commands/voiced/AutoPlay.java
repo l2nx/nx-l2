@@ -26,6 +26,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
@@ -48,10 +49,10 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
 import app.l2nx.highfive.util.HtmlUtil;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -174,7 +175,8 @@ public class AutoPlay implements IVoicedCommandHandler {
         }
 
         if (AutoPlayConfig.AUTO_PLAY_PREMIUM && !player.hasPremiumStatus()) {
-            player.sendPacket(new ExShowScreenMessage("This command is only available to premium players.", 5000));
+            player.tell(
+                    ScreenLineShown.of("This command is only available to premium players.", Duration.ofSeconds(5)));
             player.sendMessage("This command is only available to premium players.");
             player.tell(ActionCancelled.INSTANCE);
             return false;

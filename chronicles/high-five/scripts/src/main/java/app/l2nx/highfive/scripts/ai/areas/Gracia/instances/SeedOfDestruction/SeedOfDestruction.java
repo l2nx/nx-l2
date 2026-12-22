@@ -24,6 +24,8 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -49,10 +51,10 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -1122,10 +1124,12 @@ public class SeedOfDestruction extends Script {
                 break;
             }
             case 1: {
-                sendScreenMessage(
+                tell(
                         world,
-                        new ExShowScreenMessage(
-                                NpcStringId.THE_ENEMIES_HAVE_ATTACKED_EVERYONE_COME_OUT_AND_FIGHT_URGH, 5, 5000));
+                        ScreenLineShown.of(
+                                        NpcStringId.THE_ENEMIES_HAVE_ATTACKED_EVERYONE_COME_OUT_AND_FIGHT_URGH,
+                                        Duration.ofSeconds(5))
+                                .at(Position.MIDDLE_CENTER));
                 for (int i : ENTRANCE_ROOM_DOORS) {
                     world.openDoor(i);
                 }
@@ -1140,12 +1144,13 @@ public class SeedOfDestruction extends Script {
                 return;
             }
             case 4: {
-                sendScreenMessage(
+                tell(
                         world,
-                        new ExShowScreenMessage(
-                                NpcStringId.OBELISK_HAS_COLLAPSED_DON_T_LET_THE_ENEMIES_JUMP_AROUND_WILDLY_ANYMORE,
-                                5,
-                                5000));
+                        ScreenLineShown.of(
+                                        NpcStringId
+                                                .OBELISK_HAS_COLLAPSED_DON_T_LET_THE_ENEMIES_JUMP_AROUND_WILDLY_ANYMORE,
+                                        Duration.ofSeconds(5))
+                                .at(Position.MIDDLE_CENTER));
                 for (int i : SQUARE_DOORS) {
                     world.openDoor(i);
                 }
@@ -1161,12 +1166,13 @@ public class SeedOfDestruction extends Script {
                 spawn(world, SCOUTPASS_SPAWNS_UPPER, false, true);
                 spawn(world, SCOUTPASS_SPAWNS_GROUND, false, false);
                 spawn(world, PREFORT_SPAWNS, false, false);
-                sendScreenMessage(
+                tell(
                         world,
-                        new ExShowScreenMessage(
-                                NpcStringId.ENEMIES_ARE_TRYING_TO_DESTROY_THE_FORTRESS_EVERYONE_DEFEND_THE_FORTRESS,
-                                5,
-                                5000));
+                        ScreenLineShown.of(
+                                        NpcStringId
+                                                .ENEMIES_ARE_TRYING_TO_DESTROY_THE_FORTRESS_EVERYONE_DEFEND_THE_FORTRESS,
+                                        Duration.ofSeconds(5))
+                                .at(Position.MIDDLE_CENTER));
                 spawn(world, FORT_SPAWNS_UPPER, false, true);
                 spawn(world, FORT_SPAWNS_GROUND, false, false);
                 world.setKilledDevice(0);
@@ -1244,10 +1250,10 @@ public class SeedOfDestruction extends Script {
         // set instance reenter time for all allowed players
     }
 
-    private void sendScreenMessage(SODWorld world, ExShowScreenMessage message) {
+    private void tell(SODWorld world, ScreenLineShown line) {
         for (Player player : world.getAllowed()) {
             if (player != null) {
-                player.sendPacket(message);
+                player.tell(line);
             }
         }
     }
@@ -1270,10 +1276,12 @@ public class SeedOfDestruction extends Script {
                 spawn(world, SQUARE_SPAWNS_HALF, false, false);
             } else if ((world.getStatus() <= 8) && (npc.getId() == TIAT)) {
                 if ((npc.getCurrentHp() < (npc.getMaxHp() / 2)) && (numAtk < 1)) {
-                    sendScreenMessage(
+                    tell(
                             world,
-                            new ExShowScreenMessage(
-                                    NpcStringId.COME_OUT_WARRIORS_PROTECT_SEED_OF_DESTRUCTION, 5, 5000));
+                            ScreenLineShown.of(
+                                            NpcStringId.COME_OUT_WARRIORS_PROTECT_SEED_OF_DESTRUCTION,
+                                            Duration.ofSeconds(5))
+                                    .at(Position.MIDDLE_CENTER));
                     world.getTiat().doCast(SkillData.getInstance().getSkill(5818, 1));
                     world.getTiat().doCast(SkillData.getInstance().getSkill(181, 1));
                     world.setDeviceSpawnedMobCount(0);

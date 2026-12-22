@@ -25,8 +25,8 @@ import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -88,7 +88,7 @@ public class BoatInnadrilTour extends Script implements Runnable {
     private final CreatureSay ARRIVAL5;
     private final CreatureSay ARRIVAL1;
 
-    private PlaySound innadrilSound;
+    private SoundPlayedAt innadrilSound;
 
     public BoatInnadrilTour() {
 
@@ -118,14 +118,7 @@ public class BoatInnadrilTour extends Script implements Runnable {
     public void onActivate() {
         boat = BoatManager.getInstance().getNewBoat(4, 111264, 226240, -3610, 32768);
         if (boat != null) {
-            innadrilSound = new PlaySound(
-                    0,
-                    "itemsound.ship_arrival_departure",
-                    1,
-                    boat.getObjectId(),
-                    DOCK.getX(),
-                    DOCK.getY(),
-                    DOCK.getZ());
+            innadrilSound = SoundPlayedAt.effectFrom(boat, DOCK, "itemsound.ship_arrival_departure");
             boat.registerEngine(this);
             boat.runEngine(180000);
         }
@@ -151,7 +144,8 @@ public class BoatInnadrilTour extends Script implements Runnable {
                     break;
                 }
                 case 3: {
-                    BoatManager.getInstance().broadcastPackets(DOCK, DOCK, LEAVING_INNADRIL, innadrilSound);
+                    BoatManager.getInstance().broadcastPackets(DOCK, DOCK, LEAVING_INNADRIL);
+                    BoatManager.getInstance().tell(DOCK, DOCK, innadrilSound);
                     boat.payForRide(0, 1, 107092, 219098, -3952);
                     boat.executePath(TOUR);
                     boat.runEngine(650000);
@@ -182,7 +176,8 @@ public class BoatInnadrilTour extends Script implements Runnable {
                     break;
                 }
                 case 9: {
-                    BoatManager.getInstance().broadcastPackets(DOCK, DOCK, ARRIVED_AT_INNADRIL, innadrilSound);
+                    BoatManager.getInstance().broadcastPackets(DOCK, DOCK, ARRIVED_AT_INNADRIL);
+                    BoatManager.getInstance().tell(DOCK, DOCK, innadrilSound);
                     boat.runEngine(300000);
                     break;
                 }
