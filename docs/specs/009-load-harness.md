@@ -462,7 +462,7 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   with the crafter. It leaves and is restored like the traders, and the round with late answers waits for an order in the restored workshop. Not covered: arrows that go to
   somebody else than the customer, a craft that may fail, a masterwork, and `AltGameCreation`, which is off by default.
 - **The crafter also crafts for itself,** which costs no price, **and the others exchange with an NPC:** a piece of a cube and 9,000 adena for one scroll, in one commit. Nobody
-  hands the piece or the scroll on, so a missing piece tells the number of exchanges, as the ore does for crafts. Neither happens in the round with late commits.
+  hands the piece or the scroll on, so a missing piece tells the number of exchanges, as the ore does for crafts.
 - **Who leaves in the moment an item has moved** is back at once and must have exactly the bag its client saw last, in each round without late answers: after it gave
   an item and after it got one, on whatever way; both partners of an exchange; after it bought part of a stack in a store and after it put part of one into the warehouse of its clan; and a character that a second client takes over right after an exchange. A mail is sent to one who is leaving and
   to one whose character is being loaded, and its item can be taken. Who sent freight goes over to the other character of the account and finds it there.
@@ -474,7 +474,7 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **One who only learns skills:** a character of its own learns for SP and books at a trainer, and at a clan master for the reputation of its clan and its own items. After every
   commit what is left and what all learned levels cost make what there was at the beginning (`LearningLaws`): for SP, for the reputation and for each kind of item. The prices are read from the
   skill trees of the datapack, not from what the server says. No stored level is ever lost. The first lesson of its class in each round is for a book while one is on offer. A lesson told longer than the save window plus 5 s before the kill is stored. After each start the client is told every stored level,
-  of its own skills and of the clan's, and is refused one skill of each kind that it asks for although it has paid for it. Not in the round with late commits. Not covered: squad skills and the certificates of a subclass.
+  of its own skills and of the clan's, and is refused one skill of each kind that it asks for although it has paid for it. Not covered: squad skills and the certificates of a subclass.
 - **Who plays is in the game in the database, and who has left is not** once the last save has committed: after a chain of failed saves (read
   from the commit stream, for the character is back at once), while the other character of the account plays, and for all bots at the end.
 - **Who has no store any more stands up,** in the rounds without late commits: a store closed one second after it opened, while its owner still
@@ -499,6 +499,8 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   but cannot make the commit last, and lasting is what brings used-up items back. The bots of this round stand still, drop a part of
   a stack and take it back: their character is as it was, so the save tried again has nothing to write and only the fix makes it wait.
   Before this kill they stop, and once all is saved every bag must equal its rows.
+  A craft, of the crafter for itself or to order, an exchange with an NPC and a lesson are late too, each at most every 12 s. The first late lesson is one for a book, and it lasts so long that two more saves fail: a lesson
+  for the clan joins them, and the player and the clan have to be tried again together. The learner leaves meanwhile and is back at once with every lesson it was told.
 - **A seed repeats what the bots try, not how the threads meet** (`-Pcrash.seed`), so a failure may not come back. `-Pcrash.round=late-commits` plays only the round of that name, to work on one step. A failed run
   keeps the commits, the server logs and the journal as the artifact `crash-run`.
 - **It can fail:** without the fix of [#328](https://github.com/l2nx/nx-l2/issues/328) the laws break one commit before the dropped stack
