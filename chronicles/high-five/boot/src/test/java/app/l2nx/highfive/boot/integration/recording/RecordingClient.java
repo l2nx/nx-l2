@@ -11,7 +11,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
-import app.l2nx.network.channel.OutboundQueue;
+import app.l2nx.network.channel.outbound.OutboundQueue;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
