@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.RETURNS_DEFAULTS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -25,6 +26,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.Q00132_MatrasCuriosity.Q00132_MatrasCuriosity;
+import app.l2nx.highfive.scripts.quests.Q10276_MutatedKaneusGludio.Q10276_MutatedKaneusGludio;
 import app.l2nx.highfive.scripts.quests.Q10290_LandDragonConqueror.Q10290_LandDragonConqueror;
 import app.l2nx.highfive.scripts.quests.Q10291_FireDragonDestroyer.Q10291_FireDragonDestroyer;
 import java.util.List;
@@ -40,7 +42,7 @@ import org.mockito.MockedStatic;
 
 /**
  * Somebody without the quest kills the monster of a member of the party. The record of the quests shows it for the others;
- * these three need more than a step to come that far.
+ * these need more than a step to come that far.
  */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -48,6 +50,8 @@ import org.mockito.MockedStatic;
 class ChosenPartyMemberTest {
     private static final int DEMON_PRINCE = 25540;
     private static final int BLUEPRINT_PRINCE = 9801;
+    private static final int TOMLAN_KAMOS = 18554;
+    private static final int TISSUE_TK = 13830;
     private static final int ANTHARAS = 29068;
     private static final int SHABBY_NECKLACE = 15522;
     private static final int MIRACLE_NECKLACE = 15523;
@@ -62,7 +66,11 @@ class ChosenPartyMemberTest {
 
     @BeforeEach
     void formAParty() {
-        statics = mockStatic(Quest.class);
+        statics = mockStatic(
+                Quest.class,
+                call -> call.getMethod().getName().equals("checkDistanceToTarget")
+                        ? call.callRealMethod()
+                        : RETURNS_DEFAULTS.answer(call));
         final Party party = mock(Party.class);
         when(party.getMemberCount()).thenReturn(2);
         doAnswer(call -> call.<List<Player>>getArgument(0).addAll(List.of(killer, member)))
@@ -75,6 +83,7 @@ class ChosenPartyMemberTest {
         when(killer.getParty()).thenReturn(party);
         when(killer.isInParty()).thenReturn(true);
         when(member.getQuestState(anyString())).thenReturn(progress);
+        when(progress.getPlayer()).thenReturn(member);
         when(member.isInsideRadius3D(any(WorldObject.class), anyInt())).thenReturn(true);
     }
 
@@ -102,6 +111,25 @@ class ChosenPartyMemberTest {
 
         statics.verify(() -> Quest.giveItems(any(Player.class), anyInt(), anyLong()), never());
         verify(progress, never()).set(anyString(), anyString());
+    }
+
+    @Test
+    void onKill_shouldGiveTheTissueToTheMember_whoHasNone() {
+        when(progress.isStarted()).thenReturn(true);
+
+        kill(mock(Q10276_MutatedKaneusGludio.class, CALLS_REAL_METHODS), TOMLAN_KAMOS);
+
+        assertGivenToTheMember(TISSUE_TK);
+    }
+
+    @Test
+    void onKill_shouldGiveNoTissue_whenTheMemberIsInAnotherTown() {
+        when(progress.isStarted()).thenReturn(true);
+        when(member.getX()).thenReturn(50_000);
+
+        kill(mock(Q10276_MutatedKaneusGludio.class, CALLS_REAL_METHODS), TOMLAN_KAMOS);
+
+        statics.verify(() -> Quest.giveItems(any(Player.class), anyInt(), anyLong()), never());
     }
 
     @Test

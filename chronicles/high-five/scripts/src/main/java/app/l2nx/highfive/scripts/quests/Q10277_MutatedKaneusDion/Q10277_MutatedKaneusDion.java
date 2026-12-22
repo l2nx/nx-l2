@@ -22,15 +22,12 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10277_MutatedKaneusDion;
 
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Mutated Kaneus - Dion (10277)<br>
@@ -84,33 +81,16 @@ public class Q10277_MutatedKaneusDion extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        QuestState qs = getQuestState(killer, false);
-        if (qs == null) {
-            return;
+        final QuestState qs = getRandomPartyMemberState(killer, -1, 1, npc);
+        if (qs != null) {
+            giveItems(qs.getPlayer(), tissueOf(npc), 1);
+            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
+    }
 
-        final int npcId = npc.getId();
-        if (killer.getParty() != null) {
-            final List<Player> partyMembers = new ArrayList<>();
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                killer.getParty().collectMembers(members);
-                for (Player member : members) {
-                    qs = getQuestState(member, false);
-                    if ((qs != null)
-                            && qs.isStarted()
-                            && (((npcId == CRIMSON_HATU) && !hasQuestItems(member, TISSUE_CH))
-                                    || ((npcId == SEER_FLOUROS) && !hasQuestItems(member, TISSUE_SF)))) {
-                        partyMembers.add(member);
-                    }
-                }
-            }
-
-            if (!partyMembers.isEmpty()) {
-                rewardItem(npcId, getRandomEntry(partyMembers));
-            }
-        } else if (qs.isStarted()) {
-            rewardItem(npcId, killer);
-        }
+    @Override
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return !hasQuestItems(qs.getPlayer(), tissueOf(npc));
     }
 
     @Override
@@ -160,17 +140,7 @@ public class Q10277_MutatedKaneusDion extends Quest {
         return htmltext;
     }
 
-    /**
-     * @param npcId the ID of the killed monster
-     * @param player
-     */
-    private void rewardItem(int npcId, Player player) {
-        if ((npcId == CRIMSON_HATU) && !hasQuestItems(player, TISSUE_CH)) {
-            giveItems(player, TISSUE_CH, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        } else if ((npcId == SEER_FLOUROS) && !hasQuestItems(player, TISSUE_SF)) {
-            giveItems(player, TISSUE_SF, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+    private static int tissueOf(Npc npc) {
+        return npc.getId() == CRIMSON_HATU ? TISSUE_CH : TISSUE_SF;
     }
 }
