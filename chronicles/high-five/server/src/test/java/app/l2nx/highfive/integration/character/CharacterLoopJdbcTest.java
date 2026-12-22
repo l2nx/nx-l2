@@ -59,7 +59,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
-import app.l2nx.highfive.entity.actor.holders.player.Macro;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
@@ -118,7 +117,6 @@ import app.l2nx.highfive.reflection.repository.ReentryTable;
 import app.l2nx.highfive.repository.account.AccountPremiumRepository;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
-import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
@@ -142,6 +140,10 @@ import app.l2nx.highfive.repository.sevensigns.SevenSignsParticipantRepository;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsStatusRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
+import app.l2nx.highfive.shortcut.Macro;
+import app.l2nx.highfive.shortcut.Macros;
+import app.l2nx.highfive.shortcut.repository.CharacterMacroRepository;
+import app.l2nx.highfive.shortcut.repository.MacroTable;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.util.StatSet;
@@ -248,6 +250,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
     private final QuestTable quests = new QuestTable(questRows);
     private final CharacterInstanceTimeRepository reentryRows = data.repository(CharacterInstanceTimeRepository.class);
     private final ReentryTable reentries = new ReentryTable(reentryRows);
+    private final MacroTable macros = new MacroTable(data.repository(CharacterMacroRepository.class));
     private final List<MockedStatic<?>> bound = new ArrayList<>();
     private final List<Player> loggedIn = new ArrayList<>();
     private CharacterLoader loader;
@@ -289,8 +292,8 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.template());
         new AccountVariablesManager(data.template(), data.repository(AccountVariableRepository.class));
         bindStaticData();
-        final PlayerLifecycles slices =
-                new PlayerLifecycles(List.of(new QuestLog(quests), new Reentries(reentries, reentryRows)));
+        final PlayerLifecycles slices = new PlayerLifecycles(
+                List.of(new QuestLog(quests), new Reentries(reentries, reentryRows), new Macros(macros)));
         final MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class, CALLS_REAL_METHODS);
         lifecycles.when(PlayerLifecycles::current).thenReturn(slices);
         bound.add(lifecycles);
@@ -306,7 +309,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         WorldLoopExtension.installWriteBehind(
                 new AggregateWriter(jdbcTemplate, transactions, executor::add, new SimpleMeterRegistry()));
         loader = new CharacterLoader(
-                StoredCharacterRepositories.of(jdbc, jdbcTemplate, registry, quests, reentries),
+                StoredCharacterRepositories.of(jdbc, jdbcTemplate, registry, quests, reentries, macros),
                 parts(),
                 registry,
                 characterInfo,
@@ -768,7 +771,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
     }
 
     private void registerMacro(Player player) {
-        WorldLoopExtension.runInPass(() -> player.registerMacro(new Macro(1000, 2, "Heal", "Heals", "HL", List.of())));
+        WorldLoopExtension.runInPass(() -> Macros.put(player, new Macro(1000, 2, "Heal", "Heals", "HL", List.of())));
     }
 
     private void progressQuest(Player player) {
@@ -1037,8 +1040,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.repository(CharacterSubclassRepository.class),
                 data.repository(CharacterSkillRepository.class),
                 data.repository(CharacterSkillSaveRepository.class),
-                List.of(quests, reentries),
-                data.repository(CharacterMacroRepository.class),
+                List.of(quests, reentries, macros),
                 data.repository(CharacterVariableRepository.class),
                 data.repository(CharacterContactRepository.class),
                 data.repository(CharacterRelationRepository.class),

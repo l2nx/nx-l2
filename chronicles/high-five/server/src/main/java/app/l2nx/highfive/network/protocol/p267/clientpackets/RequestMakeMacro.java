@@ -23,10 +23,10 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.MacroType;
-import app.l2nx.highfive.entity.actor.holders.player.Macro;
-import app.l2nx.highfive.entity.actor.holders.player.MacroCmd;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.shortcut.Macro;
+import app.l2nx.highfive.shortcut.MacroType;
+import app.l2nx.highfive.shortcut.Macros;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,18 +46,30 @@ public class RequestMakeMacro extends ClientPacket {
         final int icon = readByte();
         final int count = Math.min(readUnsignedByte(), MAX_MACRO_LENGTH);
 
-        final List<MacroCmd> commands = new ArrayList<>(count);
+        final List<Macro.Step> steps = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            final int entry = readByte();
+            readByte(); // the number of the step, which its place in the list gives
             final int type = readByte(); // 1 = skill, 3 = action, 4 = shortcut
             final int d1 = readInt(); // skill or page number for shortcuts
             final int d2 = readByte();
             final String command = readString();
             commandsLength += command.length();
-            commands.add(new MacroCmd(entry, MacroType.values()[(type < 1) || (type > 6) ? 0 : type], d1, d2, command));
+            steps.add(Macro.Step.builder()
+                    .type(MacroType.values()[(type < 1) || (type > 6) ? 0 : type])
+                    .first(d1)
+                    .second(d2)
+                    .text(command)
+                    .build());
         }
 
-        macro = new Macro(id, icon, name, desc, acronym, commands);
+        macro = Macro.builder()
+                .id(id)
+                .icon(icon)
+                .name(name)
+                .description(desc)
+                .acronym(acronym)
+                .steps(steps)
+                .build();
     }
 
     @Override
@@ -67,7 +79,7 @@ public class RequestMakeMacro extends ClientPacket {
             return;
         }
 
-        if (macro.getName().isEmpty()) {
+        if (macro.name().isEmpty()) {
             player.tell(MessageKey.ENTER_THE_NAME_OF_THE_MACRO);
             return;
         }
@@ -77,26 +89,26 @@ public class RequestMakeMacro extends ClientPacket {
             return;
         }
 
-        if (player.getMacros().getMacroCount() > 48) {
+        if (Macros.of(player).size() > 48) {
             player.tell(MessageKey.YOU_MAY_CREATE_UP_TO_48_MACROS);
             return;
         }
 
-        if (player.getMacros().isNameTaken(macro.getName(), macro.getId())) {
+        if (Macros.isNameTaken(player, macro.name(), macro.id())) {
             player.tell(MessageKey.ENTER_THE_NAME_OF_THE_MACRO);
             return;
         }
 
-        if ((macro.getName().length() > MAX_TEXT) || (macro.getAcronym().length() > MAX_TEXT)) {
+        if ((macro.name().length() > MAX_TEXT) || (macro.acronym().length() > MAX_TEXT)) {
             player.tell(MessageKey.INVALID_MACRO_REFER_TO_THE_HELP_FILE_FOR_INSTRUCTIONS);
             return;
         }
 
-        if (macro.getDescr().length() > MAX_TEXT) {
+        if (macro.description().length() > MAX_TEXT) {
             player.tell(MessageKey.MACRO_DESCRIPTIONS_MAY_CONTAIN_UP_TO_32_CHARACTERS);
             return;
         }
 
-        player.registerMacro(macro);
+        Macros.put(player, macro);
     }
 }

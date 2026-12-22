@@ -7,8 +7,10 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.SendMacroList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutRegister;
+import app.l2nx.highfive.shortcut.view.MacroShown;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import java.util.List;
@@ -19,6 +21,8 @@ final class ShortcutMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
-                shared(ShortcutsShown.class, ShortcutInit::new), shared(ShortcutShown.class, ShortcutRegister::new));
+                shared(ShortcutsShown.class, ShortcutInit::new),
+                shared(ShortcutShown.class, ShortcutRegister::new),
+                shared(MacroShown.class, event -> new SendMacroList(event.revision(), event.count(), event.macro())));
     }
 }

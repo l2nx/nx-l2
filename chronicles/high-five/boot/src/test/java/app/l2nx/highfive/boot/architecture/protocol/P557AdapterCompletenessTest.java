@@ -33,6 +33,7 @@ class P557AdapterCompletenessTest {
             "ExchangeClosed",
             "ExchangeOpened",
             "ItemOffered",
+            "MacroShown",
             "PartnerConfirmed",
             "PartnerOfferedItem",
             "ScrollEnchantCancelled",

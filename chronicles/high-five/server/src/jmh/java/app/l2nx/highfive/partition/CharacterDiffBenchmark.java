@@ -80,7 +80,6 @@ import app.l2nx.highfive.replication.system.ReplicationProperties;
 import app.l2nx.highfive.replication.system.StateReplication;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
-import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
@@ -92,7 +91,6 @@ import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
@@ -109,6 +107,10 @@ import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
+import app.l2nx.highfive.shortcut.Macros;
+import app.l2nx.highfive.shortcut.repository.CharacterMacro;
+import app.l2nx.highfive.shortcut.repository.CharacterMacroRepository;
+import app.l2nx.highfive.shortcut.repository.MacroTable;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -170,6 +172,8 @@ public class CharacterDiffBenchmark {
     private static final QuestTable QUEST_ROWS = new QuestTable(mock(CharacterQuestRepository.class));
     private static final CharacterInstanceTimeRepository INSTANCE_TIMES = mock(CharacterInstanceTimeRepository.class);
     private static final ReentryTable REENTRY_ROWS = new ReentryTable(INSTANCE_TIMES);
+    private static final CharacterMacroRepository MACROS_STORED = mock(CharacterMacroRepository.class);
+    private static final MacroTable MACRO_ROWS = new MacroTable(MACROS_STORED);
     private static final int SKILL_REUSES = 5;
     private static final int ITEM_REUSES = 5;
     private static final int MAX_BUFFS = 24;
@@ -267,7 +271,8 @@ public class CharacterDiffBenchmark {
             reused.add(skill(FIRST_REUSE_SKILL_ID + i, 1, SkillOperateType.A1));
         }
 
-        new PlayerLifecycles(List.of(new QuestLog(QUEST_ROWS), new Reentries(REENTRY_ROWS, INSTANCE_TIMES)))
+        new PlayerLifecycles(List.of(
+                        new QuestLog(QUEST_ROWS), new Reentries(REENTRY_ROWS, INSTANCE_TIMES), new Macros(MACRO_ROWS)))
                 .install(loop);
         final List<MockedStatic<?>> bound = bindSingletons(learned);
         try {
@@ -399,6 +404,7 @@ public class CharacterDiffBenchmark {
         for (int classIndex = 0; classIndex < CLASSES; classIndex++) {
             shortcuts.put(classIndex, shortcutsOf(characterId, classIndex, inventory));
         }
+        when(MACROS_STORED.findAllByCharacterId(characterId)).thenReturn(macros(characterId));
         return StoredCharacter.builder()
                 .characterId(characterId)
                 .character(character)
@@ -410,9 +416,8 @@ public class CharacterDiffBenchmark {
                 .freight(List.of())
                 .skills(skills)
                 .skillSaves(saves)
-                .macros(macros(characterId))
                 .shortcuts(shortcuts)
-                .ofSlices(SavedRows.NONE)
+                .ofSlices(SavedRows.read(List.of(MACRO_ROWS), characterId))
                 .premiumItems(List.of())
                 .petItems(List.of())
                 .itemReuses(List.of())
@@ -551,8 +556,7 @@ public class CharacterDiffBenchmark {
                 mock(CharacterSubclassRepository.class),
                 mock(CharacterSkillRepository.class),
                 mock(CharacterSkillSaveRepository.class),
-                List.of(QUEST_ROWS, REENTRY_ROWS),
-                mock(CharacterMacroRepository.class),
+                List.of(QUEST_ROWS, REENTRY_ROWS, MACRO_ROWS),
                 mock(CharacterVariableRepository.class),
                 mock(CharacterContactRepository.class),
                 mock(CharacterRelationRepository.class),

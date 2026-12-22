@@ -1,0 +1,132 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.shortcut.repository;
+
+import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
+
+import app.l2nx.highfive.entity.PlayerTable;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.shortcut.Macro;
+import app.l2nx.highfive.shortcut.MacroType;
+import app.l2nx.highfive.shortcut.Macros;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/**
+ * The steps of a macro are one text: {@code type,first,second,text;} for each. A player types the text, so a {@code ,}, a
+ * {@code ;} or a backslash in it is marked with a backslash.
+ */
+@Component
+@RequiredArgsConstructor
+public class MacroTable implements PlayerTable<CharacterMacro.Key, CharacterMacro> {
+    private final CharacterMacroRepository macros;
+
+    @Override
+    public String name() {
+        return "character_macros";
+    }
+
+    @Override
+    public List<CharacterMacro> read(UUID characterId) {
+        return macros.findAllByCharacterId(characterId);
+    }
+
+    @Override
+    public CharacterMacro.Key key(CharacterMacro row) {
+        return row.id();
+    }
+
+    @Override
+    public Object state(Player player) {
+        return Macros.of(player);
+    }
+
+    @Override
+    public List<CharacterMacro> rows(Player player) {
+        return Macros.of(player).values().stream()
+                .map(macro -> CharacterMacro.builder()
+                        .id(new CharacterMacro.Key(player.getCharacterId(), macro.id()))
+                        .icon(macro.icon())
+                        .name(textOrNull(macro.name()))
+                        .description(textOrNull(macro.description()))
+                        .acronym(textOrNull(macro.acronym()))
+                        .commands(textOrNull(written(macro.steps())))
+                        .build())
+                .toList();
+    }
+
+    public static Macro macro(CharacterMacro row) {
+        return Macro.builder()
+                .id(row.id().macroId())
+                .icon(row.icon())
+                .name(row.name())
+                .description(row.description())
+                .acronym(row.acronym())
+                .steps(row.commands() == null ? List.of() : read(row.commands()))
+                .build();
+    }
+
+    private static String written(List<Macro.Step> steps) {
+        final StringBuilder text = new StringBuilder();
+        for (Macro.Step step : steps) {
+            text.append(step.type().ordinal())
+                    .append(',')
+                    .append(step.first())
+                    .append(',')
+                    .append(step.second());
+            if ((step.text() != null) && !step.text().isEmpty()) {
+                text.append(',').append(marked(step.text()));
+            }
+            text.append(';');
+        }
+        return text.toString();
+    }
+
+    private static List<Macro.Step> read(String text) {
+        final List<Macro.Step> steps = new ArrayList<>();
+        for (String step : split(text, ';')) {
+            final List<String> parts = split(step, ',');
+            // A row of an older server may hold a broken step.
+            if (parts.size() >= 3) {
+                steps.add(Macro.Step.builder()
+                        .type(MacroType.values()[Integer.parseInt(parts.get(0))])
+                        .first(Integer.parseInt(parts.get(1)))
+                        .second(Integer.parseInt(parts.get(2)))
+                        .text(parts.size() > 3 ? unmarked(parts.get(3)) : null)
+                        .build());
+            }
+        }
+        return steps;
+    }
+
+    private static String marked(String text) {
+        return text.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;");
+    }
+
+    private static String unmarked(String text) {
+        return text.indexOf('\\') < 0 ? text : text.replaceAll("\\\\(.)", "$1");
+    }
+
+    /** The parts between unmarked separators; the marks stay. */
+    private static List<String> split(String text, char separator) {
+        final List<String> parts = new ArrayList<>();
+        int start = 0;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '\\') {
+                i++;
+            } else if (text.charAt(i) == separator) {
+                parts.add(text.substring(start, i));
+                start = i + 1;
+            }
+        }
+        if (start < text.length()) {
+            parts.add(text.substring(start));
+        }
+        return parts;
+    }
+}

@@ -23,6 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.shortcut.Macros;
 
 public class RequestDeleteMacro extends ClientPacket {
     private int id;
@@ -39,6 +40,6 @@ public class RequestDeleteMacro extends ClientPacket {
             return;
         }
 
-        player.deleteMacro(id);
+        Macros.delete(player, id);
     }
 }

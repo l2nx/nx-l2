@@ -349,9 +349,13 @@ flowchart TB
     the ground), which `Item.store` alone replaces; the version stays outside, as every save changes it. The state of the items part is
     the list of these values, the same list while each of them is the instance the last save saw. An item destroyed since then always
     asks for the full comparison: one that came and went in between is in no list, but its row has to go.
-  - The learned skills (`LearnedSkills`) are one value too. Shortcuts, macros and the small parts follow; quests once the
-    scripts no longer change `QuestState` in place. Measured 2026-12-22 before it (`CharacterDiffBenchmark`, 1,000 items,
-    800 skills, nothing changed): 298 µs a character, 114 of them items and 58 skills. The target is at most 50 µs.
+  - The learned skills (`LearnedSkills`) and the macros are one value each. Shortcuts and the small parts follow; quests once the
+    scripts no longer change `QuestState` in place. The target is at most 50 µs for a character with nothing changed.
+  - Measured 2026-12-22, before and after on one CI runner (`CharacterDiffBenchmark`, 1,000 items, 800 skills): items 276 → 17 µs
+    with nothing changed and 278 → 87 µs with one item changed; skills and macros 55 → 0.05 µs. A change of a count costs
+    15 ns and 80 bytes instead of 2 ns.
+  - Rejected: a state that also names the items that changed, 19 µs with one changed. At 10,000 players it would save 2% of the
+    loop more, for two hand-written walks over the lists where one item overlooked is a lost write.
 - **Saved-rows change only after a commit.** A failed write leaves them as they were, so the next diff finds the same
   changes again: no retry of its own. A value transaction that commits replaces the saved-rows of the rows it wrote,
   so the next diff neither writes them again nor reverts them.

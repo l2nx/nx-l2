@@ -13,7 +13,6 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.account.model.AccountVariable;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
-import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
@@ -69,7 +68,6 @@ public class StoredCharacterRepository {
     private final CharacterRepository characters;
     private final CharacterSubclassRepository subclasses;
     private final CharacterSkillRepository skills;
-    private final CharacterMacroRepository macros;
     private final CharacterShortcutRepository shortcuts;
     private final List<PlayerTable<?, ?>> tables;
     private final CharacterPremiumItemRepository premiumItems;
@@ -119,7 +117,6 @@ public class StoredCharacterRepository {
                 .skillSaves(byClass(
                         skillSaves.findAllByCharacterId(characterId),
                         row -> row.id().classIndex()))
-                .macros(macros.findAllByCharacterId(characterId))
                 .shortcuts(byClass(
                         shortcuts.findAllByCharacterId(characterId),
                         row -> row.id().classIndex()))

@@ -24,4 +24,12 @@ public interface PlayerTable<K, R> {
 
     /** What the table has to hold now, taken from the component on the loop. */
     List<R> rows(Player player);
+
+    /**
+     * An immutable value that every change of the rows replaces whole: while it is the instance of the last commit, a save
+     * does not ask for the rows. {@code null} for a table without one.
+     */
+    default Object state(Player player) {
+        return null;
+    }
 }

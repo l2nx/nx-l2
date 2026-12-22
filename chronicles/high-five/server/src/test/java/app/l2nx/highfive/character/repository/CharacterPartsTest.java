@@ -7,6 +7,7 @@ package app.l2nx.highfive.character.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -20,14 +21,11 @@ import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
-import app.l2nx.highfive.entity.actor.holders.player.Macro;
-import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
-import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
@@ -40,7 +38,6 @@ import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
-import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
@@ -111,7 +108,6 @@ class CharacterPartsTest {
     private static final PlayerTable<Integer, String> TABLE = table();
 
     private final Player player = mock(Player.class);
-    private final MacroList macros = new MacroList(player);
     private final CharacterParts parts = new CharacterParts(
             mock(JdbcAggregateOperations.class),
             mock(CharacterRepository.class),
@@ -119,7 +115,6 @@ class CharacterPartsTest {
             mock(CharacterSkillRepository.class),
             mock(CharacterSkillSaveRepository.class),
             List.of(TABLE),
-            mock(CharacterMacroRepository.class),
             mock(CharacterVariableRepository.class),
             mock(CharacterContactRepository.class),
             mock(CharacterRelationRepository.class),
@@ -143,7 +138,6 @@ class CharacterPartsTest {
     @BeforeEach
     void bindMemory() {
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
-        when(player.getMacros()).thenReturn(macros);
         when(player.characterRow()).thenReturn(memoryOf(CHARACTER));
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> null, _ -> {}));
         WorldLoopExtension.runInPass(() -> LearnedSkills.load(player, Map.of()));
@@ -174,7 +168,6 @@ class CharacterPartsTest {
                 .skills(Map.of())
                 .skillSaves(Map.of())
                 .ofSlices(SavedRows.NONE)
-                .macros(List.of())
                 .premiumItems(List.of())
                 .friends(List.of())
                 .blocked(List.of())
@@ -215,7 +208,6 @@ class CharacterPartsTest {
                             "character_skills",
                             "character_skill_saves",
                             "rows_of_a_slice",
-                            "character_macros",
                             "character_variables",
                             "character_contacts",
                             "character_relations",
@@ -387,6 +379,25 @@ class CharacterPartsTest {
 
     @Nested
     class RowsOfMemory {
+        @Test
+        void changes_shouldNotAskForTheRowsOfASlice_whileItsStateIsTheOneSaved() {
+            when(TABLE.state(player)).thenReturn("state");
+            when(TABLE.rows(player)).thenReturn(List.of("added"));
+
+            WorldLoopExtension.runInPass(() -> parts.aggregate(stored().build(), player).parts().stream()
+                    .filter(part -> part.table().equals("rows_of_a_slice"))
+                    .forEach(part -> {
+                        commit(part);
+                        assertThat(part.changes().isEmpty()).isTrue();
+                    }));
+
+            verify(TABLE).rows(player);
+        }
+
+        private static <K, R> void commit(AggregatePart<K, R> part) {
+            part.committed(part.changes());
+        }
+
         @ParameterizedTest(name = "{0}")
         @MethodSource("tables")
         void changes_shouldInsertTheRowOfMemory_andDeleteTheRowGone(
@@ -708,40 +719,6 @@ class CharacterPartsTest {
                     changes(stored().offlinePlayPartyMember(row).build(), "character_offline_play_party_members");
 
             assertThat(actual.isEmpty()).isTrue();
-        }
-    }
-
-    @Nested
-    class Macros {
-        private final CharacterMacro saved = CharacterMacro.builder()
-                .id(new CharacterMacro.Key(CHARACTER_ID, 1000))
-                .icon(1)
-                .name("Heal")
-                .build();
-
-        @Test
-        void changes_shouldInsertARegisteredMacro_andDeleteARemovedOne() {
-            final StoredCharacter stored = stored().macros(List.of(saved)).build();
-            WorldLoopExtension.runInPass(() -> {
-                macros.restore(stored.macros());
-                macros.deleteMacro(1000);
-                macros.registerMacro(new Macro(1001, 2, "Buff", null, null, List.of()));
-            });
-
-            final RowChanges<?, ?> actual = changes(stored, "character_macros");
-
-            assertThat(List.copyOf(actual.inserts().keySet()))
-                    .isEqualTo(List.of(new CharacterMacro.Key(CHARACTER_ID, 1001)));
-            assertThat(actual.updates()).isEmpty();
-            assertThat(List.copyOf(actual.deletes().values())).isEqualTo(List.of(saved));
-        }
-
-        @Test
-        void changes_shouldBeEmpty_whenTheMacrosAreAsLoaded() {
-            final StoredCharacter stored = stored().macros(List.of(saved)).build();
-            WorldLoopExtension.runInPass(() -> macros.restore(stored.macros()));
-
-            assertThat(changes(stored, "character_macros").isEmpty()).isTrue();
         }
     }
 }

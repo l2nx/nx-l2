@@ -23,13 +23,13 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.MacroType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
-import app.l2nx.highfive.entity.actor.holders.player.Macro;
-import app.l2nx.highfive.entity.actor.holders.player.MacroCmd;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.shortcut.Macro;
+import app.l2nx.highfive.shortcut.MacroType;
+import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.view.ShortcutShown;
 import java.io.File;
 import java.util.ArrayList;
@@ -148,8 +148,7 @@ public class InitialShortcutData implements IXmlReader {
                                     final String name = parseString(attributes, "name");
                                     final String description = parseString(attributes, "description");
                                     final String acronym = parseString(attributes, "acronym");
-                                    final List<MacroCmd> commands = new ArrayList<>(1);
-                                    int entryIndex = 0;
+                                    final List<Macro.Step> steps = new ArrayList<>(1);
 
                                     for (Node commandNode = childNode.getFirstChild();
                                             commandNode != null;
@@ -194,13 +193,25 @@ public class InitialShortcutData implements IXmlReader {
                                                 }
                                             }
 
-                                            commands.add(new MacroCmd(
-                                                    entryIndex++, type, parameterOne, parameterTwo, commandText));
+                                            steps.add(Macro.Step.builder()
+                                                    .type(type)
+                                                    .first(parameterOne)
+                                                    .second(parameterTwo)
+                                                    .text(commandText)
+                                                    .build());
                                         }
                                     }
 
                                     loadingMacroPresets.put(
-                                            macroId, new Macro(macroId, icon, name, description, acronym, commands));
+                                            macroId,
+                                            Macro.builder()
+                                                    .id(macroId)
+                                                    .icon(icon)
+                                                    .name(name)
+                                                    .description(description)
+                                                    .acronym(acronym)
+                                                    .steps(steps)
+                                                    .build());
                                 }
                             }
                             break;
@@ -246,7 +257,7 @@ public class InitialShortcutData implements IXmlReader {
                         continue;
                     }
 
-                    player.registerMacro(macro);
+                    Macros.put(player, macro);
                     break;
                 }
             }
@@ -289,7 +300,7 @@ public class InitialShortcutData implements IXmlReader {
                             continue;
                         }
 
-                        player.registerMacro(macro);
+                        Macros.put(player, macro);
                         break;
                     }
                 }

@@ -4,15 +4,17 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.shortcut.Macros;
+import app.l2nx.highfive.shortcut.repository.CharacterMacroRepository;
+import app.l2nx.highfive.shortcut.repository.MacroTable;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -28,7 +30,9 @@ class RequestMakeMacroTest {
     @CsvSource({"32, 32, true", "33, 1, false", "1, 33, false"})
     void run_shouldStoreAMacro_onlyWithShortTexts(int name, int acronym, boolean stored) {
         final Player player = mock(Player.class);
-        when(player.getMacros()).thenReturn(mock(MacroList.class));
+        when(player.getPort()).thenReturn(mock(ClientPort.class));
+        final Macros macros = new Macros(new MacroTable(mock(CharacterMacroRepository.class)));
+        WorldLoopExtension.runInPass(() -> macros.loaded(player, SavedRows.NONE));
 
         Packets.send(
                 player,
@@ -40,6 +44,6 @@ class RequestMakeMacroTest {
                 (byte) 1,
                 (byte) 0);
 
-        verify(player, times(stored ? 1 : 0)).registerMacro(any());
+        assertThat(WorldLoopExtension.callInPass(() -> Macros.of(player))).hasSize(stored ? 1 : 0);
     }
 }

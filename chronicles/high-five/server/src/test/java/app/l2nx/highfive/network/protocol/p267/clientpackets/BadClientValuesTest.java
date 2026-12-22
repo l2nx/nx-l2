@@ -14,13 +14,10 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
-import app.l2nx.highfive.entity.actor.holders.player.Macro;
-import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcut;
 import app.l2nx.highfive.entity.actor.holders.player.Shortcuts;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.trade.PrivateStores;
 import io.netty.buffer.ByteBuf;
@@ -56,23 +53,7 @@ class BadClientValuesTest {
 
         send(new RequestMakeMacro(), frame.writeByte(1).writeByte(0));
 
-        verify(player, never()).registerMacro(any());
-    }
-
-    @Test
-    void macro_shouldStoreNoEmptyText() {
-        final MacroList macros = new MacroList(player);
-
-        final List<CharacterMacro> actual = WorldLoopExtension.callInPass(() -> {
-            macros.registerMacro(new Macro(0, 1, "Buff", "", "", List.of()));
-            return macros.rows(CHARACTER_ID);
-        });
-
-        assertThat(actual).singleElement().satisfies(row -> {
-            assertThat(row.description()).isNull();
-            assertThat(row.acronym()).isNull();
-            assertThat(row.commands()).isNull();
-        });
+        verify(player, never()).getPort();
     }
 
     @Test
