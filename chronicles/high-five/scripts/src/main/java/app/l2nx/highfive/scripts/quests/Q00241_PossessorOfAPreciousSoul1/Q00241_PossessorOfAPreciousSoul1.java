@@ -236,7 +236,7 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
                 if ((MALRUK_SUCCUBUS_CLAW_CHANCE >= getRandom(100))
                         && (getQuestItemsCount(partyMember, MALRUK_SUCCUBUS_CLAW) < 10)) {
                     giveItems(partyMember, MALRUK_SUCCUBUS_CLAW, 1);
-                    if (getQuestItemsCount(partyMember, MALRUK_SUCCUBUS_CLAW) == 10) {
+                    if (getQuestItemsCount(partyMember, MALRUK_SUCCUBUS_CLAW) >= 10) {
                         qs.setCond(7, true);
                     } else {
                         playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
@@ -253,7 +253,7 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
                 qs = getQuestState(partyMember, false);
                 if ((CRIMSON_MOSS_CHANCE >= getRandom(100)) && (getQuestItemsCount(partyMember, CRIMSON_MOSS) < 5)) {
                     giveItems(partyMember, CRIMSON_MOSS, 1);
-                    if (getQuestItemsCount(partyMember, CRIMSON_MOSS) == 5) {
+                    if (getQuestItemsCount(partyMember, CRIMSON_MOSS) >= 5) {
                         qs.setCond(15, true);
                     } else {
                         playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
