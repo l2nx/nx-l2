@@ -73,23 +73,100 @@ class PetitionManagerTest {
     }
 
     @Nested
-    class LeaveConsultation {
-        @Test
-        void leaveConsultation_shouldEndTheOneItAnswers_andKeepItsOwnPetition() {
-            final Player petitioner = player(268_435_456, "Petitioner");
-            final Player gm = player(268_435_457, "Gm");
+    class Consultation {
+        private final Player petitioner = player(268_435_456, "Petitioner");
+        private final Player gm = player(268_435_457, "Gm");
+
+        // The petition the game master sent himself comes first, so a search by either side would find it.
+        @BeforeEach
+        void accept() {
             when(gm.isGM()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> {
+                manager.submitPetition(gm, "My own", 1);
+                manager.acceptPetition(gm, manager.submitPetition(petitioner, "Stuck in a wall", 1));
+            });
+        }
+
+        @Test
+        void consultationOf_shouldHoldThePetitionerWhoCameBack() {
+            final Player returned = player(268_435_456, "Petitioner");
+            when(petitioner.isOnline()).thenReturn(false);
 
             WorldLoopExtension.runInPass(() -> {
-                final int own = manager.submitPetition(gm, "My own", 1);
-                final int answered = manager.submitPetition(petitioner, "Stuck in a wall", 1);
-                manager.acceptPetition(gm, answered);
+                manager.checkPetitionMessages(returned);
 
-                manager.leaveConsultation(gm);
+                assertThat(manager.consultationOf(gm)).containsExactly(returned, gm);
+            });
+            verify(returned).setLastPetitionGmId(268_435_457);
+        }
 
-                assertThat(manager.isPlayerInConsultation(petitioner)).isFalse();
-                assertThat(manager.isPetitionInProcess(own)).isFalse();
-                assertThat(manager.isPlayerPetitionPending(gm)).isTrue();
+        @Test
+        void consultationOf_shouldHoldThePetitionerWhoCameBack_whenAnotherPetitionOfHisWaits() {
+            final Player waiting = player(268_435_458, "Waiting");
+            final Player returned = player(268_435_458, "Waiting");
+            final Player otherGm = player(268_435_459, "OtherGm");
+
+            WorldLoopExtension.runInPass(() -> {
+                manager.submitPetition(waiting, "Nobody answers", 1);
+                manager.acceptPetition(otherGm, manager.submitPetition(waiting, "Forced", 1));
+                manager.checkPetitionMessages(returned);
+
+                assertThat(manager.consultationOf(otherGm)).containsExactly(returned, otherGm);
+            });
+        }
+
+        @Test
+        void consultationOf_shouldBeTheSameTwoForBoth_whoeverIsOnline() {
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(manager.consultationOf(gm)).containsExactly(petitioner, gm);
+                when(petitioner.isOnline()).thenReturn(false);
+                assertThat(manager.consultationOf(gm)).containsExactly(gm);
+                assertThat(manager.isAnswering(gm)).isTrue();
+                assertThat(manager.isAnswering(petitioner)).isFalse();
+            });
+        }
+
+        @Test
+        void leaveConsultation_shouldFreeThePetitioner_whenTheAnsweringOneGoes() {
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<PetitionManager> managers = mockStatic(PetitionManager.class)) {
+                    managers.when(PetitionManager::getInstance).thenReturn(manager);
+
+                    manager.leaveConsultation(petitioner);
+                    assertThat(manager.isPlayerInConsultation(petitioner)).isTrue();
+
+                    manager.leaveConsultation(gm);
+                    assertThat(manager.isPlayerInConsultation(petitioner)).isFalse();
+                    assertThat(manager.isPlayerPetitionPending(petitioner)).isFalse();
+                }
+            });
+        }
+
+        @Test
+        void leaveConsultation_shouldFreeEveryPetitioner_whenTheAnsweringOneHasTwo() {
+            final Player second = player(268_435_458, "Second");
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<PetitionManager> managers = mockStatic(PetitionManager.class)) {
+                    managers.when(PetitionManager::getInstance).thenReturn(manager);
+                    manager.acceptPetition(gm, manager.submitPetition(second, "Forced", 1));
+
+                    manager.leaveConsultation(gm);
+
+                    assertThat(manager.isPlayerPetitionPending(petitioner)).isFalse();
+                    assertThat(manager.isPlayerPetitionPending(second)).isFalse();
+                }
+            });
+        }
+
+        @Test
+        void leaveConsultation_shouldKeepThePetitionTheGameMasterSentHimself() {
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<PetitionManager> managers = mockStatic(PetitionManager.class)) {
+                    managers.when(PetitionManager::getInstance).thenReturn(manager);
+                    manager.leaveConsultation(gm);
+
+                    assertThat(manager.isPlayerPetitionPending(gm)).isTrue();
+                }
             });
         }
 

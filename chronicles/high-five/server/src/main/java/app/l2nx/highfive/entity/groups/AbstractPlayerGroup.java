@@ -20,12 +20,9 @@
 package app.l2nx.highfive.entity.groups;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.chat.ChatService;
-import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -103,21 +100,6 @@ public abstract class AbstractPlayerGroup {
     public final void broadcastString(String text) {
         WorldPartition.assertOwner();
         broadcastPacket(new SystemMessage(text));
-    }
-
-    public final void broadcastChat(ChatMessage message, Player sender) {
-        WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty();
-                ScratchBuffers.Snapshot<Player> receivers = ScratchBuffers.empty()) {
-            collectMembers(members);
-            for (Player member : members) {
-                if ((member != null) && !BlockList.isBlocked(member, sender)) {
-                    receivers.add(member);
-                }
-            }
-
-            ChatService.getInstance().deliverAll(receivers, message);
-        }
     }
 
     public abstract boolean containsPlayer(Player player);

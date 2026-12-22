@@ -42,7 +42,9 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -117,11 +119,10 @@ public class PetitionManager {
                 isPetitioner(petition, player) ? PetitionState.PETITIONER_CANCEL : PetitionState.RESPONDER_CANCEL);
     }
 
-    /** The game master may answer petitions no more. */
+    /** The player answers petitions no more, without the right or out of the world: who asked him may ask again. */
     public void leaveConsultation(Player responder) {
         WorldPartition.assertOwner();
-        final Petition petition = findPending(p -> isResponder(p, responder));
-        if (petition != null) {
+        for (Petition petition : allPending(p -> isResponder(p, responder))) {
             petition.endPetitionConsultation(PetitionState.RESPONDER_CANCEL);
         }
     }
@@ -132,8 +133,11 @@ public class PetitionManager {
             return;
         }
 
-        final Petition petition = findPending(p -> isPetitioner(p, petitioner));
-        if (petition != null) {
+        for (Petition petition : allPending(p -> isPetitioner(p, petitioner))) {
+            petition.setPetitioner(petitioner);
+            if (petition.getResponder() != null) {
+                petitioner.setLastPetitionGmId(petition.getResponder().getObjectId());
+            }
             for (ChatMessage message : petition.getLogMessages()) {
                 ChatService.getInstance().deliver(petitioner, message);
             }
@@ -201,13 +205,33 @@ public class PetitionManager {
 
     public boolean isPlayerInConsultation(Player player) {
         WorldPartition.assertOwner();
-        if (player == null) {
-            return false;
-        }
+        return consultationWith(player) != null;
+    }
 
-        return findPending(p -> (p.getState() == PetitionState.IN_PROCESS)
-                        && (isPetitioner(p, player) || isResponder(p, player)))
-                != null;
+    /** @return whether the player is the one who answers, {@code false} also for one in no consultation */
+    public boolean isAnswering(Player player) {
+        WorldPartition.assertOwner();
+        final Petition petition = consultationWith(player);
+        return (petition != null) && isResponder(petition, player);
+    }
+
+    /** The two of the consultation, whoever of them is online. */
+    public List<Player> consultationOf(Player player) {
+        WorldPartition.assertOwner();
+        final Petition petition = consultationWith(player);
+        return Stream.of(petition.getPetitioner(), petition.getResponder())
+                .filter(Player::isOnline)
+                .toList();
+    }
+
+    public void archive(Player speaker, ChatMessage message) {
+        WorldPartition.assertOwner();
+        consultationWith(speaker).archive(message);
+    }
+
+    private Petition consultationWith(Player player) {
+        return findPending(
+                p -> (p.getState() == PetitionState.IN_PROCESS) && (isPetitioner(p, player) || isResponder(p, player)));
     }
 
     public boolean isPetitioningAllowed() {
@@ -239,18 +263,6 @@ public class PetitionManager {
         return currPetition.endPetitionConsultation(PetitionState.RESPONDER_REJECT);
     }
 
-    public boolean sendActivePetitionMessage(Player player, String messageText) {
-        WorldPartition.assertOwner();
-        final Petition petition = findPending(p -> isPetitioner(p, player) || isResponder(p, player));
-        if (petition == null) {
-            return false;
-        }
-
-        final ChatType chatType = isPetitioner(petition, player) ? ChatType.PETITION_PLAYER : ChatType.PETITION_GM;
-        petition.say(ChatService.message(player, chatType, messageText));
-        return true;
-    }
-
     // A pure filter over the live map: callers act on the petition found only after the walk.
     private Petition findPending(Predicate<Petition> filter) {
         for (Petition petition : pendingPetitions.values()) {
@@ -260,6 +272,11 @@ public class PetitionManager {
         }
 
         return null;
+    }
+
+    /** {@code //force_peti} gives a player a second petition and a game master a second consultation. */
+    private List<Petition> allPending(Predicate<Petition> filter) {
+        return pendingPetitions.values().stream().filter(filter).toList();
     }
 
     private static boolean isPetitioner(Petition petition, Player player) {

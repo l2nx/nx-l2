@@ -31,8 +31,6 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.chat.ChatService;
-import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.communitybbs.BB.Forum;
 import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
@@ -48,7 +46,6 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
@@ -1255,33 +1252,6 @@ public class Clan {
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
             packet.sendToAll(online);
-        }
-    }
-
-    public void broadcastChatToOnlineMembers(ChatMessage message, Player sender) {
-        WorldPartition.assertOwner();
-        try (Snapshot<Player> receivers = ScratchBuffers.empty()) {
-            collectOnlineMembersAccepting(receivers, sender);
-            ChatService.getInstance().deliverAll(receivers, message);
-        }
-    }
-
-    public void broadcastChatToOnlineAllyMembers(ChatMessage message, Player sender) {
-        WorldPartition.assertOwner();
-        try (Snapshot<Player> receivers = ScratchBuffers.empty()) {
-            for (Clan clan : ClanTable.getInstance().getClanAllies(allyId)) {
-                clan.collectOnlineMembersAccepting(receivers, sender);
-            }
-
-            ChatService.getInstance().deliverAll(receivers, message);
-        }
-    }
-
-    private void collectOnlineMembersAccepting(List<? super Player> into, Player sender) {
-        for (ClanMember member : members.values()) {
-            if (member.isOnline() && !BlockList.isBlocked(member.getPlayer(), sender)) {
-                into.add(member.getPlayer());
-            }
         }
     }
 

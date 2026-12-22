@@ -250,17 +250,6 @@ public final class SliceLayoutRules {
                 .allowEmptyShould(true);
     }
 
-    // Chat channel scripts are not a slice, so only this rule constrains them.
-    ArchRule chatChannelsWithoutNetwork() {
-        return noClasses()
-                .that()
-                .resideInAPackage(root + ".scripts.handlers.chat.channels..")
-                .should()
-                .dependOnClassesThat(resideInAPackage(root + ".network..").and(not(LEGACY_NETWORK_FACADES)))
-                .as("chat channel scripts do not depend on network")
-                .allowEmptyShould(true);
-    }
-
     private String[] sliceTrees() {
         return slices.stream().map(slice -> root + "." + slice + "..").toArray(String[]::new);
     }

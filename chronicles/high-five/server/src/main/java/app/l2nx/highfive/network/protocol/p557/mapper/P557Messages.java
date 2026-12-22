@@ -19,8 +19,6 @@ final class P557Messages {
             case CANNOT_SHOUT_WITH_CURSED_WEAPON -> 2_085;
             case CHAT_BLOCKED_ILLEGAL_PROGRAM -> 2_483;
             case CHAT_PROHIBITED -> 147;
-            // The longer text of this client (966) counts down seconds the event does not carry.
-            case CHAT_PROHIBITED_EXTENDED -> 147;
             case ACCOUNT_LOGGED_IN_ELSEWHERE -> 421;
             case MESSAGE_REFUSAL_MODE -> 176;
             case PLAYER_NOT_ONLINE -> 145;

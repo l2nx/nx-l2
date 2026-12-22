@@ -35,8 +35,7 @@ class SliceLayoutRulesTest {
             Map.entry("noImplOrGateway", SliceLayoutRules::noImplOrGateway),
             Map.entry("slicesWithoutNetwork", SliceLayoutRules::slicesWithoutNetwork),
             Map.entry("networkUsesSliceApi", SliceLayoutRules::networkUsesSliceApi),
-            Map.entry("legacyUsesSliceApi", SliceLayoutRules::legacyUsesSliceApi),
-            Map.entry("chatChannelsWithoutNetwork", SliceLayoutRules::chatChannelsWithoutNetwork));
+            Map.entry("legacyUsesSliceApi", SliceLayoutRules::legacyUsesSliceApi));
 
     static Set<String> rules() {
         return RULES.keySet();

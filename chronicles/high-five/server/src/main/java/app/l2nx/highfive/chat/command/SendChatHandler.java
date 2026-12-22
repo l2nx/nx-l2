@@ -27,7 +27,9 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.WorldLeft;
+import app.l2nx.highfive.chat.ChatChannels;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.Whispers;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
@@ -35,8 +37,10 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.handler.ChatHandler;
-import app.l2nx.highfive.handler.IChatHandler;
+import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.handler.VoicedCommandHandler;
+import app.l2nx.highfive.html.CommandLine;
+import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.message.MessageKey;
@@ -99,6 +103,14 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
             "ITEMCOUNT",
             "FOLLOWTELEPORT");
 
+    private final ChatChannels channels;
+    private final Whispers whispers;
+
+    SendChatHandler(ChatChannels channels, Whispers whispers) {
+        this.channels = channels;
+        this.whispers = whispers;
+    }
+
     @Override
     public ContextResolver<Player> context() {
         return GameContexts.WORLD;
@@ -130,38 +142,36 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
             return;
         }
 
+        // Before the chat log and the ban: it is no talk, and may hold a password.
+        if ((chatType == ChatType.GENERAL) && isDotCommand(player, text)) {
+            return;
+        }
+
         if (WalkerBotProtectionConfig.L2WALKER_PROTECTION && (chatType == ChatType.WHISPER) && isWalkerCommand(text)) {
             PunishmentManager.handleIllegalPlayerAction(
                     player, "Client Emulator Detect: " + player + " using L2Walker.", GeneralConfig.DEFAULT_PUNISH);
             return;
         }
 
-        if (player.isCursedWeaponEquipped() && ((chatType == ChatType.TRADE) || (chatType == ChatType.SHOUT))) {
-            player.getPort().emit(MessageShown.of(MessageKey.CANNOT_SHOUT_WITH_CURSED_WEAPON));
-            return;
-        }
-
-        if (player.isChatBanned() && (text.charAt(0) != '.')) {
+        if (player.isChatBanned()) {
             if (player.getEffectList().getFirstEffect(EffectType.CHAT_BLOCK) != null) {
                 player.getPort().emit(MessageShown.of(MessageKey.CHAT_BLOCKED_ILLEGAL_PROGRAM));
-            } else if (GeneralConfig.BAN_CHAT_CHANNELS.contains(chatType)) {
+            } else {
                 player.getPort().emit(MessageShown.of(MessageKey.CHAT_PROHIBITED));
             }
             return;
         }
 
-        if (player.isJailed()
-                && GeneralConfig.JAIL_DISABLE_CHAT
-                && ((chatType == ChatType.WHISPER)
-                        || (chatType == ChatType.SHOUT)
-                        || (chatType == ChatType.TRADE)
-                        || (chatType == ChatType.HERO_VOICE))) {
-            player.sendMessage("You can not chat with players outside of the jail.");
+        // Who sits in jail talks to those around him only.
+        if (GeneralConfig.JAIL_DISABLE_CHAT && player.isJailed() && !player.isGM() && (chatType != ChatType.GENERAL)) {
+            player.getPort().emit(MessageShown.of(MessageKey.CHAT_PROHIBITED));
             return;
         }
 
-        if ((chatType == ChatType.PETITION_PLAYER) && player.isGM()) {
-            chatType = ChatType.PETITION_GM;
+        // By the side of the consultation, not by what the client names.
+        if ((chatType == ChatType.PETITION_PLAYER) || (chatType == ChatType.PETITION_GM)) {
+            chatType =
+                    PetitionManager.getInstance().isAnswering(player) ? ChatType.PETITION_GM : ChatType.PETITION_PLAYER;
         }
 
         if ((chatType == ChatType.WHISPER)
@@ -187,12 +197,23 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
             text = filtered(text);
         }
 
-        final IChatHandler handler = ChatHandler.getInstance().getHandler(chatType);
-        if (handler != null) {
-            handler.onChat(chatType, player, target, text);
+        if (chatType == ChatType.WHISPER) {
+            whispers.say(player, target, text);
         } else {
-            log.info("No handler registered for ChatType: {} Player: {}", chatType, player);
+            channels.say(player, chatType, text);
         }
+    }
+
+    private static boolean isDotCommand(Player player, String text) {
+        final CommandLine command = text.startsWith(".") ? CommandLine.parse(text.substring(1)) : null;
+        final IVoicedCommandHandler handler =
+                command == null ? null : VoicedCommandHandler.getInstance().getHandler(command.name());
+        if (handler == null) {
+            return false;
+        }
+
+        handler.onCommand(command.name(), player, command.rest());
+        return true;
     }
 
     private static boolean isWalkerCommand(String text) {

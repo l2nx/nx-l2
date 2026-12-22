@@ -6,27 +6,33 @@ package app.l2nx.highfive.chat.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.WorldLeft;
+import app.l2nx.highfive.chat.ChatChannels;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.Whispers;
+import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.handler.ChatHandler;
-import app.l2nx.highfive.handler.IChatHandler;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.handler.VoicedCommandHandler;
+import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -42,13 +48,20 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GeneralConfig")
 class SendChatHandlerTest {
-    // Tests run in parallel, and the chat handler registry is one per JVM.
-    private static final String CHAT_HANDLERS = "chat-handlers";
-
     private final Player player = mock(Player.class);
     private final ClientPort port = mock(ClientPort.class);
-    private final SendChatHandler handler = new SendChatHandler();
+    private final ChatChannels channels = mock(ChatChannels.class);
+    private final Whispers whispers = mock(Whispers.class);
+    private final SendChatHandler handler = new SendChatHandler(channels, whispers);
+
+    private final boolean jailDisablesChat = GeneralConfig.JAIL_DISABLE_CHAT;
+
+    @AfterEach
+    void restore() {
+        GeneralConfig.JAIL_DISABLE_CHAT = jailDisablesChat;
+    }
 
     @BeforeEach
     void setUp() {
@@ -93,32 +106,76 @@ class SendChatHandlerTest {
         }
 
         @Test
-        @ResourceLock(CHAT_HANDLERS)
-        void handle_shouldAnswerAsToANameNobodyHasAndReachNoChannel_whenTheWhisperTargetIsLongerThanAnyName() {
-            final IChatHandler whispers = whispers();
-            try {
-                handler.handle(player, whisper("a".repeat(CharacterService.MAX_NAME_LENGTH + 1)));
-            } finally {
-                WorldLoopExtension.runInPass(() -> ChatHandler.getInstance().removeHandler(whispers));
-            }
+        void handle_shouldAnswerAsToANameNobodyHas_whenTheWhisperTargetIsLongerThanAnyName() {
+            handler.handle(player, whisper("a".repeat(CharacterService.MAX_NAME_LENGTH + 1)));
 
             verify(port).emit(MessageShown.of(MessageKey.PLAYER_NOT_ONLINE));
-            verify(whispers, never()).onChat(any(), any(), any(), any());
+            verifyNoInteractions(whispers, channels);
         }
 
         @Test
-        @ResourceLock(CHAT_HANDLERS)
-        void handle_shouldPassTheWhisperToItsChannel_whenTheTargetHasTheLongestNameLength() {
+        void handle_shouldPassAWhisperOn_whenTheTargetHasTheLongestNameLength() {
             final String target = "a".repeat(CharacterService.MAX_NAME_LENGTH);
-            final IChatHandler whispers = whispers();
-            try {
-                WorldLoopExtension.runInPass(() -> handler.handle(player, whisper(target)));
-            } finally {
-                WorldLoopExtension.runInPass(() -> ChatHandler.getInstance().removeHandler(whispers));
+
+            WorldLoopExtension.runInPass(() -> handler.handle(player, whisper(target)));
+
+            verify(whispers).say(player, target, "hi");
+            verifyNoInteractions(channels);
+        }
+
+        @ParameterizedTest(name = "{0} from jail, a game master {1}: said {2}")
+        @CsvSource({"GENERAL, false, true", "PARTY, false, false", "BATTLEFIELD, false, false", "SHOUT, true, true"})
+        void handle_shouldCloseEveryChannelButGeneral_toWhoSitsInJail(ChatType type, boolean gameMaster, boolean said) {
+            GeneralConfig.JAIL_DISABLE_CHAT = true;
+            when(player.isJailed()).thenReturn(true);
+            when(player.isGM()).thenReturn(gameMaster);
+
+            WorldLoopExtension.runInPass(() -> handler.handle(player, line(type, "hi")));
+
+            verify(channels, times(said ? 1 : 0)).say(player, type, "hi");
+        }
+
+        @ParameterizedTest(name = "\"{1}\" on {0}")
+        @CsvSource({"PARTY, hi", "PARTY, .hi", "GENERAL, .no_such_command"})
+        void handle_shouldRefuseEveryLineAndSaySo_whenThePlayerIsChatBanned(ChatType type, String text) {
+            when(player.isChatBanned()).thenReturn(true);
+            when(player.getEffectList()).thenReturn(mock(EffectList.class));
+
+            WorldLoopExtension.runInPass(() -> handler.handle(player, line(type, text)));
+
+            verify(port).emit(MessageShown.of(MessageKey.CHAT_PROHIBITED));
+            verifyNoInteractions(channels);
+        }
+
+        @ParameterizedTest(name = "answering {0}, the client says {1}: {2}")
+        @CsvSource({"true, PETITION_PLAYER, PETITION_GM", "false, PETITION_GM, PETITION_PLAYER"})
+        void handle_shouldTakeTheSideOfAPetitionFromTheConsultation(boolean answering, ChatType sent, ChatType said) {
+            final PetitionManager petitions = mock(PetitionManager.class);
+            when(petitions.isAnswering(player)).thenReturn(answering);
+
+            try (MockedStatic<PetitionManager> managers = mockStatic(PetitionManager.class)) {
+                managers.when(PetitionManager::getInstance).thenReturn(petitions);
+                WorldLoopExtension.runInPass(() -> handler.handle(player, line(sent, "hi")));
             }
 
-            verify(whispers).onChat(ChatType.WHISPER, player, target, "hi");
-            verify(port, never()).emit(MessageShown.of(MessageKey.PLAYER_NOT_ONLINE));
+            verify(channels).say(player, said, "hi");
+        }
+
+        @Test
+        void handle_shouldRunADotCommandWithItsTextAsTyped_evenWhenThePlayerIsChatBanned() {
+            when(player.isChatBanned()).thenReturn(true);
+            final IVoicedCommandHandler changePassword = mock(IVoicedCommandHandler.class);
+            final VoicedCommandHandler commands = mock(VoicedCommandHandler.class);
+            when(commands.getHandler("changepassword")).thenReturn(changePassword);
+
+            try (MockedStatic<VoicedCommandHandler> registry = mockStatic(VoicedCommandHandler.class)) {
+                registry.when(VoicedCommandHandler::getInstance).thenReturn(commands);
+                WorldLoopExtension.runInPass(
+                        () -> handler.handle(player, line(ChatType.GENERAL, ".changepassword old  new")));
+            }
+
+            verify(changePassword).onCommand("changepassword", player, "old  new");
+            verifyNoInteractions(channels);
         }
 
         @Test
@@ -142,6 +199,7 @@ class SendChatHandlerTest {
                             player,
                             SendChat.builder().text(text).type(ChatType.GENERAL).build())))
                     .doesNotThrowAnyException();
+            verifyNoInteractions(channels);
         }
 
         @ParameterizedTest(name = "text \"{0}\" on channel {1}")
@@ -167,10 +225,7 @@ class SendChatHandlerTest {
                 .build();
     }
 
-    private static IChatHandler whispers() {
-        final IChatHandler whispers = mock(IChatHandler.class);
-        when(whispers.getChatTypeList()).thenReturn(new ChatType[] {ChatType.WHISPER});
-        WorldLoopExtension.runInPass(() -> ChatHandler.getInstance().registerHandler(whispers));
-        return whispers;
+    private static SendChat line(ChatType type, String text) {
+        return SendChat.builder().text(text).type(type).build();
     }
 }
