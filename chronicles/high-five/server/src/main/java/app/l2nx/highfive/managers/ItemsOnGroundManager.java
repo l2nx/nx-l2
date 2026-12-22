@@ -116,7 +116,7 @@ public class ItemsOnGroundManager {
             final int handle = IdManager.getInstance().handleOf(row.id());
             final Item item;
             if (itemRow == null) {
-                // Never held by a character.
+                // Never saved with a holder, or the save of its last holder deleted the row (#381).
                 item = new Item(handle, itemTemplate);
                 if (item.isStackable()) {
                     item.setCount(row.count());
