@@ -36,7 +36,8 @@ class P557AdapterCompletenessTest {
             "SentMailOpened",
             "HennasShown",
             "SevenSignsSkyShown",
-            "TutorialClosed");
+            "TutorialClosed",
+            "VitalityShown");
 
     @ArchTest
     static void everyViewEvent_shouldHaveAMapperOrBePending(JavaClasses classes) {

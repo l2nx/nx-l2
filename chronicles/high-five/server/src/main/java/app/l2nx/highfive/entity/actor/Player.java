@@ -155,7 +155,6 @@ import app.l2nx.highfive.entity.actor.tasks.player.ResetSoulsTask;
 import app.l2nx.highfive.entity.actor.tasks.player.SitDownTask;
 import app.l2nx.highfive.entity.actor.tasks.player.StandUpTask;
 import app.l2nx.highfive.entity.actor.tasks.player.TeleportWatchdogTask;
-import app.l2nx.highfive.entity.actor.tasks.player.VitalityTask;
 import app.l2nx.highfive.entity.actor.tasks.player.WarnUserTakeBreakTask;
 import app.l2nx.highfive.entity.actor.tasks.player.WaterTask;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
@@ -384,6 +383,7 @@ import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.highfive.world.combat.Hostility;
 import io.github.bucket4j.Bucket;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -523,8 +523,6 @@ public class Player extends Playable {
     private int fame;
 
     private ScheduledFuture<?> fameTask;
-
-    private ScheduledFuture<?> vitalityTask;
 
     private ScheduledFuture<?> teleportWatchdog;
 
@@ -900,7 +898,6 @@ public class Player extends Playable {
         getAI();
 
         radar = new Radar(this);
-        startVitalityTask();
     }
 
     private Player(PlayerTemplate template, UUID accountId, PlayerAppearance app) {
@@ -5177,7 +5174,6 @@ public class Player extends Playable {
         stopSoulTask();
         stopChargeTask();
         stopFameTask();
-        stopVitalityTask();
         stopNevitHourglassTask();
         stopRecoGiveTask();
     }
@@ -5983,7 +5979,7 @@ public class Player extends Playable {
                 .inSevenSignsDungeon(in7sDungeon)
                 .faction(faction)
                 .language(textOrNull(lang))
-                .vitalityPoints(getVitalityPoints())
+                .vitalityPoints(Vitality.pointsOf(this))
                 .deathPenaltyLevel(deathPenaltyBuffLevel)
                 .bookmarkSlots(bookmarkSlot)
                 .pcCafePoints(pcCafePoints)
@@ -6131,7 +6127,7 @@ public class Player extends Playable {
 
         player.setDeathPenaltyBuffLevel(character.deathPenaltyLevel());
 
-        player.setVitalityPoints(character.vitalityPoints(), true);
+        Vitality.startWith(player, character.vitalityPoints());
 
         final int x = character.x();
         final int y = character.y();
@@ -9674,22 +9670,6 @@ public class Player extends Playable {
         fameTask = null;
     }
 
-    public void startVitalityTask() {
-        WorldPartition.assertOwner();
-        if (PlayerConfig.ENABLE_VITALITY && (vitalityTask == null)) {
-            vitalityTask = WorldPartition.loop()
-                    .scheduleAtFixedRate(new VitalityTask(this), 1000, 60000, TimeUnit.MILLISECONDS);
-        }
-    }
-
-    public void stopVitalityTask() {
-        WorldPartition.assertOwner();
-        if (vitalityTask != null) {
-            vitalityTask.cancel(false);
-            vitalityTask = null;
-        }
-    }
-
     public boolean isCursedWeaponEquipped() {
         WorldPartition.assertOwner();
         return cursedWeaponEquippedId != 0;
@@ -9890,26 +9870,6 @@ public class Player extends Playable {
             sm.addInt(damage);
             sendPacket(sm);
         }
-    }
-
-    public int getVitalityPoints() {
-        WorldPartition.assertOwner();
-        return getStat().getVitalityPoints();
-    }
-
-    public int getVitalityLevel() {
-        WorldPartition.assertOwner();
-        return getStat().getVitalityLevel();
-    }
-
-    public void setVitalityPoints(int points, boolean quiet) {
-        WorldPartition.assertOwner();
-        getStat().setVitalityPoints(points, quiet);
-    }
-
-    public void updateVitalityPoints(float points, boolean useRates, boolean quiet) {
-        WorldPartition.assertOwner();
-        getStat().updateVitalityPoints(points, useRates, quiet);
     }
 
     public void checkItemRestriction() {
@@ -11261,11 +11221,6 @@ public class Player extends Playable {
         if ((fameTask != null) && !fameTask.isDone() && !fameTask.isCancelled()) {
             fameTask.cancel(false);
             fameTask = null;
-        }
-
-        if ((vitalityTask != null) && !vitalityTask.isDone() && !vitalityTask.isCancelled()) {
-            vitalityTask.cancel(false);
-            vitalityTask = null;
         }
 
         if ((teleportWatchdog != null) && !teleportWatchdog.isDone() && !teleportWatchdog.isCancelled()) {

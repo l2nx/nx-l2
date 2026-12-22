@@ -25,7 +25,6 @@ package app.l2nx.highfive.entity.actor.stat;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -45,18 +44,16 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVitalityPointInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.vitality.Vitality;
 
 @SingleWriter
 public class PlayerStat extends PlayableStat {
-    private float vitalityPoints = 1;
-    private byte vitalityLevel = 0;
 
     private long startingExp;
     private int maxCubicCount = 1;
@@ -64,11 +61,6 @@ public class PlayerStat extends PlayableStat {
 
     private boolean cloakSlot = false;
     private boolean pausedNevitHourglass = false;
-
-    public static final int[] VITALITY_LEVELS = {240, 2000, 13000, 17000, 20000};
-
-    public static final int MAX_VITALITY_POINTS = VITALITY_LEVELS[4];
-    public static final int MIN_VITALITY_POINTS = 1;
 
     public PlayerStat(Player player) {
         super(player);
@@ -580,152 +572,6 @@ public class PlayerStat extends PlayableStat {
         return val;
     }
 
-    private void updateVitalityLevel(boolean quiet) {
-        final byte level;
-        if (vitalityPoints <= VITALITY_LEVELS[0]) {
-            level = 0;
-        } else if (vitalityPoints <= VITALITY_LEVELS[1]) {
-            level = 1;
-        } else if (vitalityPoints <= VITALITY_LEVELS[2]) {
-            level = 2;
-        } else if (vitalityPoints <= VITALITY_LEVELS[3]) {
-            level = 3;
-        } else {
-            level = 4;
-        }
-
-        if (!quiet && (level != vitalityLevel)) {
-            final Player player = getActiveChar();
-            if (level < vitalityLevel) {
-                player.sendPacket(SystemMessageId.YOUR_VITALITY_HAS_DECREASED);
-            } else {
-                player.sendPacket(SystemMessageId.YOUR_VITALITY_HAS_INCREASED);
-            }
-
-            if (level == 0) {
-                player.sendPacket(SystemMessageId.YOUR_VITALITY_IS_FULLY_EXHAUSTED);
-            } else if (level == 4) {
-                player.sendPacket(SystemMessageId.YOUR_VITALITY_IS_AT_MAXIMUM);
-            }
-        }
-
-        vitalityLevel = level;
-    }
-
-    /*
-     * Return current vitality points in integer format
-     */
-    public int getVitalityPoints() {
-        WorldPartition.assertOwner();
-        return (int) vitalityPoints;
-    }
-
-    /*
-     * Set current vitality points to this value if quiet = true - does not send system messages
-     */
-    public void setVitalityPoints(int value, boolean quiet) {
-        WorldPartition.assertOwner();
-        final int points = Math.clamp(value, MIN_VITALITY_POINTS, MAX_VITALITY_POINTS);
-        if (points == vitalityPoints) {
-            return;
-        }
-
-        vitalityPoints = points;
-        updateVitalityLevel(quiet);
-        getActiveChar().sendPacket(new ExVitalityPointInfo((int) vitalityPoints));
-    }
-
-    public void updateVitalityPoints(float value, boolean useRates, boolean quiet) {
-        WorldPartition.assertOwner();
-        if ((value == 0) || !PlayerConfig.ENABLE_VITALITY) {
-            return;
-        }
-
-        float points = value;
-        if (useRates) {
-            final Player player = getActiveChar();
-            if (player.isLucky()) {
-                return;
-            }
-
-            if (points < 0) // vitality consumed
-            {
-                int stat = (int) calc(Stat.VITALITY_CONSUME_RATE, 1, player, null);
-                if (player.getNevitSystem().isAdventBlessingActive()) {
-                    stat = -10; // increase Vitality During Blessing
-                }
-
-                if (stat == 0) {
-                    return;
-                }
-
-                if (stat < 0) {
-                    points = -points;
-                }
-            }
-
-            if (points > 0) {
-                // vitality increased
-                points *= RatesConfig.RATE_VITALITY_GAIN;
-            } else {
-                // vitality decreased
-                points *= RatesConfig.RATE_VITALITY_LOST;
-            }
-        }
-
-        if (points > 0) {
-            points = Math.min(vitalityPoints + points, MAX_VITALITY_POINTS);
-        } else {
-            points = Math.max(vitalityPoints + points, MIN_VITALITY_POINTS);
-        }
-
-        if (Math.abs(points - vitalityPoints) <= 1e-6) {
-            return;
-        }
-
-        vitalityPoints = points;
-        updateVitalityLevel(quiet);
-    }
-
-    public double getVitalityMultiplier() {
-        WorldPartition.assertOwner();
-        double vitality = 1.0;
-        if (PlayerConfig.ENABLE_VITALITY) {
-            switch (getVitalityLevel()) {
-                case 1: {
-                    vitality = RatesConfig.RATE_VITALITY_LEVEL_1;
-                    break;
-                }
-                case 2: {
-                    vitality = RatesConfig.RATE_VITALITY_LEVEL_2;
-                    break;
-                }
-                case 3: {
-                    vitality = RatesConfig.RATE_VITALITY_LEVEL_3;
-                    break;
-                }
-                case 4: {
-                    vitality = RatesConfig.RATE_VITALITY_LEVEL_4;
-                    break;
-                }
-            }
-        }
-
-        return vitality;
-    }
-
-    /**
-     * @return the vitalityLevel
-     */
-    public byte getVitalityLevel() {
-        WorldPartition.assertOwner();
-        if (getActiveChar().getNevitSystem().isAdventBlessingActive()) {
-            return 4;
-        }
-
-        return vitalityLevel;
-    }
-
     public double getExpBonusMultiplier() {
         WorldPartition.assertOwner();
         double bonus = 1.0;
@@ -735,7 +581,7 @@ public class PlayerStat extends PlayableStat {
         double bonusExp = 1.0;
 
         // Bonus from Vitality System.
-        vitality = getVitalityMultiplier();
+        vitality = Vitality.multiplierOf(getActiveChar());
 
         // Bonus from Nevit's Blessing
         nevits = getActiveChar().getNevitHourglassMultiplier();
@@ -779,7 +625,7 @@ public class PlayerStat extends PlayableStat {
         double bonusSp = 1.0;
 
         // Bonus from Vitality System.
-        vitality = getVitalityMultiplier();
+        vitality = Vitality.multiplierOf(getActiveChar());
 
         // Bonus from Nevit's Blessing
         nevits = getActiveChar().getNevitHourglassMultiplier();

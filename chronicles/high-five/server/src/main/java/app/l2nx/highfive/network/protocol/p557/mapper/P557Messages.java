@@ -26,6 +26,10 @@ final class P557Messages {
             case CLAN_HALL_AUCTION_ENDED -> 2_173;
             case ITEMS_EARNED -> 53;
             case HENNA_ERASED -> 878;
+            case VITALITY_DECREASED -> 2_316;
+            case VITALITY_INCREASED -> 2_315;
+            case VITALITY_EXHAUSTED -> 2_317;
+            case VITALITY_AT_MAXIMUM -> 2_314;
         };
     }
 }

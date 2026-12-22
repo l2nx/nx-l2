@@ -25,6 +25,7 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vitality.Vitality;
 
 /**
  * Vitality Point Up effect implementation.
@@ -48,7 +49,7 @@ public class VitalityPointUp extends AbstractEffect {
     public void onStart(Creature effector, Creature effected, Skill skill) {
         if ((effected != null) && effected.isPlayer()) {
             final Player player = effected.asPlayer();
-            player.updateVitalityPoints(value, false, false);
+            Vitality.add(player, value);
             player.updateUserInfo();
         }
     }

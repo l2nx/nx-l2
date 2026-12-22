@@ -132,13 +132,12 @@ class CreateCharacterHandlerTest {
             create();
 
             verify(port).emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-            verify(created).stopAllTasks();
             verify(ids).releaseId(OBJECT_ID);
             verifyNoInteractions(rows);
         }
 
         @Test
-        void handle_shouldStopTheTimersOfTheNewPlayer_whenTheInsertIsRefused() {
+        void handle_shouldFreeTheIdOfTheNewPlayer_whenTheInsertIsRefused() {
             doAnswer(call -> {
                         call.<Consumer<Optional<CreateFailure>>>getArgument(2)
                                 .accept(Optional.of(CreateFailure.NAME_ALREADY_EXISTS));
@@ -150,7 +149,6 @@ class CreateCharacterHandlerTest {
             create();
 
             verify(port).emit(new CharacterCreateFailed(CreateFailure.NAME_ALREADY_EXISTS));
-            verify(created).stopAllTasks();
             verify(ids).releaseId(OBJECT_ID);
         }
     }

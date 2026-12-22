@@ -123,6 +123,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
+import app.l2nx.highfive.vitality.Vitality;
 import java.net.Inet4Address;
 import java.time.ZonedDateTime;
 import java.util.LinkedHashMap;
@@ -364,7 +365,7 @@ public final class PlayerWorldEntry {
                     (RatesConfig.RATE_RECOVERY_ON_RECONNECT * (ClockBridge.wallMillis() - player.getLastAccess()))
                             / 60000;
             if (points > 0) {
-                player.updateVitalityPoints(points, false, true);
+                Vitality.recoverAway(player, points);
             }
         }
 
