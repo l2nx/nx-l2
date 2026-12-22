@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -136,7 +137,7 @@ public class UseItem extends ClientPacket {
             return;
         }
 
-        if (player.isFishing() && ((itemId < 6535) || (itemId > 6540))) {
+        if (Angling.isFishing(player) && ((itemId < 6535) || (itemId > 6540))) {
             // You cannot do anything else while fishing.
             player.sendPacket(SystemMessageId.YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
             return;

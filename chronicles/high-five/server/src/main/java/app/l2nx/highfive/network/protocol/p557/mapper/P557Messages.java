@@ -36,6 +36,21 @@ final class P557Messages {
             case NEVIT_BLESSING_IS_NEAR -> 3_269;
             case NEVIT_BLESSED -> 3_266;
             case NEVIT_BLESSING_ENDED -> 3_275;
+            case FISHING_LINE_CAST -> 1_461;
+            case FISHING_BAIT_LOST -> 1_452;
+            case FISHING_LINE_REELED_IN -> 1_460;
+            case FISH_BITES -> 1_449;
+            case FISH_STOLE_THE_BAIT -> 1_451;
+            case FISH_SPAT_OUT_THE_HOOK -> 1_450;
+            case FISH_RESISTS -> 1_464;
+            // The client has no text of its own for a fished up monster.
+            case FISH_CAUGHT, FISHED_UP_A_MONSTER -> 1_469;
+            case PUMPING_HURTS_FISH -> 1_465;
+            case PUMPING_HEALS_FISH -> 1_466;
+            case PUMPING_PENALTY -> 1_672;
+            case REELING_HURTS_FISH -> 1_467;
+            case REELING_HEALS_FISH -> 1_468;
+            case REELING_PENALTY -> 1_671;
         };
     }
 }

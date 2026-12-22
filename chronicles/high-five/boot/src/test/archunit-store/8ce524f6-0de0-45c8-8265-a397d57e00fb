@@ -66,8 +66,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExFishingEnd
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExFishingStart
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetBookMarkInfoPacket
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode
@@ -89,7 +87,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListDelete
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreListBuy
@@ -266,7 +263,6 @@ app.l2nx.highfive.entity.actor.instance.VillageMaster references app.l2nx.highfi
 app.l2nx.highfive.entity.actor.stat.PetStat references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.entity.actor.stat.PetStat references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
 app.l2nx.highfive.entity.actor.stat.PetStat references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.network.protocol.p267.serverpackets.ExVitalityPointInfo
 app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate
 app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
@@ -280,7 +276,6 @@ app.l2nx.highfive.entity.actor.tasks.npc.trap.TrapTask references app.l2nx.highf
 app.l2nx.highfive.entity.actor.tasks.player.FameTask references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.tasks.player.IllegalPlayerActionTask references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.entity.actor.tasks.player.PetFeedTask references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.entity.actor.tasks.player.VitalityTask references app.l2nx.highfive.network.protocol.p267.serverpackets.ExVitalityPointInfo
 app.l2nx.highfive.entity.actor.tasks.player.WaterTask references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.transform.Transform references app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList
 app.l2nx.highfive.entity.actor.transform.TransformTemplate references app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList
@@ -399,10 +394,6 @@ app.l2nx.highfive.mechanics.conditions.ConditionPlayerCanResurrect references ap
 app.l2nx.highfive.mechanics.conditions.ConditionPlayerCanTakeCastle references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.mechanics.conditions.ConditionPlayerCanTakeFort references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.mechanics.conditions.ConditionTargetMyPartyExceptMe references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.mechanics.fishing.Fishing references app.l2nx.highfive.network.protocol.p267.serverpackets.ExFishingHpRegen
-app.l2nx.highfive.mechanics.fishing.Fishing references app.l2nx.highfive.network.protocol.p267.serverpackets.ExFishingStartCombat
-app.l2nx.highfive.mechanics.fishing.Fishing references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
-app.l2nx.highfive.mechanics.fishing.Fishing references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
 app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCMyRecord
 app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord

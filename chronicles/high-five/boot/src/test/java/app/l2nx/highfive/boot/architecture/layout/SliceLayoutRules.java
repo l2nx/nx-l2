@@ -50,6 +50,7 @@ public final class SliceLayoutRules {
             "minigame",
             "couple",
             "duel",
+            "fishing",
             "party",
             "vitality",
             "chat",
