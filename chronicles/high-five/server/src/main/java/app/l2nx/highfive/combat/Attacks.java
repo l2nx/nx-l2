@@ -49,6 +49,8 @@ public final class Attacks {
 
         private long swingEndsAt;
         private int reloadedAtTick;
+        /** The next try waits already. Each would order one more, and without MP they would never end. */
+        private boolean triesAgain;
     }
 
     public static void start(Creature attacker, Creature target) {
@@ -275,13 +277,13 @@ public final class Attacks {
             return false;
         }
         if (timing.reloadedAtTick > GameTime.ticks()) {
-            tryAgainLater(attacker);
+            tryAgainLater(attacker, timing);
             return false;
         }
         final int mp = mpOfAShot(attacker, weapon);
         if (attacker.getCurrentMp() < mp) {
             attacker.tell(MessageKey.NOT_ENOUGH_MP);
-            tryAgainLater(attacker);
+            tryAgainLater(attacker, timing);
             return false;
         }
         if (mp > 0) {
@@ -297,9 +299,18 @@ public final class Attacks {
                 Stat.BOW_MP_CONSUME_RATE, reduced ? weapon.getReducedMpConsume() : weapon.getMpConsume(), null, null);
     }
 
-    private static void tryAgainLater(Creature attacker) {
-        WorldPartition.loop()
-                .schedule(() -> attacker.getAI().notifyActionReadyToAct(), NEXT_TRY_MILLIS, TimeUnit.MILLISECONDS);
+    private static void tryAgainLater(Creature attacker, Timing timing) {
+        if (!timing.triesAgain) {
+            timing.triesAgain = true;
+            WorldPartition.loop()
+                    .schedule(
+                            () -> {
+                                timing.triesAgain = false;
+                                attacker.getAI().notifyActionReadyToAct();
+                            },
+                            NEXT_TRY_MILLIS,
+                            TimeUnit.MILLISECONDS);
+        }
         attacker.tell(ActionCancelled.INSTANCE);
     }
 
