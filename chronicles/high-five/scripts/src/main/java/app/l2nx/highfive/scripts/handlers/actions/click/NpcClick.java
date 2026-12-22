@@ -34,7 +34,7 @@ import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn;
+import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.world.combat.Hostility;
 
 public class NpcClick implements IActionClickHandler {
@@ -90,7 +90,7 @@ public class NpcClick implements IActionClickHandler {
                     }
 
                     // Turn NPC to the player.
-                    player.sendPacket(new MoveToPawn(player, npc, 100));
+                    player.getPort().emit(MovementStarted.toward(player, npc, 100));
                     if (npc.hasRandomAnimation()) {
                         npc.onRandomAnimation(ClockBridge.random().nextInt(8));
                     }

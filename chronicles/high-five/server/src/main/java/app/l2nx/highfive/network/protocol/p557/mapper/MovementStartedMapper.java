@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
-import app.l2nx.highfive.movement.view.Destination;
+import app.l2nx.highfive.movement.Destination;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p557.serverpackets.SMoveToLocation;

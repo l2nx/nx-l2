@@ -68,6 +68,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.movement.Routes;
+import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.SummonInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -81,7 +82,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TeleportToLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -879,7 +879,16 @@ public abstract class Summon extends Playable {
     public void onTeleported() {
         WorldPartition.assertOwner();
         super.onTeleported();
-        sendPacket(new TeleportToLocation(this, getX(), getY(), getZ(), getHeading()));
+        if (owner != null) {
+            owner.getPort()
+                    .emit(Teleported.builder()
+                            .handle(getObjectId())
+                            .x(getX())
+                            .y(getY())
+                            .z(getZ())
+                            .heading(getHeading())
+                            .build());
+        }
     }
 
     @Override

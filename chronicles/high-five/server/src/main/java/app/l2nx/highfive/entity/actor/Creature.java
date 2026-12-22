@@ -134,28 +134,27 @@ import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Route;
 import app.l2nx.highfive.movement.Routes;
+import app.l2nx.highfive.movement.view.MovementStarted;
+import app.l2nx.highfive.movement.view.MovementStopped;
+import app.l2nx.highfive.movement.view.RunningChanged;
+import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Attack;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeMoveType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToLocation;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Revive;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TeleportToLocation;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -847,7 +846,7 @@ public abstract class Creature extends WorldObject {
             return;
         }
 
-        // Broadcast MoveToLocation when forced or once per second.
+        // Once per second, unless forced.
         final int gameTicks = GameTime.ticks();
         if (!force && !cursorKeyMovement && (move.moveTimestamp > 0) && ((gameTicks - move.lastBroadcastTime) < 10)) {
             return;
@@ -856,7 +855,7 @@ public abstract class Creature extends WorldObject {
         move.lastBroadcastTime = gameTicks;
 
         if (isPlayable()) {
-            broadcastPacket(new MoveToLocation(this));
+            Replication.emit(this, MovementStarted.of(this));
         } else {
             final CreatureAI ai = hasAI() ? getAI() : null;
             final Intention intention = ai != null ? ai.getIntention() : null;
@@ -864,14 +863,14 @@ public abstract class Creature extends WorldObject {
                     ((intention == Intention.ATTACK) || (intention == Intention.FOLLOW)) ? this.target : null;
             if (target != null) {
                 if ((target != this) && !isOnGeodataPath(move) && (ai.getClientMovingToPawnOffset() > 0)) {
-                    broadcastPacket(new MoveToPawn(this, target, ai.getClientMovingToPawnOffset()));
+                    Replication.emit(this, MovementStarted.toward(this, target, ai.getClientMovingToPawnOffset()));
                 } else {
-                    broadcastPacket(new MoveToLocation(this));
+                    Replication.emit(this, MovementStarted.of(this));
                 }
             } else {
                 final WorldRegion region = getWorldRegion();
                 if (((region != null) && region.areNeighborsActive())) {
-                    broadcastPacket(new MoveToLocation(this));
+                    Replication.emit(this, MovementStarted.of(this));
                 }
             }
         }
@@ -1000,7 +999,15 @@ public abstract class Creature extends WorldObject {
 
         z += 5;
 
-        broadcastPacket(new TeleportToLocation(this, x, y, z, heading));
+        Replication.emit(
+                this,
+                Teleported.builder()
+                        .handle(getObjectId())
+                        .x(x)
+                        .y(y)
+                        .z(z)
+                        .heading(heading)
+                        .build());
 
         setInstanceId(instanceId);
 
@@ -2562,7 +2569,7 @@ public abstract class Creature extends WorldObject {
 
         running = value;
         if (stat.getRunSpeed() != 0) {
-            broadcastPacket(new ChangeMoveType(this));
+            Replication.emit(this, new RunningChanged(getObjectId(), running));
         }
 
         if (this instanceof Player player) {
@@ -3063,7 +3070,7 @@ public abstract class Creature extends WorldObject {
                         final int y = yPrev + y1;
                         if (!Geo.canMove(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
                             move.onGeodataPathIndex = -1;
-                            broadcastPacket(new StopMove(this));
+                            Replication.emit(this, MovementStopped.of(this));
                             return true;
                         }
                     } else {
@@ -3197,7 +3204,6 @@ public abstract class Creature extends WorldObject {
         }
     }
 
-    /** Sends no StopMove/StopRotation packet. */
     public void stopMove(Location loc) {
         WorldPartition.assertOwner();
         move = null;
@@ -3208,7 +3214,7 @@ public abstract class Creature extends WorldObject {
             revalidateZone(true);
         }
 
-        broadcastPacket(new StopMove(this));
+        Replication.emit(this, MovementStopped.of(this));
     }
 
     public void setTarget(WorldObject object) {
@@ -3231,7 +3237,7 @@ public abstract class Creature extends WorldObject {
         return 0;
     }
 
-    /** Only sets up the move; sends no MoveToPawn/MoveToLocation packet. */
+    /** Only sets up the move; tells no client. */
     public void moveToLocation(int xValue, int yValue, int zValue, int offsetValue) {
         WorldPartition.assertOwner();
         final double speed = stat.getMoveSpeed();

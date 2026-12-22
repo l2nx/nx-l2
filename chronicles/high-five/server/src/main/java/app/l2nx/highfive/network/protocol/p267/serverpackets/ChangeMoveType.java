@@ -22,20 +22,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
 public class ChangeMoveType extends ServerPacket {
-    public static final int WALK = 0;
-    public static final int RUN = 1;
-
     private final int objectId;
     private final boolean running;
-
-    public ChangeMoveType(Creature creature) {
-        this(creature.getObjectId(), creature.isRunning());
-    }
 
     public ChangeMoveType(int objectId, boolean running) {
         this.objectId = objectId;
@@ -46,7 +38,7 @@ public class ChangeMoveType extends ServerPacket {
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.CHANGE_MOVE_TYPE.writeId(this, buffer);
         buffer.writeInt(objectId);
-        buffer.writeInt(running ? RUN : WALK);
+        buffer.writeInt(running);
         buffer.writeInt(0); // c2
     }
 }

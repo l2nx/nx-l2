@@ -20,6 +20,7 @@ import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
@@ -124,6 +125,7 @@ class PlayerPickupTest {
         when(inventory.validateCapacity(dropped)).thenReturn(true);
         install("inventory", inventory);
         when(picker.getAI()).thenReturn(mock(PlayerAI.class));
+        when(picker.getPort()).thenReturn(ClientPort.DETACHED);
         doCallRealMethod().when(picker).doPickupItem(any());
 
         final DropProtection protection = mock(DropProtection.class);

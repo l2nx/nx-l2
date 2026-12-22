@@ -67,15 +67,16 @@ import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -434,7 +435,7 @@ public class Pet extends Summon {
         }
 
         getAI().setIntentionIdle();
-        broadcastPacket(new StopMove(this));
+        Replication.emit(this, MovementStopped.of(this));
         if (!object.isItem()) {
             log.warn("{} trying to pickup wrong target.{}", this, object);
             sendPacket(ActionFailed.STATIC_PACKET);

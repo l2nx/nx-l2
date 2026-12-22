@@ -7,7 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import app.l2nx.highfive.movement.view.Destination;
+import app.l2nx.highfive.movement.Destination;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.RunningChanged;
@@ -30,10 +30,18 @@ class MovementEventMappersTest {
 
     private record Place(int x, int y, int z, int heading) implements PlaceView {}
 
+    private static Object started(Destination destination) {
+        return new MovementStartedMapper()
+                .map(MovementStarted.builder()
+                        .handle(HANDLE)
+                        .place(new Place(1, -2, 3, 4))
+                        .destination(destination)
+                        .build());
+    }
+
     @Test
     void started_shouldGoFromThePlaceToThePoint() {
-        assertThat(new MovementStartedMapper()
-                        .map(new MovementStarted(HANDLE, new Place(1, -2, 3, 4), new Destination.Point(7, -8, 9))))
+        assertThat(started(Destination.Point.builder().x(7).y(-8).z(9).build()))
                 .isEqualTo(SMoveToLocation.builder()
                         .objectId(HANDLE)
                         .targetX(7)
@@ -47,9 +55,11 @@ class MovementEventMappersTest {
 
     @Test
     void started_shouldStopBeforeTheTarget() {
-        assertThat(new MovementStartedMapper()
-                        .map(new MovementStarted(
-                                HANDLE, new Place(1, -2, 3, 4), new Destination.Target(5, 40, new Place(7, -8, 9, 0)))))
+        assertThat(started(Destination.Target.builder()
+                        .handle(5)
+                        .distance(40)
+                        .place(new Place(7, -8, 9, 0))
+                        .build()))
                 .isEqualTo(SMoveToPawn.builder()
                         .objectId(HANDLE)
                         .targetObjectId(5)

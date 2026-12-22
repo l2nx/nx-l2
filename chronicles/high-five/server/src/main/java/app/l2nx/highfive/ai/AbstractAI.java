@@ -32,13 +32,12 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.movement.Routes;
+import app.l2nx.highfive.movement.view.MovementStarted;
+import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Die;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToLocation;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
@@ -164,7 +163,7 @@ public abstract class AbstractAI {
                 offset = 10;
             }
 
-            // Throttles repeated calls so MoveToPawn is not sent too often.
+            // Throttles repeated calls, or the client gets the same movement too often.
             final int gameTime = GameTime.ticks();
             if (actor.isMoving() && (target == pawn)) {
                 if (clientMovingToPawnOffset == offset) {
@@ -194,14 +193,15 @@ public abstract class AbstractAI {
             }
 
             if (pawn.isCreature()) {
-                // MoveToPawn would take the client all the way to the pawn, also where the path ends before it.
+                // Sent toward the pawn, the client would go all the way to the pawn, also where the path ends before
+                // it.
                 if (actor.isOnGeodataPath() || Routes.endsShort(actor)) {
                     clientMovingToPawnOffset = 0;
                     actor.broadcastMoveToLocation();
                 } else {
                     final WorldRegion region = actor.getWorldRegion();
                     if ((region != null) && region.isActive()) {
-                        actor.broadcastPacket(new MoveToPawn(actor, pawn, offset));
+                        Replication.emit(actor, MovementStarted.toward(actor, pawn, offset));
                     }
                 }
             } else {
@@ -236,13 +236,10 @@ public abstract class AbstractAI {
         clientMovingToPawnOffset = 0;
     }
 
-    /**
-     * Client has already arrived to target, no need to force StopMove packet.
-     */
     protected void clientStoppedMoving() {
         if (clientMovingToPawnOffset > 0) {
             clientMovingToPawnOffset = 0;
-            actor.broadcastPacket(new StopMove(actor));
+            Replication.emit(actor, MovementStopped.of(actor));
         }
     }
 
@@ -320,9 +317,9 @@ public abstract class AbstractAI {
     public void describeStateToPlayer(Player player) {
         if (actor.isVisibleFor(player) && actor.isMoving()) {
             if ((clientMovingToPawnOffset != 0) && isFollowing()) {
-                player.sendPacket(new MoveToPawn(actor, followTarget, clientMovingToPawnOffset));
+                player.getPort().emit(MovementStarted.toward(actor, followTarget, clientMovingToPawnOffset));
             } else {
-                player.sendPacket(new MoveToLocation(actor));
+                player.getPort().emit(MovementStarted.of(actor));
             }
         }
     }

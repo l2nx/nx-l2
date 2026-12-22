@@ -530,7 +530,7 @@ Delivery 2b, agreed with E8, for both protocols:
 | `Teleported`      | the coordinates of the arrival, which is not the place of the object yet      | `S_TELEPORT_TO_LOCATION`                   |
 | `RunningChanged`  | runs or walks                                                                 | `S_CHANGE_MOVE_TYPE`, 13 bytes instead of the whole appearance |
 
-`C_APPEARING` becomes the command `CompleteTeleport` for both: a teleported character is in nobody's view until its client answers.
+`C_APPEARING` becomes the command `CompleteTeleport` for both: a teleported character is in nobody's view until its client answers, two minutes at most.
 The place is read through `PlaceView`. No movement packet carries a speed: the client moves an object at the speed it was last
 shown, so a viewer gets an object before its movement, and `RunningChanged` goes out at once. Any other change of speed waits for its turn in
 the replication phase ([replication.md §3.1](003-engine-core/replication.md#31-changed-state)).

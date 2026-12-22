@@ -190,32 +190,6 @@ class WirePacketsTest {
     }
 
     @Nested
-    class PositionPackets {
-        @Test
-        void writeImpl_shouldWriteMoveToLocationTargetBeforeOrigin() {
-            when(attacker.getXdestination()).thenReturn(7);
-            when(attacker.getYdestination()).thenReturn(-8);
-            when(attacker.getZdestination()).thenReturn(9);
-
-            assertThat(hex(new MoveToLocation(attacker)))
-                    .isEqualTo("2f" + d(ID) + d(7) + d(-8) + d(9) + d(1) + d(-2) + d(3));
-        }
-
-        @Test
-        void writeImpl_shouldWriteStopMovePositionAndHeading() {
-            when(attacker.getHeading()).thenReturn(4);
-
-            assertThat(hex(new StopMove(attacker))).isEqualTo("47" + d(ID) + d(1) + d(-2) + d(3) + d(4));
-        }
-
-        @Test
-        void writeImpl_shouldWriteTeleportToLocationWithAFade() {
-            assertThat(hex(new TeleportToLocation(attacker, 7, -8, 9, 4)))
-                    .isEqualTo("22" + d(ID) + d(7) + d(-8) + d(9) + d(0) + d(4));
-        }
-    }
-
-    @Nested
     class ObjectPackets {
         @Test
         void writeImpl_shouldWriteDeleteObjectAsDisappearing() {

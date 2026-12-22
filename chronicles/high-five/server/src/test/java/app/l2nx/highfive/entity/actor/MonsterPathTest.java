@@ -5,9 +5,12 @@
 package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -15,6 +18,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
@@ -28,18 +33,19 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.movement.Destination;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.system.MovementSystems;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToLocation;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.movement.view.MovementStarted;
+import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,9 +65,27 @@ class MonsterPathTest {
     private static final int TARGET_X = 1_000;
     private static final int TARGET_Y = 1_000;
     private static final GeoPoint NEAREST = new GeoPoint(400, 300, 0);
+    private static final Destination TARGET =
+            Destination.Point.builder().x(TARGET_X).y(TARGET_Y).z(0).build();
 
     private final GeoEngine geo = mock(GeoEngine.class);
-    private final List<ServerPacket> sent = new ArrayList<>();
+    private final List<ViewEvent> sent = new ArrayList<>();
+    private final Player viewer = mock(Player.class);
+
+    @BeforeEach
+    void recordWhatAViewerGets() {
+        final ClientPort port = mock(ClientPort.class);
+        when(viewer.getPort()).thenReturn(port);
+        doCallRealMethod().when(port).emitShared(any());
+        doAnswer(call -> sent.add(call.getArgument(0))).when(port).emit(any());
+    }
+
+    private List<Destination> destinations() {
+        return sent.stream()
+                .filter(MovementStarted.class::isInstance)
+                .map(event -> ((MovementStarted) event).destination())
+                .toList();
+    }
 
     @BeforeEach
     void wallAroundTheStart() {
@@ -149,8 +173,8 @@ class MonsterPathTest {
             }
 
             @Override
-            public void broadcastPacket(ServerPacket packet) {
-                sent.add(packet);
+            public void forEachViewer(Consumer<Player> action) {
+                action.accept(viewer);
             }
         };
         place(monster, 0, 0, 0);
@@ -412,7 +436,9 @@ class MonsterPathTest {
             monster.broadcastMoveToLocation(true);
         });
 
-        assertThat(sent).hasOnlyElementsOfType(MoveToLocation.class).isNotEmpty();
+        assertThat(destinations())
+                .hasOnlyElementsOfType(Destination.Point.class)
+                .isNotEmpty();
     }
 
     @Test
@@ -500,7 +526,9 @@ class MonsterPathTest {
             player.getAI().moveToPawn(gate, 40);
         });
 
-        assertThat(sent).hasOnlyElementsOfType(MoveToPawn.class).isNotEmpty();
+        assertThat(destinations())
+                .hasOnlyElementsOfType(Destination.Target.class)
+                .isNotEmpty();
     }
 
     @Test
@@ -627,7 +655,8 @@ class MonsterPathTest {
             monster.moveToNextRoutePoint();
         });
 
-        assertThat(sent).hasSize(2).hasOnlyElementsOfType(MoveToLocation.class);
+        assertThat(sent).hasSize(2);
+        assertThat(destinations()).hasSize(2).hasOnlyElementsOfType(Destination.Point.class);
     }
 
     @Test
@@ -684,7 +713,9 @@ class MonsterPathTest {
 
         moveToPawn();
 
-        assertThat(sent).hasAtLeastOneElementOfType(MoveToLocation.class).noneMatch(MoveToPawn.class::isInstance);
+        assertThat(destinations())
+                .hasOnlyElementsOfType(Destination.Point.class)
+                .isNotEmpty();
     }
 
     @Test
@@ -693,7 +724,9 @@ class MonsterPathTest {
 
         moveToPawn();
 
-        assertThat(sent).hasAtLeastOneElementOfType(MoveToLocation.class).noneMatch(MoveToPawn.class::isInstance);
+        assertThat(destinations())
+                .hasOnlyElementsOfType(Destination.Point.class)
+                .isNotEmpty();
     }
 
     @Test
@@ -703,8 +736,41 @@ class MonsterPathTest {
 
         moveToPawn();
 
-        assertThat(sent).hasAtLeastOneElementOfType(MoveToPawn.class);
+        assertThat(destinations()).hasAtLeastOneElementOfType(Destination.Target.class);
         verifySearches(0);
+    }
+
+    @Test
+    void setRunning_shouldReachTheViewersBeforeTheMovementThatDependsOnIt() {
+        WorldLoopExtension.runInPass(() -> {
+            final TestAttackable monster = monster();
+            monster.setWalking();
+            sent.clear();
+
+            monster.setRunning();
+            monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+            monster.broadcastMoveToLocation(true);
+
+            assertThat(sent.getFirst()).isEqualTo(new RunningChanged(monster.getObjectId(), true));
+        });
+
+        assertThat(sent).hasSize(2);
+        assertThat(destinations()).containsExactly(TARGET);
+    }
+
+    @Test
+    void describeStateToPlayer_shouldSendTheMovement_whenTheCreatureIsOnItsWay() {
+        WorldLoopExtension.runInPass(() -> {
+            final TestAttackable monster = monster();
+            monster.getAI().describeStateToPlayer(viewer);
+            assertThat(sent).isEmpty();
+
+            monster.moveToLocation(TARGET_X, TARGET_Y, 0, 0);
+            sent.clear();
+            monster.getAI().describeStateToPlayer(viewer);
+        });
+
+        assertThat(destinations()).containsExactly(TARGET);
     }
 
     private void moveToPawn() {

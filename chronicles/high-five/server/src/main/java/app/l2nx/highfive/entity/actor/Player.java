@@ -272,6 +272,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.minigame.BlockChecker;
+import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -329,7 +330,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TargetSelected;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TargetUnselected;
@@ -4098,7 +4098,7 @@ public class Player extends Playable {
         }
 
         final Item target = (Item) object;
-        sendPacket(new StopMove(this));
+        getPort().emit(MovementStopped.of(this));
         SystemMessage smsg = null;
         if (!target.isSpawned()) {
             sendPacket(ActionFailed.STATIC_PACKET);

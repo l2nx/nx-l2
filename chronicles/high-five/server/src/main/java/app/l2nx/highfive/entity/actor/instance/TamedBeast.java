@@ -38,7 +38,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collection;
@@ -359,7 +358,6 @@ public class TamedBeast extends FeedableBeast {
 
     protected void sitCastAndFollow(Skill skill, Creature target) {
         stopMove(null);
-        broadcastPacket(new StopMove(this));
         getAI().setIntentionIdle();
 
         setTarget(target);

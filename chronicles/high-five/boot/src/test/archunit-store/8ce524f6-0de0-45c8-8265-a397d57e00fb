@@ -4,9 +4,6 @@ app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p2
 app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStart
 app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop
 app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.Die
-app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToLocation
-app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn
-app.l2nx.highfive.ai.AbstractAI references app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove
 app.l2nx.highfive.ai.AirShipAI references app.l2nx.highfive.network.protocol.p267.serverpackets.ExMoveToLocationAirShip
 app.l2nx.highfive.ai.AirShipAI references app.l2nx.highfive.network.protocol.p267.serverpackets.ExStopMoveAirShip
 app.l2nx.highfive.ai.BoatAI references app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture
@@ -38,23 +35,18 @@ app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protoc
 app.l2nx.highfive.entity.actor.Attackable references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.Attack
-app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeMoveType
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse
-app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToLocation
-app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.Revive
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
-app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.TeleportToLocation
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.Npc references app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState
@@ -118,7 +110,6 @@ app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SkillList
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.TargetSelected
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.TargetUnselected
@@ -161,7 +152,6 @@ app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.proto
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
-app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.TeleportToLocation
 app.l2nx.highfive.entity.actor.Tower references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.Vehicle references app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate
 app.l2nx.highfive.entity.actor.Vehicle references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
@@ -249,7 +239,6 @@ app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate
-app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove
 app.l2nx.highfive.entity.actor.instance.Pet references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.instance.PetManager references app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate
 app.l2nx.highfive.entity.actor.instance.PetManager references app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched
@@ -269,7 +258,6 @@ app.l2nx.highfive.entity.actor.instance.StaticObject references app.l2nx.highfiv
 app.l2nx.highfive.entity.actor.instance.TamedBeast references app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo
 app.l2nx.highfive.entity.actor.instance.TamedBeast references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.TamedBeast references app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction
-app.l2nx.highfive.entity.actor.instance.TamedBeast references app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove
 app.l2nx.highfive.entity.actor.instance.TerrainObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.TerritoryWard references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.TerritoryWard references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
@@ -633,7 +621,6 @@ app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta references app.l2nx.hig
 app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.scripts.events.WatermelonNinja.WatermelonNinja references app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound
 app.l2nx.highfive.scripts.handlers.actions.click.DoorClick references app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg
-app.l2nx.highfive.scripts.handlers.actions.click.NpcClick references app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn
 app.l2nx.highfive.scripts.handlers.actions.click.PetClick references app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow
 app.l2nx.highfive.scripts.handlers.actions.click.PlayerClick references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.scripts.handlers.actions.click.SummonClick references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed

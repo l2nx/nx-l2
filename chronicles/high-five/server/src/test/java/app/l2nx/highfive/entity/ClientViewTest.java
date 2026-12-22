@@ -17,6 +17,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -89,7 +91,7 @@ class ClientViewTest {
         return viewer;
     }
 
-    private final class Seen extends WorldObject {
+    private class Seen extends WorldObject {
         private boolean seen = true;
 
         private Seen() {
@@ -108,7 +110,10 @@ class ClientViewTest {
     }
 
     private Seen spawnedIn(WorldRegion region) {
-        final Seen object = new Seen();
+        return show(new Seen(), region);
+    }
+
+    private static Seen show(Seen object, WorldRegion region) {
         object.setSpawned(true);
         object.setWorldRegion(region);
         region.addVisibleObject(object);
@@ -128,6 +133,32 @@ class ClientViewTest {
             });
 
             assertThat(sent).containsExactly("info", new Despawned(OBJECT_ID), "info");
+        }
+
+        @Test
+        void addVisibleObject_shouldShowTheObjectBeforeItsMovement() {
+            final CreatureAI ai = mock(CreatureAI.class);
+            doAnswer(_ -> sent.add("movement")).when(ai).describeStateToPlayer(any());
+            final Creature moving = mock(Creature.class);
+            when(moving.getAI()).thenReturn(ai);
+            inWorld(() -> {
+                viewerIn(near);
+                show(
+                        new Seen() {
+                            @Override
+                            public boolean isCreature() {
+                                return true;
+                            }
+
+                            @Override
+                            public Creature asCreature() {
+                                return moving;
+                            }
+                        },
+                        near);
+            });
+
+            assertThat(sent).containsExactly("info", "movement");
         }
 
         @Test
