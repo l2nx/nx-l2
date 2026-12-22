@@ -28,6 +28,16 @@ public record ClanPrivileges(int mask) {
     /** The leader has them whatever their rank. */
     public static final ClanPrivileges ALL = new ClanPrivileges((1 << ClanAccess.values().length) - 1);
 
+    /** Nothing in the other is missing here. The client may have sent bits that are no right, they do not count. */
+    public boolean includes(ClanPrivileges other) {
+        for (ClanAccess access : ClanAccess.values()) {
+            if ((access != ClanAccess.NONE) && other.has(access) && !has(access)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public boolean has(ClanAccess access) {
         return (mask & access.getMask()) != 0;
     }

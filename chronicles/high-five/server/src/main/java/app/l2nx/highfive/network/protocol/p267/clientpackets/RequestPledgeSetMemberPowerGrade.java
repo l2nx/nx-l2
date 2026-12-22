@@ -19,10 +19,13 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.clan.ClanPrivileges;
+import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeReceivePowerInfo;
 import app.l2nx.highfive.util.PacketLimit;
 
@@ -74,6 +77,13 @@ public class RequestPledgeSetMemberPowerGrade extends ClientPacket {
         if (member.getPledgeType() == Clan.SUBUNIT_ACADEMY) {
             // Also checked from client side.
             player.sendMessage("You cannot change academy member grade");
+            return;
+        }
+
+        // Nobody raises a member, themselves included, above their own rights, or moves one who has more than they do.
+        final ClanPrivileges own = ClanMemberships.privilegesOf(player);
+        if (!own.includes(clan.getRankPrivs(powerGrade)) || !own.includes(member.getPrivileges())) {
+            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return;
         }
 
