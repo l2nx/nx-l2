@@ -60,7 +60,7 @@ public enum ExClientPackets {
     REQUEST_PLEDGE_MEMBER_INFO(0x16, RequestPledgeMemberInfo::new),
     REQUEST_PLEDGE_WAR_LIST(0x17, RequestPledgeWarList::new),
     REQUEST_EX_FISH_RANKING(0x18, RequestExFishRanking::new),
-    REQUEST_PCCAFE_COUPON_USE(0x19, RequestPCCafeCouponUse::new),
+    REQUEST_PCCAFE_COUPON_USE(0x19, null),
     REQUEST_SERVER_LOGIN(0x1A, null),
     REQUEST_DUEL_START(0x1B, RequestDuelStart::new),
     REQUEST_DUAL_ANSWER_START(0x1C, RequestDuelAnswerStart::new),

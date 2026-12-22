@@ -94,7 +94,8 @@ class BlockCheckerPacketsTest {
     }
 
     private static int votes() {
-        return WorldLoopExtension.callInPass(() -> HandysBlockCheckerManager.getInstance().votes(ARENA));
+        return WorldLoopExtension.callInPass(
+                () -> HandysBlockCheckerManager.getInstance().votes(ARENA));
     }
 
     private static int teamOf(Player player) {

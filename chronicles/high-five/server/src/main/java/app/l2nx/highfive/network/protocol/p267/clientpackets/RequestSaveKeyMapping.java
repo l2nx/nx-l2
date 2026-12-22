@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.shortcut.KeyMappings;
 
 /**
  * @author Mobius
@@ -37,7 +38,7 @@ public class RequestSaveKeyMapping extends ClientPacket {
     @Override
     protected void readImpl() {
         final int dataSize = readInt();
-        if (dataSize > 0) {
+        if ((dataSize > 0) && (dataSize <= KeyMappings.MAX_BYTES)) {
             uiKeyMapping = readBytes(dataSize);
         }
     }

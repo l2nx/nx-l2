@@ -71,7 +71,8 @@ class RequestDuelAnswerStartTest {
         when(challenged.getActiveRequester(challenge)).thenReturn(challenger);
         final GameClient client = mock(GameClient.class);
         when(client.getPlayer()).thenReturn(challenged);
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(answered).writeIntLE(0).writeIntLE(1);
+        final ByteBuf frame =
+                Unpooled.buffer().writeIntLE(answered).writeIntLE(0).writeIntLE(1);
         final RequestDuelAnswerStart packet = new RequestDuelAnswerStart();
         try {
             packet.decode(client, frame);

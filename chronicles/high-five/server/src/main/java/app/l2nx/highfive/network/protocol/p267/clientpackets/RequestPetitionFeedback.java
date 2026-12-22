@@ -29,6 +29,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionFeedbackManager;
 import app.l2nx.highfive.repository.world.model.PetitionFeedback;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * @author Plim
@@ -36,6 +37,9 @@ import app.l2nx.highfive.repository.world.model.PetitionFeedback;
 public class RequestPetitionFeedback extends ClientPacket {
     // cdds
     // private int _unknown;
+    /** As long as a petition may be. */
+    private static final int MAX_MESSAGE = 255;
+
     private int rate; // 4=VeryGood, 3=Good, 2=Fair, 1=Poor, 0=VeryPoor
     private String message;
 
@@ -62,8 +66,10 @@ public class RequestPetitionFeedback extends ClientPacket {
                         .objectId(player.getObjectId())
                         .gmObjectId(player.getLastPetitionGmId())
                         .rating(rate)
-                        .message(message)
+                        .message(StringUtils.truncate(message, MAX_MESSAGE))
                         .createdAt(instantOrNull(ClockBridge.wallMillis()))
                         .build());
+        // One rating for one consultation.
+        player.setLastPetitionGmId(0);
     }
 }

@@ -31,11 +31,9 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class RequestGetBossRecord extends ClientPacket {
-    private int bossId;
-
     @Override
     protected void readImpl() {
-        bossId = readInt();
+        readInt();
     }
 
     @Override
@@ -43,13 +41,6 @@ public class RequestGetBossRecord extends ClientPacket {
         final Player player = getPlayer();
         if (player == null) {
             return;
-        }
-
-        if (bossId != 0) {
-            log.info(
-                    "C5: RequestGetBossRecord: d: {} ActiveChar: {}",
-                    bossId,
-                    player); // should be always 0, log it if is not 0 for furture research
         }
 
         final int points = RaidBossPointsManager.getInstance().getPointsByOwnerId(player.getObjectId());

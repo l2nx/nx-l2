@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import org.apache.commons.lang3.StringUtils;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
@@ -32,6 +33,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class RequestHardWareInfo extends ClientPacket {
+    private static final int MAX_NAME = 128;
+
     private String macAddress;
     private int windowsPlatformId;
     private int windowsMajorVersion;
@@ -62,7 +65,7 @@ public class RequestHardWareInfo extends ClientPacket {
         directxVersion = readInt();
         directxRevision = readInt();
         readBytes(16);
-        cpuName = readString();
+        cpuName = StringUtils.truncate(readString(), MAX_NAME);
         cpuSpeed = readInt();
         cpuCoreCount = readByte();
         readInt();
@@ -75,8 +78,8 @@ public class RequestHardWareInfo extends ClientPacket {
         videoMemory = readInt();
         readInt();
         vgaVersion = readShort();
-        vgaName = readString();
-        vgaDriverVersion = readString();
+        vgaName = StringUtils.truncate(readString(), MAX_NAME);
+        vgaDriverVersion = StringUtils.truncate(readString(), MAX_NAME);
     }
 
     @Override

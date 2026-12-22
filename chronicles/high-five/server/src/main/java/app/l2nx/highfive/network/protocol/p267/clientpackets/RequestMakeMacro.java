@@ -35,6 +35,7 @@ public class RequestMakeMacro extends ClientPacket {
     private int commandsLength = 0;
 
     private static final int MAX_MACRO_LENGTH = 12;
+    private static final int MAX_TEXT = 32;
 
     @Override
     protected void readImpl() {
@@ -86,7 +87,12 @@ public class RequestMakeMacro extends ClientPacket {
             return;
         }
 
-        if (macro.getDescr().length() > 32) {
+        if ((macro.getName().length() > MAX_TEXT) || (macro.getAcronym().length() > MAX_TEXT)) {
+            player.sendPacket(SystemMessageId.INVALID_MACRO_REFER_TO_THE_HELP_FILE_FOR_INSTRUCTIONS);
+            return;
+        }
+
+        if (macro.getDescr().length() > MAX_TEXT) {
             player.sendPacket(SystemMessageId.MACRO_DESCRIPTIONS_MAY_CONTAIN_UP_TO_32_CHARACTERS);
             return;
         }
