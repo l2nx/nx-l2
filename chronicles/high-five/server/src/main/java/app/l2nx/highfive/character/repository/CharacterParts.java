@@ -12,7 +12,8 @@ import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.repository.character.CharacterHennaRepository;
+import app.l2nx.highfive.henna.repository.CharacterHenna;
+import app.l2nx.highfive.henna.repository.CharacterHennaRepository;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
@@ -32,7 +33,6 @@ import app.l2nx.highfive.repository.character.CharacterTeleportBookmarkRepositor
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.CharacterHenna;
 import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;

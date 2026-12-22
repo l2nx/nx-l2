@@ -4,8 +4,8 @@
  */
 package app.l2nx.highfive.character;
 
+import app.l2nx.highfive.henna.repository.CharacterHenna;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
-import app.l2nx.highfive.repository.character.model.CharacterHenna;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
