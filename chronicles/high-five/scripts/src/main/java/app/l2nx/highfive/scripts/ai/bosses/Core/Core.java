@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -206,12 +210,9 @@ public class Core extends Script {
         }
     }
 
-    /**
-     * Persists Core attack state to global variables.
-     */
-    @Override
-    public void onSave() {
-        GlobalVariablesManager.getInstance().set("Core_Attacked", firstAttacked);
+    private static void setAttacked(boolean attacked) {
+        firstAttacked = attacked;
+        GlobalVariablesManager.getInstance().set("Core_Attacked", attacked);
     }
 
     /**
@@ -330,7 +331,7 @@ public class Core extends Script {
                 npc.say(ChatType.NPC_GENERAL, NpcStringId.REMOVING_INTRUDERS);
             }
         } else {
-            firstAttacked = true;
+            setAttacked(true);
             npc.say(ChatType.NPC_GENERAL, NpcStringId.A_NON_PERMITTED_TARGET_HAS_BEEN_DISCOVERED);
             npc.say(ChatType.NPC_GENERAL, NpcStringId.INTRUDER_REMOVAL_SYSTEM_INITIATED);
         }
@@ -353,7 +354,7 @@ public class Core extends Script {
             npc.say(ChatType.NPC_GENERAL, NpcStringId.SYSTEM_IS_BEING_SHUT_DOWN);
             npc.say(ChatType.NPC_GENERAL, NpcStringId.EMPTY);
 
-            firstAttacked = false;
+            setAttacked(false);
 
             despawnOnUnload(addSpawn(TELEPORT_CUBE_NPC_ID, 16502, 110165, -6394, 0, false, TELEPORT_CUBE_DESPAWN_MS));
             despawnOnUnload(addSpawn(TELEPORT_CUBE_NPC_ID, 18948, 110166, -6397, 0, false, TELEPORT_CUBE_DESPAWN_MS));
