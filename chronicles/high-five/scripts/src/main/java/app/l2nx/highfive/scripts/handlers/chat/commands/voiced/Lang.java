@@ -34,7 +34,7 @@ public class Lang implements IVoicedCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player activeChar, String params) {
-        if (!MultilingualSupportConfig.MULTILANG_ENABLE || !MultilingualSupportConfig.MULTILANG_VOICED_ALLOW) {
+        if (!MultilingualSupportConfig.MULTILANG_VOICED_ALLOW) {
             return false;
         }
 
@@ -47,7 +47,7 @@ public class Lang implements IVoicedCommandHandler {
         final StringTokenizer st = new StringTokenizer(params);
         if (st.hasMoreTokens()) {
             final String lang = st.nextToken().trim();
-            if (MultilingualSupportConfig.has(lang)) {
+            if (activeChar.getClient().languages().contains(lang)) {
                 activeChar.setLang(lang);
                 msg.setFile(activeChar, "data/html/mods/Lang/Ok.htm");
                 activeChar.showHtml(msg);

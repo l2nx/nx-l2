@@ -124,7 +124,14 @@ public class GameClient {
     /** The one its player reads, the server's default while there is no player. */
     public String language() {
         final Player reader = player;
-        return MultilingualSupportConfig.languageOf((reader == null) ? null : reader.getLang());
+        final String chosen = (reader == null) ? null : reader.getLang();
+        return (chosen != null) && languages().contains(chosen) ? chosen : MultilingualSupportConfig.MULTILANG_DEFAULT;
+    }
+
+    /** Those the server allows for the protocol of this client. */
+    public List<String> languages() {
+        return MultilingualSupportConfig.MULTILANG_ALLOWED.getOrDefault(
+                connection.adapter().id(), List.of());
     }
 
     public GameClient(GameConnection connection) {

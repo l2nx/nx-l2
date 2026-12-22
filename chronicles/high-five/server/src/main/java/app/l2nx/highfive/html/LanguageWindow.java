@@ -19,9 +19,8 @@ public final class LanguageWindow {
 
     /** Once, at the first entry: who closes the window without an answer keeps the default. */
     public static boolean offer(Player player) {
-        if (!MultilingualSupportConfig.MULTILANG_ENABLE
-                || !MultilingualSupportConfig.MULTILANG_VOICED_ALLOW
-                || (MultilingualSupportConfig.MULTILANG_ALLOWED.size() < 2)
+        if (!MultilingualSupportConfig.MULTILANG_VOICED_ALLOW
+                || (player.getClient().languages().size() < 2)
                 || (player.getLang() != null)) {
             return false;
         }
@@ -35,13 +34,13 @@ public final class LanguageWindow {
         window.setFile(player, "data/html/mods/Lang/LanguageSelect.htm");
         window.replace(
                 "%list%",
-                MultilingualSupportConfig.MULTILANG_ALLOWED.stream()
+                player.getClient().languages().stream()
                         .map(language -> BUTTON.formatted(name(language), language))
                         .collect(Collectors.joining()));
         player.showHtml(window);
     }
 
-    /** With the code before the name: a client may lack the letters of the name. */
+    /** With the code before the name, for a client without the letters of the name. */
     private static String name(String language) {
         final Locale locale = Locale.of(language);
         return language.toUpperCase(Locale.ROOT) + " " + locale.getDisplayLanguage(locale);
