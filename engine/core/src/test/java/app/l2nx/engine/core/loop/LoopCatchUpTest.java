@@ -58,17 +58,16 @@ class LoopCatchUpTest {
     @Test
     void whenCaughtUp_shouldLogHowLongItTook() {
         try (RecordedLogs logs = RecordedLogs.of(CatchUp.class)) {
-            loop.offer(l -> {
-                l.whenCaughtUp(LIMIT, outcomes::add);
-                monotonic.add(TOO_LONG);
-            });
+            loop.offer(l -> l.whenCaughtUp(LIMIT, outcomes::add));
+            pass();
+            loop.offer(_ -> monotonic.add(TOO_LONG));
             for (int i = 0; i <= CatchUp.STEADY_PASSES; i++) {
                 pass();
             }
 
             assertThat(logs.events())
                     .extracting(ILoggingEvent::getFormattedMessage)
-                    .containsExactly("The loop has caught up in 4 passes, 51 ms after its first one");
+                    .containsExactly("The loop has caught up in 4 passes and 51 ms");
         }
     }
 
@@ -122,6 +121,25 @@ class LoopCatchUpTest {
                 .satisfies(lag -> assertThat(lag)
                         .hasValueSatisfying(
                                 text -> assertThat(text).contains("pass 2 took 30000.00 ms", Slow.class.getName())));
+    }
+
+    /** A world that loads for minutes would otherwise be at the limit before it could catch up at all. */
+    @Test
+    void whenCaughtUp_shouldNotCountThePassItWasAskedIn() {
+        loop.offer(l -> {
+            l.whenCaughtUp(LIMIT, outcomes::add);
+            monotonic.add(LIMIT.multipliedBy(2));
+        });
+        pass();
+        loop.offer(_ -> monotonic.add(TOO_LONG));
+        pass();
+        assertThat(outcomes).isEmpty();
+
+        for (int i = 0; i < CatchUp.STEADY_PASSES; i++) {
+            pass();
+        }
+
+        assertThat(outcomes).containsExactly(Optional.empty());
     }
 
     /** Else a loop with nothing to do would sleep, and the one who waits with it. */
