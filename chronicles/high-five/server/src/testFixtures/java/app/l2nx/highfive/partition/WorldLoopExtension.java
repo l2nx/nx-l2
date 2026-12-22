@@ -238,6 +238,12 @@ public final class WorldLoopExtension
         writeBehind.aggregates().forEach(aggregate -> writeBehind.unregister(aggregate.id()));
     }
 
+    // Each registry of a test hands out the same first ids, so an object left behind would be found in place of the
+    // one a later test adds.
+    private static void emptyTheWorld() {
+        app.l2nx.highfive.entity.World.getVisibleObjects().forEach(app.l2nx.highfive.entity.World::removeObject);
+    }
+
     private static void install(AggregateWriter writer, Loop loop) {
         WorldPartition.install(new WriteBehind(
                 writer, WorldPartition.inFlightAggregates(), loop, NO_WINDOW, new SimpleMeterRegistry()));
@@ -250,6 +256,7 @@ public final class WorldLoopExtension
 
         final World world = context.getStore(NAMESPACE).get(WORLD, World.class);
         world.loop().execute(WorldLoopExtension::dropAggregates);
+        world.loop().execute(WorldLoopExtension::emptyTheWorld);
         world.runPass();
 
         final Previous previous = context.getStore(NAMESPACE).get(PREVIOUS, Previous.class);
