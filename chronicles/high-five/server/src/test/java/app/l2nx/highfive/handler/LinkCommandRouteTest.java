@@ -6,19 +6,29 @@ package app.l2nx.highfive.handler;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CaptchaManager;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,6 +36,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class LinkCommandRouteTest {
     private final LinkCommandRoute route = new LinkCommandRoute();
 
@@ -111,7 +124,7 @@ class LinkCommandRouteTest {
         when(tutorial.getQuest()).thenReturn(scripts);
         when(player.getQuestState("Q00255_Tutorial")).thenReturn(tutorial);
 
-        route.followTutorial(player, link);
+        WorldLoopExtension.runInPass(() -> route.followTutorial(player, link));
 
         verify(scripts).notifyEvent(event, null, player);
     }
@@ -124,10 +137,24 @@ class LinkCommandRouteTest {
         try (MockedStatic<BypassHandler> handlers = mockStatic(BypassHandler.class)) {
             handlers.when(BypassHandler::getInstance).thenReturn(registry);
 
-            route.followTutorial(player, "shop 1");
+            WorldLoopExtension.runInPass(() -> route.followTutorial(player, "shop 1"));
         }
 
         verify(shop).onCommand("shop 1", player, null);
         verify(player, never()).getQuestState(any());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"Script ClassMaster 1, 1", "link tutorial_page_7, 0"})
+    void followTutorial_shouldTellTheListenersOfACommandOnly(String link, int heard) {
+        final EventDispatcher events = mock(EventDispatcher.class);
+        when(events.hasListener(EventType.ON_PLAYER_BYPASS, player)).thenReturn(true);
+        try (MockedStatic<EventDispatcher> dispatchers = mockStatic(EventDispatcher.class)) {
+            dispatchers.when(EventDispatcher::getInstance).thenReturn(events);
+
+            WorldLoopExtension.runInPass(() -> route.followTutorial(player, link));
+        }
+
+        verify(events, times(heard)).notifyEventAsync(any(OnPlayerBypass.class), eq(player));
     }
 }
