@@ -52,8 +52,9 @@ public class Fish implements Cloneable {
     @Getter
     private final double fishBiteRate;
 
+    /** Percent, at each check for a bite. */
     @Getter
-    private final double fishGuts;
+    private final double biteChance;
 
     @Getter
     private final int fishHp;
@@ -67,14 +68,16 @@ public class Fish implements Cloneable {
     @Getter
     private final double hpRegen;
 
+    /** How long a player waits for a bite at most, after the first check. */
     @Getter
-    private final int startCombatTime;
+    private final int maxWaitSeconds;
 
     @Getter
     private final int combatDuration;
 
+    /** The time between two checks for a bite, in tenths of a second. */
     @Getter
-    private final int gutsCheckTime;
+    private final int biteCheckTenths;
 
     @Getter
     private final double gutsCheckProbability;
@@ -94,14 +97,14 @@ public class Fish implements Cloneable {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown fish group: " + groupName));
         fishLevel = set.getInt("fishLevel");
         fishBiteRate = set.getDouble("fishBiteRate"); // TODO: Support needed.
-        fishGuts = set.getDouble("fishGuts");
+        biteChance = set.getDouble("fishGuts");
         fishHp = set.getInt("fishHp");
         fishMaxLength = set.getInt("fishMaxLength"); // TODO: Support needed.
         fishLengthRate = set.getDouble("fishLengthRate"); // TODO: Support needed.
         hpRegen = set.getDouble("hpRegen");
-        startCombatTime = set.getInt("startCombatTime");
+        maxWaitSeconds = set.getInt("startCombatTime");
         combatDuration = set.getInt("combatDuration");
-        gutsCheckTime = set.getInt("gutsCheckTime");
+        biteCheckTenths = set.getInt("gutsCheckTime");
         gutsCheckProbability = set.getDouble("gutsCheckProbability"); // TODO: Support needed.
         cheatingProb = set.getDouble("cheatingProb"); // TODO: Support needed.
         fishGrade = getGradeId(set.getString("fishGrade"));

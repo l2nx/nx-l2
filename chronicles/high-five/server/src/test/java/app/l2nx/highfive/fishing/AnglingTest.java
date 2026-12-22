@@ -84,7 +84,7 @@ class AnglingTest {
         final EtcItem template = mock(EtcItem.class);
         when(template.isNightLure()).thenReturn(nightLure);
         when(template.getFishGroups()).thenReturn(fishGroups);
-        when(template.getGutsCheckMultiplier()).thenReturn(100);
+        when(template.getBiteCheckPercent()).thenReturn(100);
         final Item lure = mock(Item.class);
         when(lure.getEtcItem()).thenReturn(template);
         return lure;
@@ -182,15 +182,15 @@ class AnglingTest {
             assertThat(actual).isEqualTo(expected);
         }
 
-        @ParameterizedTest(name = "multiplier {0}")
+        @ParameterizedTest(name = "{0} percent")
         @CsvSource({"133, 665", "100, 500", "66, 330"})
-        void cast_shouldCheckForABiteEveryGutsCheckPeriodOfTheLure(int multiplier, long expected) {
+        void cast_shouldCheckForABiteAsOftenAsTheLureSays(int percent, long expected) {
             final Fish fish = mock(Fish.class);
-            when(fish.getGutsCheckTime()).thenReturn(5);
+            when(fish.getBiteCheckTenths()).thenReturn(5);
             when(fish.getFishGroup()).thenReturn(SWIFT);
-            when(fish.getStartCombatTime()).thenReturn(60);
+            when(fish.getMaxWaitSeconds()).thenReturn(60);
             final Item lure = lure(false, Map.of(SWIFT, 1));
-            when(lure.getEtcItem().getGutsCheckMultiplier()).thenReturn(multiplier);
+            when(lure.getEtcItem().getBiteCheckPercent()).thenReturn(percent);
             final FishData data = mock(FishData.class);
             when(data.getFish(anyInt())).thenReturn(List.of(fish));
             try (MockedStatic<FishData> bridge = mockStatic(FishData.class)) {
