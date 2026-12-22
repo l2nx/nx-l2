@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
+import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExClosePartyRoom;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyRoomMember;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartyMatchDetail;
@@ -47,7 +48,7 @@ public class RequestWithDrawalParty extends ClientPacket {
 
         final Party party = player.getParty();
         if (party != null) {
-            if (player.getUCState() != Player.UC_STATE_NONE) {
+            if (UndergroundColiseum.isFighting(player)) {
                 player.sendMessage("You can't dismiss party member when you are in Underground Coliseum.");
             } else if (party.isInDimensionalRift()
                     && !party.getDimensionalRift().isRevivedAtWaitingRoom(player)) {

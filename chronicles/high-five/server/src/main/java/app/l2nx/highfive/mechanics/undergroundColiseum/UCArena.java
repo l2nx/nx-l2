@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
@@ -355,7 +356,7 @@ public class UCArena {
                     party.collectMembers(members);
                     for (Player player : members) {
                         if (player != null) {
-                            player.setUCState(Player.UC_STATE_POINT);
+                            UndergroundColiseum.enterPoint(player);
                             positions[i].teleportPlayer(player);
                             i++;
                             if (i >= 3) {
@@ -419,8 +420,7 @@ public class UCArena {
                         }
 
                         player.setTeam(Team.NONE);
-                        player.cleanUCStats();
-                        player.setUCState(Player.UC_STATE_NONE);
+                        UndergroundColiseum.leave(player);
                         if (player.isDead()) {
                             UCTeam.resPlayer(player);
                         }

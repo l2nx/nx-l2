@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCArena;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
+import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.ArrayList;
@@ -60,7 +61,9 @@ public class ExPVPMatchRecord extends ServerPacket {
                 for (Player memberObject : members) {
                     if (memberObject != null) {
                         blueList.add(new Member(
-                                memberObject.getName(), memberObject.getUCKills(), memberObject.getUCDeaths()));
+                                memberObject.getName(),
+                                UndergroundColiseum.killsOf(memberObject),
+                                UndergroundColiseum.deathsOf(memberObject)));
                     }
                 }
             }
@@ -74,7 +77,9 @@ public class ExPVPMatchRecord extends ServerPacket {
                 for (Player memberObject : members) {
                     if (memberObject != null) {
                         redList.add(new Member(
-                                memberObject.getName(), memberObject.getUCKills(), memberObject.getUCDeaths()));
+                                memberObject.getName(),
+                                UndergroundColiseum.killsOf(memberObject),
+                                UndergroundColiseum.deathsOf(memberObject)));
                     }
                 }
             }

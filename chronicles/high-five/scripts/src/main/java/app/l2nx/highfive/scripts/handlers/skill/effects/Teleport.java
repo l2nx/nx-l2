@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.minigame.KrateiCube;
+import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -60,7 +61,7 @@ public class Teleport extends AbstractEffect {
             final KrateiArena arena = KrateiCube.arenaOf(player);
             if (arena != null) {
                 arena.removePlayer(player);
-            } else if (player.getUCState() != Player.UC_STATE_NONE) {
+            } else if (UndergroundColiseum.isFighting(player)) {
                 return;
             }
         }

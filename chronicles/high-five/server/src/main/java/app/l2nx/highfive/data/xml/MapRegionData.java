@@ -46,6 +46,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.minigame.UndergroundColiseum;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -368,7 +369,7 @@ public class MapRegionData implements IXmlReader {
      */
     public Location getTeleToLocation(Creature creature, TeleportWhereType teleportWhere) {
         if (creature instanceof Player player) {
-            if (player.getUCState() != Player.UC_STATE_NONE) {
+            if (UndergroundColiseum.isFighting(player)) {
                 return null;
             }
 

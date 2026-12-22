@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
+import app.l2nx.highfive.minigame.UndergroundColiseum;
 
 /**
  * @version $Revision: 1.3.4.2 $ $Date: 2005/03/27 15:29:30 $
@@ -46,7 +47,7 @@ public class RequestOustPartyMember extends ClientPacket {
 
         final Party party = player.getParty();
         if ((party != null) && party.isLeader(player)) {
-            if (player.getUCState() != Player.UC_STATE_NONE) {
+            if (UndergroundColiseum.isFighting(player)) {
                 player.sendMessage("You can't dismiss party member when you are in Underground Coliseum.");
             } else if (player.getParty().isInDimensionalRift()
                     && !player.getParty().getDimensionalRift().isRevivedAtWaitingRoom(player)) {
