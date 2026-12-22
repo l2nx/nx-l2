@@ -26,6 +26,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.SceneLoop;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
@@ -106,6 +107,7 @@ public final class RecordedFight {
                 () -> 0,
                 server.getBean(P267StatePackets.class));
         final StateReplication ofTheServer = Replication.swap(replication);
+        final MassWork workOfTheServer = MassWork.swap(new MassWork(() -> 0));
         final SceneClock clock = new SceneClock();
         final List<String> transcript = new ArrayList<>();
         try {
@@ -123,6 +125,7 @@ public final class RecordedFight {
             });
         } finally {
             Replication.swap(ofTheServer);
+            MassWork.swap(workOfTheServer);
         }
         return transcript;
     }

@@ -10,9 +10,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,7 +23,9 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -30,6 +34,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.world.combat.CreatureDied;
@@ -55,6 +60,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
+@ResourceLock("RatesConfig")
 class AttackableDeathTest {
     private final List<String> log = new ArrayList<>();
     private int partyRange;
@@ -149,6 +155,55 @@ class AttackableDeathTest {
                     actual.set(dead.get().getVitalityPoints(level.getValue(), damage.getValue(), maxHp.getValue())));
 
             assertThat(actual.get()).isEqualTo(-15f);
+        }
+    }
+
+    @Nested
+    class PayLater {
+        private final int maxLevelDifference = RatesConfig.MONSTER_EXP_MAX_LEVEL_DIFFERENCE;
+        private BusyMassWork crowd;
+
+        @BeforeEach
+        void letACrowdTakeTheTime() {
+            RatesConfig.MONSTER_EXP_MAX_LEVEL_DIFFERENCE = 11;
+            crowd = new BusyMassWork();
+        }
+
+        @AfterEach
+        void restore() {
+            RatesConfig.MONSTER_EXP_MAX_LEVEL_DIFFERENCE = maxLevelDifference;
+            crowd.close();
+        }
+
+        @Test
+        void calculateRewards_shouldPayWhatWasDueAtTheDeath_whenThePlayerChangesBeforeItsTurn() {
+            final Player first = player(0x7ffe_0107);
+            final Player second = player(0x7ffe_0108);
+            final WorldRegion region = mock(WorldRegion.class);
+            when(region.isSurroundingRegion(region)).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                final RecordingAttackable mob = new RecordingAttackable(log);
+                standAt(mob, first, second);
+                mob.setWorldRegion(region);
+                mob.setMustRewardExpSp(true);
+                for (Player player : List.of(first, second)) {
+                    when(player.getLevel()).thenReturn(mob.getLevel());
+                    when(player.getWorldRegion()).thenReturn(region);
+                    when(player.calcStat(any(), anyDouble(), any(), any())).thenAnswer(call -> call.getArgument(1));
+                    mob.addDamageHate(player, 500, 1);
+                }
+                mob.calculateRewards(first);
+            });
+            verify(second, never()).addExpAndSp(anyDouble(), anyDouble(), anyBoolean());
+
+            when(second.getLevel()).thenReturn(1_000);
+            when(second.isDead()).thenReturn(true);
+            when(second.getX()).thenReturn(1_000_000);
+            crowd.end();
+
+            verify(first).addExpAndSp(eq(2_205d), anyDouble(), anyBoolean());
+            verify(second).addExpAndSp(eq(2_205d), anyDouble(), anyBoolean());
         }
     }
 
