@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.inventory.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -31,8 +31,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.StatSet;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.time.Clock;
 import java.time.Duration;
@@ -53,7 +51,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class UseItemTest {
+class UseItemHandlerTest {
     private static final int POTION_ID = 20_000_052;
     private static final int LURE_ID = 20_000_077;
 
@@ -82,7 +80,7 @@ class UseItemTest {
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.canUseItem()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
-        when(client.getPlayer()).thenReturn(player);
+        when(player.getClient()).thenReturn(client);
         WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
     }
 
@@ -153,14 +151,7 @@ class UseItemTest {
     }
 
     private void use(Item item) {
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(item.getObjectId()).writeIntLE(0);
-        final UseItem packet = new UseItem();
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-        packet.run();
+        new UseItemHandler().handle(player, new UseItem(item.getObjectId(), false));
     }
 
     private static final class RecordingHandler implements IItemHandler {

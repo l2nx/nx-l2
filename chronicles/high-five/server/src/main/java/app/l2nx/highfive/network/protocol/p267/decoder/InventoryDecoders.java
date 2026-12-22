@@ -10,6 +10,7 @@ import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
+import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.protocol.codec.Bodies;
 import io.netty.buffer.ByteBuf;
@@ -36,6 +37,10 @@ public final class InventoryDecoders {
                         .y(in.readIntLE())
                         .z(in.readIntLE())
                         .build());
+    }
+
+    public static Object use(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("UseItem", frame, in -> new UseItem(in.readIntLE(), in.readIntLE() != 0));
     }
 
     public static Object destroy(ByteBuf frame, GameConnection connection) {

@@ -39,6 +39,7 @@ import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
+import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.MoveBlocked;
@@ -110,6 +111,7 @@ public final class P267Inbound {
     private static final int REQUEST_ITEM_LIST = 0x14;
     private static final int REQUEST_UN_EQUIP_ITEM = 0x16;
     private static final int REQUEST_DROP_ITEM = 0x17;
+    private static final int USE_ITEM = 0x19;
     private static final int REQUEST_DESTROY_ITEM = 0x60;
     private static final int REQUEST_AUTO_SOULSHOT = 0x0D;
     private static final int SEND_WARE_HOUSE_DEPOSIT_LIST = 0x3B;
@@ -222,6 +224,7 @@ public final class P267Inbound {
         table.command(REQUEST_ITEM_LIST, ShowInventory.class, InventoryDecoders::list);
         table.command(REQUEST_UN_EQUIP_ITEM, TakeOffItem.class, InventoryDecoders::unequip);
         table.command(REQUEST_DROP_ITEM, DropItem.class, InventoryDecoders::drop);
+        table.command(USE_ITEM, UseItem.class, InventoryDecoders::use);
         table.command(REQUEST_DESTROY_ITEM, DestroyItem.class, InventoryDecoders::destroy);
         table.exCommand(REQUEST_AUTO_SOULSHOT, SwitchAutoShots.class, InventoryDecoders::autoSoulShot);
         table.command(SEND_WARE_HOUSE_DEPOSIT_LIST, DepositItems.class, WarehouseDecoders::deposit);

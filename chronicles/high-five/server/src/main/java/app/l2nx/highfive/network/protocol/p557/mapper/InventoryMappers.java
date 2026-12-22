@@ -9,6 +9,7 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
+import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
@@ -25,6 +26,7 @@ import app.l2nx.protocol.game.p557.wire.AutoShotKind;
 import app.l2nx.protocol.game.p557.wire.SExAdenaInvenCount;
 import app.l2nx.protocol.game.p557.wire.SExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
+import app.l2nx.protocol.game.p557.wire.SExUseSharedGroupItem;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -42,7 +44,15 @@ final class InventoryMappers implements P557Table {
         return List.of(
                 shared(InventoryChanged.class, this::changed),
                 shared(InventoryShown.class, this::shown),
-                shared(AutoShotsSwitched.class, this::autoShots));
+                shared(AutoShotsSwitched.class, this::autoShots),
+                shared(
+                        GroupReuseShown.class,
+                        event -> SExUseSharedGroupItem.builder()
+                                .itemId(event.itemTemplateId())
+                                .reuseGroup(event.reuseGroup())
+                                .leftSeconds((int) event.left().toSeconds())
+                                .totalSeconds((int) event.total().toSeconds())
+                                .build()));
     }
 
     private SExAutoSoulshot autoShots(AutoShotsSwitched event) {

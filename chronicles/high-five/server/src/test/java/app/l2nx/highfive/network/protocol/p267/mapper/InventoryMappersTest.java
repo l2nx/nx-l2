@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
+import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
@@ -41,6 +42,7 @@ import app.l2nx.highfive.util.StatSet;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -131,6 +133,12 @@ class InventoryMappersTest {
             assertThat(bytes(changed(new Change(Kind.MODIFIED, ItemViews.of(sword)))))
                     .containsExactly(old(new ItemInfo(sword, 2)), LOAD_SHOWN);
         });
+    }
+
+    @Test
+    void groupReuse_shouldCountInSeconds() {
+        assertThat(bytes(new GroupReuseShown(1539, 8, Duration.ofMillis(9_900), Duration.ofSeconds(15))))
+                .containsExactly("fe" + "4a00" + "03060000" + "08000000" + "09000000" + "0f000000");
     }
 
     @Test

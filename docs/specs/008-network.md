@@ -667,7 +667,7 @@ Exchange and warehouse, for `p557`: the same commands as High Five. The lists co
 - **The number of a clan warehouse** is 4 for putting in and 2 for taking out.
 - **No layout here is checked against a recorded session or a real client.** An offered item is written in both parts of its packet, since it is not known whether the client reads it in the first.
 
-The bag, for both protocols: `ShowInventory`, `TakeOffItem`, `DropItem`, `DestroyItem` and `SwitchAutoShots` of the slice `inventory`; `AutoShotsSwitched` tells which shots are used by themselves.
+The bag, for both protocols: `ShowInventory`, `UseItem`, `TakeOffItem`, `DropItem`, `DestroyItem` and `SwitchAutoShots` of the slice `inventory`; `AutoShotsSwitched` tells which shots are used by themselves, `GroupReuseShown` how long items that share a reuse wait.
 
 - **The number in `C_UNEQUIP_ITEM` is the mask of a part of the body,** in either protocol. The server takes off what it finds worn there.
 - **Every refusal is answered,** by a message or by `ActionCancelled`; `RefusalsTest` has the list.

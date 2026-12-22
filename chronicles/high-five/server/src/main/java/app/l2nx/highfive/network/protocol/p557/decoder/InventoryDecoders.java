@@ -10,7 +10,9 @@ import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
+import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.protocol.game.p557.clientpackets.CUseItem;
 import app.l2nx.protocol.game.p557.wire.CDestroyItem;
 import app.l2nx.protocol.game.p557.wire.CDropItem;
 import app.l2nx.protocol.game.p557.wire.CExAutoSoulshot;
@@ -37,6 +39,11 @@ public final class InventoryDecoders {
                 .y(packet.y())
                 .z(packet.z())
                 .build();
+    }
+
+    public static Object use(ByteBuf frame, GameConnection connection) {
+        final CUseItem packet = CUseItem.decode(frame);
+        return new UseItem(packet.objectId(), packet.ctrlPressed());
     }
 
     public static Object destroy(ByteBuf frame, GameConnection connection) {
