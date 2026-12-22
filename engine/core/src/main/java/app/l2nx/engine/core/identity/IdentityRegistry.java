@@ -43,9 +43,10 @@ public final class IdentityRegistry {
     }
 
     /**
-     * @return the UUID of a stored entity; a new entity, not yet saved, gets its UUID here
+     * Only for the birth of an entity: a handle released meanwhile would get a UUID that names no row. An entity keeps
+     * the answer; who refers to another one asks {@link #findId}.
      */
-    public UUID idOf(int handle) {
+    public UUID assignId(int handle) {
         final UUID existing = ids.get(handle);
         if (existing != null) {
             return existing;

@@ -293,7 +293,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     itemRows,
                     mock(WorldMail.class),
                     new IdManager(registry),
-                    registry,
                     new TransactionTemplate(JDBC_TRANSACTIONS),
                     new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)),
                     new CharInfoTable(characterRows),
@@ -674,7 +673,9 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             final PlayerInventory bag = mock(PlayerInventory.class);
             when(player.getInventory()).thenReturn(bag);
             when(player.getCharacterId()).thenReturn(characterId);
-            when(bag.getItemIncludingPending(registry.handleOf(itemId))).thenReturn(mock(Item.class));
+            final Item item = mock(Item.class);
+            when(item.getPersistentId()).thenReturn(itemId);
+            when(bag.getItemIncludingPending(registry.handleOf(itemId))).thenReturn(item);
             when(player.itemReuseRows()).thenReturn(List.of(reuse));
             final WriteBehind writeBehind = writeBehind(loop);
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
@@ -707,7 +708,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
             save(loop, characterId, loaded, List.of());
 
-            final UUID swordId = WorldLoopExtension.callInPass(() -> registry.idOf(sword.getObjectId()));
+            final UUID swordId = WorldLoopExtension.callInPass(() -> sword.getPersistentId());
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
             assertThat(DATA.template().findById(swordId, ItemEntity.class))
                     .isEqualTo(ItemEntity.builder()
@@ -760,7 +761,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
             save(loop, characterId, loaded, List.of());
 
-            final UUID collarId = WorldLoopExtension.callInPass(() -> registry.idOf(collar.getObjectId()));
+            final UUID collarId = WorldLoopExtension.callInPass(() -> collar.getPersistentId());
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
             assertThat(DATA.template().findById(collarId, ItemEntity.class).pet())
                     .isEqualTo(pet);
@@ -803,7 +804,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             }
             save(loop, characterId, loaded, List.of());
 
-            final UUID carriedId = WorldLoopExtension.callInPass(() -> registry.idOf(carried.getObjectId()));
+            final UUID carriedId = WorldLoopExtension.callInPass(() -> carried.getPersistentId());
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
             assertThat(DATA.template().findById(carriedId, ItemEntity.class))
                     .extracting(ItemEntity::ownerId, ItemEntity::location, ItemEntity::customType1)
@@ -815,7 +816,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             final UUID characterId = insertCharacter();
             final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
             final Item sword = held(characterId);
-            final UUID swordId = WorldLoopExtension.callInPass(() -> registry.idOf(sword.getObjectId()));
+            final UUID swordId = WorldLoopExtension.callInPass(() -> sword.getPersistentId());
             itemRows.save(WorldLoopExtension.callInPass(() -> sword.toEntity(swordId, characterId)));
             final ItemEntity stored = ItemEntity.builder()
                     .id(swordId)
@@ -888,7 +889,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         }
 
         private List<ItemEntity> stored(UUID characterId, Item item) {
-            final UUID itemId = WorldLoopExtension.callInPass(() -> registry.idOf(item.getObjectId()));
+            final UUID itemId = WorldLoopExtension.callInPass(() -> item.getPersistentId());
             final ItemEntity saved =
                     itemRows.save(WorldLoopExtension.callInPass(() -> item.toEntity(itemId, characterId)));
             WorldLoopExtension.runInPass(() -> item.setVersion(saved.version()));
@@ -1052,6 +1053,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             field.setAccessible(true);
             field.set(player, inventory);
             when(player.getObjectId()).thenReturn(WorldLoopExtension.callInPass(() -> registry.handleOf(characterId)));
+            when(player.getCharacterId()).thenReturn(characterId);
             when(player.getInventory()).thenReturn(inventory);
             when(player.getItemHolding()).thenReturn(holding);
             when(player.containerItems()).thenAnswer(call -> {
@@ -1202,7 +1204,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         }
 
         private Item stored(Item item) {
-            final UUID itemId = registry.idOf(item.getObjectId());
+            final UUID itemId = item.getPersistentId();
             item.setVersion(itemRows.save(item.toEntity(itemId, characterId)).version());
             return item;
         }

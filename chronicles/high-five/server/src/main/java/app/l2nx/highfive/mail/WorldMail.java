@@ -5,7 +5,6 @@
 package app.l2nx.highfive.mail;
 
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.ScheduledRetry;
 import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
@@ -40,7 +39,6 @@ public class WorldMail {
     private final MailService mailService;
     private final MailSettings settings;
     private final WorldMailParticipants participants;
-    private final IdentityRegistry registry;
     private final ValueTransactionSubmitter submitter;
     private final MailItemRepository mailItems;
     private final TaskScheduler scheduler;
@@ -49,14 +47,12 @@ public class WorldMail {
             MailService mailService,
             MailSettings settings,
             WorldMailParticipants participants,
-            IdentityRegistry registry,
             ValueTransactionSubmitter submitter,
             MailItemRepository mailItems,
             TaskScheduler scheduler) {
         this.mailService = mailService;
         this.settings = settings;
         this.participants = participants;
-        this.registry = registry;
         this.submitter = submitter;
         this.mailItems = mailItems;
         this.scheduler = scheduler;
@@ -79,7 +75,7 @@ public class WorldMail {
     public void hasAttached(Player player, int[] itemTemplateIds, Consumer<Boolean> result) {
         final int handle = player.getObjectId();
         final IntOpenHashSet templates = new IntOpenHashSet(itemTemplateIds);
-        mailService.hasAttached(registry.idOf(handle), templates, participants.loop(), attached -> {
+        mailService.hasAttached(player.getCharacterId(), templates, participants.loop(), attached -> {
             if (World.getPlayer(handle) == player) {
                 result.accept(attached);
             }

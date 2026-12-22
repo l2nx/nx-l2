@@ -169,7 +169,7 @@ class HeroesAggregateWriteTest extends RepositoryTest {
                     Named.of("update: the message cleared", t -> t.hero.setHeroMessage(t.player(t.currentHero), " ")),
                     Named.of(
                             "delete: a deleted character",
-                            t -> t.hero.forgetCharacter(t.formerHero, t.registry.idOf(t.formerHero))));
+                            t -> t.hero.forgetCharacter(t.formerHero, t.registry.assignId(t.formerHero))));
         }
 
         @Test

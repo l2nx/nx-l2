@@ -163,7 +163,7 @@ class CursedWeaponsAggregateWriteTest extends RepositoryTest {
                     Named.of("delete: the weapon's end", t -> t.zariche.endOfLife()),
                     Named.of(
                             "delete: its holder deleted",
-                            t -> t.manager.forgetCharacter(t.holder, t.registry.idOf(t.holder))));
+                            t -> t.manager.forgetCharacter(t.holder, t.registry.assignId(t.holder))));
         }
 
         @Test

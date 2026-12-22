@@ -151,7 +151,7 @@ class FishingChampionshipAggregateWriteTest extends RepositoryTest {
                     Named.of("insert and delete: the period end", t -> WorldLoopExtension.passAfter(PERIOD_LEFT)),
                     Named.of(
                             "delete: a deleted character",
-                            t -> t.inPass(m -> m.forgetCharacter(t.entrant, t.registry.idOf(t.entrant)))));
+                            t -> t.inPass(m -> m.forgetCharacter(t.entrant, t.registry.assignId(t.entrant)))));
         }
 
         @Test

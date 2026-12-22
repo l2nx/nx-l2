@@ -264,7 +264,7 @@ class PetTest {
             when(master.takePetItems()).thenReturn(List.of(held));
 
             final int handle = WorldLoopExtension.callInPass(() -> {
-                final int renewed = registry.renewHandle(registry.idOf(control.getObjectId()));
+                final int renewed = registry.renewHandle(control.getPersistentId());
                 inWorld.getValue().accept(master);
                 World.removeObject(held);
                 return renewed;
@@ -284,8 +284,20 @@ class PetTest {
             final ArgumentCaptor<Consumer<UUID>> absent = ArgumentCaptor.captor();
             verify(persistence).applyToCharacter(eq(MASTER_HANDLE), any(), absent.capture());
             absent.getValue().accept(masterId);
-            final UUID controlId = WorldLoopExtension.callInPass(() -> registry.idOf(control.getObjectId()));
+            final UUID controlId = WorldLoopExtension.callInPass(() -> control.getPersistentId());
             verify(items).deleteOfOwner(controlId, masterId);
+        }
+
+        @Test
+        void deleteMe_shouldDeleteNoRow_whenTheControlItemWasDestroyedBeforeThePet() {
+            WorldLoopExtension.runInPass(() -> registry.release(control.getObjectId()));
+
+            decay();
+
+            final ArgumentCaptor<Consumer<UUID>> absent = ArgumentCaptor.captor();
+            verify(persistence).applyToCharacter(eq(MASTER_HANDLE), any(), absent.capture());
+            absent.getValue().accept(EntityIds.next());
+            verify(items, never()).deleteOfOwner(any(), any());
         }
     }
 
@@ -389,9 +401,8 @@ class PetTest {
 
         @Test
         void doPickupItem_shouldLinkThePartyMembers_whenTheDropperOfAStoredItemHasLeft() {
-            final int handle = registry.handleOf(EntityIds.next());
             when(dropped.getHolder()).thenReturn(null);
-            when(dropped.getObjectId()).thenReturn(handle);
+            when(dropped.hasPersistentId()).thenReturn(true);
             theWholePartyGains();
 
             assertThat(linkedByThePickup()).containsExactlyInAnyOrder(gainerId, otherGainerId);

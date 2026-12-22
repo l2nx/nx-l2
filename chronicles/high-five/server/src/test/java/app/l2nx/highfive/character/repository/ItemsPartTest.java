@@ -105,7 +105,7 @@ class ItemsPartTest {
 
     private ItemEntity row(Item item) {
         return ItemEntity.builder()
-                .id(registry.idOf(item.getObjectId()))
+                .id(item.getPersistentId())
                 .ownerId(characterId)
                 .itemTemplateId(ITEM_ID)
                 .count(1)
@@ -227,8 +227,7 @@ class ItemsPartTest {
                 owned.add(arrows);
                 WorldPartition.pendingItems().reserve(IntList.of(arrows.getObjectId()));
                 try {
-                    return new Diffed(
-                            registry.idOf(arrows.getObjectId()), part(List.of()).changes());
+                    return new Diffed(arrows.getPersistentId(), part(List.of()).changes());
                 } finally {
                     WorldPartition.pendingItems().release(IntList.of(arrows.getObjectId()));
                 }
@@ -237,12 +236,32 @@ class ItemsPartTest {
             assertThat(actual.changes().inserts()).containsOnlyKeys(actual.itemId());
         }
 
+        /** Two objects of one row share its handle, and the one that goes first releases it. */
+        @Test
+        void changes_shouldWriteItsOwnRow_whenAnotherObjectReleasedTheHandle() {
+            final Diffed actual = WorldLoopExtension.callInPass(() -> {
+                final Item arrows = stored();
+                owned.add(arrows);
+                final UUID arrowsId = arrows.getPersistentId();
+                final AggregatePart<UUID, ItemEntity> part = part(List.of(row(arrows)));
+                registry.release(arrows.getObjectId());
+
+                arrows.setCount(5);
+
+                return new Diffed(arrowsId, part.changes());
+            });
+
+            assertThat(actual.changes().inserts()).isEmpty();
+            assertThat(actual.changes().deletes()).isEmpty();
+            assertThat(actual.changes().updates()).containsOnlyKeys(actual.itemId());
+        }
+
         @Test
         void changes_shouldDeleteTheRow_whenTheHeldItemWasDestroyed() {
             final Diffed actual = WorldLoopExtension.callInPass(() -> {
                 final Item sword = stored();
                 owned.add(sword);
-                final UUID swordId = registry.idOf(sword.getObjectId());
+                final UUID swordId = sword.getPersistentId();
                 final AggregatePart<UUID, ItemEntity> part = part(List.of(row(sword)));
                 owned.remove(sword);
 
@@ -260,7 +279,7 @@ class ItemsPartTest {
             final List<Diffed> actual = WorldLoopExtension.callInPass(() -> {
                 final Item sword = stored();
                 owned.add(sword);
-                final UUID swordId = registry.idOf(sword.getObjectId());
+                final UUID swordId = sword.getPersistentId();
                 final AggregatePart<UUID, ItemEntity> giver = part(List.of(row(sword)));
                 final ItemHolding receiverHolding = new ItemHolding(() -> null, _ -> {});
                 final AggregatePart<UUID, ItemEntity> receiver = new ItemsPart(
@@ -295,7 +314,7 @@ class ItemsPartTest {
 
                 sword.setHolder(new ItemHolding(() -> null, _ -> {}));
 
-                return new Diffed(registry.idOf(sword.getObjectId()), part.changes());
+                return new Diffed(sword.getPersistentId(), part.changes());
             });
 
             assertThat(actual.changes().isEmpty()).isTrue();
@@ -365,8 +384,8 @@ class ItemsPartTest {
                 given.setHolder(new ItemHolding(() -> null, _ -> {}));
 
                 final RowChanges<UUID, ItemEntity> changes = part.changes();
-                assertThat(changes.inserts()).containsOnlyKeys(registry.idOf(received.getObjectId()));
-                assertThat(changes.releases()).containsExactly(registry.idOf(given.getObjectId()));
+                assertThat(changes.inserts()).containsOnlyKeys(received.getPersistentId());
+                assertThat(changes.releases()).containsExactly(given.getPersistentId());
             });
         }
 
@@ -375,7 +394,7 @@ class ItemsPartTest {
             WorldLoopExtension.runInPass(() -> {
                 final AggregatePart<UUID, ItemEntity> part = savedWith(stored());
                 final Item received = stored();
-                final UUID receivedId = registry.idOf(received.getObjectId());
+                final UUID receivedId = received.getPersistentId();
 
                 ItemManager.destroyItem(ItemProcessType.DESTROY, received, null, null);
 
@@ -447,7 +466,7 @@ class ItemsPartTest {
 
                 final Map<UUID, ItemEntity> memory = new HashMap<>();
                 holders.forEach(holder -> holder.bag.forEach(item -> {
-                    final UUID itemId = registry.idOf(item.getObjectId());
+                    final UUID itemId = item.getPersistentId();
                     memory.put(itemId, item.toEntity(itemId, holder.id));
                 }));
                 assertThat(table).isEqualTo(memory);
@@ -528,7 +547,7 @@ class ItemsPartTest {
                 final Item sold = stored();
                 World.addObject(sold);
                 try {
-                    items.committed(Map.of(), Set.of(registry.idOf(sold.getObjectId())));
+                    items.committed(Map.of(), Set.of(sold.getPersistentId()));
                     return sold.getVersion();
                 } finally {
                     World.removeObject(sold);

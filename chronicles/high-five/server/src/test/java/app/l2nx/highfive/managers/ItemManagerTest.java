@@ -309,7 +309,7 @@ class ItemManagerTest {
         when(items.save(any(ItemEntity.class))).thenAnswer(call -> call.getArgument(0));
         when(clans.findAll())
                 .thenReturn(List.of(ClanRow.builder()
-                        .id(registry.idOf(clanId))
+                        .id(registry.assignId(clanId))
                         .name("Warehouse")
                         .leaderCharacterId(EntityIds.next())
                         .build()));

@@ -39,10 +39,10 @@ public class IdManager {
         registry.release(objectId);
     }
 
-    /** @return the UUID of a stored entity; a new entity, not yet saved, gets its UUID here */
-    public UUID idOf(int objectId) {
+    /** Only for the birth of an entity, see {@link IdentityRegistry#assignId}. */
+    public UUID assignId(int objectId) {
         WorldPartition.assertOwner();
-        return registry.idOf(objectId);
+        return registry.assignId(objectId);
     }
 
     /** @return the UUID of a stored entity; empty for an entity never saved */

@@ -144,6 +144,8 @@ class ItemTest {
                     Named.of("setHeading", item -> item.setHeading(0)),
                     Named.of("restore", _ -> Item.restore(0, null, 0)),
                     Named.of("isPending", Item::isPending),
+                    Named.of("getPersistentId", Item::getPersistentId),
+                    Named.of("hasPersistentId", Item::hasPersistentId),
                     Named.of("hasRow", Item::hasRow));
         }
 
@@ -459,13 +461,15 @@ class ItemTest {
                 World.addObject(first);
                 final Item second = Item.restoreStored(OWNER_ID, stored);
                 World.addObject(second);
-                assertThat(registry.idOf(first.getObjectId())).isEqualTo(stored.id());
+                assertThat(registry.findId(first.getObjectId())).contains(stored.id());
 
                 World.removeObject(first);
                 registry.release(first.getObjectId());
 
                 assertThat(World.findObject(second.getObjectId())).isSameAs(second);
-                assertThat(registry.idOf(second.getObjectId())).isEqualTo(stored.id());
+                assertThat(registry.findId(second.getObjectId())).contains(stored.id());
+                assertThat(second.getPersistentId()).isEqualTo(stored.id());
+                assertThat(first.getPersistentId()).isEqualTo(stored.id());
                 assertThat(registry.handleOf(stored.id())).isEqualTo(second.getObjectId());
                 World.removeObject(second);
                 return null;
@@ -681,7 +685,7 @@ class ItemTest {
         private ItemEntity entity(long version) {
             return ItemEntity.builder()
                     .id(EntityIds.next())
-                    .ownerId(registry.idOf(owner))
+                    .ownerId(registry.assignId(owner))
                     .itemTemplateId(ITEM_ID)
                     .count(1)
                     .location(ItemLocation.INVENTORY)
@@ -756,10 +760,10 @@ class ItemTest {
             final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
             final Item item = dropped(holding);
 
+            final UUID expected = WorldLoopExtension.callInPass(item::getPersistentId);
             WorldLoopExtension.runInPass(item::decayMe);
 
             final Set<UUID> actual = WorldLoopExtension.callInPass(() -> Set.copyOf(holding.destroyed()));
-            final UUID expected = WorldLoopExtension.callInPass(() -> registry.idOf(item.getObjectId()));
             assertThat(actual).containsExactly(expected);
             verifyNoInteractions(items);
         }
@@ -768,7 +772,7 @@ class ItemTest {
         void decayMe_shouldDeleteTheRowUnderItsVersionOffTheLoop_whenNoCharacterHoldsIt() {
             final Item item = dropped(null);
 
-            final UUID expected = WorldLoopExtension.callInPass(() -> registry.idOf(item.getObjectId()));
+            final UUID expected = WorldLoopExtension.callInPass(item::getPersistentId);
             WorldLoopExtension.runInPass(item::decayMe);
             WorldLoopExtension.passAfter(Duration.ZERO);
 

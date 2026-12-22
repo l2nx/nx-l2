@@ -97,6 +97,7 @@ class WorldFreightTest {
         field.setAccessible(true);
         field.set(sender, inventory);
         when(sender.getObjectId()).thenReturn(registry.handleOf(senderId));
+        when(sender.getCharacterId()).thenReturn(senderId);
         when(sender.getInventory()).thenReturn(inventory);
         when(sender.getItemHolding()).thenReturn(new ItemHolding(() -> senderId, _ -> {}));
         freight = new WorldFreight(
@@ -162,7 +163,7 @@ class WorldFreightTest {
 
     private CommittedItem.CommittedItemBuilder row(int handle, int itemId, long count) {
         return CommittedItem.builder()
-                .itemId(registry.idOf(handle))
+                .itemId(registry.assignId(handle))
                 .itemTemplateId(itemId)
                 .count(count)
                 .elementals(List.of())

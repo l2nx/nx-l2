@@ -209,7 +209,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PetitionManager;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.RecipeManager;
@@ -375,6 +374,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -382,6 +382,7 @@ import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntPredicate;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -1555,7 +1556,7 @@ public class Player extends Playable {
 
         player.setNewbie(1);
 
-        player.characterId = PlayerPersistenceManager.getInstance().characterIdOf(player.getObjectId());
+        player.characterId = IdManager.getInstance().assignId(player.getObjectId());
         return player;
     }
 
@@ -4974,12 +4975,16 @@ public class Player extends Playable {
                 .build());
     }
 
-    /** A deleted character leaves the friends, the blocked and the contacts: its rows are gone with it. */
+    /**
+     * A deleted character leaves the friends, the blocked, the contacts and those of the account who may get freight: its
+     * rows are gone with it.
+     */
     public void forgetCharacter(int handle, UUID deletedId) {
         WorldPartition.assertOwner();
         friendList.remove(handle);
         blockList.forget(handle);
         contactList.forget(deletedId);
+        accountChars.remove(handle);
     }
 
     /** @return when the character's own premium ends, {@code null} for none */
@@ -5352,12 +5357,11 @@ public class Player extends Playable {
     /** @return the id of the item while one of the character's containers holds it, a reserved item included */
     public Optional<UUID> findHeldItemId(int itemHandle) {
         WorldPartition.assertOwner();
-        if ((inventory.getItemIncludingPending(itemHandle) == null)
-                && (warehouse.getItemIncludingPending(itemHandle) == null)
-                && (freight.getItemIncludingPending(itemHandle) == null)) {
-            return Optional.empty();
-        }
-        return IdManager.getInstance().findId(itemHandle);
+        return Stream.of(inventory, warehouse, freight)
+                .map(container -> container.getItemIncludingPending(itemHandle))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .map(Item::getPersistentId);
     }
 
     /** @return the store the character keeps open offline, empty while it runs none */

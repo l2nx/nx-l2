@@ -38,16 +38,16 @@ class IdentityRegistryTest {
             final UUID id = EntityIds.next();
             final int handle = registry.handleOf(id);
 
-            assertThat(registry.idOf(handle)).isEqualTo(id);
+            assertThat(registry.assignId(handle)).isEqualTo(id);
         }
 
         @Test
         void idOf_shouldAssignStableId_toNewEntity() {
             final int handle = registry.allocateTransient();
 
-            final UUID id = registry.idOf(handle);
+            final UUID id = registry.assignId(handle);
 
-            assertThat(registry.idOf(handle)).isEqualTo(id);
+            assertThat(registry.assignId(handle)).isEqualTo(id);
             assertThat(registry.handleOf(id)).isEqualTo(handle);
         }
     }
@@ -78,8 +78,8 @@ class IdentityRegistryTest {
         @Test
         void renewHandle_shouldResolveBothHandlesToTheId() {
             assertThat(second).isNotEqualTo(first);
-            assertThat(registry.idOf(first)).isEqualTo(id);
-            assertThat(registry.idOf(second)).isEqualTo(id);
+            assertThat(registry.assignId(first)).isEqualTo(id);
+            assertThat(registry.assignId(second)).isEqualTo(id);
             assertThat(registry.handleOf(id)).isEqualTo(second);
         }
 
@@ -88,7 +88,7 @@ class IdentityRegistryTest {
             registry.release(first);
 
             assertThat(registry.findId(first)).isEmpty();
-            assertThat(registry.idOf(second)).isEqualTo(id);
+            assertThat(registry.assignId(second)).isEqualTo(id);
             assertThat(registry.handleOf(id)).isEqualTo(second);
         }
 

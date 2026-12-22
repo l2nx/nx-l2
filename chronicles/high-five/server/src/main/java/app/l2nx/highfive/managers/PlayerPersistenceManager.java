@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.managers;
 
-import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.Aggregate;
@@ -49,7 +48,6 @@ public class PlayerPersistenceManager {
     private final ItemRepository itemRepository;
     private final WorldMail worldMail;
     private final IdManager idManager;
-    private final IdentityRegistry registry;
     private final TransactionTemplate transactionTemplate;
     private final BackgroundQueries queries;
     private final CharInfoTable characterInfo;
@@ -64,7 +62,6 @@ public class PlayerPersistenceManager {
             ItemRepository itemRepository,
             WorldMail worldMail,
             IdManager idManager,
-            IdentityRegistry registry,
             TransactionTemplate transactionTemplate,
             BackgroundQueries queries,
             CharInfoTable characterInfo,
@@ -75,7 +72,6 @@ public class PlayerPersistenceManager {
         this.itemRepository = itemRepository;
         this.worldMail = worldMail;
         this.idManager = idManager;
-        this.registry = registry;
         this.transactionTemplate = transactionTemplate;
         this.queries = queries;
         this.characterInfo = characterInfo;
@@ -94,11 +90,6 @@ public class PlayerPersistenceManager {
         reentries.deleteEnded(now);
     }
 
-    public UUID characterIdOf(int objectId) {
-        WorldPartition.assertOwner();
-        return registry.idOf(objectId);
-    }
-
     /**
      * The account limit is checked in the insert's transaction; the name's unique key refuses a name another account
      * took meanwhile.
@@ -115,7 +106,7 @@ public class PlayerPersistenceManager {
                 refusal -> {
                     if (refusal.isEmpty()) {
                         characterInfo.add(CharacterAccess.builder()
-                                .objectId(registry.handleOf(character.id()))
+                                .objectId(idManager.handleOf(character.id()))
                                 .name(character.name())
                                 .accessLevel(character.accessLevel())
                                 .build());

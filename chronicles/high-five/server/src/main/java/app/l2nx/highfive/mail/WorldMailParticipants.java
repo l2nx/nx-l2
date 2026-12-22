@@ -111,7 +111,7 @@ class WorldMailParticipants implements MailParticipants {
     MailActor actor(Player player) {
         return MailActor.builder()
                 .characterHandle(player.getObjectId())
-                .characterId(registry.idOf(player.getObjectId()))
+                .characterId(player.getCharacterId())
                 .name(player.getName())
                 .port(player.getPort())
                 .build();

@@ -210,13 +210,6 @@ public class CharacterRepository {
         return names;
     }
 
-    public Map<Integer, String> findOtherNames(UUID accountId, int excludedObjectId) {
-        final Map<Integer, String> names = new LinkedHashMap<>();
-        findOtherNames(accountId, registry.idOf(excludedObjectId))
-                .forEach((id, name) -> names.put(registry.handleOf(id), name));
-        return names;
-    }
-
     /** A start after a crash finds the status of the last run. */
     public void resetOnlineStatus() {
         jdbcClient.sql(RESET_ONLINE_STATUS).update();

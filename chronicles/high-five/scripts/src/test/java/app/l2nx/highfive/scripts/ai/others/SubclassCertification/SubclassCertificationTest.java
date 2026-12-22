@@ -22,7 +22,6 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -41,7 +40,6 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class SubclassCertificationTest {
     private static final int EMERGENT_CERTIFICATE = 10280;
-    private static final int BOOK_HANDLE = 268_435_620;
 
     @Nested
     class OnEvent {
@@ -49,7 +47,7 @@ class SubclassCertificationTest {
         void onEvent_shouldStoreTheIdOfTheBook_whenACertificateIsObtained() {
             final UUID bookId = UUID.randomUUID();
             final Item book = mock(Item.class);
-            when(book.getObjectId()).thenReturn(BOOK_HANDLE);
+            when(book.getPersistentId()).thenReturn(bookId);
             final PlayerInventory inventory = mock(PlayerInventory.class);
             when(inventory.addItem(eq(ItemProcessType.QUEST), eq(EMERGENT_CERTIFICATE), anyLong(), any(), any()))
                     .thenReturn(book);
@@ -59,15 +57,11 @@ class SubclassCertificationTest {
             when(player.getClassIndex()).thenReturn(1);
             final SubclassCertification script = mock(SubclassCertification.class, CALLS_REAL_METHODS);
             doReturn(mock(QuestState.class)).when(script).getQuestState(player, false);
-            final IdManager ids = mock(IdManager.class);
-            when(ids.idOf(BOOK_HANDLE)).thenReturn(bookId);
             final ItemData items = mock(ItemData.class);
             when(items.getTemplate(anyInt())).thenReturn(mock(ItemTemplate.class));
 
             final String actual;
-            try (MockedStatic<IdManager> idBridge = mockStatic(IdManager.class);
-                    MockedStatic<ItemData> itemBridge = mockStatic(ItemData.class)) {
-                idBridge.when(IdManager::getInstance).thenReturn(ids);
+            try (MockedStatic<ItemData> itemBridge = mockStatic(ItemData.class)) {
                 itemBridge.when(ItemData::getInstance).thenReturn(items);
                 actual = WorldLoopExtension.callInPass(() -> {
                     final PlayerVariables variables = new PlayerVariables(UUID.randomUUID(), Map.of());

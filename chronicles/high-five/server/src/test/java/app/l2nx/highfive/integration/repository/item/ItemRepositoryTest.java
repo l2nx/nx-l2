@@ -543,7 +543,7 @@ class ItemRepositoryTest extends RepositoryTest {
             SELECT owner_id, item_template_id, count, location, location_slot, mail_id, mana_left, expires_at
             FROM items
             WHERE id = ?\
-            """).param(registry.idOf(objectId)).query().singleRow();
+            """).param(registry.assignId(objectId)).query().singleRow();
     }
 
     private static int count(String sql, Object param) {

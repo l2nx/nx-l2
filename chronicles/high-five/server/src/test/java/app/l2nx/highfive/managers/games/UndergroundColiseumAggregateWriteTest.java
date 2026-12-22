@@ -130,7 +130,7 @@ class UndergroundColiseumAggregateWriteTest extends RepositoryTest {
                                     STORED_ARENA, t.player(t.registry.handleOf(insertCharacter())), 5)),
                     Named.of(
                             "delete: the leader deleted",
-                            t -> t.manager.forgetCharacter(t.leader, t.registry.idOf(t.leader))));
+                            t -> t.manager.forgetCharacter(t.leader, t.registry.assignId(t.leader))));
         }
 
         @Test

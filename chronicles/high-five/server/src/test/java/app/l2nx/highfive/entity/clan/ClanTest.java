@@ -130,7 +130,7 @@ class ClanTest {
         charSummons.when(CharSummonTable::getInstance).thenReturn(mock(CharSummonTable.class));
         itemManager = mockStatic(ItemManager.class);
         itemManager.when(ItemManager::getInstance).thenReturn(mock(ItemManager.class));
-        clan = new Clan(CLAN_ID, registry.idOf(CLAN_ID), "Clan");
+        clan = new Clan(CLAN_ID, registry.assignId(CLAN_ID), "Clan");
     }
 
     @AfterEach
@@ -150,10 +150,10 @@ class ClanTest {
     private StoredClan.StoredClanBuilder stored(int leaderId, int... memberIds) {
         return StoredClan.builder()
                 .row(ClanRow.builder()
-                        .id(registry.idOf(RESTORED_ID))
+                        .id(registry.assignId(RESTORED_ID))
                         .name("Restored")
                         .clanLevel(1)
-                        .leaderCharacterId(registry.idOf(leaderId))
+                        .leaderCharacterId(registry.assignId(leaderId))
                         .build())
                 .privileges(List.of())
                 .subPledges(List.of())
@@ -433,7 +433,7 @@ class ClanTest {
 
         @Test
         void isAtWarWith_shouldBeTrue_whenWarIsDeclaredOnClan() {
-            final Clan enemy = new Clan(CLAN_ID + 1, registry.idOf(CLAN_ID + 1), "Enemy");
+            final Clan enemy = new Clan(CLAN_ID + 1, registry.assignId(CLAN_ID + 1), "Enemy");
 
             final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 clan.setEnemyClan(enemy);
@@ -547,7 +547,7 @@ class ClanTest {
 
             assertThat(actual)
                     .containsExactly(RankPrivilege.builder()
-                            .id(new RankPrivilege.Key(registry.idOf(CLAN_ID), rank))
+                            .id(new RankPrivilege.Key(registry.assignId(CLAN_ID), rank))
                             .privilegeMask(PRIVILEGES)
                             .build());
         }
@@ -613,7 +613,7 @@ class ClanTest {
                         if (objectId == 20) {
                             call.<Consumer<Player>>getArgument(1).accept(online);
                         } else {
-                            call.<Consumer<UUID>>getArgument(2).accept(registry.idOf(objectId));
+                            call.<Consumer<UUID>>getArgument(2).accept(registry.assignId(objectId));
                         }
                         return null;
                     })
@@ -647,7 +647,7 @@ class ClanTest {
         void removeClanMember_shouldTakeSubunitSkillsAndForbiddenItems_fromALeavingPlayer() {
             final Clan restored = restoredClan(stored(10)
                     .subPledges(List.of(SubPledgeRow.builder()
-                            .id(new SubPledgeRow.Key(registry.idOf(RESTORED_ID), Clan.SUBUNIT_ROYAL1))
+                            .id(new SubPledgeRow.Key(registry.assignId(RESTORED_ID), Clan.SUBUNIT_ROYAL1))
                             .name("Guard")
                             .build()))
                     .members(List.of(
@@ -774,7 +774,7 @@ class ClanTest {
 
             assertThat(actual)
                     .containsExactly(ClanNotice.builder()
-                            .clanId(registry.idOf(CLAN_ID))
+                            .clanId(registry.assignId(CLAN_ID))
                             .enabled(true)
                             .notice("Siege at eight")
                             .build());
@@ -817,7 +817,7 @@ class ClanTest {
 
             assertThat(actual)
                     .containsExactly(SubPledgeRow.builder()
-                            .id(new SubPledgeRow.Key(registry.idOf(CLAN_ID), Clan.SUBUNIT_ACADEMY))
+                            .id(new SubPledgeRow.Key(registry.assignId(CLAN_ID), Clan.SUBUNIT_ACADEMY))
                             .name("Academy")
                             .build());
         }
@@ -889,7 +889,7 @@ class ClanTest {
         @Test
         void skillRows_shouldKeepTheSkillsRestoreCouldNotPlace() {
             final ClanSkill unknown = ClanSkill.builder()
-                    .id(new ClanSkill.Key(registry.idOf(RESTORED_ID), 999_999, ClanSkillRepository.CLAN_WIDE))
+                    .id(new ClanSkill.Key(registry.assignId(RESTORED_ID), 999_999, ClanSkillRepository.CLAN_WIDE))
                     .skillLevel(1)
                     .build();
             final Clan restored;
@@ -905,7 +905,7 @@ class ClanTest {
 
         @Test
         void warRows_shouldHoldTheWarsTheClanDeclared() {
-            final Clan enemy = new Clan(CLAN_ID + 1, registry.idOf(CLAN_ID + 1), "Enemy");
+            final Clan enemy = new Clan(CLAN_ID + 1, registry.assignId(CLAN_ID + 1), "Enemy");
 
             final List<ClanWar> actual = WorldLoopExtension.callInPass(() -> {
                 clan.setEnemyClan(enemy);
@@ -915,7 +915,8 @@ class ClanTest {
             });
 
             assertThat(actual)
-                    .containsExactly(new ClanWar(new ClanWar.Key(registry.idOf(CLAN_ID), registry.idOf(CLAN_ID + 1))));
+                    .containsExactly(
+                            new ClanWar(new ClanWar.Key(registry.assignId(CLAN_ID), registry.assignId(CLAN_ID + 1))));
         }
 
         @Test
@@ -924,7 +925,7 @@ class ClanTest {
 
             final ClanRow actual = WorldLoopExtension.callInPass(restored::clanRow);
 
-            assertThat(actual.leaderCharacterId()).isEqualTo(registry.idOf(10));
+            assertThat(actual.leaderCharacterId()).isEqualTo(registry.assignId(10));
         }
     }
 }

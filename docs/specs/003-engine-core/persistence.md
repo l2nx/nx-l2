@@ -59,6 +59,10 @@ Persistent identity therefore never goes on the wire.
   learns late, each has its own handle, given where an item is built from its row (`Item.restoreStored`). Both resolve
   to the UUID, the UUID resolves to the newer one, and each object releases only its own
   (`IdentityRegistry.renewHandle`).
+- **An entity carries its own UUID** (`Player`, `Clan`, `Item.getPersistentId`), given once at its birth or read with
+  its row. A save writes it as is: asked by handle, an entity whose handle another object released would get a second
+  UUID, and with it a second row. A handle is resolved only for a reference to another entity (`References`), which
+  fails when nobody has it.
 - **What changes for stored references:** everything the server stores by object id (shortcuts, pet ↔ control item,
   item links in mail and auctions) stores the persistent UUID and resolves the handle on load.
 - **To verify on the client before E2 ships:** whether the client keeps anything keyed by an item's object id across

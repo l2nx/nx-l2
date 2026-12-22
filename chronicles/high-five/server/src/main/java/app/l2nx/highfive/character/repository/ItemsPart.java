@@ -140,7 +140,7 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
     }
 
     private void put(Map<UUID, ItemEntity> rows, Item item, UUID ownerId) {
-        final UUID itemId = registry.idOf(item.getObjectId());
+        final UUID itemId = item.getPersistentId();
         diffed.put(itemId, item);
         rows.put(itemId, item.toEntity(itemId, ownerId, part.savedRow(itemId)));
     }

@@ -126,7 +126,7 @@ class RefusedItemsTest extends RepositoryTest {
         private Map<UUID, ItemEntity> memory() {
             final Map<UUID, ItemEntity> rows = new HashMap<>();
             for (Item item : bag) {
-                final UUID itemId = registry.idOf(item.getObjectId());
+                final UUID itemId = item.getPersistentId();
                 rows.put(itemId, item.toEntity(itemId, id));
             }
             return rows;

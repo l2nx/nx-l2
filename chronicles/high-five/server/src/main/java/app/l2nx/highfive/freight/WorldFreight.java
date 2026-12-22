@@ -25,6 +25,7 @@ import app.l2nx.highfive.freight.repository.FreightSendTransaction;
 import app.l2nx.highfive.item.ItemReservations;
 import app.l2nx.highfive.item.ItemRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.References;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.ArrayList;
@@ -74,8 +75,8 @@ public class WorldFreight {
     public void send(
             Player sender, int receiverHandle, List<ItemHolder> items, long fee, Consumer<FreightOutcome> onOutcome) {
         WorldPartition.assertOwner();
-        final UUID senderId = registry.idOf(sender.getObjectId());
-        final UUID receiverId = registry.idOf(receiverHandle);
+        final UUID senderId = sender.getCharacterId();
+        final UUID receiverId = References.required(registry, receiverHandle);
         final List<ReservedItem> sent = new ArrayList<>(items.size());
         final IntSet handles = new IntOpenHashSet();
         for (ItemHolder held : items) {

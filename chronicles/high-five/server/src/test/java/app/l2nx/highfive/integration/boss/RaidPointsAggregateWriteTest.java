@@ -111,7 +111,7 @@ class RaidPointsAggregateWriteTest extends RepositoryTest {
                     Named.of("delete: the weekly reset", (t, m) -> m.cleanUp()),
                     Named.of(
                             "delete: a deleted character",
-                            (t, m) -> m.forgetCharacter(t.hunter, t.registry.idOf(t.hunter))));
+                            (t, m) -> m.forgetCharacter(t.hunter, t.registry.assignId(t.hunter))));
         }
 
         @Test

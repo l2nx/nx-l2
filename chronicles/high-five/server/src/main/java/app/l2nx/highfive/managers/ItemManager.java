@@ -267,7 +267,7 @@ public class ItemManager {
     @StartupPass
     public List<ItemEntity> findStored(int ownerId, List<ItemLocation> locations) {
         WorldPartition.assertOwner();
-        return itemRepository.findOwned(registry.idOf(ownerId), locations);
+        return itemRepository.findOwned(References.required(registry, ownerId), locations);
     }
 
     /**
@@ -288,9 +288,8 @@ public class ItemManager {
     public Optional<UnheldRow> unheldRow(Item item) {
         WorldPartition.assertOwner();
         // A destroyed item's handle has no id left: the destroy linked its delete before it released the handle.
-        final Optional<UUID> itemId = item.keepsNoRow()
-                ? registry.findId(item.getObjectId())
-                : Optional.of(registry.idOf(item.getObjectId()));
+        final Optional<UUID> itemId =
+                item.keepsNoRow() ? registry.findId(item.getObjectId()) : Optional.of(item.getPersistentId());
         return itemId.map(id -> new UnheldItem(id, item));
     }
 
@@ -381,20 +380,20 @@ public class ItemManager {
                         characterId -> itemRepository.deleteOfOwnerByItemIdExcept(itemId, characterId, List.of()));
     }
 
-    /** Destroys the control item of a pet whose master may have left the world. */
+    /** Destroys the control item of a pet whose master may have left the world; it may be gone before the pet is. */
     public void destroyControlItemOf(int ownerHandle, int itemHandle) {
         WorldPartition.assertOwner();
-        final UUID itemId = registry.idOf(itemHandle);
+        final Optional<UUID> itemId = registry.findId(itemHandle);
         PlayerPersistenceManager.getInstance()
                 .applyToCharacter(
                         ownerHandle,
                         player -> {
-                            registry.findHandle(itemId)
+                            itemId.ifPresent(id -> registry.findHandle(id)
                                     .ifPresent(handle ->
-                                            player.destroyItem(ItemProcessType.DESTROY, handle, 1, null, true));
+                                            player.destroyItem(ItemProcessType.DESTROY, handle, 1, null, true)));
                             PetInventory.giveWithoutControlItem(player);
                         },
-                        characterId -> itemRepository.deleteOfOwner(itemId, characterId));
+                        characterId -> itemId.ifPresent(id -> itemRepository.deleteOfOwner(id, characterId)));
     }
 
     private static void destroyLoaded(List<Item> items) {

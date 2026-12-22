@@ -190,7 +190,12 @@ public final class Shortcuts {
                         .slot(shortcut.position() % ShownShortcut.SLOTS_ON_PAGE)
                         .build())
                 .shortcutType(shortcut.type())
-                .itemId(ofItem ? IdManager.getInstance().idOf(shortcut.id()) : null)
+                .itemId(
+                        ofItem
+                                ? player.getInventory()
+                                        .getItemIncludingPending(shortcut.id())
+                                        .getPersistentId()
+                                : null)
                 .targetId(ofItem ? null : shortcut.id())
                 .skillLevel((shortcut.type() == ShortcutType.SKILL) && (shortcut.level() > 0) ? shortcut.level() : null)
                 .build();

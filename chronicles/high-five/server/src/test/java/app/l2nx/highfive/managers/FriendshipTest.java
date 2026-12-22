@@ -73,7 +73,6 @@ class FriendshipTest {
                 mock(ItemRepository.class),
                 mock(WorldMail.class),
                 ids,
-                registry,
                 mock(TransactionTemplate.class),
                 queries,
                 mock(CharInfoTable.class),

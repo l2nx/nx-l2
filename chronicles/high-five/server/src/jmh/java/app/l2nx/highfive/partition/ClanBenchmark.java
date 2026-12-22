@@ -85,9 +85,9 @@ public class ClanBenchmark {
         }
         final StoredClan stored = StoredClan.builder()
                 .row(ClanRow.builder()
-                        .id(registry.idOf(CLAN_ID))
+                        .id(registry.assignId(CLAN_ID))
                         .name("Bench")
-                        .leaderCharacterId(registry.idOf(FIRST_ID))
+                        .leaderCharacterId(registry.assignId(FIRST_ID))
                         .build())
                 .privileges(List.of())
                 .subPledges(List.of())
