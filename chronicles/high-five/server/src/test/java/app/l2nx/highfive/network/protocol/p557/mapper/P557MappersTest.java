@@ -4,12 +4,15 @@
  */
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
+import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
+import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.serverpackets.SNetPing;
 import app.l2nx.protocol.game.p557.serverpackets.SServerClose;
 import io.netty.buffer.ByteBuf;
@@ -56,6 +59,32 @@ class P557MappersTest {
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(alloc.metric().usedHeapMemory()).isZero();
+        }
+    }
+
+    @Nested
+    class Tables {
+        private P557Mappers table(ViewMapping<?>... rows) {
+            return new P557Mappers(List.of(), List.of(() -> List.of(rows)));
+        }
+
+        @Test
+        void sharesFrames_shouldFollowTheRow() {
+            assertThat(table(shared(Shown.class, event -> SServerClose.INSTANCE))
+                            .sharesFrames(new Shown()))
+                    .isTrue();
+            assertThat(table(perViewer(Shown.class, (event, viewer) -> SServerClose.INSTANCE))
+                            .sharesFrames(new Shown()))
+                    .isFalse();
+        }
+
+        @Test
+        void tables_shouldFailTheStart_whenTwoRowsMapOneEvent() {
+            final ViewMapping<Shown> row = shared(Shown.class, event -> SServerClose.INSTANCE);
+
+            assertThatThrownBy(() -> table(row, row))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining(Shown.class.getName());
         }
     }
 
