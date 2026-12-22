@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -48,6 +49,12 @@ public class RequestSurrenderPledgeWar extends ClientPacket {
 
         final Clan playerClan = player.getClan();
         if (playerClan == null) {
+            return;
+        }
+
+        if (!player.hasAccess(ClanAccess.WAR_DECLARATION)) {
+            player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 
