@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.managers.SellBuffsManager;
@@ -350,6 +351,12 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
     }
 
     private static boolean pay(Player buyer, Player seller, long price) {
+        if ((SellBuffsConfig.SELLBUFF_PAYMENT_ID == Inventory.ADENA_ID)
+                && !seller.getInventory().hasRoomForAdena(price)) {
+            buyer.sendMessage(seller.getName() + " cannot hold that much adena.");
+            return false;
+        }
+
         final boolean paid = WorldPartition.writeBehind().move(() -> {
             if (!Quest.takeItems(buyer, SellBuffsConfig.SELLBUFF_PAYMENT_ID, price)) {
                 return false;

@@ -147,6 +147,18 @@ class SellBuffBypassHandlerTest {
                 BuffSales.setOffer(seller, SKILL_ID, PRICE);
                 BuffSales.open(seller);
             });
+            when(sellerInventory.hasRoomForAdena(PRICE)).thenReturn(true);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"sellbuffbuyskill", "sellbuffbuyskillPet"})
+        void buySkill_shouldTakeNothing_whenTheSellerCannotHoldThePrice(String command) {
+            when(sellerInventory.hasRoomForAdena(PRICE)).thenReturn(false);
+
+            say(buyer, command + " " + SELLER_ID + " " + SKILL_ID + " " + PRICE);
+
+            verify(buyerInventory, never()).planTake(anyInt(), anyLong(), anyBoolean(), any());
+            verify(skill, never()).activateSkill(any(Creature.class), any());
         }
 
         @ParameterizedTest
