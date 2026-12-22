@@ -17,13 +17,16 @@ import lombok.extern.slf4j.Slf4j;
 final class CatchUp {
     static final int STEADY_PASSES = 3;
 
+    private final long askedInPass;
     private final long limitNanos;
     private final Consumer<Optional<String>> outcome;
     private long startNanos;
     private int passes;
     private int steady;
 
-    CatchUp(long limitNanos, Consumer<Optional<String>> outcome) {
+    /** @param askedInPass does not count: the work to catch up with was done in it */
+    CatchUp(long askedInPass, long limitNanos, Consumer<Optional<String>> outcome) {
+        this.askedInPass = askedInPass;
         this.limitNanos = limitNanos;
         this.outcome = outcome;
     }
@@ -33,7 +36,10 @@ final class CatchUp {
      * @param lag what kept the pass from being steady, {@code null} for a steady one
      * @return whether the wait is over
      */
-    boolean pass(long nowNanos, long durationNanos, String lag) {
+    boolean pass(long pass, long nowNanos, long durationNanos, String lag) {
+        if (pass == askedInPass) {
+            return false;
+        }
         if (passes == 0) {
             startNanos = nowNanos - durationNanos;
         }
@@ -41,7 +47,7 @@ final class CatchUp {
         steady = lag == null ? steady + 1 : 0;
         if (steady == STEADY_PASSES) {
             log.info(
-                    "The loop has caught up in {} passes, {} ms after its first one",
+                    "The loop has caught up in {} passes and {} ms",
                     passes,
                     TimeUnit.NANOSECONDS.toMillis(nowNanos - startNanos));
             outcome.accept(Optional.empty());

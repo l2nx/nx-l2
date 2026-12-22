@@ -190,7 +190,7 @@ public class Loop {
      */
     public void whenCaughtUp(Duration limit, Consumer<Optional<String>> outcome) {
         checkOwner();
-        catchUp = new CatchUp(limit.toNanos(), Objects.requireNonNull(outcome, "outcome"));
+        catchUp = new CatchUp(pass, limit.toNanos(), Objects.requireNonNull(outcome, "outcome"));
     }
 
     public boolean inLoop() {
@@ -879,7 +879,7 @@ public class Loop {
                                 overdue,
                                 LoopMetrics.millis(slowestNanos),
                                 slowest == null ? "none" : taskName(slowest));
-        if (waiting.pass(now, durationNanos, lag) && (catchUp == waiting)) {
+        if (waiting.pass(pass, now, durationNanos, lag) && (catchUp == waiting)) {
             catchUp = null;
         }
     }
