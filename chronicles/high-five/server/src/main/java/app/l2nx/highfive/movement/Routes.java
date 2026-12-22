@@ -9,6 +9,7 @@ import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
@@ -87,6 +88,26 @@ public final class Routes {
                 ? Route.STAND
                 : Route.along(
                         open, !path.complete() || (open.size() < path.turns().size()));
+    }
+
+    /** The place a tenth of a second ahead on the way that is left, by the way itself: a client turns its player at will. */
+    public static GeoPoint ahead(Creature creature, double dx, double dy) {
+        final double left = Math.hypot(dx, dy);
+        final double part = left == 0 ? 0 : Math.min(1, creature.getStat().getMoveSpeed() / 10 / left);
+        return new GeoPoint(creature.getX() + (int) (dx * part), creature.getY() + (int) (dy * part), creature.getZ());
+    }
+
+    /** Whether a closed door or a fence stands before a place next to the creature. */
+    public static boolean meetsADoor(Creature creature, GeoPoint ahead) {
+        final WorldRegion region = creature.getWorldRegion();
+        return (region != null)
+                && (region.hasDoors() || region.hasFences())
+                && Geo.obstructed(placeOf(creature), ahead, creature.getInstanceId());
+    }
+
+    /** Whether a short way leads down a drop, which the geodata would refuse. The depth is that of the ground, not a claim. */
+    public static boolean isFall(int fromZ, int x, int y, int z, double distance) {
+        return (distance < 300) && ((fromZ - z) > 300) && ((fromZ - Geo.height(x, y, z)) > 300);
     }
 
     /**
