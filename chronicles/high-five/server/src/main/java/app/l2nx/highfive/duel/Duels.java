@@ -78,13 +78,17 @@ public final class Duels {
         moveTo(player, Stage.INTERRUPTED);
     }
 
-    public static void end(Player player) {
+    /** The duel lets the player go, before its start too. A player who fights in another duel stays in that one. */
+    public static void end(Player player, int duel) {
+        DuelAgreed.KEY.detach(player);
+        if (!isInDuel(player) || (duelOf(player) != duel)) {
+            return;
+        }
         // A defeated duelist stands frozen.
         if (isDefeated(player)) {
             player.enableAllSkills();
             player.getStatus().startHpMpRegeneration();
         }
-        DuelAgreed.KEY.detach(player);
         change(player, null);
     }
 
