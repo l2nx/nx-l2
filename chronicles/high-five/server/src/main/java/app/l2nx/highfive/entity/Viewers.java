@@ -20,8 +20,25 @@ final class Viewers {
     private static final Group[] NONE = {};
 
     private Group[] groups = NONE;
+    // Null while everybody sees the object whole.
+    private Crowd crowd;
     // While one runs, a change leaves the groups it reads alone and puts others in their place.
     private int walks;
+
+    /** Fills each group in place: nobody walks over them yet. */
+    static Viewers of(Iterable<Player> players) {
+        final Viewers viewers = new Viewers();
+        for (Player viewer : players) {
+            final Lane lane = viewer.clientView().lane();
+            final int at = viewers.groupOf(lane);
+            if (at < 0) {
+                viewers.add(viewer, lane);
+            } else {
+                viewers.groups[at].append(viewer);
+            }
+        }
+        return viewers;
+    }
 
     boolean isEmpty() {
         return groups.length == 0;
@@ -29,6 +46,9 @@ final class Viewers {
 
     /** @param lane {@code null} for a client that joins no group */
     void add(Player viewer, Lane lane) {
+        if (crowd != null) {
+            crowd.add(viewer);
+        }
         final int at = groupOf(lane);
         if (at < 0) {
             groups = ArrayUtils.add(groups, new Group(lane, new Player[] {viewer}, 1));
@@ -39,6 +59,9 @@ final class Viewers {
 
     /** @param lane the one the viewer was added with: a player that leaves has no client to ask any more */
     void remove(Player viewer, Lane lane) {
+        if (crowd != null) {
+            crowd.remove(viewer);
+        }
         final int known = groupOf(lane);
         if (known >= 0) {
             removeFrom(known, viewer);
@@ -49,6 +72,26 @@ final class Viewers {
                 return;
             }
         }
+    }
+
+    int size() {
+        int size = 0;
+        for (Group group : groups) {
+            size += group.size;
+        }
+        return size;
+    }
+
+    Crowd crowd() {
+        return crowd;
+    }
+
+    void becomeCrowd(WorldObject shown) {
+        crowd = new Crowd(this, shown);
+    }
+
+    void endCrowd() {
+        crowd = null;
     }
 
     void forEach(Consumer<Player> action) {
@@ -97,7 +140,7 @@ final class Viewers {
 
     private final class Group {
         private final Lane lane;
-        private final Player[] players;
+        private Player[] players;
         private int size;
         // Made for the first broadcast: in a mass arrival most groups change again before one.
         private ClientPort port;
@@ -121,6 +164,13 @@ final class Viewers {
                 ports[i] = players[i].getPort();
             }
             return ports;
+        }
+
+        private void append(Player viewer) {
+            if (size == players.length) {
+                players = Arrays.copyOf(players, size * 2);
+            }
+            players[size++] = viewer;
         }
 
         // Into the spare part of the array, behind what a walk reads.

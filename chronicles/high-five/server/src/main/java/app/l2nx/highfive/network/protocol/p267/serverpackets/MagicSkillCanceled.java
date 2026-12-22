@@ -41,6 +41,6 @@ public class MagicSkillCanceled extends ServerPacket implements CrowdEvent {
 
     @Override
     public Kind crowdKind() {
-        return Kind.CAST;
+        return Kind.END;
     }
 }

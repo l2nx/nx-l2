@@ -165,6 +165,29 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         return (last == null) || last.isEmpty() ? null : last;
     }
 
+    public int viewerCount() {
+        WorldPartition.assertOwner();
+        return viewers == null ? 0 : viewers.size();
+    }
+
+    /** {@code null} while every viewer sees the object whole. */
+    public Crowd crowd() {
+        WorldPartition.assertOwner();
+        return viewers == null ? null : viewers.crowd();
+    }
+
+    /** Only for an object that has viewers. */
+    public Crowd becomeCrowd() {
+        WorldPartition.assertOwner();
+        viewers.becomeCrowd(this);
+        return viewers.crowd();
+    }
+
+    public void endCrowd() {
+        WorldPartition.assertOwner();
+        viewers.endCrowd();
+    }
+
     public ChangedState changedState(Receivers receivers) {
         WorldPartition.assertOwner();
         if (changedState == null) {
@@ -767,6 +790,10 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     public void broadcastInfo() {
         WorldPartition.assertOwner();
         forEachViewer(this::sendInfo);
+        final Crowd crowd = crowd();
+        if (crowd != null) {
+            crowd.appearanceSentToAll();
+        }
     }
 
     public boolean isInWorldWith(WorldObject other) {

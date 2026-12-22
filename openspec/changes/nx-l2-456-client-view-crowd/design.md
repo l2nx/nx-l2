@@ -39,8 +39,8 @@ What a change costs is estimated with the table under "What it costs" and proved
 10. **"Sees it whole" is a set that is chosen anew, not a question at each event.** At each choice every player in a crowd gets its set: the nearest, and whoever is linked to it: who has
    selected it (the server keeps that list for the HP already), its party, whom it has attacked in the last 15 seconds, game masters and observers. Between two choices only a selection and an
    attack add somebody, at once. Nobody is taken out in between, so no event that ends a reason can be forgotten; it costs a viewer up to 2 seconds of events too many.
-11. **An area is asked for once more at the start of a cast,** from the cells of the grid around its target: only for area skills, only in a crowd. The search the skill itself uses looks at every
-   object the caster sees; at 250 such casts a second in a crowd of 2,500 that would be 21 to 64 ms a second `[C]`. The launch needs nothing, it knows its targets.
+11. **Whom an area cast reaches is known at its start,** since the server lists the targets of a cast before it sends it. Both the start and the launch go to those of them who are far, so no
+   search of its own is needed.
 12. **Whether a viewer has the current appearance is one bit for each pair, and that is cheap:** each player online has a small number, each player in a crowd a bit set over these numbers,
    3 MB for 2,500 players in a crowd with 10,000 online. A change clears the set and sets the bits of those who get it; who begins to see the player whole and has no bit gets the
    appearance. Rejected: a version for each pair (25 to 50 MB); the appearance at every becoming near (424 bytes each time, also when nothing has changed).
@@ -81,9 +81,15 @@ Rules for the code of the sending, from the review of the first part `[C]`:
 - **The grid is filled by time, every 500 ms,** not before each pass that chooses: 10,000 players cost 0.3 to 1 ms. It is emptied when no player is in a crowd, or it would hold players
   who have left.
 - **The choices are spread over the 2 s and served after both queues of the state.** A crowd that forms at once makes 2,500 of them due together, 35 to 103 ms, and nobody's HP may wait for that.
-- **One set is reused for all choices;** a new one each time would be 50 MB of garbage a second.
-- **`WholeViewers` lives as long as its player is in a crowd.** Kept longer, it would hold victims who have logged out. So an attack from before the crowd is not remembered.
-- **To measure first:** whether 400 questions to the views of 400 clients for each choice are too many (17 to 52 ms a second); the way out is a bit for each viewer at the shown player.
+- **They have a budget of their own, 2 ms a pass,** beside `pass-budget`. The end of a crowd waits for its turn too: when the losers of a siege are sent away at once, everybody behind needs
+  the looks of everybody who stays, at least 200 ms if done in one pass.
+- **What is the same is kept:** the set of a choice is reused, and the groups of the whole viewers stay as they are when the same are chosen again. Looks for those who are behind are written once and
+  shared.
+- **`Crowd` lives as long as its player is in a crowd,** with three bits for each viewer: has it in view, sees it whole, has its current looks. An attack from before the crowd is not remembered.
+- **Whether a viewer has the player in view is a bit at the shown player,** not a question to the view of the viewer. `CrowdChoiceBenchmark`, 2,500 players who see each other `[M]`: the 400
+  nearest cost 39.5 µs with 400 questions to 400 views and 7.2 µs with bits. A whole choice with the views is 43 µs, at 1,250 choices a second 54 ms, 5% of the loop; with the bits about
+  11 µs and 14 ms `[C]`. The bits use the player numbers of decision 12, 3 MB more, and are kept only for players in a crowd.
+- **Filling the grid** with 10,000 players costs 0.27 ms `[M]`, twice a second.
 
 ## Risks
 

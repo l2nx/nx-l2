@@ -6,11 +6,12 @@ package app.l2nx.highfive.replication.system;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.ClientView;
+import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
@@ -19,6 +20,7 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -43,8 +45,10 @@ class WholeViewersTest {
     private final Player shown = player(0);
     private final Player near = player(10);
     private final Player far = player(FAR);
-    private final WholeViewers viewers = new WholeViewers(shown);
+    private final Set<Player> inView = new HashSet<>(Set.of(near, far));
     private Set<Creature> selecting = Set.of();
+    private Set<Player> victims = Set.of();
+    private long askedSince;
 
     @BeforeEach
     void nobodySelectsTheShownPlayer() {
@@ -60,14 +64,14 @@ class WholeViewersTest {
 
     @Test
     void choose_shouldLeaveOutAFarViewer_whenNothingLinksThem() {
-        assertThat(chosen(NOW)).containsExactly(near);
+        assertThat(chosen()).containsExactly(near);
     }
 
     @Test
     void choose_shouldAddWhoSelectedThePlayer() {
         selecting = Set.of(far);
 
-        assertThat(chosen(NOW)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen()).containsExactlyInAnyOrder(near, far);
     }
 
     @Test
@@ -76,39 +80,29 @@ class WholeViewersTest {
         when(party.getMembers()).thenReturn(List.of(shown, far));
         when(shown.getParty()).thenReturn(party);
 
-        assertThat(chosen(NOW)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen()).containsExactlyInAnyOrder(near, far);
     }
 
     @Test
-    void choose_shouldAddTheVictim_forTheTimeOfTheCombatStance() {
-        WorldLoopExtension.runInPass(() -> viewers.attacked(far, NOW));
+    void choose_shouldAddAVictim_forTheTimeOfTheCombatStance() {
+        victims = Set.of(far);
 
-        assertThat(chosen(NOW + AttackStanceTaskManager.COMBAT_TIME)).containsExactlyInAnyOrder(near, far);
-        assertThat(chosen(NOW + AttackStanceTaskManager.COMBAT_TIME + 1)).containsExactly(near);
-    }
-
-    @Test
-    void choose_shouldCountTheTimeOfTheCombatStanceFromTheLastAttack() {
-        WorldLoopExtension.runInPass(() -> {
-            viewers.attacked(far, NOW);
-            viewers.attacked(far, NOW + 10_000);
-        });
-
-        assertThat(chosen(NOW + 10_000 + AttackStanceTaskManager.COMBAT_TIME)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen()).containsExactlyInAnyOrder(near, far);
+        assertThat(askedSince).isEqualTo(NOW - AttackStanceTaskManager.COMBAT_TIME);
     }
 
     @Test
     void choose_shouldAddAGameMaster() {
         when(far.isGM()).thenReturn(true);
 
-        assertThat(chosen(NOW)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen()).containsExactlyInAnyOrder(near, far);
     }
 
     @Test
     void choose_shouldAddAnObserver() {
         when(far.inObserverMode()).thenReturn(true);
 
-        assertThat(chosen(NOW)).containsExactlyInAnyOrder(near, far);
+        assertThat(chosen()).containsExactlyInAnyOrder(near, far);
     }
 
     @Test
@@ -123,7 +117,7 @@ class WholeViewersTest {
         when(shown.getParty()).thenReturn(own);
         when(far.getParty()).thenReturn(other);
 
-        assertThat(chosen(NOW)).containsExactly(near);
+        assertThat(chosen()).containsExactly(near);
     }
 
     @Test
@@ -135,24 +129,33 @@ class WholeViewersTest {
             when(player.getAllyId()).thenReturn(2);
         }
 
-        assertThat(chosen(NOW)).containsExactly(near);
+        assertThat(chosen()).containsExactly(near);
     }
 
     @Test
     void choose_shouldLeaveOutWhoeverDoesNotHaveThePlayerInView() {
-        final ClientView empty = mock(ClientView.class);
-        when(far.clientView()).thenReturn(empty);
+        inView.remove(far);
+        when(far.isGM()).thenReturn(true);
         selecting = Set.of(far);
 
-        assertThat(chosen(NOW)).containsExactly(near);
+        assertThat(chosen()).containsExactly(near);
     }
 
-    private Set<Player> chosen(long now) {
+    private Set<Player> chosen() {
         final Set<Player> chosen = new LinkedHashSet<>();
         WorldLoopExtension.runInPass(() -> {
             final CrowdGrid grid = new CrowdGrid();
+            final Crowd crowd = mock(Crowd.class);
+            when(crowd.isSeenBy(any())).thenAnswer(call -> inView.contains(call.<Player>getArgument(0)));
             grid.refill(List.of(shown, near, far));
-            viewers.choose(grid, 1, now, chosen);
+            doAnswer(call -> {
+                        askedSince = call.getArgument(0);
+                        victims.forEach(call.<Consumer<Player>>getArgument(1));
+                        return null;
+                    })
+                    .when(crowd)
+                    .forEachVictimSince(anyLong(), any());
+            WholeViewers.choose(shown, crowd, grid, 1, NOW, chosen);
         });
         return chosen;
     }
@@ -160,10 +163,6 @@ class WholeViewersTest {
     private Player player(int x) {
         final Player player = mock(Player.class);
         when(player.getX()).thenReturn(x);
-        final ClientView view = mock(ClientView.class);
-        // Everybody has the others in view, and nobody itself.
-        when(view.contains(any())).thenAnswer(call -> call.getArgument(0) != player);
-        when(player.clientView()).thenReturn(view);
         return player;
     }
 }

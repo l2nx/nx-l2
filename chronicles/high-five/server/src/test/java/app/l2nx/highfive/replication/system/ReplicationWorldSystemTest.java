@@ -38,6 +38,11 @@ class ReplicationWorldSystemTest {
             .passBudget(Duration.ofSeconds(1))
             .build();
 
+    private static final CrowdProperties CROWD = CrowdProperties.builder()
+            .nearViewers(1)
+            .nearRefresh(Duration.ofSeconds(1))
+            .build();
+
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
 
@@ -49,7 +54,8 @@ class ReplicationWorldSystemTest {
             final StateSender sender = mock(StateSender.class);
             when(creature.changedState(Receivers.FEW)).thenReturn(new ChangedState());
             WorldLoopExtension.runInPass(
-                    () -> new ReplicationWorldSystem(PROPERTIES, new SimpleMeterRegistry(), sender).install(world));
+                    () -> new ReplicationWorldSystem(PROPERTIES, CROWD, new SimpleMeterRegistry(), sender, (_, _) -> {})
+                            .install(world));
 
             WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.STATUS));
             WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.STATUS));

@@ -57,10 +57,12 @@ public final class StatChanges {
     }
 
     private static void settle(Creature creature, ShownSpeeds before) {
+        // Who came into view between the end of an effect and its renewal has got the speed of that moment.
+        final boolean comparable = before != null && !creature.getStats().wasShownMeanwhile();
         final Set<Stat> stats = creature.getStats().takeMarked();
         creature.getStatus().followMaximum();
         if (creature.isSpawned()) {
-            if (before != null) {
+            if (comparable) {
                 before.dropUnchanged(creature, stats);
             }
             creature.broadcastModifiedStats(stats);

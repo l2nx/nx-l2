@@ -7,7 +7,9 @@ package app.l2nx.highfive.network.protocol.p267;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -15,12 +17,17 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
+import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.StateChange;
 import java.util.Set;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +35,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -49,6 +57,54 @@ class P267StatePacketsTest {
             WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.OWN_STATE)));
 
             verify(port).emit(argThat(event -> (event instanceof OwnStateShown state) && (state.handle() == 7)));
+        }
+    }
+
+    @Nested
+    class Appearance {
+        private final Player player = mock(Player.class);
+        private final Crowd crowd = mock(Crowd.class);
+        private final ClientPort all = mock(ClientPort.class);
+        private final ClientPort whole = mock(ClientPort.class);
+
+        @BeforeEach
+        void ports() {
+            doAnswer(call -> {
+                        call.<Consumer<ClientPort>>getArgument(0).accept(all);
+                        return null;
+                    })
+                    .when(player)
+                    .forEachViewerPort(any());
+            doAnswer(call -> {
+                        call.<Consumer<ClientPort>>getArgument(0).accept(whole);
+                        return null;
+                    })
+                    .when(crowd)
+                    .forEachWholePort(any());
+        }
+
+        @ParameterizedTest(name = "crowd {0}, new shape {1}: everybody {2}")
+        @CsvSource({"false, false, true", "true, false, false", "true, true, true"})
+        void send_shouldGoToEverybody_withoutACrowdOrWithANewShape(
+                boolean crowded, boolean newShape, boolean everybody) {
+            when(player.crowd()).thenReturn(crowded ? crowd : null);
+            when(crowd.changeShape(player)).thenReturn(newShape);
+
+            WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.APPEARANCE)));
+
+            verify(everybody ? all : whole).legacy(any(CharInfo.class));
+            verify(everybody ? whole : all, never()).legacy(any());
+        }
+
+        @ParameterizedTest(name = "crowd {0}")
+        @ValueSource(booleans = {true, false})
+        void send_shouldKeepAChangedAttackSpeedFromFarViewers(boolean crowded) {
+            when(player.crowd()).thenReturn(crowded ? crowd : null);
+
+            WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.SPEED)));
+
+            verify(crowded ? whole : all).legacy(any(StatusUpdate.class));
+            verify(crowded ? all : whole, never()).legacy(any());
         }
     }
 

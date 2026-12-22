@@ -48,6 +48,6 @@ public class StopRotation extends ServerPacket implements CrowdEvent {
 
     @Override
     public Kind crowdKind() {
-        return Kind.TURN;
+        return Kind.END;
     }
 }

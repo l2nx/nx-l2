@@ -29,6 +29,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -226,6 +227,9 @@ public class SkillChannelizer implements Runnable {
                             channelizer.rechargeShots(skill.useSoulShot(), skill.useSpiritShot());
                         }
 
+                        if (skill.hasNegativeEffect()) {
+                            Replication.attacked(channelizer, creature);
+                        }
                         channelizer.broadcastSkillPacket(
                                 new MagicSkillLaunched(channelizer, skill.getId(), skill.getLevel(), creature),
                                 creature);

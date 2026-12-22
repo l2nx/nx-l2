@@ -11,6 +11,7 @@ import app.l2nx.highfive.network.GameClientGroup;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import java.util.BitSet;
 import java.util.List;
 
 /**
@@ -19,10 +20,16 @@ import java.util.List;
  */
 @SingleWriter
 public final class ClientView {
+    // Small and given out again, so that a set of viewers can be a row of bits.
+    private static final BitSet TAKEN_NUMBERS = new BitSet();
+    private static final int NO_NUMBER = -1;
+
     private final Player viewer;
     private final ReferenceLinkedOpenHashSet<WorldObject> objects = new ReferenceLinkedOpenHashSet<>();
     // Of the one client a player has in its life: it loses that client before its view is emptied.
     private Lane lane;
+    // Only while the client has something in view.
+    private int number = NO_NUMBER;
 
     public ClientView(Player viewer) {
         this.viewer = viewer;
@@ -48,9 +55,21 @@ public final class ClientView {
         if (lane == null) {
             lane = GameClientGroup.laneOf(viewer.getPort());
         }
+        if (number == NO_NUMBER) {
+            number = TAKEN_NUMBERS.nextClearBit(0);
+            TAKEN_NUMBERS.set(number);
+        }
         object.addViewer(viewer, lane);
         send(object);
         return true;
+    }
+
+    int number() {
+        return number;
+    }
+
+    Lane lane() {
+        return lane;
     }
 
     public List<WorldObject> objects() {
@@ -73,6 +92,7 @@ public final class ClientView {
     private void send(WorldObject object) {
         object.sendInfo(viewer);
         if (object.isCreature()) {
+            object.asCreature().getStats().shownMeanwhile();
             final CreatureAI ai = object.asCreature().getAI();
             if (ai != null) {
                 ai.describeStateToPlayer(viewer);
@@ -124,6 +144,10 @@ public final class ClientView {
             for (int i = 0; i < shown.size(); i++) {
                 hide(shown.get(i));
             }
+        }
+        if (objects.isEmpty() && number != NO_NUMBER) {
+            TAKEN_NUMBERS.clear(number);
+            number = NO_NUMBER;
         }
     }
 }
