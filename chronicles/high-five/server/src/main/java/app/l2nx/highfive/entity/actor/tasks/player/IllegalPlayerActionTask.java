@@ -87,7 +87,7 @@ public class IllegalPlayerActionTask implements Runnable {
                     return;
                 }
                 case KICK: {
-                    Disconnection.of(actor).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                    Disconnection.of(actor).dropWith(LeaveWorld.STATIC_PACKET);
                     break;
                 }
                 case KICKBAN: {
