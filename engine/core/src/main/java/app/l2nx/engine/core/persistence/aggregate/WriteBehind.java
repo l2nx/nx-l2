@@ -141,26 +141,40 @@ public final class WriteBehind implements AggregateHolds {
         if (linking.isEmpty()) {
             loop.defer(this::startLinking);
         }
-        Linked group = new Linked(loop.gameNow());
+        final Linked group = new Linked(loop.gameNow());
         groups.add(group);
         linking.add(group);
+        final Linked joined = gather(group, aggregateIds, unheld);
+        unheld.forEach(row -> replace(joined.unheld, row));
+    }
+
+    /**
+     * The only way into a group: whoever another group holds brings all of it along, so no aggregate or row is ever in
+     * two of them. A row another group holds keeps its instance there.
+     *
+     * @return the group that holds them all
+     */
+    private Linked gather(Linked group, Collection<UUID> aggregateIds, Collection<UnheldRow> unheld) {
+        Linked gathered = group;
         for (UUID aggregateId : aggregateIds) {
             final Linked other = linked.get(aggregateId);
             if (other == null) {
-                group.members.add(aggregateId);
-                linked.put(aggregateId, group);
-            } else if (other != group) {
-                group = merge(other, group);
+                gathered.members.add(aggregateId);
+                linked.put(aggregateId, gathered);
+            } else if (other != gathered) {
+                gathered = merge(other, gathered);
             }
         }
         for (UnheldRow row : unheld) {
             final Linked other = linkedRows.get(row);
-            if ((other != null) && (other != group)) {
-                group = merge(other, group);
+            if (other == null) {
+                gathered.unheld.add(row);
+                linkedRows.put(row, gathered);
+            } else if (other != gathered) {
+                gathered = merge(other, gathered);
             }
-            replace(group.unheld, row);
-            linkedRows.put(row, group);
         }
+        return gathered;
     }
 
     private static void replace(Set<UnheldRow> rows, UnheldRow row) {
@@ -403,7 +417,7 @@ public final class WriteBehind implements AggregateHolds {
         started.forEach(this::request);
     }
 
-    /** A row both groups hold keeps the instance of {@code into}: the later one when a failed group merges. */
+    /** Both are groups that {@link #linked} and {@link #linkedRows} name for all they hold. */
     private Linked merge(Linked into, Linked from) {
         into.members.addAll(from.members);
         from.members.forEach(member -> linked.put(member, into));
@@ -603,24 +617,12 @@ public final class WriteBehind implements AggregateHolds {
         group.writing = false;
         group.requested = true;
         group.notBefore = loop.gameNow() + group.pauses.nextBackOff();
-        Linked survivor = group;
-        for (UUID member : List.copyOf(group.members)) {
-            final Linked other = linked.get(member);
-            if (other == null) {
-                linked.put(member, survivor);
-            } else if (other != survivor) {
-                survivor = merge(other, survivor);
-            }
-        }
-        for (UnheldRow row : List.copyOf(group.unheld)) {
-            final Linked other = linkedRows.get(row);
-            if (other == null) {
-                linkedRows.put(row, survivor);
-            } else if (other != survivor) {
-                survivor = merge(other, survivor);
-            }
-        }
-        request(survivor);
+        // While it was written, new groups may have linked its members and rows: each of them is gathered anew.
+        final List<UUID> members = List.copyOf(group.members);
+        final List<UnheldRow> unheld = List.copyOf(group.unheld);
+        group.members.clear();
+        group.unheld.clear();
+        request(gather(group, members, unheld));
     }
 
     private void reconcileNext(UUID aggregateId) {

@@ -6,10 +6,12 @@ package app.l2nx.engine.core.persistence.aggregate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.EngineProperties;
@@ -51,6 +53,7 @@ class WriteBehindTest {
     private static final UUID FIRST = new UUID(1, 2_000);
     private static final UUID SECOND = new UUID(2, 7_000);
     private static final UUID THIRD = new UUID(3, 9_000);
+    private static final UUID FOURTH = new UUID(4, 11_000);
     // Marks the write of an unheld row among the aggregates a transaction wrote.
     private static final UUID UNHELD = new UUID(0, 0);
 
@@ -862,6 +865,53 @@ class WriteBehindTest {
 
             tickAt(1_000);
             assertThat(transactions).containsExactly(List.of(), List.of(SECOND, THIRD, FIRST));
+        }
+
+        /** Written without the failed group, one of them would hold only its end of a move. */
+        @Test
+        void link_shouldSaveTheFailedGroupWithEveryGroupThatLinkedAMemberMeanwhile() {
+            List.of(FIRST, SECOND, THIRD, FOURTH).forEach(id -> registerChanged(id));
+            failing = true;
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            runPass();
+            writeBehind.link(List.of(FIRST, THIRD), List.of());
+            writeBehind.link(List.of(SECOND, FOURTH), List.of());
+            runPass();
+            executor.poll().run();
+            failing = false;
+            runPass();
+            runWrites();
+
+            tickAt(1_000);
+
+            assertThat(transactions)
+                    .singleElement()
+                    .satisfies(rows -> assertThat(rows).containsExactlyInAnyOrder(FIRST, SECOND, THIRD, FOURTH));
+        }
+
+        @Test
+        void link_shouldSaveTheFailedGroupWithEveryGroupThatLinkedAnUnheldRowOfItMeanwhile() {
+            final UnheldRow other = mock(UnheldRow.class);
+            when(other.id()).thenReturn(new UUID(0, 1));
+            when(other.freeze(anyBoolean())).thenReturn(() -> () -> {});
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            failing = true;
+            writeBehind.link(List.of(), List.of(unheld, other));
+            runPass();
+            writeBehind.link(List.of(FIRST), List.of(unheld));
+            writeBehind.link(List.of(SECOND), List.of(other));
+            runPass();
+            executor.poll().run();
+            failing = false;
+            runPass();
+            runWrites();
+
+            tickAt(1_000);
+
+            assertThat(transactions)
+                    .singleElement()
+                    .satisfies(rows -> assertThat(rows).containsExactlyInAnyOrder(FIRST, SECOND, UNHELD));
         }
 
         @Test
