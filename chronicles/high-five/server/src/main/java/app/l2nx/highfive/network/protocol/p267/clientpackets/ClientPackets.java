@@ -60,7 +60,6 @@ public enum ClientPackets {
     CHANGE_MOVE_TYPE(0x35, null),
     CHANGE_WAIT_TYPE(0x36, null),
     REQUEST_MAGIC_SKILL_LIST(0x38, null),
-    REQUEST_MAGIC_SKILL_USE(0x39, RequestMagicSkillUse::new),
     REQUEST_PLEDGE_MEMBER_LIST(0x4D, RequestPledgeMemberList::new),
     REQUEST_MAGIC_LIST(0x4F, null),
     REQUEST_SKILL_LIST(0x50, RequestSkillList::new),

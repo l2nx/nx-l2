@@ -5,11 +5,14 @@
 package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.command.AskSkillToLearn;
 import app.l2nx.highfive.skill.command.LearnSkill;
+import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.protocol.game.p267.clientpackets.CMagicSkillUse;
 import io.netty.buffer.ByteBuf;
 
 public final class SkillDecoders {
@@ -29,6 +32,18 @@ public final class SkillDecoders {
             final int level = in.readIntLE();
             final SkillTreeKind kind = kind(in.readIntLE());
             return new LearnSkill(kind, skillId, level, kind == SkillTreeKind.SUBPLEDGE ? in.readIntLE() : null);
+        });
+    }
+
+    public static Object use(ByteBuf frame, GameConnection connection) {
+        final CMagicSkillUse packet = CMagicSkillUse.decode(frame);
+        return new UseSkill(packet.skillId(), null, packet.ctrlPressed(), packet.shiftPressed());
+    }
+
+    public static Object useOnTheGround(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("RequestExMagicSkillUseGround", frame, in -> {
+            final CastPoint point = new CastPoint(in.readIntLE(), in.readIntLE(), in.readIntLE());
+            return new UseSkill(in.readIntLE(), point, in.readIntLE() != 0, in.readByte() != 0);
         });
     }
 
