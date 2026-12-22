@@ -5,6 +5,7 @@
 package app.l2nx.highfive.entity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
@@ -16,18 +17,22 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.Despawned;
+import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.world.combat.Relations;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -438,6 +443,109 @@ class ClientViewTest {
                 when(World.getPlayers()).thenReturn(List.of(viewer, nobody));
 
                 assertThat(World.viewersOf(List.of(first, second))).containsExactly(viewer);
+            });
+        }
+    }
+
+    @Nested
+    class Newcomer {
+        private final Player newcomer = WorldTestObjects.player(OBJECT_ID);
+
+        private void appear() {
+            when(newcomer.isSpawned()).thenReturn(true);
+            when(newcomer.getWorldRegion()).thenReturn(near);
+            when(newcomer.isVisibleFor(any())).thenReturn(true);
+            when(newcomer.getStats()).thenReturn(new Stats());
+            doCallRealMethod().when(newcomer).showTo(any());
+            World.addVisibleObject(newcomer, near);
+        }
+
+        private RecordingPort anotherViewer(int handle) {
+            final Player viewer = WorldTestObjects.player(handle);
+            final RecordingPort port = new RecordingPort();
+            when(viewer.isSpawned()).thenReturn(true);
+            when(viewer.getWorldRegion()).thenReturn(near);
+            when(viewer.getPort()).thenReturn(port);
+            doCallRealMethod().when(viewer).tell(any(ViewEvent.class));
+            near.addVisibleObject(viewer);
+            return port;
+        }
+
+        @Test
+        void addVisibleObject_shouldShowAPlayerInOneEvent_toAllWhoBeginToSeeIt() {
+            inWorldWithInstances(() -> {
+                final RecordingPort one = anotherViewer(0x7ffe_0501);
+                final RecordingPort other = anotherViewer(0x7ffe_0502);
+
+                appear();
+
+                assertThat(one.events().getFirst())
+                        .isInstanceOf(PlayerShown.class)
+                        .isSameAs(other.events().getFirst());
+                assertThat(one.events())
+                        .filteredOn(PlayerShown.class::isInstance)
+                        .hasSize(1);
+            });
+        }
+
+        @Test
+        void broadcastInfo_shouldShowAPlayerInOneEvent_toAllItsViewers() {
+            inWorldWithInstances(() -> {
+                final RecordingPort one = anotherViewer(0x7ffe_0501);
+                final RecordingPort other = anotherViewer(0x7ffe_0502);
+                doCallRealMethod().when(newcomer).broadcastInfo();
+                appear();
+                doAnswer(call -> {
+                            near.visibleObjectsView().forEach(call.<Consumer<WorldObject>>getArgument(0)::accept);
+                            return null;
+                        })
+                        .when(newcomer)
+                        .forEachViewer(any());
+
+                newcomer.broadcastInfo();
+
+                final List<ViewEvent> shown = one.events().stream()
+                        .filter(PlayerShown.class::isInstance)
+                        .toList();
+                assertThat(shown).hasSize(2);
+                assertThat(other.events()).contains(shown.getLast());
+            });
+        }
+
+        @Test
+        void addVisibleObject_shouldStillShowThePlayer_whenSomethingFailsInTheWalk() {
+            inWorldWithInstances(() -> {
+                final RecordingPort one = anotherViewer(0x7ffe_0501);
+                near.addVisibleObject(new Seen(OBJECT_ID + 1) {
+                    @Override
+                    public boolean isSpawned() {
+                        throw new IllegalStateException("broken");
+                    }
+                });
+
+                assertThatThrownBy(this::appear).hasMessage("broken");
+
+                assertThat(one.events()).hasAtLeastOneElementOfType(PlayerShown.class);
+            });
+        }
+
+        @Test
+        void addVisibleObject_shouldNotShowAPlayer_toWhoLosesItInTheSameWalk() {
+            inWorldWithInstances(() -> {
+                final RecordingPort one = anotherViewer(0x7ffe_0501);
+                final Player viewer =
+                        (Player) near.visibleObjectsView().iterator().next();
+                near.addVisibleObject(new Seen(OBJECT_ID + 1) {
+                    @Override
+                    public boolean isSpawned() {
+                        viewer.clientView().forget(newcomer);
+                        return false;
+                    }
+                });
+
+                appear();
+
+                assertThat(one.events()).noneMatch(PlayerShown.class::isInstance);
             });
         }
     }
